@@ -135,6 +135,18 @@ def main():
         for pattern in ['*.dylib', '*.amxx']:
             for file in Path.cwd().glob(pattern):
                 shutil.copy2(file, OUTPUT)
+        # Runtime checks for tests/amxx-runtime.ts, kept apart from the plugins Outpost installs.
+        os.mkdir('checks')
+        os.chdir('checks')
+        shutil.copy('../pawncc', 'pawncc')
+        shutil.copytree('../amxx/plugins/include', 'amxx/plugins/include')
+        for source in sorted((HERE / 'checks').glob('*.sma')):
+            compile_plugin(source)
+        os.chdir('..')
+        shutil.rmtree(OUTPUT / 'checks', ignore_errors=True)
+        (OUTPUT / 'checks').mkdir()
+        for file in Path('checks').glob('*.amxx'):
+            shutil.copy2(file, OUTPUT / 'checks')
         shutil.copytree('amxx/public/licenses', OUTPUT / 'licenses', dirs_exist_ok=True)
         shutil.copy('metamod-p/GPL.txt', OUTPUT / 'licenses/metamod-GPL.txt')
         shutil.copy('hlsdk/LICENSE', OUTPUT / 'licenses/hlsdk.txt')

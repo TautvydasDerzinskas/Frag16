@@ -2,6 +2,10 @@
 
 These are local Apple Silicon adaptations, December 2026. Rebuild with `npm run build:amxx` from the project root. The build downloads pinned source revisions only. It never runs third-party precompiled plugins.
 
+## Runtime checks
+
+`checks/` holds Pawn plugins that test the runtime from inside a server. The build compiles them into `checks/` in the bundle, apart from the plugins Outpost installs. `npm run test:amxx --prefix apps/outpost` starts a headless server with every check and every module, and fails on any check that reports a failure or never reports. It copies the engine to a temporary folder first. Set `OUTPOST_ENGINE` and `GAME_DATA_DIR` when the engine isn't in `.cache/dev-server/engine` or the game data isn't in `server-data`.
+
 ## Ultimate Sounds 1.7
 
 Bmann_420, Dizzy and Hoboman. [Plugin thread](https://forums.alliedmods.net/showthread.php?t=66006) and [GPL source mirror](https://amxx.pl/topic/80981-ultimate-sounds-b%C5%82%C4%85d/). The port fixes buffer lengths and precache paths, skips bots for client audio, adds a round-start cue and uses new English translations. The source retains its GPL v2 or later notice and Half-Life exception.
