@@ -28,8 +28,9 @@ $colors: (
   bad-text: #ffd9cc,
 );
 
-/// Widest viewport that gets the phone and narrow-window layout.
-$narrow: 899px;
+/// Widest viewport that gets the phone and narrow-window layout. Outpost, a desktop window with its
+/// own minimum width, configures it lower: `@use "@outpost/theme/scss/tokens" with ($narrow: ...)`.
+$narrow: 899px !default;
 
 /// Writes every token as a custom property on `$selector`.
 @mixin custom-properties($selector: ":root") {

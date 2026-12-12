@@ -112,7 +112,9 @@
     color: #fff;
   }
 
-  &[aria-current="page"] {
+  // A link to the current page, or the selected tab of an ARIA tablist.
+  &[aria-current="page"],
+  &[aria-selected="true"] {
     height: 30px;
     margin-bottom: -1px;
     background: var(--panel);
@@ -139,7 +141,8 @@
     height: 30px;
     padding: 0 12px;
 
-    &[aria-current="page"] {
+    &[aria-current="page"],
+    &[aria-selected="true"] {
       height: 36px;
     }
   }
