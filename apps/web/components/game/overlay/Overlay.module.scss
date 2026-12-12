@@ -158,10 +158,11 @@ $shadow: 0 1px 0 #000;
     letter-spacing: 0.06em;
   }
 
+  // Above the game's own ammunition counter, which keeps the bottom-right corner.
   .wallet {
     position: absolute;
     inset-inline-end: 22px;
-    inset-block-end: 16px;
+    inset-block-end: clamp(52px, 8.5cqh, 72px);
     text-align: end;
   }
 

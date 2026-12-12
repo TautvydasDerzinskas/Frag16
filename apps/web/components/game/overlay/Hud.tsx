@@ -1,8 +1,9 @@
 "use client";
 
 // The HUD, style C (broadcast): health and armour bottom left, the bomb and buy-zone flags above them, scores and
-// the round clock in a strip at the top, money and ammunition bottom right. Each part re-renders only when its own
-// numbers change; the clock ticks once a second on its own.
+// the round clock in a strip at the top, money bottom right. Ammunition stays the game's own: the flag that hides it
+// also turns off weapon switching. Each part re-renders only when its own numbers change; the clock ticks once a
+// second on its own.
 import { useEffect, useState } from "react";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
@@ -70,14 +71,7 @@ function Flags({ store }: { store: MatchStore }) {
 
 function Wallet({ store }: { store: MatchStore }) {
   const cash = useMatch(store, (s) => s.hud.money);
-  const clip = useMatch(store, (s) => s.hud.clip);
-  const reserve = useMatch(store, (s) => s.hud.reserve);
-  return (
-    <div className={css.wallet}>
-      <div className={css.money}>{money(cash)}</div>
-      {clip >= 0 && <span className={css.big}>{clip}<small> / {reserve}</small></span>}
-    </div>
-  );
+  return <div className={`${css.wallet} ${css.money}`}>{money(cash)}</div>;
 }
 
 /** Shown while we're alive on a team; spectators and the dead see the game's own spectator view. */
