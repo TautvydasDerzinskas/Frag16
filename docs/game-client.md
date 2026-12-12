@@ -134,7 +134,15 @@ de_dust2, rendered it, and reached the team menu, 2.7 s after connecting.
   ("null function"). Players always join real servers, so this only matters for an offline practice
   mode. When connecting, the in-browser game module is unused and could be left out (1.3 MB).
 - **The upstream network layer** reports "no packet waiting" with an errno the engine prints as an
-  error on every frame. Harmless; our transport should return the engine's EAGAIN.
+  error on every frame. Fixed in `apps/web/lib/game/net.ts`, which returns the engine's EAGAIN.
+- **AMX Mod X works in the browser client.** Against a dev server with War3FT
+  (`AMXX_PLUGINS=war3ft npm run dev:server`), the race menu opened on spawn, `say /war3menu`
+  opened the options menu, picking a race worked and the War3FT XP line showed on the HUD.
+- **The engine's own download of server custom content is too slow to rely on.** It fetches one
+  file at a time, about 3 s each, and stalled every time on the 93 KB `ludacrisskill.wav`
+  (Ultimate Sounds) with one file left. The player stays in "connecting" until it finishes. With
+  `cl_allowdownload 0` the client joins straight away. Our loader must put the server's custom
+  files in place before `connect` (see Client loader above) and set `cl_allowdownload 0`.
 
 ## Later
 

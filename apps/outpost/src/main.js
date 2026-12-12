@@ -137,6 +137,7 @@ function configure() {
       throw Error('Stop the server to change startup settings.')
     }
     if (next.amxx.enabled && !amxx.available(bundle)) throw Error('AMX Mod X is unavailable in this build.')
+    if (next.amxx.enabled && !amxx.available(bundle, next.amxx.plugins)) throw Error('War3FT is not in this build yet.')
     if (next.folder !== settings.folder && next.folder !== selectedFolder) throw Error('Use Browse to choose game data.')
     if (next.folder) checkMaps(next)
     if (server.run) writeConfig(root, next.name)

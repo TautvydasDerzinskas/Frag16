@@ -19,19 +19,32 @@ and lets people join them from the browser. Theme: Retro Panel. Layout: launcher
 | `packages/db` | Drizzle schema, migrations, Postgres and Redis clients, Redis key names. |
 | `tools/host-sim` | Simulated Outpost hosts for development and load tests. |
 | `tools/dev-content`, `tools/dev-bridge` | Development-only file server, game server launcher and WebSocket-to-UDP bridge for the web client. |
+| `scripts/setup.mjs` | `npm run setup`: everything a fresh clone needs. |
 | `design/` | Theme and layout option pages. |
 
-## Run it locally
+## Clone and run
 
-Needs Node 24, Postgres 14 or newer, and Redis or Valkey. `docker compose up -d` starts both; so does a
-local install (`brew install valkey`).
+You need Node 24 or newer, git, Docker (or Postgres 14+ and Redis/Valkey installed locally), and your own
+Counter-Strike 1.6 game files. Valve's files are never committed: setup links them from a Steam install it
+finds, or from a folder you name. Building AMX Mod X for Outpost needs an Apple Silicon Mac with the Xcode
+command line tools and python3.
 
 ```sh
-npm install
-cp .env.example .env          # one .env at the repo root, read by every app
-createdb outpost_dev          # skip when using docker compose
-npm run db:migrate
+git clone https://github.com/TautvydasDerzinskas/project-cstrike.git
+cd project-cstrike
+docker compose up -d          # Postgres and Valkey; skip if they're installed locally
+npm run setup                 # dependencies, .env, game data link, web client build, database migration
+npm run setup -- --amxx       # Apple Silicon: also build AMX Mod X for Outpost (a few minutes)
+```
 
+With Postgres installed locally instead of Docker, create a database named `outpost_dev` and set
+`DATABASE_URL` in `.env` to your own role before running setup. `npm run setup -- --game-data "/path/to/Half-Life"`
+points it at game files outside Steam (the folder holding
+`valve/` and `cstrike/`). Setup is safe to run again after pulling changes.
+
+### Web platform
+
+```sh
 npm run dev:gateway           # http://localhost:4000  (host API)
 npm run dev:worker
 npm run dev:web               # http://localhost:3000
@@ -43,20 +56,31 @@ npm run sim                   # 24 fake servers with heartbeats and a round ever
 totals in Postgres against what it sent (with deliberate duplicates). Each report is about 4 KB in
 Postgres, so keep load runs short on a small disk.
 
+### Outpost (desktop server app)
+
+```sh
+npm run outpost               # opens the app; first run: Settings > Install engine, then pick apps/outpost/server-data
+npm run test:outpost
+npm run build:amxx --prefix apps/outpost   # rebuild AMX Mod X after changing apps/outpost/native
+```
+
+See [apps/outpost/README.md](apps/outpost/README.md) for plugins, game modes and packaging.
+
 ### Web client (development)
 
 ```sh
-npm run vendor -w @outpost/dev-content   # once: downloads and checks the CS client build
 npm run dev:content           # http://127.0.0.1:4100  engine, client and the local game folder
-npm run dev:server            # a real CS 1.6 server on 127.0.0.1:27115, using Outpost's installed engine
+npm run dev:server            # a real CS 1.6 server on 127.0.0.1:27115 (a headless Outpost, AMX Mod X included)
 npm run dev:bridge            # ws://127.0.0.1:4101  WebSocket to UDP, stands in for the host bridge
 ```
 
 Then open http://localhost:3000/dev/engine?connect=1 to join that server in the browser.
-Game data comes from `apps/outpost/server-data` (override with `GAME_DATA_DIR`); the server
-reads it through `-rodir` and writes only into `.cache/dev-server`.
+`AMXX_PLUGINS=war3ft npm run dev:server` adds plugins (catalog IDs from `apps/outpost/src/amxx.js`), and `MAP`
+and `SERVER_PORT` change the map and port. AMX Mod X is built only for Apple Silicon; on other machines the dev
+server starts without plugins. The dev server uses Outpost's own launch code: it copies the engine
+from an installed Outpost or downloads it, keeps it in `.cache/dev-server`, and reads game data through `-rodir`.
 
-Checks: `npm run typecheck` and `npm test`.
+Checks: `npm run typecheck`, `npm test` and `npm run test:outpost`.
 
 ## How data moves
 

@@ -107,6 +107,14 @@ async function test() {
         await page.check('input[value="' + id + '"]')
         await page.waitForSelector('input[value="welcome"]:enabled')
       }
+      // Game modes exclude each other: turning on War3FT turns off Zombie Plague and back.
+      for (const [on, off] of [['war3ft', 'zombie_plague'], ['zombie_plague', 'war3ft']]) {
+        await page.check('input[value="' + on + '"]')
+        await page.waitForSelector('input[value="welcome"]:enabled')
+        assert.equal(await page.isChecked('input[value="' + off + '"]'), false)
+        const { settings } = await page.evaluate(() => window.outpost.snapshot())
+        assert.ok(settings.amxx.plugins.includes(on) && !settings.amxx.plugins.includes(off))
+      }
     }
     await page.click('[data-panel="terminal"]')
     await page.reload()
