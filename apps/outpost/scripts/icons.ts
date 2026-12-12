@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { Resvg } from '@resvg/resvg-js'
+import { isEntry } from './entry.ts'
 
 const root = path.resolve(import.meta.dirname, '..')
 const file = (name: string) => path.join(root, name)
@@ -31,4 +32,4 @@ export function renderIcons(): void {
   render(tray, 36, 'src/assets/trayTemplate@2x.png')
 }
 
-if (import.meta.main) renderIcons()
+if (isEntry(import.meta.url)) renderIcons()
