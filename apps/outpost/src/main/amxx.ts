@@ -11,7 +11,14 @@ export const catalog: Plugin[] = [
     description: 'Round totals and team scores. Try /rank or /top15.' },
   { id: 'zombie_plague', name: 'Zombie Plague', tier: 1, description: 'Start each round with one zombie.' },
   { id: 'war3ft', name: 'Warcraft 3 Frozen Throne', tier: 1,
-    description: 'Choose a race, earn XP and unlock skills. Type /war3menu in chat.' },
+    description: 'Choose a race, earn XP and unlock skills. Type /war3menu in chat.',
+    precache: [
+      'wc3.css', 'models/rpgrocket.mdl',
+      ...['ambience/flameburst1', 'buttons/bell1', 'buttons/blip1', 'buttons/blip2', 'buttons/button10', 'buttons/spark1',
+        'debris/beamstart1', 'debris/beamstart2', 'items/ammopickup1', 'items/suitchargeok1'].map(name => `sound/${name}.wav`),
+      ...['agrunt1', 'blueflare2', 'gwave1', 'lgtning', 'nhth1', 'shockwave', 'smoke', 'snow', 'xfire', 'zbeam4']
+        .map(name => `sprites/${name}.spr`)
+    ] },
   { id: 'welcome', name: 'Welcome message', description: 'Greet players in chat when they join.' },
   { id: 'serverinfo', name: 'Server info', description: 'Show the map and player count with /server in chat.' }
 ]

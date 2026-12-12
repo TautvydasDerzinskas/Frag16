@@ -236,6 +236,15 @@ test('plugin diagnostics are read-only and available only for AMX servers', () =
   assert.deepEqual(sent, ['amxx plugins\n'])
 })
 
+test('War3FT lists every stock sound its patch uses, so browser players get them with the map', () => {
+  const patch = fs.readFileSync(path.join(import.meta.dirname, '../native/war3ft.patch'), 'utf8')
+  const used = Array.from(patch.matchAll(/copy\(g_szSounds\[\w+\], 63, "([^"]+\.wav)"\)/g), match => `sound/${match[1]}`)
+  assert.ok(used.length >= 10)
+  const war3 = catalog.find(p => p.id === 'war3ft')
+  assert.deepEqual(used.filter(file => !war3?.precache?.includes(file)), [])
+  for (const file of war3?.precache ?? []) assert.match(file, /^[a-z0-9_]+(\/[a-z0-9_]+)*\.[a-z0-9]+$/)
+})
+
 test('the sound catalog matches Pawn precaches and every clip is a PCM WAV', () => {
   const source = fs.readFileSync(path.join(import.meta.dirname, '../native/plugins/ultimate_sounds.sma'), 'utf8')
   const clips = Array.from(source.matchAll(/precache_sound\("outpost\/([a-z0-9]+\.wav)"\)/g), match => match[1])

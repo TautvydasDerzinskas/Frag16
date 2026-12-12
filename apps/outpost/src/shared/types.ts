@@ -16,7 +16,15 @@ export type Settings = {
   amxx: AmxxSettings;
 };
 
-export type Plugin = { id: string; name: string; description: string; required?: boolean; tier?: number };
+export type Plugin = {
+  id: string; name: string; description: string; required?: boolean; tier?: number
+  /**
+   * Files the plugin makes every client download (it precaches them), relative to the game folder: stock files
+   * resolve in cstrike/ then valve/, others are the plugin's own. The web client's manifest lists them, so the game
+   * never falls back to its own slow downloader. Measured from a browser join with the plugin on.
+   */
+  precache?: readonly string[]
+};
 
 export type LogLevel = "info" | "error" | "success" | "output" | "input";
 
