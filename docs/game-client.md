@@ -1,0 +1,156 @@
+# Game client: loading and caching
+
+How the browser client gets the engine and game files onto a player's device, and keeps them
+there. Decided on 2026-12-12: **Outpost hosts serve the game files; the web serves only our own
+engine build and a list of file fingerprints.** The game screen is option C (full screen with a
+side panel) from `design/game-screen.html`.
+
+## Who serves what
+
+| Files | Served by | Why |
+| --- | --- | --- |
+| Site pages, engine and client WebAssembly (about 2 MB compressed) | Web, behind a CDN | Our own GPL build; needed before any server is chosen |
+| Fingerprint list for the standard game files | Web | Lets the browser check what a host sends |
+| Standard game files (core packs, map packs) | The Outpost host you join, over its WebRTC bridge | Every host already has them; the web stores no Valve content |
+| Server custom content (AMXX models, sounds, custom maps) | The same host, same channel | Only that server has them |
+| Shop items (skins) | Web | Our own files |
+
+The loader asks for a file by fingerprint and tries, in order: the device cache, the host being
+joined, and an optional central mirror (off unless we turn it on).
+
+## Targets
+
+| Moment | Target | How |
+| --- | --- | --- |
+| First visit, Play → in game | 20–60 s, limited by the host's upload | about 50 MB from the host, engine starting in parallel |
+| Return visit, any server | 2–3 s | nothing downloaded; files come from the device cache |
+| Map change | no wait | the next map (2–3 MB) comes over the open connection before the change |
+| Game update | only what changed | fingerprint-addressed packs |
+
+A player downloads the standard files once, from whichever server they join first. Every host
+builds identical packs, so the fingerprints match everywhere and hosts mostly serve newcomers.
+
+## Measured sizes
+
+From the local install in `apps/outpost/server-data` and the published WASM builds (December 2026).
+
+| What | Raw | Compressed |
+| --- | --- | --- |
+| Both game folders (`valve` + `cstrike`) | 781 MB | 408 MB (gzip, server binaries removed) |
+| Engine WASM (`xash.wasm`, WebGL2 renderer, filesystem) | 4.2 MB | 1.34 MB (Brotli) |
+| CS client and menu WASM (`cs16-client` 0.1.2) | 1.0 MB | about 0.35 MB |
+| Core candidates: `cstrike` models, sounds, sprites, UI, `decals.wad` | about 72 MB | 40.3 MB (gzip) |
+| `valve/halflife.wad` (textures many CS maps use) | 36 MB | 25.6 MB |
+| `cstrike/gfx/env` (all skyboxes) | 25 MB | 10.9 MB |
+| `de_dust2.bsp` | 2.0 MB | 0.9 MB |
+
+The usual approach (one zip of everything, unzipped into memory on every visit, as
+`webxash3d-proxy` does) costs about 400 MB per visit once its one-hour cache expires, plus a second
+full copy in memory from the unzip.
+
+## Packaging (`packages/content`, to build)
+
+A shared package, run in two places:
+
+- **Outpost** runs it on the host's own game folder, once per change of that folder, and keeps
+  the packs in user data. The bridge serves them.
+- **Our CI** runs it on a reference install to produce the fingerprint list. CI publishes the list
+  only, never the files.
+
+Output must be byte-identical everywhere: entries sorted, fixed timestamps, fixed compression
+settings, no host-specific paths.
+
+- **Strip.** Drop everything a CS client never opens: Half-Life single-player maps, media and voice
+  lines, native `dlls/` and `cl_dlls/`, training maps and sounds, bot data. Which `valve/` files CS
+  needs is measured, not guessed: the engine spike logs every file the client opens on each stock
+  map (see "Spike" below), and the union becomes the include list.
+- **Core packs.** Files needed on every map, split by kind (models, sounds, interface and sprites)
+  so they download in parallel and an update touches fewer bytes. Zip with deflate; the engine reads
+  `.pk3` natively.
+- **Map packs.** One per map: `.bsp`, `.res`, overview, its sky, and the textures the map uses
+  from external WADs. The BSP stays byte-identical, because the client compares a map checksum with
+  the server. Textures go into a per-map WAD; the open question for the spike is whether the engine
+  re-reads WADs on each map load, which decides whether the client swaps in each map's WAD under the
+  original name or assembles one from all loaded maps.
+- **Fingerprint list.** `{ version, packs: [{ id, kind, sha256, size, files }], maps: { de_dust2: packId } }`.
+
+## Bridge file channel (Outpost, see `index-todo.html` D7–D9)
+
+- A reliable, ordered data channel `files` next to the unreliable game channel, on the same WebRTC
+  connection the player opens to play. No certificate and no extra port.
+- Request: `{ id, sha256, offset }`. Response: the bytes in chunks, tagged with the request id.
+  The offset makes interrupted downloads resume.
+- The bridge serves only files in its pack list and the server's custom content list.
+- File traffic is capped (default: half the measured upload speed, shared by all downloading
+  players) and pauses while the game channel is backed up, so a newcomer can't lag the match.
+
+## Client loader (`apps/web`, to build)
+
+1. On Play, work out what this server needs: the engine (from the web), core packs, the current
+   map's pack (map name known from the server list) and the server's custom content list (from the
+   host after the bridge connects).
+2. For each file: look in Cache Storage (`outpost-content-v1`, keyed by fingerprint). If missing,
+   request it over the `files` channel with retry; resume from the last offset after a drop.
+3. Check size and SHA-256 (SubtleCrypto) before storing. Standard files must match the web's
+   fingerprint list; custom files must match the host's own list.
+4. Start the engine while files download.
+5. Mount: write each core `.pk3` as-is into the engine's in-memory filesystem; the engine reads
+   files out of the zip itself, so there is one copy in memory and no unzip in the page.
+6. After the first successful game, call `navigator.storage.persist()` so the browser doesn't
+   evict the files. Check `navigator.storage.estimate()` before large downloads. The Account page
+   shows what is stored, with a button to clear it.
+
+## Prefetch
+
+- **Servers page, when idle:** the engine (1.7 MB) from the web. Skipped when
+  `navigator.connection.saveData` is on or the connection is 2G.
+- **Play pressed:** downloads start at once. The guest notice and Log in sit on the loading strip,
+  so logging in costs no waiting.
+- **In game:** Outpost adds `nextMap` to its `state` message (index-todo C6). The client fetches
+  that map pack over the open connection before the change.
+- Game files are not prefetched while browsing the list: that would mean connecting to hosts the
+  player may never join.
+
+## Spike results (2026-12-12)
+
+The dev-only page `/dev/engine` boots the engine in our Next.js app. With `?connect=1` it joins a real
+dedicated server through the development bridge (`tools/dev-bridge`). The browser client loaded
+de_dust2, rendered it, and reached the team menu, 2.7 s after connecting.
+
+- **Versions.** `xash3d-fwgs` 1.2.1 pairs with `cs16-client` 0.1.2 (both published 2025-10-22).
+  Engine 1.2.2 asks for the game module as `.wasm` rather than `.so` and has no matching client release.
+- **Engine messages are `alert()` dialogs.** A blocked dialog looked like a hang. Our page must
+  replace `window.alert` before boot and route the text to our own error UI.
+- **Every WAD in the game folders is mounted at start and again on connect** (`FS_Rescan`). Per-map
+  WADs written into the file system before connecting are picked up, so trimmed per-map WADs work.
+  A map asks for WADs by name (de_dust2: `halflife.wad; cs_dust.wad`), so a trimmed copy keeps the name.
+- **Measured for one online join of de_dust2** (first 25 s, no gameplay yet): 618 files, 124.7 MB
+  opened: WADs 47.6, models 35.9, `cstrike/extras.pk3` 25.4, sprites 6.6, sound 4.1, map 2.0.
+  Trimmed WADs and a trimmed client pack bring this towards the 50–55 MB target. Sounds will grow
+  during play, so the include list needs a longer recorded session.
+- **The engine package's `valve/extras.pk3`** (1.5 MB, menu images) is part of our engine build and
+  is served by the web with the engine.
+- **A local map (listen server) crashes** inside the CS game module during game-rules setup
+  ("null function"). Players always join real servers, so this only matters for an offline practice
+  mode. When connecting, the in-browser game module is unused and could be left out (1.3 MB).
+- **The upstream network layer** reports "no packet waiting" with an errno the engine prints as an
+  error on every frame. Harmless; our transport should return the engine's EAGAIN.
+
+## Later
+
+- Load models and sounds per file as the server precaches them (engine filesystem patch with
+  Asyncify or JSPI), to shrink the first visit further.
+- Run the engine in a Worker with OffscreenCanvas to keep the page responsive while loading.
+- Benchmark store-only packs against deflate packs.
+
+## Risks
+
+- **Host upload speed** sets the first-visit time. The central mirror stays possible as a fallback.
+- **Upstream.** The `yohimik/webxash3d-fwgs` repository returns 404, and `cs16-client` was
+  unpublished from npm on 2026-09-08. `xash3d-fwgs` 1.2.2 is still on npm, and `cs16-client` 0.1.2
+  files are still on jsDelivr. We vendor known-good builds and should own a reproducible build from
+  the Xash3D FWGS and cs16-client sources. Both are GPL, so the site must offer the matching source.
+- **Game data licensing.** Hosts sending standard files moves who distributes them; it doesn't
+  settle whether Valve permits it.
+- **Phone memory.** Core plus the current map is about 80–100 MB in memory. Fine on desktop and
+  recent phones; older iPhones need testing.

@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { checkNick, guestNick, idPattern, newId, RoundUpload } from "./index";
+
+describe("nicks", () => {
+  it.each(["dust_runner", "[NVX] Mira", "0xDEAD", "a.b-c"])("accepts %s", (n) => expect(checkNick(n).ok).toBe(true));
+  it.each([
+    ["ab", "short"],
+    ["x".repeat(25), "long"],
+    ["bad%name", "format char"],
+    ['quote"name', "quote"],
+    ["two  spaces", "double space"],
+    ["Guest1234", "reserved"],
+    ["ADMIN", "reserved, any case"],
+  ])("rejects %s (%s)", (n) => expect(checkNick(n).ok).toBe(false));
+  it("trims", () => expect(checkNick("  dust  ")).toEqual({ ok: true, nick: "dust" }));
+  it("guest names are Guest + 4 digits", () => {
+    expect(guestNick(() => 0)).toBe("Guest1000");
+    expect(guestNick(() => 0.99999)).toBe("Guest9999");
+  });
+});
+
+describe("ids", () => {
+  it("are prefixed base58", () => {
+    const id = newId("usr");
+    expect(id).toMatch(/^usr_[1-9A-HJ-NP-Za-km-z]{12}$/);
+    expect(idPattern("usr").test(id)).toBe(true);
+    expect(new Set(Array.from({ length: 1000 }, () => newId("srv"))).size).toBe(1000);
+  });
+});
+
+const report = (over: Record<string, unknown> = {}) => ({
+  serverId: "srv_3kq9x2abcd",
+  sessionId: "ses_01JF8Z6Q",
+  seq: 41,
+  map: "de_dust2",
+  round: 12,
+  startedAt: "2026-12-12T20:14:03Z",
+  endedAt: "2026-12-12T20:16:11Z",
+  winner: "CT",
+  players: [{ uid: 7, accountId: "usr_1x8Kq2abcd", team: "CT", k: 2, d: 0, hs: 1, dmg: 214, plant: 0, defuse: 1, alive: true }],
+  ...over,
+});
+
+describe("round upload", () => {
+  it("wraps a single report", () => {
+    const r = RoundUpload.parse(report());
+    expect(r).toHaveLength(1);
+    expect(r[0]!.players[0]!.connId).toBeNull();
+  });
+  it("accepts arrays", () => expect(RoundUpload.parse([report(), report({ seq: 42 })])).toHaveLength(2));
+  it("rejects headshots above kills", () => {
+    const bad = report({ players: [{ uid: 1, team: "T", k: 1, d: 0, hs: 2, dmg: 0, plant: 0, defuse: 0, alive: true }] });
+    expect(RoundUpload.safeParse(bad).success).toBe(false);
+  });
+  it("rejects end before start", () => expect(RoundUpload.safeParse(report({ endedAt: "2026-12-12T20:00:00Z" })).success).toBe(false));
+});

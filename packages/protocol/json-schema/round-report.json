@@ -1,0 +1,209 @@
+{
+  "$id": "https://outpost.invalid/schema/round-report.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "serverId": {
+      "type": "string",
+      "pattern": "^srv_[0-9A-Za-z]{8,32}$"
+    },
+    "sessionId": {
+      "type": "string",
+      "pattern": "^ses_[A-Za-z0-9]{4,40}$"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000
+    },
+    "map": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_\\-.]{1,32}$"
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "startedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "endedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "winner": {
+      "type": "string",
+      "enum": [
+        "T",
+        "CT",
+        "DRAW"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "score": {
+      "type": "object",
+      "properties": {
+        "CT": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "T": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      },
+      "required": [
+        "CT",
+        "T"
+      ]
+    },
+    "players": {
+      "maxItems": 64,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "uid": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "connId": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^c_[A-Za-z0-9]{2,32}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accountId": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^usr_[0-9A-Za-z]{8,32}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "team": {
+            "type": "string",
+            "enum": [
+              "T",
+              "CT",
+              "SPEC"
+            ]
+          },
+          "k": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "d": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "hs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "dmg": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "plant": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "defuse": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "alive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "uid",
+          "team",
+          "k",
+          "d",
+          "hs",
+          "dmg",
+          "plant",
+          "defuse",
+          "alive"
+        ]
+      }
+    },
+    "kills": {
+      "default": [],
+      "maxItems": 512,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "t": {
+            "type": "number",
+            "minimum": 0
+          },
+          "k": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "v": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "w": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "hs": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "t",
+          "k",
+          "v",
+          "w",
+          "hs"
+        ]
+      }
+    }
+  },
+  "required": [
+    "serverId",
+    "sessionId",
+    "seq",
+    "map",
+    "round",
+    "startedAt",
+    "endedAt",
+    "winner",
+    "players"
+  ]
+}

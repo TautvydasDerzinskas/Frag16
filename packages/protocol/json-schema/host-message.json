@@ -1,0 +1,170 @@
+{
+  "$id": "https://outpost.invalid/schema/host-message.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "hello"
+        },
+        "serverId": {
+          "type": "string",
+          "pattern": "^srv_[0-9A-Za-z]{8,32}$"
+        },
+        "outpost": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "bridgeProtocol": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "bridgePort": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "required": [
+        "type",
+        "serverId",
+        "outpost"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "state"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "online",
+            "starting",
+            "stopping"
+          ]
+        },
+        "map": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_\\-.]{1,32}$"
+        },
+        "nextMap": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_\\-.]{1,32}$"
+        },
+        "players": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "slots": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "bots": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "roster": {
+          "default": [],
+          "maxItems": 64,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uid": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "score": {
+                "type": "integer",
+                "minimum": -9999,
+                "maximum": 9999
+              },
+              "time": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "connId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^c_[A-Za-z0-9]{2,32}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "uid",
+              "name",
+              "score",
+              "time",
+              "connId"
+            ]
+          }
+        },
+        "amxx": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "plugins": {
+              "maxItems": 128,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 64
+              }
+            }
+          },
+          "required": [
+            "enabled",
+            "plugins"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "status",
+        "map",
+        "players",
+        "slots"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "pong"
+        },
+        "nonce": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "type",
+        "nonce"
+      ]
+    }
+  ]
+}

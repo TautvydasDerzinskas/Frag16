@@ -1,0 +1,11 @@
+{
+  "name": "@outpost/dev-content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "vendor": "tsx src/vendor.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

@@ -1,0 +1,608 @@
+<title>Outpost web themes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Six candidate visual themes for a Counter-Strike 1.6 community website that lists game servers and launches a browser game client. Each theme is drawn on the same Servers page mockup with filters, pinned servers, friends online, a private clan chat and a clan card, alongside its palette swatches and typefaces. Works like a theme picker or style comparison board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Barlow+Condensed:wght@500;600;700&amp;family=Barlow:wght@400;500;600;700&amp;family=Chakra+Petch:wght@500;600;700&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Inter:wght@400..700&amp;family=JetBrains+Mono:wght@400..600&amp;family=Oxanium:wght@500..700&amp;family=Share+Tech+Mono&amp;family=Space+Grotesk:wght@500..700&amp;display=swap">
+<style>
+/* Layout: quiet page chrome so the previews carry the colour. Overview grid of six thumbnails, then one large switchable preview with its spec sheet. */
+:root {
+  --bg: #f3f3ee; --fg: #1c1d18; --muted: #61635a; --line: #d8d9cf; --card: #ffffff; --chip: #e9eae2; --accent: #4b5a2d;
+  --f-head: "Space Grotesk", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #121310; --fg: #e7e6dd; --muted: #9b9c8f; --line: #2c2e27; --card: #1a1b17; --chip: #2a2c25; --accent: #c8b56c; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #121310; --fg: #e7e6dd; --muted: #9b9c8f; --line: #2c2e27; --card: #1a1b17; --chip: #2a2c25; --accent: #c8b56c; color-scheme: dark; }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 72px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.intro { display: grid; gap: 14px; max-width: 780px; }
+.eyebrow { font: 500 12px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1 { font: 700 clamp(32px, 5vw, 46px)/1.05 var(--f-head); margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.lead { font-size: 17px; margin: 0; max-width: 65ch; }
+.note { color: var(--muted); font-size: 14px; margin: 0; max-width: 70ch; }
+
+section { margin-top: 44px; }
+h2.sec { font: 600 13px/1 var(--f-mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 16px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; }
+.thumb { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); transition: border-color .15s, box-shadow .15s; }
+.thumb:hover { border-color: var(--muted); }
+.thumb[aria-current="true"] { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
+.thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.cap { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; padding: 12px 14px 14px; }
+.cap-name { font: 600 17px/1.2 var(--f-head); }
+.cap-modes { font: 500 11px/1.4 var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; align-self: center; }
+.cap-tag { grid-column: 1 / -1; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+
+.stage { width: 100%; overflow: hidden; }
+.stage.big { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.sizer { position: relative; overflow: hidden; }
+
+.tabs-bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 12px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.tab { flex: none; font: 500 14px/1 var(--f-body); padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+.tab:hover { border-color: var(--muted); }
+.tab[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+
+.vhead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
+.vhead > div { min-width: 0; }
+.vhead h3 { font: 700 30px/1.1 var(--f-head); margin: 0; text-wrap: balance; }
+.vhead p { margin: 8px 0 0; color: var(--muted); max-width: 72ch; }
+.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--card); }
+.modes button { font: 500 13px/1 var(--f-body); padding: 8px 14px; border-radius: 999px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.modes button[aria-pressed="true"] { background: var(--chip); color: var(--fg); }
+.only { font: 500 12px/1 var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding: 10px 0; }
+
+.spec { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 28px; margin-top: 26px; }
+.spec > div { min-width: 0; }
+.spec h4 { font: 500 12px/1 var(--f-mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 10px; }
+.spec p { margin: 0 0 18px; max-width: 60ch; }
+.sw { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.sw i { width: 38px; height: 24px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(128,128,128,.35); }
+.sw code { font: 12px var(--f-mono); color: var(--muted); }
+.ty { display: grid; gap: 3px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.ty .lbl { font: 500 11px var(--f-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.ty .sample { font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+.ty .fname { font-size: 13px; color: var(--muted); }
+
+.next ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; max-width: 70ch; }
+
+/* ---------- Mockup (1200 × 760, scaled to fit) ---------- */
+.mock {
+  position: absolute; top: 0; left: 0; width: 1200px; height: 760px; transform-origin: 0 0; overflow: hidden;
+  display: flex; flex-direction: column; text-align: left;
+  background: var(--m-bgfill, var(--m-bg)); color: var(--m-text);
+  font-family: var(--m-body); font-size: var(--m-fs, 14px); line-height: 1.4; -webkit-font-smoothing: antialiased;
+  --m-r: 8px; --m-r-sm: 6px; --m-r-pill: 999px; --m-tt: none; --m-ls: 0; --m-rowh: 46px; --m-barh: 6px; --m-h1: 26px; --m-h1w: 700; --m-av-r: 50%;
+}
+.mock * { box-sizing: border-box; }
+.mock svg { width: 1em; height: 1em; flex: none; }
+.mk-nav { flex: none; height: 56px; display: flex; align-items: center; gap: 34px; padding: 0 24px; background: var(--m-nav-bg); color: var(--m-nav-text); border-bottom: 1px solid var(--m-nav-line); }
+.mk-logo { display: flex; align-items: center; gap: 10px; font-family: var(--m-display); font-stretch: var(--m-dstretch, 100%); font-weight: 700; font-size: 18px; letter-spacing: var(--m-ls); text-transform: var(--m-tt); }
+.mk-logo svg { width: 22px; height: 22px; color: var(--m-accent); }
+.mk-links { display: flex; gap: 24px; height: 100%; font-size: 14px; }
+.mk-links span { display: flex; align-items: center; height: 100%; color: var(--m-nav-muted); font-family: var(--m-navfont, var(--m-body)); text-transform: var(--m-nav-tt, none); letter-spacing: var(--m-nav-ls, 0); font-weight: 500; }
+.mk-links .on { color: var(--m-nav-text); box-shadow: inset 0 -2px 0 var(--m-accent); }
+.mk-links .soon::after { content: "soon"; font-size: 9.5px; margin-left: 6px; padding: 1px 5px; border: 1px solid currentColor; border-radius: var(--m-r-sm); opacity: .7; text-transform: uppercase; letter-spacing: .06em; }
+.mk-right { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+.mk-bell { position: relative; display: flex; font-size: 18px; color: var(--m-nav-muted); }
+.mk-bell b { position: absolute; top: -6px; right: -8px; background: var(--m-bad); color: #fff; font: 700 9px/14px var(--m-body); min-width: 14px; height: 14px; border-radius: 7px; text-align: center; }
+.mk-user { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--m-nav-text); font-weight: 500; }
+.mk-user svg { color: var(--m-nav-muted); }
+.mk-stripe { display: none; flex: none; }
+.mk-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; padding: 20px 24px; }
+.mk-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mk-titlebar { display: flex; align-items: baseline; gap: 16px; }
+.mk-h1 { font-family: var(--m-display); font-stretch: var(--m-dstretch, 100%); font-size: var(--m-h1); font-weight: var(--m-h1w); letter-spacing: var(--m-ls); text-transform: var(--m-tt); line-height: 1.1; }
+.mk-stat { color: var(--m-muted); font-size: 13px; }
+.mk-stat b { color: var(--m-text); font-family: var(--m-num, var(--m-mono)); font-weight: 600; }
+.mk-host { margin-left: auto; align-self: center; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border: 1px solid var(--m-border); border-radius: var(--m-r-sm); color: var(--m-text2); }
+.mk-filters { display: flex; gap: 8px; align-items: center; padding: 10px; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-r); }
+.mk-input { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; background: var(--m-field); border: 1px solid var(--m-field-line); border-radius: var(--m-r-sm); color: var(--m-muted); font-size: 13px; }
+.mk-select { flex: none; height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 10px; background: var(--m-field); border: 1px solid var(--m-field-line); border-radius: var(--m-r-sm); font-size: 13px; color: var(--m-text); white-space: nowrap; }
+.mk-select em { font-style: normal; color: var(--m-muted); font-size: 11.5px; }
+.mk-select svg { color: var(--m-muted); }
+.mk-chip { flex: none; height: 30px; padding: 0 11px; border-radius: var(--m-r-pill); border: 1px solid var(--m-border); font-size: 12px; display: flex; align-items: center; color: var(--m-muted); white-space: nowrap; }
+.mk-chip.on { background: var(--m-accent-soft); border-color: var(--m-accent); color: var(--m-text); }
+.mk-table { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-r); overflow: hidden; }
+.mk-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) 118px 168px 60px 84px; align-items: center; gap: 12px; padding: 0 14px; height: var(--m-rowh); border-top: 1px solid var(--m-row-line); }
+.mk-row.hl { background: var(--m-hover); }
+.mk-th { height: 34px; border-top: 0; font-family: var(--m-thfont, var(--m-body)); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--m-muted); background: var(--m-surface2); }
+.mk-th .sorted { color: var(--m-text); }
+.mk-group { height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 14px; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--m-accent-text); background: var(--m-surface2); border-top: 1px solid var(--m-row-line); }
+.mk-pin { display: flex; font-size: 17px; color: var(--m-muted); opacity: .5; }
+.mk-pin.on { color: var(--m-accent); opacity: 1; }
+.mk-pin.on svg { fill: currentColor; }
+.mk-name { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mk-name strong { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-meta { display: flex; gap: 7px; align-items: center; font-size: 11px; color: var(--m-muted); white-space: nowrap; }
+.mk-tag { padding: 0 5px; height: 16px; line-height: 16px; border-radius: var(--m-r-sm); background: var(--m-tag-bg); color: var(--m-tag-fg); font-size: 10px; font-weight: 600; letter-spacing: .03em; }
+.mk-fr { color: var(--m-good); font-weight: 500; }
+.mk-map { font-family: var(--m-mono); font-size: 12.5px; color: var(--m-text2); }
+.mk-players { display: flex; align-items: center; gap: 10px; }
+.mk-count { width: 50px; flex: none; font-family: var(--m-num, var(--m-mono)); font-variant-numeric: tabular-nums; font-weight: 600; }
+.mk-count small { color: var(--m-muted); font-weight: 400; font-size: .85em; }
+.mk-bar { flex: 1; height: var(--m-barh); background: var(--m-track); border-radius: var(--m-r-pill); overflow: hidden; }
+.mk-bar i { display: block; height: 100%; background: var(--m-bar); border-radius: inherit; }
+.mk-row.full .mk-bar i { background: var(--m-warn); }
+.mk-ping { font-family: var(--m-num, var(--m-mono)); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.mk-ping.ok { color: var(--m-good); } .mk-ping.mid { color: var(--m-warn); } .mk-ping.bad { color: var(--m-bad); }
+.mk-play { height: 30px; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--m-btn-bg); color: var(--m-btn-fg); border: var(--m-btn-border, 1px solid transparent); border-radius: var(--m-r-sm); font-family: var(--m-btnfont, var(--m-body)); font-weight: 700; font-size: 12.5px; letter-spacing: var(--m-btn-ls, .02em); text-transform: var(--m-btn-tt, none); }
+.mk-play svg { font-size: 10px; }
+.mk-row.full .mk-play { background: transparent; color: var(--m-muted); border: 1px solid var(--m-border); }
+.mk-foot { height: 36px; display: flex; align-items: center; justify-content: center; gap: 10px; border-top: 1px solid var(--m-row-line); font-size: 12px; color: var(--m-muted); }
+.mk-foot b { color: var(--m-accent-text); font-weight: 600; }
+
+.mk-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mk-panel { position: relative; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-r); padding: 12px 14px; }
+.mk-ph { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-family: var(--m-display); font-stretch: var(--m-dstretch, 100%); font-size: 13.5px; font-weight: 700; text-transform: var(--m-tt); letter-spacing: var(--m-ls); }
+.mk-ph > span:first-child { display: flex; align-items: center; gap: 6px; }
+.mk-ph svg { color: var(--m-muted); }
+.mk-ph .c { font-family: var(--m-body); font-stretch: 100%; font-size: 11px; font-weight: 500; color: var(--m-muted); text-transform: none; letter-spacing: 0; }
+.mk-friend { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.mk-av { position: relative; flex: none; width: 28px; height: 28px; border-radius: var(--m-av-r); background: var(--m-av-bg); color: var(--m-av-fg); display: grid; place-items: center; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; }
+.mk-av i { position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--m-surface); }
+.mk-user .mk-av i { border-color: var(--m-nav-bg); }
+.st-game { background: var(--m-accent); } .st-on { background: var(--m-good); } .st-off { background: var(--m-muted); }
+.mk-fn { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.mk-fn b { font-weight: 600; font-size: 13px; }
+.mk-fn small { font-size: 11px; color: var(--m-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-friend.off { opacity: .55; }
+.mk-join { font-size: 11px; font-weight: 700; color: var(--m-accent-text); }
+.mk-msg { font-size: 12.5px; padding: 3px 0; color: var(--m-text2); }
+.mk-msg b { font-weight: 600; margin-right: 6px; }
+.mk-msg .n1 { color: var(--m-accent-text); } .mk-msg .n2 { color: var(--m-accent2); } .mk-msg .n3 { color: var(--m-good); }
+.mk-msg.sys { font-size: 11px; color: var(--m-muted); font-style: italic; }
+.mk-send { margin-top: 8px; height: 32px; display: flex; align-items: center; padding: 0 10px; background: var(--m-field); border: 1px solid var(--m-field-line); border-radius: var(--m-r-sm); font-size: 12px; color: var(--m-muted); }
+.mk-clanrow { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.mk-clantag { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--m-r-sm); background: var(--m-accent-soft); color: var(--m-accent-text); border: 1px solid var(--m-accent); font-family: var(--m-display); font-stretch: var(--m-dstretch, 100%); font-weight: 700; font-size: 14px; letter-spacing: .04em; }
+.mk-clanname { font-family: var(--m-display); font-stretch: var(--m-dstretch, 100%); font-weight: 700; font-size: 16px; text-transform: var(--m-tt); letter-spacing: var(--m-ls); }
+.mk-sub { font-size: 11.5px; color: var(--m-muted); }
+.mk-members { display: flex; justify-content: space-between; font-size: 12px; color: var(--m-muted); margin-bottom: 6px; }
+.mk-members b { color: var(--m-text); font-family: var(--m-num, var(--m-mono)); }
+
+/* ---------- Theme: Ops Room ---------- */
+.t-ops {
+  --m-bg: #11130e; --m-surface: #191c15; --m-surface2: #20241b; --m-border: #31362a; --m-row-line: #262a21;
+  --m-text: #e2dec7; --m-text2: #c6c2a8; --m-muted: #8d8c75; --m-accent: #d6b354; --m-accent-text: #dcbb60; --m-accent-soft: rgba(214,179,84,.13); --m-accent2: #9db166;
+  --m-good: #93b35f; --m-warn: #d98b3a; --m-bad: #cf5a3e;
+  --m-nav-bg: #0b0d09; --m-nav-text: #ece8d0; --m-nav-muted: #8d8c75; --m-nav-line: #262a21;
+  --m-field: #11130e; --m-field-line: #31362a; --m-tag-bg: #2a2f22; --m-tag-fg: #c6c2a8; --m-track: #2a2f22; --m-bar: #d6b354;
+  --m-btn-bg: #d6b354; --m-btn-fg: #14150f; --m-btn-tt: uppercase; --m-btn-ls: .12em; --m-btnfont: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --m-hover: #1f2319; --m-av-bg: #2f3526; --m-av-fg: #d6b354; --m-av-r: 2px;
+  --m-display: "Barlow Condensed", "Arial Narrow", sans-serif; --m-body: "Barlow", system-ui, sans-serif; --m-mono: "JetBrains Mono", ui-monospace, monospace;
+  --m-navfont: "Barlow Condensed", "Arial Narrow", sans-serif; --m-thfont: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --m-tt: uppercase; --m-ls: .06em; --m-nav-tt: uppercase; --m-nav-ls: .12em; --m-r: 0px; --m-r-sm: 2px; --m-r-pill: 2px; --m-h1: 32px;
+}
+.t-ops .mk-links { font-size: 15px; }
+.t-ops .mk-stripe { display: block; height: 5px; background: repeating-linear-gradient(-45deg, #d6b354 0 7px, #11130e 7px 14px); opacity: .85; }
+.t-ops .mk-panel::before, .t-ops .mk-panel::after, .t-ops .mk-table::before { content: ""; position: absolute; width: 10px; height: 10px; border: 0 solid var(--m-accent); }
+.t-ops .mk-panel::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.t-ops .mk-panel::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+.t-ops .mk-ph > span:first-child::before { content: ""; width: 6px; height: 6px; background: var(--m-accent); }
+.t-ops .mk-th { font-size: 12.5px; letter-spacing: .14em; }
+
+/* ---------- Theme: Arena ---------- */
+.t-arena {
+  --m-bg: #0a0e18;
+  --m-bgfill: radial-gradient(900px 520px at 0% 0%, rgba(61,139,255,.18), transparent 60%), radial-gradient(760px 520px at 100% 100%, rgba(255,138,61,.13), transparent 60%), #0a0e18;
+  --m-surface: rgba(20,27,45,.72); --m-surface2: rgba(30,40,64,.6); --m-border: rgba(125,155,225,.17); --m-row-line: rgba(125,155,225,.10);
+  --m-text: #e8edf7; --m-text2: #b9c4dc; --m-muted: #8491ae; --m-accent: #3d8bff; --m-accent-text: #75abff; --m-accent-soft: rgba(61,139,255,.16); --m-accent2: #ff8a3d;
+  --m-good: #3ddc97; --m-warn: #ffb547; --m-bad: #ff5d5d;
+  --m-nav-bg: rgba(8,11,20,.55); --m-nav-text: #ffffff; --m-nav-muted: #8491ae; --m-nav-line: rgba(125,155,225,.14);
+  --m-field: rgba(6,9,18,.6); --m-field-line: rgba(125,155,225,.2); --m-tag-bg: rgba(61,139,255,.16); --m-tag-fg: #a6c8ff; --m-track: rgba(255,255,255,.07);
+  --m-bar: linear-gradient(90deg, #3d8bff, #ff8a3d);
+  --m-btn-bg: linear-gradient(135deg, #4b95ff, #2a62e0); --m-btn-fg: #ffffff; --m-hover: rgba(61,139,255,.08);
+  --m-av-bg: linear-gradient(135deg, #2a62e0, #ff8a3d); --m-av-fg: #ffffff;
+  --m-display: "Chakra Petch", system-ui, sans-serif; --m-body: "Inter", system-ui, sans-serif; --m-mono: "JetBrains Mono", ui-monospace, monospace;
+  --m-r: 14px; --m-r-sm: 8px; --m-h1: 28px;
+}
+.t-arena .mk-panel, .t-arena .mk-table, .t-arena .mk-filters { backdrop-filter: blur(14px); box-shadow: 0 12px 32px rgba(0,0,0,.28); }
+.t-arena .mk-links .on { box-shadow: inset 0 -2px 0 #3d8bff; text-shadow: 0 0 18px rgba(61,139,255,.6); }
+.t-arena .mk-clantag { background: linear-gradient(135deg, rgba(61,139,255,.25), rgba(255,138,61,.25)); border-color: rgba(125,155,225,.35); color: #fff; }
+
+/* ---------- Theme: Retro Panel ---------- */
+.t-retro {
+  --m-bg: #3e4637; --m-surface: #4c5844; --m-surface2: #56624e; --m-border: #292e24; --m-row-line: #46503f;
+  --m-text: #e2e8db; --m-text2: #cbd3c1; --m-muted: #a3ad99; --m-accent: #c4b550; --m-accent-text: #d2c35c; --m-accent-soft: #5d6a3c; --m-accent2: #e0d98a;
+  --m-good: #a9c76c; --m-warn: #dca44c; --m-bad: #d4623f;
+  --m-nav-bg: #4c5844; --m-nav-text: #ffffff; --m-nav-muted: #cbd3c1; --m-nav-line: #292e24;
+  --m-field: #3e4637; --m-field-line: #292e24; --m-tag-bg: #3e4637; --m-tag-fg: #d2c35c; --m-track: #3e4637; --m-bar: repeating-linear-gradient(90deg, #c4b550 0 6px, transparent 6px 8px);
+  --m-btn-bg: #5a6a50; --m-btn-fg: #ffffff; --m-hover: #958831;
+  --m-av-bg: #3e4637; --m-av-fg: #d2c35c; --m-av-r: 0;
+  --m-display: Verdana, Tahoma, "DejaVu Sans", sans-serif; --m-body: Tahoma, Verdana, "DejaVu Sans", sans-serif; --m-mono: "Lucida Console", "Courier New", monospace; --m-num: Tahoma, Verdana, sans-serif;
+  --m-fs: 12px; --m-r: 0; --m-r-sm: 0; --m-r-pill: 0; --m-rowh: 36px; --m-h1: 19px; --m-barh: 10px;
+}
+.t-retro .mk-nav { height: 44px; border-bottom: 1px solid #292e24; box-shadow: inset 0 -1px 0 #6b7a60; }
+.t-retro .mk-links { font-size: 12px; gap: 4px; align-items: center; }
+.t-retro .mk-links span { height: 26px; padding: 0 12px; }
+.t-retro .mk-links .on { box-shadow: none; background: #3e4637; color: #d2c35c; border: 1px solid; border-color: #292e24 #8c9a80 #8c9a80 #292e24; }
+.t-retro .mk-logo { font-size: 14px; }
+.t-retro .mk-panel, .t-retro .mk-table, .t-retro .mk-filters, .t-retro .mk-play, .t-retro .mk-host { border: 1px solid; border-color: #8c9a80 #292e24 #292e24 #8c9a80; }
+.t-retro .mk-input, .t-retro .mk-select, .t-retro .mk-send, .t-retro .mk-bar { border: 1px solid; border-color: #292e24 #8c9a80 #8c9a80 #292e24; }
+.t-retro .mk-input, .t-retro .mk-select { height: 26px; font-size: 12px; }
+.t-retro .mk-chip { height: 24px; }
+.t-retro .mk-row.hl { color: #fff; }
+.t-retro .mk-row.hl .mk-map, .t-retro .mk-row.hl .mk-meta, .t-retro .mk-row.hl .mk-count small { color: #f3eecb; }
+.t-retro .mk-th, .t-retro .mk-group { font-size: 11px; letter-spacing: .02em; text-transform: none; }
+.t-retro .mk-count { width: 44px; }
+.t-retro .mk-play { height: 24px; font-size: 11px; }
+
+/* ---------- Theme: HUD ---------- */
+.t-hud {
+  --m-bg: #08090b; --m-surface: #0e1013; --m-surface2: #121519; --m-border: #24272d; --m-row-line: #1a1d22;
+  --m-text: #ece6d6; --m-text2: #cfc8b6; --m-muted: #7b786f; --m-accent: #ffa31a; --m-accent-text: #ffa31a; --m-accent-soft: rgba(255,163,26,.11); --m-accent2: #e6c07a;
+  --m-good: #8fd16a; --m-warn: #e0503a; --m-bad: #e0503a;
+  --m-nav-bg: #08090b; --m-nav-text: #ece6d6; --m-nav-muted: #7b786f; --m-nav-line: #24272d;
+  --m-field: #08090b; --m-field-line: #24272d; --m-tag-bg: transparent; --m-tag-fg: #ffa31a; --m-track: #1a1d22; --m-bar: #ffa31a;
+  --m-btn-bg: rgba(255,163,26,.08); --m-btn-fg: #ffa31a; --m-btn-border: 1px solid rgba(255,163,26,.7); --m-btn-tt: uppercase; --m-btn-ls: .14em; --m-btnfont: "Oxanium", system-ui, sans-serif;
+  --m-hover: #101317; --m-av-bg: #15181c; --m-av-fg: #ffa31a; --m-av-r: 2px;
+  --m-display: "Oxanium", system-ui, sans-serif; --m-body: "IBM Plex Sans", system-ui, sans-serif; --m-mono: "Share Tech Mono", ui-monospace, monospace; --m-num: "Share Tech Mono", ui-monospace, monospace;
+  --m-thfont: "Share Tech Mono", ui-monospace, monospace;
+  --m-tt: uppercase; --m-ls: .1em; --m-r: 2px; --m-r-sm: 2px; --m-r-pill: 2px; --m-barh: 3px; --m-h1: 26px;
+}
+.t-hud .mk-h1, .t-hud .mk-stat b, .t-hud .mk-count, .t-hud .mk-members b { color: #ffa31a; text-shadow: 0 0 10px rgba(255,163,26,.35); }
+.t-hud .mk-count { font-size: 17px; font-weight: 400; }
+.t-hud .mk-count small { text-shadow: none; }
+.t-hud .mk-tag { border: 1px solid rgba(255,163,26,.45); }
+.t-hud .mk-panel, .t-hud .mk-table, .t-hud .mk-filters { border-color: #24272d; box-shadow: inset 0 1px 0 rgba(255,163,26,.08); }
+.t-hud .mk-links span { font-family: "Share Tech Mono", ui-monospace, monospace; text-transform: uppercase; letter-spacing: .08em; font-size: 13px; }
+.t-hud .mk-clantag { background: transparent; }
+
+/* ---------- Theme: Dust ---------- */
+.t-dust {
+  --m-bg: #e6d7b9; --m-surface: #f4ebd9; --m-surface2: #ecdfc6; --m-border: #cdb991; --m-row-line: #e2d4b6;
+  --m-text: #2a2118; --m-text2: #4b3d2c; --m-muted: #7a6950; --m-accent: #1f6db0; --m-accent-text: #1c64a3; --m-accent-soft: rgba(31,109,176,.11); --m-accent2: #9a5e27;
+  --m-good: #3b7634; --m-warn: #c27a1c; --m-bad: #b33a27;
+  --m-nav-bg: #2a2118; --m-nav-text: #f4ebd9; --m-nav-muted: #bda98a; --m-nav-line: #2a2118;
+  --m-field: #fbf6ec; --m-field-line: #cdb991; --m-tag-bg: #e3d3b1; --m-tag-fg: #6b4a24; --m-track: #e3d3b1; --m-bar: #a2652d;
+  --m-btn-bg: #1f6db0; --m-btn-fg: #ffffff; --m-hover: #f9f2e4;
+  --m-av-bg: #a2652d; --m-av-fg: #ffffff; --m-av-r: 4px;
+  --m-display: "Archivo", system-ui, sans-serif; --m-dstretch: 125%; --m-body: "Archivo", system-ui, sans-serif; --m-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --m-r: 4px; --m-r-sm: 3px; --m-h1w: 800; --m-h1: 27px;
+}
+.t-dust .mk-logo svg { color: #6fb1ea; }
+.t-dust .mk-links .on { box-shadow: inset 0 -3px 0 #6fb1ea; }
+.t-dust .mk-panel, .t-dust .mk-table { box-shadow: 0 1px 0 rgba(42,33,24,.06), 0 6px 18px rgba(90,60,20,.07); }
+.t-dust[data-mode="dark"] {
+  --m-bg: #1c1712; --m-surface: #251f18; --m-surface2: #2d261d; --m-border: #43382a; --m-row-line: #322a20;
+  --m-text: #efe3cb; --m-text2: #d6c7a9; --m-muted: #a28f72; --m-accent: #5aa6e6; --m-accent-text: #6fb1ea; --m-accent-soft: rgba(90,166,230,.14); --m-accent2: #d39657;
+  --m-good: #80bf6b; --m-warn: #e0a04a; --m-bad: #e2644e;
+  --m-nav-bg: #120e0a; --m-nav-text: #efe3cb; --m-nav-muted: #a28f72; --m-nav-line: #2a2219;
+  --m-field: #1c1712; --m-field-line: #43382a; --m-tag-bg: #3a2f22; --m-tag-fg: #e0b884; --m-track: #3a2f22; --m-bar: #c98a4b;
+  --m-btn-bg: #5aa6e6; --m-btn-fg: #0e1822; --m-hover: #2a231b; --m-av-bg: #c98a4b; --m-av-fg: #1c1712;
+}
+.t-dust[data-mode="dark"] .mk-panel, .t-dust[data-mode="dark"] .mk-table { box-shadow: none; }
+
+/* ---------- Theme: Clean Slate ---------- */
+.t-clean {
+  --m-bg: #f5f6f8; --m-surface: #ffffff; --m-surface2: #f8f9fb; --m-border: #e2e5eb; --m-row-line: #eef0f4;
+  --m-text: #11141b; --m-text2: #3a404d; --m-muted: #6a7180; --m-accent: #ea580c; --m-accent-text: #c2410c; --m-accent-soft: #fff1e7; --m-accent2: #2563eb;
+  --m-good: #15803d; --m-warn: #d97706; --m-bad: #dc2626;
+  --m-nav-bg: #ffffff; --m-nav-text: #11141b; --m-nav-muted: #6a7180; --m-nav-line: #e2e5eb;
+  --m-field: #ffffff; --m-field-line: #dfe3ea; --m-tag-bg: #f1f3f6; --m-tag-fg: #3a404d; --m-track: #eef0f4; --m-bar: #ea580c;
+  --m-btn-bg: #11141b; --m-btn-fg: #ffffff; --m-hover: #fafbfc; --m-av-bg: #e9ecf1; --m-av-fg: #3a404d;
+  --m-display: "Geist", "Inter", system-ui, sans-serif; --m-body: "Geist", "Inter", system-ui, sans-serif; --m-mono: "Geist Mono", ui-monospace, monospace;
+  --m-r: 10px; --m-r-sm: 7px; --m-h1: 24px; --m-h1w: 600;
+}
+.t-clean .mk-panel, .t-clean .mk-table, .t-clean .mk-filters { box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.t-clean[data-mode="dark"] {
+  --m-bg: #0d0f13; --m-surface: #14171d; --m-surface2: #181c23; --m-border: #252a33; --m-row-line: #1d2129;
+  --m-text: #eceef3; --m-text2: #c3c8d2; --m-muted: #8a919f; --m-accent: #ff7a2f; --m-accent-text: #ff8f4f; --m-accent-soft: rgba(255,122,47,.12); --m-accent2: #7aa2ff;
+  --m-good: #22c55e; --m-warn: #f59e0b; --m-bad: #ef4444;
+  --m-nav-bg: #0d0f13; --m-nav-text: #eceef3; --m-nav-muted: #8a919f; --m-nav-line: #1d2129;
+  --m-field: #0d0f13; --m-field-line: #252a33; --m-tag-bg: #1d2129; --m-tag-fg: #c3c8d2; --m-track: #1d2129; --m-bar: #ff7a2f;
+  --m-btn-bg: #eceef3; --m-btn-fg: #0d0f13; --m-hover: #171a21; --m-av-bg: #1f242c; --m-av-fg: #c3c8d2;
+}
+.t-clean[data-mode="dark"] .mk-panel, .t-clean[data-mode="dark"] .mk-table, .t-clean[data-mode="dark"] .mk-filters { box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) { .thumb, .tab { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <span class="eyebrow">Step 1 of the UI · Theme</span>
+    <h1>Pick a theme for the Outpost site</h1>
+    <p class="lead">Six directions, each drawn on the same Servers page: filters, pinned servers, friends online, a private clan chat and your clan card. Layout and navigation are the next step, so judge colour, type and surface treatment here, not where things sit.</p>
+    <p class="note">“Outpost” is a placeholder name borrowed from the desktop app. Every server, player and number below is an example. Mixing is fine, for example Arena colours with HUD numerals.</p>
+  </header>
+
+  <section aria-labelledby="glance-h">
+    <h2 class="sec" id="glance-h">At a glance</h2>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="viewer" aria-labelledby="viewer-name">
+    <div class="tabs-bar"><div class="tabs" role="tablist" id="tabs" aria-label="Themes"></div></div>
+    <div class="vhead">
+      <div>
+        <h3 id="viewer-name"></h3>
+        <p id="viewer-desc"></p>
+      </div>
+      <div id="viewer-modes"></div>
+    </div>
+    <div class="stage big" id="big"><div class="sizer"><div class="mock" id="big-mock" aria-hidden="true"></div></div></div>
+    <div class="spec">
+      <div><h4>Palette</h4><div id="spec-sw"></div></div>
+      <div><h4>Type</h4><div id="spec-ty"></div></div>
+      <div><h4>Why pick it</h4><p id="spec-fits"></p><h4>Trade-off</h4><p id="spec-trade"></p></div>
+    </div>
+  </section>
+
+  <section class="next" aria-labelledby="next-h">
+    <h2 class="sec" id="next-h">What happens next</h2>
+    <ol>
+      <li>You pick a theme, or a mix of two.</li>
+      <li>Layout and navigation options, drawn in the chosen theme.</li>
+      <li>Key screens one at a time: server list, game launch, clans, chat, leaderboards and profile.</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+(function () {
+  const ICON = {
+    logo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3.5h6l-1 5.5 3 3V14H7v-2l3-3z"/><path d="M12 14v6.5"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M7 4.5l12 7.5-12 7.5z" fill="currentColor"/></svg>'
+  };
+
+  const SERVERS = [
+    { pin: true, name: 'Nightvision Dust2 24/7', tags: ['AMXX', 'NVX'], loc: 'Frankfurt', map: 'de_dust2', p: 29, max: 32, ping: 18, fr: 2 },
+    { pin: true, name: 'Late Night Train', tags: ['AMXX'], loc: 'Warsaw', map: 'de_train', p: 12, max: 20, ping: 34 },
+    { name: 'Old School Public #1', tags: ['AMXX'], loc: 'Amsterdam', map: 'de_nuke', p: 26, max: 32, ping: 41, fr: 1, hl: true },
+    { name: 'Aim Arena | Headshots only', tags: ['AMXX'], loc: 'Stockholm', map: 'aim_map', p: 20, max: 20, ping: 27 },
+    { name: 'Office Hostage Rescue', tags: [], loc: 'Paris', map: 'cs_office', p: 17, max: 24, ping: 55 },
+    { name: 'Baltic Classic 5v5', tags: ['5v5'], loc: 'Vilnius', map: 'de_inferno', p: 9, max: 10, ping: 38 },
+    { name: 'Assault Fun Server', tags: [], loc: 'Madrid', map: 'cs_assault', p: 6, max: 16, ping: 88 },
+    { name: 'Beginners Welcome', tags: ['no AWP'], loc: 'London', map: 'de_dust', p: 3, max: 16, ping: 23 }
+  ];
+
+  function row(s) {
+    const full = s.p >= s.max;
+    const pct = Math.round((s.p / s.max) * 100);
+    const ping = s.ping < 40 ? 'ok' : s.ping < 80 ? 'mid' : 'bad';
+    const tags = s.tags.map(t => '<span class="mk-tag">' + t + '</span>').join('');
+    const fr = s.fr ? '<span class="mk-fr">' + s.fr + (s.fr > 1 ? ' friends here' : ' friend here') + '</span>' : '';
+    return '<div class="mk-row' + (full ? ' full' : '') + (s.hl ? ' hl' : '') + '">' +
+      '<span class="mk-pin' + (s.pin ? ' on' : '') + '">' + ICON.pin + '</span>' +
+      '<span class="mk-name"><strong>' + s.name + '</strong><span class="mk-meta">' + tags + '<span>' + s.loc + '</span>' + fr + '</span></span>' +
+      '<span class="mk-map">' + s.map + '</span>' +
+      '<span class="mk-players"><span class="mk-count">' + s.p + '<small>/' + s.max + '</small></span><span class="mk-bar"><i style="width:' + pct + '%"></i></span></span>' +
+      '<span class="mk-ping ' + ping + '">' + s.ping + ' ms</span>' +
+      '<span class="mk-play">' + (full ? 'Full' : ICON.play + 'Play') + '</span>' +
+      '</div>';
+  }
+
+  function friend(init, name, status, st, join) {
+    return '<div class="mk-friend' + (st === 'off' ? ' off' : '') + '"><span class="mk-av">' + init + '<i class="st-' + st + '"></i></span>' +
+      '<span class="mk-fn"><b>' + name + '</b><small>' + status + '</small></span>' + (join ? '<span class="mk-join">Join</span>' : '') + '</div>';
+  }
+
+  const pinned = SERVERS.filter(s => s.pin).sort((a, b) => b.p - a.p);
+  const rest = SERVERS.filter(s => !s.pin).sort((a, b) => b.p - a.p);
+
+  const MOCK =
+    '<div class="mk-nav">' +
+      '<div class="mk-logo">' + ICON.logo + '<span>Outpost</span></div>' +
+      '<div class="mk-links"><span class="on">Servers</span><span>Leaderboards</span><span>Clans</span><span>Chat</span><span>Friends</span><span class="soon">Shop</span></div>' +
+      '<div class="mk-right"><span class="mk-bell">' + ICON.bell + '<b>3</b></span>' +
+      '<span class="mk-user"><span class="mk-av">DR<i class="st-on"></i></span><span>dust_runner</span>' + ICON.chev + '</span></div>' +
+    '</div>' +
+    '<div class="mk-stripe"></div>' +
+    '<div class="mk-body">' +
+      '<div class="mk-main">' +
+        '<div class="mk-titlebar"><span class="mk-h1">Servers</span><span class="mk-stat"><b>214</b> online · <b>2,931</b> playing</span><span class="mk-host">Host a server</span></div>' +
+        '<div class="mk-filters">' +
+          '<span class="mk-input">' + ICON.search + 'Search server name</span>' +
+          '<span class="mk-select"><em>Map</em>Any map' + ICON.chev + '</span>' +
+          '<span class="mk-select"><em>Players</em>1 – 32' + ICON.chev + '</span>' +
+          '<span class="mk-chip on">Not empty</span><span class="mk-chip">Not full</span>' +
+          '<span class="mk-select"><em>Sort</em>Most players' + ICON.chev + '</span>' +
+        '</div>' +
+        '<div class="mk-table">' +
+          '<div class="mk-row mk-th"><span></span><span>Server</span><span>Map</span><span class="sorted">Players ↓</span><span>Ping</span><span></span></div>' +
+          '<div class="mk-group">' + ICON.pin + 'Pinned</div>' + pinned.map(row).join('') +
+          '<div class="mk-group">All servers</div>' + rest.map(row).join('') +
+          '<div class="mk-foot">Showing 8 of 214 <b>Load more</b></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mk-side">' +
+        '<div class="mk-panel"><div class="mk-ph"><span>Friends</span><span class="c">3 online</span></div>' +
+          friend('KN', 'kebab_ninja', 'Playing de_dust2 · Nightvision', 'game', true) +
+          friend('MI', 'Mira', 'Online', 'on') +
+          friend('0x', '0xDEAD', 'In chat #lobby', 'on') +
+          friend('SR', 'slow_reload', 'Last seen 2 h ago', 'off') +
+        '</div>' +
+        '<div class="mk-panel"><div class="mk-ph"><span>' + ICON.lock + '#nvx-clan</span><span class="c">Clan room · 6 here</span></div>' +
+          '<div class="mk-msg"><b class="n1">kebab_ninja</b>train at 9? need 3 more</div>' +
+          '<div class="mk-msg"><b class="n2">Mira</b>in. pinned Late Night Train</div>' +
+          '<div class="mk-msg"><b class="n3">0xDEAD</b>+1, warming up on aim_map</div>' +
+          '<div class="mk-msg sys">kebab_ninja joined Nightvision Dust2 24/7</div>' +
+          '<div class="mk-send">Message #nvx-clan</div>' +
+        '</div>' +
+        '<div class="mk-panel"><div class="mk-ph"><span>Your clan</span><span class="c">You are Admin</span></div>' +
+          '<div class="mk-clanrow"><span class="mk-clantag">NVX</span><div><div class="mk-clanname">Nightvision</div><div class="mk-sub">Invite only · Rank #12 · K/D 1.31</div></div></div>' +
+          '<div class="mk-members"><span>Members</span><span><b>18</b> / 50</span></div>' +
+          '<div class="mk-bar"><i style="width:36%"></i></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  const THEMES = [
+    {
+      id: 'ops-room', cls: 't-ops', name: 'Ops Room', modes: ['dark'],
+      short: 'Tactical briefing room: olive drab, khaki text, signal-yellow actions.',
+      desc: 'Taken from the game’s own world: olive drab panels, khaki text, signal-yellow actions, a strip of hazard tape under the bar and corner brackets on panels. Condensed uppercase headings keep dense tables readable.',
+      fits: 'A strong Counter-Strike identity that still handles dense server lists, leaderboards and clan rosters without feeling busy.',
+      trade: 'Dark only. Uppercase condensed headings want short labels, which matters if the site is ever translated.',
+      sw: { dark: [['Ground', '#11130e'], ['Panel', '#191c15'], ['Text', '#e2dec7'], ['Action', '#d6b354'], ['Olive', '#9db166'], ['Alert', '#cf5a3e']] },
+      ty: [['Headings', 'Barlow Condensed', '"Barlow Condensed"', 'uppercase', '.06em', 700, 'Servers · Clans'], ['Text', 'Barlow', '"Barlow"', 'none', '0', 500, 'Nightvision Dust2 24/7'], ['Numbers', 'JetBrains Mono', '"JetBrains Mono"', 'none', '0', 500, '29/32 · 18 ms']]
+    },
+    {
+      id: 'arena', cls: 't-arena', name: 'Arena', modes: ['dark'],
+      short: 'Modern esports. Counter-Terrorist blue and Terrorist orange as twin accents.',
+      desc: 'A current esports look. Counter-Terrorist blue and Terrorist orange are the two accents, so teams, rankings and clan stats have colours ready-made. Frosted panels over a dark gradient, rounded corners and a gradient fill on player bars.',
+      fits: 'Leaderboards, clan pages and a future shop of skins and perks. It reads as a current product.',
+      trade: 'Closest to what many gaming sites already look like. Blur and gradients cost a little on low-end machines, which matters when the game runs in the same tab.',
+      sw: { dark: [['Ground', '#0a0e18'], ['Panel', '#141b2d'], ['Text', '#e8edf7'], ['CT blue', '#3d8bff'], ['T orange', '#ff8a3d'], ['Online', '#3ddc97']] },
+      ty: [['Headings', 'Chakra Petch', '"Chakra Petch"', 'none', '0', 600, 'Servers · Clans'], ['Text', 'Inter', '"Inter"', 'none', '0', 500, 'Nightvision Dust2 24/7'], ['Numbers', 'JetBrains Mono', '"JetBrains Mono"', 'none', '0', 500, '29/32 · 18 ms']]
+    },
+    {
+      id: 'retro-panel', cls: 't-retro', name: 'Retro Panel', modes: ['dark'],
+      short: 'Early-2000s game launcher nostalgia: beveled olive-grey panels, small Tahoma.',
+      desc: 'For players who remember 1.6 on a CRT: olive-grey beveled panels, small Tahoma text, segmented progress bars, inset fields and a yellow selection highlight. The densest list of the six.',
+      fits: 'Maximum nostalgia, and the most server rows on one screen.',
+      trade: 'Small type and bevels will look dated next to a modern shop, and they are the hardest of the six to make comfortable on phones.',
+      sw: { dark: [['Ground', '#3e4637'], ['Panel', '#4c5844'], ['Text', '#e2e8db'], ['Highlight', '#c4b550'], ['Selection', '#958831'], ['Bevel', '#8c9a80']] },
+      ty: [['Headings', 'Verdana (system)', 'Verdana, Tahoma, sans-serif', 'none', '0', 700, 'Servers · Clans'], ['Text', 'Tahoma (system)', 'Tahoma, Verdana, sans-serif', 'none', '0', 400, 'Nightvision Dust2 24/7'], ['Numbers', 'Tahoma (system)', 'Tahoma, Verdana, sans-serif', 'none', '0', 400, '29/32 · 18 ms']]
+    },
+    {
+      id: 'hud', cls: 't-hud', name: 'HUD', modes: ['dark'],
+      short: 'The in-game heads-up display as a website: near-black, amber numerals.',
+      desc: 'Near-black glass, amber numerals with a faint glow, thin rules and monospaced numbers, like the health and ammo readouts in game. Very little chrome, so the numbers lead.',
+      fits: 'Server stats, live player counts and score pages, where numbers are the content.',
+      trade: 'Dark only. Amber is the accent, so warnings switch to red. Glowing or monospaced text tires the eyes in long chats, so chat and descriptions stay in a plain sans.',
+      sw: { dark: [['Ground', '#08090b'], ['Panel', '#0e1013'], ['Text', '#ece6d6'], ['HUD amber', '#ffa31a'], ['Low HP red', '#e0503a'], ['Online', '#8fd16a']] },
+      ty: [['Headings', 'Oxanium', '"Oxanium"', 'uppercase', '.1em', 600, 'Servers · Clans'], ['Text', 'IBM Plex Sans', '"IBM Plex Sans"', 'none', '0', 500, 'Nightvision Dust2 24/7'], ['Numbers', 'Share Tech Mono', '"Share Tech Mono"', 'none', '0', 400, '29/32 · 18 ms']]
+    },
+    {
+      id: 'dust', cls: 't-dust', name: 'Dust', modes: ['light', 'dark'], modeNames: { light: 'Day', dark: 'Dusk' },
+      short: 'Desert daylight: sand, crate-wood brown and sky-blue actions. Light or dusk.',
+      desc: 'Sand ground, crate-wood brown, sky-blue actions and a dark-brown top bar, with wide Archivo headings. The only direction that starts in light mode; Dusk is its dark variant.',
+      fits: 'Stands out from the wall of dark gaming sites and reads well in daylight.',
+      trade: 'Going from a light page to the dark game canvas is a visible jump when a match loads; Dusk avoids that, but then the identity is less distinct.',
+      sw: {
+        light: [['Ground', '#e6d7b9'], ['Panel', '#f4ebd9'], ['Text', '#2a2118'], ['Sky', '#1f6db0'], ['Crate', '#a2652d'], ['Top bar', '#2a2118']],
+        dark: [['Ground', '#1c1712'], ['Panel', '#251f18'], ['Text', '#efe3cb'], ['Sky', '#5aa6e6'], ['Crate', '#c98a4b'], ['Top bar', '#120e0a']]
+      },
+      ty: [['Headings', 'Archivo Expanded', '"Archivo"', 'none', '0', 800, 'Servers · Clans', '125%'], ['Text', 'Archivo', '"Archivo"', 'none', '0', 500, 'Nightvision Dust2 24/7'], ['Numbers', 'IBM Plex Mono', '"IBM Plex Mono"', 'none', '0', 500, '29/32 · 18 ms']]
+    },
+    {
+      id: 'clean-slate', cls: 't-clean', name: 'Clean Slate', modes: ['dark', 'light'],
+      short: 'Neutral product UI with one C4-orange accent. Light and dark from day one.',
+      desc: 'A neutral, service-like interface: Geist type, soft borders, one C4-orange accent for pins and player bars, and high-contrast buttons. Light and dark themes from the start.',
+      fits: 'The easiest base for a shop, payments and account settings later. Feels like a dependable service.',
+      trade: 'The least Counter-Strike of the six. The game identity has to come from content, imagery and the accent alone.',
+      sw: {
+        light: [['Ground', '#f5f6f8'], ['Panel', '#ffffff'], ['Text', '#11141b'], ['C4 orange', '#ea580c'], ['Button', '#11141b'], ['Online', '#15803d']],
+        dark: [['Ground', '#0d0f13'], ['Panel', '#14171d'], ['Text', '#eceef3'], ['C4 orange', '#ff7a2f'], ['Button', '#eceef3'], ['Online', '#22c55e']]
+      },
+      ty: [['Headings', 'Geist', '"Geist"', 'none', '0', 600, 'Servers · Clans'], ['Text', 'Geist', '"Geist"', 'none', '0', 400, 'Nightvision Dust2 24/7'], ['Numbers', 'Geist Mono', '"Geist Mono"', 'none', '0', 500, '29/32 · 18 ms']]
+    }
+  ];
+
+  const MOCK_W = 1200, MOCK_H = 760;
+  function fit(stage) {
+    const sizer = stage.firstElementChild;
+    const mock = sizer.firstElementChild;
+    const w = stage.clientWidth;
+    if (!w) return;
+    let s = w / MOCK_W;
+    if (stage.classList.contains('big')) s = Math.max(Math.min(s, 1), 0.6);
+    sizer.style.width = (MOCK_W * s) + 'px';
+    sizer.style.height = (MOCK_H * s) + 'px';
+    mock.style.transform = 'scale(' + s + ')';
+  }
+
+  const grid = document.getElementById('grid');
+  const tabs = document.getElementById('tabs');
+  THEMES.forEach(t => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'thumb';
+    b.dataset.id = t.id;
+    const modeLabel = t.modes.length > 1 ? (t.modeNames ? t.modeNames.light + ' + ' + t.modeNames.dark : 'Light + dark') : 'Dark only';
+    b.innerHTML = '<div class="stage"><div class="sizer"><div class="mock ' + t.cls + '" data-mode="' + t.modes[0] + '" aria-hidden="true">' + MOCK + '</div></div></div>' +
+      '<div class="cap"><span class="cap-name">' + t.name + '</span><span class="cap-modes">' + modeLabel + '</span><span class="cap-tag">' + t.short + '</span></div>';
+    b.addEventListener('click', () => {
+      select(t.id);
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById('viewer').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    });
+    grid.appendChild(b);
+
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = 'tab';
+    tab.setAttribute('role', 'tab');
+    tab.dataset.id = t.id;
+    tab.textContent = t.name;
+    tab.addEventListener('click', () => select(t.id));
+    tabs.appendChild(tab);
+  });
+
+  const bigMock = document.getElementById('big-mock');
+  bigMock.innerHTML = MOCK;
+  let current = null;
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  function renderSpec(t, mode) {
+    const sw = t.sw[mode] || t.sw[t.modes[0]];
+    document.getElementById('spec-sw').innerHTML = sw.map(([label, hex]) =>
+      '<div class="sw"><i style="background:' + hex + '"></i><span>' + label + '</span><code>' + hex + '</code></div>').join('');
+    document.getElementById('spec-ty').innerHTML = t.ty.map(([role, fname, family, tt, ls, wt, sample, stretch]) =>
+      '<div class="ty"><span class="lbl">' + role + '</span><span class="sample" style="font-family:' + esc(family) + ', system-ui, sans-serif;text-transform:' + tt + ';letter-spacing:' + ls + ';font-weight:' + wt + ';font-stretch:' + (stretch || '100%') + '">' + sample + '</span><span class="fname">' + fname + '</span></div>').join('');
+  }
+
+  function setMode(t, mode) {
+    bigMock.dataset.mode = mode;
+    document.querySelectorAll('#viewer-modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    renderSpec(t, mode);
+  }
+
+  function select(id) {
+    const t = THEMES.find(x => x.id === id) || THEMES[0];
+    current = t;
+    bigMock.className = 'mock ' + t.cls;
+    document.getElementById('viewer-name').textContent = t.name;
+    document.getElementById('viewer-desc').textContent = t.desc;
+    document.getElementById('spec-fits').textContent = t.fits;
+    document.getElementById('spec-trade').textContent = t.trade;
+    const modes = document.getElementById('viewer-modes');
+    if (t.modes.length > 1) {
+      modes.innerHTML = '<div class="modes" role="group" aria-label="Mode">' + t.modes.map(m =>
+        '<button type="button" data-mode="' + m + '">' + ((t.modeNames && t.modeNames[m]) || (m === 'dark' ? 'Dark' : 'Light')) + '</button>').join('') + '</div>';
+      modes.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setMode(t, b.dataset.mode)));
+    } else {
+      modes.innerHTML = '<span class="only">Dark only</span>';
+    }
+    setMode(t, t.modes[0]);
+    tabs.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.id === t.id)));
+    grid.querySelectorAll('.thumb').forEach(b => b.setAttribute('aria-current', String(b.dataset.id === t.id)));
+    if (location.hash.slice(1) !== t.id) {
+      try { history.replaceState(null, '', '#' + t.id); } catch (e) { /* hash routing is optional */ }
+    }
+  }
+
+  const stages = document.querySelectorAll('.stage');
+  if ('ResizeObserver' in window) {
+    const ro = new ResizeObserver(entries => entries.forEach(e => fit(e.target)));
+    stages.forEach(s => ro.observe(s));
+  } else {
+    const all = () => stages.forEach(fit);
+    window.addEventListener('resize', all);
+    all();
+  }
+
+  window.addEventListener('hashchange', () => {
+    const id = location.hash.slice(1);
+    if (THEMES.some(t => t.id === id) && (!current || current.id !== id)) select(id);
+  });
+
+  const start = location.hash.slice(1);
+  select(THEMES.some(t => t.id === start) ? start : THEMES[0].id);
+})();
+</script>

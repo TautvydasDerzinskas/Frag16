@@ -1,0 +1,14 @@
+node_modules/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.local
+.sim-hosts.json
+.DS_Store
+.cache/
+tools/dev-content/out/
+
+# Claude Code per-user settings
+.claude/settings.local.json

@@ -1,0 +1,35 @@
+{
+  "name": "outpost",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/web",
+    "apps/gateway",
+    "apps/worker",
+    "packages/*",
+    "tools/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w @outpost/web",
+    "dev:gateway": "npm run dev -w @outpost/gateway",
+    "dev:worker": "npm run dev -w @outpost/worker",
+    "sim": "npm run start -w @outpost/host-sim --",
+    "dev:content": "npm run start -w @outpost/dev-content",
+    "db:generate": "npm run generate -w @outpost/db",
+    "db:migrate": "npm run migrate -w @outpost/db",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "build": "npm run build --workspaces --if-present",
+    "dev:bridge": "npm run start -w @outpost/dev-bridge",
+    "dev:server": "npm run server -w @outpost/dev-bridge"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

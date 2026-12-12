@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outpost server TODO</title>
+<style>
+:root {
+  --bg: #f6f6f2; --fg: #1b1c18; --muted: #5f6157; --line: #d9dad0; --card: #ffffff; --code: #eeefe8;
+  --mvp: #2f6b2f; --mvp-bg: #e3f0df; --later: #5b5f6b; --later-bg: #e8e9ee; --spike: #8a5200; --spike-bg: #f8ead2;
+  --accent: #4b5a2d; --arrow: #6b6e62; --box: #ffffff; --box2: #f1f2ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #121310; --fg: #e6e5dc; --muted: #9a9b8e; --line: #2d2f28; --card: #1a1b17; --code: #22241f;
+    --mvp: #9fd18f; --mvp-bg: #1f2f1b; --later: #b5b9c6; --later-bg: #23252d; --spike: #f0b968; --spike-bg: #33270f;
+    --accent: #c8b56c; --arrow: #8d8f82; --box: #1a1b17; --box2: #22241f; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 40px max(16px, env(safe-area-inset-right)) 80px max(16px, env(safe-area-inset-left)); }
+h1 { font-size: clamp(28px, 4vw, 38px); line-height: 1.1; margin: 0 0 10px; text-wrap: balance; }
+h2 { font-size: 22px; margin: 48px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+h3 { font-size: 17px; margin: 28px 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+p { margin: 0 0 12px; max-width: 72ch; }
+.sub { color: var(--muted); max-width: 72ch; }
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.5; margin: 0 0 16px; }
+pre code { background: none; padding: 0; }
+.pill { display: inline-block; font: 600 11px/1 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; padding: 4px 7px; border-radius: 4px; }
+.mvp { color: var(--mvp); background: var(--mvp-bg); }
+.later { color: var(--later); background: var(--later-bg); }
+.spike { color: var(--spike); background: var(--spike-bg); }
+.decisions { display: grid; gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
+.decisions li { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
+.decisions b { display: inline-block; min-width: 8.5em; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: 14px; margin-top: 16px; }
+.diagram { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 12px 0; }
+.diagram svg { display: block; min-width: 760px; width: 100%; height: auto; }
+.diagram .box { fill: var(--box); stroke: var(--line); stroke-width: 1.5; }
+.diagram .sbox { fill: var(--box2); stroke: var(--line); }
+.diagram .t { fill: var(--fg); font: 600 14px system-ui, sans-serif; }
+.diagram .s { fill: var(--fg); font: 12.5px system-ui, sans-serif; }
+.diagram .m { fill: var(--muted); font: 11.5px system-ui, sans-serif; }
+.diagram .a { stroke: var(--arrow); stroke-width: 1.6; fill: none; }
+.diagram .game { stroke: var(--accent); stroke-width: 2.4; fill: none; }
+.diagram .n { fill: var(--accent); }
+.diagram .nt { fill: var(--bg); font: 700 11px system-ui, sans-serif; }
+.diagram .head { fill: var(--arrow); }
+.diagram .ghead { fill: var(--accent); }
+ol.flows { padding-left: 22px; display: grid; gap: 6px; max-width: 78ch; }
+ul.todo { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+ul.todo li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; padding: 7px 10px; border-radius: 6px; }
+ul.todo li:hover { background: var(--card); }
+ul.todo input { margin: 5px 0 0; width: 16px; height: 16px; accent-color: var(--accent); }
+ul.todo label { cursor: pointer; }
+ul.todo input:checked + label { color: var(--muted); text-decoration: line-through; }
+.note { border-left: 3px solid var(--accent); padding: 8px 14px; background: var(--card); border-radius: 0 6px 6px 0; margin: 10px 0 14px; max-width: 78ch; }
+.tablewrap { overflow-x: auto; margin: 8px 0 18px; }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+td code { white-space: nowrap; }
+.progress { font-size: 14px; color: var(--muted); margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Outpost × web: server-side TODO</h1>
+<p class="sub">What the Outpost desktop app (<code>apps/outpost</code>) has to build so the web site can list its servers, send browser players into them and collect round stats. Written on 2026-12-12 while the web server was being started. Outpost has not been changed yet. Tick items as they land; ticks are saved in this browser only.</p>
+<p class="progress" id="progress"></p>
+
+<ul class="decisions">
+  <li><b>Game bridge</b> Each host runs a WebRTC → UDP bridge next to its game server. Browser game traffic goes straight to the host; the web platform only brokers the connection.</li>
+  <li><b>Web stack</b> Next.js for React pages with server rendering (SEO), a separate Node gateway for WebSockets and stats ingest, and background workers. Postgres stores the data; Redis handles queues, presence and leaderboards.</li>
+  <li><b>Stats</b> Every server sends the full result of every round. The web aggregates player and clan stats, and is built for high volume from the start.</li>
+  <li><b>AMX Mod X</b> Must work for web players: plugin UI, custom content and player identity.</li>
+  <li><b>Names</b> Logged-in users play under their chosen nick. Guests play as <code>Guest</code> plus 4 digits.</li>
+</ul>
+<div class="legend"><span><span class="pill mvp">MVP</span> needed for first public launch</span><span><span class="pill spike">Spike</span> prove with a quick test before building</span><span><span class="pill later">Later</span> after launch</span></div>
+
+<h2>How the pieces connect</h2>
+<div class="diagram">
+<svg viewBox="0 0 990 470" role="img" aria-labelledby="dg-t">
+  <title id="dg-t">Browser, web platform and Outpost host, with eight numbered connections</title>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="gh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ghead" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+
+  <rect class="box" x="20" y="20" width="220" height="370" rx="10"/>
+  <text class="t" x="36" y="46">Browser</text>
+  <rect class="sbox" x="36" y="64" width="188" height="140" rx="6"/>
+  <text class="s" x="50" y="88">Outpost web pages</text>
+  <text class="m" x="50" y="106">React, served by Next.js</text>
+  <rect class="sbox" x="36" y="268" width="188" height="92" rx="6"/>
+  <text class="s" x="50" y="292">Game client (WASM)</text>
+  <text class="m" x="50" y="310">Xash3D FWGS + cs16-client</text>
+  <text class="m" x="50" y="326">MOTD and menus overlaid</text>
+
+  <rect class="box" x="385" y="20" width="230" height="370" rx="10"/>
+  <text class="t" x="401" y="46">Web platform</text>
+  <rect class="sbox" x="401" y="64" width="198" height="56" rx="6"/>
+  <text class="s" x="415" y="88">Next.js</text>
+  <text class="m" x="415" y="106">pages, auth, clans, chat UI</text>
+  <rect class="sbox" x="401" y="136" width="198" height="70" rx="6"/>
+  <text class="s" x="415" y="160">Gateway</text>
+  <text class="m" x="415" y="178">WebSockets for hosts and browsers,</text>
+  <text class="m" x="415" y="194">signaling, stats ingest</text>
+  <rect class="sbox" x="401" y="222" width="198" height="46" rx="6"/>
+  <text class="s" x="415" y="243">Workers</text>
+  <text class="m" x="415" y="259">stats aggregation, liveness sweeps</text>
+  <rect class="sbox" x="401" y="284" width="198" height="76" rx="6"/>
+  <text class="s" x="415" y="306">Postgres · Redis</text>
+  <text class="m" x="415" y="324">Engine build (WASM) and the</text>
+  <text class="m" x="415" y="340">game-file fingerprint list</text>
+
+  <rect class="box" x="755" y="20" width="215" height="370" rx="10"/>
+  <text class="t" x="771" y="46">Outpost host (Electron)</text>
+  <rect class="sbox" x="771" y="136" width="183" height="70" rx="6"/>
+  <text class="s" x="785" y="160">Main process</text>
+  <text class="m" x="785" y="178">config, process control,</text>
+  <text class="m" x="785" y="194">host link, report spool</text>
+  <rect class="sbox" x="771" y="222" width="183" height="54" rx="6"/>
+  <text class="s" x="785" y="244">Xash3D server</text>
+  <text class="m" x="785" y="262">+ AMXX and Outpost plugins</text>
+  <rect class="sbox" x="771" y="302" width="183" height="58" rx="6"/>
+  <text class="s" x="785" y="326">WebRTC bridge</text>
+  <text class="m" x="785" y="344">sidecar, one UDP port</text>
+
+  <!-- 1: pages <-> Next.js -->
+  <path class="a" d="M224,92 H401" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <circle class="n" cx="312" cy="92" r="10"/><text class="nt" x="312" y="96" text-anchor="middle">1</text>
+  <!-- 2: pages <-> gateway -->
+  <path class="a" d="M224,170 H401" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <circle class="n" cx="312" cy="170" r="10"/><text class="nt" x="312" y="174" text-anchor="middle">2</text>
+  <!-- 3: gateway <-> main (host link) -->
+  <path class="a" d="M599,158 H771" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <circle class="n" cx="685" cy="158" r="10"/><text class="nt" x="685" y="162" text-anchor="middle">3</text>
+  <!-- 4: main -> gateway (rounds) -->
+  <path class="a" d="M771,188 H599" marker-end="url(#ah)"/>
+  <circle class="n" cx="685" cy="188" r="10"/><text class="nt" x="685" y="192" text-anchor="middle">4</text>
+  <!-- 5: game traffic browser <-> bridge, below the platform -->
+  <path class="game" d="M130,360 V430 H862 V360" marker-start="url(#gh)" marker-end="url(#gh)"/>
+  <circle class="n" cx="496" cy="430" r="10"/><text class="nt" x="496" y="434" text-anchor="middle">5</text>
+  <text class="m" x="514" y="452">game traffic and game files, WebRTC, never through the web platform</text>
+  <!-- 6: bridge <-> xash -->
+  <path class="a" d="M862,302 V276" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <circle class="n" cx="890" cy="289" r="10"/><text class="nt" x="890" y="293" text-anchor="middle">6</text>
+  <!-- 7: xash -> main stdout -->
+  <path class="a" d="M862,222 V206" marker-end="url(#ah)"/>
+  <circle class="n" cx="890" cy="214" r="10"/><text class="nt" x="890" y="218" text-anchor="middle">7</text>
+  <!-- 8: game client <- engine build and fingerprint list -->
+  <path class="a" d="M401,318 H224" marker-end="url(#ah)"/>
+  <circle class="n" cx="312" cy="318" r="10"/><text class="nt" x="312" y="322" text-anchor="middle">8</text>
+</svg>
+</div>
+<ol class="flows">
+  <li><b>HTTPS.</b> Pages (server-rendered for SEO), login, clans, friends. Pressing Play returns a join grant.</li>
+  <li><b>Browser WebSocket.</b> Chat, presence, notifications, and WebRTC signaling that the gateway relays to the host.</li>
+  <li><b>Host link (WebSocket, opened by Outpost).</b> Registration, heartbeats, signaling relay and the identity of each incoming player. Outpost only connects out, so the host needs no inbound TCP port and no TLS certificate.</li>
+  <li><b>HTTPS from Outpost.</b> Round reports (batched, safe to retry).</li>
+  <li><b>Game traffic and game files.</b> WebRTC data channels straight to the host's bridge: one for game packets, one for game files the player's browser doesn't have yet (see D7). The host forwards one UDP port. The web platform carries none of this traffic and stores no game files.</li>
+  <li><b>UDP on localhost.</b> The bridge opens one socket per web player to the game server, so the engine sees each player as a separate client.</li>
+  <li><b>stdout lines</b> tagged <code>[Outpost:&lt;nonce&gt;]</code> from Outpost's own plugins: player connections and round results. Outpost already reads stdout and recognises <code>[Outpost]</code> lines.</li>
+  <li><b>HTTPS.</b> The engine build (about 2 MB of WebAssembly we compile ourselves) and the list of fingerprints for the standard game files. The browser checks every file a host sends against this list.</li>
+</ol>
+
+<h2>Work packages</h2>
+
+<h3>A. Hosting modes <span class="pill mvp">MVP</span></h3>
+<ul class="todo">
+  <li><input type="checkbox" id="a1"><label for="a1">Add a third network mode, <b>Online (listed)</b>. For web-only hosting the game server can stay bound to <code>127.0.0.1</code>, because the bridge connects locally. Desktop players over the internet also need <code>-ip 0.0.0.0</code>, <code>sv_lan 0</code> and the game port forwarded. Today <code>launch.js</code> always writes <code>sv_lan 1</code> and <code>public 0</code>.</label></li>
+  <li><input type="checkbox" id="a2"><label for="a2">New setting: bridge UDP port (default 27016). Validate it like the game port, require it to differ from the game port, and check it with <code>checkPort</code> before start.</label></li>
+  <li><input type="checkbox" id="a3"><label for="a3">Dashboard status line: <i>Listed · reachable</i>, <i>Listed · bridge unreachable</i> or <i>Not listed</i>. The gateway sends the reachability result on the host link.</label></li>
+  <li><input type="checkbox" id="a4"><label for="a4"><span class="pill later">Later</span> Open the bridge port automatically with UPnP or NAT-PMP.</label></li>
+</ul>
+
+<h3>B. Link Outpost to a web account <span class="pill mvp">MVP</span></h3>
+<ul class="todo">
+  <li><input type="checkbox" id="b1"><label for="b1">Device-code linking. Outpost calls <code>POST /host/v1/link/start</code> and shows a short code and a URL. The owner approves the code on the web site while logged in. Outpost polls <code>POST /host/v1/link/poll</code> and receives a host token.</label></li>
+  <li><input type="checkbox" id="b2"><label for="b2">Store the host token with Electron <code>safeStorage</code> (backed by the OS keychain), not in <code>server.json</code>.</label></li>
+  <li><input type="checkbox" id="b3"><label for="b3">An <b>Unlink</b> button revokes the token with <code>DELETE /host/v1/link</code>.</label></li>
+  <li><input type="checkbox" id="b4"><label for="b4">Register each server profile with <code>PUT /host/v1/servers/{profileId}</code>, which returns a stable <code>serverId</code>. The linked account owns the server; paid server extras from the shop will attach here later.</label></li>
+</ul>
+
+<h3>C. Host link and heartbeats <span class="pill mvp">MVP</span></h3>
+<ul class="todo">
+  <li><input type="checkbox" id="c1"><label for="c1">Open <code>wss://&lt;api&gt;/host/v1/connect</code> with the host token when the server goes Online. Close it on Stop; closing delists the server immediately.</label></li>
+  <li><input type="checkbox" id="c2"><label for="c2">Send <code>hello</code> once, then <code>state</code> every 10 s and whenever it changes: status, map, players, slots, roster, AMXX plugin ids, Outpost and bridge versions. Reuse the 2-second A2S poll in <code>server.js</code> as the source.</label></li>
+  <li><input type="checkbox" id="c3"><label for="c3">Reconnect with exponential backoff (1 s up to 30 s, with jitter). The gateway marks a server offline after 30 s without a link and removes it from the list after 2 minutes.</label></li>
+  <li><input type="checkbox" id="c4"><label for="c4">Answer <code>ping</code> with <code>pong</code> within 5 s. The gateway uses the round trip for health.</label></li>
+  <li><input type="checkbox" id="c5"><label for="c5">Accept only the message types in the contract below and ignore everything else. The web never sends console commands to a host.</label></li>
+  <li><input type="checkbox" id="c6"><label for="c6">Add <code>nextMap</code> to <code>state</code>: the map that follows the current one, from the AMXX <code>amx_nextmap</code> cvar when it is set, otherwise the next entry in <code>mapcycle.txt</code>. Web players download the next map before the change, so a map change doesn't stall them. The optional <code>nextMap</code> field is already in <code>packages/protocol</code> and its JSON Schema.</label></li>
+</ul>
+
+<h3>D. WebRTC bridge <span class="pill mvp">MVP</span> <span class="pill spike">Spike first</span></h3>
+<ul class="todo">
+  <li><input type="checkbox" id="d1"><label for="d1"><span class="pill spike">Spike</span> Fork <a href="https://github.com/bordeux/webxash3d-proxy">webxash3d-proxy</a> (Rust, MIT; <code>cs-project/apps/client</code> already proved it with this WASM client) and change it to: (1) drop the embedded web page and its own signaling server; (2) take signaling as JSON lines on stdin/stdout from Outpost; (3) multiplex ICE on the single bridge UDP port; (4) open one UDP socket per peer to <code>127.0.0.1:&lt;game port&gt;</code>; (5) print <code>{connId, localPort}</code> when a peer's socket opens. If Rust is a burden, the fallback is <code>node-datachannel</code> (libdatachannel) inside the main process.</label></li>
+  <li><input type="checkbox" id="d2"><label for="d2">Ship the bridge binary for each platform the way the engine runtime ships, pinned by SHA-256. Spawn and supervise it next to the game server, and stop it on Stop.</label></li>
+  <li><input type="checkbox" id="d3"><label for="d3">Relay <code>rtc.offer</code> and <code>rtc.candidate</code> from the gateway into the bridge, and <code>rtc.answer</code> and candidates back.</label></li>
+  <li><input type="checkbox" id="d4"><label for="d4">Cap peers at the slot count + 2, rate-limit packets per peer, and drop any peer whose <code>connId</code> the gateway did not announce.</label></li>
+  <li><input type="checkbox" id="d5"><label for="d5">The data-channel framing must match the web client build. The web repo pins the same fork version, and <code>hello</code> reports the bridge protocol version so the gateway can refuse mismatches.</label></li>
+  <li><input type="checkbox" id="d7"><label for="d7">Game files for web players come from the host, not the web. The bridge opens a second, reliable data channel <code>files</code> next to the game channel. The browser asks for a file by SHA-256 (with an offset, so downloads resume); the bridge answers only for files in this server's pack list and custom content list, and never reads outside them.</label></li>
+  <li><input type="checkbox" id="d8"><label for="d8">Cap file traffic so it can't lag the match: by default half of the measured upload speed, shared by all downloading players, and paused while the game channel is backed up. Players already in the game come first.</label></li>
+  <li><input type="checkbox" id="d9"><label for="d9">Build the packs locally with the web repo's <code>@outpost/content</code> package (shared code, so output is byte-identical on every host): core packs plus one pack per map with only the textures it uses. Build once per game-folder change and keep them in user data. Report the pack-list version in <code>hello</code>; the browser verifies every standard file against the web's fingerprint list, so a host with modified game files is refused for those files.</label></li>
+  <li><input type="checkbox" id="d6"><label for="d6"><span class="pill later">Later</span> A central TURN fallback for hosts that cannot open a port. It costs central bandwidth only for those players.</label></li>
+</ul>
+
+<h3>E. Player identity and names <span class="pill mvp">MVP</span></h3>
+<ul class="todo">
+  <li><input type="checkbox" id="e1"><label for="e1">Every <code>rtc.offer</code> carries an identity the web has already verified: <code>{accountId, nick, clanTag, ip}</code> for users, <code>{guest: true, nick: "Guest4821", ip}</code> for guests. Outpost keeps a map from <code>connId</code> to identity.</label></li>
+  <li><input type="checkbox" id="e2"><label for="e2">New core-only plugin <code>outpost_link.sma</code>. On <code>client_connect</code> it prints <code>[Outpost:&lt;nonce&gt;] conn &lt;userid&gt; &lt;ip:port&gt;</code>. Outpost matches <code>127.0.0.1:&lt;port&gt;</code> to the bridge's <code>localPort</code>, then to the <code>connId</code> and identity, and writes <code>outpost_ident &lt;userid&gt; &lt;accountId|-&gt; "&lt;nick&gt;" "&lt;clanTag&gt;"</code> to the server's stdin.</label></li>
+  <li><input type="checkbox" id="e3"><label for="e3">The plugin's <code>outpost_ident</code> server command sets the player's name and stores the accountId for that slot. <code>client_infochanged</code> reverts name changes by identified players. A player with no identity after 10 s is renamed <code>Guest</code> + 4 digits.</label></li>
+  <li><input type="checkbox" id="e4"><label for="e4">The engine sees every web player as 127.0.0.1. Keep the browser's public IP from the identity so bans and GeoIP can use it, and show it in the Players tab.</label></li>
+  <li><input type="checkbox" id="e5"><label for="e5"><span class="pill later">Later</span> Desktop clients have no bridge connection. Give them a <code>setinfo _ot &lt;ticket&gt;</code> path checked with <code>POST /host/v1/tickets/verify</code>. Keep tickets at 24 characters or fewer, because GoldSrc userinfo is limited to 256 bytes.</label></li>
+</ul>
+
+<h3>F. Round stats <span class="pill mvp">MVP</span></h3>
+<ul class="todo">
+  <li><input type="checkbox" id="f1"><label for="f1">New core-only plugin <code>outpost_stats.sma</code>, using <code>register_event</code> (DeathMsg, Damage), <code>register_logevent</code> (Round_Start, Round_End, bomb planted/defused/exploded, team wins) and <code>get_user_attacker</code>. <span class="pill spike">Spike</span> Confirm that log events fire on Xash3D FWGS.</label></li>
+  <li><input type="checkbox" id="f2"><label for="f2">At round end, print a framed block: <code>r_begin</code>, one <code>r_p</code> line per player, one <code>r_k</code> line per kill, then <code>r_end</code> (format below). Outpost assembles each block into one JSON report and adds wall-clock times.</label></li>
+  <li><input type="checkbox" id="f3"><label for="f3">Each report is keyed by <code>(serverId, sessionId, seq)</code>. <code>sessionId</code> is new on every server start and <code>seq</code> counts rounds. The web ignores duplicates, so retrying is always safe.</label></li>
+  <li><input type="checkbox" id="f4"><label for="f4">Send each report right away to <code>POST /host/v1/rounds</code> (gzip). If that fails, append it to a local spool (JSON Lines in user data) and flush in batches of up to 50 with backoff. Cap the spool at 10,000 reports and drop the oldest first.</label></li>
+  <li><input type="checkbox" id="f5"><label for="f5">Include the map, round number, start and end times, winner, win reason, team scores, per-player totals and the kill list. The kill list lets the web check that every kill matches a death.</label></li>
+  <li><input type="checkbox" id="f6"><label for="f6">Report bots and players with no identity with <code>accountId: null</code>. Kills against them still count for identified players; the web keeps no stats for them.</label></li>
+</ul>
+
+<h3>G. AMX Mod X for web players <span class="pill mvp">MVP checklist</span> <span class="pill later">Custom content later</span></h3>
+<p>Plugins run on the server, so a feature works for web players if the WASM client handles the same network messages as the desktop client. Test each one with a web client connected through the bridge:</p>
+<ul class="todo">
+  <li><input type="checkbox" id="g1"><label for="g1">Coloured chat (<code>client_print_color</code>, SayText with <code>^1 ^3 ^4</code>).</label></li>
+  <li><input type="checkbox" id="g2"><label for="g2">HUD and director HUD messages (<code>show_hudmessage</code>, <code>show_dhudmessage</code>).</label></li>
+  <li><input type="checkbox" id="g3"><label for="g3">Menus (<code>show_menu</code>, <code>menu_*</code>). Keys 1–0 must work; the web client will add tap targets for touch screens.</label></li>
+  <li><input type="checkbox" id="g4"><label for="g4">MOTD windows (<code>show_motd</code>). The web client plans to render MOTD HTML in a sandboxed overlay instead of the in-engine text box.</label></li>
+  <li><input type="checkbox" id="g5"><label for="g5">Commands that plugins send with <code>client_cmd</code> (sounds, binds), given Xash's filtering of server-sent commands.</label></li>
+  <li><input type="checkbox" id="g6"><label for="g6">Plugins that rely on IP or SteamID. Web players have no SteamID and connect from 127.0.0.1, so they should use the identity from E (accountId and real IP).</label></li>
+  <li><input type="checkbox" id="g7"><label for="g7"><span class="pill later">Later</span> Custom content (models, sounds, sprites, maps). An HTTPS page cannot fetch plain-HTTP FastDL from a host, and the engine's own in-game download is slow. Plan: each catalog plugin declares its resources in <code>amxx.js</code>; Outpost lists them with SHA-256 per server and serves them over the bridge's <code>files</code> channel (D7). The browser fetches what it lacks before connecting and caches by hash, so a file used by many servers downloads once.</label></li>
+</ul>
+<div class="note">The current AMXX build is core-only: no <code>fakemeta</code>, <code>hamsandwich</code>, <code>cstrike</code> or <code>csx</code> modules, and no dynamic natives. Most popular community plugins need at least one of those. Porting <code>cstrike</code> and <code>fakemeta</code> would open up most of the plugin ecosystem, for web and desktop players alike.</div>
+
+<h3>H. Trust and abuse <span class="pill mvp">MVP</span></h3>
+<ul class="todo">
+  <li><input type="checkbox" id="h1"><label for="h1">Prefix plugin output with a random nonce per launch (<code>[Outpost:&lt;nonce&gt;]</code>), passed to the plugins as a server-only cvar. Without it, a player named <code>[Outpost] r_k …</code> could inject fake lines through the chat echo.</label></li>
+  <li><input type="checkbox" id="h2"><label for="h2">Back off when the API returns 429 and honour <code>Retry-After</code>. The gateway rate-limits each host token.</label></li>
+  <li><input type="checkbox" id="h3"><label for="h3">Report the <code>connId</code> for every player in round reports. Hosts are untrusted, so the web counts stats only for players it actually sent to that server in that time window. It also checks kills against deaths, caps implausible rounds, and can void a server's stats.</label></li>
+  <li><input type="checkbox" id="h4"><label for="h4">Hosts could inflate player counts to rank higher. Where the game port is public, the gateway checks counts with A2S. Otherwise it compares them with the number of live bridge peers it brokered. Outpost needs no extra work for this beyond honest <code>state</code> messages.</label></li>
+</ul>
+
+<h3>I. Later <span class="pill later">Later</span></h3>
+<ul class="todo">
+  <li><input type="checkbox" id="i1"><label for="i1">Shop entitlements: the identity in <code>rtc.offer</code> gains an <code>entitlements</code> list (for example a skin id), and plugins apply skins and perks from it. Skin models are Outpost's own files, so the web serves them alongside the engine build; servers learn their fingerprints from the identity and players download them like any other file.</label></li>
+  <li><input type="checkbox" id="i2"><label for="i2">Paid server extras tied to the owner account, such as more slots, extra plugins or a featured listing.</label></li>
+  <li><input type="checkbox" id="i3"><label for="i3">Several servers per Outpost install: one host link carrying several <code>serverId</code>s.</label></li>
+  <li><input type="checkbox" id="i4"><label for="i4">Custom maps beyond the stock list in <code>config.js</code>, packed like stock maps and served over the bridge (D7).</label></li>
+</ul>
+
+<h2>Contract draft</h2>
+<p>The source of truth is now in the web repo: Zod schemas in <code>packages/protocol</code>, exported as JSON Schema to <code>packages/protocol/json-schema/</code> (<code>npm run schema -w @outpost/protocol</code>) so Outpost's plain JavaScript can validate against them. <code>tools/host-sim</code> is a working reference client for everything marked <b>built</b> below. All paths are relative to the API host. Every request carries <code>Authorization: Bearer &lt;host token&gt;</code> (format <code>oph_…</code>) except the two linking calls.</p>
+
+<h3>Host HTTP API</h3>
+<div class="tablewrap"><table>
+  <thead><tr><th>Method and path</th><th>Purpose</th><th>Phase</th></tr></thead>
+  <tbody>
+    <tr><td><code>POST /host/v1/link/start</code></td><td>Start device-code linking. Returns <code>deviceCode</code>, <code>userCode</code>, <code>verifyUrl</code>, <code>interval</code>.</td><td><span class="pill mvp">MVP</span></td></tr>
+    <tr><td><code>POST /host/v1/link/poll</code></td><td>Exchange an approved <code>deviceCode</code> for a host token. Returns <code>pending</code> until the owner approves.</td><td><span class="pill mvp">MVP</span></td></tr>
+    <tr><td><code>DELETE /host/v1/link</code></td><td>Revoke this host's token.</td><td><span class="pill mvp">MVP</span></td></tr>
+    <tr><td><code>PUT /host/v1/servers/{profileId}</code></td><td><b>Built.</b> Register or update a server. Body: <code>name</code>, <code>gamePort</code>, <code>bridgePort</code> (omit when there is no web bridge), <code>slots</code>, <code>region</code>, <code>tags</code> (up to 6), <code>password</code>, <code>outpostVersion</code>. Returns <code>{ serverId }</code>. Errors: <code>400</code> invalid, <code>403</code> delisted, <code>409</code> more than 16 servers per host, <code>429</code> over 60 calls a minute.</td><td><span class="pill mvp">MVP</span></td></tr>
+    <tr><td><code>GET /host/v1/connect</code></td><td><b>Built</b> (hello, state, ping/pong). WebSocket for the host link, one per running server. Send <code>hello</code> within 10 s, then <code>state</code> every <code>heartbeatMs</code> from <code>welcome</code> (at most one per second is used). Answer every <code>ping</code> before the next one (30 s) or the link is closed. Close codes: 4000 no hello, 4001 replaced by a newer link for the same server, 4002 binary frame, 4003 unknown server, 4004 message before hello. Reconnect with backoff on any close.</td><td><span class="pill mvp">MVP</span></td></tr>
+    <tr><td><code>POST /host/v1/rounds</code></td><td><b>Built.</b> Body: one report, or a JSON array of up to 50. Send <code>Content-Encoding: gzip</code> to compress. <code>202</code> returns <code>{ accepted: [{sessionId, seq}], rejected: [{sessionId, seq, reason}] }</code>: delete both lists from the spool (duplicates are accepted; reasons are <code>unknown_server</code>, <code>too_old</code> for rounds that ended over 7 days ago, <code>clock_ahead</code> for more than 5 minutes in the future). <code>400</code>: the batch is malformed, so log and drop it. <code>429</code> / <code>503</code>: keep it and retry after <code>Retry-After</code>; 503 means the web is applying a backlog.</td><td><span class="pill mvp">MVP</span></td></tr>
+    <tr><td><s><code>HEAD / PUT /host/v1/content/{sha256}</code></s></td><td><b>Dropped.</b> Hosts serve game files and custom content to players over the bridge (D7), so nothing is uploaded to the web.</td><td>—</td></tr>
+    <tr><td><code>PUT /host/v1/servers/{serverId}/manifest</code></td><td>List of custom files the server needs: path, sha256, size.</td><td><span class="pill later">Later</span></td></tr>
+    <tr><td><code>POST /host/v1/tickets/verify</code></td><td>Check a desktop client's <code>_ot</code> ticket. Single use, 60 s lifetime.</td><td><span class="pill later">Later</span></td></tr>
+  </tbody>
+</table></div>
+
+<h3>Host link messages</h3>
+<div class="tablewrap"><table>
+  <thead><tr><th>Direction</th><th>Type</th><th>Payload</th></tr></thead>
+  <tbody>
+    <tr><td>host → web</td><td><code>hello</code></td><td><code>serverId</code>, Outpost version, bridge protocol version, bridge port</td></tr>
+    <tr><td>host → web</td><td><code>state</code></td><td>status, map, nextMap (optional), players, slots, bots, roster, AMXX plugin ids</td></tr>
+    <tr><td>host → web</td><td><code>rtc.answer</code> / <code>rtc.candidate</code></td><td><code>connId</code>, SDP or ICE candidate</td></tr>
+    <tr><td>host → web</td><td><code>peer.open</code> / <code>peer.closed</code></td><td><code>connId</code>, engine <code>userid</code> once known, close reason</td></tr>
+    <tr><td>host → web</td><td><code>pong</code></td><td>echoed nonce</td></tr>
+    <tr><td>web → host</td><td><code>welcome</code></td><td>heartbeat interval, reachability result, server limits</td></tr>
+    <tr><td>web → host</td><td><code>rtc.offer</code> / <code>rtc.candidate</code></td><td><code>connId</code>, SDP, ICE servers, verified identity</td></tr>
+    <tr><td>web → host</td><td><code>peer.close</code></td><td><code>connId</code>, reason (for example: account banned site-wide)</td></tr>
+    <tr><td>web → host</td><td><code>ping</code> / <code>delist</code></td><td>nonce / reason</td></tr>
+  </tbody>
+</table></div>
+
+<p><b><code>state</code> example</b></p>
+<pre><code>{
+  "type": "state",
+  "status": "online",
+  "map": "de_dust2",
+  "players": 14,
+  "slots": 20,
+  "bots": 0,
+  "roster": [
+    { "uid": 7, "name": "dust_runner", "score": 12, "time": 840, "connId": "c_9fA2" },
+    { "uid": 9, "name": "Guest4821", "score": 3, "time": 120, "connId": "c_k31Z" },
+    { "uid": 4, "name": "desktop_dave", "score": 8, "time": 1310, "connId": null }
+  ],
+  "amxx": { "enabled": true, "plugins": ["outpost_link", "outpost_stats", "welcome"] }
+}</code></pre>
+
+<p><b><code>rtc.offer</code> example</b></p>
+<pre><code>{
+  "type": "rtc.offer",
+  "connId": "c_9fA2",
+  "sdp": "v=0\r\n…",
+  "iceServers": [{ "urls": "stun:stun.&lt;your-domain&gt;:3478" }],
+  "identity": {
+    "accountId": "usr_1x8Kq",
+    "nick": "dust_runner",
+    "clanTag": "NVX",
+    "ip": "203.0.113.24",
+    "entitlements": []
+  }
+}
+// guest: "identity": { "guest": true, "nick": "Guest4821", "ip": "198.51.100.7" }</code></pre>
+
+<h3>Round stats</h3>
+<p><b>Plugin output</b> (one block per round, printed at round end; the timestamp in <code>r_k</code> is seconds since the round started)</p>
+<pre><code>[Outpost:4f9c2a] r_begin 41 de_dust2 12 CT bomb_defused 7 5
+[Outpost:4f9c2a] r_p 7 CT 2 0 1 214 0 1 1
+[Outpost:4f9c2a] r_p 3 T 0 1 0 35 1 0 0
+[Outpost:4f9c2a] r_k 41.2 7 3 m4a1 1
+[Outpost:4f9c2a] r_end 41
+
+r_begin  &lt;seq&gt; &lt;map&gt; &lt;round&gt; &lt;winner CT|T|DRAW&gt; &lt;reason&gt; &lt;ctScore&gt; &lt;tScore&gt;
+r_p      &lt;userid&gt; &lt;team&gt; &lt;kills&gt; &lt;deaths&gt; &lt;headshots&gt; &lt;damage&gt; &lt;plants&gt; &lt;defuses&gt; &lt;alive 0|1&gt;
+r_k      &lt;t&gt; &lt;killer userid&gt; &lt;victim userid&gt; &lt;weapon&gt; &lt;headshot 0|1&gt;
+r_end    &lt;seq&gt;</code></pre>
+
+<p><b>Report sent by Outpost</b> (<code>POST /host/v1/rounds</code> body is this object, or an array of them)</p>
+<pre><code>{
+  "serverId": "srv_3kq9x2Lm7RwA",
+  "sessionId": "ses_01JF8Z6Q",
+  "seq": 41,
+  "map": "de_dust2",
+  "round": 12,
+  "startedAt": "2026-12-12T20:14:03Z",
+  "endedAt": "2026-12-12T20:16:11Z",
+  "winner": "CT",
+  "reason": "bomb_defused",
+  "score": { "CT": 7, "T": 5 },
+  "players": [
+    { "uid": 7, "connId": "c_9fA2", "accountId": "usr_1x8Kq4tZ9bVe", "team": "CT",
+      "k": 2, "d": 0, "hs": 1, "dmg": 214, "plant": 0, "defuse": 1, "alive": true },
+    { "uid": 3, "connId": "c_77Qe", "accountId": null, "team": "T",
+      "k": 0, "d": 1, "hs": 0, "dmg": 35, "plant": 1, "defuse": 0, "alive": false }
+  ],
+  "kills": [
+    { "t": 41.2, "k": 7, "v": 3, "w": "m4a1", "hs": true }
+  ]
+}</code></pre>
+<p class="sub">Size check: a full 32-player round with about 30 kills is roughly 4 KB of JSON, about 1 KB gzipped.</p>
+
+<h2>What the web side builds meanwhile</h2>
+<ul class="todo">
+  <li><input type="checkbox" id="w1" checked><label for="w1"><b>Done.</b> A <b>host simulator</b> in the web repo that speaks this contract: fake servers, heartbeats and round reports at configurable volume. The site, the stats pipeline and load tests can then be built before Outpost catches up.</label></li>
+  <li><input type="checkbox" id="w2" checked><label for="w2"><b>Done.</b> <b>Ingest path.</b> The gateway authenticates the host, validates the schema, writes the report to a Redis Stream and returns <code>202</code>. Nothing slow happens in the request.</label></li>
+  <li><input type="checkbox" id="w3" checked><label for="w3"><b>Done.</b> <b>Aggregation.</b> Workers in a consumer group read batches of up to 500 reports. One transaction per batch claims the idempotency keys, stores raw reports in a daily-partitioned table (kept 14 days), and applies one multi-row upsert per stats table, so a clan with 20 players in a round costs one write, not 20. Rows are upserted in sorted order, so several workers never deadlock. On a laptop, one worker applied about 2,800 rounds a second (about 28,000 player-rounds), and a test with deliberate duplicates matched the expected totals exactly.</label></li>
+  <li><input type="checkbox" id="w4"><label for="w4"><b>Leaderboards.</b> Redis sorted sets per period (all-time, month, week) for instant ranks, rebuildable from Postgres, which stays the source of truth. Public leaderboard pages are server-rendered and cached for 30–60 s.</label></li>
+  <li><input type="checkbox" id="w5" checked><label for="w5"><b>Done.</b> <b>Live server list.</b> Heartbeat state lives in Redis, not in Postgres; Postgres keeps only stable server identity and ownership. A worker rebuilds the public list every 2 s (hidden after 30 s of silence, removed after 2 min), and browsers poll it every 5 s, which costs one cached read per request. Pushing updates over a browser WebSocket can come later.</label></li>
+</ul>
+
+<h2>Open questions</h2>
+<ul class="todo">
+  <li><input type="checkbox" id="q1"><label for="q1"><b>Base game files for the browser client.</b> The WASM client needs <code>valve/</code> and <code>cstrike/</code> data, which comes from Valve's free dedicated-server download. Serving it publicly from the web needs a licensing decision. <code>cs-project</code> zips it for LAN use, and the Outpost README says not to redistribute it.</label></li>
+  <li><input type="checkbox" id="q2"><label for="q2"><b>Rating model.</b> Kills and K/D only, points per round, or a skill rating such as Glicko-2. This affects what the round report must carry; the current format is enough for all three.</label></li>
+  <li><input type="checkbox" id="q3"><label for="q3"><b>Which servers count for leaderboards?</b> All listed servers, or only verified hosts.</label></li>
+  <li><input type="checkbox" id="q4" checked><label for="q4"><b>Monorepo layout</b>: done 2026-12-12, Outpost lives in <code>apps/outpost</code>. Layout: <code>apps/web</code> (Next.js), <code>apps/gateway</code>, <code>apps/worker</code>, <code>apps/outpost</code> (the Electron app), <code>packages/protocol</code> (shared schemas), <code>packages/db</code>.</label></li>
+</ul>
+
+</div>
+<script>
+(function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('ul.todo input[type=checkbox]'));
+  var out = document.getElementById('progress');
+  function key(id) { return 'outpost-todo:' + id; }
+  function count() {
+    var done = boxes.filter(function (b) { return b.checked; }).length;
+    out.textContent = done + ' of ' + boxes.length + ' items ticked';
+  }
+  boxes.forEach(function (b) {
+    try { var v = localStorage.getItem(key(b.id)); if (v !== null) b.checked = v === '1'; } catch (e) {}
+    b.addEventListener('change', function () {
+      try { localStorage.setItem(key(b.id), b.checked ? '1' : '0'); } catch (e) {}
+      count();
+    });
+  });
+  count();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "$id": "https://outpost.invalid/schema/server-registration.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "gamePort": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "bridgePort": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "slots": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+    },
+    "region": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "tags": {
+      "default": [],
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9 _+\\-]{1,12}$"
+      }
+    },
+    "password": {
+      "default": false,
+      "type": "boolean"
+    },
+    "outpostVersion": {
+      "type": "string",
+      "maxLength": 32
+    }
+  },
+  "required": [
+    "name",
+    "gamePort",
+    "slots"
+  ]
+}

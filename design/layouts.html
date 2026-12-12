@@ -1,0 +1,661 @@
+<title>Outpost layout options</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Four layout and navigation options for a Counter-Strike 1.6 community website in a retro early-2000s game launcher style with olive-grey beveled panels. Each option shows the Servers page at desktop and phone size: launcher tabs with a social dock, a three-pane app with rails, a desktop with movable windows and a taskbar, and a menu bar with an instant-messenger chat dock. Includes pros, cons, build effort and a comparison table.">
+<style>
+/* Layout: quiet neutral chrome; each option is a section with a desktop and a phone mockup side by side, then a fact sheet. The mockups carry the Retro Panel look. */
+:root {
+  --bg: #f3f3ee; --fg: #1c1d18; --muted: #61635a; --line: #d8d9cf; --card: #ffffff; --chip: #e9eae2; --accent: #4b5a2d; --frame: #24261f;
+  --f-head: "Space Grotesk", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #121310; --fg: #e7e6dd; --muted: #9b9c8f; --line: #2c2e27; --card: #1a1b17; --chip: #2a2c25; --accent: #c8b56c; --frame: #3a3d33; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #121310; --fg: #e7e6dd; --muted: #9b9c8f; --line: #2c2e27; --card: #1a1b17; --chip: #2a2c25; --accent: #c8b56c; --frame: #3a3d33; color-scheme: dark; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&amp;family=JetBrains+Mono:wght@400..600&amp;family=Space+Grotesk:wght@500..700&amp;display=swap">
+<style>
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 72px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.intro { display: grid; gap: 14px; max-width: 800px; }
+.eyebrow { font: 500 12px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1 { font: 700 clamp(32px, 5vw, 46px)/1.05 var(--f-head); margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.lead { font-size: 17px; margin: 0; max-width: 66ch; }
+.note { color: var(--muted); font-size: 14px; margin: 0; max-width: 72ch; }
+
+.jump { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding-block: 12px; margin-top: 30px; }
+.jump nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.jump a { flex: none; font: 500 14px/1 var(--f-body); padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--fg); text-decoration: none; }
+.jump a:hover { border-color: var(--muted); }
+.jump a b { font-family: var(--f-mono); font-weight: 600; margin-right: 6px; color: var(--muted); }
+
+.opt { padding-top: 40px; scroll-margin-top: 70px; }
+.opt + .opt { border-top: 1px solid var(--line); margin-top: 44px; }
+.opt-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 18px; align-items: start; margin-bottom: 18px; }
+.letter { font: 700 15px/1 var(--f-mono); width: 38px; height: 38px; display: grid; place-items: center; border: 1.5px solid var(--fg); border-radius: 8px; }
+.opt-head h2 { font: 700 28px/1.1 var(--f-head); margin: 2px 0 0; text-wrap: balance; }
+.opt-head p { margin: 8px 0 0; color: var(--muted); max-width: 70ch; }
+.effort { font: 500 12px/1 var(--f-mono); text-transform: uppercase; letter-spacing: .08em; padding: 8px 10px; border-radius: 6px; background: var(--chip); white-space: nowrap; }
+.effort b { font-weight: 700; color: var(--fg); }
+@media (max-width: 640px) { .opt-head { grid-template-columns: auto minmax(0, 1fr); } .effort { grid-column: 2; justify-self: start; } }
+
+.shots { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 22px; align-items: start; }
+@media (max-width: 820px) { .shots { grid-template-columns: minmax(0, 1fr); } .shot.phone { max-width: 270px; } }
+.shot { margin: 0; min-width: 0; }
+.shot figcaption { font: 500 12px/1.4 var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: 8px; }
+.stage { width: 100%; overflow: hidden; }
+.shot.desk .stage { border: 1px solid var(--line); border-radius: 8px; }
+.shot.phone .stage { border: 6px solid var(--frame); border-radius: 24px; }
+.sizer { position: relative; overflow: hidden; }
+
+.facts { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 28px; margin-top: 24px; }
+@media (max-width: 820px) { .facts { grid-template-columns: minmax(0, 1fr); } }
+.facts h3 { font: 500 12px/1 var(--f-mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 10px; }
+.where { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); margin: 0; }
+.where dt, .where dd { padding: 7px 0; border-bottom: 1px solid var(--line); margin: 0; }
+.where dt { color: var(--muted); font-size: 14px; }
+.pros, .cons { margin: 0 0 18px; padding-left: 18px; display: grid; gap: 5px; }
+.pros li::marker { content: "+  "; color: var(--accent); font-weight: 700; }
+.cons li::marker { content: "–  "; color: var(--muted); font-weight: 700; }
+
+section.cmp, section.next { margin-top: 56px; }
+h2.sec { font: 500 13px/1 var(--f-mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 14px; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font: 500 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+td:first-child { font-weight: 600; white-space: nowrap; }
+.next ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; max-width: 72ch; }
+
+/* ================= Retro Panel kit (inside mockups only) ================= */
+.rp {
+  position: absolute; top: 0; left: 0; transform-origin: 0 0; overflow: hidden; display: flex; flex-direction: column; text-align: left;
+  background: #3e4637; color: #e2e8db; font: 12px/1.35 Tahoma, Verdana, "DejaVu Sans", sans-serif; -webkit-font-smoothing: antialiased;
+}
+.rp * { box-sizing: border-box; }
+.rp svg { width: 1em; height: 1em; flex: none; }
+.rp.desk { width: 1200px; height: 760px; }
+.rp.phone { width: 390px; height: 800px; font-size: 13.5px; }
+.rp .out { border: 1px solid; border-color: #8c9a80 #292e24 #292e24 #8c9a80; }
+.rp .in { border: 1px solid; border-color: #292e24 #8c9a80 #8c9a80 #292e24; }
+.rp .pnl { background: #4c5844; }
+.rp .sp { flex: 1; }
+.rp .grow { flex: 1 1 auto; min-width: 0; }
+.rp .lbl { color: #a3ad99; }
+.rp .btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 22px; padding: 0 10px; background: #56624e; color: #fff; white-space: nowrap; flex: none; }
+.rp .btn.xs { height: 18px; padding: 0 6px; font-size: 11px; }
+.rp .fld { display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 6px; background: #3e4637; color: #a3ad99; white-space: nowrap; flex: none; }
+.rp .fld svg { color: #a3ad99; }
+.rp .fld .v { color: #e2e8db; }
+.rp .chk { display: flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.rp .chk i { width: 12px; height: 12px; background: #3e4637; color: #d2c35c; font: bold 10px/10px Tahoma, sans-serif; text-align: center; font-style: normal; }
+.rp .logo { display: flex; align-items: center; gap: 7px; font: bold 15px Verdana, Tahoma, sans-serif; color: #fff; letter-spacing: .02em; white-space: nowrap; }
+.rp .logo svg { color: #c4b550; width: 18px; height: 18px; }
+.rp .bell { position: relative; display: flex; font-size: 16px; color: #cbd3c1; }
+.rp .bell b { position: absolute; top: -5px; right: -8px; background: #d4623f; color: #fff; font-size: 9px; min-width: 13px; height: 13px; line-height: 13px; text-align: center; }
+.rp .me { display: flex; align-items: center; gap: 6px; color: #fff; white-space: nowrap; }
+.rp .me svg { color: #a3ad99; }
+.rp .av { position: relative; flex: none; width: 20px; height: 20px; display: grid; place-items: center; background: #3e4637; color: #d2c35c; font-size: 9px; font-weight: bold; }
+.rp .av .st { position: absolute; right: -3px; bottom: -3px; width: 7px; height: 7px; border: 1px solid #292e24; }
+.rp .st.game { background: #c4b550; } .rp .st.on { background: #a9c76c; } .rp .st.off { background: #7f8877; }
+.rp .badge { background: #d4623f; color: #fff; font-size: 10px; font-weight: bold; min-width: 16px; height: 15px; line-height: 15px; padding: 0 4px; text-align: center; }
+.rp .hdr { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 6px 0 8px; height: 22px; background: #56624e; color: #fff; font-weight: bold; border-bottom: 1px solid #292e24; flex: none; }
+.rp .hdr > span:first-child { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; }
+.rp .hdr .lbl { font-weight: normal; }
+.rp .wb { width: 14px; height: 14px; display: grid; place-items: center; background: #56624e; color: #fff; font: bold 10px/1 Tahoma, sans-serif; flex: none; }
+.rp .wbs { display: flex; gap: 2px; }
+.rp .pad { padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+
+/* server table */
+.rp .flt { display: flex; align-items: center; gap: 6px; flex: none; }
+.rp .tbl { position: relative; display: flex; flex-direction: column; background: #4c5844; min-height: 0; flex: 1; overflow: hidden; }
+.rp .tbody { padding-right: 15px; overflow: hidden; }
+.rp .tr { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 8px; height: 25px; padding: 0 8px; border-top: 1px solid #46503f; white-space: nowrap; }
+.rp .tr > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rp .th { height: 21px; background: #56624e; color: #cbd3c1; border-top: 0; border-bottom: 1px solid #292e24; padding-right: 23px; }
+.rp .th > span { border-right: 1px solid #292e24; box-shadow: 1px 0 0 #6b7a60; height: 100%; display: flex; align-items: center; }
+.rp .th .srt { color: #fff; font-weight: bold; }
+.rp .tr.sel { background: #958831; color: #fff; }
+.rp .tr.sel .map, .rp .tr.sel .lbl, .rp .tr.sel .tag, .rp .tr.sel .ping, .rp .tr.sel .frh { color: #f6f0cc; }
+.rp .grp { height: 19px; padding: 0 8px; display: flex; align-items: center; gap: 5px; color: #d2c35c; background: #46503f; font-weight: bold; font-size: 11px; border-top: 1px solid #3e4637; }
+.rp .pin { display: flex; color: #a3ad99; opacity: .5; font-size: 13px; }
+.rp .pin.on { color: #d2c35c; opacity: 1; }
+.rp .pin.on svg { fill: currentColor; }
+.rp .nmc { display: flex; align-items: center; gap: 6px; }
+.rp .nmc > span { overflow: hidden; text-overflow: ellipsis; }
+.rp .tag { font-style: normal; font-size: 10px; color: #d2c35c; flex: none; }
+.rp .frh { font-style: normal; font-size: 10.5px; color: #a9c76c; flex: none; }
+.rp .map { font-family: "Lucida Console", "Courier New", monospace; font-size: 11.5px; color: #cbd3c1; }
+.rp .pl { display: flex; align-items: center; gap: 6px; }
+.rp .pl b { width: 38px; font-weight: normal; flex: none; }
+.rp .bar { display: block; flex: 1; height: 10px; background: #3e4637; }
+.rp .bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, #c4b550 0 6px, transparent 6px 8px); }
+.rp .full .bar i { background: repeating-linear-gradient(90deg, #dca44c 0 6px, transparent 6px 8px); }
+.rp .ping.ok { color: #a9c76c; } .rp .ping.mid { color: #dca44c; } .rp .ping.bad { color: #d4623f; }
+.rp .tr .btn { height: 19px; font-size: 11px; padding: 0 6px; }
+.rp .full .btn { color: #a3ad99; }
+.rp .sb { position: absolute; right: 0; top: 21px; bottom: 0; width: 15px; display: flex; flex-direction: column; background: repeating-linear-gradient(45deg, #46503f 0 2px, #3e4637 2px 4px); border-left: 1px solid #292e24; }
+.rp .sb i { display: grid; place-items: center; height: 15px; background: #56624e; color: #cbd3c1; font: 8px/1 Tahoma, sans-serif; font-style: normal; flex: none; }
+.rp .sb b { display: block; height: 34%; margin-top: 2px; background: #56624e; flex: none; }
+.rp .sb .sp { flex: 1; }
+
+/* social bits */
+.rp .fr { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
+.rp .fr .nm { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rp .fr .nm b { font-weight: bold; }
+.rp .fr .nm small { font-size: 11px; color: #a3ad99; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp .fr.off { opacity: .55; }
+.rp .log { background: #3e4637; padding: 5px 7px; display: flex; flex-direction: column; gap: 3px; min-height: 0; overflow: hidden; }
+.rp .log b.n1 { color: #d2c35c; } .rp .log b.n2 { color: #e0d98a; } .rp .log b.n3 { color: #a9c76c; }
+.rp .log .sys { color: #a3ad99; font-style: italic; font-size: 11px; }
+.rp .send { display: flex; gap: 4px; flex: none; }
+.rp .clan { display: flex; align-items: center; gap: 8px; }
+.rp .ctag { width: 34px; height: 34px; display: grid; place-items: center; background: #5d6a3c; color: #d2c35c; font: bold 12px Verdana, sans-serif; flex: none; }
+.rp .clan .nm { display: flex; flex-direction: column; min-width: 0; }
+.rp .clan .nm small { color: #a3ad99; font-size: 11px; }
+.rp .mem { display: flex; justify-content: space-between; font-size: 11px; }
+.rp .room { display: flex; align-items: center; gap: 6px; padding: 4px 8px; }
+.rp .room svg { color: #a3ad99; }
+.rp .room.on { background: #3e4637; color: #d2c35c; }
+
+/* A: launcher tabs */
+.rp .a-title { height: 40px; display: flex; align-items: center; gap: 16px; padding: 0 12px; flex: none; }
+.rp .a-tabs { display: flex; gap: 2px; padding: 0 10px; position: relative; z-index: 1; flex: none; height: 30px; align-items: flex-end; }
+.rp .tab { height: 25px; padding: 0 14px; display: flex; align-items: center; background: #46503f; color: #cbd3c1; border: 1px solid; border-color: #8c9a80 #292e24 transparent #8c9a80; white-space: nowrap; flex: none; }
+.rp .tab.on { height: 30px; background: #4c5844; color: #d2c35c; font-weight: bold; margin-bottom: -1px; border-bottom-color: #4c5844; }
+.rp .tab.soon::after { content: "soon"; font-size: 9px; margin-left: 6px; padding: 0 3px; border: 1px solid #7f8877; color: #a3ad99; }
+.rp .tab .badge { margin-left: 6px; }
+.rp .a-body { flex: 1; min-height: 0; margin: 0 10px; display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 10px; padding: 10px; }
+.rp .a-main { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+.rp .a-dock { display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: #4c5844; }
+.rp .status { height: 26px; display: flex; gap: 3px; padding: 3px 10px; flex: none; }
+.rp .status > span { padding: 0 8px; display: flex; align-items: center; color: #cbd3c1; font-size: 11px; white-space: nowrap; }
+
+/* B: three panes */
+.rp .b-wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 180px minmax(0, 1fr) 260px; }
+.rp .b-rail { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; }
+.rp .b-rail .logo { padding: 2px 4px 12px; }
+.rp .nav { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; color: #cbd3c1; border: 1px solid transparent; white-space: nowrap; }
+.rp .nav svg { font-size: 15px; color: #a3ad99; }
+.rp .nav.on { background: #3e4637; color: #d2c35c; font-weight: bold; border-color: #292e24 #8c9a80 #8c9a80 #292e24; }
+.rp .nav.on svg { color: #d2c35c; }
+.rp .nav .badge { margin-left: auto; }
+.rp .nav.soon::after { content: "soon"; margin-left: auto; font-size: 9px; padding: 0 3px; border: 1px solid #7f8877; color: #a3ad99; }
+.rp .rule { height: 2px; border-top: 1px solid #292e24; border-bottom: 1px solid #6b7a60; margin: 6px 2px; }
+.rp .b-user { display: flex; align-items: center; gap: 8px; padding: 6px; background: #3e4637; }
+.rp .b-user .nm { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.rp .b-user small { color: #a3ad99; font-size: 11px; }
+.rp .b-center { display: flex; flex-direction: column; gap: 8px; padding: 12px; min-height: 0; min-width: 0; }
+.rp .b-head { display: flex; align-items: baseline; gap: 12px; flex: none; }
+.rp .b-head .h { font: bold 18px Verdana, Tahoma, sans-serif; color: #fff; }
+.rp .b-head .btn { align-self: center; }
+.rp .b-right { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+
+/* C: desktop and taskbar */
+.rp .c-desk { position: relative; flex: 1; min-height: 0; background: radial-gradient(ellipse at 60% 45%, #46503f, #3e4637 70%); }
+.rp .c-mark { position: absolute; left: 50%; top: 46%; width: 340px; height: 340px; transform: translate(-50%, -50%); color: #4a543f; }
+.rp .c-icons { position: absolute; left: 10px; top: 14px; display: flex; flex-direction: column; gap: 14px; width: 78px; }
+.rp .dico { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; text-align: center; font-size: 11px; }
+.rp .dico span:first-child { width: 36px; height: 36px; display: grid; place-items: center; background: #4c5844; color: #d2c35c; font-size: 20px; }
+.rp .dico.on span:last-child { background: #958831; padding: 0 3px; }
+.rp .win { position: absolute; display: flex; flex-direction: column; background: #4c5844; box-shadow: 3px 3px 0 rgba(0, 0, 0, .3); }
+.rp .wt { height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 8px; background: #56624e; color: #cbd3c1; font-weight: bold; flex: none; }
+.rp .win.act .wt { background: #c4b550; color: #1e2119; }
+.rp .win.act .wt .wb { background: #d8ca6a; color: #1e2119; border-color: #f0e6a0 #6d6428 #6d6428 #f0e6a0; }
+.rp .wt svg { font-size: 13px; }
+.rp .menu { display: flex; gap: 2px; padding: 2px 4px; border-bottom: 1px solid #292e24; flex: none; }
+.rp .menu span { padding: 2px 8px; color: #e2e8db; }
+.rp .menu span u { text-decoration: underline; }
+.rp .wbody { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 7px; padding: 7px; }
+.rp .c-task { height: 34px; display: flex; align-items: center; gap: 4px; padding: 0 4px; background: #4c5844; border-top: 1px solid #8c9a80; flex: none; }
+.rp .start { font-weight: bold; height: 26px; padding: 0 10px; }
+.rp .start svg { color: #c4b550; font-size: 14px; }
+.rp .task { height: 26px; width: 170px; justify-content: flex-start; padding: 0 8px; background: #4c5844; }
+.rp .task.on { background: #3e4637; color: #d2c35c; font-weight: bold; border-color: #292e24 #8c9a80 #8c9a80 #292e24; }
+.rp .task .badge { margin-left: auto; }
+.rp .tray { margin-left: auto; height: 26px; display: flex; align-items: center; gap: 12px; padding: 0 10px; background: #46503f; }
+
+/* D: messenger dock */
+.rp .d-menu { height: 40px; display: flex; align-items: center; gap: 4px; padding: 0 12px; flex: none; border-width: 0 0 1px; }
+.rp .d-menu .logo { margin-right: 14px; }
+.rp .mi { padding: 4px 12px; color: #e2e8db; white-space: nowrap; border: 1px solid transparent; }
+.rp .mi.on { color: #d2c35c; font-weight: bold; border-color: #292e24 #8c9a80 #8c9a80 #292e24; background: #3e4637; }
+.rp .d-menu .fld { width: 240px; margin: 0 14px 0 auto; }
+.rp .d-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 0; }
+.rp .dock { position: absolute; bottom: 0; display: flex; flex-direction: column; background: #4c5844; box-shadow: 0 -2px 0 rgba(0, 0, 0, .2); }
+.rp .dock .wt { background: #56624e; color: #fff; }
+.rp .dock.act .wt { background: #c4b550; color: #1e2119; }
+.rp .dock.act .wt .wb { background: #d8ca6a; color: #1e2119; border-color: #f0e6a0 #6d6428 #6d6428 #f0e6a0; }
+
+/* phones */
+.rp .p-title { height: 48px; display: flex; align-items: center; gap: 16px; padding: 0 12px; flex: none; }
+.rp .p-title .logo { font-size: 16px; }
+.rp .p-tabs { display: flex; gap: 2px; padding: 0 8px; height: 36px; align-items: flex-end; overflow: hidden; flex: none; position: relative; z-index: 1; }
+.rp .p-tabs .tab { height: 30px; padding: 0 12px; }
+.rp .p-tabs .tab.on { height: 36px; }
+.rp .p-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.rp .p-search { display: flex; gap: 6px; flex: none; }
+.rp .p-search .fld, .rp .p-search .btn { height: 36px; }
+.rp .p-list { flex: 1; min-height: 0; overflow: hidden; background: #4c5844; display: flex; flex-direction: column; }
+.rp .prow { display: grid; grid-template-columns: minmax(0, 1fr) 58px; gap: 3px 10px; align-items: center; padding: 7px 10px; min-height: 50px; border-top: 1px solid #46503f; }
+.rp .prow .pn { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rp .prow .pn b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp .prow .pc { text-align: right; }
+.rp .prow .pm { font-size: 11.5px; color: #a3ad99; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp .prow .bar { height: 8px; }
+.rp .p-head { height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 12px; flex: none; }
+.rp .p-head .h { font: bold 19px Verdana, Tahoma, sans-serif; color: #fff; }
+.rp .ib { width: 36px; height: 36px; display: grid; place-items: center; background: #56624e; color: #fff; font-size: 17px; flex: none; }
+.rp .p-nav { height: 60px; display: grid; grid-template-columns: repeat(5, 1fr); flex: none; border-width: 1px 0 0; }
+.rp .p-nav span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #cbd3c1; position: relative; }
+.rp .p-nav svg { font-size: 19px; color: #a3ad99; }
+.rp .p-nav .on { background: #3e4637; color: #d2c35c; font-weight: bold; }
+.rp .p-nav .on svg { color: #d2c35c; }
+.rp .p-nav .badge { position: absolute; top: 7px; left: 54%; }
+.rp .p-task { height: 50px; display: flex; align-items: center; gap: 4px; padding: 0 4px; background: #4c5844; border-top: 1px solid #8c9a80; flex: none; }
+.rp .p-task .task { width: auto; flex: 1 1 0; min-width: 0; height: 38px; overflow: hidden; }
+.rp .p-task .start { height: 38px; }
+.rp .p-msg { height: 52px; display: flex; align-items: center; gap: 5px; padding: 0 6px; background: #4c5844; flex: none; border-width: 1px 0 0; }
+.rp .p-msg .btn { height: 38px; padding: 0 9px; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.rp .p-msg .btn span { overflow: hidden; text-overflow: ellipsis; }
+
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <span class="eyebrow">Step 2 of the UI · Layout and navigation</span>
+    <h1>Choose the site layout</h1>
+    <p class="lead">Retro Panel is set. Here are four ways to arrange the site around it, each shown on the Servers page at desktop and phone size. The choice decides where navigation, friends and chat live, and what stays on screen while you play.</p>
+    <p class="note">Phone screens use 13.5 px text and rows at least 44 px tall; that is how Retro Panel handles its small-type trade-off on touch screens. All servers, players and numbers are examples. Options can be mixed, for example A with D’s chat dock.</p>
+  </header>
+
+  <div class="jump"><nav aria-label="Options">
+    <a href="#launcher-tabs"><b>A</b>Launcher tabs</a>
+    <a href="#three-pane"><b>B</b>Three panes</a>
+    <a href="#desktop-taskbar"><b>C</b>Desktop and taskbar</a>
+    <a href="#messenger-dock"><b>D</b>Messenger dock</a>
+    <a href="#compare">Compare</a>
+  </nav></div>
+
+  <section class="opt" id="launcher-tabs" aria-labelledby="a-h">
+    <div class="opt-head">
+      <span class="letter">A</span>
+      <div><h2 id="a-h">Launcher tabs</h2><p>A title bar, a row of tabs like an old game launcher, and a status bar along the bottom. Friends, your clan chat and your clan sit in a dock on the right of every page.</p></div>
+      <span class="effort">Build effort <b>Low</b></span>
+    </div>
+    <div class="shots">
+      <figure class="shot desk"><div class="stage"><div class="sizer"><div class="rp desk" data-mock="a-desk" aria-hidden="true"></div></div></div><figcaption>Desktop · 1200 px</figcaption></figure>
+      <figure class="shot phone"><div class="stage"><div class="sizer"><div class="rp phone" data-mock="a-phone" aria-hidden="true"></div></div></div><figcaption>Phone</figcaption></figure>
+    </div>
+    <div class="facts">
+      <div><h3>Where things live</h3><dl class="where">
+        <dt>Navigation</dt><dd>Tab strip under the title bar. Each tab is its own page and URL.</dd>
+        <dt>Friends and chat</dt><dd>Right-hand dock on every page; its sections fold away. The Chat tab opens the full room list.</dd>
+        <dt>Account, alerts</dt><dd>Title bar, top right.</dd>
+        <dt>Shop</dt><dd>Its own tab.</dd>
+        <dt>During a match</dt><dd>The game goes full screen. Esc brings the tabs and the dock back on top of it.</dd>
+        <dt>Phone</dt><dd>Tabs scroll sideways. The dock’s contents move into the Friends and Chat tabs.</dd>
+      </dl></div>
+      <div><h3>Good</h3><ul class="pros">
+        <li>The most faithful to the era: tabs, bevels and a status bar.</li>
+        <li>Plain pages and URLs, which suits Next.js and search engines.</li>
+        <li>Friends and clan chat stay visible on every page.</li>
+      </ul><h3>Watch out</h3><ul class="cons">
+        <li>Six tabs is about the limit. New sections have to live inside existing tabs.</li>
+        <li>The dock takes 270 px from the server list.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="opt" id="three-pane" aria-labelledby="b-h">
+    <div class="opt-head">
+      <span class="letter">B</span>
+      <div><h2 id="b-h">Three panes</h2><p>A navigation rail on the left, the page in the middle, and a social rail on the right with friends, chat rooms and your clan. Most chat and community apps use this arrangement.</p></div>
+      <span class="effort">Build effort <b>Low</b></span>
+    </div>
+    <div class="shots">
+      <figure class="shot desk"><div class="stage"><div class="sizer"><div class="rp desk" data-mock="b-desk" aria-hidden="true"></div></div></div><figcaption>Desktop · 1200 px</figcaption></figure>
+      <figure class="shot phone"><div class="stage"><div class="sizer"><div class="rp phone" data-mock="b-phone" aria-hidden="true"></div></div></div><figcaption>Phone</figcaption></figure>
+    </div>
+    <div class="facts">
+      <div><h3>Where things live</h3><dl class="where">
+        <dt>Navigation</dt><dd>Left rail with icons and labels; your account sits at its foot.</dd>
+        <dt>Friends and chat</dt><dd>The right rail lists friends and rooms. A room opens in the middle pane.</dd>
+        <dt>Account, alerts</dt><dd>Bottom of the left rail, with unread counts on rail items.</dd>
+        <dt>Shop</dt><dd>A rail item.</dd>
+        <dt>During a match</dt><dd>The game takes the middle pane and both rails fold to icons, or the game goes full screen.</dd>
+        <dt>Phone</dt><dd>The left rail becomes a bottom tab bar. Friends and rooms live under Chat.</dd>
+      </dl></div>
+      <div><h3>Good</h3><ul class="pros">
+        <li>Room for more sections later, such as shop, events and tournaments.</li>
+        <li>Familiar to anyone who uses Discord or similar apps.</li>
+        <li>Translates cleanly to a phone tab bar.</li>
+      </ul><h3>Watch out</h3><ul class="cons">
+        <li>Reads as a modern app even in Retro Panel colours, so there is less nostalgia.</li>
+        <li>Two rails squeeze the server table on 1280 px laptops.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="opt" id="desktop-taskbar" aria-labelledby="c-h">
+    <div class="opt-head">
+      <span class="letter">C</span>
+      <div><h2 id="c-h">Desktop and taskbar</h2><p>The site is a small desktop. Servers, friends, chat rooms and clans open as windows you can move, stack and minimise, with a taskbar along the bottom.</p></div>
+      <span class="effort">Build effort <b>High</b></span>
+    </div>
+    <div class="shots">
+      <figure class="shot desk"><div class="stage"><div class="sizer"><div class="rp desk" data-mock="c-desk" aria-hidden="true"></div></div></div><figcaption>Desktop · 1200 px</figcaption></figure>
+      <figure class="shot phone"><div class="stage"><div class="sizer"><div class="rp phone" data-mock="c-phone" aria-hidden="true"></div></div></div><figcaption>Phone</figcaption></figure>
+    </div>
+    <div class="facts">
+      <div><h3>Where things live</h3><dl class="where">
+        <dt>Navigation</dt><dd>Desktop icons and the Outpost button on the taskbar. Every window still has its own URL.</dd>
+        <dt>Friends and chat</dt><dd>Their own windows. Several chats can be open at once.</dd>
+        <dt>Account, alerts</dt><dd>Taskbar tray, bottom right.</dd>
+        <dt>Shop</dt><dd>A desktop icon that opens a window.</dd>
+        <dt>During a match</dt><dd>The game opens as a maximised window. Chat windows can float above it, and the taskbar flashes on new messages.</dd>
+        <dt>Phone</dt><dd>One window at a time, full screen. The taskbar switches between open windows.</dd>
+      </dl></div>
+      <div><h3>Good</h3><ul class="pros">
+        <li>The strongest identity and the most nostalgic of the four.</li>
+        <li>Several things open at once, such as servers, two chats and a clan roster.</li>
+        <li>Chat stays usable during a match.</li>
+      </ul><h3>Watch out</h3><ul class="cons">
+        <li>The most work to build and test: dragging, focus, keyboard and screen-reader support.</li>
+        <li>On phones it falls back to plain full-screen pages.</li>
+        <li>Can feel like a gimmick on quick visits.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="opt" id="messenger-dock" aria-labelledby="d-h">
+    <div class="opt-head">
+      <span class="letter">D</span>
+      <div><h2 id="d-h">Messenger dock</h2><p>A plain menu bar on top and the server list at full width. Friends and chats dock along the bottom right like an old instant messenger, and stay open as you move between pages.</p></div>
+      <span class="effort">Build effort <b>Medium</b></span>
+    </div>
+    <div class="shots">
+      <figure class="shot desk"><div class="stage"><div class="sizer"><div class="rp desk" data-mock="d-desk" aria-hidden="true"></div></div></div><figcaption>Desktop · 1200 px</figcaption></figure>
+      <figure class="shot phone"><div class="stage"><div class="sizer"><div class="rp phone" data-mock="d-phone" aria-hidden="true"></div></div></div><figcaption>Phone</figcaption></figure>
+    </div>
+    <div class="facts">
+      <div><h3>Where things live</h3><dl class="where">
+        <dt>Navigation</dt><dd>Menu bar across the top, with site-wide search for players, clans and servers.</dd>
+        <dt>Friends and chat</dt><dd>Docked windows along the bottom. Open several chats side by side, or minimise them to tabs.</dd>
+        <dt>Account, alerts</dt><dd>Menu bar, top right.</dd>
+        <dt>Shop</dt><dd>A menu item.</dd>
+        <dt>During a match</dt><dd>The game fills the page and the dock stays on top in the corner, so chats keep working mid-match.</dd>
+        <dt>Phone</dt><dd>A messenger bar along the bottom. Tapping a chat opens it full screen.</dd>
+      </dl></div>
+      <div><h3>Good</h3><ul class="pros">
+        <li>The server list gets the full width and an extra Location column.</li>
+        <li>Chats persist across pages and during a match, without a full window manager.</li>
+        <li>The top menu reads as a normal website to first-time visitors and search engines.</li>
+      </ul><h3>Watch out</h3><ul class="cons">
+        <li>Open chats cover the bottom of the list on smaller screens.</li>
+        <li>Two kinds of navigation to design: the menu and the dock.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="cmp" id="compare" aria-labelledby="cmp-h">
+    <h2 class="sec" id="cmp-h">Side by side</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Option</th><th>Navigation</th><th>Friends and chat</th><th>During a match</th><th>Phone</th><th>Effort</th></tr></thead>
+      <tbody>
+        <tr><td>A · Launcher tabs</td><td>Top tabs</td><td>Right dock on every page</td><td>Full screen; Esc shows tabs and dock</td><td>Scrolling tabs</td><td>Low</td></tr>
+        <tr><td>B · Three panes</td><td>Left rail</td><td>Right rail; rooms open in the middle</td><td>Rails fold to icons</td><td>Bottom tab bar</td><td>Low</td></tr>
+        <tr><td>C · Desktop and taskbar</td><td>Desktop icons and taskbar</td><td>Separate windows, several at once</td><td>Chat windows float over the game</td><td>One window at a time</td><td>High</td></tr>
+        <tr><td>D · Messenger dock</td><td>Top menu bar</td><td>Bottom dock, several chats side by side</td><td>Dock stays over the game</td><td>Messenger bar at the bottom</td><td>Medium</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="next" aria-labelledby="next-h">
+    <h2 class="sec" id="next-h">What happens next</h2>
+    <ol>
+      <li>You pick a layout (A to D), or a mix such as A with D’s chat dock.</li>
+      <li>The project skeleton gets built with the Retro Panel tokens and that layout as the site shell.</li>
+      <li>Key screens follow one at a time, each with options: game launch and in-game overlay, server details, clans, chat, leaderboards, profile.</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+(function () {
+  const I = {
+    logo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3.5h6l-1 5.5 3 3V14H7v-2l3-3z"/><path d="M12 14v6.5"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    hash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg>',
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M3 14h18M8 4v16"/></svg>',
+    trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M8 20h8"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+    users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.3 2.5 3.5 5.2"/></svg>',
+    cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2 11h10l2-8H6.5"/><circle cx="9" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/></svg>',
+    filter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>',
+    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+  };
+
+  const SV = [
+    { pin: true, name: 'Nightvision Dust2 24/7', tags: ['AMXX', 'NVX'], loc: 'Frankfurt', map: 'de_dust2', p: 29, max: 32, ping: 18, fr: 2 },
+    { pin: true, name: 'Late Night Train', tags: ['AMXX'], loc: 'Warsaw', map: 'de_train', p: 12, max: 20, ping: 34 },
+    { name: 'Old School Public #1', tags: ['AMXX'], loc: 'Amsterdam', map: 'de_nuke', p: 26, max: 32, ping: 41, fr: 1, sel: true },
+    { name: 'Aim Arena | Headshots only', tags: ['AMXX'], loc: 'Stockholm', map: 'aim_map', p: 20, max: 20, ping: 27 },
+    { name: 'Office Hostage Rescue', tags: [], loc: 'Paris', map: 'cs_office', p: 17, max: 24, ping: 55 },
+    { name: 'Classic Inferno 24/7', tags: [], loc: 'Berlin', map: 'de_inferno', p: 15, max: 20, ping: 21 },
+    { name: 'Retro LAN Party EU', tags: ['AMXX'], loc: 'Prague', map: 'de_aztec', p: 14, max: 16, ping: 45 },
+    { name: 'Militia Night Ops', tags: [], loc: 'Oslo', map: 'cs_militia', p: 11, max: 24, ping: 52 },
+    { name: 'Cobble Crew', tags: ['AMXX'], loc: 'Riga', map: 'de_cbble', p: 10, max: 20, ping: 47 },
+    { name: 'Baltic Classic 5v5', tags: ['5v5'], loc: 'Vilnius', map: 'de_inferno', p: 9, max: 10, ping: 38 },
+    { name: 'Italy Hostage Classic', tags: [], loc: 'Milan', map: 'cs_italy', p: 8, max: 20, ping: 39 },
+    { name: 'Assault Fun Server', tags: [], loc: 'Madrid', map: 'cs_assault', p: 6, max: 16, ping: 88 },
+    { name: 'Vertigo Rooftops', tags: ['AMXX'], loc: 'Vienna', map: 'de_vertigo', p: 5, max: 16, ping: 33 },
+    { name: 'Beginners Welcome', tags: ['no AWP'], loc: 'London', map: 'de_dust', p: 3, max: 16, ping: 23 },
+    { name: 'Chateau Weekend', tags: [], loc: 'Brussels', map: 'de_chateau', p: 2, max: 12, ping: 29 },
+    { name: 'Training Ground', tags: ['AMXX'], loc: 'Copenhagen', map: 'de_dust', p: 1, max: 16, ping: 31 },
+    { name: 'Siege Tuesdays', tags: [], loc: 'Zurich', map: 'cs_siege', p: 1, max: 20, ping: 36 },
+    { name: 'Piranesi Pub', tags: ['AMXX'], loc: 'Dublin', map: 'de_piranesi', p: 0, max: 16, ping: 49 },
+    { name: 'Havana Nights', tags: [], loc: 'Lisbon', map: 'cs_havana', p: 0, max: 20, ping: 71 },
+    { name: 'Storm Chasers', tags: ['AMXX'], loc: 'Helsinki', map: 'de_storm', p: 0, max: 12, ping: 58 },
+    { name: 'Estate Rescue Team', tags: [], loc: 'Budapest', map: 'cs_estate', p: 0, max: 16, ping: 44 },
+    { name: 'Torn Classic', tags: [], loc: 'Bucharest', map: 'de_torn', p: 0, max: 20, ping: 63 },
+    { name: 'Survivor Squad', tags: ['AMXX'], loc: 'Tallinn', map: 'de_survivor', p: 0, max: 16, ping: 51 },
+    { name: 'Airstrip Duel', tags: ['1v1'], loc: 'Athens', map: 'de_airstrip', p: 0, max: 2, ping: 92 }
+  ];
+  const pinned = SV.filter(s => s.pin);
+  const rest = SV.filter(s => !s.pin).sort((a, b) => b.p - a.p);
+  const pct = s => Math.round((s.p / s.max) * 100);
+  const pingc = n => (n < 40 ? 'ok' : n < 80 ? 'mid' : 'bad');
+  const isFull = s => s.p >= s.max;
+
+  function nameCell(s) {
+    return '<span class="nmc"><span>' + s.name + '</span>' +
+      s.tags.map(t => '<i class="tag">[' + t + ']</i>').join('') +
+      (s.fr ? '<i class="frh">' + s.fr + (s.fr > 1 ? ' friends' : ' friend') + '</i>' : '') + '</span>';
+  }
+  function drow(s, wide) {
+    return '<div class="tr' + (isFull(s) ? ' full' : '') + (s.sel ? ' sel' : '') + '">' +
+      '<span class="pin' + (s.pin ? ' on' : '') + '">' + I.pin + '</span>' + nameCell(s) +
+      '<span class="map">' + s.map + '</span>' + (wide ? '<span>' + s.loc + '</span>' : '') +
+      '<span class="pl"><b>' + s.p + '/' + s.max + '</b><span class="bar in"><i style="width:' + pct(s) + '%"></i></span></span>' +
+      '<span class="ping ' + pingc(s.ping) + '">' + s.ping + '</span>' +
+      '<span class="btn out">' + (isFull(s) ? 'Full' : 'Play') + '</span></div>';
+  }
+  function table(wide, n) {
+    const cols = wide ? '16px minmax(0,1fr) 88px 90px 136px 34px 50px' : '16px minmax(0,1fr) 88px 128px 34px 50px';
+    const heads = ['', 'Server', 'Map'].concat(wide ? ['Location'] : []).concat(['Players ▼', 'Ping', '']);
+    const head = '<div class="tr th">' + heads.map(h => '<span' + (h === 'Players ▼' ? ' class="srt"' : '') + '>' + h + '</span>').join('') + '</div>';
+    const body = '<div class="grp">' + I.pin + 'Pinned (2)</div>' + pinned.map(s => drow(s, wide)).join('') +
+      '<div class="grp">All servers (214)</div>' + rest.slice(0, n).map(s => drow(s, wide)).join('');
+    return '<div class="tbl out" style="--cols:' + cols + '">' + head + '<div class="tbody">' + body + '</div>' +
+      '<div class="sb"><i class="out">▲</i><b class="out"></b><span class="sp"></span><i class="out">▼</i></div></div>';
+  }
+  function filters(compact) {
+    return '<div class="flt">' +
+      '<span class="fld in grow">' + I.search + 'Search server name</span>' +
+      '<span class="fld in"><span class="lbl">Map:</span><span class="v">Any map</span>' + I.chev + '</span>' +
+      '<span class="fld in"><span class="lbl">Players:</span><span class="v">1–32</span>' + I.chev + '</span>' +
+      '<span class="chk"><i class="in">✓</i>Not empty</span><span class="chk"><i class="in"></i>Not full</span>' +
+      (compact ? '' : '<span class="fld in"><span class="lbl">Sort:</span><span class="v">Most players</span>' + I.chev + '</span><span class="btn out">Refresh</span>') +
+      '</div>';
+  }
+  const FR = [['KN', 'kebab_ninja', 'Playing de_dust2 · Nightvision', 'game', true], ['MI', 'Mira', 'Online', 'on'], ['0x', '0xDEAD', 'In #lobby', 'on'], ['SR', 'slow_reload', 'Offline · 2 h ago', 'off']];
+  function friends(n) {
+    return FR.slice(0, n || FR.length).map(f => '<div class="fr' + (f[3] === 'off' ? ' off' : '') + '"><span class="av in">' + f[0] + '<i class="st ' + f[3] + '"></i></span>' +
+      '<span class="nm"><b>' + f[1] + '</b><small>' + f[2] + '</small></span>' + (f[4] ? '<span class="btn out xs">Join</span>' : '') + '</div>').join('');
+  }
+  const MSG = [['n1', 'kebab_ninja', 'train at 9? need 3 more'], ['n2', 'Mira', 'in. pinned Late Night Train'], ['n3', '0xDEAD', '+1, warming up on aim_map'], ['sys', '', 'kebab_ninja joined Nightvision Dust2 24/7'], ['n2', 'Mira', 'gl hf, see you on train'], ['n1', 'kebab_ninja', 'bring the AWP this time']];
+  function chatLog(n, style) {
+    return '<div class="log in"' + (style ? ' style="' + style + '"' : '') + '>' + MSG.slice(0, n).map(m => m[0] === 'sys' ? '<div class="sys">' + m[2] + '</div>' : '<div><b class="' + m[0] + '">' + m[1] + ':</b> ' + m[2] + '</div>').join('') + '</div>';
+  }
+  const chatInput = room => '<div class="send"><span class="fld in grow">Message ' + room + '</span><span class="btn out">Send</span></div>';
+  const clan = () => '<div class="clan"><span class="ctag out">NVX</span><span class="nm"><b>Nightvision</b><small>Admin · invite only · rank #12</small></span></div>' +
+    '<div class="mem"><span class="lbl">Members</span><span>18 / 50</span></div><div class="bar in"><i style="width:36%"></i></div>';
+  const wbtns = (set) => '<span class="wbs">' + set.split('').map(c => '<span class="wb out">' + c + '</span>').join('') + '</span>';
+  const me = '<span class="me"><span class="av in">DR<i class="st on"></i></span>dust_runner' + I.chev + '</span>';
+  const bell = n => '<span class="bell">' + I.bell + '<b>' + n + '</b></span>';
+  const TABS = ['Servers', 'Leaderboards', 'Clans', 'Chat', 'Friends', 'Shop'];
+
+  function prow(s) {
+    return '<div class="prow' + (isFull(s) ? ' full' : '') + '"><span class="pn"><span class="pin' + (s.pin ? ' on' : '') + '">' + I.pin + '</span><b>' + s.name + '</b></span>' +
+      '<span class="pc">' + s.p + '/' + s.max + '</span>' +
+      '<span class="pm"><span class="map">' + s.map + '</span> · ' + s.loc + ' · <span class="ping ' + pingc(s.ping) + '">' + s.ping + ' ms</span></span>' +
+      '<span class="bar in"><i style="width:' + pct(s) + '%"></i></span></div>';
+  }
+  function plist(n) {
+    return '<div class="p-list out"><div class="grp">' + I.pin + 'Pinned (2)</div>' + pinned.map(prow).join('') +
+      '<div class="grp">All servers (214)</div>' + rest.slice(0, n).map(prow).join('') + '</div>';
+  }
+  const psearch = '<div class="p-search"><span class="fld in grow">' + I.search + 'Search servers</span><span class="btn out">' + I.filter + 'Filters (2)</span></div>';
+
+  const MOCKS = {
+    'a-desk': () =>
+      '<div class="a-title"><span class="logo">' + I.logo + 'Outpost</span><span class="sp"></span>' + bell(3) + me + '</div>' +
+      '<div class="a-tabs">' + TABS.map((t, i) => '<span class="tab' + (i === 0 ? ' on' : '') + (t === 'Shop' ? ' soon' : '') + '">' + t + (t === 'Chat' ? '<span class="badge">3</span>' : '') + '</span>').join('') + '</div>' +
+      '<div class="a-body pnl out"><div class="a-main">' + filters(false) + table(false, 22) + '</div>' +
+        '<div class="a-dock out">' +
+          '<div class="hdr"><span>Friends <span class="lbl">(3 online)</span></span>' + wbtns('–') + '</div>' + friends() +
+          '<div class="hdr"><span>' + I.lock + '#nvx-clan <span class="lbl">· clan room</span></span>' + wbtns('–') + '</div>' +
+          '<div class="pad">' + chatLog(6, 'height:178px') + chatInput('#nvx-clan') + '</div>' +
+          '<div class="hdr"><span>Your clan</span>' + wbtns('–') + '</div><div class="pad">' + clan() + '</div>' +
+        '</div></div>' +
+      '<div class="status"><span class="in">214 servers</span><span class="in">2,931 players</span><span class="in grow">Logged in as dust_runner</span><span class="in">Pinned servers stay on top</span></div>',
+
+    'a-phone': () =>
+      '<div class="p-title"><span class="logo">' + I.logo + 'Outpost</span><span class="sp"></span>' + bell(3) + '<span class="av in">DR<i class="st on"></i></span></div>' +
+      '<div class="p-tabs">' + TABS.map((t, i) => '<span class="tab' + (i === 0 ? ' on' : '') + '">' + t + (t === 'Chat' ? '<span class="badge">3</span>' : '') + '</span>').join('') + '</div>' +
+      '<div class="p-body pnl out">' + psearch + plist(9) + '</div>' +
+      '<div class="status"><span class="in grow">214 servers · 2,931 players</span></div>',
+
+    'b-desk': () =>
+      '<div class="b-wrap">' +
+        '<div class="b-rail pnl out"><span class="logo">' + I.logo + 'Outpost</span>' +
+          '<span class="nav on">' + I.list + 'Servers</span><span class="nav">' + I.trophy + 'Leaderboards</span><span class="nav">' + I.shield + 'Clans</span>' +
+          '<span class="nav">' + I.chat + 'Chat<span class="badge">3</span></span><span class="nav">' + I.users + 'Friends<span class="badge">1</span></span>' +
+          '<div class="rule"></div><span class="nav soon">' + I.cart + 'Shop</span><span class="sp"></span>' +
+          '<div class="b-user in"><span class="av in">DR<i class="st on"></i></span><span class="nm"><b>dust_runner</b><small>[NVX] · Online</small></span>' + bell(3) + '</div>' +
+        '</div>' +
+        '<div class="b-center"><div class="b-head"><span class="h">Servers</span><span class="lbl">214 online · 2,931 playing</span><span class="sp"></span><span class="btn out">Host a server</span></div>' +
+          filters(true) + table(false, 22) + '</div>' +
+        '<div class="b-right pnl out">' +
+          '<div class="hdr"><span>Friends <span class="lbl">(3 online)</span></span><span class="btn out xs">Add</span></div>' +
+          '<div class="pad" style="padding-bottom:0"><span class="fld in">' + I.search + 'Find a friend</span></div>' + friends() +
+          '<div class="hdr"><span>Chat rooms</span><span class="btn out xs">New</span></div>' +
+          '<div class="room">' + I.hash + 'lobby<span class="sp"></span><span class="lbl">184</span></div>' +
+          '<div class="room on">' + I.lock + 'nvx-clan<span class="sp"></span><span class="badge">3</span></div>' +
+          '<div class="room">' + I.hash + 'eu-scrims<span class="sp"></span><span class="lbl">22</span></div>' +
+          '<div class="room">' + I.lock + 'mira-and-friends<span class="sp"></span><span class="lbl">5</span></div>' +
+          '<div class="hdr"><span>Your clan</span></div><div class="pad">' + clan() + '</div>' +
+        '</div>' +
+      '</div>',
+
+    'b-phone': () =>
+      '<div class="p-head pnl out"><span class="h">Servers</span><span class="lbl">214 online</span><span class="sp"></span><span class="ib out">' + I.search + '</span><span class="ib out">' + I.filter + '</span></div>' +
+      '<div class="p-body">' + plist(10) + '</div>' +
+      '<div class="p-nav pnl out"><span class="on">' + I.list + 'Servers</span><span>' + I.trophy + 'Ranks</span><span>' + I.shield + 'Clans</span><span>' + I.chat + 'Chat<i class="badge">3</i></span><span>' + I.user + 'Me</span></div>',
+
+    'c-desk': () =>
+      '<div class="c-desk"><span class="c-mark">' + I.logo + '</span>' +
+        '<div class="c-icons">' +
+          '<span class="dico on"><span class="out">' + I.list + '</span><span>Servers</span></span>' +
+          '<span class="dico"><span class="out">' + I.trophy + '</span><span>Leader&shy;boards</span></span>' +
+          '<span class="dico"><span class="out">' + I.shield + '</span><span>Clans</span></span>' +
+          '<span class="dico"><span class="out">' + I.chat + '</span><span>Chat rooms</span></span>' +
+          '<span class="dico"><span class="out">' + I.users + '</span><span>Friends</span></span>' +
+          '<span class="dico"><span class="out">' + I.cart + '</span><span>Shop</span></span>' +
+        '</div>' +
+        '<div class="win out act" style="left:104px;top:14px;width:712px;height:690px"><div class="wt">' + I.list + '<span>Servers · 214 online</span><span class="sp"></span>' + wbtns('_□×') + '</div>' +
+          '<div class="menu"><span><u>V</u>iew</span><span><u>F</u>ilters</span><span>F<u>a</u>vourites</span><span><u>H</u>elp</span></div>' +
+          '<div class="wbody">' + filters(true) + table(false, 14) + '</div></div>' +
+        '<div class="win out" style="left:830px;top:14px;width:356px;height:224px"><div class="wt">' + I.users + '<span>Friends (3 online)</span><span class="sp"></span>' + wbtns('_×') + '</div>' + friends() + '</div>' +
+        '<div class="win out" style="left:830px;top:252px;width:356px;height:452px"><div class="wt">' + I.lock + '<span>#nvx-clan</span><span class="sp"></span>' + wbtns('_□×') + '</div>' +
+          '<div class="wbody">' + chatLog(6, 'flex:1') + chatInput('#nvx-clan') + '</div></div>' +
+      '</div>' +
+      '<div class="c-task"><span class="btn out start">' + I.logo + 'Outpost</span>' +
+        '<span class="btn out task on">' + I.list + 'Servers</span><span class="btn out task">' + I.users + 'Friends</span><span class="btn out task">' + I.lock + '#nvx-clan<span class="badge">3</span></span><span class="btn out task">' + I.shield + 'Nightvision roster</span>' +
+        '<span class="tray in">' + bell(3) + '<span>dust_runner</span><span>20:41</span></span></div>',
+
+    'c-phone': () =>
+      '<div class="win out act" style="position:relative;flex:1;min-height:0"><div class="wt" style="height:40px;font-size:14px">' + I.list + '<span>Servers</span><span class="sp"></span><span class="wb out" style="width:26px;height:26px">×</span></div>' +
+        '<div class="wbody">' + psearch + plist(10) + '</div></div>' +
+      '<div class="p-task"><span class="btn out start">' + I.logo + '</span><span class="btn out task on">Servers</span><span class="btn out task">#nvx-clan<span class="badge">3</span></span><span class="btn out task">Friends</span></div>',
+
+    'd-desk': () =>
+      '<div class="d-menu pnl out"><span class="logo">' + I.logo + 'Outpost</span>' +
+        '<span class="mi on">Servers</span><span class="mi">Leaderboards</span><span class="mi">Clans</span><span class="mi">Chat rooms</span><span class="mi">Shop</span>' +
+        '<span class="fld in">' + I.search + 'Search players, clans, servers</span>' + bell(3) + '<span style="width:12px"></span>' + me + '</div>' +
+      '<div class="d-body"><div class="b-head"><span class="h">Servers</span><span class="lbl">214 online · 2,931 playing</span><span class="sp"></span><span class="btn out">Host a server</span></div>' +
+        filters(false) + table(true, 22) + '</div>' +
+      '<div class="dock out" style="right:398px;width:170px;height:24px"><div class="wt">' + I.user + '<span>kebab_ninja</span><span class="badge">1</span><span class="sp"></span>' + wbtns('×') + '</div></div>' +
+      '<div class="dock out act" style="right:242px;width:300px;height:300px"><div class="wt">' + I.lock + '<span>#nvx-clan</span><span class="sp"></span>' + wbtns('_×') + '</div>' +
+        '<div class="wbody">' + chatLog(6, 'flex:1') + chatInput('#nvx-clan') + '</div></div>' +
+      '<div class="dock out" style="right:12px;width:224px;height:300px"><div class="wt">' + I.users + '<span>Friends (3 online)</span><span class="sp"></span>' + wbtns('_') + '</div>' + friends() +
+        '<div class="pad"><span class="fld in">' + I.search + 'Find a friend</span></div></div>',
+
+    'd-phone': () =>
+      '<div class="p-title pnl out" style="border-width:0 0 1px"><span class="ib out">' + I.menu + '</span><span class="logo">' + I.logo + 'Outpost</span><span class="sp"></span>' + bell(3) + '<span class="av in">DR<i class="st on"></i></span></div>' +
+      '<div class="p-body">' + psearch + plist(9) + '</div>' +
+      '<div class="p-msg out"><span class="btn out">' + I.users + '<span>Friends 3</span></span><span class="btn out">' + I.lock + '<span>#nvx-clan</span><span class="badge">3</span></span><span class="btn out">' + I.user + '<span>kebab_ninja</span><span class="badge">1</span></span></div>'
+  };
+
+  document.querySelectorAll('[data-mock]').forEach(el => {
+    const build = MOCKS[el.dataset.mock];
+    if (build) el.innerHTML = build();
+  });
+
+  function fit(stage) {
+    const sizer = stage.firstElementChild;
+    const mock = sizer.firstElementChild;
+    const w = stage.clientWidth;
+    if (!w) return;
+    const W = mock.classList.contains('phone') ? 390 : 1200;
+    const H = mock.classList.contains('phone') ? 800 : 760;
+    const s = w / W;
+    sizer.style.width = (W * s) + 'px';
+    sizer.style.height = (H * s) + 'px';
+    mock.style.transform = 'scale(' + s + ')';
+  }
+  const stages = document.querySelectorAll('.stage');
+  if ('ResizeObserver' in window) {
+    const ro = new ResizeObserver(entries => entries.forEach(e => fit(e.target)));
+    stages.forEach(s => ro.observe(s));
+  } else {
+    const all = () => stages.forEach(fit);
+    window.addEventListener('resize', all);
+    all();
+  }
+})();
+</script>
