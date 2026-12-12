@@ -10,6 +10,8 @@ These are local Apple Silicon adaptations, December 2026. Rebuild with `npm run 
 
 Dynamic natives (`register_native`), which plugins use to share their APIs, normally run through x86 code that AMX Mod X writes at load time. The patch replaces it with a table of 1,024 compiled stubs, one per native, and returns the full 64-bit cell. The `check_natives_*` checks cover values, 64-bit cells, floats and by-reference parameters.
 
+The fakemeta module builds from the same revision. The patch defines its smallest 64-bit cell and fixes a type mismatch in string lengths. `check_fakemeta` covers float, vector, integer and string entity fields, an engine call and a forward from the game. Private data offsets that plugins write as numbers are x86 values and are wrong here.
+
 ## Ultimate Sounds 1.7
 
 Bmann_420, Dizzy and Hoboman. [Plugin thread](https://forums.alliedmods.net/showthread.php?t=66006) and [GPL source mirror](https://amxx.pl/topic/80981-ultimate-sounds-b%C5%82%C4%85d/). The port fixes buffer lengths and precache paths, skips bots for client audio, adds a round-start cue and uses new English translations. The source retains its GPL v2 or later notice and Half-Life exception.

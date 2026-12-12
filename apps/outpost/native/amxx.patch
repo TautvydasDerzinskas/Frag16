@@ -589,6 +589,45 @@ index fc31ec8..949bf97 100644
  	}
  	
  	int entsFound = 0;
+diff --git a/modules/fakemeta/pdata.cpp b/modules/fakemeta/pdata.cpp
+index 870be62..704fdb8 100644
+--- a/modules/fakemeta/pdata.cpp
++++ b/modules/fakemeta/pdata.cpp
+@@ -19,7 +19,7 @@
+ # elif PAWN_CELL_SIZE == 32
+ #  define CELL_MIN INT_MIN
+ # elif PAWN_CELL_SIZE == 64
+-#  define CELL_MIN _I64_MIN
++#  define CELL_MIN INT64_MIN
+ # endif
+ #else
+ #  define CELL_MIN _I32_MIN
+diff --git a/modules/fakemeta/pdata_entities.cpp b/modules/fakemeta/pdata_entities.cpp
+index c242026..4161ed2 100644
+--- a/modules/fakemeta/pdata_entities.cpp
++++ b/modules/fakemeta/pdata_entities.cpp
+@@ -180,7 +180,7 @@ static cell AMX_NATIVE_CALL get_ent_data_string(AMX *amx, cell *params)
+ 
+ 	if (data.fieldSize)
+ 	{
+-		maxlen = ke::Min(maxlen, data.fieldSize);
++		maxlen = ke::Min(maxlen, static_cast<cell>(data.fieldSize));
+ 	}
+ 
+ 	return MF_SetAmxStringUTF8Char(amx, buffer, string ? string : "", string ? strlen(string) : 0, maxlen);
+diff --git a/modules/fakemeta/pdata_gamerules.cpp b/modules/fakemeta/pdata_gamerules.cpp
+index 2f82925..4687cbf 100644
+--- a/modules/fakemeta/pdata_gamerules.cpp
++++ b/modules/fakemeta/pdata_gamerules.cpp
+@@ -171,7 +171,7 @@ static cell AMX_NATIVE_CALL get_gamerules_string(AMX *amx, cell *params)
+ 
+ 	if (data.fieldSize)
+ 	{
+-		maxlen = ke::Min(maxlen, data.fieldSize);
++		maxlen = ke::Min(maxlen, static_cast<cell>(data.fieldSize));
+ 	}
+ 
+ 	return MF_SetAmxStringUTF8Char(amx, buffer, string ? string : "", string ? strlen(string) : 0, maxlen);
 diff --git a/plugins/cstrike/statsx.sma b/plugins/cstrike/statsx.sma
 index 9db6159..59b734c 100755
 --- a/plugins/cstrike/statsx.sma
