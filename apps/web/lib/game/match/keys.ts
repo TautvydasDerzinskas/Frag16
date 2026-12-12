@@ -3,6 +3,7 @@
 //
 //   Tab (hold) scoreboard · M team picker · B buy, then two digits (B 4 3) · F3 rebuy · F4 autobuy
 //   1–0 pick in an open menu · Esc closes ours, or pauses when none is open
+//   In the skin step, ↑↓ preview a look and Enter picks it
 // While the player types in the game's chat (Y, U) or console (`), every key goes to the game.
 import { AMMO_KEYS, type BuyTeam, findItem } from "./buy";
 import { keyAllowed } from "./menu";
@@ -16,6 +17,8 @@ export type KeyContext = {
   buyZone: boolean;
   /** The game's chat line or console is taking typing. */
   typing: boolean;
+  /** The look the skin step shows large (0 for the first). */
+  preview: number;
 };
 
 export type KeyResult = {
@@ -30,6 +33,8 @@ export type KeyResult = {
   typing?: boolean;
   /** Esc with nothing of ours open: the game screen's pause bar. */
   pause?: boolean;
+  /** Skin step: move the preview by this many looks. */
+  preview?: -1 | 1;
 };
 
 const CLOSED = { open: false, first: null };
@@ -50,7 +55,7 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResul
   if (down && !ctx.buy.open && !ctx.menu && (code === "KeyY" || code === "KeyU" || code === "Backquote")) return { take: false, typing: true };
   if (code === "Tab") return { take: true, scoreboard: down };
   if (!down) return { take: digitOf(code) !== null && (ctx.buy.open || ctx.menu !== null) };
-  const digit = digitOf(code);
+  let digit = digitOf(code);
 
   if (ctx.buy.open) {
     if (code === "Escape" || code === "KeyB") return { take: true, buy: CLOSED };
@@ -67,6 +72,12 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResul
   const menu = ctx.menu;
   if (menu) {
     if (code === "Escape") return { take: true, closeMenu: true };
+    if (menu.kind === "game" && menu.screen === "skin") {
+      if (code === "ArrowUp" || code === "ArrowLeft") return { take: true, preview: -1 };
+      if (code === "ArrowDown" || code === "ArrowRight") return { take: true, preview: 1 };
+      // Enter picks the look on show, as its number key would.
+      if (code === "Enter" || code === "NumpadEnter") digit = ctx.preview + 1;
+    }
     if (digit === null) return { take: false };
     if (!keyAllowed(menu.keys, digit)) return { take: true };
     if (menu.kind === "game" && menu.source === "vgui" && menu.screen !== "buy") {

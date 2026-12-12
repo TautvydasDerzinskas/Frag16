@@ -53,19 +53,35 @@ export function TeamPicker({ store, keys, pick }: { store: MatchStore; keys: num
   );
 }
 
-export function SkinPicker({ link, team, pick }: { link: MatchLink; team: BuyTeam; pick: (key: number) => void }) {
+/**
+ * Skin step, option B (design/skin-picker.html): a big portrait of the look being previewed, and the four looks
+ * listed on the right. Pointing or the arrow keys preview; a number (or Enter, or a click) picks.
+ */
+export function SkinPicker({ link, team, preview, onPreview, pick }: {
+  link: MatchLink; team: BuyTeam; preview: number; onPreview: (index: number) => void; pick: (key: number) => void;
+}) {
+  const shown = SKINS[team][preview] ?? SKINS[team][0]!;
+  const tone = team === "T" ? css.t : css.ct;
   return (
-    <section className={`${css.glass} ${css.centered} ${css.panel}`} aria-label="Choose a skin">
-      <div className={css.head}><span className={team === "T" ? css.t : css.ct}>{team === "T" ? "Terrorists" : "Counter-Terrorists"}</span>&nbsp;· choose your look</div>
-      <div className={css.skins}>
+    <section className={`${css.showcase} ${team === "T" ? css.washT : css.washCt}`} aria-label="Choose your look">
+      <div className={css.hero} aria-live="polite">
+        <span className={css.heroPic}><GameImage link={link} path={shown.image} alt="" /></span>
+        <b className={tone}>{shown.name}</b>
+        <span className={css.look}>{shown.look}</span>
+      </div>
+      <div className={`${css.glass} ${css.looks}`}>
+        <span className={css.looksTitle}><span className={tone}>{team === "T" ? "Terrorists" : "Counter-Terrorists"}</span> · choose your look</span>
         {SKINS[team].map((skin, i) => (
-          <button key={skin.name} type="button" className={`${css.tile} ${css.skin}`} onClick={() => pick(i + 1)}>
-            <GameImage link={link} path={skin.image} alt="" />
-            <kbd>{i + 1}</kbd><span>{skin.name}</span>
+          <button key={skin.name} type="button" className={`${css.lookRow} ${i === preview ? css.on : ""}`}
+            onMouseEnter={() => onPreview(i)} onFocus={() => onPreview(i)} onClick={() => pick(i + 1)}>
+            <kbd>{i + 1}</kbd>
+            <span className={css.thumb}><GameImage link={link} path={skin.image} alt="" /></span>
+            <span><b>{skin.name}</b><br /><span className={css.look}>{skin.look}</span></span>
           </button>
         ))}
+        <button type="button" className={`${css.lookRow} ${css.random}`} onClick={() => pick(5)}><kbd>5</kbd><span>Pick one for me</span></button>
+        <span className={css.looksHint}>↑↓ preview · Enter picks · Esc closes</span>
       </div>
-      <p className={css.foot}><kbd>5</kbd> Pick one for me · Esc closes</p>
     </section>
   );
 }

@@ -365,7 +365,139 @@ $shadow: 0 1px 0 #000;
     opacity: 0.6;
   }
 
-  // Skin step and buy screen share tiles with a picture.
+  // Skin step, option B (design/skin-picker.html): the previewed look large on the left, all four listed on the right.
+  .showcase {
+    position: absolute;
+    inset: 0;
+    pointer-events: auto;
+  }
+
+  .washT {
+    background: linear-gradient(90deg, rgb(224 163 95 / 50%), transparent 60%);
+  }
+
+  .washCt {
+    background: linear-gradient(90deg, rgb(143 182 224 / 50%), transparent 60%);
+  }
+
+  .hero {
+    position: absolute;
+    inset-inline-start: 4cqw;
+    inset-block: 6cqh 8cqh;
+    inline-size: min(52cqw, 640px);
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    justify-items: center;
+    text-align: center;
+    text-shadow: $shadow;
+
+    b {
+      font: bold clamp(22px, 5cqh, 34px) / 1.1 Verdana, sans-serif;
+      text-shadow: 0 2px 0 rgb(0 0 0 / 50%);
+    }
+  }
+
+  .heroPic {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 0;
+
+    img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+      object-position: bottom;
+      // The game's portraits end flat at the feet: fade the cut.
+      mask-image: linear-gradient(#000 82%, transparent);
+    }
+  }
+
+  .looks {
+    inset-inline-end: 4cqw;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    inline-size: min(380px, 40cqw);
+    padding: 12px;
+    display: grid;
+    gap: 6px;
+  }
+
+  .looksTitle {
+    margin-block-end: 4px;
+    font: bold 15px Verdana, sans-serif;
+  }
+
+  .lookRow {
+    display: grid;
+    grid-template-columns: auto 72px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &.on,
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      background: rgb(210 195 92 / 22%);
+    }
+
+    // Keyboard focus also gets a ring, so it stands out from the preview.
+    &:focus-visible {
+      box-shadow: inset 0 0 0 2px rgb(210 195 92 / 80%);
+    }
+
+    &.random {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+  }
+
+  .thumb {
+    display: block;
+    inline-size: 72px;
+    block-size: 56px;
+
+    img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+    }
+  }
+
+  .look {
+    font-size: 11px;
+    color: #fff;
+    opacity: 0.75;
+  }
+
+  .looksHint {
+    justify-self: end;
+    font-size: 11px;
+    opacity: 0.65;
+  }
+
+  @container (max-height: 500px) {
+    .lookRow {
+      grid-template-columns: auto 52px minmax(0, 1fr);
+      padding-block: 2px;
+    }
+
+    .thumb {
+      inline-size: 52px;
+      block-size: 40px;
+    }
+  }
+
+  // Buy screen: picture tiles in four columns.
   .panel {
     inset-block-start: 7cqh;
     inline-size: min(880px, 94cqw);
@@ -383,12 +515,6 @@ $shadow: 0 1px 0 #000;
     .money {
       margin-inline-start: auto;
     }
-  }
-
-  .skins {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 12px;
   }
 
   .columns {
@@ -452,10 +578,6 @@ $shadow: 0 1px 0 #000;
       opacity: 0.38;
       cursor: default;
     }
-  }
-
-  .skin img {
-    block-size: 120px;
   }
 
   .price {

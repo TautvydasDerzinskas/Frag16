@@ -72,15 +72,19 @@ export function findItem(team: BuyTeam, code: string): BuyItem | undefined {
   return buyMenu(team).flatMap((g) => g.items).find((i) => i.code === code);
 }
 
-/** Team skins in the order the game numbers them (joinclass 1–4; 5 picks one at random). */
-export const SKINS: Record<BuyTeam, { name: string; image: string }[]> = {
+/** Team skins in the order the game numbers them (joinclass 1–4; 5 picks one at random), with what each looks like. */
+export const SKINS: Record<BuyTeam, { name: string; look: string; image: string }[]> = {
   T: [
-    { name: "Phoenix Connexion", image: imagePath("terror") }, { name: "Elite Crew", image: imagePath("leet") },
-    { name: "Arctic Avengers", image: imagePath("arctic") }, { name: "Guerilla Warfare", image: imagePath("guerilla") },
+    { name: "Phoenix Connexion", look: "Balaclava, camo trousers", image: imagePath("terror") },
+    { name: "Elite Crew", look: "Sunglasses, green jacket", image: imagePath("leet") },
+    { name: "Arctic Avengers", look: "Winter camouflage", image: imagePath("arctic") },
+    { name: "Guerilla Warfare", look: "Red bandana, vest", image: imagePath("guerilla") },
   ],
   CT: [
-    { name: "Seal Team 6", image: imagePath("urban") }, { name: "GSG-9", image: imagePath("gsg9") },
-    { name: "SAS", image: imagePath("sas") }, { name: "GIGN", image: imagePath("gign") },
+    { name: "SEAL Team 6", look: "United States · woodland gear", image: imagePath("urban") },
+    { name: "GSG-9", look: "Germany · green tactical", image: imagePath("gsg9") },
+    { name: "SAS", look: "United Kingdom · gas mask", image: imagePath("sas") },
+    { name: "GIGN", look: "France · dark blue", image: imagePath("gign") },
   ],
 };
 

@@ -108,7 +108,7 @@ describe("match state", () => {
   });
 });
 
-const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({ menu: null, buy: { open: false, first: null }, team: "T", buyZone: true, typing: false, ...over });
+const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({ menu: null, buy: { open: false, first: null }, team: "T", buyZone: true, typing: false, preview: 0, ...over });
 
 describe("in-game keys", () => {
   it("buys with B and two digits, numbered per team", () => {
@@ -125,6 +125,14 @@ describe("in-game keys", () => {
     expect(routeKey("Digit5", true, ctx({ menu: team }))).toMatchObject({ commands: ["jointeam 5"], closeMenu: true });
     expect(routeKey("Digit3", true, ctx({ menu: team }))).toEqual({ take: true });
     expect(routeKey("Digit5", true, ctx({ menu: { ...team, screen: "skin", keys: 31, menu: 26 } })).commands).toEqual(["joinclass 5"]);
+    const skin = { ...team, screen: "skin", keys: 31, menu: 26 } as const;
+    expect(routeKey("ArrowDown", true, ctx({ menu: skin }))).toEqual({ take: true, preview: 1 });
+    expect(routeKey("ArrowUp", true, ctx({ menu: skin }))).toEqual({ take: true, preview: -1 });
+    expect(routeKey("Enter", true, ctx({ menu: skin, preview: 2 }))).toEqual({ take: true, commands: ["joinclass 3"], closeMenu: true });
+    // A plugin's text-menu skin step takes menuselect, Enter included.
+    expect(routeKey("Enter", true, ctx({ menu: { ...skin, source: "text" }, preview: 0 })).commands).toEqual(["menuselect 1"]);
+    expect(routeKey("Enter", true, ctx({ menu: team }))).toEqual({ take: false });
+    expect(routeKey("ArrowDown", true, ctx({ menu: team }))).toEqual({ take: false });
     const text = { kind: "text", menu: parseTextMenu("1. A"), keys: 0x3ff, closesAt: null } as const;
     expect(routeKey("Digit0", true, ctx({ menu: text })).commands).toEqual(["menuselect 10"]);
     expect(routeKey("Escape", true, ctx({ menu: text }))).toEqual({ take: true, closeMenu: true });

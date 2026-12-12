@@ -42,10 +42,12 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
   const buyZone = useMatch(store, (s) => s.hud.buyZone);
   const [scores, setScores] = useState(false);
   const [buy, setBuy] = useState<KeyContext["buy"]>({ open: false, first: null });
+  // The look the skin step shows large (0–3).
+  const [preview, setPreview] = useState(0);
   const typing = useRef(false);
 
-  const context = useRef<KeyContext>({ menu, buy, team, buyZone, typing: false });
-  context.current = { menu, buy, team, buyZone, typing: typing.current };
+  const context = useRef<KeyContext>({ menu, buy, team, buyZone, typing: false, preview });
+  context.current = { menu, buy, team, buyZone, typing: typing.current, preview };
   const pauseRef = useRef({ paused, onPause });
   pauseRef.current = { paused, onPause };
 
@@ -69,6 +71,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
       if (e.repeat && e.code !== "Tab") return;
       if (result.scoreboard !== undefined) setScores(result.scoreboard);
       if (result.buy) setBuy(result.buy);
+      if (result.preview) setPreview((p) => (p + result.preview! + 4) % 4);
       if (result.closeMenu) store.update(closeMenu);
       if (result.commands) run(result.commands);
       if (result.pause) pauseRef.current.onPause();
@@ -90,6 +93,11 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
     setBuy({ open: true, first: null });
     store.update(closeMenu);
   }, [menu, store]);
+
+  // Each skin step starts on the first look.
+  useEffect(() => {
+    if (menu?.kind === "game" && menu.screen === "skin") setPreview(0);
+  }, [menu]);
 
   // A plugin menu with a time limit closes itself.
   useEffect(() => {
@@ -117,7 +125,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
     <div className={css.overlay}>
       <Hud store={store} me={me} />
       {menu?.kind === "game" && menu.screen === "team" && <TeamPicker store={store} keys={menu.keys} pick={pick} />}
-      {menu?.kind === "game" && menu.screen === "skin" && team && <SkinPicker link={link} team={team} pick={pick} />}
+      {menu?.kind === "game" && menu.screen === "skin" && team && <SkinPicker link={link} team={team} preview={preview} onPreview={setPreview} pick={pick} />}
       {menu?.kind === "text" && <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />}
       {buy.open && team && <BuyScreen link={link} team={team} first={buy.first} buy={buyItem} />}
       {scores && <Scoreboard store={store} players={link.players} serverName={serverName} map={map} />}
