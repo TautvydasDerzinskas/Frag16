@@ -1171,6 +1171,143 @@ diff --git a/war3ft/cstrike.inl b/war3ft/cstrike.inl
 -    }
 -}
 \ No newline at end of file
+diff --git a/war3ft/items.inl b/war3ft/items.inl
+--- a/war3ft/items.inl
++++ b/war3ft/items.inl
+@@ -432,7 +432,7 @@
+ 		{
+ 			new iHealth = get_pcvar_num( CVAR_wc3_health );
+ 			iHealth += get_user_health( id );
+-			set_pev( id, pev_dmg_inflictor, 0 );
++			outpost_war3_clear( id );
+ 			set_user_health( id, iHealth );
+ 		}
+ 
+@@ -566,7 +566,7 @@
+ 			// Lets not kill the user, give them 1 health
+ 			iNewHealth = ( ( iNewHealth <= 0 ) ? 1 : iNewHealth );
+ 			
+-			set_pev( id, pev_dmg_inflictor, 0 );
++			outpost_war3_clear( id );
+ 			set_user_health( id, iNewHealth );
+ 		}
+ 
+@@ -731,14 +731,14 @@
+ 		// User needs to be set to max health
+ 		if ( iHealth + iBonusHealth > get_user_maxhealth( iAttacker ) )
+ 		{
+-			set_pev( iAttacker, pev_dmg_inflictor, 0 );
++			outpost_war3_clear( iAttacker );
+ 			set_user_health( iAttacker, get_user_maxhealth( iAttacker ) );
+ 		}
+ 		
+ 		// Give them bonus
+ 		else
+ 		{
+-			set_pev( iAttacker, pev_dmg_inflictor, 0 );
++			outpost_war3_clear( iAttacker );
+ 			set_user_health( iAttacker, iHealth + iBonusHealth );
+ 		}
+ 
+@@ -979,7 +979,7 @@
+ 
+ 		if ( iHealth <= get_user_maxhealth( id ) )
+ 		{
+-			set_pev( id, pev_dmg_inflictor, 0 );
++			outpost_war3_clear( id );
+ 			set_user_health( id, iHealth );
+ 		}
+ 
+diff --git a/war3ft/race_blood.inl b/war3ft/race_blood.inl
+--- a/war3ft/race_blood.inl
++++ b/war3ft/race_blood.inl
+@@ -313,7 +313,7 @@
+ 		
+ 		if ( p_data_b[iVictim][PB_ISCONNECTED] )
+ 		{
+-			set_pev( iVictim, pev_dmg_inflictor, 0 );
++			outpost_war3_clear( iVictim );
+ 			set_user_health( iVictim, get_user_health( iVictim ) + iBonusHealth );
+ 		}
+ 	}
+diff --git a/war3ft/race_human.inl b/war3ft/race_human.inl
+--- a/war3ft/race_human.inl
++++ b/war3ft/race_human.inl
+@@ -440,12 +440,12 @@
+ 	iHealth = get_user_health( id );
+ 	if (iHealth + DevotionAuraGiven < 0)
+ 	{
+-		set_pev( id, pev_dmg_inflictor, 0 );
++		outpost_war3_clear( id );
+ 		set_user_health( id, 1 );
+  	}
+ 	else
+ 	{
+-		set_pev( id, pev_dmg_inflictor, 0 )
++		outpost_war3_clear( id )
+ 		set_user_health( id, iHealth + DevotionAuraGiven );
+ 	}
+ }
+diff --git a/war3ft/race_shadow.inl b/war3ft/race_shadow.inl
+--- a/war3ft/race_shadow.inl
++++ b/war3ft/race_shadow.inl
+@@ -90,7 +90,7 @@
+ 				// User needs health
+ 				if ( get_user_health( targetid ) + 1 <= get_user_maxhealth( targetid ) )
+ 				{
+-					set_pev( targetid, pev_dmg_inflictor, 0 )
++					outpost_war3_clear( targetid )
+ 					set_user_health( targetid, get_user_health( targetid ) + 1 );
+ 
+ 					Create_TE_IMPLOSION( origin, 100, 8, 1 );
+@@ -513,13 +513,13 @@
+ 			{
+ 				if (is_user_alive(iVictim))
+ 				{
+-					set_pev( iVictim, pev_dmg_inflictor, 0 );
++					outpost_war3_clear( iVictim );
+ 					set_user_health( iVictim, 1 );
+ 				}
+ 			}
+ 			else
+ 			{
+-				set_pev( iVictim, pev_dmg_inflictor, 0 );
++				outpost_war3_clear( iVictim );
+ 				set_user_health( iVictim, iHealth - g_HU_DevotionAuraGiven[iVictim] );
+ 			}
+ 			g_HU_DevotionAuraGiven[iVictim] = 0;
+diff --git a/war3ft/race_undead.inl b/war3ft/race_undead.inl
+--- a/war3ft/race_undead.inl
++++ b/war3ft/race_undead.inl
+@@ -188,14 +188,14 @@
+ 			// Then give the user his maximum health
+ 			if ( iHealth + iBonusHealth > iMaxHealth )
+ 			{
+-				set_pev( iAttacker, pev_dmg_inflictor, 0 );
++				outpost_war3_clear( iAttacker );
+ 				set_user_health( iAttacker, iMaxHealth );
+ 			}
+ 
+ 			// Otherwise just give iMaxHealth
+ 			else
+ 			{
+-				set_pev( iAttacker, pev_dmg_inflictor, 0 );
++				outpost_war3_clear( iAttacker );
+ 				set_user_health( iAttacker, iHealth + iBonusHealth );
+ 			}
+ 		}
+diff --git a/war3ft/race_warden.inl b/war3ft/race_warden.inl
+--- a/war3ft/race_warden.inl
++++ b/war3ft/race_warden.inl
+@@ -97,7 +97,7 @@
+ 			Create_TE_TELEPORT( vOrigin );
+ 
+ 			// Change user's health
+-			set_pev( id, pev_dmg_inflictor, 0 );
++			outpost_war3_clear( id );
+ 			set_user_health( id, VENGEANCE_HEALTH );
+ 
+ 			// Play the Vengeance sound		
 diff --git a/configs/war3ft/war3FT.cfg b/configs/war3ft/war3FT.cfg
 --- a/configs/war3ft/war3FT.cfg
 +++ b/configs/war3ft/war3FT.cfg

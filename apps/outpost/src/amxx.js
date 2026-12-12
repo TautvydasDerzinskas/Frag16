@@ -39,11 +39,15 @@ function validateAmxx(value = { enabled: false, plugins: [] }) {
   return { enabled, plugins }
 }
 
-function available(bundle) {
-  return !!bundle && ['metamod.dylib', 'amxmodx.dylib', ...catalog.map(p => p.id + '.amxx'),
+// War3FT's files are checked only when a server selects it, so a bundle built
+// without War3FT still runs every other plugin.
+function available(bundle, plugins = []) {
+  const war3 = plugins.includes('war3ft')
+  return !!bundle && ['metamod.dylib', 'amxmodx.dylib',
+    ...catalog.filter(p => p.id !== 'war3ft' || war3).map(p => p.id + '.amxx'),
     'csx_amxx.dylib', 'csstats.amxx', 'statsx.txt',
-    'war3FT.txt', 'wc3.css', ...war3Modules.map(name => name + '_amxx.dylib'),
-    ...war3Configs.map(file => 'war3ft/' + file),
+    ...(war3 ? ['war3FT.txt', 'wc3.css', ...war3Modules.map(name => name + '_amxx.dylib'),
+      ...war3Configs.map(file => 'war3ft/' + file)] : []),
     'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file)]
     .every(file => fs.statSync(path.join(bundle, file), { throwIfNoEntry: false })?.isFile())
 }
@@ -52,6 +56,7 @@ function prepare(root, bundle, settings) {
   const { enabled, plugins } = validateAmxx(settings)
   if (!enabled) return []
   if (!available(bundle)) throw Error('Required AMX Mod X files are missing. Reinstall Outpost or run npm run build:amxx.')
+  if (!available(bundle, plugins)) throw Error('War3FT is not in this build yet. Turn it off, or run npm run build:amxx.')
 
   // Each server owns its engine root. Never write into the shared game data.
   const addons = path.join(root, 'cstrike', 'addons')

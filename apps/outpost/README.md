@@ -43,11 +43,14 @@ Open **Plugins** while stopped. On Apple Silicon, the core, **Ultimate Sounds** 
 | --- | --- | --- |
 | [Ultimate Sounds 1.7](https://forums.alliedmods.net/showthread.php?t=66006) | Locked on | Announces round starts, streaks and last-player events. The pack includes 12 supplied recordings and three additional [server sound files](https://gamekill.cz/cstrike/sound/misc/). |
 | StatsX | Locked on | Displays round totals, team scores, best score and most damage in the game. Logs round totals in the host console. |
-| [Zombie Plague](https://forums.alliedmods.net/showthread.php?p=636755) | Off | Runs an experimental port of Infection mode. Requires two or more live players. |
+| [Zombie Plague](https://forums.alliedmods.net/showthread.php?p=636755) | Off | Game mode. Runs an experimental port of Infection mode. Requires two or more live players. |
+| [Warcraft 3 Frozen Throne](https://github.com/wc3mods/war3ft) | Off | Game mode. Players pick one of nine races, earn XP for kills and objectives, and unlock skills, an ultimate and shop items. Type `/war3menu` in chat. |
 | Welcome message | Off | Greets human players in chat when they join. |
 | Server info | Off | Responds to `/server` in normal or team chat with the current map and player count. |
 
 **StatsX** supports `/me`, `/score`, `/hp`, `/statsme`, `/rank`, `/rankstats` and `/top15` in player chat. A player's `/switch` preference affects only their own HUD. The server continues collecting stats. CSX stores rankings per server in `engine-v1/cstrike/addons/amxmodx/data/csstats.dat`. Names are the ranking key, so using the same name shares a record and changing names starts a different one. Bots are excluded by default.
+
+**Game modes.** Zombie Plague and War3FT each change the whole game, so only one can run on a server. Turning one on in **Plugins** turns the other off. War3FT also loads the AMX Mod X `engine` and `fun` modules. Player XP isn't saved between maps (`wc3_save_xp 0`).
 
 In Infection mode one random player starts as a zombie. Zombies glow green and infect humans on contact during an attack. The last human takes normal damage to allow a round to finish. This port uses the standard models. It omits the full mod's classes, other game modes, extra items and extension system. See [native plugin notes](native/README.md) for source credits, audio details and build limitations.
 

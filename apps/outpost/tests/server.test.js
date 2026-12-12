@@ -183,6 +183,42 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX and their res
   assert.throws(() => prepare(external, bundle, settings), /unmanaged/)
 })
 
+test('War3FT is an optional game mode that installs its modules and excludes Zombie Plague', t => {
+  const { available, validateAmxx } = require('../src/amxx')
+  const bundle = fakeBundle(t)
+  fs.unlinkSync(path.join(bundle, 'war3ft.amxx'))
+  // A bundle built without War3FT still runs every other plugin.
+  assert.equal(available(bundle), true)
+  assert.equal(available(bundle, ['zombie_plague']), true)
+  assert.equal(available(bundle, ['war3ft']), false)
+  const root = temp(t)
+  fs.mkdirSync(path.join(root, 'cstrike'))
+  const settings = { enabled: true, plugins: ['war3ft'] }
+  assert.throws(() => prepare(root, bundle, settings), /War3FT/)
+  const war3 = ['war3ft.amxx', 'war3FT.txt', 'wc3.css', 'engine_amxx.dylib', 'fun_amxx.dylib',
+    'war3ft/war3FT.cfg', 'war3ft/disable/item_gloves.cfg', 'war3ft/disable/skill_orc_nade.cfg']
+  for (const file of war3) {
+    fs.mkdirSync(path.join(bundle, path.dirname(file)), { recursive: true })
+    fs.writeFileSync(path.join(bundle, file), 'test')
+  }
+  assert.equal(available(bundle, ['war3ft']), true)
+  prepare(root, bundle, settings)
+  const amx = path.join(root, 'cstrike/addons/amxmodx')
+  const read = file => fs.readFileSync(path.join(amx, file), 'utf8').trim()
+  assert.equal(read('configs/modules.ini'), 'csx\nengine\nfun')
+  assert.equal(read('configs/plugins.ini'), 'ultimate_sounds.amxx\nstatsx.amxx\nwar3ft.amxx')
+  for (const file of ['modules/engine_amxx.dylib', 'modules/fun_amxx.dylib', 'data/lang/war3FT.txt',
+    'plugins/war3ft.amxx', 'configs/war3ft/war3FT.cfg', 'configs/war3ft/disable/item_gloves.cfg',
+    'configs/war3ft/disable/skill_orc_nade.cfg']) {
+    assert.ok(fs.existsSync(path.join(amx, file)), file)
+  }
+  assert.ok(fs.existsSync(path.join(root, 'cstrike/wc3.css')))
+  // Switching to another mode leaves no War3FT modules behind in the module list.
+  prepare(root, bundle, { enabled: true, plugins: ['zombie_plague'] })
+  assert.equal(read('configs/modules.ini'), 'csx')
+  assert.throws(() => validateAmxx({ enabled: true, plugins: ['zombie_plague', 'war3ft'] }), /one gameplay mode/)
+})
+
 test('plugin diagnostics are read-only and available only for AMX servers', () => {
   const server = new Server()
   const sent = []

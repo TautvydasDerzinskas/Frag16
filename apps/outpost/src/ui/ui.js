@@ -113,7 +113,7 @@ function apply(data) {
 }
 
 function createPlugins(catalog) {
-  for (const { id, name, description, required } of catalog) {
+  for (const { id, name, description, required, tier } of catalog) {
     const row = element('label')
     row.className = 'plugin-row'
     const title = element('span', name)
@@ -123,6 +123,14 @@ function createPlugins(catalog) {
     const input = element('input')
     Object.assign(input, { type: 'checkbox', role: 'switch', value: id, ariaLabel: name })
     input.dataset.required = String(!!required)
+    // Tier 1 plugins are whole game modes; only one can run on a server.
+    input.dataset.mode = String(tier === 1)
+    if (tier === 1) {
+      const badge = element('span', 'Game mode')
+      badge.className = 'mode'
+      badge.title = 'Only one game mode runs at a time'
+      title.insertBefore(badge, detail)
+    }
     if (required) {
       const badge = element('span')
       badge.className = 'required'
@@ -156,10 +164,16 @@ function renderPlugins() {
   $('#pluginHint').textContent = !amxxAvailable ? 'This feature requires the Apple Silicon build with AMX Mod X.' :
     state.unconfirmed?.length ? 'Plugin startup unconfirmed. Check the console for errors.' :
     active() ? 'Stop the server to change plugins.' :
-    'Optional plugins save automatically and apply on start.'
+    'Optional plugins save automatically and apply on start. One game mode at a time.'
 }
 
-$('#plugins').addEventListener('change', async () => {
+$('#plugins').addEventListener('change', async event => {
+  const changed = event.target
+  if (changed.checked && changed.dataset.mode === 'true') {
+    for (const other of document.querySelectorAll('#pluginOptions input[data-mode="true"]')) {
+      if (other !== changed) other.checked = false
+    }
+  }
   const plugins = Array.from(document.querySelectorAll('#pluginOptions input:checked'), input => input.value)
   const amxx = { enabled: true, plugins }
   savingPlugins = true

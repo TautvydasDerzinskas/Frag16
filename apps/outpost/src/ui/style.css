@@ -155,6 +155,7 @@ th:first-child,td:first-child {text-align:left;width:60%}
 .plugin-row .detail {margin-top:5px}
 .required {display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--accent);margin-left:9px}
 .required svg {width:13px;height:13px}
+.mode {display:inline-flex;align-items:center;font-size:11px;font-weight:500;color:var(--muted);margin-left:9px;padding:0 5px;border:1px solid var(--border);border-radius:4px}
 #amxxStatus {font-size:11px;vertical-align:2px;display:inline-block;margin-left:6px;padding:3px 8px;border-radius:6px;background:#282c34;color:#cbd2de}
 #amxxStatus.loaded {color:var(--good);background:#19312c}
 .plugin-row input {appearance:none;display:block;cursor:pointer;margin:0;padding:3px;width:40px;height:23px;border:0;border-radius:12px;flex:none;background:#434954}

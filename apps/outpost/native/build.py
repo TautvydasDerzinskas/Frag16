@@ -100,7 +100,11 @@ def compile_native():
 def compile_plugin(source):
     name = source.stem
     shutil.copy(source, source.name)
-    run('./pawncc', source.name, '-iamxx/plugins/include', '-i' + str(source.parent), '-o' + name + '.amx', '-d0')
+    # pawncc exits with 1 when it printed only warnings (upstream War3FT has some) and 2 on errors.
+    args = ['./pawncc', source.name, '-iamxx/plugins/include', '-i' + str(source.parent), '-o' + name + '.amx', '-d0']
+    code = subprocess.call(args)
+    if code not in (0, 1):
+        raise subprocess.CalledProcessError(code, args)
     image = Path(name + '.amx').read_bytes()
     packed = zlib.compress(image)
     # One AMXX v3 section with 8-byte cells. AMX_HEADER.stp gives the VM memory size.
