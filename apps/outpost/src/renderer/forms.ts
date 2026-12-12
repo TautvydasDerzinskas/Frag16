@@ -16,12 +16,20 @@ export async function sendLine(field: { value: string }, send: (line: string) =>
   }
 }
 
-/** Applies a picker's new value. If that fails, the picker goes back to `saved`, focused or not, and the error goes on. */
+/** How many picks each picker has started, so a failure can tell whether a newer pick followed it. */
+const picks = new WeakMap<object, number>()
+
+/**
+ * Applies a picker's new value. If that fails, the picker goes back to `saved`, focused or not, and the error goes
+ * on; but a pick made while this one waited stays, whatever happens to this one.
+ */
 export async function pickOrRevert(picker: { value: string }, saved: string, change: (value: string) => Promise<void>): Promise<void> {
+  const pick = (picks.get(picker) ?? 0) + 1
+  picks.set(picker, pick)
   try {
     await change(picker.value)
   } catch (error) {
-    picker.value = saved
+    if (picks.get(picker) === pick) picker.value = saved
     throw error
   }
 }

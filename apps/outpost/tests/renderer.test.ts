@@ -106,6 +106,18 @@ test('a map change that fails puts the selector back on the saved map', async ()
   assert.equal(picker.value, 'de_dust2')
 })
 
+test('a pick that fails late does not undo a newer pick', async () => {
+  const picker = { value: 'de_nuke' }
+  const first = pending()
+  const nuke = pickOrRevert(picker, 'de_dust2', () => first.promise)
+  picker.value = 'de_inferno'
+  const inferno = pickOrRevert(picker, 'de_dust2', async () => {})
+  await inferno
+  first.reject(new Error('save failed'))
+  await assert.rejects(nuke, /save failed/)
+  assert.equal(picker.value, 'de_inferno')
+})
+
 test('settings saved late do not refill over edits made while saving', async () => {
   let edits = 0
   const filled: string[] = []
