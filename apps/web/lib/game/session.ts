@@ -8,6 +8,7 @@ import { bootEngine, type Booted, describe, type Engine, type EngineFS, stopEngi
 import { classify } from "./engine/console";
 import { JoinWatch, type JoinStep } from "./engine/joinWatch";
 import { ResourceCheck } from "./engine/resourceCheck";
+import { joinCommands } from "./engine/startup";
 import { GameNet } from "./engine/net";
 import type { Transport } from "./transport/types";
 
@@ -182,11 +183,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     // The in-game screens are extras: without them the engine's own HUD still works.
     console.warn("[game] in-game screens are off:", error);
   }
-  // The loader put the manifest's files on disk; the engine's own downloader fills any gap (a stock file a plugin
-  // precaches, say). Turned off, a gap sends its resource check into a loop that runs out of memory.
-  engine.Cmd_ExecuteString("cl_allowdownload 1");
-  engine.Cmd_ExecuteString(`name "${opts.name}"`);
-  engine.Cmd_ExecuteString(`connect ${SERVER.ip.join(".")}:${SERVER.port}`);
+  for (const command of joinCommands(opts.name, `${SERVER.ip.join(".")}:${SERVER.port}`)) engine.Cmd_ExecuteString(command);
   progressed("connect", 0.1);
 
   let watch: ReturnType<typeof setInterval> | undefined;
