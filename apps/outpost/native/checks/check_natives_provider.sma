@@ -1,5 +1,6 @@
 // Registers dynamic natives for check_natives_caller.sma, the way Zombie Plague's plugins share their APIs.
 #include <amxmodx>
+#include "check.inc"
 
 public plugin_natives()
 {
@@ -12,6 +13,7 @@ public plugin_natives()
 public plugin_init()
 {
 	register_plugin("Check: dynamic native provider", "1.0", "Outpost")
+	check_loaded()
 }
 
 public native_add(plugin, params)

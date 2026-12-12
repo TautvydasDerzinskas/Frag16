@@ -22,20 +22,22 @@ const GAME = path.resolve(process.env.GAME_DATA_DIR ?? path.join(OUTPOST, 'serve
 const PORT = Number(process.env.CHECK_PORT ?? 27190)
 const TIMEOUT = 60_000
 
-/** Reads `[check] expect|pass|fail` lines into a result per check. */
-export function readChecks(log: string): { expected: string[], passed: string[], failed: Map<string, string> } {
+/** Reads `[check] loaded|expect|pass|fail` lines into the plugins that loaded and a result per check. */
+export function readChecks(log: string): { loaded: string[], expected: string[], passed: string[], failed: Map<string, string> } {
+  const loaded: string[] = []
   const expected: string[] = []
   const passed: string[] = []
   const failed = new Map<string, string>()
   for (const line of log.split('\n')) {
-    const match = /\[check\] (expect|pass|fail) ([^:\r]+)(?:: (.*))?/.exec(line)
+    const match = /\[check\] (loaded|expect|pass|fail) ([^:\r]+)(?:: (.*))?/.exec(line)
     if (!match) continue
     const [, kind, name = '', detail = ''] = match
-    if (kind === 'expect') expected.push(name.trim())
+    if (kind === 'loaded') loaded.push(name.trim())
+    else if (kind === 'expect') expected.push(name.trim())
     else if (kind === 'pass') passed.push(name.trim())
     else failed.set(name.trim(), detail)
   }
-  return { expected, passed, failed }
+  return { loaded, expected, passed, failed }
 }
 
 const missing = [
@@ -83,9 +85,10 @@ test('AMX Mod X runtime checks pass in a headless server', { skip: missing.lengt
     await done
     child.kill('SIGKILL')
 
-    const { expected, passed, failed } = readChecks(log)
+    const { loaded, expected, passed, failed } = readChecks(log)
     const silent = expected.filter(name => !passed.includes(name) && !failed.has(name))
-    const problems = [...[...failed].map(([name, detail]) => `${name}: ${detail}`), ...silent.map(name => `${name}: no result`)]
+    const problems = [...[...failed].map(([name, detail]) => `${name}: ${detail}`), ...silent.map(name => `${name}: no result`),
+      ...checks.filter(file => !loaded.includes(file)).map(file => `${file}: did not load`)]
     if (!expected.length || problems.length) {
       const errors = log.split('\n').filter(line => /error|fail|\[AMXX\]/i.test(line)).slice(-30).join('\n')
       assert.fail(`${expected.length ? problems.join('\n') : 'no checks ran'}\n--- server log ---\n${errors}`)
