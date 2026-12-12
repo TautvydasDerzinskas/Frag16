@@ -8,6 +8,7 @@ import { scoreRows } from "./scoreboard";
 import { formatStatus } from "./statusBar";
 import { replacedByUs } from "./attach";
 import { MatchStore } from "./store";
+import { parseWar3 } from "./war3";
 import { apply, closeMenu, initialState, type MatchState } from "./state";
 import { decodeTga } from "./tga";
 
@@ -245,5 +246,42 @@ describe("status line", () => {
     expect(apply(text, { name: "StatusText", data: { line: 0, text: "Blood Mage  XP: 0/450" } }, 0)).toBe(text);
     expect(apply(s, { name: "StatusValue", data: { index: 2, value: 5 } }, 0).status.values).toEqual({ 2: 5 });
     expect(replacedByUs(new MatchStore(), "StatusText", Uint8Array.of(0, 0))).toBe(true);
+  });
+});
+
+describe("War3FT panel", () => {
+  it("reads race, level, XP and items from each of War3FT's status line formats", () => {
+    expect(parseWar3("Night Elves of Kalimdor  XP: 0/150 ")).toEqual({ race: 4, level: 0, xp: 0, next: 150, items: [] });
+    expect(parseWar3("Blood Mage Level: 4   XP: 1240/1500 Boots and Necklace[3]")).toEqual({
+      race: 5, level: 4, xp: 1240, next: 1500,
+      items: [{ key: "boots", short: "Boots", name: "Boots of Speed" }, { key: "necklace", short: "Necklace", name: "Necklace of Immunity", charges: 3 }],
+    });
+    expect(parseWar3("Undead Level: 10   XP: 5820 Ankh")).toMatchObject({ race: 1, level: 10, xp: 5820, next: null, items: [{ key: "ankh" }] });
+    expect(parseWar3("No Race Claw")).toMatchObject({ race: 0, items: [{ key: "claw" }] });
+    // Anything else stays a plain status line.
+    expect(parseWar3("1 %c1: %p2")).toBeNull();
+    expect(parseWar3("Kostas Level: 3   XP: 10/20 ")).toBeNull();
+    expect(parseWar3("Blood Mage Level: 4   XP: 1240/1500 Rubber Duck")).toBeNull();
+  });
+
+  it("keeps the race when CS's target ID takes the same line, and follows the ultimate icon", () => {
+    let s = apply(initialState(), { name: "StatusText", data: { line: 0, text: "Blood Mage Level: 4   XP: 1240/1500 " } }, 0);
+    expect(s.war3).toMatchObject({ race: 5, level: 4 });
+    expect(s.status.lines).toEqual({});
+    s = apply(s, { name: "StatusText", data: { line: 0, text: "1 %c1: %p2" } }, 0);
+    expect(s.war3).toMatchObject({ race: 5 });
+    expect(s.status.lines).toEqual({ 0: "1 %c1: %p2" });
+    s = apply(s, { name: "StatusIcon", data: { status: 1, icon: "dmg_heat" } }, 0);
+    expect(s.hud.ultimate).toBe(true);
+    expect(apply(s, { name: "StatusIcon", data: { status: 0, icon: "dmg_heat" } }, 0).hud.ultimate).toBe(false);
+  });
+
+  it("stops the game drawing the ultimate icon once the panel shows it", () => {
+    const icon = (name: string) => Uint8Array.of(1, ...new TextEncoder().encode(name), 0, 255, 0, 0);
+    const store = new MatchStore();
+    expect(replacedByUs(store, "StatusIcon", icon("dmg_heat"))).toBe(false);
+    store.dispatch({ name: "StatusText", data: { line: 0, text: "Blood Mage Level: 7   XP: 2950/3600 " } });
+    expect(replacedByUs(store, "StatusIcon", icon("dmg_heat"))).toBe(true);
+    expect(replacedByUs(store, "StatusIcon", icon("rescue"))).toBe(false);
   });
 });

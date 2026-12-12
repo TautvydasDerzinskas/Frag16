@@ -6,6 +6,7 @@ import { hookUserMessages, type MessageHooks, type MessageListener } from "../en
 import { decode, MessageReader, type MessageName } from "./messages";
 import { MatchStore } from "./store";
 import { decodeTga } from "./tga";
+import { ULTIMATE_ICONS } from "./war3";
 
 /** HideWeapon bits the game's HUD obeys: health and armour (8), round timer (16), money (32). */
 export const HIDE_STOCK_HUD = 8 | 16 | 32;
@@ -35,7 +36,11 @@ async function loadImage(engine: Engine, path: string): Promise<string | undefin
 
 /** Whether our screens replace what the game would draw for this message, so the game shouldn't draw it. */
 export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8Array): boolean {
-  if (name === "StatusIcon") return OUR_ICONS.has(decode.StatusIcon(new MessageReader(bytes)).icon);
+  if (name === "StatusIcon") {
+    const { icon } = decode.StatusIcon(new MessageReader(bytes));
+    // War3FT's ultimate icon, once the HUD's War3FT panel shows the ultimate instead.
+    return OUR_ICONS.has(icon) || (ULTIMATE_ICONS.has(icon) && store.get().war3 !== null);
+  }
   // The game draws the status line where our health and armour are; the HUD shows it above them.
   if (name === "StatusText") return true;
   // A menu our screens show (the store has just taken it): the game's own would sit on top of ours.

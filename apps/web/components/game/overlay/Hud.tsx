@@ -1,7 +1,7 @@
 "use client";
 
-// The HUD, style C (broadcast): health and armour bottom left, the bomb and buy-zone flags above them and the
-// server's status line (target ID, a plugin's text) above those, scores and
+// The HUD, style C (broadcast): health and armour bottom left, the bomb and buy-zone flags above them, War3FT's
+// panel and the server's status line (target ID, a plugin's text) above those, scores and
 // the round clock in a strip at the top, money bottom right. Ammunition stays the game's own: the flag that hides it
 // also turns off weapon switching. Each part re-renders only when its own numbers change; the clock ticks once a
 // second on its own.
@@ -9,9 +9,11 @@ import { useEffect, useState } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { TeamName } from "@/lib/game/match/messages";
 import { formatStatus } from "@/lib/game/match/statusBar";
+import { RACES } from "@/lib/game/match/war3";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { BombIcon, CartIcon, DefuserIcon } from "./icons";
+import { BoltIcon, ItemIcon, RaceEmblem } from "./war3Icons";
 import css from "./Overlay.module.scss";
 
 const money = (n: number) => `$${n.toLocaleString("en-US")}`;
@@ -96,6 +98,48 @@ function StatusLine({ store, players }: { store: MatchStore; players: PlayerSour
   );
 }
 
+const RING = 27;
+const count = (n: number) => n.toLocaleString("en-US");
+
+/**
+ * War3FT, option D (design/war3-hud.html): the race emblem in a ring that fills with XP towards the next level, the
+ * level on it, and the race, XP, items and a ready ultimate beside it.
+ */
+function War3Panel({ store }: { store: MatchStore }) {
+  const war3 = useMatch(store, (s) => s.war3);
+  const ultimate = useMatch(store, (s) => s.hud.ultimate);
+  if (!war3) return null;
+  const race = RACES[war3.race] ?? RACES[0]!;
+  const progress = war3.next === null ? 1 : war3.next > 0 ? Math.min(1, war3.xp / war3.next) : 0;
+  const xp = war3.race === 0 ? "Choose a race" : war3.next === null ? `${count(war3.xp)} XP · top level` : `${count(war3.xp)} / ${count(war3.next)} XP`;
+  return (
+    <div className={`${css.war3} ${css[`race${war3.race}`] ?? ""}`}>
+      <span className={css.ring}>
+        <svg className={css.ringTrack} viewBox="0 0 62 62" aria-hidden="true" focusable="false">
+          <circle className={css.ringBase} cx="31" cy="31" r={RING} />
+          {progress > 0 && <circle className={css.ringFill} cx="31" cy="31" r={RING} pathLength={1} strokeDasharray={`${progress} 1`} />}
+        </svg>
+        <span className={css.emblem}><RaceEmblem race={war3.race} /></span>
+        {war3.race > 0 && <span className={css.levelBadge} aria-label={`Level ${war3.level}`}>{war3.level}</span>}
+      </span>
+      <span className={css.war3Info}>
+        <b className={css.raceName}>{race.name}</b>
+        <span className={css.xpText}>{xp}</span>
+        {(war3.items.length > 0 || ultimate) && (
+          <span className={css.war3Items}>
+            {war3.items.map((item) => (
+              <span key={item.key} className={css.war3Item} title={item.name}>
+                <ItemIcon item={item.key} />{item.short}{item.charges !== undefined && <small> ×{item.charges}</small>}
+              </span>
+            ))}
+            {ultimate && <span className={`${css.ultimate} ${css.pulse}`}><BoltIcon />Ultimate ready</span>}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+
 function Wallet({ store }: { store: MatchStore }) {
   const cash = useMatch(store, (s) => s.hud.money);
   return <div className={`${css.wallet} ${css.money}`}>{money(cash)}</div>;
@@ -112,7 +156,7 @@ export function Hud({ store, me, players }: { store: MatchStore; me: number | nu
       <Strip store={store} />
       <div className={css.corner}>
         <StatusLine store={store} players={players} />
-        {alive && <><Flags store={store} /><Vitals store={store} /></>}
+        {alive && <><War3Panel store={store} /><Flags store={store} /><Vitals store={store} /></>}
       </div>
       {alive && <Wallet store={store} />}
     </div>

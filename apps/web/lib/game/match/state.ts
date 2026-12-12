@@ -2,6 +2,7 @@
 // the state is replaced only when it changes, so a screen re-renders only for its own part.
 import { type Decoded, type MessageName, type TeamName } from "./messages";
 import { type GameMenu, gameMenu, parseTextMenu, type TextMenu } from "./menu";
+import { parseWar3, ULTIMATE_ICONS, type War3Status } from "./war3";
 
 export type Player = { team: TeamName; frags: number; deaths: number; dead: boolean; bomb: boolean; vip: boolean };
 
@@ -19,6 +20,8 @@ export type Hud = {
   bomb: "none" | "carrying" | "in-zone" | "planted";
   buyZone: boolean;
   defuser: boolean;
+  /** War3FT shows the icon of a ready ultimate. */
+  ultimate: boolean;
 };
 
 export type Menu =
@@ -37,16 +40,22 @@ export type MatchState = {
   pendingMenu: string;
   /** The status bar: its text by line, and the values the text refers to (see statusBar.ts). */
   status: { lines: Readonly<Record<number, string>>; values: Readonly<Record<number, number>> };
+  /**
+   * War3FT's race, level, XP and items, from its status line. Kept apart from the line itself: CS's target ID uses
+   * the same line, and pointing at someone mustn't hide the race.
+   */
+  war3: War3Status | null;
 };
 
 export const initialState = (): MatchState => ({
-  hud: { health: 100, armor: 0, helmet: false, money: 0, weapon: 0, clip: -1, reserve: 0, roundEndsAt: null, bomb: "none", buyZone: false, defuser: false },
+  hud: { health: 100, armor: 0, helmet: false, money: 0, weapon: 0, clip: -1, reserve: 0, roundEndsAt: null, bomb: "none", buyZone: false, defuser: false, ultimate: false },
   players: {},
   teams: { T: 0, CT: 0 },
   menu: null,
   ammo: { byWeapon: {}, count: {} },
   pendingMenu: "",
   status: { lines: {}, values: {} },
+  war3: null,
 });
 
 const blankPlayer: Player = { team: "UNASSIGNED", frags: 0, deaths: 0, dead: false, bomb: false, vip: false };
@@ -112,7 +121,7 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
           // 2 (flashing) means the carrier stands in a bomb zone.
           return state.hud.bomb === "planted" ? state : withHud(state, { bomb: !on ? "none" : message.data.status === 2 ? "in-zone" : "carrying" });
         default:
-          return state;
+          return ULTIMATE_ICONS.has(message.data.icon) ? withHud(state, { ultimate: on }) : state;
       }
     }
     case "RoundTime":
@@ -139,6 +148,8 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       return state;
     case "StatusText": {
       const { line, text } = message.data;
+      const war3 = line === 0 ? parseWar3(text) : null;
+      if (war3) return JSON.stringify(war3) === JSON.stringify(state.war3) ? state : { ...state, war3 };
       return state.status.lines[line] === text ? state : { ...state, status: { ...state.status, lines: { ...state.status.lines, [line]: text } } };
     }
     case "StatusValue": {

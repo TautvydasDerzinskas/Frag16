@@ -28,7 +28,7 @@ describe("in-game overlay styles", () => {
   it("stacks the bottom-left HUD so the status line, flags and health can't overlap", () => {
     // War3FT's race and XP line sat under our health when each part had its own fixed spot.
     expect(rule(".corner")).toMatch(/flex-direction:\s*column/);
-    for (const part of [".status", ".flags", ".vitals"]) expect(rule(part), part).not.toMatch(/position:\s*absolute/);
+    for (const part of [".status", ".war3", ".flags", ".vitals"]) expect(rule(part), part).not.toMatch(/position:\s*absolute/);
   });
 });
 
