@@ -2,6 +2,7 @@
 import type { LogEntry } from '../../shared/types.ts'
 import { $, element, on } from '../dom.ts'
 import { logLabels, timeOfDay } from '../format.ts'
+import { sendLine } from '../forms.ts'
 import { notify } from '../notify.ts'
 import { onSelect } from '../tabs.ts'
 
@@ -46,9 +47,12 @@ export function init(entries: LogEntry[]): void {
     const input = $<HTMLInputElement>('#command input')
     const text = input.value.trim()
     if (!text) return
-    if (text === 'clear') await clear()
-    else await api().command(input.value)
-    input.value = ''
+    if (text === 'clear') {
+      input.value = ''
+      await clear()
+    } else {
+      await sendLine(input, async line => { await api().command(line) })
+    }
     $('#logs').scrollTop = $('#logs').scrollHeight
   }, notify)
   onSelect(panel => {
