@@ -642,6 +642,1120 @@ index 2f82925..4687cbf 100644
  	}
  
  	return MF_SetAmxStringUTF8Char(amx, buffer, string ? string : "", string ? strlen(string) : 0, maxlen);
+diff --git a/modules/hamsandwich/DataHandler.h b/modules/hamsandwich/DataHandler.h
+index d38499b..5a629eb 100644
+--- a/modules/hamsandwich/DataHandler.h
++++ b/modules/hamsandwich/DataHandler.h
+@@ -151,7 +151,7 @@ public:
+ 		{
+ 			return -1;
+ 		}
+-		*(reinterpret_cast<REAL *>(m_data))=amx_ctof(*data);
++		*(reinterpret_cast<float *>(m_data))=static_cast<float>(amx_ctof(*data));
+ 
+ 		return 0;
+ 	};
+@@ -299,7 +299,7 @@ public:
+ 		{
+ 			return -1;
+ 		}
+-		*data=amx_ftoc(*(reinterpret_cast<REAL *>(m_data)));
++		*data=amx_ftoc(static_cast<REAL>(*(reinterpret_cast<float *>(m_data))));
+ 
+ 		return 0;
+ 	};
+diff --git a/modules/hamsandwich/call_funcs.cpp b/modules/hamsandwich/call_funcs.cpp
+index d3ed798..db1b466 100644
+--- a/modules/hamsandwich/call_funcs.cpp
++++ b/modules/hamsandwich/call_funcs.cpp
+@@ -12,6 +12,7 @@
+ //
+ 
+ #include "amxxmodule.h"
++#include "cellfloats.h"
+ 
+ #include "offsets.h"
+ #include "ham_utils.h"
+@@ -462,7 +463,7 @@ cell Call_Vector_Float_Cbase_Int(AMX *amx, cell *params)
+ 	Vector ret = reinterpret_cast<Vector(*)(void *, float, void *, int)>(__func)(pv, f3, p4, i5);
+ #endif
+ 
+-	float *out = (float *)MF_GetAmxAddr(amx, params[6]);
++	CellFloats out(MF_GetAmxAddr(amx, params[6]));
+ 	out[0] = ret.x;
+ 	out[1] = ret.y;
+ 	out[2] = ret.z;
+@@ -504,7 +505,7 @@ cell Call_Void_Entvar_Float_Vector_Trace_Int(AMX *amx, cell *params)
+ 	TraceResult *tr6=reinterpret_cast<TraceResult *>(*MF_GetAmxAddr(amx, params[6]));
+ 	int i7=*MF_GetAmxAddr(amx, params[7]);
+ 
+-	float *fl5=(float *)MF_GetAmxAddr(amx, params[5]);
++	CellFloats fl5(MF_GetAmxAddr(amx, params[5]));
+ 	v5.x=fl5[0];
+ 	v5.y=fl5[1];
+ 	v5.z=fl5[2];
+@@ -537,7 +538,7 @@ cell Call_Void_Float_Vector_Trace_Int(AMX *amx, cell *params)
+ 	TraceResult *tr5=reinterpret_cast<TraceResult *>(*MF_GetAmxAddr(amx, params[5]));
+ 	int i6=*MF_GetAmxAddr(amx, params[6]);
+ 
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -606,7 +607,7 @@ cell Call_Vector_Void(AMX *amx, cell *params)
+ #elif defined(__linux__) || defined(__APPLE__)
+ 	Vector ret=reinterpret_cast<Vector (*)(void *)>(__func)(pv);
+ #endif
+-	float *out=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats out(MF_GetAmxAddr(amx, params[3]));
+ 	out[0]=ret.x;
+ 	out[1]=ret.y;
+ 	out[2]=ret.z;
+@@ -619,7 +620,7 @@ cell Call_Vector_pVector(AMX *amx, cell *params)
+ 	SETUP(2);
+ 
+ 	Vector v3;
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+@@ -630,7 +631,7 @@ cell Call_Vector_pVector(AMX *amx, cell *params)
+ #elif defined(__linux__) || defined(__APPLE__)
+ 	Vector ret=reinterpret_cast<Vector (*)(void *, Vector*)>(__func)(pv, &v3);
+ #endif
+-	float *out=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats out(MF_GetAmxAddr(amx, params[4]));
+ 	out[0]=ret.x;
+ 	out[1]=ret.y;
+ 	out[2]=ret.z;
+@@ -647,7 +648,7 @@ cell Call_Int_pVector(AMX *amx, cell *params)
+ 	SETUP(1);
+ 
+ 	Vector v3;
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+@@ -670,7 +671,7 @@ cell Call_Bool_pVector(AMX *amx, cell *params)
+ 	SETUP(1);
+ 
+ 	Vector v3;
+-	float *fl3 = (float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x = fl3[0];
+ 	v3.y = fl3[1];
+ 	v3.z = fl3[2];
+@@ -890,7 +891,7 @@ cell Call_Vector_Float(AMX *amx, cell *params)
+ #elif defined(__linux__) || defined(__APPLE__)
+ 	Vector ret = reinterpret_cast<Vector(*)(void *, float)>(__func)(pv, f3);
+ #endif
+-	float *out=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats out(MF_GetAmxAddr(amx, params[4]));
+ 	out[0]=ret.x;
+ 	out[1]=ret.y;
+ 	out[2]=ret.z;
+@@ -1060,12 +1061,12 @@ cell Call_Int_Vector_Vector_Float_Float(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+ 
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -1124,7 +1125,7 @@ cell Call_Void_Vector_Entvar_Entvar_Float_Int_Int(AMX *amx, cell *params)
+ 
+ 	Vector v3;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+@@ -1224,12 +1225,12 @@ cell Call_Void_Vector_Vector(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+ 
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -1390,7 +1391,7 @@ cell Call_Void_Vector(AMX *amx, cell *params)
+ 
+ 	Vector v3;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+@@ -1413,7 +1414,7 @@ cell Call_Int_Str_Vector_Str(AMX* amx, cell* params)
+ 
+ 	Vector v4;
+ 
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -1479,8 +1480,8 @@ cell Call_Int_pVector_pVector_Cbase_pFloat(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+@@ -1525,7 +1526,7 @@ cell Call_Void_Cbase_pVector_Float(AMX *amx, cell *params)
+ 	void *i3 = TypeConversion.id_to_cbase(id3);
+ 
+ 	Vector v4;
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -1552,8 +1553,8 @@ cell Call_Int_pVector_pVector_Float_Cbase_pVector(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+@@ -1570,7 +1571,7 @@ cell Call_Int_pVector_pVector_Float_Cbase_pVector(AMX *amx, cell *params)
+ 	void *p6 = TypeConversion.id_to_cbase(id6);
+ 
+ 	Vector v7;
+-	float *fl7=(float *)MF_GetAmxAddr(amx, params[7]);
++	CellFloats fl7(MF_GetAmxAddr(amx, params[7]));
+ 
+ 	v7.x=fl7[0];
+ 	v7.y=fl7[1];
+@@ -1642,12 +1643,12 @@ cell Call_Int_Vector_Vector(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+ 
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -1666,12 +1667,12 @@ cell Call_Int_pVector_pVector(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3 = (float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x = fl3[0];
+ 	v3.y = fl3[1];
+ 	v3.z = fl3[2];
+ 
+-	float *fl4 = (float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x = fl4[0];
+ 	v4.y = fl4[1];
+ 	v4.z = fl4[2];
+@@ -1690,12 +1691,12 @@ cell Call_Bool_pVector_pVector(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3 = (float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x = fl3[0];
+ 	v3.y = fl3[1];
+ 	v3.z = fl3[2];
+ 
+-	float *fl4 = (float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x = fl4[0];
+ 	v4.y = fl4[1];
+ 	v4.z = fl4[2];
+@@ -1802,8 +1803,8 @@ cell Call_Int_pVector_pVector_Float_Cbase_pVector_pVector_Bool(AMX *amx, cell *p
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+@@ -1820,14 +1821,14 @@ cell Call_Int_pVector_pVector_Float_Cbase_pVector_pVector_Bool(AMX *amx, cell *p
+ 	void *p6 = TypeConversion.id_to_cbase(id6);
+ 
+ 	Vector v7;
+-	float *fl7=(float *)MF_GetAmxAddr(amx, params[7]);
++	CellFloats fl7(MF_GetAmxAddr(amx, params[7]));
+ 
+ 	v7.x=fl7[0];
+ 	v7.y=fl7[1];
+ 	v7.z=fl7[2];
+ 
+ 	Vector v8;
+-	float *fl8=(float *)MF_GetAmxAddr(amx, params[8]);
++	CellFloats fl8(MF_GetAmxAddr(amx, params[8]));
+ 
+ 	v8.x=fl8[0];
+ 	v8.y=fl8[1];
+@@ -1865,7 +1866,7 @@ cell Call_Int_Vector_Cbase(AMX *amx, cell *params)
+ 	SETUP(2);
+ 
+ 	Vector v3;
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+@@ -1894,7 +1895,7 @@ cell Call_Int_Vector(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+@@ -1915,7 +1916,7 @@ cell Call_Int_Cbase_pVector(AMX *amx, cell *params)
+ 	void *pv1 = TypeConversion.id_to_cbase(id3);
+ 
+ 	Vector v4;
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -2034,19 +2035,19 @@ cell Call_Vector_Vector_Vector_Vector(AMX *amx, cell *params)
+ 	SETUP(4);
+ 
+ 	Vector v3;
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+ 
+ 	Vector v4;
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+ 
+ 	Vector v5;
+-	float *fl5=(float *)MF_GetAmxAddr(amx, params[5]);
++	CellFloats fl5(MF_GetAmxAddr(amx, params[5]));
+ 	v5.x=fl5[0];
+ 	v5.y=fl5[1];
+ 	v5.z=fl5[2];
+@@ -2057,7 +2058,7 @@ cell Call_Vector_Vector_Vector_Vector(AMX *amx, cell *params)
+ #elif defined(__linux__) || defined(__APPLE__)
+ 	Vector ret=reinterpret_cast<Vector (*)(void *, Vector, Vector, Vector)>(__func)(pv, v3, v4, v5);
+ #endif
+-	float *out=(float *)MF_GetAmxAddr(amx, params[6]);
++	CellFloats out(MF_GetAmxAddr(amx, params[6]));
+ 	out[0]=ret.x;
+ 	out[1]=ret.y;
+ 	out[2]=ret.z;
+diff --git a/modules/hamsandwich/cellfloats.h b/modules/hamsandwich/cellfloats.h
+new file mode 100644
+index 0000000..1556d5f
+--- /dev/null
++++ b/modules/hamsandwich/cellfloats.h
+@@ -0,0 +1,46 @@
++// vim: set ts=4 sw=4 tw=99 noet:
++//
++// Outpost: Pawn cells are 64-bit in the Apple Silicon build, and a Pawn float is a double in one cell. These helpers
++// convert between cells and the engine's 4-byte floats, where the module used to cast a cell array to float *.
++
++#ifndef HAM_CELLFLOATS_H
++#define HAM_CELLFLOATS_H
++
++#include "amxxmodule.h"
++
++// One float stored in a cell.
++class CellFloat
++{
++public:
++	explicit CellFloat(cell *c) : m_cell(c) {}
++	operator float() const { return static_cast<float>(amx_ctof(*m_cell)); }
++	CellFloat &operator=(float value) { *m_cell = amx_ftoc(static_cast<REAL>(value)); return *this; }
++private:
++	cell *m_cell;
++};
++
++// A Pawn float array, read and written one converted element at a time.
++class CellFloats
++{
++public:
++	explicit CellFloats(cell *c) : m_cells(c) {}
++	CellFloat operator[](size_t i) const { return CellFloat(m_cells + i); }
++	CellFloat operator*() const { return CellFloat(m_cells); }
++private:
++	cell *m_cells;
++};
++
++// A Vector as three cells, for MF_PrepareCellArrayA. The forward copies the cells when it runs, right after the
++// arguments are built, so a small ring of slots is enough even with several vectors in one call.
++inline cell *VectorCells(const Vector &v)
++{
++	static cell ring[16][3];
++	static unsigned next = 0;
++	cell *slot = ring[next++ % 16];
++	slot[0] = amx_ftoc(static_cast<REAL>(v.x));
++	slot[1] = amx_ftoc(static_cast<REAL>(v.y));
++	slot[2] = amx_ftoc(static_cast<REAL>(v.z));
++	return slot;
++}
++
++#endif // HAM_CELLFLOATS_H
+diff --git a/modules/hamsandwich/celltotype.h b/modules/hamsandwich/celltotype.h
+index e8df686..25f227f 100644
+--- a/modules/hamsandwich/celltotype.h
++++ b/modules/hamsandwich/celltotype.h
+@@ -15,6 +15,7 @@
+ #define CELLTOTYPE_H
+ 
+ #include <extdll.h>
++#include "cellfloats.h"
+ #include "sdk/amxxmodule.h"
+ 
+ #include "CVector.h"
+@@ -52,7 +53,7 @@ inline void CellToType(const AMX*& amx, const cell& in, HLBaseEntity*& out)
+ 
+ inline void CellToType(const AMX*& amx, const cell& in, Vector& out)
+ {
+-	float *v=(float *)MF_GetAmxAddr(amx, in);
++	CellFloats v(MF_GetAmxAddr(amx, in));
+ 
+ 	out.x=v[0];
+ 	out.y=v[1];
+diff --git a/modules/hamsandwich/ham_entry.h b/modules/hamsandwich/ham_entry.h
+new file mode 100644
+index 0000000..fc4eb56
+--- /dev/null
++++ b/modules/hamsandwich/ham_entry.h
+@@ -0,0 +1,70 @@
++// vim: set ts=4 sw=4 tw=99 noet:
++//
++// Outpost: compiled entry points for hooked virtual functions, in place of the x86 trampolines that upstream writes
++// at run time. A trampoline carried its Hook in its own code. An entry point is shared by every class hooked on the
++// same function, so it finds the Hook from the object's vtable and passes it on to the hook callback.
++
++#ifndef HAM_ENTRY_H
++#define HAM_ENTRY_H
++
++#include "hook.h"
++#include "ham_const.h"
++#include "offsets.h"
++
++extern ke::Vector<Hook *> hooks[HAM_LAST_ENTRY_DONT_USE_ME_LOL];
++
++inline Hook *FindHamHook(void *self, int func)
++{
++	void **vtable = *reinterpret_cast<void ***>(reinterpret_cast<char *>(self) + Offsets.GetBase());
++	ke::Vector<Hook *> &list = hooks[func];
++
++	for (size_t i = 0; i < list.length(); ++i)
++	{
++		if (list.at(i)->vtable == vtable)
++		{
++			return list.at(i);
++		}
++	}
++
++	return nullptr;
++}
++
++template <int Func, typename F, F Target>
++struct HamEntry_;
++
++// Callbacks take (Hook *, this, arguments...), as a virtual function takes (this, arguments...).
++template <int Func, typename R, typename... A, R (*Target)(Hook *, void *, A...)>
++struct HamEntry_<Func, R (*)(Hook *, void *, A...), Target>
++{
++	static R Call(void *self, A... args)
++	{
++		return Target(FindHamHook(self, Func), self, args...);
++	}
++};
++
++// Callbacks for functions that return a Vector take (Hook *, Vector *out, this, arguments...). The ARM64 ABI returns
++// a Vector in registers rather than through a hidden argument, so the entry point returns it by value.
++template <int Func, typename... A, void (*Target)(Hook *, Vector *, void *, A...)>
++struct HamEntry_<Func, void (*)(Hook *, Vector *, void *, A...), Target>
++{
++	static Vector Call(void *self, A... args)
++	{
++		Vector out;
++		Target(FindHamHook(self, Func), &out, self, args...);
++		return out;
++	}
++};
++
++// Functions the game no longer has keep a placeholder callback that takes only the Hook.
++template <int Func, void (*Target)(Hook *)>
++struct HamEntry_<Func, void (*)(Hook *), Target>
++{
++	static void Call(void *self)
++	{
++		Target(FindHamHook(self, Func));
++	}
++};
++
++#define HAM_ENTRY(index, type) reinterpret_cast<void *>(&HamEntry_<(index), decltype(&Hook_##type), &Hook_##type>::Call)
++
++#endif // HAM_ENTRY_H
+diff --git a/modules/hamsandwich/hook.h b/modules/hamsandwich/hook.h
+index 744d69b..3a7cf79 100644
+--- a/modules/hamsandwich/hook.h
++++ b/modules/hamsandwich/hook.h
+@@ -15,12 +15,18 @@
+ #define HOOK_H
+ 
+ #include "forward.h"
+-#include "Trampolines.h"
+ #include <amtl/am-vector.h>
+ #include <amtl/am-string.h>
++#if defined(__linux__) || defined(__APPLE__)
++#include <sys/mman.h>
++#include <unistd.h>
++#endif
+ 
+ #define ALIGN(ar) ((intptr_t)ar & ~(sysconf(_SC_PAGESIZE)-1))
+ 
++// Outpost: the compiled entry point for a hooklist function, in place of an x86 trampoline (ham_entries.cpp).
++void *HamEntry(int func);
++
+ // This is just a simple container for data so I only have to add 1 extra 
+ // parameter to calls that get trampolined
+ 
+@@ -39,7 +45,7 @@ public:
+ 	char			*ent;     // ent name that's being hooked
+ 	int              trampSize;
+ 
+-	Hook(void **vtable_, int entry_, void *target_, bool voidcall, bool retbuf, int paramcount, const char *name) :
++	Hook(void **vtable_, int entry_, void *target_, bool voidcall, bool retbuf, int paramcount, const char *name, int func_) :
+ 		func(NULL), vtable(vtable_), entry(entry_), target(target_), exec(0), del(0), tramp(NULL), trampSize(0)
+ 		{
+ 			// original function is vtable[entry]
+@@ -47,9 +53,8 @@ public:
+ 			int **ivtable=(int **)vtable;
+ 			func=(void *)ivtable[entry];
+ 
+-			// now install a trampoline
+-			// (int thiscall, int voidcall, int paramcount, void *extraptr)
+-			tramp = CreateGenericTrampoline(true, voidcall, retbuf, paramcount, (void*)this, target, &trampSize);
++			// The entry point finds this hook from the object's vtable, so no code is generated.
++			tramp = HamEntry(func_);
+ 
+ 			// Insert into vtable
+ #if defined(_WIN32)
+@@ -81,13 +86,6 @@ public:
+ #endif
+ 
+ 		ivtable[entry]=(int *)func;
+-#if defined(_WIN32)
+-		VirtualFree(tramp, 0, MEM_RELEASE);
+-#elif defined(__linux__)
+-		munmap(tramp, trampSize);
+-#elif defined(__APPLE__)
+-		free(tramp);
+-#endif
+ 
+ 		delete[] ent;
+ 
+diff --git a/modules/hamsandwich/hook_callbacks.cpp b/modules/hamsandwich/hook_callbacks.cpp
+index fcf0217..1e22577 100644
+--- a/modules/hamsandwich/hook_callbacks.cpp
++++ b/modules/hamsandwich/hook_callbacks.cpp
+@@ -12,6 +12,7 @@
+ //
+ 
+ #include <stdio.h>
++#include "cellfloats.h"
+ #include <stddef.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -926,7 +927,7 @@ void Hook_Void_Entvar_Float_Vector_Trace_Int(Hook *hook, void *pthis, entvars_t
+ 	P_INT(i1)
+ 
+ 	PRE_START()
+-		,iev1, f1, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false), tr1, i1
++		,iev1, f1, MF_PrepareCellArrayA(VectorCells(v1), 3, false), tr1, i1
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -936,7 +937,7 @@ void Hook_Void_Entvar_Float_Vector_Trace_Int(Hook *hook, void *pthis, entvars_t
+ #endif
+ 
+ 	POST_START()
+-		, iev1, f1, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false), tr1, i1
++		, iev1, f1, MF_PrepareCellArrayA(VectorCells(v1), 3, false), tr1, i1
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -954,7 +955,7 @@ void Hook_Void_Float_Vector_Trace_Int(Hook *hook, void *pthis, float f1, Vector
+ 	P_INT(i1)
+ 
+ 	PRE_START()
+-		, f1, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false), tr1, i1
++		, f1, MF_PrepareCellArrayA(VectorCells(v1), 3, false), tr1, i1
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -964,7 +965,7 @@ void Hook_Void_Float_Vector_Trace_Int(Hook *hook, void *pthis, float f1, Vector
+ #endif
+ 
+ 	POST_START()
+-		, f1, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false), tr1, i1
++		, f1, MF_PrepareCellArrayA(VectorCells(v1), 3, false), tr1, i1
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -1078,7 +1079,7 @@ void Hook_Vector_pVector(Hook *hook, Vector *out, void *pthis, Vector *v1)
+ 	memset(static_cast<void *>(&origret), 0x0, sizeof(Vector));
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -1088,7 +1089,7 @@ void Hook_Vector_pVector(Hook *hook, Vector *out, void *pthis, Vector *v1)
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -1107,7 +1108,7 @@ int Hook_Int_pVector(Hook *hook, void *pthis, Vector *v1)
+ 	P_PTRVECTOR(v1)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -1117,7 +1118,7 @@ int Hook_Int_pVector(Hook *hook, void *pthis, Vector *v1)
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -1137,7 +1138,7 @@ bool Hook_Bool_pVector(Hook *hook, void *pthis, Vector *v1)
+ 	P_PTRVECTOR(v1)
+ 
+ 	PRE_START()
+-	, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++	, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -1147,7 +1148,7 @@ bool Hook_Bool_pVector(Hook *hook, void *pthis, Vector *v1)
+ #endif
+ 
+ 	POST_START()
+-	, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++	, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -1779,8 +1780,8 @@ int Hook_Int_Vector_Vector_Float_Float(Hook *hook, void *pthis, Vector v1, Vecto
+ 	P_FLOAT(f2)
+ 
+ 	PRE_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
+ 		,f1, f2
+ 	PRE_END()
+ 
+@@ -1791,8 +1792,8 @@ int Hook_Int_Vector_Vector_Float_Float(Hook *hook, void *pthis, Vector v1, Vecto
+ #endif
+ 
+ 	POST_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
+ 		,f1, f2
+ 	POST_END()
+ 
+@@ -1886,7 +1887,7 @@ void Hook_Void_Vector_Entvar_Entvar_Float_Int_Int(Hook *hook, void *pthis, Vecto
+ 	P_INT(damagebits)
+ 
+ 	PRE_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&source), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(source), 3, false)
+ 		,iInflictor, iAttacker, damage, classignore, damagebits
+ 	PRE_END()
+ 
+@@ -1898,7 +1899,7 @@ void Hook_Void_Vector_Entvar_Entvar_Float_Int_Int(Hook *hook, void *pthis, Vecto
+ #endif
+ 
+ 	POST_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&source), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(source), 3, false)
+ 		,iInflictor, iAttacker, damage, classignore, damagebits
+ 	POST_END()
+ 
+@@ -2039,8 +2040,8 @@ void Hook_Void_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
+ 	P_VECTOR(v2)
+ 
+ 	PRE_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2050,8 +2051,8 @@ void Hook_Void_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
+ #endif
+ 
+ 	POST_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2323,7 +2324,7 @@ void Hook_Void_Vector(Hook *hook, void *pthis, Vector v1)
+ 	P_VECTOR(v1)
+ 
+ 	PRE_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2333,7 +2334,7 @@ void Hook_Void_Vector(Hook *hook, void *pthis, Vector v1)
+ #endif
+ 
+ 	POST_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2359,7 +2360,7 @@ int Hook_Int_Str_Vector_Str(Hook *hook, void *pthis, const char *sz1, Vector v2,
+ 	P_STR(b)
+ 
+ 	PRE_START()
+-		, a.chars(), MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false), b.chars()
++		, a.chars(), MF_PrepareCellArrayA(VectorCells(v2), 3, false), b.chars()
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2369,7 +2370,7 @@ int Hook_Int_Str_Vector_Str(Hook *hook, void *pthis, const char *sz1, Vector v2,
+ #endif
+ 
+ 	POST_START()
+-		, a.chars(), MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false), b.chars()
++		, a.chars(), MF_PrepareCellArrayA(VectorCells(v2), 3, false), b.chars()
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2493,8 +2494,8 @@ int Hook_Int_pVector_pVector_Cbase_pFloat(Hook *hook, void *pthis, Vector *v1, V
+ 	P_PTRFLOAT(fl)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 		, i3
+ 		, fl != NULL ? *fl : 0
+ 	PRE_END()
+@@ -2506,8 +2507,8 @@ int Hook_Int_pVector_pVector_Cbase_pFloat(Hook *hook, void *pthis, Vector *v1, V
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 		, i3
+ 		, fl != NULL ? *fl : 0
+ 	POST_END()
+@@ -2530,7 +2531,7 @@ void Hook_Void_Cbase_pVector_Float(Hook *hook, void *pthis, void *p1, Vector *v1
+ 	P_FLOAT(fl)
+ 
+ 	PRE_START()
+-		, iEnt, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false), fl
++		, iEnt, MF_PrepareCellArrayA(VectorCells(*v1), 3, false), fl
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2540,7 +2541,7 @@ void Hook_Void_Cbase_pVector_Float(Hook *hook, void *pthis, void *p1, Vector *v1
+ #endif
+ 
+ 	POST_START()
+-		, iEnt, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false), fl
++		, iEnt, MF_PrepareCellArrayA(VectorCells(*v1), 3, false), fl
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2564,11 +2565,11 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector(Hook *hook, void *pthis, Vector
+ 	P_PTRVECTOR(v3)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 		, fl
+ 		, i4
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v3), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v3), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2578,11 +2579,11 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector(Hook *hook, void *pthis, Vector
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 		, fl
+ 		, i4
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v3), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v3), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2670,8 +2671,8 @@ int Hook_Int_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
+ 	P_VECTOR(v2)
+ 
+ 	PRE_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2681,8 +2682,8 @@ int Hook_Int_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
+ #endif
+ 
+ 	POST_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2705,8 +2706,8 @@ int Hook_Int_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
+ 	P_PTRVECTOR(v2)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2716,8 +2717,8 @@ int Hook_Int_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2740,8 +2741,8 @@ bool Hook_Bool_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
+ 	P_PTRVECTOR(v2)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2751,8 +2752,8 @@ bool Hook_Bool_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2936,12 +2937,12 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector_pVector_Bool(Hook *hook, void *
+ 	P_BOOL(b1)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 		, fl
+ 		, i4
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v3), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v4), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v3), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v4), 3, false)
+ 		, b1
+ 	PRE_END()
+ 
+@@ -2952,12 +2953,12 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector_pVector_Bool(Hook *hook, void *
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 		, fl
+ 		, i4
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v3), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v4), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v3), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v4), 3, false)
+ 		, b1
+ 	POST_END()
+ 
+@@ -2981,7 +2982,7 @@ int Hook_Int_Vector_Cbase(Hook *hook, void *pthis, Vector v1, void* cb)
+ 	P_CBASE(cb, i4)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v1), 3, false)
+ 		, i4
+ 	PRE_END()
+ 
+@@ -2992,7 +2993,7 @@ int Hook_Int_Vector_Cbase(Hook *hook, void *pthis, Vector v1, void* cb)
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v1), 3, false)
+ 		, i4
+ 	POST_END()
+ 
+@@ -3014,7 +3015,7 @@ int Hook_Int_Vector(Hook *hook, void *pthis, Vector v1)
+ 	P_VECTOR(v1)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v1), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -3024,7 +3025,7 @@ int Hook_Int_Vector(Hook *hook, void *pthis, Vector v1)
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v1), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -3050,7 +3051,7 @@ int Hook_Int_Cbase_pVector(Hook *hook, void *pthis, void *cb1, Vector *v1)
+ 
+ 	PRE_START()
+ 		, iOther
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	PRE_END()
+ #if defined(_WIN32)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, void *, Vector *)>(hook->func)(pthis, 0, cb1, v1);
+@@ -3060,7 +3061,7 @@ int Hook_Int_Cbase_pVector(Hook *hook, void *pthis, void *cb1, Vector *v1)
+ 
+ 	POST_START()
+ 		, iOther
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -3273,9 +3274,9 @@ void Hook_Vector_Vector_Vector_Vector(Hook *hook, Vector *out, void *pthis, Vect
+ 	memset(static_cast<void *>(&origret), 0x0, sizeof(Vector));
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v3), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v3), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -3285,9 +3286,9 @@ void Hook_Vector_Vector_Vector_Vector(Hook *hook, Vector *out, void *pthis, Vect
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v3), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v3), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+diff --git a/modules/hamsandwich/hook_native.cpp b/modules/hamsandwich/hook_native.cpp
+index 2fc197b..8e721ff 100644
+--- a/modules/hamsandwich/hook_native.cpp
++++ b/modules/hamsandwich/hook_native.cpp
+@@ -28,6 +28,7 @@
+ #include "hooklist.h"
+ #include "ham_utils.h"
+ #include "hook_specialbot.h"
++#include "ham_entry.h"
+ #include <amtl/am-vector.h>
+ 
+ OffsetManager Offsets;
+@@ -37,8 +38,10 @@ bool gDoForwards=true;
+ ke::Vector<Hook *> hooks[HAM_LAST_ENTRY_DONT_USE_ME_LOL];
+ CHamSpecialBotHandler SpecialbotHandler;
+ 
+-#define V(__KEYNAME, __STUFF__) 0, 0, __KEYNAME, false, RT_##__STUFF__, RB_##__STUFF__, PC_##__STUFF__, reinterpret_cast<void *>(Hook_##__STUFF__), Create_##__STUFF__, Call_##__STUFF__
+-#define V_REMOVED(__KEYNAME) 0, 0, __KEYNAME, true, RT_Void_Void, RB_Void_Void, PC_Void_Void, nullptr, 0, 0
++// Outpost: each row also gets the entry point for its index. __COUNTER__ counts the rows, removed ones included.
++enum { kHamEntryBase = __COUNTER__ + 1 };
++#define V(__KEYNAME, __STUFF__) 0, 0, __KEYNAME, false, RT_##__STUFF__, RB_##__STUFF__, PC_##__STUFF__, reinterpret_cast<void *>(Hook_##__STUFF__), Create_##__STUFF__, Call_##__STUFF__, HAM_ENTRY(__COUNTER__ - kHamEntryBase, __STUFF__)
++#define V_REMOVED(__KEYNAME) 0, 0, __KEYNAME, true, RT_Void_Void, RB_Void_Void, PC_Void_Void, nullptr, 0, 0, (static_cast<void>(__COUNTER__), nullptr)
+ 
+ hook_t hooklist[] =
+ {
+@@ -580,6 +583,14 @@ hook_t hooklist[] =
+ 	{ V("sc_player_isobserver",		Bool_Void) },
+ };
+ 
++static_assert(__COUNTER__ - kHamEntryBase == sizeof(hooklist) / sizeof(hooklist[0]), "one entry point per hook row");
++static_assert(sizeof(hooklist) / sizeof(hooklist[0]) == HAM_LAST_ENTRY_DONT_USE_ME_LOL, "one hook row per function");
++
++void *HamEntry(int func)
++{
++	return hooklist[func].entry;
++}
++
+ 
+ void FailPlugin(AMX *amx, int id, int err, const char *reason)
+ {
+@@ -665,7 +676,8 @@ static cell AMX_NATIVE_CALL RegisterHam(AMX *amx, cell *params)
+ 
+ 	for (size_t i = 0; i < hooks[func].length(); ++i)
+ 	{
+-		if (hooks[func].at(i)->tramp == vfunction)
++		// Entry points are shared by every class, so the vtable says whose hook this is.
++		if (hooks[func].at(i)->vtable == vtable && hooks[func].at(i)->tramp == vfunction)
+ 		{
+ 			// Yes, this function is hooked
+ 			if (post)
+@@ -681,7 +693,7 @@ static cell AMX_NATIVE_CALL RegisterHam(AMX *amx, cell *params)
+ 	}
+ 
+ 	// If we got here, the function is not hooked
+-	Hook *hook = new Hook(vtable, hooklist[func].vtid, hooklist[func].targetfunc, hooklist[func].isvoid, hooklist[func].needsretbuf, hooklist[func].paramcount, classname.chars());
++	Hook *hook = new Hook(vtable, hooklist[func].vtid, hooklist[func].targetfunc, hooklist[func].isvoid, hooklist[func].needsretbuf, hooklist[func].paramcount, classname.chars(), func);
+ 	hooks[func].append(hook);
+ 
+ 	if (post)
+@@ -752,7 +764,8 @@ static cell AMX_NATIVE_CALL RegisterHamFromEntity(AMX *amx, cell *params)
+ 
+ 	for (size_t i = 0; i < hooks[func].length(); ++i)
+ 	{
+-		if (hooks[func].at(i)->tramp == vfunction)
++		// Entry points are shared by every class, so the vtable says whose hook this is.
++		if (hooks[func].at(i)->vtable == vtable && hooks[func].at(i)->tramp == vfunction)
+ 		{
+ 			// Yes, this function is hooked
+ 			if (post)
+@@ -774,7 +787,7 @@ static cell AMX_NATIVE_CALL RegisterHamFromEntity(AMX *amx, cell *params)
+ 	ke::SafeSprintf(classname, sizeof(classname), "%s", STRING(Entity->v.classname));
+ 
+ 	// If we got here, the function is not hooked
+-	Hook *hook = new Hook(vtable, hooklist[func].vtid, hooklist[func].targetfunc, hooklist[func].isvoid, hooklist[func].needsretbuf, hooklist[func].paramcount, classname);
++	Hook *hook = new Hook(vtable, hooklist[func].vtid, hooklist[func].targetfunc, hooklist[func].isvoid, hooklist[func].needsretbuf, hooklist[func].paramcount, classname, func);
+ 	hooks[func].append(hook);
+ 
+ 	if (post)
+diff --git a/modules/hamsandwich/hook_specialbot.cpp b/modules/hamsandwich/hook_specialbot.cpp
+index 9f9469e..2a0a3da 100644
+--- a/modules/hamsandwich/hook_specialbot.cpp
++++ b/modules/hamsandwich/hook_specialbot.cpp
+@@ -93,7 +93,7 @@ void CHamSpecialBotHandler::RegisterChecked(AMX *amx, int &func, const char *fun
+ 
+ 	for (size_t i = 0; i < hooks[func].length(); ++i)
+ 	{
+-		if (hooks[func].at(i)->tramp == vfunction)
++		if (hooks[func].at(i)->vtable == vtable && hooks[func].at(i)->tramp == vfunction)
+ 		{
+ 			// Yes, this function is hooked
+ 			if (post)
+@@ -111,7 +111,7 @@ void CHamSpecialBotHandler::RegisterChecked(AMX *amx, int &func, const char *fun
+ 	char classname[] = "player";
+ 
+ 	// If we got here, the function is not hooked
+-	Hook *hook = new Hook(vtable, hooklist[func].vtid, hooklist[func].targetfunc, hooklist[func].isvoid, hooklist[func].needsretbuf, hooklist[func].paramcount, classname);
++	Hook *hook = new Hook(vtable, hooklist[func].vtid, hooklist[func].targetfunc, hooklist[func].isvoid, hooklist[func].needsretbuf, hooklist[func].paramcount, classname, func);
+ 	hooks[func].append(hook);
+ 
+ 	if (post)
+diff --git a/modules/hamsandwich/hooklist.h b/modules/hamsandwich/hooklist.h
+index bc48aa0..2254bc2 100644
+--- a/modules/hamsandwich/hooklist.h
++++ b/modules/hamsandwich/hooklist.h
+@@ -26,6 +26,7 @@ typedef struct hook_s
+ 	void *targetfunc;						// the target hook
+ 	int (*makefunc)(AMX *, const char*);	// function that creates forwards
+ 	cell (*call)(AMX *, cell*);				// function to call the vcall
++	void *entry;							// Outpost: the compiled entry point that replaces the trampoline
+ } hook_t;
+ 
+ extern hook_t hooklist[];
 diff --git a/plugins/cstrike/statsx.sma b/plugins/cstrike/statsx.sma
 index 9db6159..59b734c 100755
 --- a/plugins/cstrike/statsx.sma
@@ -822,3 +1936,44 @@ index da15bce..cadc2bf 100644
  #elif defined(__APPLE__)
  
  	Dl_info info;
+diff --git a/public/sdk/amxxmodule.h b/public/sdk/amxxmodule.h
+index ea635af..9865d09 100644
+--- a/public/sdk/amxxmodule.h
++++ b/public/sdk/amxxmodule.h
+@@ -2409,6 +2409,36 @@ void MF_LogError(AMX *amx, int err, const char *fmt, ...);
+ #define MF_RaiseAmxError g_fn_RaiseAmxError
+ #define MF_RegisterForward g_fn_RegisterForward
+ #define MF_ExecuteForward g_fn_ExecuteForward
++#if defined(__cplusplus) && defined(PAWN_CELL_SIZE) && PAWN_CELL_SIZE == 64
++// Outpost: ExecuteForward is variadic and reads each FP_CELL argument as a 64-bit cell. A plain int fills only half
++// of that slot and leaves the rest undefined, so integers are widened to cells before the call.
++#include <type_traits>
++namespace outpost
++{
++	template <typename T>
++	inline typename std::enable_if<std::is_integral<T>::value || std::is_enum<T>::value, cell>::type ForwardArg(T value)
++	{
++		return static_cast<cell>(value);
++	}
++	template <typename T>
++	inline typename std::enable_if<std::is_floating_point<T>::value, double>::type ForwardArg(T value)
++	{
++		return value;
++	}
++	template <typename T>
++	inline T *ForwardArg(T *value)
++	{
++		return value;
++	}
++	template <typename... Args>
++	inline int ExecuteForward(int id, Args... args)
++	{
++		return g_fn_ExecuteForward(id, ForwardArg(args)...);
++	}
++}
++#undef MF_ExecuteForward
++#define MF_ExecuteForward outpost::ExecuteForward
++#endif
+ #define MF_PrepareCellArray g_fn_PrepareCellArray
+ #define MF_PrepareCharArray g_fn_PrepareCharArray
+ #define MF_PrepareCellArrayA g_fn_PrepareCellArrayA

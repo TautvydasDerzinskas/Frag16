@@ -4,13 +4,15 @@ These are local Apple Silicon adaptations, December 2026. Rebuild with `npm run 
 
 ## Runtime checks
 
-`checks/` holds Pawn plugins that test the runtime from inside a server. The build compiles them into `checks/` in the bundle, apart from the plugins Outpost installs. `npm run test:amxx --prefix apps/outpost` starts a headless server with every check and every module, and fails on any check that reports a failure or never reports. It copies the engine to a temporary folder first. Set `OUTPOST_ENGINE` and `GAME_DATA_DIR` when the engine isn't in `.cache/dev-server/engine` or the game data isn't in `server-data`.
+`checks/` holds Pawn plugins that test the runtime from inside a server. The build compiles them into `checks/` in the bundle, apart from the plugins Outpost installs. `npm run test:amxx --prefix apps/outpost` starts a headless server with every check and every module, and fails on any check that reports a failure or never reports, and on any check plugin that never loads. It copies the engine to a temporary folder first. Set `OUTPOST_ENGINE` and `GAME_DATA_DIR` when the engine isn't in `.cache/dev-server/engine` or the game data isn't in `server-data`.
 
 ## AMX Mod X core
 
 Dynamic natives (`register_native`), which plugins use to share their APIs, normally run through x86 code that AMX Mod X writes at load time. The patch replaces it with a table of 1,024 compiled stubs, one per native, and returns the full 64-bit cell. The `check_natives_*` checks cover values, 64-bit cells, floats and by-reference parameters.
 
 The fakemeta module builds from the same revision. The patch defines its smallest 64-bit cell and fixes a type mismatch in string lengths. `check_fakemeta` covers float, vector, integer and string entity fields, an engine call and a forward from the game. Private data offsets that plugins write as numbers are x86 values and are wrong here.
+
+Ham Sandwich builds from the same revision. Upstream writes an x86 trampoline into each hooked virtual table slot. The patch puts a compiled entry point there instead, one per hook function, which finds the hook from the object's virtual table. Entry points for functions that return a `Vector` return it in registers, as ARM64 does. Floats and vectors passed between the game and Pawn are converted to and from 64-bit cells, where upstream cast a cell array to `float *`. The module SDK widens integer arguments to forwards into full cells, since a plain `int` leaves half of a variadic 64-bit slot undefined. `check_hamsandwich` covers integer, float and vector arguments, a changed parameter and `Vector` results from the game, a pre hook and a post hook. Ham's `get_pdata_cbase` natives take x86 offsets and are wrong here.
 
 Outpost installs only the gamedata in `gamedata/`: a master file that lists the CS virtual function table. Upstream also lists entity, game rules and engine offsets, but those are x86 layouts. The patch sets the virtual table's `pev` offset to 8 for this build, where `CBaseEntity::pev` follows an 8-byte vtable pointer.
 

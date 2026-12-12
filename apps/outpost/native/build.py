@@ -87,7 +87,7 @@ def compile_native():
           '-Iamxx/amxmodx'], ['-dynamiclib', '-lz'])
     csx = 'amxx/modules/cstrike/csx'
     build('csx_amxx.dylib', sources(csx), sdk + pawn + ['-I' + csx], ['-dynamiclib'])
-    for module in ['engine', 'fun', 'fakemeta']:
+    for module in ['engine', 'fun', 'fakemeta', 'hamsandwich']:
         base = 'amxx/modules/' + module
         # The x86 LightStyle detour is not used by the ARM64 server.
         files = [f for f in sources(base) if 'CDetour' not in f.parts]
