@@ -1,0 +1,211 @@
+// Game screen, design C (design/game-screen.html): full-window canvas, loading view with the map name in
+// Courier New Bold and a bottom strip, a pause bar on Esc, and a window when joining fails.
+@use "@outpost/theme/scss" as theme;
+
+.game {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  background: #000;
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+  }
+
+  // The canvas is never hidden (visibility, opacity or display): Chrome's GPU process kept growing while the
+  // engine drew into a hidden WebGL canvas, to 7 GB in a minute on an 8 GB Mac. The loading view and the end
+  // window are opaque and cover it instead.
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 12%) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 38%, #4c5844 0%, #2f3529 55%, #1b1f17 100%);
+  color: var(--text);
+}
+
+.bigmap {
+  position: absolute;
+  inset-inline: 16px;
+  top: 34%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+
+  b {
+    // Map names: Courier New Bold, as everywhere on the site.
+    font: bold clamp(32px, 6vw, 56px) / 1.1 var(--mono);
+    letter-spacing: 0.04em;
+    color: #fff;
+    text-shadow: var(--drop);
+    overflow-wrap: anywhere;
+  }
+
+  span {
+    max-width: 60ch;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+}
+
+.strip {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+  min-height: 78px;
+  padding: 10px 20px;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  border-top: 1px solid var(--hi);
+
+  @include theme.narrow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+}
+
+.srv {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+
+  b {
+    color: #fff;
+    font-size: 13px;
+    @include theme.ellipsis;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 11px;
+    @include theme.ellipsis;
+  }
+}
+
+.segs,
+.seglab {
+  display: grid;
+  gap: 3px;
+}
+
+.segs :global(.bar) {
+  height: 8px;
+
+  i {
+    transition: width 0.15s linear;
+  }
+}
+
+.done i {
+  background: var(--good);
+}
+
+.seglab {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--muted);
+
+  span {
+    @include theme.ellipsis;
+  }
+}
+
+.on {
+  color: var(--accent-text);
+  font-weight: bold;
+}
+
+.detail {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-2);
+  @include theme.ellipsis;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+
+  small {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  b {
+    color: #fff;
+    @include theme.ellipsis;
+  }
+
+  @include theme.narrow {
+    justify-content: flex-start;
+  }
+}
+
+// Esc: a small bar at the top, like design C's minibar, with the actions.
+.pause {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  padding: 6px 8px 6px 12px;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  box-shadow: var(--drop);
+  @include theme.raised;
+
+  @include theme.narrow {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+.where {
+  min-width: 0;
+  color: var(--text-2);
+  @include theme.ellipsis;
+
+  b {
+    color: #fff;
+  }
+}
+
+.end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 55%);
+
+  :global(.win) {
+    width: min(440px, 100%);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segs :global(.bar) i {
+    transition: none;
+  }
+}
