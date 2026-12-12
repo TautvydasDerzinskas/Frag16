@@ -3,6 +3,7 @@
 import type { EngineModuleName } from "@outpost/protocol";
 import type { Net, Xash3D } from "xash3d-fwgs";
 import { captureRuntime, type EngineRuntime } from "./runtime";
+import { catchPointerLockRefusals } from "./pointerLock";
 
 export type Engine = Xash3D;
 export type EngineFS = NonNullable<Xash3D["em"]>["FS"];
@@ -42,6 +43,7 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal }: Boot
     Object.entries(modules).map(([name, bytes]) => [name, URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/wasm" }))]),
   ) as Record<EngineModuleName, string>;
   let runtime: EngineRuntime | undefined;
+  catchPointerLockRefusals(canvas);
   const engine = new Xash3D({
     canvas,
     arguments: ["-windowed", "-game", "cstrike", "-dev", "1"],
