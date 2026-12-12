@@ -6,10 +6,11 @@
 //   npm run setup -- --game-data "/path/to/Half-Life"   folder holding valve/ and cstrike/
 //   npm run setup -- --amxx                             also build AMX Mod X for Outpost (Apple Silicon)
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, lstatSync, readlinkSync, symlinkSync } from "node:fs";
+import { copyFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { linkGameData } from "./game-data.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUTPOST = join(ROOT, "apps", "outpost");
@@ -53,25 +54,19 @@ else {
 // 4. Game data: the folder holding valve/ and cstrike/. Valve's files are never committed; each machine links its own.
 step("Game data");
 const target = join(OUTPOST, "server-data");
-const valid = (dir) => !!dir && existsSync(join(dir, "valve", "gfx.wad")) && existsSync(join(dir, "cstrike", "liblist.gam"));
 const steam = {
   darwin: [join(homedir(), "Library", "Application Support", "Steam", "steamapps", "common", "Half-Life")],
   win32: ["C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life", "C:\\Program Files\\Steam\\steamapps\\common\\Half-Life"],
   linux: [join(homedir(), ".steam", "steam", "steamapps", "common", "Half-Life"), join(homedir(), ".local", "share", "Steam", "steamapps", "common", "Half-Life")],
 }[process.platform] ?? [];
-const given = option("--game-data") ?? process.env.GAME_DATA_DIR;
-if (valid(target)) {
-  console.log(`Using ${target}${lstatSync(target).isSymbolicLink() ? ` -> ${readlinkSync(target)}` : ""}.`);
+const game = linkGameData(target, [option("--game-data") ?? process.env.GAME_DATA_DIR, ...steam]);
+if (game.status === "using") console.log(`Using ${target}${game.source === target ? "" : ` -> ${game.source}`}.`);
+else if (game.status === "linked" || game.status === "relinked") {
+  console.log(`${game.status === "relinked" ? "Relinked" : "Linked"} apps/outpost/server-data -> ${game.found}`);
+} else if (game.status === "blocked") {
+  notes.push(`apps/outpost/server-data exists but has no valve/gfx.wad or cstrike/liblist.gam. Move it aside and run setup again to link ${game.found}.`);
 } else {
-  const found = [given, ...steam].filter(Boolean).map((dir) => resolve(dir)).find(valid);
-  if (found && !existsSync(target)) {
-    symlinkSync(found, target, "junction");
-    console.log(`Linked apps/outpost/server-data -> ${found}`);
-  } else if (found) {
-    notes.push(`apps/outpost/server-data exists but has no valve/gfx.wad or cstrike/liblist.gam. Move it aside and run setup again to link ${found}.`);
-  } else {
-    notes.push("No CS 1.6 game data found. Install Counter-Strike on Steam, or copy a folder holding valve/ and cstrike/ to this machine, then run `npm run setup -- --game-data <folder>`.");
-  }
+  notes.push("No CS 1.6 game data found. Install Counter-Strike on Steam, or copy a folder holding valve/ and cstrike/ to this machine, then run `npm run setup -- --game-data <folder>`.");
 }
 
 // 5. Web client build: the pinned Counter-Strike client for the browser engine, checked by hash.
