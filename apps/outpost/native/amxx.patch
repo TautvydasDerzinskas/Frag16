@@ -257,31 +257,81 @@ index 068b8d0..19ce96f 100755
  	amx_Register(amx, float_Natives, -1);
  	amx_Register(amx, file_Natives, -1);
 diff --git a/amxmodx/natives.cpp b/amxmodx/natives.cpp
-index d5ae1c7..cccac5c 100755
+index d5ae1c7..e333015 100755
 --- a/amxmodx/natives.cpp
 +++ b/amxmodx/natives.cpp
-@@ -437,53 +437,8 @@ static cell AMX_NATIVE_CALL register_library(AMX *amx, cell *params)
- //register_native(const name[], const handler[])
- static cell AMX_NATIVE_CALL register_native(AMX *amx, cell *params)
+@@ -13,6 +13,7 @@
+ #include "debugger.h"
+ #include "libraries.h"
+ #include "format.h"
++#include <utility>
+ 
+ #if defined(__linux__) || defined(__APPLE__)
+ #if defined(__linux__)
+@@ -38,7 +39,7 @@ AMX *g_pCaller = NULL;
+ cell g_Params[CALLFUNC_MAXPARAMS + 1];
+ int g_CurError = AMX_ERR_NONE;
+ 
+-int amxx_DynaCallback(int idx, AMX *amx, cell *params)
++cell amxx_DynaCallback(int idx, AMX *amx, cell *params)
+ {
+ 	if (idx < 0 || idx >= (int)g_RegNatives.length())
+ 	{
+@@ -434,14 +435,35 @@ static cell AMX_NATIVE_CALL register_library(AMX *amx, cell *params)
+ 	return 1;
+ }
+ 
+-//register_native(const name[], const handler[])
+-static cell AMX_NATIVE_CALL register_native(AMX *amx, cell *params)
++// Outpost: the x86 code generator is replaced by a fixed table of compiled stubs. Stub N forwards to
++// dynamic native N, so no executable memory is written at run time.
++namespace
  {
 -	if (!g_Initialized)
 -		amxx_DynaInit((void *)(amxx_DynaCallback));
--
++	const int kDynaStubs = 1024;
++
++	template <int N>
++	cell AMX_NATIVE_CALL DynaStub(AMX *amx, cell *params)
++	{
++		return amxx_DynaCallback(N, amx, params);
++	}
++
++	template <int... N>
++	const AMX_NATIVE *DynaStubTable(std::integer_sequence<int, N...>)
++	{
++		static const AMX_NATIVE table[] = { &DynaStub<N>... };
++		return table;
++	}
+ 
 -	g_Initialized = true;
--
--	int len;
--	char *name = get_amxstring(amx, params[1], 0, len);
--	char *func = get_amxstring(amx, params[2], 1, len);
--
--	int idx, err;
--	if ( (err=amx_FindPublic(amx, func, &idx)) != AMX_ERR_NONE)
--	{
--		LogError(amx, err, "Function \"%s\" was not found", func);
--		return 0;
--	}
--
--	regnative *pNative = new regnative;
--	pNative->amx = amx;
++	AMX_NATIVE DynaStubAt(int index)
++	{
++		static const AMX_NATIVE *table = DynaStubTable(std::make_integer_sequence<int, kDynaStubs>());
++		return index >= 0 && index < kDynaStubs ? table[index] : nullptr;
++	}
++}
+ 
++//register_native(const name[], const handler[])
++static cell AMX_NATIVE_CALL register_native(AMX *amx, cell *params)
++{
+ 	int len;
+ 	char *name = get_amxstring(amx, params[1], 0, len);
+ 	char *func = get_amxstring(amx, params[2], 1, len);
+@@ -453,36 +475,23 @@ static cell AMX_NATIVE_CALL register_native(AMX *amx, cell *params)
+ 		return 0;
+ 	}
+ 
++	int id = (int)g_RegNatives.length();
++	AMX_NATIVE stub = DynaStubAt(id);
++	if (!stub)
++	{
++		LogError(amx, AMX_ERR_NATIVE, "Too many dynamic natives (the limit is %d)", kDynaStubs);
++		return 0;
++	}
++
+ 	regnative *pNative = new regnative;
+ 	pNative->amx = amx;
 -	pNative->func = idx;
 -	
 -	//we'll apply a safety buffer too
@@ -303,19 +353,31 @@ index d5ae1c7..cccac5c 100755
 -	int id = (int)g_RegNatives.length();
 -	
 -	amxx_DynaMake(pNative->pfn, id);
--	pNative->func = idx;
--	pNative->style = params[3];
--
--	g_RegNatives.append(pNative);
--
++	pNative->pfn = reinterpret_cast<char *>(stub);
+ 	pNative->func = idx;
+ 	pNative->style = params[3];
++	pNative->name = name;
+ 
+ 	g_RegNatives.append(pNative);
+ 
 -	pNative->name = name;
 -
--	return 1;
-+	LogError(amx, AMX_ERR_NATIVE, "Dynamic natives are unavailable in this Apple Silicon build");
-+	return 0;
+ 	return 1;
  }
  
- void ClearPluginLibraries()
+@@ -491,11 +500,7 @@ void ClearPluginLibraries()
+ 	ClearLibraries(LibSource_Plugin);
+ 	for (size_t i=0; i<g_RegNatives.length(); i++)
+ 	{
+-#ifdef __linux__
+-		munmap(g_RegNatives[i]->pfn, amxx_DynaCodesize() + 10);
+-#else
+-		delete [] g_RegNatives[i]->pfn;
+-#endif
++		// pfn points into the compiled stub table, so only the record is freed.
+ 		delete g_RegNatives[i];
+ 	}
+ 	g_RegNatives.clear();
 diff --git a/amxmodx/optimizer.cpp b/amxmodx/optimizer.cpp
 index 98785f9..30e5388 100644
 --- a/amxmodx/optimizer.cpp

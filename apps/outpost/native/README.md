@@ -6,6 +6,10 @@ These are local Apple Silicon adaptations, December 2026. Rebuild with `npm run 
 
 `checks/` holds Pawn plugins that test the runtime from inside a server. The build compiles them into `checks/` in the bundle, apart from the plugins Outpost installs. `npm run test:amxx --prefix apps/outpost` starts a headless server with every check and every module, and fails on any check that reports a failure or never reports. It copies the engine to a temporary folder first. Set `OUTPOST_ENGINE` and `GAME_DATA_DIR` when the engine isn't in `.cache/dev-server/engine` or the game data isn't in `server-data`.
 
+## AMX Mod X core
+
+Dynamic natives (`register_native`), which plugins use to share their APIs, normally run through x86 code that AMX Mod X writes at load time. The patch replaces it with a table of 1,024 compiled stubs, one per native, and returns the full 64-bit cell. The `check_natives_*` checks cover values, 64-bit cells, floats and by-reference parameters.
+
 ## Ultimate Sounds 1.7
 
 Bmann_420, Dizzy and Hoboman. [Plugin thread](https://forums.alliedmods.net/showthread.php?t=66006) and [GPL source mirror](https://amxx.pl/topic/80981-ultimate-sounds-b%C5%82%C4%85d/). The port fixes buffer lengths and precache paths, skips bots for client audio, adds a round-start cue and uses new English translations. The source retains its GPL v2 or later notice and Half-Life exception.
