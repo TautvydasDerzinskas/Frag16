@@ -48,9 +48,11 @@ The usual approach (one zip of everything, unzipped into memory on every visit, 
 `webxash3d-proxy` does) costs about 400 MB per visit once its one-hour cache expires, plus a second
 full copy in memory from the unzip.
 
-## Packaging (`packages/content`, to build)
+## Packaging (`packages/content`)
 
-A shared package, run in two places:
+Built so far: the per-file manifest with SHA-256 per file, and texture WADs trimmed to what each map uses
+(`wad.ts`, `bsp.ts`, `select.ts`). The packs below are still the plan for the core files. A shared package,
+run in two places:
 
 - **Outpost** runs it on the host's own game folder, once per change of that folder, and keeps
   the packs in user data. The bridge serves them.
@@ -84,21 +86,44 @@ settings, no host-specific paths.
 - File traffic is capped (default: half the measured upload speed, shared by all downloading
   players) and pauses while the game channel is backed up, so a newcomer can't lag the match.
 
-## Client loader (`apps/web`, to build)
+## Client loader (`apps/web/lib/game`, built)
 
-1. On Play, work out what this server needs: the engine (from the web), core packs, the current
-   map's pack (map name known from the server list) and the server's custom content list (from the
-   host after the bridge connects).
-2. For each file: look in Cache Storage (`outpost-content-v1`, keyed by fingerprint). If missing,
-   request it over the `files` channel with retry; resume from the last offset after a drop.
-3. Check size and SHA-256 (SubtleCrypto) before storing. Standard files must match the web's
-   fingerprint list; custom files must match the host's own list.
-4. Start the engine while files download.
-5. Mount: write each core `.pk3` as-is into the engine's in-memory filesystem; the engine reads
-   files out of the zip itself, so there is one copy in memory and no unzip in the page.
-6. After the first successful game, call `navigator.storage.persist()` so the browser doesn't
-   evict the files. Check `navigator.storage.estimate()` before large downloads. The Account page
-   shows what is stored, with a button to clear it.
+The content protocol is `ContentManifest` in `packages/protocol` (`content.ts`): per-file SHA-256 rather than
+packs, so a file shared by many maps and servers is stored once. `tools/dev-content` serves it for the dev
+server; Outpost will serve the same over the bridge (index-todo D7, D9).
+
+1. `session.ts` fetches `manifest.json?map=…`: engine modules, the map's game files (texture WADs trimmed to
+   what the map uses, by `@outpost/content`) and the server's own files (`custom`).
+2. `content/plan.ts` orders the work: engine modules first, then shared files, then the map and custom files,
+   biggest first, skipping hashes already in Cache Storage (`content/store.ts`, `outpost-content-v1`).
+3. `content/download.ts` streams each file and checks size and SHA-256 before storing and using it.
+4. The engine boots from the module bytes as soon as they are in (`engine/boot.ts`), while game files keep
+   downloading; each file is written into the engine's file system as it arrives.
+5. `connect` goes through the transport (`transport/`, the dev bridge's WebSocket now, WebRTC later).
+   `engine/console.ts` reads the engine's log for the loading screen: `BUILD … SERVER` (connected),
+   `Setting up renderer` (map loading), `client connected at` (in the match), and files it fetched itself.
+6. The join gives up after 30 s without progress, not after a fixed time, so a slow but moving join finishes.
+
+Still to build: `navigator.storage.persist()` after the first game, a storage estimate before large downloads,
+and the Account page's view of stored files.
+
+## Learned the hard way (2026-12-12)
+
+- **Never hide the engine's canvas** (`visibility: hidden`, `opacity: 0`, `display: none`). While the engine
+  drew into a hidden WebGL canvas behind the loading view, Chrome's GPU process grew to 5–7 GB in under a minute
+  and froze an 8 GB M1 Mac into kernel panics, three times. Visible under the opaque loading view, the same
+  minute stays at about 200 MB. `GameScreen.styles.test.ts` fails if a rule hides the canvas.
+- **The network layer goes in before `init()`.** The wrapper hands `net` to the engine only while it starts;
+  set afterwards, no packet ever leaves (the bridge saw 0 packets up).
+- **Engine module URLs live as long as the page.** The engine still loads libraries after `init()` resolves;
+  revoking the blob URLs then failed with "table index is out of bounds".
+- **Keep `cl_allowdownload 1`.** If the server precaches a file the client lacks and may not download, the
+  engine repeats "Verifying and downloading resources…" in one synchronous loop, about 835 times in 38 s, leaking
+  memory until it aborts (OOM). Throwing from its print hook or re-entering it doesn't stop the loop, so it must
+  never start: the downloader fills gaps (slowly, about 2 s per file, and uncached), and the manifest should list
+  every precached file (index-todo G8). `engine/resourceCheck.ts` names the missing files if it happens anyway.
+- **Test the engine in headless Chrome with software WebGL** (`--use-angle=swiftshader
+  --enable-unsafe-swiftshader`): GPU memory becomes ordinary memory that `ps` sees and macOS can swap.
 
 ## Prefetch
 
@@ -134,15 +159,16 @@ de_dust2, rendered it, and reached the team menu, 2.7 s after connecting.
   ("null function"). Players always join real servers, so this only matters for an offline practice
   mode. When connecting, the in-browser game module is unused and could be left out (1.3 MB).
 - **The upstream network layer** reports "no packet waiting" with an errno the engine prints as an
-  error on every frame. Fixed in `apps/web/lib/game/net.ts`, which returns the engine's EAGAIN.
+  error on every frame. Fixed in `apps/web/lib/game/engine/net.ts`, which returns the engine's EAGAIN.
 - **AMX Mod X works in the browser client.** Against a dev server with War3FT
   (`AMXX_PLUGINS=war3ft npm run dev:server`), the race menu opened on spawn, `say /war3menu`
   opened the options menu, picking a race worked and the War3FT XP line showed on the HUD.
 - **The engine's own download of server custom content is too slow to rely on.** It fetches one
   file at a time, about 3 s each, and stalled every time on the 93 KB `ludacrisskill.wav`
   (Ultimate Sounds) with one file left. The player stays in "connecting" until it finishes. With
-  `cl_allowdownload 0` the client joins straight away. Our loader must put the server's custom
-  files in place before `connect` (see Client loader above) and set `cl_allowdownload 0`.
+  `cl_allowdownload 0` the client joins straight away. Our loader puts the server's custom files in
+  place before `connect` (see Client loader above). It still leaves the downloader on, for files the
+  manifest misses: see "Learned the hard way" for why turning it off is worse.
 
 ## Later
 
