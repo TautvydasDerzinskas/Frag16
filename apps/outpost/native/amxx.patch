@@ -1,0 +1,713 @@
+diff --git a/amxmodx/file.cpp b/amxmodx/file.cpp
+index 7d66761b..baed6cec 100755
+--- a/amxmodx/file.cpp
++++ b/amxmodx/file.cpp
+@@ -27,7 +27,7 @@ static cell AMX_NATIVE_CALL read_dir(AMX *amx, cell *params)
+ 		return 0;
+ 	}
+ 
+-	cell offset = Max(0, params[2]);
++	cell offset = Max<cell>(0, params[2]);
+ 
+ 	if (offset >= 0)
+ 	{
+@@ -85,7 +85,7 @@ static cell AMX_NATIVE_CALL read_file(AMX *amx, cell *params)
+ 	static char buffer[2048];
+ 
+ 	size_t currentLine = 0;
+-	size_t targetLine = Max(0, params[2]);
++	size_t targetLine = Max<cell>(0, params[2]);
+ 
+ 	while (currentLine <= targetLine && fp->ReadLine(buffer, sizeof(buffer) - 1))
+ 	{
+@@ -215,6 +215,7 @@ static cell AMX_NATIVE_CALL delete_file(AMX *amx, cell *params)
+ 
+ 	if (*params / sizeof(cell) >= 2 && params[2] > 0)
+ 	{
++		if (!g_FileSystem) return 0;
+ 		const char* pathID = get_amxstring_null(amx, params[3], 1, length);
+ 
+ 		return ValveFile::Delete(file, pathID);
+@@ -231,6 +232,7 @@ static cell AMX_NATIVE_CALL file_exists(AMX *amx, cell *params)
+ 
+ 	if (*params / sizeof(cell) >= 2 && params[2] > 0)
+ 	{
++		if (!g_FileSystem) return 0;
+ 		return g_FileSystem->FileExists(file);
+ 	}
+ 
+@@ -245,6 +247,7 @@ static cell AMX_NATIVE_CALL dir_exists(AMX *amx, cell *params)
+ 
+ 	if (*params / sizeof(cell) >= 2 && params[2] > 0)
+ 	{
++		if (!g_FileSystem) return 0;
+ 		return g_FileSystem->IsDirectory(path);
+ 	}
+ 
+@@ -268,6 +271,7 @@ static cell AMX_NATIVE_CALL file_size(AMX *amx, cell *params)
+ 
+ 	if (numParams >= 3 && params[3] > 0)
+ 	{
++		if (!g_FileSystem) return 0;
+ 		const char* pathID = get_amxstring_null(amx, params[4], 1, length);
+ 
+ 		fp = ValveFile::Open(path, "r", pathID);
+@@ -333,6 +337,7 @@ static cell AMX_NATIVE_CALL amx_fopen(AMX *amx, cell *params)
+ 
+ 	if (*params / sizeof(cell) >= 3 && params[3] > 0)
+ 	{
++		if (!g_FileSystem) return 0;
+ 		const char* pathID = get_amxstring_null(amx, params[4], 2, length);
+ 
+ 		fp = ValveFile::Open(file, flags, pathID);
+@@ -773,6 +778,7 @@ static cell AMX_NATIVE_CALL amx_open_dir(AMX *amx, cell *params)
+ 
+ 	if (numParams >= 4 && params[5] > 0)
+ 	{
++		if (!g_FileSystem) return 0;
+ 		const char* wildcardedPath = g_LibSys.PathFormat("%s%s*", path, (path[length - 1] != '/' && path[length - 1] != '\\') ? "/" : "");
+ 		const char* pathID = get_amxstring_null(amx, params[6], 1, length);
+ 
+@@ -976,6 +982,7 @@ static cell AMX_NATIVE_CALL amx_mkdir(AMX *amx, cell *params)
+ 
+ 	if (numParams >= 3 && params[3] > 0)
+ 	{
++		if (!g_FileSystem) return 0;
+ 		const char* pathID = get_amxstring_null(amx, params[4], 1, length);
+ 
+ 		if (g_FileSystem->IsDirectory(path))
+diff --git a/amxmodx/meta_api.cpp b/amxmodx/meta_api.cpp
+index 3fa3267b..256e8adc 100755
+--- a/amxmodx/meta_api.cpp
++++ b/amxmodx/meta_api.cpp
+@@ -1725,48 +1725,8 @@ C_DLLEXPORT	int	Meta_Attach(PLUG_LOADTIME now, META_FUNCTIONS *pFunctionTable, m
+ 
+ 	FlagMan.SetFile("cmdaccess.ini");
+ 
+-	ConfigManager.OnAmxxStartup();
+-
+-	if (RehldsApi_Init())
+-	{
+-		RehldsHookchains->SV_DropClient()->registerHook(SV_DropClient_RH);
+-		g_isDropClientHookAvailable = true;
+-		g_isDropClientHookEnabled = true;
+-	}
+-	else
+-	{
+-		void *address = nullptr;
+-
+-		if (CommonConfig && CommonConfig->GetMemSig("SV_DropClient", &address) && address)
+-		{
+-			const char* raw = CommonConfig->GetKeyValue("EngineType");
+-
+-			if (strcmp(raw, "HL25") == 0)
+-			{
+-				g_EngineType = EngineType::HL25;
+-			}
+-			else if (strcmp(raw, "Svengine") == 0)
+-			{
+-				g_EngineType = EngineType::Svengine;
+-			}
+-			else
+-			{
+-				g_EngineType = EngineType::Legacy;
+-			}
+-
+-			DropClientDetour = DETOUR_CREATE_STATIC_FIXED(SV_DropClient, address);
+-			g_isDropClientHookAvailable = true;
+-		}
+-		else
+-		{
+-			auto reason = RehldsApi ? "update ReHLDS" : "check your gamedata files";
+-			AMXXLOG_Log("client_disconnected and client_remove forwards have been disabled - %s.", reason);
+-		}
+-	}
+-
+-	g_CvarManager.CreateCvarHook();
+-
+-	GET_IFACE<IFileSystem>("filesystem_stdio", g_FileSystem, FILESYSTEM_INTERFACE_VERSION);
++	// Xash3D on Apple Silicon exposes neither the x86 detours nor Valve's filesystem.
++	print_srvconsole("[Outpost] AMX Mod X core loaded (64-bit Pawn, Apple Silicon).\n");
+ 
+ 	return (TRUE);
+ }
+diff --git a/amxmodx/natives.cpp b/amxmodx/natives.cpp
+index d5ae1c70..cccac5c8 100755
+--- a/amxmodx/natives.cpp
++++ b/amxmodx/natives.cpp
+@@ -437,53 +437,8 @@ static cell AMX_NATIVE_CALL register_library(AMX *amx, cell *params)
+ //register_native(const name[], const handler[])
+ static cell AMX_NATIVE_CALL register_native(AMX *amx, cell *params)
+ {
+-	if (!g_Initialized)
+-		amxx_DynaInit((void *)(amxx_DynaCallback));
+-
+-	g_Initialized = true;
+-
+-	int len;
+-	char *name = get_amxstring(amx, params[1], 0, len);
+-	char *func = get_amxstring(amx, params[2], 1, len);
+-
+-	int idx, err;
+-	if ( (err=amx_FindPublic(amx, func, &idx)) != AMX_ERR_NONE)
+-	{
+-		LogError(amx, err, "Function \"%s\" was not found", func);
+-		return 0;
+-	}
+-
+-	regnative *pNative = new regnative;
+-	pNative->amx = amx;
+-	pNative->func = idx;
+-	
+-	//we'll apply a safety buffer too
+-	//make our function
+-	int size = amxx_DynaCodesize();
+-#if defined(_WIN32)
+-	DWORD temp;
+-	pNative->pfn = new char[size + 10];
+-	VirtualProtect(pNative->pfn, size+10, PAGE_EXECUTE_READWRITE, &temp);
+-#elif defined(__GNUC__)
+-# if defined(__APPLE__)
+-	pNative->pfn = (char *)valloc(size+10);
+-	mprotect((void *)pNative->pfn, size + 10, PROT_READ | PROT_WRITE | PROT_EXEC);
+-# else
+-	pNative->pfn = (char *)mmap(nullptr, size + 10, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+-# endif
+-#endif
+-
+-	int id = (int)g_RegNatives.length();
+-	
+-	amxx_DynaMake(pNative->pfn, id);
+-	pNative->func = idx;
+-	pNative->style = params[3];
+-
+-	g_RegNatives.append(pNative);
+-
+-	pNative->name = name;
+-
+-	return 1;
++	LogError(amx, AMX_ERR_NATIVE, "Dynamic natives are unavailable in this Apple Silicon build");
++	return 0;
+ }
+ 
+ void ClearPluginLibraries()
+diff --git a/amxmodx/optimizer.cpp b/amxmodx/optimizer.cpp
+index 98785f90..30e53887 100644
+--- a/amxmodx/optimizer.cpp
++++ b/amxmodx/optimizer.cpp
+@@ -106,19 +106,8 @@ void _Setup_Optimizer_Stage2(AMX *amx, cell *oplist, cell *cip)
+ 		FIND_NATIVE("float", N_Float_To);
+ 		FIND_NATIVE("floatround", N_Float_Round);
+ 	}
+-	if (g_opt_level & 2)
+-	{
+-#if !defined AMD64
+-		if (amxx_CpuSupport())
+-		{
+-#endif
+-			FIND_NATIVE("floatcmp", N_Float_Cmp);
+-#if !defined AMD64
+-		} else {
+-			g_opt_level &= ~(2);
+-		}
+-#endif
+-	}
++	// The float comparison optimizer needs an x86 CPU probe.
++	g_opt_level &= ~2;
+ 	/* we don't do these yet because of radix stuff >:\ */
+ 	//FIND_NATIVE("floatsin", N_Float_Sin);
+ 	//FIND_NATIVE("floatcos", N_Float_Cos);
+diff --git a/amxmodx/string.cpp b/amxmodx/string.cpp
+index ebed1ab9..978a5363 100755
+--- a/amxmodx/string.cpp
++++ b/amxmodx/string.cpp
+@@ -1643,7 +1643,7 @@ static cell AMX_NATIVE_CALL is_string_category(AMX *amx, cell *params)
+ 	auto inputLength = 0;
+ 	auto input = get_amxstring(amx, params[arg_input], 0, inputLength);
+ 
+-	auto inputMaxLength = ke::Min(params[arg_inputsize], inputLength);
++	auto inputMaxLength = ke::Min<cell>(params[arg_inputsize], inputLength);
+ 	auto outputSize = get_amxaddr(amx, params[arg_outputsize]);
+ 
+ 	// User wants to check only one character whatever its size.
+diff --git a/public/memtools/CDetour/detours.h b/public/memtools/CDetour/detours.h
+index 3789c3ed..38a2f29f 100644
+--- a/public/memtools/CDetour/detours.h
++++ b/public/memtools/CDetour/detours.h
+@@ -37,7 +37,7 @@
+ #include "detourhelpers.h"
+ #include <stdint.h>
+ 
+-typedef int32_t cell;
++typedef int64_t cell;
+ 
+ /**
+  * CDetours class for SourceMod Extensions by pRED*
+diff --git a/public/memtools/MemoryUtils.cpp b/public/memtools/MemoryUtils.cpp
+index da15bce1..cadc2bf0 100644
+--- a/public/memtools/MemoryUtils.cpp
++++ b/public/memtools/MemoryUtils.cpp
+@@ -69,25 +69,8 @@ MemoryUtils g_MemUtils;
+ MemoryUtils::MemoryUtils()
+ {
+ #if defined(__APPLE__)
+-	Gestalt(gestaltSystemVersionMajor, &m_OSXMajor);
+-	Gestalt(gestaltSystemVersionMinor, &m_OSXMinor);
+-
+-	/* Get pointer to struct that describes all loaded mach-o images in process */
+-	if ((m_OSXMajor == 10 && m_OSXMinor >= 6) || m_OSXMajor > 10)
+-	{
+-		task_dyld_info_data_t dyld_info;
+-		mach_msg_type_number_t count = TASK_DYLD_INFO_COUNT;
+-		task_info(mach_task_self(), TASK_DYLD_INFO, (task_info_t)&dyld_info, &count);
+-		m_ImageList = (struct dyld_all_image_infos *)dyld_info.all_image_info_addr;
+-	}
+-	else
+-	{
+-		struct nlist list[2];
+-		memset(list, 0, sizeof(list));
+-		list[0].n_un.n_name = (char *)"_dyld_all_image_infos";
+-		nlist("/usr/lib/dyld", list);
+-		m_ImageList = (struct dyld_all_image_infos *)list[0].n_value;
+-	}
++	m_OSXMajor = m_OSXMinor = 0;
++	m_ImageList = nullptr;
+ #endif
+ }
+ 
+@@ -299,6 +282,8 @@ void *MemoryUtils::ResolveSymbol(void *handle, const char *symbol)
+ 	munmap(file_hdr, dlstat.st_size);
+ 	return symbol_entry ? symbol_entry->address : NULL;
+ 
++#elif defined(__APPLE__) && defined(__arm64__)
++	return dlsym(handle, symbol);
+ #elif defined(__APPLE__)
+ 	
+ 	uintptr_t dlbase, linkedit_addr;
+@@ -571,6 +556,8 @@ bool MemoryUtils::GetLibraryInfo(const void *libPtr, DynLibInfo &lib)
+ 		}
+ 	}
+ 
++#elif defined(__APPLE__) && defined(__arm64__)
++	return false;
+ #elif defined(__APPLE__)
+ 
+ 	Dl_info info;
+diff --git a/amxmodx/modules.cpp b/amxmodx/modules.cpp
+--- a/amxmodx/modules.cpp
++++ b/amxmodx/modules.cpp
+@@ -513,5 +513,7 @@
+ 	}
+ 
++	extern AMX_NATIVE_INFO infectionNatives[];
++	amx_Register(amx, infectionNatives, -1);
+ 	amx_Register(amx, string_Natives, -1);
+ 	amx_Register(amx, float_Natives, -1);
+ 	amx_Register(amx, file_Natives, -1);
+diff --git a/amxmodx/meta_api.cpp b/amxmodx/meta_api.cpp
+--- a/amxmodx/meta_api.cpp
++++ b/amxmodx/meta_api.cpp
+@@ -709,3 +709,5 @@
+ void C_ServerDeactivate()
+ {
++	extern void detachInfection();
++	detachInfection();
+ 	if (!g_activated)
+diff --git a/compiler/libpc300/sc1.c b/compiler/libpc300/sc1.c
+--- a/compiler/libpc300/sc1.c
++++ b/compiler/libpc300/sc1.c
+@@ -625,3 +625,5 @@
+   sc_parsenum=0;
+-  inpfmark=pc_getpossrc(inpf_org);
++  /* The lexer reuses pc_getpossrc's static storage for string lookahead. */
++  fpos_t first_position = *(fpos_t *)pc_getpossrc(inpf_org);
++  inpfmark=&first_position;
+   do {
+diff --git a/amxmodx/emsg.cpp b/amxmodx/emsg.cpp
+--- a/amxmodx/emsg.cpp
++++ b/amxmodx/emsg.cpp
+@@ -92,7 +92,16 @@
+ 			auto pPlayer = GET_PLAYER_POINTER_I(index);
+ 		
+ 			pPlayer->team = msg;
+-			g_teamsIds.registerTeam(msg, -1);
++			// Xash CS sends the authoritative name before ScoreInfo. This port
++			// has no engine-specific CBasePlayer offsets.
++			int teamId = -1;
++			if (g_bmod_cstrike) {
++				if (!strcmp(msg, "TERRORIST")) teamId = 1;
++				else if (!strcmp(msg, "CT")) teamId = 2;
++				else if (!strcmp(msg, "SPECTATOR")) teamId = 3;
++				else if (!strcmp(msg, "UNASSIGNED")) teamId = 0;
++			}
++			g_teamsIds.registerTeam(msg, teamId);
+ 			pPlayer->teamId = g_teamsIds.findTeamId(msg);
+ 						
+ 			if (pPlayer->teamId == -1)
+diff --git a/amxmodx/CGameConfigs.h b/amxmodx/CGameConfigs.h
+--- a/amxmodx/CGameConfigs.h
++++ b/amxmodx/CGameConfigs.h
+@@ -191,7 +191,7 @@
+ 	if (member == -1)																\
+ 	{                                                                               \
+ 		TypeDescription type;                                                       \
+-		if (!CommonConfig->GetOffsetByClass(classname, #member, &type) || type.fieldOffset < 0)\
++		if (!CommonConfig || !CommonConfig->GetOffsetByClass(classname, #member, &type) || type.fieldOffset < 0)\
+ 		{																			\
+ 			LogError(amx, AMX_ERR_NATIVE, "Invalid %s offset. Native %s is disabled", #member, __FUNCTION__);\
+ 			return 0;																\
+@@ -204,7 +204,7 @@
+ 	if (member == -1)                                                               \
+ 	{                                                                               \
+ 		TypeDescription type;                                                       \
+-		if (!CommonConfig->GetOffsetByClass(classname, #member, &type) || type.fieldOffset < 0)\
++		if (!CommonConfig || !CommonConfig->GetOffsetByClass(classname, #member, &type) || type.fieldOffset < 0)\
+ 		{                                                                           \
+ 			return;                                                                 \
+ 		}                                                                           \
+diff --git a/plugins/cstrike/statsx.sma b/plugins/cstrike/statsx.sma
+--- a/plugins/cstrike/statsx.sma
++++ b/plugins/cstrike/statsx.sma
+@@ -15,7 +15,6 @@
+ #include <amxmodx>
+ #include <amxmisc>
+ #include <csx>
+-#include <hamsandwich>
+ //--------------------------------
+ 
+ // Uncomment to activate log debug messages.
+@@ -47,22 +46,22 @@
+ public ShowAttackers        = 0 // shows attackers
+ public ShowVictims          = 0 // shows victims
+ public ShowKiller           = 0 // shows killer
+-public ShowTeamScore        = 0 // shows team score at round end
+-public ShowTotalStats       = 0 // shows round total stats
+-public ShowBestScore        = 0 // shows rounds best scored player
+-public ShowMostDisruptive   = 0 // shows rounds most disruptive player
++public ShowTeamScore        = 1 // shows team score at round end
++public ShowTotalStats       = 1 // shows round total stats
++public ShowBestScore        = 1 // shows rounds best scored player
++public ShowMostDisruptive   = 1 // shows rounds most disruptive player
+ 
+ public EndPlayer            = 0 // displays player stats at the end of map
+ public EndTop15             = 0 // displays top15 at the end of map
+ 
+-public SayHP                = 0 // displays information about user killer
+-public SayStatsMe           = 0 // displays user's stats and rank
+-public SayRankStats         = 0 // displays user's rank stats
+-public SayMe                = 0 // displays user's stats
+-public SayRank              = 0 // displays user's rank
++public SayHP                = 1 // displays information about user killer
++public SayStatsMe           = 1 // displays user's stats and rank
++public SayRankStats         = 1 // displays user's rank stats
++public SayMe                = 1 // displays user's stats
++public SayRank              = 1 // displays user's rank
+ public SayReport            = 0 // report user's weapon status to team
+-public SayScore             = 0 // displays team's map score
+-public SayTop15             = 0 // displays first 15 players
++public SayScore             = 1 // displays team's map score
++public SayTop15             = 1 // displays first 15 players
+ public SayStatsAll          = 0 // displays all players stats and rank
+ 
+ public ShowStats            = 1 // set client HUD-stats switched off by default
+@@ -163,7 +162,7 @@
+ 
+ 	// Register events.
+ 	register_event("TextMsg", "eventStartGame", "a", "2=#Game_Commencing", "2=#Game_will_restart_in")
+-	RegisterHamPlayer(Ham_Spawn, "eventSpawn", 1)
++	register_event("ResetHUD", "eventSpawn", "be")
+ 	register_event("RoundTime", "eventStartRound", "bc")
+ 	register_event("SendAudio", "eventEndRound", "a", "2=%!MRAD_terwin", "2=%!MRAD_ctwin", "2=%!MRAD_rounddraw")
+ 	register_event("TeamScore", "eventTeamScore", "a")
+@@ -218,31 +217,8 @@
+ 
+ public plugin_cfg()
+ {
+-	new addStast[] = "amx_statscfg add ^"%s^" %s"
+-
+-	server_cmd(addStast, "ST_SHOW_KILLER_CHAT", "KillerChat")
+-	server_cmd(addStast, "ST_SHOW_ATTACKERS", "ShowAttackers")
+-	server_cmd(addStast, "ST_SHOW_VICTIMS", "ShowVictims")
+-	server_cmd(addStast, "ST_SHOW_KILLER", "ShowKiller")
+-	server_cmd(addStast, "ST_SHOW_TEAM_SCORE", "ShowTeamScore")
+-	server_cmd(addStast, "ST_SHOW_TOTAL_STATS", "ShowTotalStats")
+-	server_cmd(addStast, "ST_SHOW_BEST_SCORE", "ShowBestScore")
+-	server_cmd(addStast, "ST_SHOW_MOST_DISRUPTIVE", "ShowMostDisruptive")
+-	server_cmd(addStast, "ST_SHOW_HUD_STATS_DEF", "ShowStats")
+-	server_cmd(addStast, "ST_SHOW_DIST_HS_HUD", "ShowDistHS")
+-	server_cmd(addStast, "ST_STATS_PLAYER_MAP_END", "EndPlayer")
+-	server_cmd(addStast, "ST_STATS_TOP15_MAP_END", "EndTop15")
+-	server_cmd(addStast, "ST_SAY_HP", "SayHP")
+-	server_cmd(addStast, "ST_SAY_STATSME", "SayStatsMe")
+-	server_cmd(addStast, "ST_SAY_RANKSTATS", "SayRankStats")
+-	server_cmd(addStast, "ST_SAY_ME", "SayMe")
+-	server_cmd(addStast, "ST_SAY_RANK", "SayRank")
+-	server_cmd(addStast, "ST_SAY_REPORT", "SayReport")
+-	server_cmd(addStast, "ST_SAY_SCORE", "SayScore")
+-	server_cmd(addStast, "ST_SAY_TOP15", "SayTop15")
+-	server_cmd(addStast, "ST_SAY_STATS", "SayStatsAll")
+-	server_cmd(addStast, "ST_SPEC_RANK", "SpecRankInfo")
+-
++	// Outpost supplies the defaults without a separate statscfg plugin.
++	server_print("[Outpost] StatsX ready")
+ 	// Update local configuration vars with value in cvars.
+ 	get_config_cvars()
+ }
+@@ -1332,7 +1308,7 @@
+ public eventSpawn(id)
+ {
+ 	if (!is_user_alive(id))
+-		return HAM_IGNORED
++		return PLUGIN_CONTINUE
+ 
+ 	new args[1]
+ 	args[0] = id
+@@ -1342,7 +1318,7 @@
+ 	else
+ 		delay_spawn(args)
+ 
+-	return HAM_IGNORED
++	return PLUGIN_CONTINUE
+ }
+ 
+ public delay_spawn(args[])
+@@ -1577,6 +1553,9 @@
+ 		show_roundend_hudstats(id, 0.0, g_sAwardAndScore)
+ 	}
+ 
++	server_print("[StatsX] Round totals | Kills %d | Hits %d | Damage %d", g_izUserRndStats[0][STATSX_KILLS],
++		g_izUserRndStats[0][STATSX_HITS], g_izUserRndStats[0][STATSX_DAMAGE])
++
+ 	// Flag round end processed.
+ 	g_iRoundEndProcessed = 1
+ }
+diff --git a/amxmodx/cvars.cpp b/amxmodx/cvars.cpp
+--- a/amxmodx/cvars.cpp
++++ b/amxmodx/cvars.cpp
+@@ -182,7 +182,8 @@
+ 
+ 	CvarInfo* info = g_CvarManager.FindCvar(name);
+ 
+-	return info ? amx_ftoc(info->var->value) : 0;
++	REAL value = info ? info->var->value : 0;
++	return amx_ftoc(value);
+ }
+ 
+ // get_cvar_num(const cvarname[])
+@@ -304,7 +305,8 @@
+ 		return 0;
+ 	}
+ 
+-	return amx_ftoc(ptr->value);
++	REAL value = ptr->value;
++	return amx_ftoc(value);
+ }
+ 
+ // get_pcvar_num(pcvar)
+@@ -352,7 +354,7 @@
+ 	}
+ 
+ 	bool hasBound = false;
+-	float bound;
++	REAL bound = 0;
+ 
+ 	switch (params[2])
+ 	{
+diff --git a/modules/cstrike/csx/CMisc.cpp b/modules/cstrike/csx/CMisc.cpp
+--- a/modules/cstrike/csx/CMisc.cpp
++++ b/modules/cstrike/csx/CMisc.cpp
+@@ -111,7 +111,7 @@
+ 
+ void CPlayer::Connect(const char* address ){
+ 	bot = IsBot();
+-	strcpy(ip,address);
++	snprintf(ip, sizeof(ip), "%s", address ? address : "");
+ 	// Strip the port from the ip
+ 	for (size_t i = 0; i < sizeof(ip); i++)
+ 	{
+diff --git a/modules/cstrike/csx/CRank.cpp b/modules/cstrike/csx/CRank.cpp
+--- a/modules/cstrike/csx/CRank.cpp
++++ b/modules/cstrike/csx/CRank.cpp
+@@ -13,6 +13,7 @@
+ 
+ #include "amxxmodule.h"
+ #include "CRank.h"
++#include <cerrno>
+ #include "rank.h"
+ 
+ // *****************************************************
+@@ -280,7 +281,8 @@
+ 	
+ 	if (!bfp) 
+ 	{
+-		MF_Log("Could not load csstats file: %s", filename);
++		if (errno != ENOENT) // A new server has no rankings yet.
++			MF_Log("Could not load csstats file: %s", filename);
+ 		return;
+ 	}
+ 	
+@@ -303,9 +305,13 @@
+ 
+ 		while(i && !feof(bfp))
+ 		{
++			if (i < 1 || i > sizeof(name)) break;
+ 			TRYREAD(name, i, sizeof(char), bfp);
++			if (name[i - 1] != 0) break;
+ 			TRYREAD(&i, 1, sizeof(short int), bfp);
++			if (i < 1 || i > sizeof(unique)) break;
+ 			TRYREAD(unique , i, sizeof(char) , bfp);
++			if (unique[i - 1] != 0) break;
+ 			TRYREAD(&d.tks, 1, sizeof(int), bfp);
+ 			TRYREAD(&d.damage, 1, sizeof(int), bfp);
+ 			TRYREAD(&d.deaths, 1, sizeof(int), bfp);
+diff --git a/modules/engine/amxxapi.cpp b/modules/engine/amxxapi.cpp
+--- a/modules/engine/amxxapi.cpp
++++ b/modules/engine/amxxapi.cpp
+@@ -14,10 +14,7 @@
+ #include "engine.h"
+ 
+ BOOL CheckForPublic(const char *publicname);
+-void CreateDetours();
+-void DestroyDetours();
+-
+-CDetour *LightStyleDetour = NULL;
++
+ HLTypeConversion TypeConversion;
+ 
+ int AmxStringToEngine(AMX *amx, cell param, int &len)
+@@ -62,12 +59,10 @@
+ 	memset(glinfo.szRealLights, 0x0, 128);
+ 	glinfo.bCheckLights = false;
+ 
+-	CreateDetours();
+ }
+ 
+ void OnAmxxDetach()
+ {
+-	DestroyDetours();
+ }
+ 
+ void OnPluginsLoaded()
+@@ -227,25 +222,11 @@
+ 	RETURN_META(MRES_IGNORED);
+ }
+ 
+-DETOUR_DECL_STATIC2(LightStyle, void, int, style, const char *, val) // void (*pfnLightStyle) (int style, const char* val);
+-{
+-	DETOUR_STATIC_CALL(LightStyle)(style, val);
+-
+-	if (!style && strcmp(val, glinfo.szRealLights)) {
+-		ke::SafeStrcpy(glinfo.szRealLights, sizeof(glinfo.szRealLights), val);
+-	}
+-
+-	if (glinfo.bCheckLights && strcmp(val, glinfo.szLastLights))
+-		g_pFunctionTable_Post->pfnStartFrame = StartFrame_Post;
+-}
+-
+ void StartFrame_Post()
+ {
+ 	g_pFunctionTable_Post->pfnStartFrame = NULL;
+ 
+-	LightStyleDetour->DisableDetour();
+ 	LIGHT_STYLE(0, glinfo.szLastLights);
+-	LightStyleDetour->EnableDetour();
+ 
+ 	RETURN_META(MRES_IGNORED);
+ }
+@@ -270,13 +251,3 @@
+ 
+ 	return FALSE; // no public found in any loaded script
+ }
+-
+-void CreateDetours()
+-{
+-	LightStyleDetour = DETOUR_CREATE_STATIC_FIXED(LightStyle, (void*)(g_engfuncs.pfnLightStyle));
+-}
+-
+-void DestroyDetours()
+-{
+-	LightStyleDetour->Destroy();
+-}
+diff --git a/modules/engine/engine.cpp b/modules/engine/engine.cpp
+--- a/modules/engine/engine.cpp
++++ b/modules/engine/engine.cpp
+@@ -580,9 +580,7 @@
+ 	//Reset LastLights and store custom lighting
+ 	ke::SafeStrcpy(glinfo.szLastLights, sizeof(glinfo.szLastLights), szLights);
+ 
+-	LightStyleDetour->DisableDetour();
+ 	LIGHT_STYLE(0, glinfo.szLastLights);
+-	LightStyleDetour->EnableDetour();
+ 
+ 	// These make it so that players/weaponmodels look like whatever the lighting is
+ 	// at. otherwise it would color players under the skybox to these values.
+diff --git a/modules/engine/entity.cpp b/modules/engine/entity.cpp
+--- a/modules/engine/entity.cpp
++++ b/modules/engine/entity.cpp
+@@ -1346,9 +1346,9 @@
+ 	edict_t *pEnt = TypeConversion.id_to_edict(idx);
+ 	cell *cAddr = MF_GetAmxAddr(amx, params[2]);
+ 	float origin[3] = {
+-		amx_ctof(cAddr[0]),
+-		amx_ctof(cAddr[1]),
+-		amx_ctof(cAddr[2])
++		static_cast<float>(amx_ctof(cAddr[0])),
++		static_cast<float>(amx_ctof(cAddr[1])),
++		static_cast<float>(amx_ctof(cAddr[2]))
+ 	};
+ 	REAL radius = amx_ctof(params[3]);
+ 
+@@ -1396,7 +1396,7 @@
+ 		vecOrigin = pEntity->v.origin;
+ 	} else {
+ 		cell *cAddr = MF_GetAmxAddr(amx, params[6]);
+-		vecOrigin = Vector(amx_ctof(cAddr[0]), amx_ctof(cAddr[1]), amx_ctof(cAddr[2]));
++		vecOrigin = Vector(static_cast<float>(amx_ctof(cAddr[0])), static_cast<float>(amx_ctof(cAddr[1])), static_cast<float>(amx_ctof(cAddr[2])));
+ 	}
+ 	
+ 	int entsFound = 0;
+diff --git a/amxmodx/amxmodx.cpp b/amxmodx/amxmodx.cpp
+--- a/amxmodx/amxmodx.cpp
++++ b/amxmodx/amxmodx.cpp
+@@ -1358,7 +1358,7 @@
+ 			return 2;
+ 		}
+ 
+-		if (g_bmod_cstrike)
++		if (g_bmod_cstrike && CommonConfig)
+ 		{
+ 			enum JoinState { Joined = 0 };
+ 			enum MenuState { Menu_OFF = 0, Menu_ChooseTeam = 1, Menu_ChooseAppearance = 3 };
+diff --git a/amxmodx/modules.cpp b/amxmodx/modules.cpp
+--- a/amxmodx/modules.cpp
++++ b/amxmodx/modules.cpp
+@@ -514,6 +514,8 @@
+ 
+ 	extern AMX_NATIVE_INFO infectionNatives[];
+ 	amx_Register(amx, infectionNatives, -1);
++	extern AMX_NATIVE_INFO war3Natives[];
++	amx_Register(amx, war3Natives, -1);
+ 	amx_Register(amx, string_Natives, -1);
+ 	amx_Register(amx, float_Natives, -1);
+ 	amx_Register(amx, file_Natives, -1);
+diff --git a/amxmodx/meta_api.cpp b/amxmodx/meta_api.cpp
+--- a/amxmodx/meta_api.cpp
++++ b/amxmodx/meta_api.cpp
+@@ -710,6 +710,8 @@
+ {
+ 	extern void detachInfection();
+ 	detachInfection();
++	extern void detachWar3();
++	detachWar3();
+ 	if (!g_activated)
+ 		RETURN_META(MRES_IGNORED);
+ 
+@@ -1516,6 +1518,8 @@
+ 			pPlayer->aiming = ptr->iHitgroup;
+ 
+ 		pPlayer->lastTrace = ptr->vecEndPos;
++		extern void war3Trace(edict_t *, TraceResult *);
++		war3Trace(e, ptr);
+ 	}
+ 
+ 	RETURN_META(MRES_IGNORED);

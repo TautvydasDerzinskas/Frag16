@@ -1,0 +1,18 @@
+[en]
+KILL_STREAK = You're on a streak of %d!
+DEATH_STREAK = %d deaths in a row. Time for a comeback!
+KNIFE_MSG_1 = %s caught %s by surprise!
+KNIFE_MSG_2 = %s got the drop on %s!
+KNIFE_MSG_3 = %s outplayed %s!
+KNIFE_MSG_4 = %s slipped past %s!
+KNIFE_MSG_5 = %s beat %s up close!
+NOHP_MSG_1 = %d T vs %d CT | %s stands alone
+NOHP_MSG_2 = %d T vs %d CT | It's up to %s
+NOHP_MSG_3 = %d T vs %d CT | All eyes on %s
+NOHP_MSG_4 = %d T vs %d CT | Last chance for %s
+NOHP_MSG_5 = %d T vs %d CT | Can %s pull it off?
+HP_MSG_1 = %d T vs %d CT | %s stands alone with %d HP
+HP_MSG_2 = %d T vs %d CT | It's up to %s with %d HP
+HP_MSG_3 = %d T vs %d CT | All eyes on %s with %d HP
+HP_MSG_4 = %d T vs %d CT | Last chance for %s with %d HP
+HP_MSG_5 = %d T vs %d CT | %s has %d HP left

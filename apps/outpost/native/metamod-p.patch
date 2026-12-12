@@ -1,0 +1,528 @@
+diff --git a/metamod/api_info.h b/metamod/api_info.h
+index 9c1f590..1147d70 100644
+--- a/metamod/api_info.h
++++ b/metamod/api_info.h
+@@ -299,7 +299,7 @@ typedef struct engine_info_s {
+ 	// Added 2005/11/21 (no SDK update):
+ 	api_info_t pfnQueryClientCvarValue2;
+ 	// Added 2009/06/17 (no SDK update):
+-	api_info_t pfnEngCheckParm;
++	api_info_t pfnCheckParm;
+ 	// end
+ 	api_info_t END;
+ } engine_info_t;
+diff --git a/metamod/engine_api.cpp b/metamod/engine_api.cpp
+index 0fc0b3f..989a531 100644
+--- a/metamod/engine_api.cpp
++++ b/metamod/engine_api.cpp
+@@ -37,7 +37,7 @@
+ #include <stddef.h>			// offsetof
+ #include <stdio.h>			// vsnprintf, etc
+ #include <stdarg.h>			// va_start, etc
+-#include <malloc.h>			// alloca, etc
++#include <stdlib.h>			// alloca, etc
+ 
+ #include <extdll.h>			// always
+ 
+@@ -905,13 +905,13 @@ static int mm_EngCheckParm(const char *pchCmdLineToken, char **pchNextVal) {
+ 	static mBOOL s_check = mFALSE;
+ 
+ 	//Engine version didn't change when this API was added.  Check if the pointer is valid.
+-	if (!s_check && g_engfuncs.pfnEngCheckParm &&
+-	     !IS_VALID_PTR((void * )g_engfuncs.pfnEngCheckParm)) {
+-		g_engfuncs.pfnEngCheckParm = NULL;
++	if (!s_check && g_engfuncs.pfnCheckParm &&
++	     !IS_VALID_PTR((void * )g_engfuncs.pfnCheckParm)) {
++		g_engfuncs.pfnCheckParm = NULL;
+ 		s_check = mTRUE;
+ 	}
+ 
+-	META_ENGINE_HANDLE(int, 0, FN_ENGCHECKPARM, pfnEngCheckParm, 2p, (pchCmdLineToken, pchNextVal));
++	META_ENGINE_HANDLE(int, 0, FN_ENGCHECKPARM, pfnCheckParm, 2p, (pchCmdLineToken, pchNextVal));
+ 	RETURN_API(int)
+ }
+ 
+@@ -1126,5 +1126,5 @@ meta_enginefuncs_t meta_engfuncs (
+ 	&mm_QueryClientCvarValue2,		// pfnQueryClientCvarValue2()
+ 
+ 	// Added 2009/06/17 (no SDK update):
+-	&mm_EngCheckParm			// pfnEngCheckParm()
++	&mm_EngCheckParm			// pfnCheckParm()
+ );
+diff --git a/metamod/engineinfo.cpp b/metamod/engineinfo.cpp
+index 77910f4..b8a06b1 100644
+--- a/metamod/engineinfo.cpp
++++ b/metamod/engineinfo.cpp
+@@ -17,7 +17,7 @@
+ #    define _GNU_SOURCE
+ #  endif
+ #  include <dlfcn.h>			// dladdr()
+-#  include <link.h>				// ElfW(Phdr/Ehdr) macros.
++				// ElfW(Phdr/Ehdr) macros.
+                   				// _DYNAMIC, r_debug, link_map, etc.
+ #endif /* _WIN32 */ 
+ 
+@@ -227,118 +227,8 @@ void DLLINTERNAL EngineInfo::set_code_range( unsigned char* _pBase, PIMAGE_NT_HE
+ #else /* _WIN32 */
+ 
+ 
+-int DLLINTERNAL EngineInfo::phdr_elfhdr( void* _pElfHdr )
+-{
+-	ElfW(Ehdr)* pEhdr = (ElfW(Ehdr)*)_pElfHdr;
+-	ElfW(Phdr)* pPhdr;
+-
+-	if ( NULL == _pElfHdr ) return INVALID_ARG;
+-	
+-	if ( pEhdr->e_ident[0] == 0x7f
+-	  && pEhdr->e_ident[1] == 'E'
+-	  && pEhdr->e_ident[2] == 'L'
+-	  && pEhdr->e_ident[3] == 'F' ) {
+-
+-		// Looking good, we found an ELF signature.
+-		// Let's see if the rest of the data at this address would fit an ELH header, too.
+-		if (  (pEhdr->e_ident[EI_CLASS] == ELFCLASS32 //ELFW(CLASS)
+-			|| pEhdr->e_ident[EI_CLASS] == ELFCLASS64)
+-
+-			&& (pEhdr->e_ident[EI_DATA] == ELFDATA2LSB
+-			|| pEhdr->e_ident[EI_DATA] == ELFDATA2MSB)
+-
+-			&& pEhdr->e_type == ET_DYN ) {
+-
+-			// Ok, we believe that this is a shared object's ELF header.
+-			// Let's find the program header for the segment that includes
+-			// the text section and return it.
+-        
+-			pPhdr = (ElfW(Phdr) *) ((char *) pEhdr + pEhdr->e_phoff);
+-			for ( int i = 0; i < pEhdr->e_phnum; i++, pPhdr++ ) {
+-
+-				if ( PT_LOAD == pPhdr->p_type 
+-					&& (pPhdr->p_flags & PF_R) 
+-					&& (pPhdr->p_flags & PF_X) ) {
+-
+-					// The text section gets loaded and has read and
+-					// execute flags set. So this must be it.
+-					set_code_range( pEhdr, pPhdr );
+-					return 0;
+-				}
+-			}
+-		}
+-	}
+-
+-	return HEADER_NOTFOUND;
+-}
+-
+-
+-
+-
+-int DLLINTERNAL EngineInfo::phdr_dladdr( void* _pMem )
+-{
+-	Dl_info info;
+-
+-	if ( 0 != dladdr(_pMem, &info) ) {
+-		// Check if this is the engine module
+-		if ( check_for_engine_module(info.dli_fname) ) {
+-		   return phdr_elfhdr( info.dli_fbase );
+-		}
+-	}
+-
+-	return NOTFOUND;
+-}
+-
+-
+-int DLLINTERNAL EngineInfo::phdr_r_debug( void )
+-{
+-#ifndef __ANDROID__
+-	ElfW(Dyn)* pDyn; 
+-	struct r_debug* pr_debug;
+-	struct link_map* pMap;
+-
+-
+-	// Search if we have a DT_DEBUG symbol in our DYNAMIC segment, which
+-	// ought to be set to the r_debug structure's address.
+-	for (pDyn = _DYNAMIC; pDyn->d_tag != DT_NULL; ++pDyn) {
+-		if (pDyn->d_tag == DT_DEBUG) {
+-			pr_debug = (struct r_debug *) pDyn->d_un.d_ptr;
+-			break;
+-		}
+-	}
+-
+-	if ( DT_NULL == pDyn->d_tag ) {
+-	}
+-	else if ( NULL == pr_debug ) {
+-	}
+-	else {
+-		pMap = pr_debug->r_map;
+-
+-		// Walk to the start of the list
+-		while ( pMap->l_prev != NULL ) pMap = pMap->l_prev;
+-		do {
+-			if ( check_for_engine_module(pMap->l_name) ) {
+-				return phdr_elfhdr( (void*)pMap->l_addr );
+-			}
+-
+-			pMap = pMap->l_next;
+-		} while ( NULL != pMap );
+-        
+-	}
+-#endif
+-	return NOTFOUND;
+-}
+-
+-void DLLINTERNAL EngineInfo::set_code_range( void* _pBase, ElfW(Phdr)* _pPhdr )
+-{
+-	unsigned char* pBase = (unsigned char*)_pBase;
+-	m_codeStart = pBase + _pPhdr->p_vaddr;
+-	m_codeEnd   = pBase + _pPhdr->p_vaddr + _pPhdr->p_memsz;
+-
+-	m_state = STATE_VALID;
+-}
+-
+-
++int DLLINTERNAL EngineInfo::phdr_dladdr(void*) { m_state = STATE_INVALID; return NOTFOUND; }
++int DLLINTERNAL EngineInfo::phdr_r_debug() { return NOTFOUND; }
+ #endif /* _WIN32 */
+ 
+ 
+diff --git a/metamod/engineinfo.h b/metamod/engineinfo.h
+index b12a3f3..c7c7d76 100644
+--- a/metamod/engineinfo.h
++++ b/metamod/engineinfo.h
+@@ -14,7 +14,7 @@
+ #ifdef _WIN32
+ typedef void* MemAddr;
+ #else
+-#  include <link.h>           // ElfW(Addr/Phdr) macros
++           // ElfW(Addr/Phdr) macros
+ typedef void* MemAddr;
+ #endif /* _WIN32 */ 
+ 
+@@ -86,7 +86,7 @@ class EngineInfo : public class_metamod_new
+         // Set code segment start and end from Programheader. The base
+         // address, that relative addresses are based on, is passed in
+         // pBase.
+-        void DLLINTERNAL set_code_range( void* pBase, ElfW(Phdr)* pPhdr );
++        void DLLINTERNAL set_code_range( void* pBase, void* pPhdr );
+         
+ #endif /* _WIN32 */ 
+ 
+diff --git a/metamod/h_export.cpp b/metamod/h_export.cpp
+index 0d0feb1..c114b12 100644
+--- a/metamod/h_export.cpp
++++ b/metamod/h_export.cpp
+@@ -86,7 +86,7 @@ engine_t Engine;
+ C_DLLEXPORT void WINAPI GiveFnptrsToDll(enginefuncs_t *pengfuncsFromEngine, 
+ 		globalvars_t *pGlobals)
+ {
+-#ifdef __linux__
++#ifdef __APPLE__
+ 	metamod_handle = get_module_handle_of_memptr((void*)&g_engfuncs);
+ #endif
+ 	gpGlobals = pGlobals;
+diff --git a/metamod/meta_eiface.cpp b/metamod/meta_eiface.cpp
+index 3659c4b..518f602 100644
+--- a/metamod/meta_eiface.cpp
++++ b/metamod/meta_eiface.cpp
+@@ -371,11 +371,11 @@ meta_enginefuncs_t::meta_enginefuncs_t(
+ 	pfnTraceTexture = _pfnTraceTexture;
+ 	pfnTraceSphere = _pfnTraceSphere;
+ 	pfnGetAimVector = _pfnGetAimVector;
+-	pfnServerCommand = _pfnServerCommand;
++	pfnServerCommand = reinterpret_cast<decltype(pfnServerCommand)>(_pfnServerCommand);
+ 	pfnServerExecute = _pfnServerExecute;
+-	pfnClientCommand = _pfnClientCommand;
++	pfnClientCommand = reinterpret_cast<decltype(pfnClientCommand)>(_pfnClientCommand);
+ 	pfnParticleEffect = _pfnParticleEffect;
+-	pfnLightStyle = _pfnLightStyle;
++	pfnLightStyle = reinterpret_cast<decltype(pfnLightStyle)>(_pfnLightStyle);
+ 	pfnDecalIndex = _pfnDecalIndex;
+ 	pfnPointContents = _pfnPointContents;
+ 	pfnMessageBegin = _pfnMessageBegin;
+@@ -394,7 +394,7 @@ meta_enginefuncs_t::meta_enginefuncs_t(
+ 	pfnCVarSetFloat = _pfnCVarSetFloat;
+ 	pfnCVarSetString = _pfnCVarSetString;
+ 	pfnAlertMessage = _pfnAlertMessage;
+-	pfnEngineFprintf = _pfnEngineFprintf;
++	pfnEngineFprintf = reinterpret_cast<decltype(pfnEngineFprintf)>(_pfnEngineFprintf);
+ 	pfnPvAllocEntPrivateData = _pfnPvAllocEntPrivateData;
+ 	pfnPvEntPrivateData = _pfnPvEntPrivateData;
+ 	pfnFreeEntPrivateData = _pfnFreeEntPrivateData;
+@@ -427,7 +427,7 @@ meta_enginefuncs_t::meta_enginefuncs_t(
+ 	pfnSetView = _pfnSetView;
+ 	pfnTime = _pfnTime;
+ 	pfnCrosshairAngle = _pfnCrosshairAngle;
+-	pfnLoadFileForMe = _pfnLoadFileForMe;
++	pfnLoadFileForMe = reinterpret_cast<decltype(pfnLoadFileForMe)>(_pfnLoadFileForMe);
+ 	pfnFreeFile = _pfnFreeFile;
+ 	pfnEndSection = _pfnEndSection;
+ 	pfnCompareFileTime = _pfnCompareFileTime;
+@@ -461,7 +461,7 @@ meta_enginefuncs_t::meta_enginefuncs_t(
+ 	pfnCheckVisibility = _pfnCheckVisibility;
+ 	pfnDeltaSetField = _pfnDeltaSetField;
+ 	pfnDeltaUnsetField = _pfnDeltaUnsetField;
+-	pfnDeltaAddEncoder = _pfnDeltaAddEncoder;
++	pfnDeltaAddEncoder = reinterpret_cast<decltype(pfnDeltaAddEncoder)>(_pfnDeltaAddEncoder);
+ 	pfnGetCurrentPlayer = _pfnGetCurrentPlayer;
+ 	pfnCanSkipPlayer = _pfnCanSkipPlayer;
+ 	pfnDeltaFindField = _pfnDeltaFindField;
+@@ -469,16 +469,16 @@ meta_enginefuncs_t::meta_enginefuncs_t(
+ 	pfnDeltaUnsetFieldByIndex = _pfnDeltaUnsetFieldByIndex;
+ 	pfnSetGroupMask = _pfnSetGroupMask;
+ 	pfnCreateInstancedBaseline = _pfnCreateInstancedBaseline;
+-	pfnCvar_DirectSet = _pfnCvar_DirectSet;
++	pfnCvar_DirectSet = reinterpret_cast<decltype(pfnCvar_DirectSet)>(_pfnCvar_DirectSet);
+ 	pfnForceUnmodified = _pfnForceUnmodified;
+ 	pfnGetPlayerStats = _pfnGetPlayerStats;
+-	pfnAddServerCommand = _pfnAddServerCommand;
++	pfnAddServerCommand = reinterpret_cast<decltype(pfnAddServerCommand)>(_pfnAddServerCommand);
+ 	pfnVoice_GetClientListening = _pfnVoice_GetClientListening;
+ 	pfnVoice_SetClientListening = _pfnVoice_SetClientListening;
+ 	pfnGetPlayerAuthId = _pfnGetPlayerAuthId;
+ 	pfnSequenceGet = _pfnSequenceGet;
+ 	pfnSequencePickSentence = _pfnSequencePickSentence;
+-	pfnGetFileSize = _pfnGetFileSize;
++	pfnGetFileSize = reinterpret_cast<decltype(pfnGetFileSize)>(_pfnGetFileSize);
+ 	pfnGetApproxWavePlayLen = _pfnGetApproxWavePlayLen;
+ 	pfnIsCareerMatch = _pfnIsCareerMatch;
+ 	pfnGetLocalizedStringLength = _pfnGetLocalizedStringLength;
+@@ -489,9 +489,8 @@ meta_enginefuncs_t::meta_enginefuncs_t(
+ 	pfnResetTutorMessageDecayData = _pfnResetTutorMessageDecayData;
+ 	pfnQueryClientCvarValue = _pfnQueryClientCvarValue;
+ 	pfnQueryClientCvarValue2 = _pfnQueryClientCvarValue2;
+-	pfnEngCheckParm = _pfnEngCheckParm;
++	pfnCheckParm = _pfnEngCheckParm;
+ 
+-	memset( extra_functions, 0, sizeof(extra_functions));
+ 
+ 	memset( dummies, 0, sizeof(pdummyfunc) * c_NumDummies ); 
+ }
+@@ -552,7 +551,7 @@ void HL_enginefuncs_t::initialise_interface( enginefuncs_t *_pFuncs )
+ 
+ // 156:	void		(*pfnQueryClientCvarValue)		( const edict_t *player, const char *cvarName );
+ // 157:	void		(*pfnQueryClientCvarValue2)             ( const edict_t *player, const char *cvarName, int requestID );
+-// 158: int		(*pfnEngCheckParm)			( const char *pchCmdLineToke, char **pchNextValue );
++// 158: int		(*pfnCheckParm)			( const char *pchCmdLineToke, char **pchNextValue );
+ 
+ void HL_enginefuncs_t::determine_engine_interface_version( void )
+ {
+@@ -679,7 +678,7 @@ void HL_enginefuncs_t::determine_engine_interface_version( void )
+ 	// All functions up to EngCheckParm() are valid.
+ 	// If EngCheckParm() is not valid, leave it at the so far determined
+ 	// version. Otherwise the version is at least 158.
+-	if ( pfnEngCheckParm == NULL) {
++	if ( pfnCheckParm == NULL) {
+ 		return;
+ 	}
+ 	sm_version = 158;
+@@ -717,7 +716,7 @@ void HL_enginefuncs_t::fixup_engine_interface( void )
+ 	case 156:
+ 		pfnQueryClientCvarValue2 = NULL;
+ 	case 157:
+-		pfnEngCheckParm = NULL;
++		pfnCheckParm = NULL;
+ 	}
+ }
+ 
+diff --git a/metamod/metamod.cpp b/metamod/metamod.cpp
+index 9854cc8..c8221dd 100644
+--- a/metamod/metamod.cpp
++++ b/metamod/metamod.cpp
+@@ -34,7 +34,7 @@
+  *
+  */
+ 
+-#include <malloc.h>				// malloc, etc
++#include <stdlib.h>				// malloc, etc
+ #include <errno.h>				// errno, etc
+ 
+ #include <extdll.h>				// always
+@@ -211,7 +211,7 @@ int DLLINTERNAL metamod_startup(void) {
+ 	g_plugin_engfuncs.set_from(Engine.funcs);
+ 	Engine.pl_funcs=&g_plugin_engfuncs;
+ 	// substitute our special versions of various commands
+-	Engine.pl_funcs->pfnAddServerCommand = meta_AddServerCommand;
++	Engine.pl_funcs->pfnAddServerCommand = reinterpret_cast<decltype(Engine.pl_funcs->pfnAddServerCommand)>(meta_AddServerCommand);
+ 	Engine.pl_funcs->pfnCVarRegister = meta_CVarRegister;
+ 	Engine.pl_funcs->pfnCvar_RegisterVariable = meta_CVarRegister;
+ 	Engine.pl_funcs->pfnRegUserMsg = meta_RegUserMsg;
+diff --git a/metamod/mlist.cpp b/metamod/mlist.cpp
+index 529dcc9..be9a99b 100644
+--- a/metamod/mlist.cpp
++++ b/metamod/mlist.cpp
+@@ -250,7 +250,7 @@ MPlugin * DLLINTERNAL MPluginList::find_match(const char *prefix) {
+ 		RETURN_ERRNO(NULL, ME_ARGUMENT);
+ 	pfound=NULL;
+ 	len=strlen(prefix);
+-#if ((defined(__linux__) && defined(__arm__)) || defined(__ANDROID__))
++#if ((defined(__APPLE__) && defined(__arm__)) || defined(__ANDROID__))
+ 	safevoid_snprintf(buf, sizeof(buf), "libmm_%s", prefix);
+ #else
+ 	safevoid_snprintf(buf, sizeof(buf), "mm_%s", prefix);
+diff --git a/metamod/mplugin.cpp b/metamod/mplugin.cpp
+index 440c967..9c442ff 100644
+--- a/metamod/mplugin.cpp
++++ b/metamod/mplugin.cpp
+@@ -36,7 +36,7 @@
+ 
+ 
+ #include <errno.h>				// errno, etc
+-#include <malloc.h>				// malloc, etc
++#include <stdlib.h>				// malloc, etc
+ #include <sys/types.h>			// stat
+ #include <sys/stat.h>			// stat
+ 
+@@ -1040,12 +1040,12 @@ mBOOL DLLINTERNAL MPlugin::attach(PLUG_LOADTIME now) {
+ 	iface_vers=ENGINE_INTERFACE_VERSION;
+ 	GET_FUNC_TABLE_FROM_PLUGIN(pfnGetEngineFunctions, 
+ 			"GetEngineFunctions", tables.engine, 
+-			GET_ENGINE_FUNCTIONS_FN, enginefuncs_t, (sizeof(enginefuncs_t) - sizeof(((enginefuncs_t*)0)->extra_functions)),
++			GET_ENGINE_FUNCTIONS_FN, enginefuncs_t, sizeof(enginefuncs_t),
+ 			&iface_vers, iface_vers, ENGINE_INTERFACE_VERSION);
+ 	iface_vers=ENGINE_INTERFACE_VERSION;
+ 	GET_FUNC_TABLE_FROM_PLUGIN(pfnGetEngineFunctions_Post, 
+ 			"GetEngineFunctions_Post", post_tables.engine, 
+-			GET_ENGINE_FUNCTIONS_FN, enginefuncs_t, (sizeof(enginefuncs_t) - sizeof(((enginefuncs_t*)0)->extra_functions)),
++			GET_ENGINE_FUNCTIONS_FN, enginefuncs_t, sizeof(enginefuncs_t),
+ 			&iface_vers, iface_vers, ENGINE_INTERFACE_VERSION);
+ 
+ 	if(!tables.dllapi && !post_tables.dllapi
+diff --git a/metamod/mplugin.h b/metamod/mplugin.h
+index 89e8b11..675fc87 100644
+--- a/metamod/mplugin.h
++++ b/metamod/mplugin.h
+@@ -38,7 +38,7 @@
+ #define MPLUGIN_H
+ 
+ #include <time.h>			// time_t, etc
+-#include <malloc.h>			// malloc, etc
++#include <stdlib.h>			// malloc, etc
+ 
+ #include <eiface.h>			// DLL_FUNCTIONS, etc
+ 
+diff --git a/metamod/mreg.cpp b/metamod/mreg.cpp
+index c609e86..9ccc6b1 100644
+--- a/metamod/mreg.cpp
++++ b/metamod/mreg.cpp
+@@ -34,7 +34,7 @@
+  *
+  */
+ 
+-#ifdef __linux__
++#ifdef __APPLE__
+ // enable extra routines in system header files, like strsignal
+ #  ifndef _GNU_SOURCE
+ #    define _GNU_SOURCE
+diff --git a/metamod/new_baseclass.h b/metamod/new_baseclass.h
+index 534540b..c56c39a 100644
+--- a/metamod/new_baseclass.h
++++ b/metamod/new_baseclass.h
+@@ -31,7 +31,7 @@
+ #ifndef METAMOD_NEW_BASECLASS_H
+ #define METAMOD_NEW_BASECLASS_H
+ 
+-#include <malloc.h>
++#include <stdlib.h>
+ 
+ #include "comp_dep.h"
+ 
+diff --git a/metamod/osdep.cpp b/metamod/osdep.cpp
+index f6b39a8..54ba6db 100644
+--- a/metamod/osdep.cpp
++++ b/metamod/osdep.cpp
+@@ -34,7 +34,7 @@
+  *
+  */
+ 
+-#ifdef __linux__
++#ifdef __APPLE__
+ // enable extra routines in system header files, like dladdr
+ #  ifndef _GNU_SOURCE
+ #    define _GNU_SOURCE
+@@ -244,7 +244,7 @@ char * DLLINTERNAL str_GetLastError(void) {
+ 
+ // Find the filename of the DLL/shared-lib where the given memory location
+ // exists.
+-#ifdef __linux__
++#ifdef __APPLE__
+ // Errno values:
+ //  - ME_NOTFOUND	couldn't find a sharedlib that contains memory location
+ const char * DLLINTERNAL DLFNAME(void *memptr) {
+diff --git a/metamod/osdep.h b/metamod/osdep.h
+index 2ab8575..26fbec4 100644
+--- a/metamod/osdep.h
++++ b/metamod/osdep.h
+@@ -49,14 +49,14 @@
+ #include "log_meta.h"		// LOG_ERROR, etc
+ 
+ // String describing platform/DLL-type, for matching lines in plugins.ini.
+-#ifdef __linux__
+-	#define PLATFORM	"linux"
++#ifdef __APPLE__
++	#define PLATFORM	"mac"
+ #  if defined(__x86_64__) || defined(__amd64__)
+ 	#define PLATFORM_SPC	"lin64"
+ #  else
+ 	#define PLATFORM_SPC	"lin32"
+ #  endif
+-	#define PLATFORM_DLEXT	".so"
++	#define PLATFORM_DLEXT	".dylib"
+ #elif defined(_WIN32)
+ 	#define PLATFORM	"mswin"
+ 	#define PLATFORM_SPC	"win32"
+@@ -121,7 +121,7 @@ void DLLINTERNAL safevoid_snprintf(char* s, size_t n, const char* format, ...);
+ 
+ // Functions & types for DLL open/close/etc operations.
+ extern mBOOL dlclose_handle_invalid DLLHIDDEN;
+-#ifdef __linux__
++#ifdef __APPLE__
+ 	#include <dlfcn.h>
+ 	typedef void* DLHANDLE;
+ 	typedef void* DLFUNC;
+@@ -205,7 +205,7 @@ mBOOL DLLINTERNAL os_safe_call(REG_CMD_FN pfn);
+ // Note that both OS's include room for null-termination:
+ //   linux:    "# chars in a path name including nul"
+ //   win32:    "note that the sizes include space for 0-terminator"
+-#ifdef __linux__
++#ifdef __APPLE__
+ 	#include <limits.h>
+ #elif defined(_WIN32)
+ 	#include <stdlib.h>
+@@ -216,7 +216,7 @@ mBOOL DLLINTERNAL os_safe_call(REG_CMD_FN pfn);
+ #endif /* _WIN32 */
+ 
+ // Various other windows routine differences.
+-#ifdef __linux__
++#ifdef __APPLE__
+ 	#include <unistd.h>	// sleep
+ 	#ifndef O_BINARY
+     		#define O_BINARY 0
+@@ -280,7 +280,7 @@ mBOOL DLLINTERNAL os_safe_call(REG_CMD_FN pfn);
+ //      non-case-sensitive.
+ //  - For linux, this requires no work, as paths uses slashes (/) natively,
+ //    and pathnames are case-sensitive.
+-#ifdef __linux__
++#ifdef __APPLE__
+ #define normalize_pathname(a)
+ #elif defined(_WIN32)
+ void DLLINTERNAL normalize_pathname(char *path);
+@@ -310,7 +310,7 @@ char * DLLINTERNAL realpath(const char *file_name, char *resolved_name);
+ // Generic "error string" from a recent OS call.  For linux, this is based
+ // on errno.  For win32, it's based on GetLastError.
+ inline const char * DLLINTERNAL str_os_error(void) {
+-#ifdef __linux__
++#ifdef __APPLE__
+ 	return(strerror(errno));
+ #elif defined(_WIN32)
+ 	return(str_GetLastError());
+diff --git a/metamod/osdep_p.cpp b/metamod/osdep_p.cpp
+index 65d9df9..902f24a 100644
+--- a/metamod/osdep_p.cpp
++++ b/metamod/osdep_p.cpp
+@@ -96,7 +96,7 @@ void DLLINTERNAL my_closedir(DIR *dir)
+ #endif /* _WIN32 */
+ 
+ //get module handle of memptr
+-#ifdef __linux__
++#ifdef __APPLE__
+ DLHANDLE DLLINTERNAL get_module_handle_of_memptr(void * memptr)
+ {
+ 	Dl_info dli;

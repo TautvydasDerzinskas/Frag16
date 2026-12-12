@@ -1,0 +1,88 @@
+# Outpost
+
+Outpost is an Electron desktop manager for one native Counter-Strike 1.6 dedicated server on your computer or a trusted LAN. It uses Xash3D FWGS and the matching CS server module, with no Docker, Steam client, Steam login or remote administration service.
+
+Counter-Strike: Source support is deferred. Its [dedicated server](https://steamdb.info/app/232330/depots/) targets Windows and Linux, and we have not verified a Steam-free option for players.
+
+## On this Mac
+
+Open `~/Applications/Outpost.app` and click **Start server**. The first profile uses `de_dust2`, 16 slots and UDP port 27015. The app waits for an actual server query reply before showing **Online**. Click the address to copy it.
+
+The profile points to `server-data/` in this workspace. Keep that folder in place or select its new location in Settings. The one-time host setup retrieved the shared data for dedicated server app 90 from Valve using anonymous access outside Outpost. The downloader and game data are excluded from the build. Do not distribute the local data with the app.
+
+## Running in the background
+
+On macOS, click the arrow beside **Settings**, minimize the window, or close it. Outpost moves to the menu bar and hides its Dock icon. The server, map timer and status checks stay active while the Mac is awake. The hidden dashboard pauses its clock and receives the latest logs and status when restored.
+
+Click the crosshair and server icon in the menu bar to check the current map and player count, start or stop hosting, copy the address, or choose **Show Outpost**. Opening the application again also restores the same window. Choose **Quit Outpost** to shut down the server and exit. On Windows, the corresponding menu is in the system tray. On Linux, closing the window exits the app.
+
+## New installations
+
+1. Open **Set up server** and choose **Install engine**. Outpost downloads the current [Xash3D FWGS](https://github.com/FWGS/xash3d-fwgs/releases/tag/continuous) and [CS16Client](https://github.com/FWGS/cs16-client/releases/tag/continuous) builds from GitHub. It checks each archive against the SHA-256 digest in the release metadata and extracts the runtime into the app's per-user storage. The engine is reused on subsequent starts.
+2. Choose **Browse** and select a trusted game-data folder containing both `valve/` and `cstrike/`. Checks include `valve/gfx.wad`, `cstrike/liblist.gam` and the selected map files in `cstrike/maps/`. The engine mounts this folder through its read-only search path. It can execute game configuration from there, so use a trusted installation.
+3. Save settings, then click **Start server**. Click **Stop server** to stop hosting.
+
+The macOS build was tested on Apple Silicon. It is ad-hoc signed for local use and has not been notarized. The package also defines Intel macOS, x64 Windows and x64 Linux runtime paths. Those platforms require native testing. The installer uses the OS tar utility, including support for 7z on Windows.
+
+## Hosting and joining
+
+- **Settings** changes the server name live. Stop hosting to change player capacity, startup map, network, UDP port or game folder.
+- **Map** selects a startup map while offline. While online it switches maps immediately for everyone, leaving the startup setting intact.
+- **Players** shows names, scores and connected times returned by the engine. Refreshes run every two seconds. A server may withhold the detailed roster.
+- **Map rotation** lets you add, remove and reorder maps. Pick different maps, set 1–180 minutes per entry, enable **Auto-rotate** and save. Changes restart the current timer. Rotation uses elapsed time even on an empty server and can interrupt a round. A map outside the pool runs for 20 minutes before the first entry. The final entry loops to the first.
+- **Console** displays the last 500 lines. Type `help` for the supported commands. Engine startup can log an unknown `room_type` variable while loading a map. The server status comes from its UDP response.
+- **Local only** binds IPv4 loopback. For LAN hosting, choose **Local network (LAN)** in Settings before starting. This binds all IPv4 interfaces with LAN mode enabled and public listing off. Use a trusted network. On multi-interface hosts verify the displayed private IP is on the players' subnet.
+
+Players need their own compatible game content and [Xash3D FWGS with CS16Client](https://github.com/FWGS/cs16-client#installation). In the client console, enter `connect 127.0.0.1:27015` on this computer or substitute the host's LAN address and selected port. There is no Steam login in the server workflow. Compatibility with arbitrary GoldSrc clients is unverified.
+
+## AMX Mod X on Apple Silicon
+
+Open **Plugins** while stopped. On Apple Silicon, the core, **Ultimate Sounds** and **StatsX** are required on every launch. The app upgrades older profiles automatically and preserves optional selections. Each switch saves immediately for that server. Restart hosting to apply changes.
+
+| Plugin | Default | What it does |
+| --- | --- | --- |
+| [Ultimate Sounds 1.7](https://forums.alliedmods.net/showthread.php?t=66006) | Locked on | Announces round starts, streaks and last-player events. The pack includes 12 supplied recordings and three additional [server sound files](https://gamekill.cz/cstrike/sound/misc/). |
+| StatsX | Locked on | Displays round totals, team scores, best score and most damage in the game. Logs round totals in the host console. |
+| [Zombie Plague](https://forums.alliedmods.net/showthread.php?p=636755) | Off | Runs an experimental port of Infection mode. Requires two or more live players. |
+| Welcome message | Off | Greets human players in chat when they join. |
+| Server info | Off | Responds to `/server` in normal or team chat with the current map and player count. |
+
+**StatsX** supports `/me`, `/score`, `/hp`, `/statsme`, `/rank`, `/rankstats` and `/top15` in player chat. A player's `/switch` preference affects only their own HUD. The server continues collecting stats. CSX stores rankings per server in `engine-v1/cstrike/addons/amxmodx/data/csstats.dat`. Names are the ranking key, so using the same name shares a record and changing names starts a different one. Bots are excluded by default.
+
+In Infection mode one random player starts as a zombie. Zombies glow green and infect humans on contact during an attack. The last human takes normal damage to allow a round to finish. This port uses the standard models. It omits the full mod's classes, other game modes, extra items and extension system. See [native plugin notes](native/README.md) for source credits, audio details and build limitations.
+
+**Loaded** means the native core reported startup. Use **List in console** or `amxx plugins` to see which scripts actually ran. The console also accepts `amxx version`, `amxx modules` and `meta list` when enabled. The app keeps one server per Electron user-data directory. Each directory owns its own `server.json` selections and `engine-v1/cstrike/addons/` tree. It can share the read-only game folder with another profile. Use distinct UDP ports for simultaneous processes. There is no in-app multi-server selector yet.
+
+The experimental build combines [FWGS Metamod-P](https://github.com/FWGS/metamod-p) and the [AMX Mod X 1.10 core](https://github.com/alliedmodders/amxmodx) with a 64-bit Pawn interpreter. It only loads selections from the bundled catalog in a managed installation. Keep the engine and game directories trusted. Outpost regenerates its config files on startup and leaves plugin data and logs in the server folder. Move any existing unmanaged `addons` folder aside before starting the server.
+
+Precompiled 32-bit scripts need recompiling from trusted `.sma` source. The build omits the standard admin pack, third-party native modules, dynamic natives, JIT, Valve filesystem API and engine-specific hooks such as cvar binding and the newer disconnect forwards. Plugins requiring these APIs need additional porting. No Steam client or login is required.
+
+### Adding a bundled plugin
+
+1. Place reviewed, core-only Pawn source in `native/plugins/` alongside the examples. Use a short lowercase filename such as `example.sma`.
+2. Add the matching ID (`example`), display name and description to `catalog` in `src/amxx.js`. Selection is per profile. No renderer-supplied paths or native libraries are accepted.
+3. On an Apple Silicon Mac with Python 3.9+, Git and Xcode command line tools, run `npm run build:amxx`, then `npm start`. Enable the new entry under **Plugins** and verify it after a map change. Rebuild the desktop package to update an installed copy.
+
+`native/build.py` fetches pinned Git revisions for AMX Mod X, AMTL, Metamod-P and the HL SDK into an ignored cache. It patches fresh source exports, compiles the libraries and Pawn compiler, then packages 8-byte-cell plugin images. Apple Silicon packaging runs this step automatically. The local bundle includes upstream license notices, modified Metamod and AMX sources, build patches and plugin source under `Contents/Resources/amxx-darwin-arm64/`. Other platforms keep the direct server launch.
+
+## Development
+
+Use Node.js 22.12 or newer and npm. The app has no production npm dependencies.
+
+```sh
+npm ci
+# On Apple Silicon, build the required plugins before the first development launch.
+npm run build:amxx
+npm start
+npm test
+npm run test:desktop
+npm run dist
+```
+
+The desktop test runs Electron with a temporary profile. After `npm run build:amxx`, set `AMXX=1` to include plugin controls and persistence. In live mode this also tests switching off a single plugin, then disabling Infection and verifying Ultimate Sounds and StatsX remain running. Set `ENGINE` to an existing trusted engine directory to copy it for the test and skip downloading. Set `LIVE=1` to install the runtime into that profile and exercise a real server with local `server-data/` on UDP 27057. Set `ROTATE=1` as well to test a one-minute transition with the macOS dashboard minimized. The default tests use synthetic player replies and require loopback socket access.
+
+Run `npm run icons` after editing `src/ui/mark.svg` or `build/tray.svg`. Packaging regenerates the PNGs automatically.
+
+The main process owns configuration, downloads, process control and UDP queries. A sandboxed renderer calls a small preload API. Settings are persisted in `server.json` in Electron's user-data directory, alongside `engine-v1/`. The writable engine directory contains an app-managed `cstrike/server.cfg` regenerated on start. On macOS these paths are under `~/Library/Application Support/Outpost/`.
+
+Browser play is a later phase. A compatible browser client will need its own content strategy and a transport bridge to the server's UDP protocol. Keep desktop management IPC local and separate from any future game traffic.

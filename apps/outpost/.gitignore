@@ -1,0 +1,7 @@
+node_modules/
+release/
+.DS_Store
+*.log
+.runtime/
+server-data/
+build/amxx-darwin-arm64/

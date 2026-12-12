@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Outpost</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="ui.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="plugin-icon" viewBox="0 0 24 24"><path d="M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><path d="m9.5 4 .6-2h3.8l.6 2 3 1.7 2-.4 1.9 3.4-1.5 1.6v3.4l1.5 1.6-1.9 3.4-2-.4-3 1.7-.6 2h-3.8l-.6-2-3-1.7-2 .4-1.9-3.4 1.5-1.6v-3.4L2.6 8.7l1.9-3.4 2 .4z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4a1 1 0 0 1 1.5-.9l13 8a1 1 0 0 1 0 1.8l-13 8A1 1 0 0 1 6 20z"/></symbol>
+    <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+    <symbol id="map-icon" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2m1-18a4 4 0 0 1 0 8m5 10v-2a5 5 0 0 0-3.5-4.8"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="network" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="7" height="6" rx="1"/><rect x="15" y="16" width="7" height="6" rx="1"/><path d="M12 8v4M5.5 16v-4h13v4"/></symbol>
+    <symbol id="prompt" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9 0h8"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M9 6V3h6v3m-5 4v7m4-7v7"/></symbol>
+    <symbol id="maximize" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+    <symbol id="minimize" viewBox="0 0 24 24"><path d="M10 4v6H4m16 0h-6V4M4 14h6v6m4 0v-6h6"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="tray" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></symbol>
+    <symbol id="folder-icon" viewBox="0 0 24 24"><path d="M2 19V5q0-2 2-2h5l3 3h8q2 0 2 2v11q0 2-2 2H4q-2 0-2-2ZM2 10h20"/></symbol>
+  </svg>
+  <header>
+    <img width="30" height="32" src="mark.svg" alt="">
+    <strong>Outpost</strong>
+    <span class="game">Counter-Strike 1.6</span>
+    <button id="settings"><svg><use href="#gear"/></svg>Settings</button>
+    <button id="hide" hidden><svg><use href="#tray"/></svg></button>
+  </header>
+  <main>
+    <section class="summary" aria-label="Server overview">
+      <div class="banner">
+        <div id="status" role="status">Offline</div>
+        <h1 id="name"></h1>
+        <button id="address" title="Copy server address"><span></span><svg><use href="#copy"/></svg></button>
+        <button class="primary" id="toggle"><svg><use href="#play"/></svg><span>Start server</span></button>
+      </div>
+      <div class="metrics">
+        <div><svg><use href="#map-icon"/></svg><dl><dt>Map</dt><dd><select id="map" aria-label="Change map" title="Change map"></select></dd></dl></div>
+        <div><svg><use href="#people"/></svg><dl><dt>Players</dt><dd><span id="players">0</span> <span class="muted">/ <span id="slots"></span></span></dd></dl></div>
+        <div><svg><use href="#clock"/></svg><dl><dt>Uptime</dt><dd id="uptime">00:00:00</dd></dl></div>
+        <div><svg><use href="#network"/></svg><dl><dt>Network</dt><dd id="networkType"></dd></dl></div>
+      </div>
+    </section>
+    <section class="console" aria-label="Server console">
+      <div class="toolbar">
+        <nav>
+          <button data-panel="terminal" class="active"><svg><use href="#prompt"/></svg>Console</button>
+          <button data-panel="roster"><svg><use href="#people"/></svg>Players</button>
+          <button data-panel="rotation"><svg><use href="#map-icon"/></svg>Map rotation</button>
+          <button data-panel="plugins"><svg><use href="#plugin-icon"/></svg>Plugins</button>
+        </nav>
+        <span id="next"></span>
+        <button id="copyLogs" title="Copy logs" aria-label="Copy logs"><svg><use href="#copy"/></svg></button>
+        <button id="clear" title="Clear logs" aria-label="Clear logs"><svg><use href="#trash"/></svg></button>
+        <button id="expand" title="Expand console" aria-label="Expand console"><svg><use href="#maximize"/></svg></button>
+      </div>
+      <div id="terminal" class="panel">
+      <div id="logs" role="log" tabindex="0"></div>
+      <form id="command">
+        <b>›</b><input aria-label="Server command" autocomplete="off" spellcheck="false" maxlength="128" placeholder="Enter command or type help">
+        <button title="Send command" aria-label="Send command"><svg><use href="#arrow"/></svg></button>
+      </form>
+      </div>
+      <div id="roster" class="panel" hidden>
+        <p id="empty"></p>
+        <table hidden><thead><tr><th>Player</th><th>Score</th><th>Connected</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div id="plugins" class="panel" hidden>
+        <div class="plugin-list">
+          <div class="plugin-heading">
+            <h2>AMX Mod X <small id="amxxStatus" role="status"></small></h2>
+            <span id="pluginCount"></span>
+          </div>
+          <div id="pluginOptions"></div>
+        </div>
+        <div class="actions">
+          <span id="pluginHint"></span>
+          <button id="inspectPlugins" hidden><svg><use href="#prompt"/></svg>List in console</button>
+        </div>
+      </div>
+      <form class="panel" id="rotation" hidden>
+        <div id="pool"></div>
+        <div class="actions">
+          <label><input id="rotate" type="checkbox">Auto-rotate</label>
+          <button id="add" type="button">+ Add map</button>
+          <button class="primary" id="savePool">Save rotation</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <dialog>
+    <form id="configure">
+      <div class="toolbar">
+        <h2>Server settings</h2>
+        <button type="button" id="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+      </div>
+      <div class="fields">
+        <label class="wide">Server name<input id="serverName" required maxlength="48"></label>
+        <p class="wide" id="live" hidden>Change the server name here or switch maps from the dashboard. Stop the server to edit startup settings.</p>
+        <label>Starting map<select id="mapChoice"></select></label>
+        <label>Max players<input id="maxPlayers" type="number" min="2" max="32" required></label>
+        <label>Network<select id="access"><option value="local">This computer only</option><option value="lan">Local network (LAN)</option></select></label>
+        <label>UDP port<input id="port" type="number" min="1024" max="65535" required></label>
+        <p id="warning" class="wide" hidden>LAN opens the port on all IPv4 interfaces. Use only on a trusted network.</p>
+        <div class="runtime wide">
+          <div>Xash3D FWGS<p id="engineState"></p></div>
+          <button id="install" type="button">Install engine</button>
+        </div>
+        <div class="wide">Game data
+          <div class="location"><input id="folder" readonly aria-label="Game folder" placeholder="No folder selected"><button type="button" id="browse"><svg><use href="#folder-icon"/></svg>Browse</button></div>
+          <p>Choose the trusted folder containing both <code>cstrike</code> and <code>valve</code>.</p>
+        </div>
+      </div>
+      <div id="error" role="alert"></div>
+      <footer><button type="button" id="cancel">Cancel</button><button class="primary" id="save">Save settings</button></footer>
+    </form>
+  </dialog>
+  <div role="status" id="toast" hidden></div>
+</body>
+</html>

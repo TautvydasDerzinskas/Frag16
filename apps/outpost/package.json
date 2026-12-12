@@ -1,0 +1,51 @@
+{
+  "name": "outpost-cs",
+  "productName": "Outpost",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Local Counter-Strike 1.6 dedicated server manager",
+  "author": "Outpost contributors",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "test:desktop": "node tests/desktop.js",
+    "dist": "electron-builder",
+    "icons": "node scripts/icons.js",
+    "predist": "node scripts/predist.js",
+    "build:amxx": "python3 native/build.py"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.0"
+  },
+  "build": {
+    "appId": "app.outpost.cs16",
+    "files": [
+      "src/**/*"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "mac": {
+      "target": "dmg",
+      "extraResources": [
+        {
+          "from": "build/amxx-darwin-arm64",
+          "to": "amxx-darwin-arm64"
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "identity": "-"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Utility"
+    }
+  }
+}
