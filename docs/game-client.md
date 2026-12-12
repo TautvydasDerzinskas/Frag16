@@ -107,6 +107,32 @@ server; Outpost will serve the same over the bridge (index-todo D7, D9).
 Still to build: `navigator.storage.persist()` after the first game, a storage estimate before large downloads,
 and the Account page's view of stored files.
 
+## In-game screens (`apps/web/lib/game/match`, `components/game/overlay`)
+
+Picked from `design/ingame-ui.html`: scoreboard, team picker (with a skin step), buy screen and plugin menus in
+style B (glass), the HUD in style C (broadcast), with a redrawn bomb icon. They are HTML over the game and work on
+any server, because they read what the server already sends every client:
+
+- **HUD messages.** The engine keeps the client's message handlers in a fixed table (`cl_user_message_t`:
+  `char name[32]; int number, size, func`). `engine/userMessages.ts` finds it by name in the engine's static data,
+  and puts a small WebAssembly trampoline in each handler's function-table slot: our code reads the message, then
+  the game's own handler runs as before. A listener can also keep a message from the game (its own menus, the bomb
+  and buy-zone icons) or change it (HideWeapon, below). The engine's memory, table and exports come from Emscripten's
+  `instantiateWasm` hook in `engine/boot.ts`.
+- **Names and pings** come from the client's `g_PlayerInfoList`, refreshed by calling its own
+  `CHudScoreboard::GetAllPlayersInfo` (found with the engine's exported `dlsym`).
+- **The game's HUD steps aside** through its own HideWeapon flags (health and armour, timer, money): every
+  HideWeapon the server sends gets our bits added, and we send one after each spawn.
+- **State** is a pure reducer (`match/state.ts`) behind a small store; each screen subscribes to its own part with
+  `useSyncExternalStore`, so a money change re-renders the money and nothing else. No screen runs per frame.
+- **Keys** are routed in one place (`match/keys.ts`), ahead of the engine's own handler: Tab, M, B plus two digits
+  (codes numbered per team, so B 4 3 is the AK-47 or M4A1), F3/F4, 1–0 in menus, Esc. While the player types in
+  the chat (Y, U) or console (`), every key goes to the game.
+- **Picks** go back as console commands: `jointeam`/`joinclass` for the game's VGUI menus, `menuselect` for text
+  menus, the game's buy commands (`ak47`, `vesthelm`…) for the buy screen.
+- **Pictures** of guns and skins are the game's own `gfx/vgui/*.tga`, listed in the manifest
+  (`screenImages` in `packages/protocol`) and decoded in the page (`match/tga.ts`).
+
 ## Learned the hard way (2026-12-12)
 
 - **Never hide the engine's canvas** (`visibility: hidden`, `opacity: 0`, `display: none`). While the engine

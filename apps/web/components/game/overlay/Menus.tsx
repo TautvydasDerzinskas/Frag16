@@ -1,0 +1,129 @@
+"use client";
+
+// The screens that replace the game's menus, style B (glass): team picker, skin step, buy screen and AMX Mod X (or
+// any plugin) text menus. Keys work as listed on screen (see lib/game/match/keys); a click does the same when the
+// mouse is free.
+import { useEffect, useState } from "react";
+import type { MatchLink } from "@/lib/game/match/attach";
+import { AMMO_KEYS, type BuyTeam, buyMenu, SKINS } from "@/lib/game/match/buy";
+import { keyAllowed, keyLabel, type TextMenu as Parsed } from "@/lib/game/match/menu";
+import type { MatchStore } from "@/lib/game/match/store";
+import { useMatch } from "@/lib/game/match/useMatch";
+import css from "./Overlay.module.scss";
+
+const money = (n: number) => `$${n.toLocaleString("en-US")}`;
+
+/** A game picture (TGA from the game files); nothing while it decodes or if the files lack it. */
+function GameImage({ link, path, alt }: { link: MatchLink; path: string; alt: string }) {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    let live = true;
+    void link.image(path).then((u) => live && setUrl(u));
+    return () => { live = false; };
+  }, [link, path]);
+  return url ? <img src={url} alt={alt} draggable={false} /> : null;
+}
+
+export function TeamPicker({ store, keys, pick }: { store: MatchStore; keys: number; pick: (key: number) => void }) {
+  const counts = useMatch(store, (s) => {
+    const c = { T: 0, CT: 0 };
+    for (const p of Object.values(s.players)) if (p.team === "T" || p.team === "CT") c[p.team]++;
+    return `${c.T}:${c.CT}`;
+  }).split(":").map(Number);
+  const teams = useMatch(store, (s) => s.teams);
+  const side = (key: number, team: "T" | "CT", name: string, players: number) => (
+    <button type="button" className={`${css.side} ${team === "CT" ? css.ctSide : ""}`} disabled={!keyAllowed(keys, key)} onClick={() => pick(key)}>
+      <kbd>{key}</kbd>
+      <b className={team === "T" ? css.t : css.ct}>{name}</b>
+      <span style={{ opacity: 0.8 }}>{players} players · score {teams[team]}</span>
+    </button>
+  );
+  return (
+    <section aria-label="Choose a team">
+      <div className={css.teamPick}>
+        {side(1, "T", "Terrorists", counts[0] ?? 0)}
+        {side(2, "CT", "Counter-Terrorists", counts[1] ?? 0)}
+      </div>
+      <div className={`${css.glass} ${css.centered} ${css.bar}`}>
+        {keyAllowed(keys, 5) && <button type="button" className={css.barButton} onClick={() => pick(5)}><kbd>5</kbd> Auto-assign</button>}
+        {keyAllowed(keys, 6) && <button type="button" className={css.barButton} onClick={() => pick(6)}><kbd>6</kbd> Spectate</button>}
+        <span className={css.hint}>Esc closes</span>
+      </div>
+    </section>
+  );
+}
+
+export function SkinPicker({ link, team, pick }: { link: MatchLink; team: BuyTeam; pick: (key: number) => void }) {
+  return (
+    <section className={`${css.glass} ${css.centered} ${css.panel}`} aria-label="Choose a skin">
+      <div className={css.head}><span className={team === "T" ? css.t : css.ct}>{team === "T" ? "Terrorists" : "Counter-Terrorists"}</span>&nbsp;· choose your look</div>
+      <div className={css.skins}>
+        {SKINS[team].map((skin, i) => (
+          <button key={skin.name} type="button" className={`${css.tile} ${css.skin}`} onClick={() => pick(i + 1)}>
+            <GameImage link={link} path={skin.image} alt="" />
+            <kbd>{i + 1}</kbd><span>{skin.name}</span>
+          </button>
+        ))}
+      </div>
+      <p className={css.foot}><kbd>5</kbd> Pick one for me · Esc closes</p>
+    </section>
+  );
+}
+
+export function BuyScreen({ link, team, first, buy }: { link: MatchLink; team: BuyTeam; first: number | null; buy: (command: string) => void }) {
+  const cash = useMatch(link.store, (s) => s.hud.money);
+  const groups = buyMenu(team);
+  const byKey = (k: number) => groups.find((g) => g.key === k)!;
+  const column = (keys: number[]) => (
+    <div>
+      {keys.map((k) => {
+        const g = byKey(k);
+        return (
+          <div key={k} className={`${css.group} ${first === k ? css.picked : ""}`}>
+            <b>{k} · {g.title}</b>
+            {g.items.map((item) => (
+              <button key={item.code} type="button" className={css.tile} disabled={item.price > cash} onClick={() => buy(item.command)}>
+                <GameImage link={link} path={item.image} alt="" />
+                <kbd>{item.code}</kbd><span>{item.name}</span>
+                <span className={css.price}>{money(item.price)}</span>
+              </button>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+  return (
+    <section className={`${css.glass} ${css.centered} ${css.panel}`} aria-label="Buy">
+      <div className={css.head}>Buy<span className={css.money}>{money(cash)}</span></div>
+      <div className={css.columns}>
+        {column([1, 2])}
+        {column([3, 5])}
+        {column([4])}
+        {column([8])}
+      </div>
+      <p className={css.foot}>
+        Type the code after B, or click. {Object.entries(AMMO_KEYS).map(([k, a]) => `${k} ${a.name.toLowerCase()}`).join(" · ")} · F3 rebuy · F4 autobuy · Esc closes
+      </p>
+    </section>
+  );
+}
+
+export function TextMenu({ menu, keys, pick }: { menu: Parsed; keys: number; pick: (key: number) => void }) {
+  return (
+    <section className={`${css.glass} ${css.menu}`} aria-label={menu.title || "Menu"}>
+      {menu.title && <b>{menu.title}</b>}
+      <div className={css.items}>
+        {menu.items.map((item) => (
+          <div key={item.key} style={{ display: "contents" }}>
+            {item.section && <span className={css.section}>{item.section}</span>}
+            <button type="button" className={css.item} disabled={item.disabled || !keyAllowed(keys, item.key)} onClick={() => pick(item.key)}>
+              <kbd>{keyLabel(item.key)}</kbd>{item.label}
+            </button>
+          </div>
+        ))}
+      </div>
+      {menu.notes.length > 0 && <p className={css.notes}>{menu.notes.join(" ")}</p>}
+    </section>
+  );
+}

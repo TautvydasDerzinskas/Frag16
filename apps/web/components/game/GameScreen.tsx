@@ -4,11 +4,13 @@
 // Esc opens a small pause bar instead of the engine's own menu.
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Engine } from "@/lib/game/engine/boot";
+import { type Engine, stopEngine } from "@/lib/game/engine/boot";
+import { attachMatch, type MatchLink } from "@/lib/game/match/attach";
 import { describe, joinServer, type JoinStatus } from "@/lib/game/session";
 import { openTransport, type BridgeTarget } from "@/lib/game/transport/open";
 import { LogoIcon } from "../Icons";
 import { LoadingView } from "./LoadingView";
+import { GameOverlay } from "./overlay/GameOverlay";
 import css from "./GameScreen.module.scss";
 
 export type GameServerInfo = { name: string; map: string; players: number; slots: number; region: string | null; amxx: boolean };
@@ -32,6 +34,7 @@ let started = false;
 export function GameScreen({ server, name, guest, loginHref, contentBase, bridge }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | undefined>(undefined);
+  const [match, setMatch] = useState<MatchLink | undefined>(undefined);
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [status, setStatus] = useState(initial);
   const [paused, setPaused] = useState(false);
@@ -57,6 +60,14 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
       canvas: canvas.current, contentBase, map: server.map, transport: link, name, signal: abort.signal, onStatus,
       onEnd: (message) => setPhase({ kind: "ended", message }),
       onLine: process.env.NODE_ENV === "development" ? (line) => console.debug("[engine]", line) : undefined,
+      onStarted: (booted) => {
+        const linked = attachMatch(booted);
+        if (process.env.NODE_ENV === "development") {
+          console.debug("[match] hooked", linked.hooked.join(" "));
+          (window as unknown as { __outpostMatch?: MatchLink }).__outpostMatch = linked;
+        }
+        setMatch(linked);
+      },
     }).then((e) => {
       engine.current = e;
       setPhase({ kind: "playing" });
@@ -68,8 +79,10 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
     });
   }, [bridge, contentBase, name, onStatus, server.map]);
 
-  // Esc pauses (the browser releases the mouse on its own); the engine never sees it.
+  // Esc pauses (the browser releases the mouse on its own); the engine never sees it. With our in-game screens on,
+  // their key handler does this, since Esc first closes a screen of ours.
   useEffect(() => {
+    if (match) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || phase.kind !== "playing") return;
       e.preventDefault();
@@ -78,7 +91,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [phase.kind]);
+  }, [match, phase.kind]);
 
   const resume = () => {
     setPaused(false);
@@ -86,7 +99,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
     void canvas.current?.requestPointerLock?.();
   };
   const leave = () => {
-    engine.current?.quit();
+    stopEngine(engine.current);
     window.location.assign("/");
   };
   const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
@@ -94,6 +107,9 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
   return (
     <div className={css.game} data-phase={phase.kind}>
       <canvas ref={canvas} id="canvas" tabIndex={0} aria-label={`Counter-Strike on ${server.name}`} onContextMenu={(e) => e.preventDefault()} />
+      {phase.kind === "playing" && match && (
+        <GameOverlay link={match} serverName={server.name} map={server.map} paused={paused} onPause={() => setPaused((p) => !p)} />
+      )}
       {phase.kind === "loading" && <LoadingView server={server} status={status} name={name} guest={guest} loginHref={loginHref} />}
       {phase.kind === "playing" && paused && (
         <div className={css.pause} role="dialog" aria-label="Paused">

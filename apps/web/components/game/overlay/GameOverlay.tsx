@@ -1,0 +1,126 @@
+"use client";
+
+// Our screens over the running game: the HUD, the scoreboard (Tab), the team and skin pickers, the buy screen (B)
+// and plugin menus. One key handler, ahead of the game's, decides which keys are ours (lib/game/match/keys).
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { MatchLink } from "@/lib/game/match/attach";
+import type { BuyTeam } from "@/lib/game/match/buy";
+import { type KeyContext, routeKey } from "@/lib/game/match/keys";
+import { closeMenu } from "@/lib/game/match/state";
+import { useMatch } from "@/lib/game/match/useMatch";
+import { Hud } from "./Hud";
+import { BuyScreen, SkinPicker, TeamPicker, TextMenu } from "./Menus";
+import { Scoreboard } from "./Scoreboard";
+import css from "./Overlay.module.scss";
+
+type Props = { link: MatchLink; serverName: string; map: string; paused: boolean; onPause: () => void };
+
+/** Our player index, from the game's player list; it doesn't change while connected. */
+function useMe(link: MatchLink): number | null {
+  const [me, setMe] = useState<number | null>(null);
+  useEffect(() => {
+    if (me !== null || !link.players) return;
+    const look = () => {
+      const index = link.players?.read().find((p) => p.me)?.index;
+      if (index) setMe(index);
+    };
+    look();
+    const retry = setInterval(look, 1000);
+    return () => clearInterval(retry);
+  }, [link, me]);
+  return me;
+}
+
+export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
+  const { store } = link;
+  const me = useMe(link);
+  const menu = useMatch(store, (s) => s.menu);
+  const team = useMatch(store, (s): BuyTeam | null => {
+    const t = me === null ? undefined : s.players[me]?.team;
+    return t === "T" || t === "CT" ? t : null;
+  });
+  const buyZone = useMatch(store, (s) => s.hud.buyZone);
+  const [scores, setScores] = useState(false);
+  const [buy, setBuy] = useState<KeyContext["buy"]>({ open: false, first: null });
+  const typing = useRef(false);
+
+  const context = useRef<KeyContext>({ menu, buy, team, buyZone, typing: false });
+  context.current = { menu, buy, team, buyZone, typing: typing.current };
+  const pauseRef = useRef({ paused, onPause });
+  pauseRef.current = { paused, onPause };
+
+  const run = useCallback((commands: readonly string[]) => commands.forEach((c) => link.command(c)), [link]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (pauseRef.current.paused) {
+        if (e.type === "keydown" && e.code === "Escape") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          pauseRef.current.onPause();
+        }
+        return;
+      }
+      const result = routeKey(e.code, e.type === "keydown", context.current);
+      if (result.typing !== undefined) typing.current = result.typing;
+      if (!result.take) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.repeat && e.code !== "Tab") return;
+      if (result.scoreboard !== undefined) setScores(result.scoreboard);
+      if (result.buy) setBuy(result.buy);
+      if (result.closeMenu) store.update(closeMenu);
+      if (result.commands) run(result.commands);
+      if (result.pause) pauseRef.current.onPause();
+    };
+    const onBlur = () => setScores(false);
+    window.addEventListener("keydown", onKey, { capture: true });
+    window.addEventListener("keyup", onKey, { capture: true });
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKey, { capture: true });
+      window.removeEventListener("keyup", onKey, { capture: true });
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [run, store]);
+
+  // The server's own buy menu (its "buy" command, or a plugin) opens ours instead.
+  useEffect(() => {
+    if (menu?.kind !== "game" || menu.screen !== "buy") return;
+    setBuy({ open: true, first: null });
+    store.update(closeMenu);
+  }, [menu, store]);
+
+  // A plugin menu with a time limit closes itself.
+  useEffect(() => {
+    if (menu?.kind !== "text" || menu.closesAt === null) return;
+    const close = setTimeout(() => store.update(closeMenu), Math.max(0, menu.closesAt - Date.now()));
+    return () => clearTimeout(close);
+  }, [menu, store]);
+
+  // Leaving the buy zone closes the buy screen, as in the game.
+  useEffect(() => {
+    if (!buyZone) setBuy((b) => (b.open ? { open: false, first: null } : b));
+  }, [buyZone]);
+
+  const pick = (key: number) => {
+    const result = routeKey(key === 10 ? "Digit0" : `Digit${key}`, true, context.current);
+    if (result.closeMenu) store.update(closeMenu);
+    if (result.commands) run(result.commands);
+  };
+  const buyItem = (command: string) => {
+    run([command]);
+    setBuy({ open: false, first: null });
+  };
+
+  return (
+    <div className={css.overlay}>
+      <Hud store={store} me={me} />
+      {menu?.kind === "game" && menu.screen === "team" && <TeamPicker store={store} keys={menu.keys} pick={pick} />}
+      {menu?.kind === "game" && menu.screen === "skin" && team && <SkinPicker link={link} team={team} pick={pick} />}
+      {menu?.kind === "text" && <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />}
+      {buy.open && team && <BuyScreen link={link} team={team} first={buy.first} buy={buyItem} />}
+      {scores && <Scoreboard store={store} players={link.players} serverName={serverName} map={map} />}
+    </div>
+  );
+}
