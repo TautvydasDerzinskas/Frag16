@@ -497,62 +497,109 @@ $shadow: 0 1px 0 #000;
     }
   }
 
-  // Buy screen: picture tiles in four columns.
-  .panel {
-    inset-block-start: 7cqh;
-    inline-size: min(880px, 94cqw);
-    max-block-size: 86cqh;
-    overflow: auto;
-    padding: 14px 16px;
+  // Buy screen, option B (design/buy-screen.html): the categories on the left, the chosen one's items on the right.
+  // Both fit the window at any size, so neither ever scrolls.
+  .buy {
+    position: absolute;
+    inset-inline: 4cqw;
+    inset-block-start: 10cqh;
+    display: grid;
+    grid-template-columns: clamp(180px, 24cqw, 240px) minmax(0, 660px);
+    gap: 16px;
+    align-items: start;
+    pointer-events: none;
+
+    > .glass {
+      position: relative;
+    }
+  }
+
+  .buyCats,
+  .buyItems {
+    padding: 10px 12px;
+    overflow: hidden;
+  }
+
+  .buyCats {
+    display: grid;
+    gap: 2px;
   }
 
   .head {
     display: flex;
+    gap: 10px;
     align-items: baseline;
-    margin-block-end: 10px;
-    font: bold 18px Verdana, sans-serif;
+    margin-block-end: 6px;
+    font: bold 16px Verdana, sans-serif;
 
     .money {
       margin-inline-start: auto;
     }
+
+    .hint {
+      font: 11px var(--ui);
+    }
   }
 
-  .columns {
+  // A category row: key, a sample picture, the title.
+  .cat {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: auto 60px minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
 
-    @container (max-width: 700px) {
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      background: rgb(255 255 255 / 10%);
+    }
+
+    &:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--accent);
+    }
+
+    &.on {
+      background: rgb(210 195 92 / 24%);
+    }
+  }
+
+  .catPic {
+    display: block;
+    inline-size: 60px;
+    block-size: 24px;
+
+    img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+    }
+  }
+
+  .bigTiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+
+    @container (max-width: 640px) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  .group {
+  // An item: a large picture over its key, name and price.
+  .bigTile {
     display: grid;
-    gap: 5px;
-    align-content: start;
-
-    > b {
-      font-size: 11px;
-      opacity: 0.7;
-    }
-
-    & + & {
-      margin-block-start: 8px;
-    }
-  }
-
-  .picked > b {
-    color: var(--accent-text);
-    opacity: 1;
-  }
-
-  .tile {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 2px 6px;
-    align-items: center;
-    padding: 6px 8px;
+    grid-template-rows: auto auto auto;
+    gap: 2px;
+    padding: 8px;
     border: 0;
     border-radius: 6px;
     background: rgb(255 255 255 / 7%);
@@ -561,17 +608,14 @@ $shadow: 0 1px 0 #000;
     text-align: start;
     cursor: pointer;
 
-    img {
-      grid-column: 1 / -1;
-      inline-size: 100%;
-      block-size: 44px;
-      object-fit: contain;
-    }
-
     &:hover,
     &:focus-visible {
-      background: rgb(255 255 255 / 14%);
       outline: none;
+      background: rgb(255 255 255 / 14%);
+    }
+
+    &:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--accent);
     }
 
     &:disabled {
@@ -580,16 +624,60 @@ $shadow: 0 1px 0 #000;
     }
   }
 
+  .bigPic {
+    display: block;
+    block-size: clamp(40px, 11cqh, 64px);
+
+    img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+    }
+  }
+
+  .name {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    min-inline-size: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    kbd {
+      flex: none;
+    }
+  }
+
   .price {
-    grid-column: 2;
     font-size: 11px;
     opacity: 0.7;
   }
 
   .foot {
-    margin-block-start: 10px;
+    margin-block-start: 8px;
     font-size: 11px;
     opacity: 0.65;
+
+    kbd + kbd {
+      margin-inline-start: 3px;
+    }
+  }
+
+  // Short windows: tighter rows.
+  @container (max-height: 500px) {
+    .buy {
+      inset-block-start: 6cqh;
+    }
+
+    .cat {
+      padding-block: 2px;
+    }
+
+    .bigTile {
+      padding: 5px 8px;
+    }
   }
 
   // AMX Mod X and other text menus.

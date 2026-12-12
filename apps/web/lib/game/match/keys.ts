@@ -1,11 +1,12 @@
 // Which keys the in-game screens take, and what each does. Pure: the screen asks `routeKey` and acts on the answer;
 // keys it doesn't take go on to the game.
 //
-//   Tab (hold) scoreboard · M team picker · B buy, then two digits (B 4 3) · F3 rebuy · F4 autobuy
+//   Tab (hold) scoreboard · M team picker · B buy, then a category and an item (B 4 3) · F3 rebuy · F4 autobuy
+//   In the buy screen, 6 / 7 fill up on ammo, , / . buy a magazine, Backspace goes back to the categories
 //   1–0 pick in an open menu · Esc closes ours, or pauses when none is open
 //   In the skin step, ↑↓ preview a look and Enter picks it
 // While the player types in the game's chat (Y, U) or console (`), every key goes to the game.
-import { AMMO_KEYS, type BuyTeam, findItem } from "./buy";
+import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyTeam, findGroup, findItem } from "./buy";
 import { keyAllowed } from "./menu";
 import type { Menu } from "./state";
 
@@ -59,14 +60,19 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResul
 
   if (ctx.buy.open) {
     if (code === "Escape" || code === "KeyB") return { take: true, buy: CLOSED };
+    const magazine = AMMO_SHORTCUTS[code];
+    if (magazine) return { take: true, commands: [magazine.command] };
+    if (code === "Backspace") return ctx.buy.first === null ? { take: true } : { take: true, buy: { open: true, first: null } };
     if (digit === null || !ctx.team) return { take: false };
     if (ctx.buy.first === null) {
       const ammo = AMMO_KEYS[digit];
       if (ammo) return { take: true, commands: [ammo.command], buy: CLOSED };
-      return { take: true, buy: { open: true, first: digit } };
+      // A key with no category does nothing.
+      return findGroup(ctx.team, digit) ? { take: true, buy: { open: true, first: digit } } : { take: true };
     }
+    // An item the category lacks leaves the category open.
     const item = findItem(ctx.team, `${ctx.buy.first}${digit === 10 ? 0 : digit}`);
-    return { take: true, commands: item ? [item.command] : [], buy: item ? CLOSED : { open: true, first: null } };
+    return item ? { take: true, commands: [item.command], buy: CLOSED } : { take: true };
   }
 
   const menu = ctx.menu;

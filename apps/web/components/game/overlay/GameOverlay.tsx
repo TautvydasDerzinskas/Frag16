@@ -127,7 +127,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
       {menu?.kind === "game" && menu.screen === "team" && <TeamPicker store={store} keys={menu.keys} pick={pick} />}
       {menu?.kind === "game" && menu.screen === "skin" && team && <SkinPicker link={link} team={team} preview={preview} onPreview={setPreview} pick={pick} />}
       {menu?.kind === "text" && <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />}
-      {buy.open && team && <BuyScreen link={link} team={team} first={buy.first} buy={buyItem} />}
+      {buy.open && team && <BuyScreen link={link} team={team} first={buy.first} choose={(first) => setBuy({ open: true, first })} buy={buyItem} />}
       {scores && <Scoreboard store={store} players={link.players} serverName={serverName} map={map} />}
     </div>
   );

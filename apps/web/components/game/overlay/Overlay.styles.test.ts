@@ -7,6 +7,7 @@ describe("in-game overlay styles", () => {
   const css = compile(join(import.meta.dirname, "Overlay.module.scss"), {
     loadPaths: [join(root, "node_modules"), join(root, "packages/theme/scss")],
   }).css;
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector!.trim(), body: body! }));
   const rule = (selector: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s?.trim() === selector)?.[2] ?? "";
 
   it("keeps the money above the game's own ammunition counter", () => {
@@ -15,5 +16,12 @@ describe("in-game overlay styles", () => {
     const bottom = rule(".wallet").match(/inset-block-end:\s*(?:clamp\()?(\d+)px/);
     expect(bottom, ".wallet inset-block-end").not.toBeNull();
     expect(Number(bottom![1])).toBeGreaterThanOrEqual(48);
+  });
+
+  it("never gives the buy screen a scrollbar", () => {
+    // It fits the window instead: a scrolling buy screen hides items and slows buying down.
+    const buy = rules.filter((r) => /\.(buy|buyCats|buyItems|bigTiles|bigTile|cat)\b/.test(r.selector));
+    expect(buy.map((r) => r.selector)).toContain(".buyCats,\n  .buyItems");
+    for (const r of buy) expect(r.body, r.selector).not.toMatch(/overflow(-[xy]|-block|-inline)?\s*:\s*(auto|scroll)/);
   });
 });

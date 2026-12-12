@@ -1,6 +1,7 @@
-// What the buy screen offers, and the two-digit codes typed after B (design B: every item on one screen). Codes
-// number each team's own list, so B 4 3 is the team's main rifle (AK-47 or M4A1). Commands are the game's buy
-// commands; images are the game's own buy-menu pictures (gfx/vgui), which come with the game files.
+// What the buy screen offers, and the two-digit codes typed after B (design/buy-screen.html, option B: the
+// categories, then the chosen category's items). Codes number each team's own list, so B 4 3 is the team's main
+// rifle (AK-47 or M4A1). Commands are the game's buy commands; images are the game's own buy-menu pictures
+// (gfx/vgui), which come with the game files.
 
 export type BuyTeam = "T" | "CT";
 export type BuyItem = { code: string; name: string; price: number; command: string; image: string };
@@ -52,10 +53,16 @@ const groups: { key: number; title: string; entries: Entry[] }[] = [
   ] },
 ];
 
-/** Keys 6 and 7 buy ammunition straight away, as in the game's own menu. */
+/** Keys 6 and 7 fill up on ammunition and close the screen, as in the game's own menu. */
 export const AMMO_KEYS: Record<number, { name: string; command: string }> = {
   6: { name: "Primary ammo", command: "primammo" },
   7: { name: "Secondary ammo", command: "secammo" },
+};
+
+/** , and . buy one magazine each and leave the screen open, as the game's default keys do (KeyboardEvent.code). */
+export const AMMO_SHORTCUTS: Record<string, { key: string; command: string }> = {
+  Comma: { key: ",", command: "buyammo1" },
+  Period: { key: ".", command: "buyammo2" },
 };
 
 export const imagePath = (image: string) => `cstrike/gfx/vgui/${image}.tga`;
@@ -70,6 +77,11 @@ export function buyMenu(team: BuyTeam): BuyGroup[] {
 
 export function findItem(team: BuyTeam, code: string): BuyItem | undefined {
   return buyMenu(team).flatMap((g) => g.items).find((i) => i.code === code);
+}
+
+/** The category with this key, if the buy screen has one. */
+export function findGroup(team: BuyTeam, key: number): BuyGroup | undefined {
+  return buyMenu(team).find((g) => g.key === key);
 }
 
 /** Team skins in the order the game numbers them (joinclass 1–4; 5 picks one at random), with what each looks like. */

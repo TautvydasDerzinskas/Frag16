@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findItem, buyMenu, SCREEN_IMAGES } from "./buy";
+import { buyMenu, findItem, SCREEN_IMAGES } from "./buy";
 import { screenImages } from "@outpost/protocol";
 import { digitOf, type KeyContext, routeKey } from "./keys";
 import { gameMenu, keyAllowed, parseTextMenu } from "./menu";
@@ -118,6 +118,22 @@ describe("in-game keys", () => {
     expect(routeKey("Digit3", true, ctx({ team: "CT", buy: { open: true, first: 4 } })).commands).toEqual(["m4a1"]);
     expect(routeKey("Digit6", true, ctx({ buy: { open: true, first: null } })).commands).toEqual(["primammo"]);
     expect(routeKey("KeyB", true, ctx({ buyZone: false })).commands).toEqual(["buy"]);
+  });
+
+  it("moves through the buy screen's categories and buys ammo as the game's keys do", () => {
+    const open = { open: true, first: null };
+    const rifles = { open: true, first: 4 };
+    // , and . buy a magazine each and leave the screen as it was; 6 and 7 fill up and close it.
+    expect(routeKey("Comma", true, ctx({ buy: rifles }))).toEqual({ take: true, commands: ["buyammo1"] });
+    expect(routeKey("Period", true, ctx({ buy: open }))).toEqual({ take: true, commands: ["buyammo2"] });
+    expect(routeKey("Digit7", true, ctx({ buy: open }))).toMatchObject({ commands: ["secammo"], buy: { open: false } });
+    // Backspace goes back to the categories; keys without a category or an item do nothing.
+    expect(routeKey("Backspace", true, ctx({ buy: rifles }))).toEqual({ take: true, buy: open });
+    expect(routeKey("Backspace", true, ctx({ buy: open }))).toEqual({ take: true });
+    expect(routeKey("Digit9", true, ctx({ buy: open }))).toEqual({ take: true });
+    expect(routeKey("Digit7", true, ctx({ buy: rifles }))).toEqual({ take: true });
+    // Outside the buy screen the game's own key bindings handle , and .
+    expect(routeKey("Comma", true, ctx())).toEqual({ take: false });
   });
 
   it("picks in menus with the command each menu expects", () => {

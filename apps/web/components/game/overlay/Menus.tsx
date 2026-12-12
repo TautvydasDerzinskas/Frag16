@@ -5,7 +5,7 @@
 // mouse is free.
 import { useEffect, useState } from "react";
 import type { MatchLink } from "@/lib/game/match/attach";
-import { AMMO_KEYS, type BuyTeam, buyMenu, SKINS } from "@/lib/game/match/buy";
+import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyTeam, buyMenu, SKINS } from "@/lib/game/match/buy";
 import { keyAllowed, keyLabel, type TextMenu as Parsed } from "@/lib/game/match/menu";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
@@ -86,42 +86,54 @@ export function SkinPicker({ link, team, preview, onPreview, pick }: {
   );
 }
 
-export function BuyScreen({ link, team, first, buy }: { link: MatchLink; team: BuyTeam; first: number | null; buy: (command: string) => void }) {
+/**
+ * Buy screen, option B (design/buy-screen.html): the categories on the left, and the chosen one's items on the
+ * right as large tiles. B, a category, an item: B 4 3 buys the team's main rifle.
+ */
+export function BuyScreen({ link, team, first, choose, buy }: {
+  link: MatchLink; team: BuyTeam; first: number | null;
+  choose: (key: number | null) => void; buy: (command: string) => void;
+}) {
   const cash = useMatch(link.store, (s) => s.hud.money);
   const groups = buyMenu(team);
-  const byKey = (k: number) => groups.find((g) => g.key === k)!;
-  const column = (keys: number[]) => (
-    <div>
-      {keys.map((k) => {
-        const g = byKey(k);
-        return (
-          <div key={k} className={`${css.group} ${first === k ? css.picked : ""}`}>
-            <b>{k} · {g.title}</b>
-            {g.items.map((item) => (
-              <button key={item.code} type="button" className={css.tile} disabled={item.price > cash} onClick={() => buy(item.command)}>
-                <GameImage link={link} path={item.image} alt="" />
-                <kbd>{item.code}</kbd><span>{item.name}</span>
+  const chosen = groups.find((g) => g.key === first);
+  return (
+    <div className={css.buy}>
+      <section className={`${css.glass} ${css.buyCats}`} aria-label="Buy">
+        <div className={css.head}>Buy<span className={css.money}>{money(cash)}</span></div>
+        {groups.map((g) => (
+          <button key={g.key} type="button" className={`${css.cat} ${g.key === first ? css.on : ""}`} aria-pressed={g.key === first}
+            onClick={() => choose(g.key === first ? null : g.key)}>
+            <kbd>{g.key}</kbd>
+            <span className={css.catPic}><GameImage link={link} path={g.items[0]!.image} alt="" /></span>
+            <span>{g.title}</span>
+          </button>
+        ))}
+        {Object.entries(AMMO_KEYS).map(([k, a]) => (
+          <button key={k} type="button" className={css.cat} onClick={() => buy(a.command)}>
+            <kbd>{k}</kbd><span className={css.catPic} /><span>{a.name}</span>
+          </button>
+        ))}
+        <p className={css.foot}>
+          {Object.values(AMMO_SHORTCUTS).map((m) => <kbd key={m.key}>{m.key}</kbd>)} a magazine · F3 rebuy · F4 autobuy · Esc closes
+        </p>
+      </section>
+      {chosen && (
+        <section className={`${css.glass} ${css.buyItems}`} aria-label={chosen.title}>
+          <div className={css.head}>{chosen.key} · {chosen.title}<span className={css.hint}>press 1–{chosen.items.length}</span></div>
+          <div className={css.bigTiles}>
+            {chosen.items.map((item) => (
+              <button key={item.code} type="button" className={css.bigTile} disabled={item.price > cash} onClick={() => buy(item.command)}>
+                <span className={css.bigPic}><GameImage link={link} path={item.image} alt="" /></span>
+                <span className={css.name}><kbd>{item.code.slice(1)}</kbd>{item.name}</span>
                 <span className={css.price}>{money(item.price)}</span>
               </button>
             ))}
           </div>
-        );
-      })}
+          <p className={css.foot}>Backspace: categories</p>
+        </section>
+      )}
     </div>
-  );
-  return (
-    <section className={`${css.glass} ${css.centered} ${css.panel}`} aria-label="Buy">
-      <div className={css.head}>Buy<span className={css.money}>{money(cash)}</span></div>
-      <div className={css.columns}>
-        {column([1, 2])}
-        {column([3, 5])}
-        {column([4])}
-        {column([8])}
-      </div>
-      <p className={css.foot}>
-        Type the code after B, or click. {Object.entries(AMMO_KEYS).map(([k, a]) => `${k} ${a.name.toLowerCase()}`).join(" · ")} · F3 rebuy · F4 autobuy · Esc closes
-      </p>
-    </section>
   );
 }
 
