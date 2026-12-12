@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { entityResources, externalTextures, indexFiles, readEntities, readMapInfo, resolve as resolveFile, selectMapFiles, trimWad, type FileIndex } from "@outpost/content";
-import { ContentManifest, type ContentFile, type EngineModuleName, GamePath } from "@outpost/protocol";
+import { ContentManifest, type ContentFile, type EngineModuleName, GamePath, screenImages } from "@outpost/protocol";
 import { BASE_LIST, ENGINE_DIR, GAME_DIR, SERVER_DIR, VENDOR_DIR } from "./paths.js";
 
 export const ENGINE_FILES: Record<EngineModuleName, string> = {
@@ -103,7 +103,7 @@ export function buildManifest(map: string): ContentManifest {
     map, ...info, textures: externalTextures(bsp), entityResources: entityResources(bsp),
     hostages: classes.has("hostage_entity"), vip: classes.has("func_vip_safetyzone"),
     resFile: lines(resolveFile(idx, `maps/${map}.res`)), detailFile: lines(resolveFile(idx, `maps/${map}_detail.txt`)),
-  }, BASE_LIST);
+  }, [...BASE_LIST, ...screenImages]);
 
   const files: ContentFile[] = selection.files.map((path) => {
     const file = join(GAME_DIR, path);

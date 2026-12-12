@@ -51,3 +51,14 @@ export const contentUrl = {
   file: (f: ContentFile) => `files/${f.path.split("/").map(encodeURIComponent).join("/")}?h=${f.sha256}`,
   custom: (f: ContentFile) => `custom/${f.path.split("/").map(encodeURIComponent).join("/")}?h=${f.sha256}`,
 } as const;
+
+/**
+ * Game images the web client's own in-game screens show (buy menu guns and gear, team skins). They are stock game
+ * files, so a manifest lists them with the other game files, for every map.
+ */
+export const screenImages = [
+  "glock18", "usp45", "p228", "deserteagle", "elites", "fiveseven", "m3", "xm1014", "mac10", "tmp", "mp5", "ump45", "p90",
+  "galil", "famas", "scout", "ak47", "m4a1", "sg552", "aug", "awp", "g3sg1", "sg550", "m249", "kevlar", "kevlar_helmet",
+  "flashbang", "hegrenade", "smokegrenade", "nightvision", "defuser", "terror", "leet", "arctic", "guerilla", "urban",
+  "gsg9", "sas", "gign",
+].map((name) => `cstrike/gfx/vgui/${name}.tga`);

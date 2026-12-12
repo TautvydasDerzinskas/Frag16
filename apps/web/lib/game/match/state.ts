@@ -1,0 +1,142 @@
+// The match as the in-game screens show it, built from the server's HUD messages by a pure reducer. Each part of
+// the state is replaced only when it changes, so a screen re-renders only for its own part.
+import { type Decoded, type MessageName, type TeamName } from "./messages";
+import { type GameMenu, gameMenu, parseTextMenu, type TextMenu } from "./menu";
+
+export type Player = { team: TeamName; frags: number; deaths: number; dead: boolean; bomb: boolean; vip: boolean };
+
+export type Hud = {
+  health: number;
+  armor: number;
+  helmet: boolean;
+  money: number;
+  weapon: number;
+  /** -1 for weapons without a clip. */
+  clip: number;
+  reserve: number;
+  /** When the round clock reaches zero (ms, Date.now() based); null before the first round. */
+  roundEndsAt: number | null;
+  bomb: "none" | "carrying" | "in-zone" | "planted";
+  buyZone: boolean;
+  defuser: boolean;
+};
+
+export type Menu =
+  | { kind: "game"; screen: GameMenu; keys: number; source: "text" | "vgui"; menu?: number }
+  | { kind: "text"; menu: TextMenu; keys: number; closesAt: number | null };
+
+export type MatchState = {
+  hud: Hud;
+  /** By player index (1–32). */
+  players: Readonly<Record<number, Player>>;
+  teams: Readonly<Record<"T" | "CT", number>>;
+  menu: Menu | null;
+  /** Weapon id to ammo type, and ammo type to rounds carried (for the reserve count). */
+  ammo: { byWeapon: Readonly<Record<number, number>>; count: Readonly<Record<number, number>> };
+  /** Text of a menu that arrives in parts (ShowMenu with "more"). */
+  pendingMenu: string;
+};
+
+export const initialState = (): MatchState => ({
+  hud: { health: 100, armor: 0, helmet: false, money: 0, weapon: 0, clip: -1, reserve: 0, roundEndsAt: null, bomb: "none", buyZone: false, defuser: false },
+  players: {},
+  teams: { T: 0, CT: 0 },
+  menu: null,
+  ammo: { byWeapon: {}, count: {} },
+  pendingMenu: "",
+});
+
+const blankPlayer: Player = { team: "UNASSIGNED", frags: 0, deaths: 0, dead: false, bomb: false, vip: false };
+
+function withPlayer(state: MatchState, index: number, change: Partial<Player>): MatchState {
+  if (index < 1 || index > 32) return state;
+  const before = state.players[index] ?? blankPlayer;
+  const after = { ...before, ...change };
+  if ((Object.keys(change) as (keyof Player)[]).every((k) => before[k] === after[k]) && state.players[index]) return state;
+  return { ...state, players: { ...state.players, [index]: after } };
+}
+
+function withHud(state: MatchState, change: Partial<Hud>): MatchState {
+  const hud = { ...state.hud, ...change };
+  return (Object.keys(change) as (keyof Hud)[]).every((k) => state.hud[k] === hud[k]) ? state : { ...state, hud };
+}
+
+const reserveOf = (state: MatchState, weapon: number) => state.ammo.count[state.ammo.byWeapon[weapon] ?? -1] ?? 0;
+
+/** VGUI menu ids the game uses for the team and skin pickers (and the buy menus, 4–10 here unused by servers). */
+const VGUI_SCREEN: Record<number, GameMenu> = { 2: "team", 26: "skin", 27: "skin", 3: "buy", 4: "buy", 5: "buy", 6: "buy", 7: "buy", 8: "buy" };
+
+type Message = { [N in MessageName]: { name: N; data: Decoded<N> } }[MessageName];
+
+export function apply(state: MatchState, message: Message, now: number): MatchState {
+  switch (message.name) {
+    case "Health":
+      return withHud(state, { health: message.data.health });
+    case "Battery":
+      return withHud(state, { armor: message.data.armor });
+    case "ArmorType":
+      return withHud(state, { helmet: message.data.helmet });
+    case "Money":
+      return withHud(state, { money: message.data.money });
+    case "CurWeapon":
+      if (!message.data.active) return state;
+      return withHud(state, { weapon: message.data.weapon, clip: message.data.clip, reserve: reserveOf(state, message.data.weapon) });
+    case "WeaponList":
+      return { ...state, ammo: { ...state.ammo, byWeapon: { ...state.ammo.byWeapon, [message.data.weapon]: message.data.ammo } } };
+    case "AmmoX": {
+      const next = { ...state, ammo: { ...state.ammo, count: { ...state.ammo.count, [message.data.ammo]: message.data.count } } };
+      return withHud(next, { reserve: reserveOf(next, state.hud.weapon) });
+    }
+    case "ScoreInfo":
+      return withPlayer(state, message.data.player, { frags: message.data.frags, deaths: message.data.deaths });
+    case "ScoreAttrib":
+      return withPlayer(state, message.data.player, { dead: message.data.dead, bomb: message.data.bomb, vip: message.data.vip });
+    case "TeamInfo":
+      return withPlayer(state, message.data.player, { team: message.data.team });
+    case "TeamScore": {
+      const { team, score } = message.data;
+      if ((team !== "T" && team !== "CT") || state.teams[team] === score) return state;
+      return { ...state, teams: { ...state.teams, [team]: score } };
+    }
+    case "StatusIcon": {
+      const on = message.data.status !== 0;
+      switch (message.data.icon) {
+        case "buyzone":
+          return withHud(state, { buyZone: on });
+        case "defuser":
+          return withHud(state, { defuser: on });
+        case "c4":
+          // 2 (flashing) means the carrier stands in a bomb zone.
+          return state.hud.bomb === "planted" ? state : withHud(state, { bomb: !on ? "none" : message.data.status === 2 ? "in-zone" : "carrying" });
+        default:
+          return state;
+      }
+    }
+    case "RoundTime":
+      return withHud(state, { roundEndsAt: now + message.data.seconds * 1000, bomb: state.hud.bomb === "planted" ? "none" : state.hud.bomb });
+    case "BombDrop":
+      return message.data.planted ? withHud(state, { bomb: "planted" }) : state;
+    case "ShowMenu": {
+      const text = state.pendingMenu + message.data.text;
+      if (message.data.more) return { ...state, pendingMenu: text };
+      const base = { ...state, pendingMenu: "" };
+      if (!text.trim() || message.data.keys === 0) return { ...base, menu: null };
+      const screen = gameMenu(text);
+      if (screen) return { ...base, menu: { kind: "game", screen, keys: message.data.keys, source: "text" } };
+      const closesAt = message.data.time > 0 ? now + message.data.time * 1000 : null;
+      return { ...base, menu: { kind: "text", menu: parseTextMenu(text), keys: message.data.keys, closesAt } };
+    }
+    case "VGUIMenu": {
+      const screen = VGUI_SCREEN[message.data.menu];
+      return screen ? { ...state, menu: { kind: "game", screen, keys: message.data.keys, source: "vgui", menu: message.data.menu } } : state;
+    }
+    case "DeathMsg":
+      return withPlayer(state, message.data.victim, { dead: true });
+    case "HideWeapon":
+      return state;
+  }
+}
+
+/** Closes the open menu (a pick was sent, Esc, or its time ran out). */
+export const closeMenu = (state: MatchState): MatchState => (state.menu ? { ...state, menu: null } : state);
+
