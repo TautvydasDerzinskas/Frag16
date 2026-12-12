@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buyMenu, findItem, SCREEN_IMAGES } from "./buy";
+import { buyMenu, DEFAULT_RULES, findItem, SCREEN_IMAGES } from "./buy";
 import { screenImages } from "@outpost/protocol";
 import { digitOf, type KeyContext, routeKey } from "./keys";
 import { gameMenu, keyAllowed, parseTextMenu } from "./menu";
@@ -108,7 +108,7 @@ describe("match state", () => {
   });
 });
 
-const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({ menu: null, buy: { open: false, first: null }, team: "T", buyZone: true, typing: false, preview: 0, ...over });
+const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({ menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: true, typing: false, preview: 0, ...over });
 
 describe("in-game keys", () => {
   it("buys with B and two digits, numbered per team", () => {
@@ -134,6 +134,13 @@ describe("in-game keys", () => {
     expect(routeKey("Digit7", true, ctx({ buy: rifles }))).toEqual({ take: true });
     // Outside the buy screen the game's own key bindings handle , and .
     expect(routeKey("Comma", true, ctx())).toEqual({ take: false });
+  });
+
+  it("offers the shield only to CTs on servers that allow it", () => {
+    const equipment = { open: true, first: 8 };
+    expect(routeKey("Digit8", true, ctx({ team: "CT", buy: equipment }))).toEqual({ take: true });
+    expect(routeKey("Digit8", true, ctx({ team: "CT", buy: equipment, rules: { shield: true } })).commands).toEqual(["shield"]);
+    expect(routeKey("Digit8", true, ctx({ team: "T", buy: equipment, rules: { shield: true } }))).toEqual({ take: true });
   });
 
   it("picks in menus with the command each menu expects", () => {
@@ -171,6 +178,8 @@ describe("buy catalog", () => {
     expect(findItem("CT", "43")?.name).toBe("M4A1");
     expect(findItem("T", "15")?.name).toBe("Dual Elites");
     expect(buyMenu("CT").find((g) => g.key === 8)?.items.at(-1)?.name).toBe("Defuse kit");
+    expect(findItem("CT", "88", { shield: true })).toMatchObject({ name: "Tactical shield", price: 2200 });
+    expect(DEFAULT_RULES.shield).toBe(false);
     expect(buyMenu("T").flatMap((g) => g.items).some((i) => i.name === "Defuse kit")).toBe(false);
     expect(SCREEN_IMAGES.filter((path) => !screenImages.includes(path))).toEqual([]);
   });

@@ -59,6 +59,6 @@ export const contentUrl = {
 export const screenImages = [
   "glock18", "usp45", "p228", "deserteagle", "elites", "fiveseven", "m3", "xm1014", "mac10", "tmp", "mp5", "ump45", "p90",
   "galil", "famas", "scout", "ak47", "m4a1", "sg552", "aug", "awp", "g3sg1", "sg550", "m249", "kevlar", "kevlar_helmet",
-  "flashbang", "hegrenade", "smokegrenade", "nightvision", "defuser", "terror", "leet", "arctic", "guerilla", "urban",
+  "flashbang", "hegrenade", "smokegrenade", "nightvision", "defuser", "shield", "terror", "leet", "arctic", "guerilla", "urban",
   "gsg9", "sas", "gign",
 ].map((name) => `cstrike/gfx/vgui/${name}.tga`);

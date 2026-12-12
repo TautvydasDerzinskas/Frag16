@@ -6,7 +6,7 @@
 //   1–0 pick in an open menu · Esc closes ours, or pauses when none is open
 //   In the skin step, ↑↓ preview a look and Enter picks it
 // While the player types in the game's chat (Y, U) or console (`), every key goes to the game.
-import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyTeam, findGroup, findItem } from "./buy";
+import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyRules, type BuyTeam, findGroup, findItem } from "./buy";
 import { keyAllowed } from "./menu";
 import type { Menu } from "./state";
 
@@ -15,6 +15,8 @@ export type KeyContext = {
   /** Our buy screen is open (B), and the first digit typed in it, if any. */
   buy: { open: boolean; first: number | null };
   team: BuyTeam | null;
+  /** What this server's buy screen offers beyond the stock list. */
+  rules: BuyRules;
   buyZone: boolean;
   /** The game's chat line or console is taking typing. */
   typing: boolean;
@@ -68,10 +70,10 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResul
       const ammo = AMMO_KEYS[digit];
       if (ammo) return { take: true, commands: [ammo.command], buy: CLOSED };
       // A key with no category does nothing.
-      return findGroup(ctx.team, digit) ? { take: true, buy: { open: true, first: digit } } : { take: true };
+      return findGroup(ctx.team, digit, ctx.rules) ? { take: true, buy: { open: true, first: digit } } : { take: true };
     }
     // An item the category lacks leaves the category open.
-    const item = findItem(ctx.team, `${ctx.buy.first}${digit === 10 ? 0 : digit}`);
+    const item = findItem(ctx.team, `${ctx.buy.first}${digit === 10 ? 0 : digit}`, ctx.rules);
     return item ? { take: true, commands: [item.command], buy: CLOSED } : { take: true };
   }
 

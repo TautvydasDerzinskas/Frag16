@@ -4,7 +4,7 @@
 // and plugin menus. One key handler, ahead of the game's, decides which keys are ours (lib/game/match/keys).
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MatchLink } from "@/lib/game/match/attach";
-import type { BuyTeam } from "@/lib/game/match/buy";
+import { type BuyTeam, DEFAULT_RULES } from "@/lib/game/match/buy";
 import { type KeyContext, routeKey } from "@/lib/game/match/keys";
 import { closeMenu } from "@/lib/game/match/state";
 import { useMatch } from "@/lib/game/match/useMatch";
@@ -46,8 +46,8 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
   const [preview, setPreview] = useState(0);
   const typing = useRef(false);
 
-  const context = useRef<KeyContext>({ menu, buy, team, buyZone, typing: false, preview });
-  context.current = { menu, buy, team, buyZone, typing: typing.current, preview };
+  const context = useRef<KeyContext>({ menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: false, preview });
+  context.current = { menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: typing.current, preview };
   const pauseRef = useRef({ paused, onPause });
   pauseRef.current = { paused, onPause };
 
@@ -127,7 +127,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
       {menu?.kind === "game" && menu.screen === "team" && <TeamPicker store={store} keys={menu.keys} pick={pick} />}
       {menu?.kind === "game" && menu.screen === "skin" && team && <SkinPicker link={link} team={team} preview={preview} onPreview={setPreview} pick={pick} />}
       {menu?.kind === "text" && <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />}
-      {buy.open && team && <BuyScreen link={link} team={team} first={buy.first} choose={(first) => setBuy({ open: true, first })} buy={buyItem} />}
+      {buy.open && team && <BuyScreen link={link} team={team} rules={DEFAULT_RULES} first={buy.first} choose={(first) => setBuy({ open: true, first })} buy={buyItem} />}
       {scores && <Scoreboard store={store} players={link.players} serverName={serverName} map={map} />}
     </div>
   );

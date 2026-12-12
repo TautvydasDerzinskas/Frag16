@@ -5,7 +5,7 @@
 // mouse is free.
 import { useEffect, useState } from "react";
 import type { MatchLink } from "@/lib/game/match/attach";
-import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyTeam, buyMenu, SKINS } from "@/lib/game/match/buy";
+import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyRules, type BuyTeam, buyMenu, SKINS } from "@/lib/game/match/buy";
 import { keyAllowed, keyLabel, type TextMenu as Parsed } from "@/lib/game/match/menu";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
@@ -90,12 +90,12 @@ export function SkinPicker({ link, team, preview, onPreview, pick }: {
  * Buy screen, option B (design/buy-screen.html): the categories on the left, and the chosen one's items on the
  * right as large tiles. B, a category, an item: B 4 3 buys the team's main rifle.
  */
-export function BuyScreen({ link, team, first, choose, buy }: {
-  link: MatchLink; team: BuyTeam; first: number | null;
+export function BuyScreen({ link, team, rules, first, choose, buy }: {
+  link: MatchLink; team: BuyTeam; rules: BuyRules; first: number | null;
   choose: (key: number | null) => void; buy: (command: string) => void;
 }) {
   const cash = useMatch(link.store, (s) => s.hud.money);
-  const groups = buyMenu(team);
+  const groups = buyMenu(team, rules);
   const chosen = groups.find((g) => g.key === first);
   return (
     <div className={css.buy}>

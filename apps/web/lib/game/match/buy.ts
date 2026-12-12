@@ -7,7 +7,19 @@ export type BuyTeam = "T" | "CT";
 export type BuyItem = { code: string; name: string; price: number; command: string; image: string };
 export type BuyGroup = { key: number; title: string; items: BuyItem[] };
 
-type Entry = { name: string; price: number; command: string; image: string; team?: BuyTeam };
+/** What the server allows beyond the stock list. */
+export type BuyRules = {
+  /** The CT tactical shield. */
+  shield: boolean;
+};
+
+/**
+ * Servers leave the shield off unless they turn it on. Until servers publish their settings (friendly fire, the
+ * shield and the like), the buy screen assumes the default.
+ */
+export const DEFAULT_RULES: BuyRules = { shield: false };
+
+type Entry = { name: string; price: number; command: string; image: string; team?: BuyTeam; rule?: keyof BuyRules };
 
 const groups: { key: number; title: string; entries: Entry[] }[] = [
   { key: 1, title: "Pistols", entries: [
@@ -50,6 +62,7 @@ const groups: { key: number; title: string; entries: Entry[] }[] = [
     { name: "Smoke", price: 300, command: "sgren", image: "smokegrenade" },
     { name: "Night vision", price: 1250, command: "nvgs", image: "nightvision" },
     { name: "Defuse kit", price: 200, command: "defuser", image: "defuser", team: "CT" },
+    { name: "Tactical shield", price: 2200, command: "shield", image: "shield", team: "CT", rule: "shield" },
   ] },
 ];
 
@@ -67,21 +80,21 @@ export const AMMO_SHORTCUTS: Record<string, { key: string; command: string }> = 
 
 export const imagePath = (image: string) => `cstrike/gfx/vgui/${image}.tga`;
 
-export function buyMenu(team: BuyTeam): BuyGroup[] {
+export function buyMenu(team: BuyTeam, rules: BuyRules = DEFAULT_RULES): BuyGroup[] {
   return groups.map(({ key, title, entries }) => ({
     key, title,
-    items: entries.filter((e) => !e.team || e.team === team)
+    items: entries.filter((e) => (!e.team || e.team === team) && (!e.rule || rules[e.rule]))
       .map((e, i) => ({ code: `${key}${i + 1}`, name: e.name, price: e.price, command: e.command, image: imagePath(e.image) })),
   }));
 }
 
-export function findItem(team: BuyTeam, code: string): BuyItem | undefined {
-  return buyMenu(team).flatMap((g) => g.items).find((i) => i.code === code);
+export function findItem(team: BuyTeam, code: string, rules: BuyRules = DEFAULT_RULES): BuyItem | undefined {
+  return buyMenu(team, rules).flatMap((g) => g.items).find((i) => i.code === code);
 }
 
 /** The category with this key, if the buy screen has one. */
-export function findGroup(team: BuyTeam, key: number): BuyGroup | undefined {
-  return buyMenu(team).find((g) => g.key === key);
+export function findGroup(team: BuyTeam, key: number, rules: BuyRules = DEFAULT_RULES): BuyGroup | undefined {
+  return buyMenu(team, rules).find((g) => g.key === key);
 }
 
 /** Team skins in the order the game numbers them (joinclass 1–4; 5 picks one at random), with what each looks like. */
