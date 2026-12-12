@@ -1,0 +1,65 @@
+// Pure planning for a join: which files each loading stage needs, which are already on this device,
+// and how far along the whole load is. No browser APIs, so it is unit tested.
+import { type ContentFile, type ContentManifest, contentUrl, type EngineModuleName, engineModules } from "@outpost/protocol";
+
+/** The loading stages shown on the loading screen, in order. */
+export const stages = ["engine", "files", "map", "connect"] as const;
+export type Stage = (typeof stages)[number];
+
+export type Item = {
+  /** Where the bytes go: an engine module, or a path in the engine's file system. */
+  target: { kind: "module"; name: EngineModuleName } | { kind: "file"; path: string };
+  stage: Exclude<Stage, "connect">;
+  sha256: string;
+  size: number;
+  /** Relative to the content base URL. */
+  url: string;
+  cached: boolean;
+};
+
+export type Plan = { items: Item[]; bytes: Record<Exclude<Stage, "connect">, { total: number; toFetch: number }> };
+
+/** Files that differ per map: the map itself, its sky, overview, and its trimmed texture WADs. */
+export function isMapFile(path: string): boolean {
+  const rel = path.slice(path.indexOf("/") + 1).toLowerCase();
+  return rel.startsWith("maps/") || rel.startsWith("gfx/env/") || rel.startsWith("overviews/") || (rel.endsWith(".wad") && !rel.includes("/"));
+}
+
+export function planJoin(manifest: ContentManifest, cachedHashes: ReadonlySet<string>): Plan {
+  const items: Item[] = [];
+  for (const name of engineModules) {
+    const m = manifest.engine[name];
+    items.push({ target: { kind: "module", name }, stage: "engine", sha256: m.sha256, size: m.size, url: contentUrl.engine(name, m.sha256), cached: cachedHashes.has(m.sha256) });
+  }
+  const file = (f: ContentFile, stage: Item["stage"], url: string): Item => ({
+    target: { kind: "file", path: f.path }, stage, sha256: f.sha256, size: f.size, url, cached: cachedHashes.has(f.sha256),
+  });
+  for (const f of manifest.files) items.push(file(f, isMapFile(f.path) ? "map" : "files", contentUrl.file(f)));
+  // The server's own files come with the map: they change with the server, not with the game.
+  for (const f of manifest.custom) items.push(file(f, "map", contentUrl.custom(f)));
+
+  const bytes = { engine: { total: 0, toFetch: 0 }, files: { total: 0, toFetch: 0 }, map: { total: 0, toFetch: 0 } };
+  for (const item of items) {
+    bytes[item.stage].total += item.size;
+    if (!item.cached) bytes[item.stage].toFetch += item.size;
+  }
+  // Within a stage, start the biggest downloads first so one large file doesn't finish last on its own.
+  items.sort((a, b) => stages.indexOf(a.stage) - stages.indexOf(b.stage) || Number(a.cached) - Number(b.cached) || b.size - a.size);
+  return { items, bytes };
+}
+
+/** Width of each stage on the segmented bar (design C: engine 1, game files 3, map 1, connect 1). */
+export const stageWeights: Record<Stage, number> = { engine: 1, files: 3, map: 1, connect: 1 };
+
+/** Overall progress from 0 to 1, given the current stage and how far along it is. */
+export function overall(stage: Stage, fraction: number): number {
+  const total = stages.reduce((n, s) => n + stageWeights[s], 0);
+  let done = 0;
+  for (const s of stages) {
+    if (s === stage) return (done + stageWeights[s] * Math.min(1, Math.max(0, fraction))) / total;
+    done += stageWeights[s];
+  }
+  return 1;
+}
+
+export const megabytes = (bytes: number): string => (bytes / 1048576).toFixed(bytes < 10 * 1048576 ? 1 : 0);

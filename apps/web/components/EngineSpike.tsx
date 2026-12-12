@@ -82,7 +82,7 @@ export function EngineSpike({ base, map, noFiles = false, noTrace = false, noMap
 
     (async () => {
       const { Xash3D } = await import("xash3d-fwgs");
-      const { GameNet } = await import("@/lib/game/net");
+      const { GameNet } = await import("@/lib/game/engine/net");
       const cs = `${base}/cs16/dlls/cs_emscripten_wasm32.wasm`;
       const fsLib = `${base}/engine/filesystem_stdio.wasm`;
       const x = new Xash3D({

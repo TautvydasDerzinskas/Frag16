@@ -1,0 +1,75 @@
+// Starts the WebAssembly engine from module bytes we already hold (cached or just downloaded), so the
+// engine never fetches anything itself.
+import type { EngineModuleName } from "@outpost/protocol";
+import type { Net, Xash3D } from "xash3d-fwgs";
+
+export type Engine = Xash3D;
+export type EngineFS = NonNullable<Xash3D["em"]>["FS"];
+
+export type BootOptions = {
+  canvas: HTMLCanvasElement;
+  modules: Record<EngineModuleName, Uint8Array>;
+  /** The engine's network layer; without one it can't reach any server. */
+  net: Net;
+  /** Every line the engine prints. */
+  onLine: (line: string) => void;
+  /** The engine aborted or exited. */
+  onFatal: (message: string) => void;
+};
+
+/** Emscripten throws plain objects (ExitStatus has name, message and status), so String() alone says "[object Object]". */
+export function describe(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  if (e && typeof e === "object") {
+    const o = e as { message?: unknown; status?: unknown };
+    if (typeof o.message === "string" && o.message) return o.message;
+    if (o.status !== undefined) return `exit status ${String(o.status)}`;
+    return JSON.stringify(e);
+  }
+  return String(e);
+}
+
+export async function bootEngine({ canvas, modules, net, onLine, onFatal }: BootOptions): Promise<Engine> {
+  const { Xash3D } = await import("xash3d-fwgs");
+  const urls = Object.fromEntries(
+    Object.entries(modules).map(([name, bytes]) => [name, URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/wasm" }))]),
+  ) as Record<EngineModuleName, string>;
+  const engine = new Xash3D({
+    canvas,
+    arguments: ["-windowed", "-game", "cstrike", "-dev", "1"],
+    libraries: {
+      xash: urls.xash,
+      filesystem: urls.filesystem,
+      menu: urls.menu,
+      client: urls.client,
+      // The wrapper always preloads this slot as dlls/hl_emscripten_wasm32.wasm; CS is preloaded below under
+      // the name the engine opens, so this slot gets the small filesystem module instead of a second CS copy.
+      server: urls.filesystem,
+      render: { gl4es: urls.render },
+    },
+    // liblist.gam's `gamedll_linux "dlls/cs.so"` becomes dlls/cs_emscripten_wasm32.so, which the engine dlopens
+    // inside main(), where it can't fetch: it has to be preloaded.
+    dynamicLibraries: ["dlls/cs_emscripten_wasm32.so", "/rwdir/filesystem_stdio.wasm"],
+    filesMap: { "dlls/cs_emscripten_wasm32.so": urls.server, "dlls/hl_emscripten_wasm32.so": urls.server, "/rwdir/filesystem_stdio.wasm": urls.filesystem },
+    module: {
+      print: onLine,
+      printErr: onLine,
+      onAbort: (what: unknown) => onFatal(`The game engine stopped: ${describe(what)}`),
+      onExit: (code: number) => onFatal(`The game engine exited (code ${code}).`),
+    },
+  });
+  // The wrapper hands `net` to the engine only while it starts, so it must be set before init().
+  engine.net = net;
+  // The module URLs are never revoked: the engine keeps loading libraries after init() resolves (revoking them
+  // then failed with "table index is out of bounds"), and it can start only once per page, so they last as long
+  // as the page (about 7 MB).
+  await engine.init();
+  return engine;
+}
+
+/** Writes a game file into the engine's read-only root. */
+export function writeGameFile(fs: EngineFS, path: string, data: Uint8Array): void {
+  const full = `/rodir/${path}`;
+  fs.mkdirTree(full.slice(0, full.lastIndexOf("/")));
+  fs.writeFile(full, data);
+}
