@@ -17,6 +17,7 @@ import * as launcher from "../../../apps/outpost/src/main/launch.ts";
 import type { Launch } from "../../../apps/outpost/src/main/launch.ts";
 import * as runtime from "../../../apps/outpost/src/main/runtime.ts";
 import { amxxSettings } from "./amxx.js";
+import { plainLaunch } from "./plain.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const OUTPOST = join(ROOT, "apps", "outpost");
@@ -71,12 +72,8 @@ if (!BUNDLE || amxx.available(BUNDLE, PLUGINS)) {
   // On Apple Silicon Outpost always runs AMX Mod X, built by `npm run build:amxx`. Without that build, start a plain
   // server so the web client can still be tested.
   console.warn(`AMX Mod X isn't built${PLUGINS.length ? ` with ${PLUGINS.join(", ")}` : ""}: run \`npm run build:amxx --prefix apps/outpost\`. Starting without plugins.`);
-  launch = {
-    file: join(ENGINE, "xash3d"),
-    args: ["-dedicated", "-nowriteconfig", "-noip6", "-ip", "127.0.0.1", "-port", String(PORT), "-rodir", GAME_DIR, "-game", "cstrike",
-      "+sv_lan", "1", "+public", "0", "+maxplayers", "12", "+map", MAP],
-    options: { cwd: ENGINE, env: { ...process.env, DYLD_LIBRARY_PATH: ENGINE, DYLD_FRAMEWORK_PATH: ENGINE } },
-  };
+  const { name } = config.validate(data);
+  launch = plainLaunch({ engine: ENGINE, gameDir: GAME_DIR, port: PORT, map: MAP, name }, launcher.writeConfig);
 }
 
 console.log(`Starting ${MAP} on 127.0.0.1:${PORT}${BUNDLE && amxx.available(BUNDLE, PLUGINS) ? " with AMX Mod X" : ""}`);
