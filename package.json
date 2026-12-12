@@ -13,6 +13,7 @@
     "tools/*"
   ],
   "scripts": {
+    "setup": "node scripts/setup.mjs",
     "dev:web": "npm run dev -w @outpost/web",
     "dev:gateway": "npm run dev -w @outpost/gateway",
     "dev:worker": "npm run dev -w @outpost/worker",
@@ -24,7 +25,9 @@
     "test": "vitest run",
     "build": "npm run build --workspaces --if-present",
     "dev:bridge": "npm run start -w @outpost/dev-bridge",
-    "dev:server": "npm run server -w @outpost/dev-bridge"
+    "dev:server": "npm run server -w @outpost/dev-bridge",
+    "outpost": "npm start --prefix apps/outpost",
+    "test:outpost": "npm test --prefix apps/outpost"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
