@@ -4,7 +4,7 @@ import { ContentManifest, type EngineModuleName, engineModules } from "@outpost/
 import { download } from "./content/download";
 import { type Item, planJoin, type Stage, stages } from "./content/plan";
 import { keepOnDevice, openStore } from "./content/store";
-import { bootEngine, describe, type Engine, type EngineFS, writeGameFile } from "./engine/boot";
+import { bootEngine, type Booted, describe, type Engine, type EngineFS, stopEngine, writeGameFile } from "./engine/boot";
 import { classify } from "./engine/console";
 import { ResourceCheck } from "./engine/resourceCheck";
 import { GameNet } from "./engine/net";
@@ -35,6 +35,8 @@ export type JoinOptions = {
   /** The game ended after it was running: kicked, disconnected or crashed. */
   onEnd: (reason: string) => void;
   onLine?: (line: string) => void;
+  /** The engine started and hasn't connected yet: the moment to hook its HUD messages (see lib/game/match). */
+  onStarted?: (booted: Booted) => void;
 };
 
 /** The address the engine connects to; the transport carries every packet to the one real server behind it. */
@@ -89,7 +91,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     fatal = message;
     failures.reject(new Error(message));
     if (status.stage === "playing") {
-      running?.quit();
+      stopEngine(running);
       opts.onEnd(message);
     }
   };
@@ -138,10 +140,10 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
 
   const modules: Partial<Record<EngineModuleName, Uint8Array>> = {};
   const fsReady = deferred<EngineFS>();
-  let booting: Promise<Engine> | undefined;
+  let booting: Promise<Booted> | undefined;
   const boot = () => {
     booting = bootEngine({ canvas: opts.canvas, modules: modules as Record<EngineModuleName, Uint8Array>, net, onLine, onFatal: (message) => fail(loopReason ?? message) });
-    booting.then((engine) => {
+    booting.then(({ engine }) => {
       running = engine;
       status.progress.engine = 1;
       emit();
@@ -165,7 +167,8 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   ]);
   for (const s of ["files", "map"] as const) status.progress[s] = 1;
   if (!booting) throw new Error("The engine modules didn't load.");
-  const engine = await Promise.race([booting, failures.promise]);
+  const booted = await Promise.race([booting, failures.promise]);
+  const { engine } = booted;
   signal.throwIfAborted();
 
   status.detail = "Connecting to the server";
@@ -173,6 +176,12 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   await Promise.race([opts.transport.ready, failures.promise]);
   engine.em!.FS.chdir("/rodir");
   engine.main();
+  try {
+    opts.onStarted?.(booted);
+  } catch (error) {
+    // The in-game screens are extras: without them the engine's own HUD still works.
+    console.warn("[game] in-game screens are off:", error);
+  }
   // The loader put the manifest's files on disk; the engine's own downloader fills any gap (a stock file a plugin
   // precaches, say). Turned off, a gap sends its resource check into a loop that runs out of memory.
   engine.Cmd_ExecuteString("cl_allowdownload 1");
@@ -189,7 +198,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   try {
     await Promise.race([connect.ingame.promise, failures.promise, stalled]);
   } catch (error) {
-    engine.quit();
+    stopEngine(engine);
     throw error;
   } finally {
     clearInterval(watch);

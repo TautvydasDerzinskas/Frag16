@@ -2,6 +2,7 @@
 // engine never fetches anything itself.
 import type { EngineModuleName } from "@outpost/protocol";
 import type { Net, Xash3D } from "xash3d-fwgs";
+import { captureRuntime, type EngineRuntime } from "./runtime";
 
 export type Engine = Xash3D;
 export type EngineFS = NonNullable<Xash3D["em"]>["FS"];
@@ -29,11 +30,18 @@ export function describe(e: unknown): string {
   return String(e);
 }
 
-export async function bootEngine({ canvas, modules, net, onLine, onFatal }: BootOptions): Promise<Engine> {
+export type Booted = {
+  engine: Engine;
+  /** The engine's memory and symbols, for the in-game screens. Missing if the engine started some other way. */
+  runtime: EngineRuntime | undefined;
+};
+
+export async function bootEngine({ canvas, modules, net, onLine, onFatal }: BootOptions): Promise<Booted> {
   const { Xash3D } = await import("xash3d-fwgs");
   const urls = Object.fromEntries(
     Object.entries(modules).map(([name, bytes]) => [name, URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/wasm" }))]),
   ) as Record<EngineModuleName, string>;
+  let runtime: EngineRuntime | undefined;
   const engine = new Xash3D({
     canvas,
     arguments: ["-windowed", "-game", "cstrike", "-dev", "1"],
@@ -56,6 +64,19 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal }: Boot
       printErr: onLine,
       onAbort: (what: unknown) => onFatal(`The game engine stopped: ${describe(what)}`),
       onExit: (code: number) => onFatal(`The game engine exited (code ${code}).`),
+      // Emscripten lets the page instantiate the engine itself. We do, from the bytes we hold, to keep its memory,
+      // function table and exports for the in-game screens.
+      instantiateWasm: (imports: WebAssembly.Imports, done: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void) => {
+        WebAssembly.instantiate(modules.xash as Uint8Array<ArrayBuffer>, imports).then(({ instance, module }) => {
+          try {
+            runtime = captureRuntime(instance, imports);
+          } catch (error) {
+            console.warn("[game] in-game screens are off:", error);
+          }
+          done(instance, module);
+        }, (error: unknown) => onFatal(`The game engine didn't start: ${describe(error)}`));
+        return {};
+      },
     },
   });
   // The wrapper hands `net` to the engine only while it starts, so it must be set before init().
@@ -64,7 +85,19 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal }: Boot
   // then failed with "table index is out of bounds"), and it can start only once per page, so they last as long
   // as the page (about 7 MB).
   await engine.init();
-  return engine;
+  return { engine, runtime };
+}
+
+/**
+ * Shuts the engine down. Emscripten ends its main loop by throwing (a bare `Infinity` here), which would otherwise
+ * replace the reason the game is stopping.
+ */
+export function stopEngine(engine: Pick<Engine, "quit"> | undefined): void {
+  try {
+    engine?.quit();
+  } catch {
+    // The engine unwinding its main loop, not an error.
+  }
 }
 
 /** Writes a game file into the engine's read-only root. */

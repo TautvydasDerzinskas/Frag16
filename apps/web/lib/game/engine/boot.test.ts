@@ -1,6 +1,6 @@
 import { engineModules, type EngineModuleName } from "@outpost/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bootEngine } from "./boot";
+import { bootEngine, stopEngine } from "./boot";
 
 const seen = vi.hoisted(() => ({ netAtInit: undefined as unknown }));
 
@@ -30,5 +30,13 @@ describe("engine boot", () => {
     const revoke = vi.spyOn(URL, "revokeObjectURL");
     await boot({});
     expect(revoke).not.toHaveBeenCalled();
+  });
+
+  it("stops the engine without letting its unwind throw replace the reason for stopping", () => {
+    const quit = vi.fn(() => {
+      throw Infinity;
+    });
+    expect(() => stopEngine({ quit })).not.toThrow();
+    expect(quit).toHaveBeenCalled();
   });
 });
