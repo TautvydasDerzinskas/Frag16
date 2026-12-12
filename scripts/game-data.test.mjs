@@ -49,6 +49,28 @@ describe("linkGameData", () => {
     expect(readlinkSync.bind(null, folder)).toThrow();
   });
 
+  it("moves a working link to the folder the user chose", () => {
+    const target = join(dir, "server-data");
+    const old = gameData("Half-Life");
+    symlinkSync(old, target, "junction");
+    const chosen = gameData("Chosen");
+    expect(linkGameData(target, [old], chosen)).toEqual({ status: "relinked", found: chosen });
+    expect(readlinkSync(target)).toBe(chosen);
+    expect(linkGameData(target, [old], chosen)).toEqual({ status: "using", source: chosen });
+  });
+
+  it("still leaves a real folder alone when the user chose another", () => {
+    const folder = gameData("real");
+    expect(linkGameData(folder, [], gameData("Chosen"))).toEqual({ status: "using", source: folder });
+    expect(readlinkSync.bind(null, folder)).toThrow();
+  });
+
+  it("falls back to the candidates when the chosen folder has no game data", () => {
+    const target = join(dir, "server-data");
+    const game = gameData("Half-Life");
+    expect(linkGameData(target, [game], join(dir, "empty"))).toEqual({ status: "linked", found: game });
+  });
+
   it("reports when no candidate holds game data", () => {
     expect(linkGameData(join(dir, "server-data"), [join(dir, "nothing")])).toEqual({ status: "missing" });
   });

@@ -59,7 +59,7 @@ const steam = {
   win32: ["C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life", "C:\\Program Files\\Steam\\steamapps\\common\\Half-Life"],
   linux: [join(homedir(), ".steam", "steam", "steamapps", "common", "Half-Life"), join(homedir(), ".local", "share", "Steam", "steamapps", "common", "Half-Life")],
 }[process.platform] ?? [];
-const game = linkGameData(target, [option("--game-data") ?? process.env.GAME_DATA_DIR, ...steam]);
+const game = linkGameData(target, steam, option("--game-data") ?? process.env.GAME_DATA_DIR);
 if (game.status === "using") console.log(`Using ${target}${game.source === target ? "" : ` -> ${game.source}`}.`);
 else if (game.status === "linked" || game.status === "relinked") {
   console.log(`${game.status === "relinked" ? "Relinked" : "Linked"} apps/outpost/server-data -> ${game.found}`);
