@@ -13,12 +13,15 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { amxxSettings } from "./amxx.js";
+import { type Launch, plainLaunch } from "./plain.js";
 
-type Launch = { file: string; args: string[]; options: { cwd: string; env: NodeJS.ProcessEnv } };
 type Outpost = {
   runtime: { installed(root: string): boolean; install(root: string, log: (line: string) => void): Promise<void> };
-  config: { defaults(): Record<string, unknown> };
-  launch: { plan(data: Record<string, unknown>, root: string, bundle: string | null): Launch };
+  config: { defaults(): Record<string, unknown>; validate(data: Record<string, unknown>): { name: string } };
+  launch: {
+    plan(data: Record<string, unknown>, root: string, bundle: string | null): Launch;
+    writeConfig(root: string, name: string): void;
+  };
   amxx: { supported: boolean; available(bundle: string | null, plugins?: string[]): boolean; catalog: { id: string }[] };
 };
 
@@ -82,12 +85,8 @@ if (!BUNDLE || outpost.amxx.available(BUNDLE, PLUGINS)) {
   // On Apple Silicon Outpost always runs AMX Mod X, built by `npm run build:amxx`. Without that build, start a plain
   // server so the web client can still be tested.
   console.warn(`AMX Mod X isn't built${PLUGINS.length ? ` with ${PLUGINS.join(", ")}` : ""}: run \`npm run build:amxx --prefix apps/outpost\`. Starting without plugins.`);
-  launch = {
-    file: join(ENGINE, "xash3d"),
-    args: ["-dedicated", "-nowriteconfig", "-noip6", "-ip", "127.0.0.1", "-port", String(PORT), "-rodir", GAME_DIR, "-game", "cstrike",
-      "+sv_lan", "1", "+public", "0", "+maxplayers", "12", "+map", MAP],
-    options: { cwd: ENGINE, env: { ...process.env, DYLD_LIBRARY_PATH: ENGINE, DYLD_FRAMEWORK_PATH: ENGINE } },
-  };
+  const { name } = outpost.config.validate(data);
+  launch = plainLaunch({ engine: ENGINE, gameDir: GAME_DIR, port: PORT, map: MAP, name }, outpost.launch.writeConfig);
 }
 
 console.log(`Starting ${MAP} on 127.0.0.1:${PORT}${BUNDLE && outpost.amxx.available(BUNDLE, PLUGINS) ? " with AMX Mod X" : ""}`);
