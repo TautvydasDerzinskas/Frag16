@@ -7,5 +7,9 @@
     "start": "tsx src/index.ts",
     "vendor": "tsx src/vendor.ts",
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@outpost/content": "0.1.0",
+    "@outpost/protocol": "0.1.0"
   }
 }

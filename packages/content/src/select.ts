@@ -1,0 +1,118 @@
+// Which game files a browser needs to play one map. Pure: works on a file index, so it runs without a disk.
+
+/** WADs every map loads whole (HUD, decals, fonts, sprays); texture WADs are trimmed to the map's textures. */
+export const FULL_WADS = new Set(["decals.wad", "cached.wad", "gfx.wad", "fonts.wad", "spraypaint.wad", "tempdecal.wad"]);
+
+/** Game-relative lookups resolve in the mod first, then in the base game, as the engine does. */
+const GAMES = ["cstrike", "valve"] as const;
+
+export type FileIndex = {
+  /** Every file in the game data, by lower-case path (`cstrike/sound/x.wav`), with its real path and size. */
+  files: Map<string, { path: string; size: number }>;
+};
+
+export type MapContext = {
+  map: string;
+  wads: string[];
+  sky: string | null;
+  textures: string[];
+  /** Paths named by the map's entities, relative to the game (`models/x.mdl`, `sound/x.wav`). */
+  entityResources: string[];
+  /** Whether the map has hostages or a VIP, whose models the server precaches. */
+  hostages: boolean;
+  vip: boolean;
+  /** Lines of maps/<map>.res (custom resources), if the map has one. */
+  resFile?: string[];
+  /** Lines of maps/<map>_detail.txt, if the map has one. */
+  detailFile?: string[];
+};
+
+export type Selection = {
+  /** Real paths to ship as they are. */
+  files: string[];
+  /** Texture WADs to ship trimmed to these textures. */
+  trim: { path: string; textures: string[] }[];
+};
+
+export function indexFiles(list: Iterable<{ path: string; size: number }>): FileIndex {
+  const files = new Map<string, { path: string; size: number }>();
+  for (const f of list) files.set(f.path.toLowerCase(), f);
+  return { files };
+}
+
+/** The real path of a game-relative file, looked up in cstrike/ then valve/. */
+export function resolve(index: FileIndex, relative: string): string | undefined {
+  const rel = relative.replace(/\\/g, "/").replace(/^\/+/, "").toLowerCase();
+  if (rel.split("/").includes("..")) return undefined;
+  for (const game of GAMES) {
+    const hit = index.files.get(`${game}/${rel}`);
+    if (hit) return hit.path;
+  }
+  return undefined;
+}
+
+/**
+ * The files for `context.map`: the shared base list (what a client opens in any match), all Counter-Strike sounds
+ * (radio and weapon sounds load on demand), the map itself with its sky, overview, detail and custom resources,
+ * whatever its entities name, and its texture WADs, to be trimmed.
+ */
+export function selectMapFiles(index: FileIndex, context: MapContext, base: readonly string[]): Selection {
+  const files = new Set<string>();
+  const add = (path: string | undefined) => { if (path) files.add(path); };
+  const map = context.map.toLowerCase();
+
+  for (const path of base) add(index.files.get(path.toLowerCase())?.path);
+  for (const [key, f] of index.files) if (key.startsWith("cstrike/sound/")) add(f.path);
+
+  for (const ext of ["bsp", "res"]) add(resolve(index, `maps/${map}.${ext}`));
+  add(resolve(index, `maps/${map}_detail.txt`));
+  for (const ext of ["bmp", "txt"]) add(resolve(index, `overviews/${map}.${ext}`));
+  if (context.sky) {
+    for (const side of ["up", "dn", "lf", "rt", "ft", "bk"]) {
+      for (const ext of ["tga", "bmp"]) add(resolve(index, `gfx/env/${context.sky}${side}.${ext}`));
+    }
+  }
+  for (const line of context.resFile ?? []) {
+    const rel = line.replace(/\/\/.*$/, "").trim();
+    if (rel) add(resolve(index, rel));
+  }
+  for (const line of context.detailFile ?? []) {
+    const detail = line.trim().split(/\s+/)[1];
+    if (detail) add(resolve(index, `gfx/${detail}.tga`));
+  }
+  for (const rel of context.entityResources) add(resolve(index, rel));
+  if (context.hostages) add(resolve(index, "models/scientist.mdl"));
+  if (context.vip) add(resolve(index, "models/player/vip/vip.mdl"));
+
+  for (const game of GAMES) {
+    for (const wad of FULL_WADS) add(index.files.get(`${game}/${wad}`)?.path);
+  }
+  const trim: Selection["trim"] = [];
+  for (const wad of context.wads) {
+    const path = resolve(index, wad);
+    if (!path) continue;
+    if (FULL_WADS.has(wad.toLowerCase())) files.add(path);
+    else trim.push({ path, textures: context.textures });
+  }
+  for (const t of trim) files.delete(t.path);
+  return { files: [...files].sort(), trim };
+}
+
+/**
+ * Turns an engine file-open log into base-list entries: game files any match opens, without map-specific files
+ * (maps, skies, WADs, overviews), engine caches and sounds (all Counter-Strike sounds are shipped anyway).
+ */
+export function baseListFromLog(opened: readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const raw of opened) {
+    const path = raw.replace(/^\/rodir\//, "");
+    if (!/^(valve|cstrike)\/[^/]/.test(path)) continue;
+    const rel = path.slice(path.indexOf("/") + 1).toLowerCase();
+    // Engine caches and ids (.fontcache, .xash_id) are hidden; the engine writes them itself.
+    if (rel.split("/").some((part) => part.startsWith("."))) continue;
+    if (/^(maps|overviews|media|logs|downloads|save)\//.test(rel) || rel.startsWith("gfx/env/")) continue;
+    if (path.startsWith("cstrike/sound/") || rel.endsWith(".wad") || rel.endsWith(".pk3") || rel.endsWith(".log") || !rel.includes(".")) continue;
+    out.add(path);
+  }
+  return [...out].sort();
+}
