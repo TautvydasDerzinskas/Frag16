@@ -1,5 +1,6 @@
 // A headless Outpost for local web-client testing. It uses Outpost's own engine installer, settings validation and
-// launch plan (apps/outpost/src), so it runs the same server the desktop app runs, AMX Mod X plugins included.
+// launch plan (apps/outpost/src), so it runs the same server the desktop app runs, AMX Mod X plugins included
+// (Apple Silicon only; elsewhere it starts without plugins).
 // The engine lives in .cache/dev-server (writable); game data is read through -rodir and never written.
 //
 //   npm run dev:server                          de_dust2 on 127.0.0.1:27115 with the required plugins
@@ -11,6 +12,7 @@ import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { amxxSettings } from "./amxx.js";
 
 type Launch = { file: string; args: string[]; options: { cwd: string; env: NodeJS.ProcessEnv } };
 type Outpost = {
@@ -69,8 +71,9 @@ const data = {
   lan: false,
   folder: GAME_DIR,
   rotate: false,
-  amxx: { enabled: true, plugins: PLUGINS },
+  amxx: amxxSettings(BUNDLE, PLUGINS),
 };
+if (!BUNDLE && PLUGINS.length) console.warn(`AMX Mod X plugins need Apple Silicon. Starting without ${PLUGINS.join(", ")}.`);
 
 let launch: Launch;
 if (!BUNDLE || outpost.amxx.available(BUNDLE, PLUGINS)) {

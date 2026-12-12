@@ -76,7 +76,8 @@ npm run dev:bridge            # ws://127.0.0.1:4101  WebSocket to UDP, stands in
 
 Then open http://localhost:3000/dev/engine?connect=1 to join that server in the browser.
 `AMXX_PLUGINS=war3ft npm run dev:server` adds plugins (catalog IDs from `apps/outpost/src/amxx.js`), and `MAP`
-and `SERVER_PORT` change the map and port. The dev server uses Outpost's own launch code: it copies the engine
+and `SERVER_PORT` change the map and port. AMX Mod X is built only for Apple Silicon; on other machines the dev
+server starts without plugins. The dev server uses Outpost's own launch code: it copies the engine
 from an installed Outpost or downloads it, keeps it in `.cache/dev-server`, and reads game data through `-rodir`.
 
 Checks: `npm run typecheck`, `npm test` and `npm run test:outpost`.
