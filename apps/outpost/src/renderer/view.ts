@@ -1,0 +1,68 @@
+// Pure view logic: what each control should say and allow for a given server state.
+// Kept free of the DOM so the rules are unit tested (tests/renderer.test.ts).
+import type { ServerState, ServerStatus } from '../shared/types.ts'
+import { countdown } from './format.ts'
+
+/** Running in any form: starting, online, not answering or stopping. */
+export const isActive = (status: ServerStatus): boolean => status !== 'Offline' && status !== 'Failed'
+
+/** Between states: controls that need a settled server stay disabled. */
+export const isBusy = (status: ServerStatus): boolean => isActive(status) && status !== 'Online'
+
+export type Toggle = { action: 'start' | 'stop' | 'setup'; label: string; icon: 'i-play' | 'i-stop' | 'i-gear' }
+
+/** The main button: stop a running server, start a ready one, or send the host to Settings first. */
+export function toggle(status: ServerStatus, needsSetup: boolean): Toggle {
+  if (isActive(status)) return { action: 'stop', label: 'Stop server', icon: 'i-stop' }
+  if (needsSetup) return { action: 'setup', label: 'Set up server', icon: 'i-gear' }
+  return { action: 'start', label: 'Start server', icon: 'i-play' }
+}
+
+/** Seconds since the server came up, or 0 when it isn't running. */
+export function uptime(state: ServerState, now: number): number {
+  return state.since ? Math.max(0, (now - state.since) / 1000) : 0
+}
+
+/** "de_inferno in 11:20" while rotation is on, otherwise a short reason. */
+export function nextMap(state: ServerState, rotate: boolean, now: number): string {
+  if (state.next && state.until) return `${state.next} in ${countdown((state.until - now) / 1000)}`
+  if (!rotate) return 'Rotation off'
+  return isActive(state.status) ? '…' : 'Starts with the server'
+}
+
+export type AmxxView = { available: boolean; enabled: boolean; state: ServerState }
+
+export function amxxStatus({ available, enabled, state }: AmxxView): string {
+  if (!available) return 'Unavailable'
+  if (!enabled) return 'Off'
+  if (state.status !== 'Online') return 'Enabled'
+  return state.amxxLoaded ? 'Loaded' : 'Unconfirmed'
+}
+
+export function pluginHint({ available, state }: Pick<AmxxView, 'available' | 'state'>): string {
+  if (!available) return 'Plugins need the Apple Silicon build with AMX Mod X.'
+  if (state.unconfirmed?.length) return 'Plugin startup unconfirmed. Check the console for errors.'
+  if (isActive(state.status)) return 'Stop the server to change plugins.'
+  return 'Changes save straight away and apply on the next start. One game mode at a time.'
+}
+
+export function rosterEmpty(state: ServerState): string {
+  if (state.players) return 'Waiting for player details…'
+  return state.status === 'Online' ? 'No players connected yet.' : 'Players will appear here when the server is online.'
+}
+
+export const networkLabel = (lan: boolean): string => lan ? 'Local network (LAN)' : 'This computer only'
+
+/** Share of slots in use, 0 to 100. */
+export function capacity(players: number, slots: number): number {
+  return slots > 0 ? Math.min(100, Math.max(0, (players / slots) * 100)) : 0
+}
+
+/** The status bar's hint: what the host should do next, or what the server is doing. */
+export function hint(state: ServerState, setup: { installed: boolean; folder: string }): string {
+  if (state.status === 'Failed') return state.error ?? 'The server stopped unexpectedly. Check the console.'
+  if (isActive(state.status)) return state.status === 'Online' ? `Online on ${state.map ?? 'its map'}` : `${state.status}…`
+  if (!setup.installed) return 'Install the engine in Settings to get started.'
+  if (!setup.folder) return 'Choose the game data folder in Settings.'
+  return 'Ready to start.'
+}

@@ -83,15 +83,15 @@ npm run test:desktop
 npm run dist
 ```
 
-The app is TypeScript. `npm run build` (`scripts/build.ts`) bundles it into `dist/` with esbuild; `dist/` is build output and isn't committed.
+The app is TypeScript and SCSS. `npm run build` (`scripts/build.ts`) bundles it into `dist/` with esbuild and Dart Sass; `dist/` is build output and isn't committed.
 
 | Folder | What |
 |---|---|
 | `src/main/` | Main process: settings, launch plan, engine install, server process, UDP queries, tray |
 | `src/preload/` | Sandboxed preload exposing the typed `window.outpost` API |
-| `src/ui/` | The window's page, copied into `dist/ui` as it is |
-| `src/renderer/` | Types for the window's `window.outpost` API |
-| `src/shared/` | Types shared by the main process, preload and window |
+| `src/renderer/` | The window (layout A, "launcher tabs"): one module per tab, pure view logic in `view.ts` and `format.ts` |
+| `src/renderer/styles/` | SCSS on the shared Retro Panel theme (`packages/theme`), loaded in cascade layers |
+| `src/shared/` | Types shared by all three |
 
 The desktop test runs Electron with a temporary profile. After `npm run build:amxx`, set `AMXX=1` to include plugin controls and persistence. In live mode this also tests switching off a single plugin, then disabling Infection and verifying Ultimate Sounds and StatsX remain running. Set `ENGINE` to an existing trusted engine directory to copy it for the test and skip downloading. Set `LIVE=1` to install the runtime into that profile and exercise a real server with local `server-data/` on UDP 27057. Set `ROTATE=1` as well to test a one-minute transition with the macOS dashboard minimized. The default tests use synthetic player replies and require loopback socket access.
 

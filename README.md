@@ -59,7 +59,7 @@ Postgres, so keep load runs short on a small disk.
 ### Outpost (desktop server app)
 
 ```sh
-npm run outpost               # builds and opens the app; first run: Settings > Install engine, then pick apps/outpost/server-data
+npm run outpost               # builds and opens the app; first run: Settings tab > Install engine, then pick apps/outpost/server-data
 npm run test:outpost
 npm run build:amxx --prefix apps/outpost   # rebuild AMX Mod X after changing apps/outpost/native
 ```

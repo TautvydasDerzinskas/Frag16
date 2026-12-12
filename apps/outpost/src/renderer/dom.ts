@@ -1,0 +1,48 @@
+// Small typed DOM helpers.
+
+/** The element matching `selector`. Throws when it's missing, so a renamed id fails loudly. */
+export function $<T extends Element = HTMLElement>(selector: string, root: ParentNode = document): T {
+  const node = root.querySelector<T>(selector)
+  if (!node) throw Error(`Missing element: ${selector}`)
+  return node
+}
+
+export function $$<T extends Element = HTMLElement>(selector: string, root: ParentNode = document): T[] {
+  return Array.from(root.querySelectorAll<T>(selector))
+}
+
+export function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string | number, className?: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag)
+  if (text !== undefined) node.textContent = String(text)
+  if (className) node.className = className
+  return node
+}
+
+const svgNs = 'http://www.w3.org/2000/svg'
+
+/** An icon from the sprite in index.html. */
+export function icon(id: string): SVGSVGElement {
+  const svg = document.createElementNS(svgNs, 'svg')
+  svg.setAttribute('aria-hidden', 'true')
+  const use = document.createElementNS(svgNs, 'use')
+  use.setAttribute('href', '#' + id)
+  svg.append(use)
+  return svg
+}
+
+export const errorMessage = (error: unknown): string => error instanceof Error ? error.message : String(error)
+
+/**
+ * Runs `action` for `type` events on the element matching `selector`, preventing the default
+ * (form submits stay in the page) and passing any failure to `report`.
+ */
+export function on(selector: string, type: string, action: (event: Event) => unknown, report: (message: string) => void): void {
+  $(selector).addEventListener(type, async event => {
+    event.preventDefault()
+    try {
+      await action(event)
+    } catch (error) {
+      report(errorMessage(error))
+    }
+  })
+}

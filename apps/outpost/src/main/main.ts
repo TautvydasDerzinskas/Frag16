@@ -187,8 +187,8 @@ async function open() {
   configure()
   win = new BrowserWindow({
     title: 'Outpost', width: 1060, height: 800, minWidth: 760, minHeight: 640,
-    backgroundColor: '#101216', autoHideMenuBar: true,
-    ...(mac && { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 20, y: 25 } }),
+    backgroundColor: '#3e4637', autoHideMenuBar: true,
+    ...(mac && { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 13 } }),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false }
   })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))

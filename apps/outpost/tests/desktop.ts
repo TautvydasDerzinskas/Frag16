@@ -67,7 +67,15 @@ async function test(): Promise<void> {
       await app.evaluate(({ app }) => { app.emit('second-instance') })
       await checkWindow(app, true)
     }
-    await page.click('#settings')
+    // Layout A: the Server tab opens first; tabs answer arrow keys and Cmd/Ctrl+number.
+    assert.equal(await page.getAttribute('[data-panel="server"]', 'aria-selected'), 'true')
+    await page.focus('[data-panel="server"]')
+    await page.keyboard.press('ArrowRight')
+    await page.waitForSelector('#terminal:not([hidden])')
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-panel')), 'terminal')
+    await page.keyboard.press((mac ? 'Meta' : 'Control') + '+6')
+    await page.waitForSelector('#settings:not([hidden])')
+    assert.equal(await page.isHidden('#terminal'), true)
     await page.fill('#serverName', 'Outpost Test')
     await page.fill('#port', '27057')
     await page.selectOption('#mapChoice', 'de_dust2')
@@ -77,8 +85,9 @@ async function test(): Promise<void> {
       assert.equal(await page.innerText('#error'), '')
     }
     await page.click('#save')
-    await page.waitForSelector('dialog', {state:'hidden'})
-    assert.equal(await page.innerText('#name'), 'Outpost Test')
+    await page.waitForFunction(() => document.querySelector('#name')?.textContent === 'Outpost Test')
+    assert.equal(await page.innerText('#toast'), 'Settings saved.')
+    assert.equal(await page.isHidden('#error'), true)
     await page.click('[data-panel="roster"]')
     assert.match(await page.innerText('#empty'), /Players/)
     // Exercise roster rendering without requiring a second game installation.
@@ -96,8 +105,8 @@ async function test(): Promise<void> {
     })
     await page.click('[data-panel="rotation"]')
     await page.click('#add')
-    await page.click('#pool > div:last-child button[title="Remove map"]')
-    assert.equal(await page.locator('#pool > div').count(), 3)
+    await page.click('#pool > li:last-child button[title="Remove map"]')
+    assert.equal(await page.locator('#pool > li').count(), 3)
     await page.locator('#pool input').first().fill('1')
     await page.check('#rotate')
     await page.click('#savePool')
@@ -161,7 +170,7 @@ async function test(): Promise<void> {
         await page.click('#inspectPlugins')
         await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('5 plugins, 5 running'))
       }
-      await page.click('#settings')
+      await page.click('[data-panel="settings"]')
       await page.fill('#serverName', 'Outpost Renamed')
       await page.click('#save')
       await page.waitForFunction(() => document.querySelector('#name')?.textContent === 'Outpost Renamed')
@@ -195,6 +204,7 @@ async function test(): Promise<void> {
         await checkWindow(app, true)
         if (process.env.ROTATE) assert.equal(await page.inputValue('#map'), 'de_inferno')
       }
+      await page.click('[data-panel="server"]')
       await page.selectOption('#map', 'cs_office')
       await page.waitForFunction(() => document.querySelector('#next')?.textContent?.includes('de_dust2'))
       assert.equal((await current())?.map, 'cs_office')
