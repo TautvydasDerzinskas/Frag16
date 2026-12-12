@@ -15,7 +15,7 @@
   h1 {
     margin: 0;
     font: bold 14px/1.25 var(--title);
-    color: #fff;
+    color: var(--bright);
     overflow-wrap: anywhere;
   }
 
@@ -33,7 +33,7 @@
     font-size: 13px;
 
     &[data-action="stop"] {
-      color: #ffcfbf;
+      color: var(--bad-text);
     }
   }
 

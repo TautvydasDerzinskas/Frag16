@@ -30,7 +30,7 @@
 
   strong {
     font: bold 15px var(--title);
-    color: #fff;
+    color: var(--bright);
     @include theme.ellipsis;
   }
 
@@ -66,8 +66,8 @@
   min-height: 0;
   overflow: auto;
   padding: 6px 8px;
-  background: #20251c;
-  color: #c9d2bf;
+  background: var(--console);
+  color: var(--console-text);
   font: 11.5px/1.5 var(--mono);
 
   > div {
@@ -106,7 +106,7 @@
   }
 
   .input span {
-    color: #fff;
+    color: var(--bright);
   }
 }
 
@@ -266,7 +266,7 @@ table.grid {
     display: flex;
     align-items: center;
     gap: 6px;
-    color: #fff;
+    color: var(--bright);
     font-weight: bold;
   }
 
@@ -375,7 +375,7 @@ table.grid {
   }
 
   b {
-    color: #fff;
+    color: var(--bright);
   }
 }
 

@@ -11,6 +11,7 @@ $colors: (
   lo: #292e24,
   inner-hi: #6b7a60,
   text: #e2e8db,
+  bright: #fff,
   text-2: #cbd3c1,
   muted: #a3ad99,
   dim: #7f8877,
@@ -26,6 +27,8 @@ $colors: (
   bad: #d4623f,
   bad-bg: #5a3a2c,
   bad-text: #ffd9cc,
+  console: #20251c,
+  console-text: #c9d2bf,
 );
 
 /// Widest viewport that gets the phone and narrow-window layout. Outpost, a desktop window with its
