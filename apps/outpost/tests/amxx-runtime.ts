@@ -30,10 +30,10 @@ export function readChecks(log: string): { expected: string[], passed: string[],
   for (const line of log.split('\n')) {
     const match = /\[check\] (expect|pass|fail) ([^:\r]+)(?:: (.*))?/.exec(line)
     if (!match) continue
-    const [, kind, name, detail] = match
+    const [, kind, name = '', detail = ''] = match
     if (kind === 'expect') expected.push(name.trim())
     else if (kind === 'pass') passed.push(name.trim())
-    else failed.set(name.trim(), detail ?? '')
+    else failed.set(name.trim(), detail)
   }
   return { expected, passed, failed }
 }
