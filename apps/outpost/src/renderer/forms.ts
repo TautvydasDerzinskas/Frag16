@@ -35,6 +35,16 @@ export async function pickOrRevert(picker: { value: string }, saved: string, cha
 }
 
 /**
+ * The saved values with only the host's edits from the form on top, so a field the host didn't touch keeps its
+ * saved value even when the form shows an older one.
+ */
+export function withEdits<T extends object>(saved: T, form: T, edited: ReadonlySet<keyof T>): T {
+  const result = { ...saved }
+  for (const key of edited) result[key] = form[key]
+  return result
+}
+
+/**
  * Saves a form, then refills it with what was saved, unless it was edited while the save ran: `edits` counts the
  * host's edits. Returns whether the form was refilled.
  */

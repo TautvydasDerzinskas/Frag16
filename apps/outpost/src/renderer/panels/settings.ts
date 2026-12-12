@@ -1,6 +1,7 @@
 // The Settings tab: name, starting map, slots, network, port, engine and game data folder.
 import { $, $$, errorMessage, on } from '../dom.ts'
-import { saveForm } from '../forms.ts'
+import type { Settings } from '../../shared/types.ts'
+import { saveForm, withEdits } from '../forms.ts'
 import { notify } from '../notify.ts'
 import { type AppData, apply, current } from '../store.ts'
 import { onSelect } from '../tabs.ts'
@@ -10,7 +11,12 @@ const api = () => window.outpost
 const input = (id: string) => $<HTMLInputElement>('#' + id)
 const choice = (id: string) => $<HTMLSelectElement>('#' + id)
 const startup = ['mapChoice', 'maxPlayers', 'port', 'access'] as const
-let dirty = false
+/** Each form field and the setting it edits. */
+const fields: Record<string, keyof Settings> = {
+  serverName: 'name', mapChoice: 'map', maxPlayers: 'slots', port: 'port', access: 'lan', folder: 'folder'
+}
+/** Settings the host changed since the form was filled. Only these are saved, so a change made in another tab stays. */
+const edited = new Set<keyof Settings>()
 /** The host's edits so far, so a save that finishes late doesn't refill over newer ones. */
 let edits = 0
 let installing = false
@@ -21,17 +27,18 @@ function showError(message = ''): void {
   box.hidden = !message
 }
 
-/** Puts the saved settings in the form, dropping unsaved edits. */
-function fill(): void {
+/** Puts the saved settings in the form. With `keep`, fields the host edited keep their unsaved values. */
+function fill(keep = false): void {
   const { settings } = current()
-  input('serverName').value = settings.name
-  choice('mapChoice').value = settings.map
-  input('maxPlayers').value = String(settings.slots)
-  input('port').value = String(settings.port)
-  choice('access').value = settings.lan ? 'lan' : 'local'
-  input('folder').value = settings.folder
-  $('#warning').hidden = !settings.lan
-  dirty = false
+  if (!keep) edited.clear()
+  const set = (key: keyof Settings, write: () => void) => { if (!edited.has(key)) write() }
+  set('name', () => { input('serverName').value = settings.name })
+  set('map', () => { choice('mapChoice').value = settings.map })
+  set('slots', () => { input('maxPlayers').value = String(settings.slots) })
+  set('port', () => { input('port').value = String(settings.port) })
+  set('lan', () => { choice('access').value = settings.lan ? 'lan' : 'local' })
+  set('folder', () => { input('folder').value = settings.folder })
+  $('#warning').hidden = choice('access').value !== 'lan'
 }
 
 function guard<T>(task: () => Promise<T>): () => Promise<T | undefined> {
@@ -49,13 +56,17 @@ function guard<T>(task: () => Promise<T>): () => Promise<T | undefined> {
 export function init({ maps }: AppData): void {
   choice('mapChoice').replaceChildren(...maps.map(map => new Option(map, map)))
   fill()
-  $('#settings').addEventListener('input', () => { dirty = true; edits++ })
+  $('#settings').addEventListener('input', event => {
+    const key = fields[(event.target as Element).id]
+    if (key) edited.add(key)
+    edits++
+  })
   choice('access').addEventListener('change', () => { $('#warning').hidden = choice('access').value !== 'lan' })
   on('#browse', 'click', guard(async () => {
     const folder = await api().browse()
     if (folder) {
       input('folder').value = folder
-      dirty = true
+      edited.add('folder')
       edits++
     }
   }), notify)
@@ -71,22 +82,23 @@ export function init({ maps }: AppData): void {
   }), notify)
   on('#revert', 'click', () => { fill(); showError() }, notify)
   on('#settings', 'submit', guard(async () => {
-    const settings = {
-      ...current().settings,
+    const saved = current().settings
+    const settings = withEdits(saved, {
+      ...saved,
       name: input('serverName').value, map: choice('mapChoice').value,
       slots: input('maxPlayers').valueAsNumber, port: input('port').valueAsNumber,
       lan: choice('access').value === 'lan', folder: input('folder').value
-    }
+    }, edited)
     // The fields stay usable while it saves; edits made meanwhile stay in the form, still unsaved.
-    await saveForm(async () => apply(await api().save(settings)), () => edits, fill)
+    await saveForm(async () => apply(await api().save(settings)), () => edits, () => fill())
     notify('Settings saved.')
   }), notify)
-  onSelect(panel => { if (panel === 'settings' && !dirty) fill() })
+  onSelect(panel => { if (panel === 'settings') fill(true) })
 }
 
 export function render(data: AppData): void {
   const active = isActive(data.state.status)
-  if (!dirty) fill()
+  fill(true)
   for (const id of startup) $<HTMLInputElement | HTMLSelectElement>('#' + id).disabled = active || installing
   $('#live').hidden = !active
   $('#install').hidden = data.installed && !installing

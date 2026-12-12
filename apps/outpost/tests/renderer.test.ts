@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
-import { pickOrRevert, saveForm, sendLine } from '../src/renderer/forms.ts'
+import { pickOrRevert, saveForm, sendLine, withEdits } from '../src/renderer/forms.ts'
 import { amxxStatus, capacity, hint, isActive, isBusy, nextMap, pluginHint, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
 import type { ServerState } from '../src/shared/types.ts'
 
@@ -116,6 +116,13 @@ test('a pick that fails late does not undo a newer pick', async () => {
   first.reject(new Error('save failed'))
   await assert.rejects(nuke, /save failed/)
   assert.equal(picker.value, 'de_inferno')
+})
+
+test('saving the settings form keeps settings the host did not edit', () => {
+  const saved = { name: 'Old name', map: 'de_inferno', slots: 16 }
+  const form = { name: 'New name', map: 'de_dust2', slots: 16 }
+  assert.deepEqual(withEdits(saved, form, new Set(['name'] as const)), { name: 'New name', map: 'de_inferno', slots: 16 })
+  assert.deepEqual(withEdits(saved, form, new Set()), saved)
 })
 
 test('settings saved late do not refill over edits made while saving', async () => {
