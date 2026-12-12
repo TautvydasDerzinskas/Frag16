@@ -19,7 +19,7 @@ and lets people join them from the browser. Theme: Retro Panel. Layout: launcher
 | `packages/db` | Drizzle schema, migrations, Postgres and Redis clients, Redis key names. |
 | `tools/host-sim` | Simulated Outpost hosts for development and load tests. |
 | `tools/dev-content`, `tools/dev-bridge` | Development-only file server, game server launcher and WebSocket-to-UDP bridge for the web client. |
-| `scripts/setup.mjs` | `npm run setup`: everything a fresh clone needs. |
+| `scripts/setup.ts` | `npm run setup`: everything a fresh clone needs. |
 | `design/` | Theme and layout option pages. |
 
 ## Clone and run

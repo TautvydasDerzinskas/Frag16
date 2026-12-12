@@ -10,22 +10,22 @@ import { copyFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { linkGameData } from "./game-data.mjs";
+import { linkGameData } from "./game-data.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUTPOST = join(ROOT, "apps", "outpost");
 const args = process.argv.slice(2);
-const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const option = (name: string): string | undefined => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const windows = process.platform === "win32";
-const notes = [];
+const notes: string[] = [];
 
-function run(command, commandArgs, cwd = ROOT) {
+function run(command: string, commandArgs: string[], cwd = ROOT): boolean {
   console.log(`\n> ${command} ${commandArgs.join(" ")}${cwd === ROOT ? "" : `   (in ${cwd.slice(ROOT.length + 1)})`}`);
   const result = spawnSync(command, commandArgs, { cwd, stdio: "inherit", shell: windows });
   return result.status === 0;
 }
 
-function step(title) {
+function step(title: string): void {
   console.log(`\n== ${title}`);
 }
 
@@ -54,11 +54,12 @@ else {
 // 4. Game data: the folder holding valve/ and cstrike/. Valve's files are never committed; each machine links its own.
 step("Game data");
 const target = join(OUTPOST, "server-data");
-const steam = {
+const steamFolders: Partial<Record<NodeJS.Platform, string[]>> = {
   darwin: [join(homedir(), "Library", "Application Support", "Steam", "steamapps", "common", "Half-Life")],
   win32: ["C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life", "C:\\Program Files\\Steam\\steamapps\\common\\Half-Life"],
   linux: [join(homedir(), ".steam", "steam", "steamapps", "common", "Half-Life"), join(homedir(), ".local", "share", "Steam", "steamapps", "common", "Half-Life")],
-}[process.platform] ?? [];
+};
+const steam = steamFolders[process.platform] ?? [];
 const game = linkGameData(target, [option("--game-data") ?? process.env.GAME_DATA_DIR, ...steam]);
 if (game.status === "using") console.log(`Using ${target}${game.source === target ? "" : ` -> ${game.source}`}.`);
 else if (game.status === "linked" || game.status === "relinked") {

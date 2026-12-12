@@ -2,10 +2,10 @@ import { mkdirSync, mkdtempSync, readlinkSync, renameSync, rmSync, symlinkSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { linkGameData, validGameData } from "./game-data.mjs";
+import { linkGameData, validGameData } from "./game-data.ts";
 
-let dir;
-const gameData = (name) => {
+let dir: string;
+const gameData = (name: string): string => {
   const root = join(dir, name);
   mkdirSync(join(root, "valve"), { recursive: true });
   mkdirSync(join(root, "cstrike"), { recursive: true });
