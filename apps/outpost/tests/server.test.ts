@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { available, catalog, prepare, sounds, supported, validateAmxx } from '../src/main/amxx.ts'
+import { available, catalog, gamedata, prepare, sounds, supported, validateAmxx } from '../src/main/amxx.ts'
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
 import { plan } from '../src/main/launch.ts'
 import { checkPort, parseInfo, parsePlayers, queryPlayers } from '../src/main/query.ts'
@@ -15,7 +15,7 @@ import { type Run, schedule, Server } from '../src/main/server.ts'
 function fakeBundle(t: TestContext): string {
   const bundle = temp(t)
   for (const file of ['metamod.dylib', 'amxmodx.dylib', ...catalog.map(p => p.id + '.amxx'),
-    'csx_amxx.dylib', 'csstats.amxx', 'statsx.txt',
+    'csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', ...gamedata,
     'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file)]) {
     fs.mkdirSync(path.join(bundle, path.dirname(file)), { recursive: true })
     fs.writeFileSync(path.join(bundle, file), 'test')
@@ -160,7 +160,8 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX and their res
   assert.equal(list(first), 'ultimate_sounds.amxx\nstatsx.amxx\nwelcome.amxx')
   assert.equal(list(second), 'ultimate_sounds.amxx\nstatsx.amxx\nzombie_plague.amxx')
   const amx = path.join(first, 'cstrike/addons/amxmodx')
-  for (const file of ['modules/csx_amxx.dylib', 'data/lang/statsx.txt', 'data/csstats.amxx', 'plugins/statsx.amxx']) {
+  for (const file of ['modules/csx_amxx.dylib', 'data/lang/statsx.txt', 'data/csstats.amxx', 'plugins/statsx.amxx',
+    ...gamedata.map(file => 'data/' + file)]) {
     assert.ok(fs.existsSync(path.join(amx, file)), file)
   }
   assert.equal(fs.readFileSync(path.join(amx, 'configs/modules.ini'), 'utf8').trim(), 'csx')
@@ -169,7 +170,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX and their res
   fs.writeFileSync(ranks, 'existing rankings')
   prepare(first, bundle, { ...settings, plugins: [] })
   assert.equal(fs.readFileSync(ranks, 'utf8'), 'existing rankings')
-  for (const file of ['csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', 'statsx.amxx']) {
+  for (const file of ['csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', 'statsx.amxx', ...gamedata]) {
     fs.unlinkSync(path.join(bundle, file))
     assert.throws(() => prepare(first, bundle, settings), /missing/)
     fs.writeFileSync(path.join(bundle, file), 'test')

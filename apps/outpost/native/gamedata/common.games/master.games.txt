@@ -1,0 +1,13 @@
+/**
+ * Outpost: the gamedata this runtime ships. Upstream's master file also lists entity, game rules and engine
+ * offsets, but those hold x86 layouts that do not match the Apple Silicon game library, so they are left out.
+ * Ham Sandwich reads the virtual function table below, with the 64-bit pev offset from amxx.patch.
+ */
+
+"Game Master"
+{
+	"virtual.games/cstrike/offsets-common.txt"
+	{
+		"game"  "cstrike"
+	}
+}

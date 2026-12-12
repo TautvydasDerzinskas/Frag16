@@ -432,6 +432,20 @@ index f8d4061..c595d33 100755
    do {
      /* reset "defined" flag of all functions and global variables */
      reduce_referrers(&glbtab);
+diff --git a/gamedata/common.games/virtual.games/cstrike/offsets-common.txt b/gamedata/common.games/virtual.games/cstrike/offsets-common.txt
+index c9a3c4f..4b63842 100644
+--- a/gamedata/common.games/virtual.games/cstrike/offsets-common.txt
++++ b/gamedata/common.games/virtual.games/cstrike/offsets-common.txt
+@@ -19,7 +19,8 @@
+             {
+                 "windows"  "4"
+                 "linux"    "4"
+-                "mac"      "4"
++                // Outpost: CBaseEntity::pev follows an 8-byte vtable pointer on Apple Silicon.
++                "mac"      "8"
+             }
+ 
+             "base"
 diff --git a/modules/cstrike/csx/CMisc.cpp b/modules/cstrike/csx/CMisc.cpp
 index 97f15a0..fc25246 100644
 --- a/modules/cstrike/csx/CMisc.cpp

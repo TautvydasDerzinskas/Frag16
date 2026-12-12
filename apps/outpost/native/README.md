@@ -12,6 +12,8 @@ Dynamic natives (`register_native`), which plugins use to share their APIs, norm
 
 The fakemeta module builds from the same revision. The patch defines its smallest 64-bit cell and fixes a type mismatch in string lengths. `check_fakemeta` covers float, vector, integer and string entity fields, an engine call and a forward from the game. Private data offsets that plugins write as numbers are x86 values and are wrong here.
 
+Outpost installs only the gamedata in `gamedata/`: a master file that lists the CS virtual function table. Upstream also lists entity, game rules and engine offsets, but those are x86 layouts. The patch sets the virtual table's `pev` offset to 8 for this build, where `CBaseEntity::pev` follows an 8-byte vtable pointer.
+
 ## Ultimate Sounds 1.7
 
 Bmann_420, Dizzy and Hoboman. [Plugin thread](https://forums.alliedmods.net/showthread.php?t=66006) and [GPL source mirror](https://amxx.pl/topic/80981-ultimate-sounds-b%C5%82%C4%85d/). The port fixes buffer lengths and precache paths, skips bots for client audio, adds a round-start cue and uses new English translations. The source retains its GPL v2 or later notice and Half-Life exception.

@@ -132,6 +132,13 @@ def main():
         shutil.copy('war3ft/data/lang/war3FT.txt', OUTPUT)
         shutil.copy('war3ft/wc3.css', OUTPUT)
         shutil.copytree('war3ft/configs/war3ft', OUTPUT / 'war3ft', dirs_exist_ok=True)
+        # The core and Ham Sandwich read gamedata. Ship Outpost's master file and the CS virtual table only.
+        gamedata = OUTPUT / 'gamedata/common.games'
+        shutil.rmtree(OUTPUT / 'gamedata', ignore_errors=True)
+        shutil.copytree(HERE / 'gamedata', OUTPUT / 'gamedata')
+        (gamedata / 'virtual.games/cstrike').mkdir(parents=True)
+        shutil.copy('amxx/gamedata/common.games/virtual.games/cstrike/offsets-common.txt',
+                    gamedata / 'virtual.games/cstrike')
         for pattern in ['*.dylib', '*.amxx']:
             for file in Path.cwd().glob(pattern):
                 shutil.copy2(file, OUTPUT)
