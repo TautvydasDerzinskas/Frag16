@@ -6,6 +6,7 @@ import { type Item, planJoin, type Stage, stages } from "./content/plan";
 import { keepOnDevice, openStore } from "./content/store";
 import { bootEngine, type Booted, describe, type Engine, type EngineFS, stopEngine, writeGameFile } from "./engine/boot";
 import { classify } from "./engine/console";
+import { JoinWatch, type JoinStep } from "./engine/joinWatch";
 import { ResourceCheck } from "./engine/resourceCheck";
 import { GameNet } from "./engine/net";
 import type { Transport } from "./transport/types";
@@ -41,8 +42,6 @@ export type JoinOptions = {
 
 /** The address the engine connects to; the transport carries every packet to the one real server behind it. */
 const SERVER = { ip: [10, 0, 0, 1] as [number, number, number, number], port: 27015 };
-/** A join gives up after this long without progress (connected, map loading, a file arriving). */
-const CONNECT_STALL_MS = 30_000;
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -100,9 +99,10 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   // synchronous loop that leaks memory until it aborts. cl_allowdownload 1 (below) avoids it; this names the files.
   const resources = new ResourceCheck();
   let loopReason: string | undefined;
-  let lastProgress = Date.now();
-  const progressed = (connect: number, detail?: string) => {
-    lastProgress = Date.now();
+  // A join gives up after a while without progress (connected, map loading, a file arriving): see JoinWatch.
+  const join = new JoinWatch(Date.now());
+  const progressed = (step: JoinStep, connect: number, detail?: string) => {
+    join.progress(step, Date.now());
     status.progress.connect = Math.max(status.progress.connect, connect);
     if (detail) status.detail = detail;
     emit();
@@ -119,13 +119,13 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     if (!event) return;
     if (event.kind === "error") fail(event.message);
     else if (event.kind === "disconnected") (status.stage === "playing" ? opts.onEnd(event.reason) : fail(event.reason));
-    else if (event.kind === "connected") { progressed(0.35, "Connected, loading the map"); connect.connected.resolve(); }
-    else if (event.kind === "loading") progressed(0.6);
+    else if (event.kind === "connected") { progressed("connected", 0.35, "Connected, loading the map"); connect.connected.resolve(); }
+    else if (event.kind === "loading") progressed("loading", 0.6);
     else if (event.kind === "ingame") connect.ingame.resolve();
     else if (event.kind === "missing") resources.missingFile(event.name);
-    else if (event.kind === "downloaded") progressed(0.5, `Getting ${event.name} from the server`);
+    else if (event.kind === "downloaded") progressed("downloaded", 0.5, `Getting ${event.name} from the server`);
     else if (event.kind === "verifying") {
-      progressed(0.4, "Checking the server's files");
+      progressed("verifying", 0.4, "Checking the server's files");
       // The loop can't be interrupted from here (throwing or re-entering the engine doesn't end it), so the reason
       // is kept for when the engine aborts, instead of its bare "Aborted(OOM)".
       const verdict = resources.pass(Date.now());
@@ -187,12 +187,12 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   engine.Cmd_ExecuteString("cl_allowdownload 1");
   engine.Cmd_ExecuteString(`name "${opts.name}"`);
   engine.Cmd_ExecuteString(`connect ${SERVER.ip.join(".")}:${SERVER.port}`);
-  progressed(0.1);
+  progressed("connect", 0.1);
 
   let watch: ReturnType<typeof setInterval> | undefined;
   const stalled = new Promise<never>((_, reject) => {
     watch = setInterval(() => {
-      if (Date.now() - lastProgress > CONNECT_STALL_MS) reject(new Error("The server stopped answering while we were joining."));
+      if (join.stalled(Date.now())) reject(new Error("The server stopped answering while we were joining."));
     }, 1000);
   });
   try {
