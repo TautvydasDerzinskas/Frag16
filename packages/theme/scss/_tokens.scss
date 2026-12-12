@@ -1,0 +1,50 @@
+// Retro Panel design tokens: olive bevelled panels, Tahoma, segmented bars. Dark only by design.
+// Colours live here once and reach the page as CSS custom properties (see `custom-properties`).
+
+$colors: (
+  bg: #3e4637,
+  panel: #4c5844,
+  panel-2: #56624e,
+  row: #46503f,
+  row-hover: #52604a,
+  hi: #8c9a80,
+  lo: #292e24,
+  inner-hi: #6b7a60,
+  text: #e2e8db,
+  text-2: #cbd3c1,
+  muted: #a3ad99,
+  dim: #7f8877,
+  accent: #c4b550,
+  accent-text: #d2c35c,
+  on-accent: #1e2119,
+  sel: #958831,
+  sel-text: #f6f0cc,
+  good: #a9c76c,
+  good-bg: #46553a,
+  good-text: #e6f3cf,
+  warn: #dca44c,
+  bad: #d4623f,
+  bad-bg: #5a3a2c,
+  bad-text: #ffd9cc,
+);
+
+/// Widest viewport that gets the phone and narrow-window layout.
+$narrow: 899px;
+
+/// Writes every token as a custom property on `$selector`.
+@mixin custom-properties($selector: ":root") {
+  #{$selector} {
+    @each $name, $value in $colors {
+      --#{$name}: #{$value};
+    }
+    --ui: Tahoma, Verdana, "DejaVu Sans", "Segoe UI", sans-serif;
+    --title: Verdana, Tahoma, sans-serif;
+    // Courier New first so map names look the same on Windows, macOS and iOS; Courier Prime
+    // (self-hosted by next/font where the app loads it) stands in on Android and Linux.
+    --mono: "Courier New", var(--font-courier-prime, Courier), monospace;
+    --bar: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 8px);
+    --bar-full: repeating-linear-gradient(90deg, var(--warn) 0 6px, transparent 6px 8px);
+    --drop: 3px 3px 0 rgb(0 0 0 / 30%);
+    color-scheme: dark;
+  }
+}

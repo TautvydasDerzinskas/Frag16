@@ -8,7 +8,7 @@ import { ChevIcon, LogoIcon } from "@/components/Icons";
 import { Tabs } from "@/components/Tabs";
 import { getSnapshot } from "@/lib/servers";
 import { getSession } from "@/lib/session";
-import "./globals.css";
+import "./globals.scss";
 
 export const metadata: Metadata = {
   title: { default: "Outpost: play Counter-Strike 1.6 in your browser", template: "%s · Outpost" },

@@ -5,6 +5,7 @@
 // every file the engine opens. The record becomes the include list for the pack builder.
 import { useEffect, useRef, useState } from "react";
 import type { Xash3D as Engine } from "xash3d-fwgs";
+import css from "./EngineSpike.module.scss";
 
 type Entry = { p: string; s: number; url?: string };
 type Index = { map: string; sky: string | null; wads: string[]; total: number; files: Entry[] };
@@ -196,9 +197,9 @@ export function EngineSpike({ base, map, noFiles = false, noTrace = false, noMap
   }, [base, map, noFiles, noTrace, noMap, mapDelayMs, bridge]);
 
   return (
-    <div className="engine-spike">
+    <div className={css.spike}>
       <canvas ref={canvas} id="canvas" tabIndex={0} onContextMenu={(e) => e.preventDefault()} />
-      <div className="engine-spike-bar">
+      <div className={css.bar} data-spike-status>
         <b>Engine spike</b>
         <span>{status}</span>
         {ready && (

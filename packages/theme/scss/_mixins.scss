@@ -1,0 +1,43 @@
+@use "tokens";
+
+/// Light top-left edge, dark bottom-right: a raised panel or button.
+@mixin raised {
+  border: 1px solid;
+  border-color: var(--hi) var(--lo) var(--lo) var(--hi);
+}
+
+/// Dark top-left edge, light bottom-right: a sunken well or field.
+@mixin sunken {
+  border: 1px solid;
+  border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+}
+
+/// Phone and narrow windows.
+@mixin narrow {
+  @media (max-width: tokens.$narrow) {
+    @content;
+  }
+}
+
+@mixin no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/// A `<summary>` without the browser's disclosure marker.
+@mixin bare-summary {
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@mixin ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

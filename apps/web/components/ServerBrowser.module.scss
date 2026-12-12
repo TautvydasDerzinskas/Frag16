@@ -1,0 +1,363 @@
+// Server list: filter row and the servers table. Rows become cards on phones and narrow windows.
+@use "@outpost/theme/scss" as *;
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  flex-wrap: wrap;
+
+  :global(.pop-body) :global(.field) {
+    width: 64px;
+  }
+
+  @include narrow {
+    .search {
+      flex-basis: 0;
+    }
+  }
+}
+
+.search {
+  // Hook for the narrow layout; the look comes from the global `.search` primitive.
+  min-width: 0;
+}
+
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+// Secondary filters: inline on desktop, a fold-out panel on phones.
+.more {
+  display: contents;
+
+  @include narrow {
+    display: none;
+
+    &.open {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 8px;
+      background: var(--row);
+    }
+  }
+}
+
+.onlyPhone {
+  display: none;
+
+  @include narrow {
+    display: inline-flex;
+  }
+}
+
+.tbl {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--panel);
+
+  @include narrow {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+.servers {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+
+  col.cPin {
+    width: 30px;
+  }
+
+  col.cMap {
+    width: 104px;
+  }
+
+  col.cLoc {
+    width: 100px;
+  }
+
+  col.cPl {
+    width: 136px;
+  }
+
+  col.cAct {
+    width: 62px;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 21px;
+    padding: 0;
+    background: var(--panel-2);
+    color: var(--text-2);
+    font-weight: normal;
+    text-align: left;
+    border-right: 1px solid var(--lo);
+    box-shadow: inset -1px 0 0 var(--inner-hi), 0 1px 0 var(--lo);
+
+    > * {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+      height: 21px;
+      padding: 0 8px;
+      background: none;
+      border: 0;
+      text-align: left;
+      cursor: default;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    &[aria-sort] > * {
+      color: #fff;
+      font-weight: bold;
+    }
+  }
+
+  td {
+    height: 25px;
+    padding: 0 8px;
+    border-top: 1px solid var(--row);
+    @include ellipsis;
+  }
+
+  @include narrow {
+    display: block;
+
+    colgroup,
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+  }
+}
+
+.srv {
+  cursor: default;
+
+  &:hover td {
+    background: var(--row-hover);
+  }
+
+  &.sel td {
+    background: var(--sel);
+    color: #fff;
+  }
+
+  &.sel :global(.mono),
+  &.sel .tag,
+  &.sel .loc,
+  &.sel :global(.lbl) {
+    color: var(--sel-text);
+  }
+
+  &.off td {
+    color: var(--dim);
+  }
+
+  @include narrow {
+    display: grid;
+    grid-template-columns: 34px auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "pin name name act"
+      "pin map loc act"
+      "pin pl pl act";
+    align-items: center;
+    gap: 2px 8px;
+    padding: 8px 10px 8px 4px;
+    border-top: 1px solid var(--row);
+
+    td {
+      display: block;
+      height: auto;
+      padding: 0;
+      border: 0;
+      background: none !important;
+    }
+
+    &.sel {
+      background: var(--sel);
+    }
+  }
+}
+
+.grp td {
+  height: 19px;
+  color: var(--accent-text);
+  background: var(--row);
+  font-weight: bold;
+  font-size: 11px;
+  border-top: 1px solid var(--bg);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+}
+
+.none td {
+  height: 48px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.grp,
+.none {
+  @include narrow {
+    display: block;
+
+    td {
+      display: block;
+      height: auto;
+      padding: 4px 10px;
+    }
+  }
+}
+
+// Cells, named so the phone card layout can place them.
+.cPin {
+  @include narrow {
+    grid-area: pin;
+    justify-self: center;
+  }
+}
+
+.cName {
+  @include narrow {
+    grid-area: name;
+    font-weight: bold;
+  }
+}
+
+.cMap {
+  @include narrow {
+    grid-area: map;
+  }
+}
+
+.cLoc {
+  @include narrow {
+    grid-area: loc;
+    color: var(--muted);
+    font-size: 12px;
+
+    &::before {
+      content: "· ";
+    }
+  }
+}
+
+.cPl {
+  @include narrow {
+    grid-area: pl;
+  }
+}
+
+.act {
+  text-align: right;
+
+  .servers & {
+    padding-right: 6px;
+  }
+
+  @include narrow {
+    grid-area: act;
+
+    .servers & {
+      padding-left: 6px;
+    }
+  }
+}
+
+.pin {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 13px;
+  opacity: 0.55;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 1;
+  }
+
+  &[aria-pressed="true"] {
+    color: var(--accent-text);
+    opacity: 1;
+
+    svg {
+      fill: currentColor;
+    }
+  }
+
+  @include narrow {
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+  }
+}
+
+.nm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+
+  > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.tag {
+  flex: none;
+  font-size: 10px;
+  color: var(--accent-text);
+
+  &.warn {
+    color: var(--warn);
+  }
+}
+
+.loc {
+  color: var(--text-2);
+}
+
+.pl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  b {
+    flex: none;
+    width: 38px;
+    font-weight: normal;
+  }
+}

@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { setPinned } from "@/actions/favorites";
+import { cx } from "@/lib/cx";
 import { applyFilters, type Filters, filtersToQuery, type SortKey } from "@/lib/filters";
 import { ChevIcon, LockIcon, PinIcon, SearchIcon } from "./Icons";
+import css from "./ServerBrowser.module.scss";
 
 type Favorite = { id: string; name: string };
 const POLL_MS = 5_000;
@@ -91,14 +93,14 @@ export function ServerBrowser(props: { initial: ServersSnapshot; favorites: Favo
     return (
       <tr
         key={s.id}
-        className={`srv${full ? " full" : ""}${selected === s.id ? " sel" : ""}`}
+        className={cx(css.srv, full && "full", selected === s.id && css.sel)}
         onClick={() => setSelected(s.id)}
         onDoubleClick={() => play(s)}
       >
-        <td className="c-pin">
+        <td className={css.cPin}>
           <button
             type="button"
-            className="pin"
+            className={css.pin}
             aria-pressed={pinned}
             aria-label={pinned ? `Unpin ${s.name}` : `Pin ${s.name} to the top`}
             title={props.loggedIn ? (pinned ? "Unpin" : "Pin to top") : "Log in to pin servers"}
@@ -110,23 +112,23 @@ export function ServerBrowser(props: { initial: ServersSnapshot; favorites: Favo
             <PinIcon />
           </button>
         </td>
-        <td className="c-name">
-          <span className="nm">
+        <td className={css.cName}>
+          <span className={css.nm}>
             <span>{s.name}</span>
             {s.password && <LockIcon aria-label="Password protected" role="img" />}
-            {s.amxx && <i className="tag">[AMXX]</i>}
+            {s.amxx && <i className={css.tag}>[AMXX]</i>}
             {s.tags.map((t) => (
-              <i key={t} className="tag">
+              <i key={t} className={css.tag}>
                 [{t}]
               </i>
             ))}
-            {!s.web && <i className="tag warn">[desktop only]</i>}
+            {!s.web && <i className={cx(css.tag, css.warn)}>[desktop only]</i>}
           </span>
         </td>
-        <td className="c-map mono">{s.map}</td>
-        <td className="c-loc loc">{s.region ?? "Unknown"}</td>
-        <td className="c-pl">
-          <span className="pl">
+        <td className={cx(css.cMap, "mono")}>{s.map}</td>
+        <td className={cx(css.cLoc, css.loc)}>{s.region ?? "Unknown"}</td>
+        <td className={css.cPl}>
+          <span className={css.pl}>
             <b>
               {s.players}/{s.slots}
             </b>
@@ -135,7 +137,7 @@ export function ServerBrowser(props: { initial: ServersSnapshot; favorites: Favo
             </span>
           </span>
         </td>
-        <td className="act">
+        <td className={css.act}>
           {full ? (
             <button type="button" className="btn sm" disabled>
               Full
@@ -157,15 +159,15 @@ export function ServerBrowser(props: { initial: ServersSnapshot; favorites: Favo
   return (
     <>
       <h1 className="sr-only">Counter-Strike 1.6 servers</h1>
-      <div className="filters" role="search">
-        <label className="search">
+      <div className={css.filters} role="search">
+        <label className={cx("search", css.search)}>
           <SearchIcon />
           <input className="field" type="search" placeholder="Search server name" aria-label="Search server name" value={f.q} onChange={(e) => set("q", e.target.value)} />
         </label>
-        <button type="button" className="btn only-phone" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
+        <button type="button" className={cx("btn", css.onlyPhone)} aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
           Filters{activeCount ? ` (${activeCount})` : ""}
         </button>
-        <div className={`more${moreOpen ? " open" : ""}`}>
+        <div className={cx(css.more, moreOpen && css.open)}>
         <label className="chk" style={{ gap: 6 }}>
           <span className="lbl">Map:</span>
           <select className="field" value={f.map} onChange={(e) => set("map", e.target.value)}>
@@ -184,11 +186,11 @@ export function ServerBrowser(props: { initial: ServersSnapshot; favorites: Favo
             <ChevIcon />
           </summary>
           <div className="pop-body raised">
-            <span className="pair">
-              <label className="pair">
+            <span className={css.pair}>
+              <label className={css.pair}>
                 Min <input className="field" type="number" min={0} max={64} value={f.min} onChange={(e) => set("min", Math.max(0, Math.min(64, Number(e.target.value) || 0)))} />
               </label>
-              <label className="pair">
+              <label className={css.pair}>
                 Max <input className="field" type="number" min={0} max={64} value={f.max} onChange={(e) => set("max", Math.max(0, Math.min(64, Number(e.target.value) || 0)))} />
               </label>
             </span>
@@ -222,16 +224,16 @@ export function ServerBrowser(props: { initial: ServersSnapshot; favorites: Favo
 
       {stale && <p className="note err" style={{ margin: 0 }}>The server list has not updated for a while. Showing the last known state.</p>}
 
-      <div className="tbl raised">
-        <table className="servers">
+      <div className={cx(css.tbl, "raised")}>
+        <table className={css.servers}>
           <caption className="sr-only">Game servers, most players first</caption>
           <colgroup>
-            <col className="c-pin" />
+            <col className={css.cPin} />
             <col />
-            <col className="c-map" />
-            <col className="c-loc" />
-            <col className="c-pl" />
-            <col className="c-act" />
+            <col className={css.cMap} />
+            <col className={css.cLoc} />
+            <col className={css.cPl} />
+            <col className={css.cAct} />
           </colgroup>
           <thead>
             <tr>
@@ -263,7 +265,7 @@ export function ServerBrowser(props: { initial: ServersSnapshot; favorites: Favo
           </thead>
           <tbody>
             {props.loggedIn && pinCount > 0 && (
-              <tr className="grp">
+              <tr className={css.grp}>
                 <td colSpan={6}>
                   <span>
                     <PinIcon /> Pinned ({pinCount})
@@ -273,25 +275,25 @@ export function ServerBrowser(props: { initial: ServersSnapshot; favorites: Favo
             )}
             {pinnedOnline.map(row)}
             {pinnedOffline.map(([id, name]) => (
-              <tr key={id} className="srv off">
-                <td className="c-pin">
-                  <button type="button" className="pin" aria-pressed="true" aria-label={`Unpin ${name}`} onClick={() => togglePin(id, name)}>
+              <tr key={id} className={cx(css.srv, css.off)}>
+                <td className={css.cPin}>
+                  <button type="button" className={css.pin} aria-pressed="true" aria-label={`Unpin ${name}`} onClick={() => togglePin(id, name)}>
                     <PinIcon />
                   </button>
                 </td>
-                <td className="c-name">{name}</td>
-                <td className="c-map">offline</td>
-                <td className="c-loc loc" />
-                <td className="c-pl" />
-                <td className="act" />
+                <td className={css.cName}>{name}</td>
+                <td className={css.cMap}>offline</td>
+                <td className={cx(css.cLoc, css.loc)} />
+                <td className={css.cPl} />
+                <td className={css.act} />
               </tr>
             ))}
-            <tr className="grp">
+            <tr className={css.grp}>
               <td colSpan={6}>All servers ({rest.length})</td>
             </tr>
             {rest.map(row)}
             {rest.length === 0 && (
-              <tr className="none">
+              <tr className={css.none}>
                 <td colSpan={6}>{snap.servers.length === 0 ? "No servers are online right now." : "No servers match these filters."}</td>
               </tr>
             )}

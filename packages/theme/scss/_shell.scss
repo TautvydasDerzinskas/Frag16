@@ -1,0 +1,227 @@
+// The app shell shared by the website and Outpost (layout A, "launcher tabs"):
+// title bar, tabs, framed main area with a dock on the right, and a status bar.
+@use "mixins" as *;
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+
+  @include narrow {
+    height: auto;
+    min-height: 100dvh;
+  }
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: none;
+  height: 40px;
+  padding: 0 12px;
+
+  .sp {
+    flex: 1;
+  }
+
+  @include narrow {
+    height: 48px;
+
+    .who {
+      display: none;
+    }
+  }
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: bold 15px var(--title);
+  color: #fff;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+
+  svg {
+    width: 18px;
+    height: 18px;
+    color: var(--accent);
+  }
+}
+
+// Avatar square with a presence dot
+.av {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: var(--bg);
+  color: var(--accent-text);
+  font-size: 9px;
+  font-weight: bold;
+  text-transform: uppercase;
+
+  .st {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 7px;
+    height: 7px;
+    border: 1px solid var(--lo);
+    background: var(--good);
+  }
+}
+
+.tabs {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+  height: 30px;
+  padding: 0 10px;
+
+  @include narrow {
+    height: 36px;
+    padding: 0 8px;
+    overflow-x: auto;
+    @include no-scrollbar;
+  }
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 25px;
+  padding: 0 14px;
+  background: var(--row);
+  color: var(--text-2);
+  border: 1px solid;
+  border-color: var(--hi) var(--lo) transparent var(--hi);
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    color: #fff;
+  }
+
+  &[aria-current="page"] {
+    height: 30px;
+    margin-bottom: -1px;
+    background: var(--panel);
+    color: var(--accent-text);
+    font-weight: bold;
+    border-bottom-color: var(--panel);
+  }
+
+  &.soon {
+    color: var(--dim);
+    cursor: default;
+
+    &::after {
+      content: "soon";
+      padding: 0 3px;
+      font-size: 9px;
+      font-weight: normal;
+      color: var(--muted);
+      border: 1px solid var(--dim);
+    }
+  }
+
+  @include narrow {
+    height: 30px;
+    padding: 0 12px;
+
+    &[aria-current="page"] {
+      height: 36px;
+    }
+  }
+}
+
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  margin: 0 10px;
+  padding: 10px;
+  background: var(--panel);
+
+  &.solo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @include narrow {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 8px;
+  }
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+
+  @include narrow {
+    overflow: visible;
+  }
+}
+
+// Right column; folds away on phones, where its sections get their own tabs.
+.dock {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  background: var(--panel);
+
+  @include narrow {
+    display: none;
+  }
+}
+
+.statusbar {
+  display: flex;
+  gap: 3px;
+  flex: none;
+  height: 26px;
+  padding: 3px 10px;
+
+  > span {
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    color: var(--text-2);
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .grow {
+    flex: 1;
+    min-width: 0;
+  }
+
+  @include narrow {
+    position: sticky;
+    bottom: 0;
+    height: 30px;
+    background: var(--bg);
+
+    .opt {
+      display: none;
+    }
+  }
+}

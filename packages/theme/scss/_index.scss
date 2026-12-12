@@ -1,0 +1,4 @@
+// Tokens and mixins, with no CSS output. Load the CSS layers with `meta.load-css`:
+// "@outpost/theme/scss/base", ".../components" and ".../shell".
+@forward "tokens";
+@forward "mixins";
