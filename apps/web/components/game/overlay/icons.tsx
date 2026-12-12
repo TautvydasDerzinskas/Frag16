@@ -1,16 +1,18 @@
-// Icons for the in-game screens. The bomb is three taped charges with a timer and a wire, so it can't be read as a
-// radio (the first drawing's fault).
+// Icons for the in-game screens. The bomb is a bundle of dynamite with a clock face and a fuse: the first drawing (a
+// brick with a keypad) read as a radio, the second (sticks with a timer on top) as a tank.
 const svg = { viewBox: "0 0 24 24", "aria-hidden": true, focusable: false } as const;
 
 export const BombIcon = () => (
   <svg {...svg}>
-    <rect x="3" y="10" width="5" height="11" rx="2.5" fill="currentColor" />
-    <rect x="9.5" y="10" width="5" height="11" rx="2.5" fill="currentColor" />
-    <rect x="16" y="10" width="5" height="11" rx="2.5" fill="currentColor" />
-    <rect x="2" y="13.5" width="20" height="3" fill="#1e2119" />
-    <rect x="7" y="4" width="10" height="5" rx="1" fill="currentColor" />
-    <rect x="8.5" y="5.4" width="7" height="2.2" fill="#1e2119" />
-    <path d="M17 6.5c3 0 4 1.5 4 3.5" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+    <rect x="3" y="5" width="5.5" height="17" rx="2.75" fill="currentColor" />
+    <rect x="9.25" y="4" width="5.5" height="18" rx="2.75" fill="currentColor" />
+    <rect x="15.5" y="5" width="5.5" height="17" rx="2.75" fill="currentColor" />
+    <rect x="2.5" y="8" width="19" height="1.6" fill="#1e2119" />
+    <rect x="2.5" y="18" width="19" height="1.6" fill="#1e2119" />
+    <circle cx="12" cy="13.5" r="4.4" fill="#1e2119" />
+    <circle cx="12" cy="13.5" r="3.2" fill="currentColor" />
+    <path d="M12 11.4v2.3l1.6 1" stroke="#1e2119" strokeWidth="1.1" fill="none" strokeLinecap="round" />
+    <path d="M12 4C12 2 14 1.5 15.5 2.5" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" />
   </svg>
 );
 
