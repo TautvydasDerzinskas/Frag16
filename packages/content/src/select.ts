@@ -64,7 +64,8 @@ export function selectMapFiles(index: FileIndex, context: MapContext, base: read
   for (const path of base) add(index.files.get(path.toLowerCase())?.path);
   for (const [key, f] of index.files) if (key.startsWith("cstrike/sound/")) add(f.path);
 
-  for (const ext of ["bsp", "res"]) add(resolve(index, `maps/${map}.${ext}`));
+  // maps/<map>.txt is the map's briefing, which the server sends with the map.
+  for (const ext of ["bsp", "res", "txt"]) add(resolve(index, `maps/${map}.${ext}`));
   add(resolve(index, `maps/${map}_detail.txt`));
   for (const ext of ["bmp", "txt"]) add(resolve(index, `overviews/${map}.${ext}`));
   if (context.sky) {
@@ -115,4 +116,19 @@ export function baseListFromLog(opened: readonly string[]): string[] {
     out.add(path);
   }
   return [...out].sort();
+}
+
+/**
+ * Resolves files a server's plugins precache (game-relative, as in Outpost's plugin catalog) in the game data:
+ * cstrike/ first, then valve/. What isn't there is the server's own (returned in `missing`).
+ */
+export function resolvePrecache(index: FileIndex, paths: readonly string[]): { files: string[]; missing: string[] } {
+  const files: string[] = [];
+  const missing: string[] = [];
+  for (const rel of paths) {
+    const path = resolve(index, rel);
+    if (path) files.push(path);
+    else missing.push(rel);
+  }
+  return { files, missing };
 }

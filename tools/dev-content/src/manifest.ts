@@ -4,8 +4,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { entityResources, externalTextures, indexFiles, readEntities, readMapInfo, resolve as resolveFile, selectMapFiles, trimWad, type FileIndex } from "@outpost/content";
+import { entityResources, externalTextures, indexFiles, readEntities, readMapInfo, resolve as resolveFile, resolvePrecache, selectMapFiles, trimWad, type FileIndex } from "@outpost/content";
 import { ContentManifest, type ContentFile, type EngineModuleName, GamePath, screenImages } from "@outpost/protocol";
+import { catalog } from "../../../apps/outpost/src/main/amxx.ts";
 import { BASE_LIST, ENGINE_DIR, GAME_DIR, SERVER_DIR, VENDOR_DIR } from "./paths.js";
 
 export const ENGINE_FILES: Record<EngineModuleName, string> = {
@@ -73,10 +74,22 @@ export function gameFile(path: string): string | undefined {
   return EXTRAS[path] ?? (real ? join(GAME_DIR, real) : undefined);
 }
 
+/**
+ * Files the dev server's AMX Mod X plugins make clients download, from Outpost's plugin catalog: listed in the
+ * manifest, the game never falls back to its own downloader, which is slow and sometimes stalls for good.
+ */
+export function pluginPrecache(): string[] {
+  const ini = join(SERVER_DIR, "addons", "amxmodx", "configs", "plugins.ini");
+  if (!existsSync(ini)) return [];
+  const enabled = new Set(readFileSync(ini, "utf8").split(/\r?\n/).map((line) => line.trim().replace(/\.amxx$/i, "")));
+  return catalog.filter((plugin) => enabled.has(plugin.id)).flatMap((plugin) => plugin.precache ?? []);
+}
+
 /** The dev server's file behind a custom path, when it is one clients may see. */
 export function serverFile(path: string): string | undefined {
   if (!GamePath.safeParse(path).success || !path.startsWith("cstrike/")) return undefined;
-  if (!CLIENT_DIRS.includes(path.split("/")[1] ?? "") || !CLIENT_TYPES.test(path)) return undefined;
+  const precached = pluginPrecache().includes(path.slice("cstrike/".length));
+  if (!precached && (!CLIENT_DIRS.includes(path.split("/")[1] ?? "") || !CLIENT_TYPES.test(path))) return undefined;
   const file = join(SERVER_DIR, path.slice("cstrike/".length));
   return existsSync(file) && statSync(file).isFile() ? file : undefined;
 }
@@ -105,7 +118,9 @@ export function buildManifest(map: string): ContentManifest {
     resFile: lines(resolveFile(idx, `maps/${map}.res`)), detailFile: lines(resolveFile(idx, `maps/${map}_detail.txt`)),
   }, [...BASE_LIST, ...screenImages]);
 
-  const files: ContentFile[] = selection.files.map((path) => {
+  const precache = resolvePrecache(idx, pluginPrecache());
+  const gamePaths = [...new Set([...selection.files, ...precache.files])];
+  const files: ContentFile[] = gamePaths.map((path) => {
     const file = join(GAME_DIR, path);
     return { path, size: statSync(file).size, sha256: sha256File(file) };
   });
@@ -120,5 +135,11 @@ export function buildManifest(map: string): ContentManifest {
   const engine = Object.fromEntries(
     Object.entries(ENGINE_FILES).map(([name, file]) => [name, { size: statSync(file).size, sha256: sha256File(file) }]),
   );
-  return ContentManifest.parse({ version: 1, map, engine, files, custom: customFiles() });
+  const custom = customFiles();
+  for (const rel of precache.missing) {
+    const path = `cstrike/${rel}`;
+    const file = serverFile(path);
+    if (file && !custom.some((f) => f.path === path)) custom.push({ path, size: statSync(file).size, sha256: sha256File(file) });
+  }
+  return ContentManifest.parse({ version: 1, map, engine, files, custom });
 }

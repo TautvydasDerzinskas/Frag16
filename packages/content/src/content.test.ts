@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseListFromLog, entityResources, externalTextures, indexFiles, readMapInfo, readWad, resolve, selectMapFiles, trimWad } from "./index";
+import { baseListFromLog, entityResources, externalTextures, indexFiles, readMapInfo, readWad, resolve, resolvePrecache, selectMapFiles, trimWad } from "./index";
 
 /** A minimal BSP v30: an entity lump and a texture lump with the given miptex names (pixel data or external). */
 function bsp(entities: string, textures: { name: string; embedded?: boolean }[]): Uint8Array {
@@ -111,7 +111,7 @@ describe("map file selection", () => {
   const index = indexFiles(
     [
       "valve/halflife.wad", "valve/decals.wad", "valve/gfx.wad", "cstrike/cs_dust.wad", "cstrike/decals.wad",
-      "cstrike/maps/de_dust2.bsp", "cstrike/maps/de_dust2.res", "cstrike/maps/de_inferno.bsp", "cstrike/overviews/de_dust2.bmp",
+      "cstrike/maps/de_dust2.bsp", "cstrike/maps/de_dust2.res", "cstrike/maps/de_dust2.txt", "cstrike/maps/de_inferno.bsp", "cstrike/overviews/de_dust2.bmp",
       "cstrike/gfx/env/desup.tga", "cstrike/gfx/env/desdn.tga", "valve/sound/ambience/wind1.wav", "cstrike/sound/radio/go.wav",
       "valve/sprites/glow01.spr", "cstrike/models/player/gign/gign.mdl", "valve/models/scientist.mdl", "cstrike/sprites/custom.spr",
       "valve/sound/scientist/hello.wav",
@@ -127,7 +127,7 @@ describe("map file selection", () => {
   it("ships the map, its sky, overview, entity and custom resources, all CS sounds and the base list", () => {
     expect(selection.files).toEqual([
       "cstrike/decals.wad", "cstrike/gfx/env/desdn.tga", "cstrike/gfx/env/desup.tga", "cstrike/maps/de_dust2.bsp",
-      "cstrike/maps/de_dust2.res", "cstrike/models/player/gign/gign.mdl", "cstrike/overviews/de_dust2.bmp",
+      "cstrike/maps/de_dust2.res", "cstrike/maps/de_dust2.txt", "cstrike/models/player/gign/gign.mdl", "cstrike/overviews/de_dust2.bmp",
       "cstrike/sound/radio/go.wav", "cstrike/sprites/custom.spr", "valve/decals.wad", "valve/gfx.wad",
       "valve/models/scientist.mdl", "valve/sound/ambience/wind1.wav", "valve/sprites/glow01.spr",
     ]);
@@ -145,6 +145,13 @@ describe("map file selection", () => {
   it("resolves in the mod first and never outside the game folders", () => {
     expect(resolve(index, "decals.wad")).toBe("cstrike/decals.wad");
     expect(resolve(index, "../valve/gfx.wad")).toBeUndefined();
+  });
+
+  it("finds the files a plugin precaches in the game data, and reports the server's own", () => {
+    expect(resolvePrecache(index, ["sprites/glow01.spr", "sprites/custom.spr", "wc3.css", "../x.spr"])).toEqual({
+      files: ["valve/sprites/glow01.spr", "cstrike/sprites/custom.spr"],
+      missing: ["wc3.css", "../x.spr"],
+    });
   });
 
   it("builds the base list from a file-open log", () => {
