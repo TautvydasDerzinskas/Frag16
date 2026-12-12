@@ -1,9 +1,10 @@
-const fs = require('node:fs')
-const path = require('node:path')
+import fs from 'node:fs'
+import path from 'node:path'
+import type { AmxxSettings, Plugin } from '../shared/types.ts'
 
 // IDs double as filenames. Only plugins built with this runtime can be selected.
-const supported = process.platform === 'darwin' && process.arch === 'arm64'
-const catalog = [
+export const supported = process.platform === 'darwin' && process.arch === 'arm64'
+export const catalog: Plugin[] = [
   { id: 'ultimate_sounds', name: 'Ultimate Sounds', required: true,
     description: 'Announce round starts, streaks and the last player.' },
   { id: 'statsx', name: 'StatsX', required: true,
@@ -18,30 +19,33 @@ const catalog = [
 const modes = catalog.filter(plugin => plugin.tier === 1).map(plugin => plugin.id)
 const war3Modules = ['engine', 'fun']
 const war3Configs = ['war3FT.cfg', 'disable/item_gloves.cfg', 'disable/skill_orc_nade.cfg']
-const required = catalog.filter(plugin => plugin.required).map(plugin => plugin.id)
-const sounds = ['godlike9', 'headshot9', 'holyshit', 'humiliation', 'killingspree', 'ludacrisskill',
+export const required = catalog.filter(plugin => plugin.required).map(plugin => plugin.id)
+export const sounds = ['godlike9', 'headshot9', 'holyshit', 'humiliation', 'killingspree', 'ludacrisskill',
   'maytheforce9', 'megakill9', 'monsterkill9', 'multikill9', 'oneandonly9', 'prepare', 'rampage9',
   'ultrakill9', 'wickedsick'].map(name => name + '.wav')
 
-function validateAmxx(value = { enabled: false, plugins: [] }) {
-  if (typeof value?.enabled !== 'boolean' || !Array.isArray(value.plugins) ||
+/** Checks AMX Mod X settings from disk or IPC and normalises them: required plugins are always on. */
+export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): AmxxSettings {
+  const value = input as Partial<AmxxSettings> | null
+  if (typeof value?.enabled !== 'boolean' || !Array.isArray(value.plugins) || value.plugins.some(id => typeof id !== 'string') ||
       value.plugins.length > catalog.length || new Set(value.plugins).size !== value.plugins.length ||
       value.plugins.some(id => !catalog.some(plugin => plugin.id === id))) {
     throw Error('Invalid AMX Mod X settings.')
   }
-  if (modes.filter(id => value.plugins.includes(id)).length > 1) {
+  const chosen: string[] = value.plugins
+  if (modes.filter(id => chosen.includes(id)).length > 1) {
     throw Error('Choose only one gameplay mode per server.')
   }
   // Normalize old profiles, IPC submissions and launch plans identically.
   // Required entries cannot be removed by editing the JSON or disabling the core.
   const enabled = supported || value.enabled
-  const plugins = catalog.filter(p => (enabled && p.required) || value.plugins.includes(p.id)).map(p => p.id)
+  const plugins = catalog.filter(p => (enabled && p.required) || chosen.includes(p.id)).map(p => p.id)
   return { enabled, plugins }
 }
 
 // War3FT's files are checked only when a server selects it, so a bundle built
 // without War3FT still runs every other plugin.
-function available(bundle, plugins = []) {
+export function available(bundle: string | null, plugins: readonly string[] = []): boolean {
   const war3 = plugins.includes('war3ft')
   return !!bundle && ['metamod.dylib', 'amxmodx.dylib',
     ...catalog.filter(p => p.id !== 'war3ft' || war3).map(p => p.id + '.amxx'),
@@ -52,10 +56,10 @@ function available(bundle, plugins = []) {
     .every(file => fs.statSync(path.join(bundle, file), { throwIfNoEntry: false })?.isFile())
 }
 
-function prepare(root, bundle, settings) {
+export function prepare(root: string, bundle: string | null, settings: unknown): string[] {
   const { enabled, plugins } = validateAmxx(settings)
   if (!enabled) return []
-  if (!available(bundle)) throw Error('Required AMX Mod X files are missing. Reinstall Outpost or run npm run build:amxx.')
+  if (!bundle || !available(bundle)) throw Error('Required AMX Mod X files are missing. Reinstall Outpost or run npm run build:amxx.')
   if (!available(bundle, plugins)) throw Error('War3FT is not in this build yet. Turn it off, or run npm run build:amxx.')
 
   // Each server owns its engine root. Never write into the shared game data.
@@ -71,8 +75,8 @@ function prepare(root, bundle, settings) {
     'amxmodx/plugins', 'amxmodx/logs', 'amxmodx/data/lang']) {
     fs.mkdirSync(path.join(addons, dir), { recursive: true })
   }
-  const write = (file, contents) => fs.writeFileSync(path.join(addons, file), contents + '\n')
-  const copy = (file, folder) => fs.copyFileSync(path.join(bundle, file), path.join(addons, folder, file))
+  const write = (file: string, contents: string) => fs.writeFileSync(path.join(addons, file), contents + '\n')
+  const copy = (file: string, folder: string) => fs.copyFileSync(path.join(bundle, file), path.join(addons, folder, file))
   copy('metamod.dylib', 'metamod/dlls')
   copy('amxmodx.dylib', 'amxmodx/dlls')
   copy('csx_amxx.dylib', 'amxmodx/modules')
@@ -106,7 +110,7 @@ function prepare(root, bundle, settings) {
   return ['-dll', 'addons/metamod/dlls/metamod.dylib']
 }
 
-function copyLanguageAndSounds(root, bundle) {
+function copyLanguageAndSounds(root: string, bundle: string): void {
   const game = path.join(root, 'cstrike')
   const target = path.join(game, 'sound/outpost')
   fs.mkdirSync(target, { recursive: true })
@@ -117,4 +121,3 @@ function copyLanguageAndSounds(root, bundle) {
     path.join(game, 'addons/amxmodx/data/lang/ultimate_sounds.txt'))
 }
 
-module.exports = { catalog, required, sounds, supported, validateAmxx, available, prepare }

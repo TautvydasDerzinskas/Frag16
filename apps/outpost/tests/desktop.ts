@@ -1,47 +1,59 @@
-const assert = require('node:assert/strict')
-const path = require('node:path')
-const fs = require('node:fs')
-const os = require('node:os')
-const { _electron } = require('playwright-core')
-const { query } = require('../src/query')
-const { setTimeout: delay } = require('node:timers/promises')
-const mac = process.platform === 'darwin'
+// Drives the built app (dist/) with Playwright. Run with `npm run test:desktop`; see the README for
+// AMXX, LIVE, ENGINE and ROTATE.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { createRequire } from 'node:module'
+import os from 'node:os'
+import path from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { _electron, type ElectronApplication } from 'playwright-core'
+import { query } from '../src/main/query.ts'
+import type * as Tray from '../src/main/tray.ts'
 
-async function trayClick(app, id) {
-  await app.evaluate(({ app }, action) => {
-    const tray = process.mainModule.require(app.getAppPath() + '/src/tray')
-    tray.menu.getMenuItemById(action).click()
+const mac = process.platform === 'darwin'
+const electron = createRequire(import.meta.url)('electron') as string
+/** main.ts puts the tray module on globalThis when OUTPOST_TEST is set. Inlined where used, since
+ * Playwright serialises the functions it runs in the main process. */
+type TrayScope = { outpostTray: typeof Tray }
+
+async function trayClick(app: ElectronApplication, id: string): Promise<void> {
+  await app.evaluate((_electron, action) => {
+    (globalThis as unknown as TrayScope).outpostTray.current()?.getMenuItemById(action)?.click()
   }, id)
 }
 
-async function checkWindow(app, visible) {
+async function checkWindow(app: ElectronApplication, visible: boolean): Promise<void> {
   for (let attempt = 0; attempt < 50; attempt++) {
     const ok = await app.evaluate(({ app, BrowserWindow }, expected) => {
       const windows = BrowserWindow.getAllWindows()
-      return windows.length === 1 && windows[0].isVisible() === expected &&
-        (!expected || !windows[0].isMinimized()) && app.dock.isVisible() === expected
+      return windows.length === 1 && windows[0]?.isVisible() === expected &&
+        (!expected || !windows[0]?.isMinimized()) && app.dock?.isVisible() === expected
     }, visible)
     if (ok) return
     await delay(100)
   }
   const actual = await app.evaluate(({ app, BrowserWindow }) => ({
-    dock: app.dock.isVisible(),
+    dock: app.dock?.isVisible(),
     windows: BrowserWindow.getAllWindows().map(w => ({ visible: w.isVisible(), minimized: w.isMinimized() }))
   }))
   assert.fail('Expected visibility ' + visible + ', got ' + JSON.stringify(actual))
 }
 
-async function test() {
+async function test(): Promise<void> {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-'))
   const amxx = !!process.env.AMXX
   if (process.env.LIVE && process.env.ENGINE) {
     fs.cpSync(process.env.ENGINE, path.join(temp, 'engine-v1'), { recursive: true })
   }
-  let app
+  let app: ElectronApplication | undefined
   try {
-    app = await _electron.launch({ executablePath: require('electron'), args: ['--user-data-dir=' + temp, '.'] })
+    app = await _electron.launch({
+      executablePath: electron, args: ['--user-data-dir=' + temp, '.'],
+      env: { ...process.env, OUTPOST_TEST: '1' }
+    })
     const page = await app.firstWindow()
-    const errors = []
+    const logText = async () => (await page.textContent('#logs')) ?? ''
+    const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     page.setDefaultTimeout(10000)
     await page.waitForSelector('#name:not(:empty)')
@@ -50,7 +62,7 @@ async function test() {
       await checkWindow(app, false)
       await trayClick(app, 'show')
       await checkWindow(app, true)
-      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
+      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
       await checkWindow(app, false)
       await app.evaluate(({ app }) => { app.emit('second-instance') })
       await checkWindow(app, true)
@@ -61,7 +73,7 @@ async function test() {
     await page.selectOption('#mapChoice', 'de_dust2')
     if (process.env.LIVE && !process.env.ENGINE) {
       await page.click('#install')
-      await page.waitForFunction(() => !document.querySelector('#install').disabled, null, {timeout: 120000})
+      await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('#install')?.disabled, null, {timeout: 120000})
       assert.equal(await page.innerText('#error'), '')
     }
     await page.click('#save')
@@ -71,7 +83,7 @@ async function test() {
     assert.match(await page.innerText('#empty'), /Players/)
     // Exercise roster rendering without requiring a second game installation.
     await app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0].webContents.send('state', {
+      BrowserWindow.getAllWindows()[0]?.webContents.send('state', {
         status:'Online', players:2, slots:16, map:'de_dust2',
         roster:[{name:'<tester>', score:4, seconds:75}, {name:'Bot', score:-1, seconds:-1}]
       })
@@ -80,7 +92,7 @@ async function test() {
     assert.match(await page.innerText('#roster tbody'), /<tester>\s+4\s+00:01:15/)
     assert.equal(await page.locator('#roster tbody tr').count(), 2)
     await app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0].webContents.send('state', { status:'Offline' })
+      BrowserWindow.getAllWindows()[0]?.webContents.send('state', { status:'Offline' })
     })
     await page.click('[data-panel="rotation"]')
     await page.click('#add')
@@ -108,7 +120,7 @@ async function test() {
         await page.waitForSelector('input[value="welcome"]:enabled')
       }
       // Game modes exclude each other: turning on War3FT turns off Zombie Plague and back.
-      for (const [on, off] of [['war3ft', 'zombie_plague'], ['zombie_plague', 'war3ft']]) {
+      for (const [on, off] of [['war3ft', 'zombie_plague'], ['zombie_plague', 'war3ft']] as const) {
         await page.check('input[value="' + on + '"]')
         await page.waitForSelector('input[value="welcome"]:enabled')
         assert.equal(await page.isChecked('input[value="' + off + '"]'), false)
@@ -131,7 +143,7 @@ async function test() {
       // The server allows 30 seconds for a cold engine launch.
       await page.waitForSelector('#status[data-status="Online"]', { timeout: 30000 })
       const current = async () => query(27057)
-      assert.equal((await current()).name, 'Outpost Test')
+      assert.equal((await current())?.name, 'Outpost Test')
       console.log('Online', await current())
       if (amxx) {
         await page.click('[data-panel="plugins"]')
@@ -147,35 +159,34 @@ async function test() {
         })
         assert.equal(rejected, true)
         await page.click('#inspectPlugins')
-        await page.waitForFunction(() => document.querySelector('#logs').textContent.includes('5 plugins, 5 running'))
+        await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('5 plugins, 5 running'))
       }
       await page.click('#settings')
       await page.fill('#serverName', 'Outpost Renamed')
       await page.click('#save')
-      await page.waitForFunction(() => document.querySelector('#name').textContent === 'Outpost Renamed')
-      assert.equal((await current()).name, 'Outpost Renamed')
+      await page.waitForFunction(() => document.querySelector('#name')?.textContent === 'Outpost Renamed')
+      assert.equal((await current())?.name, 'Outpost Renamed')
       console.log('Renamed')
       if (mac) {
-        await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].minimize())
+        await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.minimize())
         await checkWindow(app, false)
-        assert.equal((await current()).name, 'Outpost Renamed')
+        assert.equal((await current())?.name, 'Outpost Renamed')
       }
       if (process.env.ROTATE) {
         for (let attempt = 0; attempt < 37; attempt++) {
           if ((await current())?.map === 'de_inferno') break
           await delay(2000)
         }
-        assert.equal((await current()).map, 'de_inferno')
+        assert.equal((await current())?.map, 'de_inferno')
         console.log('Rotation successful')
       }
       if (mac) {
         await checkWindow(app, false)
         // The independent UDP check can see the new map before Outpost's next poll.
         const expected = process.env.ROTATE ? /Online.*de_inferno/ : /Online.*de_dust2/
-        let summary
+        let summary = ''
         for (let attempt = 0; attempt < 20; attempt++) {
-          summary = await app.evaluate(({ app }) =>
-            process.mainModule.require(app.getAppPath() + '/src/tray').menu.items[1].label)
+          summary = await app.evaluate(() => (globalThis as unknown as TrayScope).outpostTray.current()?.items[1]?.label ?? '')
           if (expected.test(summary)) break
           await delay(250)
         }
@@ -185,15 +196,15 @@ async function test() {
         if (process.env.ROTATE) assert.equal(await page.inputValue('#map'), 'de_inferno')
       }
       await page.selectOption('#map', 'cs_office')
-      await page.waitForFunction(() => document.querySelector('#next').textContent.includes('de_dust2'))
-      assert.equal((await current()).map, 'cs_office')
+      await page.waitForFunction(() => document.querySelector('#next')?.textContent?.includes('de_dust2'))
+      assert.equal((await current())?.map, 'cs_office')
       console.log('Map changed')
       if (mac) await trayClick(app, 'stop')
       else await page.click('#toggle')
       await page.waitForSelector('#status[data-status="Offline"]')
       assert.equal(await current(), undefined)
       if (amxx) {
-        const output = await page.textContent('#logs')
+        const output = await logText()
         for (const name of ['Welcome plugin', 'Ultimate Sounds 1.7', 'StatsX', 'Zombie Plague Infection']) {
           assert.ok(output.split('[Outpost] ' + name + ' ready').length >= 3)
         }
@@ -204,8 +215,8 @@ async function test() {
         await page.click('#clear')
         await page.click('#toggle')
         await page.waitForSelector('#status[data-status="Online"]')
-        await page.waitForFunction(() => /Server info.*running/.test(document.querySelector('#logs').textContent))
-        assert.doesNotMatch(await page.textContent('#logs'), /Welcome plugin ready/)
+        await page.waitForFunction(() => /Server info.*running/.test(document.querySelector('#logs')?.textContent ?? ''))
+        assert.doesNotMatch(await logText(), /Welcome plugin ready/)
         await page.click('#toggle')
         await page.waitForSelector('#status[data-status="Offline"]')
         await page.click('[data-panel="plugins"]')
@@ -215,10 +226,10 @@ async function test() {
         await page.click('#clear')
         await page.click('#toggle')
         await page.waitForSelector('#status[data-status="Online"]')
-        await page.waitForFunction(() => document.querySelector('#logs').textContent.includes('3 plugins, 3 running'))
-        assert.match(await page.textContent('#logs'), /StatsX.*statsx\.amxx +running/)
-        assert.match(await page.textContent('#logs'), /Ultimate Sounds 1.7 ready/)
-        assert.doesNotMatch(await page.textContent('#logs'), /Zombie Plague Infection ready/)
+        await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('3 plugins, 3 running'))
+        assert.match(await logText(), /StatsX.*statsx\.amxx +running/)
+        assert.match(await logText(), /Ultimate Sounds 1.7 ready/)
+        assert.doesNotMatch(await logText(), /Zombie Plague Infection ready/)
         await page.click('#toggle')
         await page.waitForSelector('#status[data-status="Offline"]')
         console.log('Required and optional plugin restart checks passed')

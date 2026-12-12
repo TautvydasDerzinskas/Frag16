@@ -21,7 +21,7 @@
     "dev:content": "npm run start -w @outpost/dev-content",
     "db:generate": "npm run generate -w @outpost/db",
     "db:migrate": "npm run migrate -w @outpost/db",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts && npm run typecheck --prefix apps/outpost",
     "test": "vitest run",
     "build": "npm run build --workspaces --if-present",
     "dev:bridge": "npm run start -w @outpost/dev-bridge",

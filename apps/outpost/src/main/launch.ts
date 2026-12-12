@@ -1,11 +1,14 @@
-const path = require('node:path')
-const fs = require('node:fs')
-const { validate } = require('./config')
-const { build, installed } = require('./runtime')
+import fs from 'node:fs'
+import path from 'node:path'
+import type { SpawnOptions } from 'node:child_process'
+import type { Settings } from '../shared/types.ts'
+import { prepare } from './amxx.ts'
+import { validate } from './config.ts'
+import { build, installed } from './runtime.ts'
 
-const { prepare } = require('./amxx')
+export type Launch = { file: string; args: string[]; options: SpawnOptions & { cwd: string; env: NodeJS.ProcessEnv } }
 
-function checkData(folder, map) {
+export function checkData(folder: string, map: string): void {
   if (!folder) throw Error('Choose a game folder in Settings.')
   for (const required of ['valve/gfx.wad', 'cstrike/liblist.gam', 'cstrike/maps/' + map + '.bsp']) {
     if (!fs.statSync(path.join(folder, required), { throwIfNoEntry: false })?.isFile()) {
@@ -14,7 +17,7 @@ function checkData(folder, map) {
   }
 }
 
-function writeConfig(root, name) {
+export function writeConfig(root: string, name: string): void {
   // Xash executes server.cfg after command-line cvars. Shadow the stock file
   // in our writable overlay so a map change also keeps these settings.
   fs.writeFileSync(path.join(root, 'cstrike', 'server.cfg'),
@@ -22,16 +25,17 @@ function writeConfig(root, name) {
       'sv_query_rate_limit 4', 'mp_timelimit 0', ''].join('\n'))
 }
 
-function checkMaps({ folder, map, rotate, pool }) {
+export function checkMaps({ folder, map, rotate, pool }: Settings): void {
   checkData(folder, map)
   if (rotate) for (const entry of pool) checkData(folder, entry.map)
 }
 
-function plan(data, root, bundle) {
+/** Validates settings, prepares the engine folder and returns the command that starts the server. */
+export function plan(data: unknown, root: string, bundle: string | null = null): Launch {
   const settings = validate(data)
   const { port, map, name, slots, lan, folder } = settings
   checkMaps(settings)
-  if (!installed(root)) throw Error('Install Xash3D in Settings first.')
+  if (!build || !installed(root)) throw Error('Install Xash3D in Settings first.')
   writeConfig(root, name)
   const args = [...prepare(root, bundle, settings.amxx), '-dedicated', '-nowriteconfig', '-noip6', '-ip', lan ? '0.0.0.0' : '127.0.0.1',
     '-port', String(port), '-rodir', folder, '-game', 'cstrike',
@@ -46,4 +50,3 @@ function plan(data, root, bundle) {
   return { file: path.join(root, build[2]), args, options: { cwd: root, env } }
 }
 
-module.exports = { plan, checkData, checkMaps, writeConfig }

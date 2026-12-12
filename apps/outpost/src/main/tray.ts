@@ -1,10 +1,19 @@
-const { app, Menu, Tray, nativeImage } = require('electron')
-const path = require('node:path')
+import path from 'node:path'
+import { app, Menu, type MenuItemConstructorOptions, nativeImage, Tray } from 'electron'
+import type { ServerState, Settings } from '../shared/types.ts'
+
+export type TrayActions = { show(): void; start(): void; stop(): void; copy(): void }
+type TrayView = { state: ServerState; settings: Settings; installed: boolean; installing: boolean }
 
 const mac = process.platform === 'darwin'
-let tray, menu, previous
+let tray: Tray | undefined
+let menu: Menu | undefined
+let previous: string | undefined
 
-function create(show) {
+/** The open tray menu, for tests and for knowing whether the app can hide to the tray. */
+export const current = (): Menu | undefined => menu
+
+export function create(show: () => void): void {
   const icon = nativeImage.createFromPath(path.join(__dirname, mac ? 'trayTemplate.png' : 'tray.png'))
   if (icon.isEmpty()) throw Error('Could not load the tray icon.')
   if (mac) icon.setTemplateImage(true)
@@ -13,7 +22,7 @@ function create(show) {
 }
 
 // Avoid rebuilding an open native menu on every poll or roster update.
-function refresh({ state, settings, installed, installing }, actions) {
+export function refresh({ state, settings, installed, installing }: TrayView, actions: TrayActions): void {
   if (!tray) return
   const online = state.status === 'Online'
   const running = !['Offline', 'Failed'].includes(state.status)
@@ -26,7 +35,7 @@ function refresh({ state, settings, installed, installing }, actions) {
   if (previous === key) return
   previous = key
 
-  const items = [
+  const items: MenuItemConstructorOptions[] = [
     { label: name, enabled: false },
     { label: summary, enabled: false },
     { type: 'separator' },
@@ -44,9 +53,8 @@ function refresh({ state, settings, installed, installing }, actions) {
   tray.setContextMenu(menu)
 }
 
-function destroy() {
+export function destroy(): void {
   tray?.destroy()
   tray = menu = previous = undefined
 }
 
-module.exports = { create, refresh, destroy, get menu() { return menu } }

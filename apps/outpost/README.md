@@ -63,28 +63,39 @@ Precompiled 32-bit scripts need recompiling from trusted `.sma` source. The buil
 ### Adding a bundled plugin
 
 1. Place reviewed, core-only Pawn source in `native/plugins/` alongside the examples. Use a short lowercase filename such as `example.sma`.
-2. Add the matching ID (`example`), display name and description to `catalog` in `src/amxx.js`. Selection is per profile. No renderer-supplied paths or native libraries are accepted.
+2. Add the matching ID (`example`), display name and description to `catalog` in `src/main/amxx.ts`. Selection is per profile. No renderer-supplied paths or native libraries are accepted.
 3. On an Apple Silicon Mac with Python 3.9+, Git and Xcode command line tools, run `npm run build:amxx`, then `npm start`. Enable the new entry under **Plugins** and verify it after a map change. Rebuild the desktop package to update an installed copy.
 
 `native/build.py` fetches pinned Git revisions for AMX Mod X, AMTL, Metamod-P and the HL SDK into an ignored cache. It patches fresh source exports, compiles the libraries and Pawn compiler, then packages 8-byte-cell plugin images. Apple Silicon packaging runs this step automatically. The local bundle includes upstream license notices, modified Metamod and AMX sources, build patches and plugin source under `Contents/Resources/amxx-darwin-arm64/`. Other platforms keep the direct server launch.
 
 ## Development
 
-Use Node.js 22.12 or newer and npm. The app has no production npm dependencies.
+Use Node.js 24 or newer and npm. The app has no production npm dependencies.
 
 ```sh
 npm ci
 # On Apple Silicon, build the required plugins before the first development launch.
 npm run build:amxx
-npm start
+npm start            # builds dist/ and opens the app
+npm run typecheck
 npm test
 npm run test:desktop
 npm run dist
 ```
 
+The app is TypeScript. `npm run build` (`scripts/build.ts`) bundles it into `dist/` with esbuild; `dist/` is build output and isn't committed.
+
+| Folder | What |
+|---|---|
+| `src/main/` | Main process: settings, launch plan, engine install, server process, UDP queries, tray |
+| `src/preload/` | Sandboxed preload exposing the typed `window.outpost` API |
+| `src/ui/` | The window's page, copied into `dist/ui` as it is |
+| `src/renderer/` | Types for the window's `window.outpost` API |
+| `src/shared/` | Types shared by the main process, preload and window |
+
 The desktop test runs Electron with a temporary profile. After `npm run build:amxx`, set `AMXX=1` to include plugin controls and persistence. In live mode this also tests switching off a single plugin, then disabling Infection and verifying Ultimate Sounds and StatsX remain running. Set `ENGINE` to an existing trusted engine directory to copy it for the test and skip downloading. Set `LIVE=1` to install the runtime into that profile and exercise a real server with local `server-data/` on UDP 27057. Set `ROTATE=1` as well to test a one-minute transition with the macOS dashboard minimized. The default tests use synthetic player replies and require loopback socket access.
 
-Run `npm run icons` after editing `src/ui/mark.svg` or `build/tray.svg`. Packaging regenerates the PNGs automatically.
+Run `npm run icons` after editing `src/assets/mark.svg` or `build/tray.svg`. Packaging regenerates the PNGs automatically.
 
 The main process owns configuration, downloads, process control and UDP queries. A sandboxed renderer calls a small preload API. Settings are persisted in `server.json` in Electron's user-data directory, alongside `engine-v1/`. The writable engine directory contains an app-managed `cstrike/server.cfg` regenerated on start. On macOS these paths are under `~/Library/Application Support/Outpost/`.
 
