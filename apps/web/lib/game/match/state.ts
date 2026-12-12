@@ -35,6 +35,8 @@ export type MatchState = {
   ammo: { byWeapon: Readonly<Record<number, number>>; count: Readonly<Record<number, number>> };
   /** Text of a menu that arrives in parts (ShowMenu with "more"). */
   pendingMenu: string;
+  /** The status bar: its text by line, and the values the text refers to (see statusBar.ts). */
+  status: { lines: Readonly<Record<number, string>>; values: Readonly<Record<number, number>> };
 };
 
 export const initialState = (): MatchState => ({
@@ -44,6 +46,7 @@ export const initialState = (): MatchState => ({
   menu: null,
   ammo: { byWeapon: {}, count: {} },
   pendingMenu: "",
+  status: { lines: {}, values: {} },
 });
 
 const blankPlayer: Player = { team: "UNASSIGNED", frags: 0, deaths: 0, dead: false, bomb: false, vip: false };
@@ -134,6 +137,14 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       return withPlayer(state, message.data.victim, { dead: true });
     case "HideWeapon":
       return state;
+    case "StatusText": {
+      const { line, text } = message.data;
+      return state.status.lines[line] === text ? state : { ...state, status: { ...state.status, lines: { ...state.status.lines, [line]: text } } };
+    }
+    case "StatusValue": {
+      const { index, value } = message.data;
+      return state.status.values[index] === value ? state : { ...state, status: { ...state.status, values: { ...state.status.values, [index]: value } } };
+    }
   }
 }
 

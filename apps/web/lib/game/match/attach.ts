@@ -36,6 +36,8 @@ async function loadImage(engine: Engine, path: string): Promise<string | undefin
 /** Whether our screens replace what the game would draw for this message, so the game shouldn't draw it. */
 export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8Array): boolean {
   if (name === "StatusIcon") return OUR_ICONS.has(decode.StatusIcon(new MessageReader(bytes)).icon);
+  // The game draws the status line where our health and armour are; the HUD shows it above them.
+  if (name === "StatusText") return true;
   // A menu our screens show (the store has just taken it): the game's own would sit on top of ours.
   if (name === "ShowMenu" || name === "VGUIMenu") return store.get().menu !== null || store.get().pendingMenu !== "";
   return false;

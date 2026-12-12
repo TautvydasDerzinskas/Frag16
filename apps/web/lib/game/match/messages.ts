@@ -109,6 +109,10 @@ export const decode = {
   VGUIMenu: (r: MessageReader) => ({ menu: r.byte(), keys: r.short() }),
   DeathMsg: (r: MessageReader) => ({ killer: r.byte(), victim: r.byte(), headshot: r.byte() !== 0, weapon: r.string() }),
   HideWeapon: (r: MessageReader) => ({ flags: r.byte() }),
+  /** A status bar line: CS's target ID, or a plugin's text (War3FT's race and XP). See statusBar.ts. */
+  StatusText: (r: MessageReader) => ({ line: r.byte(), text: r.string() }),
+  /** A number the status bar text refers to (%i1, %p2 and so on). */
+  StatusValue: (r: MessageReader) => ({ index: r.byte(), value: r.short() }),
 } satisfies Record<string, (r: MessageReader) => unknown>;
 
 export type MessageName = keyof typeof decode;

@@ -24,4 +24,11 @@ describe("in-game overlay styles", () => {
     expect(buy.map((r) => r.selector)).toContain(".buyCats,\n  .buyItems");
     for (const r of buy) expect(r.body, r.selector).not.toMatch(/overflow(-[xy]|-block|-inline)?\s*:\s*(auto|scroll)/);
   });
+
+  it("stacks the bottom-left HUD so the status line, flags and health can't overlap", () => {
+    // War3FT's race and XP line sat under our health when each part had its own fixed spot.
+    expect(rule(".corner")).toMatch(/flex-direction:\s*column/);
+    for (const part of [".status", ".flags", ".vitals"]) expect(rule(part), part).not.toMatch(/position:\s*absolute/);
+  });
 });
+

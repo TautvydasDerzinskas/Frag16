@@ -5,6 +5,9 @@ import { digitOf, type KeyContext, routeKey } from "./keys";
 import { gameMenu, keyAllowed, parseTextMenu } from "./menu";
 import { decode, MessageReader } from "./messages";
 import { scoreRows } from "./scoreboard";
+import { formatStatus } from "./statusBar";
+import { replacedByUs } from "./attach";
+import { MatchStore } from "./store";
 import { apply, closeMenu, initialState, type MatchState } from "./state";
 import { decodeTga } from "./tga";
 
@@ -216,5 +219,31 @@ describe("TGA images", () => {
   it("refuses colour-mapped images and truncated files", () => {
     expect(() => decodeTga(Uint8Array.from(header(1, 1, 1, 8, 0)))).toThrow(/Unsupported/);
     expect(() => decodeTga(Uint8Array.from([...header(2, 2, 2, 32, 0), 1, 2, 3]))).toThrow(/cut short/);
+  });
+});
+
+describe("status line", () => {
+  const names: Record<number, string> = { 5: "Ana" };
+  const nameOf = (i: number) => names[i];
+
+  it("shows a plugin's text as it is, such as War3FT's race and XP", () => {
+    expect(formatStatus("Blood Mage  XP: 0/450 ", {}, nameOf)).toEqual([{ text: "Blood Mage  XP: 0/450 " }]);
+  });
+
+  it("fills in CS's target ID, and drops lines whose value is unset", () => {
+    const friend = "1 %c1: %p2\n2  %h: %i3%%";
+    expect(formatStatus(friend, { 1: 1, 2: 5, 3: 75 }, nameOf)).toEqual([{ text: "Friend: " }, { text: "Ana", player: 5 }, { text: "  Health: 75%" }]);
+    expect(formatStatus("1 %c1: %p2", { 1: 2, 2: 7 }, nameOf)).toEqual([{ text: "Enemy: " }, { text: "******", player: 7 }]);
+    expect(formatStatus(friend, { 1: 0 }, nameOf)).toEqual([]);
+    expect(formatStatus("", {}, nameOf)).toEqual([]);
+  });
+
+  it("keeps the text by line and the values, and the game doesn't draw it under our health", () => {
+    const s = initialState();
+    const text = apply(s, { name: "StatusText", data: { line: 0, text: "Blood Mage  XP: 0/450" } }, 0);
+    expect(text.status.lines).toEqual({ 0: "Blood Mage  XP: 0/450" });
+    expect(apply(text, { name: "StatusText", data: { line: 0, text: "Blood Mage  XP: 0/450" } }, 0)).toBe(text);
+    expect(apply(s, { name: "StatusValue", data: { index: 2, value: 5 } }, 0).status.values).toEqual({ 2: 5 });
+    expect(replacedByUs(new MatchStore(), "StatusText", Uint8Array.of(0, 0))).toBe(true);
   });
 });

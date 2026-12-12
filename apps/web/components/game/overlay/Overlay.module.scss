@@ -67,10 +67,30 @@ $shadow: 0 1px 0 #000;
     }
   }
 
-  .vitals {
+  // Bottom-left stack, from the top: the status line, the flags, health and armour. Each takes room only when shown,
+  // so none can sit under another.
+  .corner {
     position: absolute;
     inset-inline-start: 22px;
     inset-block-end: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .status {
+    max-inline-size: min(560px, 70cqw);
+    font: bold 13px/1.35 var(--ui);
+    color: #f2f4ee;
+    text-shadow: $shadow, 0 0 6px rgb(0 0 0 / 60%);
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .vitals {
     display: flex;
     gap: 26px;
     align-items: flex-end;
@@ -81,9 +101,6 @@ $shadow: 0 1px 0 #000;
   }
 
   .flags {
-    position: absolute;
-    inset-inline-start: 22px;
-    inset-block-end: clamp(62px, 9cqh, 76px);
     display: grid;
     gap: 8px;
     justify-items: start;
