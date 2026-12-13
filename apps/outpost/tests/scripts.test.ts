@@ -13,7 +13,8 @@ test('build scripts know when Node started them, on every Node 24', () => {
     const other = path.join(dir, 'icons.ts')
     fs.writeFileSync(script, '')
     fs.writeFileSync(other, '')
-    fs.symlinkSync(dir, path.join(dir, 'link'))
+    // A junction on Windows needs no symbolic link privilege.
+    fs.symlinkSync(dir, path.join(dir, 'link'), process.platform === 'win32' ? 'junction' : 'dir')
     const url = pathToFileURL(script).href
     assert.equal(isEntry(url, script), true)
     // Started through a link (the repo's ../cs-server-app is one), or by a relative path.
