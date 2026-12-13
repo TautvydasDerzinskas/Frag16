@@ -11,7 +11,27 @@ export const catalog: Plugin[] = [
   { id: 'statsx', name: 'StatsX', required: true,
     description: 'Round totals and team scores. Try /rank or /top15.' },
   { id: 'zombie_plague', name: 'Zombie Plague 5.0.8', tier: 1,
-    description: 'Zombies infect humans in seven game modes, with classes, ammo packs and extra items. Press M for the menu.' },
+    description: 'Zombies infect humans in seven game modes, with classes, ammo packs and extra items. Press M for the menu.',
+    // Its media pack, the stock sounds and models its plugins and configs name, and the sky it switches to.
+    precache: [
+      'models/player/zombie_source/zombie_source.mdl', 'models/glassgibs.mdl',
+      ...['v_grenade_fire', 'v_grenade_flare', 'v_grenade_frost', 'v_grenade_infect', 'v_knife_zombie']
+        .map(name => `models/zombie_plague/${name}.mdl`),
+      'sprites/flame.spr', 'sprites/shockwave.spr',
+      ...['bk', 'dn', 'ft', 'lf', 'rt', 'up'].map(side => `gfx/env/space${side}.tga`),
+      ...['ambience/3dmstart', 'ambience/the_horror1', 'ambience/the_horror2', 'ambience/the_horror3', 'ambience/the_horror4',
+        'items/nvg_on', 'items/smallmedkit1', 'nihilanth/nil_alone', 'nihilanth/nil_now_die', 'nihilanth/nil_slaves',
+        'nihilanth/nil_thelast', 'player/bhit_helmet-1', 'scientist/c1a0_sci_catscream', 'scientist/scream01',
+        'scientist/scream05', 'scientist/scream20', 'scientist/scream22', 'warcraft3/frostnova', 'warcraft3/impalehit',
+        'warcraft3/impalelaunch1', 'weapons/knife_hit1', 'weapons/knife_hit2', 'weapons/knife_hit3', 'weapons/knife_hit4',
+        'weapons/knife_hitwall1', 'weapons/knife_slash1', 'weapons/knife_slash2', 'weapons/knife_stab',
+        ...['ambience', 'grenade_explode', 'grenade_infect', 'nemesis1', 'nemesis2', 'survivor1', 'survivor2', 'thunder1',
+          'thunder2', 'win_humans1', 'win_humans2', 'zombie_brains1', 'zombie_brains2', 'zombie_fall1', 'zombie_madness1',
+          ...[1, 2, 3].map(n => `nemesis_pain${n}`), ...[3, 4, 5, 6, 7].map(n => `zombie_burn${n}`),
+          ...[1, 2, 3, 4, 5].map(n => `zombie_die${n}`), ...[1, 2, 3].map(n => `zombie_infec${n}`),
+          ...[1, 2, 3, 4, 5].map(n => `zombie_pain${n}`)].map(name => `zombie_plague/${name}`)
+      ].map(name => `sound/${name}.wav`)
+    ] },
   { id: 'war3ft', name: 'Warcraft 3 Frozen Throne', tier: 1,
     description: 'Choose a race, earn XP and unlock skills. Type /war3menu in chat.',
     precache: [

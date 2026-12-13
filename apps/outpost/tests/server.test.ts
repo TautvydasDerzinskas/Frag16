@@ -328,6 +328,19 @@ test('War3FT lists every stock sound its patch uses, so browser players get them
   for (const file of war3?.precache ?? []) assert.match(file, /^[a-z0-9_]+(\/[a-z0-9_]+)*\.[a-z0-9]+$/)
 })
 
+const BUNDLE = path.join(import.meta.dirname, '../build/amxx-darwin-arm64')
+
+test('Zombie Plague lists its whole media pack, so browser players get it with the map',
+  { skip: fs.existsSync(path.join(BUNDLE, zombie.folder)) ? false : 'needs npm run build:amxx' }, () => {
+  const media = path.join(BUNDLE, zombie.folder, 'cstrike')
+  const files = fs.readdirSync(media, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile())
+    .map(entry => path.relative(media, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+  assert.equal(files.length, 46)
+  const zp = catalog.find(p => p.id === 'zombie_plague')
+  assert.deepEqual(files.filter(file => !zp?.precache?.includes(file)), [])
+  for (const file of zp?.precache ?? []) assert.match(file, /^[a-z0-9_]+(\/[a-z0-9_-]+)*\.[a-z0-9]+$/)
+})
+
 test('the sound catalog matches Pawn precaches and every clip is a PCM WAV', () => {
   const source = fs.readFileSync(path.join(import.meta.dirname, '../native/plugins/ultimate_sounds.sma'), 'utf8')
   const clips = Array.from(source.matchAll(/precache_sound\("outpost\/([a-z0-9]+\.wav)"\)/g), match => match[1])
