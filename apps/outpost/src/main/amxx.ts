@@ -20,9 +20,12 @@ const modes = catalog.filter(plugin => plugin.tier === 1).map(plugin => plugin.i
 const war3Modules = ['engine', 'fun']
 const war3Configs = ['war3FT.cfg', 'disable/item_gloves.cfg', 'disable/skill_orc_nade.cfg']
 export const required = catalog.filter(plugin => plugin.required).map(plugin => plugin.id)
-// Gamedata the core and Ham Sandwich read, under amxmodx/data in both the bundle and the server.
+// Gamedata the core and its modules read, under amxmodx/data in both the bundle and the server. The whole folder is
+// installed. These files must be in it. Its offsets fit one ReGameDLL revision, which regamedll.txt names.
 export const gamedata = ['gamedata/common.games/master.games.txt',
-  'gamedata/common.games/virtual.games/cstrike/offsets-common.txt']
+  'gamedata/common.games/virtual.games/cstrike/offsets-common.txt',
+  'gamedata/common.games/entities.games/cstrike/offsets-cbaseplayer.txt']
+export const gameLibrary = 'cstrike/dlls/cs_arm64.dylib'
 export const sounds = ['godlike9', 'headshot9', 'holyshit', 'humiliation', 'killingspree', 'ludacrisskill',
   'maytheforce9', 'megakill9', 'monsterkill9', 'multikill9', 'oneandonly9', 'prepare', 'rampage9',
   'ultrakill9', 'wickedsick'].map(name => name + '.wav')
@@ -52,11 +55,26 @@ export function available(bundle: string | null, plugins: readonly string[] = []
   const war3 = plugins.includes('war3ft')
   return !!bundle && ['metamod.dylib', 'amxmodx.dylib',
     ...catalog.filter(p => p.id !== 'war3ft' || war3).map(p => p.id + '.amxx'),
-    'csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', ...gamedata,
+    'csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', ...gamedata, 'regamedll.txt',
     ...(war3 ? ['war3FT.txt', 'wc3.css', ...war3Modules.map(name => name + '_amxx.dylib'),
       ...war3Configs.map(file => 'war3ft/' + file)] : []),
     'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file)]
     .every(file => fs.statSync(path.join(bundle, file), { throwIfNoEntry: false })?.isFile())
+}
+
+/** The ReGameDLL commit a game library names in its "Build from" line, or null when it names none. */
+export function gameRevision(library: string): string | null {
+  const contents = fs.readFileSync(library, 'latin1')
+  return /ReGameDLL_CS\/commit\/([0-9a-f]{7,40})\b/.exec(contents)?.[1] ?? null
+}
+
+/** Whether the server's game library was built from the ReGameDLL revision the bundle's gamedata was measured for. */
+export function gamedataFits(root: string, bundle: string): boolean {
+  const library = path.join(root, gameLibrary)
+  if (!fs.existsSync(library)) return false
+  const revision = gameRevision(library)
+  const measured = fs.readFileSync(path.join(bundle, 'regamedll.txt'), 'utf8').trim()
+  return !!revision && measured.startsWith(revision)
 }
 
 export function prepare(root: string, bundle: string | null, settings: unknown): string[] {
@@ -85,10 +103,11 @@ export function prepare(root: string, bundle: string | null, settings: unknown):
   copy('csx_amxx.dylib', 'amxmodx/modules')
   copy('csstats.amxx', 'amxmodx/data')
   copy('statsx.txt', 'amxmodx/data/lang')
-  for (const file of gamedata) {
-    const target = path.join(addons, 'amxmodx/data', file)
-    fs.mkdirSync(path.dirname(target), { recursive: true })
-    fs.copyFileSync(path.join(bundle, file), target)
+  // Replace the folder, so files a newer bundle no longer ships do not linger. Offsets measured for another game
+  // library would read the wrong fields, so without a match modules find no gamedata and report it.
+  fs.rmSync(path.join(addons, 'amxmodx/data/gamedata'), { recursive: true, force: true })
+  if (gamedataFits(root, bundle)) {
+    fs.cpSync(path.join(bundle, 'gamedata'), path.join(addons, 'amxmodx/data/gamedata'), { recursive: true })
   }
   copyLanguageAndSounds(root, bundle)
   write('metamod/config.ini', 'gamedll dlls/cs_arm64.dylib')

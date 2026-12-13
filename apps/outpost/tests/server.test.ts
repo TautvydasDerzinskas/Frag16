@@ -5,15 +5,24 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { available, catalog, gamedata, prepare, sounds, supported, validateAmxx } from '../src/main/amxx.ts'
+import { available, catalog, gamedata, gameLibrary, gameRevision, prepare, sounds, supported, validateAmxx } from '../src/main/amxx.ts'
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
 import { plan } from '../src/main/launch.ts'
 import { checkPort, parseInfo, parsePlayers, queryPlayers } from '../src/main/query.ts'
 import { build } from '../src/main/runtime.ts'
 import { type Run, schedule, Server } from '../src/main/server.ts'
 
+const REVISION = '29594522d2426af66cf18f9e5a0f4b3aee21bd95'
+
+/** A game library that names the ReGameDLL commit it was built from, as the CS16Client build does. */
+function fakeGame(root: string, revision = REVISION.slice(0, 7)): void {
+  fs.mkdirSync(path.join(root, path.dirname(gameLibrary)), { recursive: true })
+  fs.writeFileSync(path.join(root, gameLibrary), `\0\0Build from: https://github.com/Vladislav4KZ/ReGameDLL_CS/commit/${revision}\0\0`)
+}
+
 function fakeBundle(t: TestContext): string {
   const bundle = temp(t)
+  fs.writeFileSync(path.join(bundle, 'regamedll.txt'), REVISION + '\n')
   for (const file of ['metamod.dylib', 'amxmodx.dylib', ...catalog.map(p => p.id + '.amxx'),
     'csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', ...gamedata,
     'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file)]) {
@@ -151,7 +160,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX and their res
   const bundle = fakeBundle(t)
   const first = temp(t)
   const second = temp(t)
-  for (const root of [first, second]) fs.mkdirSync(path.join(root, 'cstrike'))
+  for (const root of [first, second]) fakeGame(root)
   const settings = { enabled: true, plugins: ['welcome'] }
   assert.throws(() => prepare(first, null, settings), /missing/)
   const list = (root: string) => fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/plugins.ini'), 'utf8').trim()
@@ -164,6 +173,15 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX and their res
     ...gamedata.map(file => 'data/' + file)]) {
     assert.ok(fs.existsSync(path.join(amx, file)), file)
   }
+  // The whole gamedata folder is installed, and a file the bundle no longer has is removed.
+  const rules = 'gamedata/common.games/gamerules.games/master.games.txt'
+  fs.mkdirSync(path.dirname(path.join(bundle, rules)), { recursive: true })
+  fs.writeFileSync(path.join(bundle, rules), 'test')
+  fs.writeFileSync(path.join(amx, 'data/gamedata/common.games/stale.txt'), 'old')
+  prepare(first, bundle, settings)
+  assert.ok(fs.existsSync(path.join(amx, 'data', rules)))
+  assert.ok(!fs.existsSync(path.join(amx, 'data/gamedata/common.games/stale.txt')))
+  fs.rmSync(path.join(bundle, 'gamedata/common.games/gamerules.games'), { recursive: true })
   assert.equal(fs.readFileSync(path.join(amx, 'configs/modules.ini'), 'utf8').trim(), 'csx')
   assert.match(fs.readFileSync(path.join(amx, 'configs/amxx.cfg'), 'utf8'), /^csstats_rank 0$/m)
   const ranks = path.join(amx, 'data/csstats.dat')
@@ -185,6 +203,27 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX and their res
   const external = temp(t)
   fs.mkdirSync(path.join(external, 'cstrike/addons'), { recursive: true })
   assert.throws(() => prepare(external, bundle, settings), /unmanaged/)
+})
+
+test('gamedata is installed only for the game library it was measured for', t => {
+  const bundle = fakeBundle(t)
+  const root = temp(t)
+  const settings = { enabled: true, plugins: [] }
+  const installed = () => fs.existsSync(path.join(root, 'cstrike/addons/amxmodx/data/gamedata'))
+  fakeGame(root)
+  assert.equal(gameRevision(path.join(root, gameLibrary)), REVISION.slice(0, 7))
+  prepare(root, bundle, settings)
+  assert.equal(installed(), true)
+  // A newer game library from the unpinned FWGS release: the offsets no longer fit, so they are removed.
+  fakeGame(root, '1234abc')
+  prepare(root, bundle, settings)
+  assert.equal(installed(), false)
+  fs.unlinkSync(path.join(root, gameLibrary))
+  prepare(root, bundle, settings)
+  assert.equal(installed(), false)
+  fakeGame(root)
+  fs.unlinkSync(path.join(bundle, 'regamedll.txt'))
+  assert.throws(() => prepare(root, bundle, settings), /missing/)
 })
 
 test('War3FT is an optional game mode that installs its modules and excludes Zombie Plague', t => {

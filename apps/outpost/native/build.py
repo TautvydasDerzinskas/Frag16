@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 import zlib
 
+import gamedata
+
 HERE = Path(__file__).resolve().parent
 CACHE = HERE.parent / '.runtime/amxx-cache'
 OUTPUT = HERE.parent / 'build/amxx-darwin-arm64'
@@ -20,6 +22,13 @@ REPOS = {
     'amxx/public/amtl': ('alliedmodders/amtl', 'bee3fc51a95a6aab4143779316353ed64531fbf3'),
     'metamod-p': ('FWGS/metamod-p', 'd5679e0eab6396f0a2ad6ddd3faab8f3b7136dbf'),
     'hlsdk': ('alliedmodders/hlsdk', 'a0edb7792a96998d349325bebab8ea41ec5cb239'),
+    # The revision the CS16Client cs_arm64.dylib was built from. Only its headers are used, to measure gamedata.
+    'regamedll': ('Vladislav4KZ/ReGameDLL_CS', '29594522d2426af66cf18f9e5a0f4b3aee21bd95'),
+}
+# Folders to export from a repository, where not all of it is needed.
+PATHS = {
+    'regamedll': ['regamedll/' + d for d in
+                  ['common', 'dlls', 'engine', 'game_shared', 'pm_shared', 'public', 'regamedll']],
 }
 
 
@@ -38,7 +47,7 @@ def export_sources():
         Path(folder).mkdir(parents=True, exist_ok=True)
         # Export only the War3FT source tree. No custom game media or binaries.
         tree = revision + ':war3ft' if folder == 'war3ft' else revision
-        run(*git, 'archive', '-o', Path.cwd() / 'src.tar', tree)
+        run(*git, 'archive', '-o', Path.cwd() / 'src.tar', tree, *PATHS.get(folder, []))
         run('tar', '-xf', 'src.tar', '-C', folder)
         patch = HERE / (folder + '.patch')
         if patch.exists():
@@ -132,13 +141,11 @@ def main():
         shutil.copy('war3ft/data/lang/war3FT.txt', OUTPUT)
         shutil.copy('war3ft/wc3.css', OUTPUT)
         shutil.copytree('war3ft/configs/war3ft', OUTPUT / 'war3ft', dirs_exist_ok=True)
-        # The core and Ham Sandwich read gamedata. Ship Outpost's master file and the CS virtual table only.
-        gamedata = OUTPUT / 'gamedata/common.games'
+        # The core and its modules read gamedata, measured here for the Apple Silicon game library.
         shutil.rmtree(OUTPUT / 'gamedata', ignore_errors=True)
-        shutil.copytree(HERE / 'gamedata', OUTPUT / 'gamedata')
-        (gamedata / 'virtual.games/cstrike').mkdir(parents=True)
-        shutil.copy('amxx/gamedata/common.games/virtual.games/cstrike/offsets-common.txt',
-                    gamedata / 'virtual.games/cstrike')
+        gamedata.write('amxx/gamedata/common.games', 'regamedll/regamedll', OUTPUT / 'gamedata/common.games')
+        # Outpost installs the gamedata only for a game library built from this revision.
+        (OUTPUT / 'regamedll.txt').write_text(REPOS['regamedll'][1] + '\n')
         for pattern in ['*.dylib', '*.amxx']:
             for file in Path.cwd().glob(pattern):
                 shutil.copy2(file, OUTPUT)
