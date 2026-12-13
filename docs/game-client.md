@@ -62,6 +62,11 @@ name under `frag16.play.name`, a picture spray under `frag16.play.spray`), read 
   512 bytes to 256 KB (`HPAK_ENTRY_MIN_SIZE`, `HPAK_ENTRY_MAX_SIZE`); the join leaves out one outside them.
 - **Crosshair:** cs16-client's `cl_crosshair_color`, `cl_crosshair_size`, `cl_crosshair_translucent` and
   `cl_dynamiccrosshair`.
+- **FPS counter:** ours, a tag under the radar (`overlay/FpsCounter.tsx`; `design/hud-fps.html`, option A), not the
+  engine's `cl_showfps` text, which sat over the kill feed: every join sets `cl_showfps 0`. Shift+F or F8 turns it on
+  or off in game, kept with the setup. It counts the ticks of the engine's main loop (`Module.postMainLoop`) in which
+  the engine drew, which its WebGL context's `clear` tells (`engine/display.ts`, `engine/frames.ts`): a tick that comes
+  sooner than `fps_max` allows draws nothing, so counting every tick would show the screen's rate, not the game's.
 
 ## Targets
 
@@ -173,16 +178,25 @@ any server, because they read what the server already sends every client:
 - **The game's HUD steps aside** through its own HideWeapon flags (timer, money): every HideWeapon the server sends
   gets our bits added, and we send one after each spawn. Health and armour (and the scenario icon beside the clock)
   are switched off by their Draws instead (`engine/hudElements.ts`, as the spectator screen is), because their
-  HideWeapon bit also hides the game's radar, which ours doesn't replace. A client without those Draws gets the bit,
-  and no radar. A death's Health 0 never reaches the game: cs16-client 0.1.2 opens its scoreboard whenever its health
+  HideWeapon bit also hides the game's radar, which stays when ours can't run (below). A client without those Draws
+  gets the bit, and no radar. A death's Health 0 never reaches the game: cs16-client 0.1.2 opens its scoreboard whenever its health
   is 0, with no setting to stop it.
+- **Radar** (`match/radar.ts`, `overlay/Radar.tsx`; drawn as in `design/hud-fps.html`): ours in place of the game's,
+  whose Draw is switched off. A square in the top left turns with the camera, which it reads each frame from the
+  client's exported `v_origin` and `v_angles` (`engine/view.ts`). It shows what the game's does: teammates from the
+  server's Radar message, an arrow up or down for one more than 128 units above or below, and for terrorists the bomb,
+  dropped or planted (BombDrop; the game shows even the plant to terrorists alone), plus a red ring on whoever carries
+  it. The server sends a teammate's position once a second while they move, so a dot glides from one to the next. It
+  reaches 2,000 units each way, as the game's does at its size; anyone further sits dimmed on its edge. Free-for-all
+  servers send every position as 0,0,0, which is ignored. The marks are spans moved by transform alone, so nothing
+  repaints per frame. A client without those exports keeps the game's radar.
 - **State** is a pure reducer (`match/state.ts`) behind a small store; each screen subscribes to its own part with
   `useSyncExternalStore`, so a money change re-renders the money and nothing else. No screen runs per frame.
 - **Keys** are routed in one place (`match/keys.ts`), ahead of the engine's own handler: Tab, M, B plus two digits
   (codes numbered per team, so B 4 3 is the AK-47 or M4A1), F3/F4, 1–0 in menus, Esc, and 4 for grenades
   (`match/grenades.ts`): the game's fast switch shows its weapon list when slot 4 holds more than one grenade, so
   4 brings out the first grenade carried and each further press the next. While the player types in the chat
-  (Y, U), every key goes to the game. The game's console never opens: its key (`, ~) never reaches the game. Every join also binds C to crouch and V to the report radio
+  (Y, U), every key goes to the game. Shift+F and F8 turn the FPS counter on or off. The game's console never opens: its key (`, ~) never reaches the game. Every join also binds C to crouch and V to the report radio
   menu (`engine/startup.ts`): crouching forward on the game's own Ctrl is Ctrl+W, which closes the tab.
 - **Under the clock** one band shows, in our style, what the game and plugins would print over the middle of the
   screen: Ultimate Sounds' announcements (`match/announce.ts`), the game's "bomb planted", and a round's end, its

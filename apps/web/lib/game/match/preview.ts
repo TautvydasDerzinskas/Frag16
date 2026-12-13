@@ -1,6 +1,7 @@
 // Made-up moments of a match for the HUD preview (/dev/hud): the server messages that bring the HUD to each one,
 // so the HUD can be looked at in every state without a game running. Pure, so each moment is tested.
 import type { PlayerInfo } from "../engine/players";
+import type { View } from "../engine/view";
 import { SPEC } from "../engine/spectator";
 import { parseAnnouncement } from "./announce";
 import { ADMIN_SLOT, type AdminLists, type Role } from "./admin";
@@ -34,6 +35,9 @@ export const PREVIEW_PLAYERS: PlayerInfo[] = [
   { index: 7, name: "Moss", ping: 60, loss: 0, me: false, spectator: false, model: "sas" },
   { index: 8, name: "Viper", ping: 35, loss: 0, me: false, spectator: false, model: "leet" },
 ];
+
+/** The camera the preview's radar turns with: at the map's middle, facing north. */
+export const PREVIEW_VIEW: View = { x: 0, y: 0, z: 0, yaw: 90 };
 
 export const MOMENTS = {
   classic: "Classic round",
@@ -234,6 +238,9 @@ function script(moment: Moment): [Message[], Message[]] {
     { name: "Health", data: { health: 100 } },
     { name: "Battery", data: { armor: 100 } },
     { name: "Money", data: { money: 3250 } },
+    // Our teammates on the radar: Moss ahead and right, Viper behind and left on the floor above.
+    { name: "Radar", data: { player: 7, x: 700, y: 900, z: 0 } },
+    { name: "Radar", data: { player: 8, x: -1300, y: -500, z: 220 } },
   ];
   const human = team(PREVIEW_ME, "CT");
   const zombie = team(PREVIEW_ME, "T");
@@ -343,7 +350,7 @@ function script(moment: Moment): [Message[], Message[]] {
       return [
         [...base, human],
         [
-          { name: "BombDrop", data: { planted: true } },
+          { name: "BombDrop", data: { x: 1200, y: 2400, z: 0, planted: true } },
           { name: "RoundTime", data: { seconds: 45 } },
         ],
       ];

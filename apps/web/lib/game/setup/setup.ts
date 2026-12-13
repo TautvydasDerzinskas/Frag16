@@ -16,7 +16,7 @@ export type PlaySetup = {
   graphics: Graphics;
   /** The player's own mix, kept while a profile is picked, for when they pick Custom again. */
   custom: Graphics;
-  /** The engine's FPS counter (cl_showfps). */
+  /** The HUD's FPS counter (components/game/overlay/FpsCounter), which Shift+F or F8 also turns on and off. */
   fps: boolean;
 };
 
@@ -94,14 +94,15 @@ export function nameProblem(name: string): string | undefined {
 }
 
 /**
- * Console commands for the setup, run before connecting: the crosshair, the graphics settings, the FPS counter, and
- * the spray the page wrote to logos/remapped.png (`sprayFile`), which the engine sends the server as the player's.
+ * Console commands for the setup, run before connecting: the crosshair, the graphics settings, and the spray the page
+ * wrote to logos/remapped.png (`sprayFile`), which the engine sends the server as the player's. The engine's own FPS
+ * text stays off, whatever the setup: it draws under the kill feed, and the HUD has its own counter.
  */
 export function setupCommands(setup: PlaySetup, sprayFile: boolean): string[] {
   return [
     ...crosshairCommands(setup.crosshair),
     ...graphicsCommands(setup.graphics),
-    `cl_showfps ${setup.fps ? 1 : 0}`,
+    "cl_showfps 0",
     ...(sprayFile ? ["cl_logoext png"] : []),
   ];
 }

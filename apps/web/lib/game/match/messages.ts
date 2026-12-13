@@ -102,14 +102,18 @@ export const decode = {
   /** status 0 hides the icon, 1 shows it, 2 flashes it. */
   StatusIcon: (r: MessageReader) => ({ status: r.byte(), icon: r.string() }),
   RoundTime: (r: MessageReader) => ({ seconds: r.short() }),
-  BombDrop: (r: MessageReader) => {
-    r.coord();
-    r.coord();
-    r.coord();
-    return { planted: r.byte() === 1 };
-  },
+  /**
+   * Where the bomb is: dropped (sent to living terrorists) or planted (to everyone). ReGameDLL also sends a planted
+   * one at 0, 0, 0, followed by BombPickup, to hide the round clock.
+   */
+  BombDrop: (r: MessageReader) => ({ x: r.coord(), y: r.coord(), z: r.coord(), planted: r.byte() === 1 }),
   /** Sent to everyone when a planted bomb is defused or explodes (and to terrorists when one picks up a dropped bomb). */
   BombPickup: () => ({}),
+  /**
+   * A teammate's position, for the radar: sent once a second while they move (64 units or more), and 0, 0, 0 for
+   * everyone on free-for-all servers.
+   */
+  Radar: (r: MessageReader) => ({ player: r.byte(), x: r.coord(), y: r.coord(), z: r.coord() }),
   /** One part of a menu; `more` means the next ShowMenu continues the text. */
   ShowMenu: (r: MessageReader): ShowMenu => {
     const keys = r.short();

@@ -654,6 +654,187 @@ $game-orange: rgb(255 160 0);
     font-variant-numeric: tabular-nums;
   }
 
+  // ---- Top left: the radar, and the FPS counter under it (design/hud-fps.html, option A) ----
+  // Neither has a blur behind it, so neither costs anything per frame; the radar's marks move by transform alone.
+  .topLeft {
+    position: absolute;
+    inset-block-start: 12px;
+    inset-inline-start: 12px;
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    text-shadow: none;
+  }
+
+  // In place of the game's radar: dusk green, turned with the camera (Radar.tsx).
+  .radar {
+    position: relative;
+    inline-size: 118px;
+    block-size: 118px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: radial-gradient(circle at 50% 50%, rgb(90 110 70 / 55%), rgb(30 40 25 / 70%));
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 25%),
+      0 4px 14px rgb(0 0 0 / 30%);
+  }
+
+  // What the camera faces: a soft wedge up from the centre.
+  .radarCone {
+    position: absolute;
+    inset-block: 6px 50%;
+    inset-inline-start: 50%;
+    inline-size: 64px;
+    translate: -50% 0;
+    background: linear-gradient(to top, rgb(255 255 255 / 20%), transparent);
+    clip-path: polygon(50% 100%, 0 0, 100% 0);
+  }
+
+  .radarMe {
+    position: absolute;
+    inset-block-start: calc(50% - 3px);
+    inset-inline-start: calc(50% - 3px);
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 1.5px rgb(0 0 0 / 45%);
+  }
+
+  // A teammate or the bomb, centred on the point its transform moves it to; hidden until it's first placed.
+  .radarMate,
+  .radarBomb {
+    position: absolute;
+    inset-block-start: -4.5px;
+    inset-inline-start: -4.5px;
+    inline-size: 9px;
+    block-size: 9px;
+    will-change: transform;
+
+    &:not([data-level]) {
+      visibility: hidden;
+    }
+
+    // Farther than the radar reaches: on its side, fainter.
+    &[data-edge="true"] {
+      opacity: 0.55;
+    }
+  }
+
+  .radarMate {
+    i {
+      position: absolute;
+      inset: 1.5px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 0 1.5px rgb(0 0 0 / 45%);
+    }
+
+    // On another floor: an arrow up or down instead of the dot, as the game's radar has it.
+    &[data-level="above"] i,
+    &[data-level="below"] i {
+      inset: 0;
+      border-radius: 0;
+      box-shadow: none;
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+
+    &[data-level="below"] i {
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+
+    // The bomb carrier, ringed in the bomb's red.
+    &[data-bomb] {
+      border-radius: 50%;
+      box-shadow: 0 0 0 1.5px var(--bad);
+    }
+  }
+
+  .radarBomb {
+    border-radius: 2px;
+    background: var(--bad);
+    box-shadow: 0 0 0 1.5px rgb(0 0 0 / 50%);
+
+    &[data-planted] {
+      box-shadow: 0 0 0 1.5px #fff;
+    }
+  }
+
+  // The FPS counter: the engine's frames a second, the dot green at 60 and more, amber from 30, red below.
+  .fps {
+    --band: var(--good);
+
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    block-size: 24px;
+    padding-inline: 9px 10px;
+    border-radius: 6px;
+    background: $glass-bg;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
+
+    b {
+      min-inline-size: 2ch;
+      font:
+        bold 13px Verdana,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+      color: #f2f4ee;
+    }
+
+    small {
+      font:
+        bold 9.5px Verdana,
+        sans-serif;
+      letter-spacing: 0.08em;
+      color: var(--text-2);
+    }
+
+    &[data-band="warn"] {
+      --band: var(--warn);
+    }
+
+    &[data-band="bad"] {
+      --band: var(--bad);
+    }
+  }
+
+  .fpsDot {
+    flex: none;
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: 50%;
+    background: var(--band);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--band) 22%, transparent);
+  }
+
+  // A press of Shift+F or F8, said under the clock for a moment.
+  .fpsNote {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 5px 12px 5px 14px;
+    border-radius: 6px;
+    background: rgb(14 16 12 / 80%);
+    box-shadow: 0 8px 22px rgb(0 0 0 / 35%);
+    font:
+      bold 12.5px Verdana,
+      sans-serif;
+    color: #f2f4ee;
+    white-space: nowrap;
+    text-shadow: none;
+
+    kbd:first-of-type {
+      margin-inline-start: 4px;
+    }
+
+    span {
+      font-weight: normal;
+      color: var(--text-2);
+    }
+  }
+
   // ---- The game's centre notices (design/hud-feed-notices.html, option B) ----
   // Money we can't afford: red, and it shakes where motion is welcome.
   .broke {
@@ -1083,6 +1264,14 @@ $game-orange: rgb(255 160 0);
       animation: fade-in 0.6s ease-out;
     }
 
+    .radarBomb[data-planted] {
+      animation: radar-blink 1s steps(2, jump-none) infinite;
+    }
+
+    .fpsNote {
+      animation: fps-note-in 0.2s ease-out;
+    }
+
     @keyframes banner-in {
       from {
         opacity: 0;
@@ -1238,6 +1427,19 @@ $game-orange: rgb(255 160 0);
     @keyframes pulse {
       50% {
         transform: scale(1.08);
+      }
+    }
+
+    @keyframes radar-blink {
+      to {
+        opacity: 0.25;
+      }
+    }
+
+    @keyframes fps-note-in {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
       }
     }
   }

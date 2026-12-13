@@ -169,6 +169,9 @@ export function PlaySetupWindow({ server, initial, picture: initialPicture, cont
               onChange={(e) => setSetup((s) => ({ ...s, fps: e.target.checked }))}
             />
             FPS counter in game
+            <small className={css.keys}>
+              <kbd>Shift</kbd>+<kbd>F</kbd> or <kbd>F8</kbd>
+            </small>
           </label>
           <span className={css.spacer} />
           <Link className="btn" href={exitHref}>

@@ -9,6 +9,7 @@
 //   In the buy screen, 6 / 7 fill up on ammo, , / . buy a magazine, Backspace goes back to the categories
 //   1–0 pick in an open menu · Esc closes ours, or pauses when none is open
 //   In the skin step, ↑↓ preview a look and Enter picks it
+//   Shift+F or F8 shows or hides the FPS counter, over anything of ours (F alone stays the flashlight)
 // While the player types in the game's chat (Y, U), every other key goes to the game.
 import type { Role } from "./admin";
 import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyRules, type BuyTeam, findGroup, findItem } from "./buy";
@@ -52,6 +53,8 @@ export type KeyResult = {
   preview?: -1 | 1;
   /** Open the admin command bar. */
   admin?: true;
+  /** Show or hide the FPS counter. */
+  fps?: true;
 };
 
 const CLOSED = { open: false, first: null };
@@ -70,7 +73,10 @@ export function digitOf(code: string): number | null {
   return n === 0 ? 10 : n;
 }
 
-export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResult {
+/** Shift+F or F8: the FPS counter's keys (design/hud-fps.html). */
+export const isFpsKey = (code: string, shift: boolean): boolean => code === "F8" || (code === "KeyF" && shift);
+
+export function routeKey(code: string, down: boolean, ctx: KeyContext, shift = false): KeyResult {
   // Over anything of ours: the bar closes the buy screen as it opens.
   const openBar: KeyResult = { take: true, admin: true, buy: ctx.buy.open ? CLOSED : undefined };
   // The game's console stays shut, even while typing in the chat.
@@ -82,6 +88,7 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResul
       ? { take: false, typing: false }
       : { take: false };
   }
+  if (isFpsKey(code, shift)) return down ? { take: true, fps: true } : { take: true };
   if (down && !ctx.buy.open && !ctx.menu && (code === "KeyY" || code === "KeyU")) return { take: false, typing: true };
   if (code === "Tab") return { take: true, scoreboard: down };
   if (code === "F2" && ctx.admin !== null) return down ? openBar : { take: true };

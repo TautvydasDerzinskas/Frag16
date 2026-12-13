@@ -111,6 +111,21 @@ describe("in-game overlay styles", () => {
     expect(rule(".ringTrack")).toMatch(/block-size:\s*100%/);
   });
 
+  it("draws the radar and the FPS counter with no blur behind, its marks hidden until placed", () => {
+    // A blur behind anything over the game is worked out again with every frame the game draws.
+    const corner = rules.filter((r) => /\.(topLeft|radar|fps)\w*/.test(r.selector));
+    expect(corner.length).toBeGreaterThan(5);
+    for (const r of corner) expect(r.body, r.selector).not.toMatch(/backdrop-filter/);
+    // Until Radar.tsx's frame loop moves a mark, it would sit in the radar's corner.
+    const unplaced = rules.find((r) => r.selector.includes(".radarMate:not([data-level])"));
+    expect(unplaced?.selector).toContain(".radarBomb:not([data-level])");
+    expect(unplaced?.body).toMatch(/visibility:\s*hidden/);
+    // The planted bomb blinks only for players who allow motion.
+    const motion = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n  \}\n/)?.[1] ?? "";
+    expect(motion).toMatch(/\.radarBomb\[data-planted\]\s*\{\s*animation:\s*radar-blink/);
+    expect(rule(".radarBomb[data-planted]")).not.toMatch(/animation/);
+  });
+
   it("beats the bomb clock only for players who allow motion", () => {
     const motion = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n  \}\n/)?.[1] ?? "";
     expect(motion).toMatch(/\.beat\s*\{\s*animation:\s*beat/);

@@ -6,6 +6,8 @@ import { playerSource, type PlayerSource } from "../engine/players";
 import { hudTextReader } from "../engine/hudText";
 import { hideHudElements, type HudElement } from "../engine/hudElements";
 import { spectatorSource, type SpectatorSource } from "../engine/spectator";
+import type { FrameCounter } from "../engine/frames";
+import { viewSource, type ViewSource } from "../engine/view";
 import { hookUserMessages, type MessageHooks, type MessageListener } from "../engine/userMessages";
 import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
 import {
@@ -31,6 +33,7 @@ import {
   withAnnouncement,
   withChat,
   withNotice,
+  withRadarCleared,
   withRoundEnd,
   withWar3Xp,
   withXpGain,
@@ -63,6 +66,13 @@ export type MatchLink = Pictures & {
   players: PlayerSource | undefined;
   /** The spectator camera, as the client has it (see useCamera). */
   spectator: SpectatorSource | undefined;
+  /**
+   * The camera our radar turns with (engine/view); undefined when the client lacks it or its own radar couldn't be
+   * switched off, and the game's radar stays.
+   */
+  view: ViewSource | undefined;
+  /** The engine's frames, for the FPS counter. */
+  frames: FrameCounter;
   /** Runs a console command, as if typed in the game's console. */
   command(text: string): void;
   hooked: string[];
@@ -231,8 +241,12 @@ export function attachMatch(booted: Booted): MatchLink {
       return !replacedByUs(store, name, bytes);
     };
   }
-  // A new life or a new connection resets the game's HUD, which shows its own health and money again.
-  listeners.ResetHUD = () => void queueMicrotask(hideStock);
+  // A new life or a new connection resets the game's HUD, which shows its own health and money again. A new life
+  // also starts the radar afresh.
+  listeners.ResetHUD = () => {
+    store.update(withRadarCleared);
+    queueMicrotask(hideStock);
+  };
   listeners.InitHUD = () => void queueMicrotask(hideStock);
   // A plugin's HUD text: the parts our HUD shows in its own style (takeHudText).
   const spectator = spectatorSource(runtime);
@@ -261,11 +275,17 @@ export function attachMatch(booted: Booted): MatchLink {
   // The HUD's label shows whom a dead player watches, so the client's own spectator bars go.
   if (spectator && !hideHudElements(runtime, ["spectator"]))
     console.warn("[game] The game's spectator screen stays: its Draw wasn't found.");
+  // Our radar replaces the game's when it can follow the camera; otherwise the game's stays.
+  const camera = viewSource(runtime);
+  const view = camera && hideHudElements(runtime, ["radar"]) ? camera : undefined;
+  if (!view) console.warn("[game] The game's radar stays: the camera or its Draw wasn't found.");
   const pictures = picturesFrom(async (path) => readGameFile(path), blobUrl);
   return {
     store,
     players,
     spectator,
+    view,
+    frames: booted.frames,
     command: (text) => engine.Cmd_ExecuteString(text),
     hooked: hooks.hooked,
     image: pictures.image,

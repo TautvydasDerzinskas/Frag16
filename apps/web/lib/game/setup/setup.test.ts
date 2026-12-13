@@ -105,7 +105,9 @@ describe("the play setup", () => {
     const commands = setupCommands(setup, true);
     expect(commands).toContain('cl_crosshair_color "50 250 50"');
     expect(commands).toContain("cl_shadows 0");
-    expect(commands).toContain("cl_showfps 1");
+    // The engine's FPS text draws under the kill feed: the HUD's own counter shows instead, so it stays off.
+    expect(commands).toContain("cl_showfps 0");
+    expect(commands).not.toContain("cl_showfps 1");
     expect(commands.at(-1)).toBe("cl_logoext png");
     expect(setupCommands(setup, false)).not.toContain("cl_logoext png");
   });
