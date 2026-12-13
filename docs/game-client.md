@@ -130,7 +130,7 @@ any server, because they read what the server already sends every client:
   (codes numbered per team, so B 4 3 is the AK-47 or M4A1), F3/F4, 1–0 in menus, Esc, and 4 for grenades
   (`match/grenades.ts`): the game's fast switch shows its weapon list when slot 4 holds more than one grenade, so
   4 brings out the first grenade carried and each further press the next. While the player types in the chat
-  (Y, U) or console (`), every key goes to the game. Every join also binds C to crouch and V to the report radio
+  (Y, U), every key goes to the game. The game's console never opens: its key (`, ~) never reaches the game. Every join also binds C to crouch and V to the report radio
   menu (`engine/startup.ts`): crouching forward on the game's own Ctrl is Ctrl+W, which closes the tab.
 - **Under the clock** one band shows, in our style, what the game and plugins would print over the middle of the
   screen: Ultimate Sounds' announcements (`match/announce.ts`), the game's "bomb planted", and a round's end, its
@@ -140,23 +140,39 @@ any server, because they read what the server already sends every client:
   ready, and otherwise says why not: kills still needed, a wait counting down, a vote already on, a team too small.
   The vote itself is the plugin's menu, 1 yes or 2 no.
 - **Admin command bar** (`match/admin.ts`, `match/adminBar.ts`, `overlay/AdminBar.tsx`; `design/admin-menu.html`,
-  option C): on servers with Outpost's admin plugin, F2 opens one search box at the top of the screen; the pause bar's
+  option C): on servers with Outpost's admin plugin, F2 opens one search box at the top of the screen, and so does the
+  console key (`, ~) for admins (for anyone else it does nothing); the pause bar's
   Admin menu button and an F2 key in the spectator bar open it too. With nothing typed it lists what the admin may
   do: commands (restart the round, a map vote, bots), players, then maps, each map with when it last ran. Typing
   finds any of them; Enter or → opens a player or a map, whose actions sit on letter keys (S slap, Y slay, T/C/P
   move, K kick, B ban, A make a moderator), with a ban's length or a role on digits one level further. V puts maps
   on the next vote, which fills up with the maps played least lately. Esc clears the search, then goes up a level,
-  then closes; F2 closes from anywhere; Tab jumps between groups. While it's open it has the keyboard: key ups still
+  then closes; F2 or ~ closes from anywhere; Tab jumps between groups. While it's open it has the keyboard: key ups still
   reach the game, so a key held as it opened is let go. The plugin sends each player's role as StatusValue slot 44,
   and the bar asks for its lists with `oa_list`, whose answer comes back as console lines starting `[oa] ` (each
   under AMX Mod X's 125-byte console limit) that never reach the console. The bar offers only what the role allows,
   by the rules in `outpost_admin.inc`, and the plugin still decides. A player without a role gets a box for an
   invite code instead (`admin CODE`). The server knows an admin again by a secret this browser keeps per server
   (`lib/game/adminKey.ts`) and sends as userinfo `_oa` when joining; the plugin keeps only its hash.
-- **War3FT's XP** (`match/war3.ts` parseWar3Award): its chat lines about XP gained or lost ("You have been awarded
-  25 XP for killing the enemy") and its "You gained a Level" become a pop-up beside the War3FT panel for 3.2 seconds,
-  parts that come within 1.5 seconds added up ("+35 XP, Kill · Headshot"). While dead the panel shows the player
-  watched, so the lines stay in the chat then.
+- **War3FT's XP** (`match/war3.ts` parseWar3Award, xpNote; `design/hud-feed-notices.html`, option C): its chat lines
+  about XP gained or lost ("You have been awarded 25 XP for killing the enemy") and its "You gained a Level" show in
+  the War3FT panel for 3.2 seconds, parts that come within 1.5 seconds added up: the panel glows, its XP count runs up
+  with the ring, and "+35 XP · Kill · Headshot" shows beside the count (red for XP lost; gold, with the level badge
+  popping, for a level). Outpost turns on War3FT's kill XP lines (`wc3_show_kill_obj`). While dead the panel shows the
+  player watched, so the lines stay in the chat then.
+- **Kill feed** (`match/killFeed.ts`, `overlay/KillFeed.tsx`; `design/hud-feed-notices.html`, option A): ours on
+  every server, so the game never draws its own. A glass row per death: the killer, the game's own weapon picture
+  drawn white from its HUD sprites (`model/sprite.ts` reads `sprites/hud.txt` and the `.spr` sheets; the skull for
+  anything without one), a bloody head for a headshot, and the victim, in team colours. Our kills are edged gold, our
+  death red, a team killer's name is red; five rows at most, six seconds each. Zombie Plague's infections show the
+  virus in place of a weapon.
+- **Centre notices** (`match/notices.ts`, `overlay/Notices.tsx`; `design/hud-feed-notices.html`, option B): the
+  game's centre text that comes as one of its tokens ("#Not_Enough_Money", "#Switch_To_BurstFire") shows in our words
+  for 2.5 seconds, beside what it's about. Buying's refusals go above the money, which flashes red and shakes for "Not
+  enough money"; "Buy time is over" also strikes through the BUY flag until the next round's clock. A fire mode goes
+  above the money too, which sits just above the game's own ammunition counter, with the mode as pips. The rest (where
+  to plant, a teammate dropping the bomb, defusing) is a pill under the crosshair; while dead, so is everything. Other
+  tokens, and plugins' own centre text, stay the game's. The game's hints (HudTextPro) are still its own.
 - **Picks** go back as console commands: `jointeam`/`joinclass` for the game's VGUI menus, `menuselect` for text
   menus, the game's buy commands (`ak47`, `vesthelm`…) for the buy screen.
 - **Pictures** of guns and skins are the game's own `gfx/vgui/*.tga`, listed in the manifest

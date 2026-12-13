@@ -7,7 +7,8 @@ import { ADMIN_SLOT, type AdminLists, type Role } from "./admin";
 import { type Bar, CLOSED_BAR, openBar, withQuery } from "./adminBar";
 import { type ChatDraft } from "./chat";
 import { parseRoundStats, roundResult } from "./roundEnd";
-import { apply, initialState, type MatchState, watch, watchedWar3, withAdminLists, withAnnouncement, withChat, withRoundEnd, withXpGain } from "./state";
+import { centreNotice } from "./notices";
+import { apply, initialState, type MatchState, watch, watchedWar3, withAdminLists, withAnnouncement, withChat, withNotice, withRoundEnd, withXpGain } from "./state";
 import { parseWar3Spec, type War3Award } from "./war3";
 import { VOTE_KICK_SLOTS } from "./voteKick";
 import { SLOTS } from "./zombie";
@@ -24,6 +25,12 @@ export const PREVIEW_PLAYERS: PlayerInfo[] = [
 
 export const MOMENTS = {
   classic: "Classic round",
+  killFeed: "Kill feed: a team kill, your headshot, a fall",
+  noticeMoney: "Notice: not enough money",
+  noticeBuyTime: "Notice: buy time is over",
+  noticeFire: "Notice: burst fire",
+  noticePlant: "Notice: plant on a bomb site",
+  noticeBombDrop: "Notice: a teammate dropped the bomb",
   bomb: "Bomb planted",
   dead: "Dead, watching a teammate",
   deadWait: "Dead: vote kick waits",
@@ -153,6 +160,21 @@ function script(moment: Moment): [Message[], Message[]] {
   switch (moment) {
     case "classic":
       return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } }], []];
+    case "killFeed":
+      // Viper shoots Moss, a teammate; we take Ghost with a headshot; Viper falls to his death.
+      return [[...base, human], [
+        { name: "DeathMsg", data: { killer: 8, victim: 7, headshot: false, weapon: "m4a1" } },
+        { name: "DeathMsg", data: { killer: PREVIEW_ME, victim: 3, headshot: true, weapon: "deagle" } },
+        { name: "DeathMsg", data: { killer: 0, victim: 8, headshot: false, weapon: "worldspawn" } },
+      ]];
+    case "noticeMoney":
+    case "noticeBuyTime":
+    case "noticeFire":
+      return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } }], []];
+    case "noticePlant":
+      return [[...base, zombie, { name: "StatusIcon", data: { status: 1, icon: "c4" } }], []];
+    case "noticeBombDrop":
+      return [[...base, zombie], []];
     case "multiKill":
     case "monsterKill":
     case "godlike":
@@ -272,6 +294,15 @@ const XP_GAINS: Partial<Record<Moment, readonly (War3Award | "level")[]>> = {
   xpLost: [{ xp: -40, reason: "Team kill" }],
 };
 
+/** The game's centre notices, as the server sends them: a token and its arguments (TextMsg to the centre). */
+const NOTICES: Partial<Record<Moment, [token: string, args: string[]]>> = {
+  noticeMoney: ["#Not_Enough_Money", []],
+  noticeBuyTime: ["#Cant_buy", ["45"]],
+  noticeFire: ["#Switch_To_BurstFire", []],
+  noticePlant: ["#C4_Plant_At_Bomb_Spot", []],
+  noticeBombDrop: ["#Game_bomb_drop", ["Ghost"]],
+};
+
 export function previewState(moment: Moment, now: number): MatchState {
   const [past, recent] = script(moment);
   const state = past.reduce((s, m) => apply(s, m, now - 60_000), initialState());
@@ -289,6 +320,9 @@ export function previewState(moment: Moment, now: number): MatchState {
   const stats = statsText ? parseRoundStats(statsText) : null;
   if (result && stats) return withRoundEnd(withRoundEnd(shouted, { result }, now), { stats }, now);
   if (shouted !== played) return shouted;
+  const [text, args] = NOTICES[moment] ?? [];
+  const notice = text ? centreNotice(text, args) : null;
+  if (notice) return withNotice(played, notice, now);
   const gains = XP_GAINS[moment];
   if (gains) return gains.reduce((s, part) => withXpGain(s, part, now), played);
   return moment === "chat" ? CHAT.reduce((s, line, i) => withChat(s, line, now - (CHAT.length - i) * 900), played) : played;

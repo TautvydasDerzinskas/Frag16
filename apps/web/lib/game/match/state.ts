@@ -8,7 +8,9 @@ import { type Decoded, type MessageName, type TeamName } from "./messages";
 import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type RadioMenu, radioMenu, type TextMenu } from "./menu";
 import { parseWar3, ULTIMATE_ICONS, type War3Award, type War3Status, type War3Xp } from "./war3";
 import { applyVoteKickSlot, isVoteKickSlot, type VoteKick } from "./voteKick";
-import { applySlot, isInfection, isZombieSlot, type Kill, type Zombie } from "./zombie";
+import type { Kill } from "./killFeed";
+import type { Notice } from "./notices";
+import { applySlot, isInfection, isZombieSlot, type Zombie } from "./zombie";
 
 export type Player = { team: TeamName; frags: number; deaths: number; dead: boolean; bomb: boolean; vip: boolean };
 
@@ -29,6 +31,8 @@ export type Hud = {
   /** When the planted bomb explodes (ms), on servers that send its fuse (see BOMB_FUSE_WINDOW_MS); null elsewhere. */
   bombEndsAt: number | null;
   buyZone: boolean;
+  /** The game said buying is over when we tried (notices.ts): the BUY flag is struck through until the next round. */
+  buyClosed: boolean;
   defuser: boolean;
   /** War3FT shows the icon of a ready ultimate. */
   ultimate: boolean;
@@ -74,6 +78,8 @@ export type MatchState = {
   announcement: { id: number; at: number; shout: Announcement } | null;
   /** The last round's end (roundEnd.ts): who won, and StatsX's awards and team numbers, each when they came. */
   roundEnd: RoundEnd | null;
+  /** The game's latest centre notice in our words (notices.ts), numbered so a repeat shows afresh; null before any. */
+  notice: { id: number; at: number; notice: Notice } | null;
 };
 
 export type RoundEnd = { id: number; at: number; result: RoundResult | null; stats: RoundStats | null };
@@ -103,7 +109,7 @@ export type Spectator = {
 const KILLS_KEPT = 8;
 
 export const initialState = (): MatchState => ({
-  hud: { health: 100, armor: 0, helmet: false, money: 0, weapon: 0, clip: -1, reserve: 0, roundEndsAt: null, bomb: "none", plantedAt: null, bombEndsAt: null, buyZone: false, defuser: false, ultimate: false },
+  hud: { health: 100, armor: 0, helmet: false, money: 0, weapon: 0, clip: -1, reserve: 0, roundEndsAt: null, bomb: "none", plantedAt: null, bombEndsAt: null, buyZone: false, buyClosed: false, defuser: false, ultimate: false },
   players: {},
   teams: { T: 0, CT: 0 },
   menu: null,
@@ -120,6 +126,7 @@ export const initialState = (): MatchState => ({
   chat: [],
   announcement: null,
   roundEnd: null,
+  notice: null,
 });
 
 /**
@@ -216,7 +223,8 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       if (bomb === "planted" && bombEndsAt !== null && now < bombEndsAt) {
         return withHud(state, Math.abs(endsAt - bombEndsAt) <= FUSE_MATCH_MS ? { bombEndsAt: endsAt } : { roundEndsAt: endsAt });
       }
-      return withHud(state, { roundEndsAt: endsAt, bomb: bomb === "planted" ? "none" : bomb, plantedAt: null, bombEndsAt: null });
+      // A new round's clock: buying opens again.
+      return withHud(state, { roundEndsAt: endsAt, bomb: bomb === "planted" ? "none" : bomb, plantedAt: null, bombEndsAt: null, buyClosed: false });
     }
     case "BombDrop":
       if (!message.data.planted) return state;
@@ -298,6 +306,12 @@ export function withChat(state: MatchState, draft: ChatDraft, now: number): Matc
 /** Shows an announcement in place of the last: the plugin shows one at a time too. */
 export function withAnnouncement(state: MatchState, shout: Announcement, now: number): MatchState {
   return { ...state, announcement: { id: (state.announcement?.id ?? 0) + 1, at: now, shout } };
+}
+
+/** Shows the game's centre notice in place of the last, as the game does; one that closes buying strikes the BUY flag. */
+export function withNotice(state: MatchState, notice: Notice, now: number): MatchState {
+  const shown = { ...state, notice: { id: (state.notice?.id ?? 0) + 1, at: now, notice } };
+  return notice.buyClosed ? withHud(shown, { buyClosed: true }) : shown;
 }
 
 /**

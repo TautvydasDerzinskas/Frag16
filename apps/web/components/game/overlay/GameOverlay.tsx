@@ -1,15 +1,16 @@
 "use client";
 
 // Our screens over the running game: the HUD, the scoreboard (Tab), the team and skin pickers, the buy screen (B)
-// and plugin menus, with Zombie Plague's as a shop board, and the admin command bar (F2). One key handler, ahead of the
-// game's, decides which keys are ours (lib/game/match/keys); while the admin bar is open, it has the keyboard.
+// and plugin menus, with Zombie Plague's as a shop board, and the admin command bar (F2, or ~ for admins). One key
+// handler, ahead of the game's, decides which keys are ours (lib/game/match/keys); while the admin bar is open, it has
+// the keyboard. The game's console never opens.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LIST_COMMAND } from "@/lib/game/match/admin";
 import { type Bar, barKey, type BarStep, barView, CLOSED_BAR, openBar } from "@/lib/game/match/adminBar";
 import type { MatchLink } from "@/lib/game/match/attach";
 import { type BuyTeam, DEFAULT_RULES } from "@/lib/game/match/buy";
 import { grenadeCommand } from "@/lib/game/match/grenades";
-import { type KeyContext, routeKey } from "@/lib/game/match/keys";
+import { isConsoleKey, type KeyContext, routeKey } from "@/lib/game/match/keys";
 import { closeMenu, playing } from "@/lib/game/match/state";
 import { useCamera } from "@/lib/game/match/useCamera";
 import { useMatch } from "@/lib/game/match/useMatch";
@@ -71,7 +72,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
   // Ammo packs on a Zombie Plague server, whose menus become a shop; null elsewhere.
   const packs = useMatch(store, (s) => s.zombie?.ammoPacks ?? null);
   const shop = menu?.kind === "text" && packs !== null ? zombieShop(menu.text, menu.menu) : undefined;
-  // Outpost's admins: F2 opens the command bar on servers that run them (adminBar.ts).
+  // Outpost's admins: F2 opens the command bar on servers that run them, and ~ does for admins (adminBar.ts).
   const hasAdmins = useMatch(store, (s) => s.admin !== null);
   const role = useMatch(store, (s) => s.admin?.role ?? "none");
   const [bar, setBar] = useState<Bar>(CLOSED_BAR);
@@ -83,8 +84,9 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
   const [preview, setPreview] = useState(0);
   const typing = useRef(false);
 
-  const context = useRef<KeyContext>({ menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: false, preview, grenade, voteKick, admin: hasAdmins });
-  context.current = { menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: typing.current, preview, grenade, voteKick, admin: hasAdmins };
+  const admin = hasAdmins ? role : null;
+  const context = useRef<KeyContext>({ menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: false, preview, grenade, voteKick, admin });
+  context.current = { menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: typing.current, preview, grenade, voteKick, admin };
   const pauseRef = useRef({ paused, onPause, onResume });
   pauseRef.current = { paused, onPause, onResume };
 
@@ -111,6 +113,13 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The game's console never opens: its key reaches the game in no state, and only its press does anything here.
+      const code = isConsoleKey(e.code, e.key) ? "Backquote" : e.code;
+      if (code === "Backquote" && (e.type !== "keydown" || pauseRef.current.paused)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
       if (pauseRef.current.paused) {
         if (e.type === "keydown" && e.code === "Escape") {
           e.preventDefault();
@@ -126,7 +135,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
         if (e.type !== "keydown") return;
         const box = e.target instanceof HTMLInputElement ? e.target : null;
         const s = store.get();
-        const next = barKey(barRef.current, { code: e.code, key: e.key, shift: e.shiftKey, caretAtEnd: !box || box.selectionEnd === box.value.length }, barView(s.admin, link.players?.read() ?? [], s.players));
+        const next = barKey(barRef.current, { code, key: e.key, shift: e.shiftKey, caretAtEnd: !box || box.selectionEnd === box.value.length }, barView(s.admin, link.players?.read() ?? [], s.players));
         // Keys the bar doesn't take type in its box.
         if (next.take) e.preventDefault();
         // A key held down acts once: one kick, one level.
@@ -136,7 +145,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
         return;
       }
       if (e.type === "keypress") return;
-      const result = routeKey(e.code, e.type === "keydown", context.current);
+      const result = routeKey(code, e.type === "keydown", context.current);
       if (result.typing !== undefined) typing.current = result.typing;
       if (!result.take) return;
       e.preventDefault();

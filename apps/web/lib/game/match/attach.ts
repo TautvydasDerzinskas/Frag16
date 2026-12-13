@@ -14,7 +14,8 @@ import { withMenuWords } from "./menu";
 import { MatchStore } from "./store";
 import { parseAnnouncement } from "./announce";
 import { parseRoundStats, roundResult } from "./roundEnd";
-import { watchedWar3, withAdminLists, withAnnouncement, withChat, withRoundEnd, withWar3Xp, withXpGain } from "./state";
+import { watchedWar3, withAdminLists, withAnnouncement, withChat, withNotice, withRoundEnd, withWar3Xp, withXpGain } from "./state";
+import { centreNotice } from "./notices";
 import { isWar3LevelUp, parseWar3Award, parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
 import { isVoteKickSlot } from "./voteKick";
 import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
@@ -53,8 +54,8 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
     const { index } = decode.StatusValue(new MessageReader(bytes));
     return isZombieSlot(index) || isVoteKickSlot(index) || isAdminSlot(index);
   }
-  // On a Zombie Plague server the HUD's feed shows every death, with infections among them, in the game's corner.
-  if (name === "DeathMsg") return store.get().zombie !== null;
+  // The HUD's kill feed shows every death in the game's corner, with infections among them on Zombie Plague.
+  if (name === "DeathMsg") return true;
   // A menu our screens show (the store has just taken it): the game's own would sit on top of ours.
   if (name === "ShowMenu" || name === "VGUIMenu") return store.get().menu !== null || store.get().pendingMenu !== "";
   return false;
@@ -112,7 +113,8 @@ export function takeHudText(store: MatchStore, text: string, watched: number, no
 
 /**
  * The game's centre messages our HUD shows in its own style: a round's result, under the clock with StatsX's awards
- * (roundEnd.ts), and the bomb being planted, in the announcements' band. False when it took the message.
+ * (roundEnd.ts), the bomb being planted, in the announcements' band, and the game's notices, beside what each is about
+ * (notices.ts). False when it took the message.
  */
 export function takeCentreText(store: MatchStore, message: TextMsg, now: number = Date.now()): boolean {
   if (message.dest !== PRINT.center) return true;
@@ -121,8 +123,13 @@ export function takeCentreText(store: MatchStore, message: TextMsg, now: number 
     store.update((s) => withRoundEnd(s, { result }, now));
     return false;
   }
-  if (message.text.toLowerCase() !== "#bomb_planted") return true;
-  store.update((s) => withAnnouncement(s, { kind: "bomb" }, now));
+  if (message.text.toLowerCase() === "#bomb_planted") {
+    store.update((s) => withAnnouncement(s, { kind: "bomb" }, now));
+    return false;
+  }
+  const notice = centreNotice(message.text, message.args);
+  if (!notice) return true;
+  store.update((s) => withNotice(s, notice, now));
   return false;
 }
 
@@ -220,5 +227,6 @@ export function attachMatch(booted: Booted): MatchLink {
     hooked: hooks.hooked,
     image: pictures.image,
     model: pictures.model,
+    hud: pictures.hud,
   };
 }

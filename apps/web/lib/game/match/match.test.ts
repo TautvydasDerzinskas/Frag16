@@ -13,7 +13,7 @@ import { chatListeners, replacedByUs, takeCentreText, takeHudText, takeWar3Award
 import { CHAT_KEPT, PRINT } from "./chat";
 import { lexicon } from "./lexicon";
 import { MatchStore } from "./store";
-import { parseWar3, parseWar3Award, parseWar3Spec, parseWar3Xp } from "./war3";
+import { countUp, parseWar3, parseWar3Award, parseWar3Spec, parseWar3Xp, xpNote } from "./war3";
 import { apply, BOMB_FUSE_WINDOW_MS, closeMenu, initialState, type MatchState, watchedWar3, withChat, withXpGain, XP_JOIN_MS } from "./state";
 import { decodeTga } from "./tga";
 
@@ -209,7 +209,7 @@ describe("match state", () => {
   });
 });
 
-const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({ menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: true, typing: false, preview: 0, grenade: null, voteKick: false, admin: false, ...over });
+const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({ menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: true, typing: false, preview: 0, grenade: null, voteKick: false, admin: null, ...over });
 
 describe("in-game keys", () => {
   it("buys with B and two digits, numbered per team", () => {
@@ -391,6 +391,24 @@ describe("status line", () => {
 });
 
 describe("War3FT panel", () => {
+  // XP shows in the panel itself (design/hud-feed-notices.html, option C), beside the count.
+  it("words the XP beside the count: the sum and why, XP lost, or a level gained", () => {
+    expect(xpNote({ xp: 35, reasons: ["Kill", "Headshot"], levelUp: false }, 3)).toEqual({ tone: "gain", parts: ["+35 XP", "Kill", "Headshot"] });
+    expect(xpNote({ xp: -40, reasons: ["Team kill"], levelUp: false }, 3)).toEqual({ tone: "lost", parts: ["\u221240 XP", "Team kill"] });
+    expect(xpNote({ xp: 1200, reasons: ["From an admin"], levelUp: false }, 3).parts[0]).toBe("+1,200 XP");
+    expect(xpNote({ xp: 35, reasons: ["Kill"], levelUp: true }, 4)).toEqual({ tone: "level", parts: ["Level 4", "new skill point"] });
+  });
+
+  it("runs the XP count up quickly at first, then settles on the new value", () => {
+    expect(countUp(385, 420, 0)).toBe(385);
+    expect(countUp(385, 420, 1)).toBe(420);
+    expect(countUp(385, 420, 1.4)).toBe(420);
+    expect(countUp(385, 420, -1)).toBe(385);
+    // Past halfway at half the time.
+    expect(countUp(385, 420, 0.5)).toBeGreaterThan(385 + 35 / 2);
+    expect(countUp(385, 420, 0.5)).toBeLessThan(420);
+  });
+
   it("reads race, level, XP and items from each of War3FT's status line formats", () => {
     expect(parseWar3("Night Elves of Kalimdor  XP: 0/150 ")).toEqual({ race: 4, level: 0, xp: 0, next: 150, items: [] });
     expect(parseWar3("Blood Mage Level: 4   XP: 1240/1500 Boots and Necklace[3]")).toEqual({
@@ -494,8 +512,20 @@ describe("plugin HUD text", () => {
     expect(takeCentreText(store, { dest: PRINT.center, text: "#Bomb_Planted", args: [] }, 6000)).toBe(false);
     expect(store.get().announcement).toMatchObject({ at: 6000, shout: { kind: "bomb" } });
     // The game keeps its other centre messages, and a round's result sent anywhere else.
-    expect(takeCentreText(store, { dest: PRINT.center, text: "#Cant_buy", args: [] })).toBe(true);
+    expect(takeCentreText(store, { dest: PRINT.center, text: "#Cannot_Be_Spectator", args: [] })).toBe(true);
     expect(takeCentreText(store, { dest: PRINT.notify, text: "#Terrorists_Win", args: [] })).toBe(true);
+  });
+
+  it("shows the game's centre notices in our words beside what they're about, and leaves plugins' centre text alone", () => {
+    const store = new MatchStore();
+    expect(takeCentreText(store, { dest: PRINT.center, text: "#Not_Enough_Money", args: [] }, 7000)).toBe(false);
+    expect(store.get().notice).toMatchObject({ id: 1, at: 7000, notice: { spot: "money", text: "Not enough money", broke: true } });
+    expect(takeCentreText(store, { dest: PRINT.center, text: "#Cant_buy", args: ["45"] }, 8000)).toBe(false);
+    expect(store.get().notice).toMatchObject({ id: 2, notice: { text: "Buy time is over" } });
+    expect(store.get().hud.buyClosed).toBe(true);
+    expect(takeCentreText(store, { dest: PRINT.center, text: "Round starts in 10", args: [] })).toBe(true);
+    expect(takeCentreText(store, { dest: PRINT.talk, text: "#Not_Enough_Money", args: [] })).toBe(true);
+    expect(store.get().notice?.id).toBe(2);
   });
 
   it("keeps War3FT's line on a dead player's own XP from the game, and updates their panel with it", () => {

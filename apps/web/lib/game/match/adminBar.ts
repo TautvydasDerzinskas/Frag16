@@ -1,8 +1,8 @@
-// The admin command bar (F2; design/admin-menu.html, option C). One search box finds players, maps and commands; a
-// player or a map opens a level with its actions on letter keys, and a ban or a role one more with its choices on
-// digits. Esc clears the search, then goes up a level, then closes; F2 closes from anywhere. A player without a role
-// gets a box for an invite code instead. Pure: the bar's screen (components/game/overlay/AdminBar) draws what
-// itemsOf gives and sends its keys to barKey.
+// The admin command bar (F2, or ~ for admins; design/admin-menu.html, option C). One search box finds players, maps
+// and commands; a player or a map opens a level with its actions on letter keys, and a ban or a role one more with its
+// choices on digits. Esc clears the search, then goes up a level, then closes; F2 or ~ closes from anywhere. A player
+// without a role gets a box for an invite code instead. Pure: the bar's screen (components/game/overlay/AdminBar)
+// draws what itemsOf gives and sends its keys to barKey.
 import type { PlayerInfo } from "../engine/players";
 import { type Admin, adminCommand, banLengths, type ListedMap, may, mayGrant, type Role, VOTE_MAPS } from "./admin";
 import { digitOf } from "./keys";
@@ -379,6 +379,7 @@ export function barKey(bar: Bar, input: BarKey, view: BarView): BarStep {
   const move = (to: number): BarStep => ({ bar: items.length ? { ...bar, selected: (to + items.length) % items.length } : bar, take: true });
   switch (input.code) {
     case "F2":
+    case "Backquote":
       return { bar: closed(bar), take: true };
     case "Escape":
       return box && bar.query ? { bar: withQuery(bar, ""), take: true } : { bar: up(bar, view), take: true };
