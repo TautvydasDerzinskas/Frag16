@@ -1,7 +1,7 @@
 // The Settings tab: name, starting map, slots, network, port, engine and game data folder.
 import { $, $$, errorMessage, on } from '../dom.ts'
 import type { Settings } from '../../shared/types.ts'
-import { saveForm, withEdits } from '../forms.ts'
+import { saveForm, settle, withEdits } from '../forms.ts'
 import { notify } from '../notify.ts'
 import { type AppData, apply, current } from '../store.ts'
 import { onSelect } from '../tabs.ts'
@@ -15,10 +15,13 @@ const startup = ['mapChoice', 'maxPlayers', 'port', 'access'] as const
 const fields: Record<string, keyof Settings> = {
   serverName: 'name', mapChoice: 'map', maxPlayers: 'slots', port: 'port', access: 'lan', folder: 'folder'
 }
-/** Settings the host changed since the form was filled. Only these are saved, so a change made in another tab stays. */
-const edited = new Set<keyof Settings>()
 /** The host's edits so far, so a save that finishes late doesn't refill over newer ones. */
 let edits = 0
+/**
+ * Settings the host changed since the form was filled, with the edit count of each one's last change. Only these
+ * are saved, so a change made in another tab stays.
+ */
+const edited = new Map<keyof Settings, number>()
 let installing = false
 
 function showError(message = ''): void {
@@ -58,16 +61,16 @@ export function init({ maps }: AppData): void {
   fill()
   $('#settings').addEventListener('input', event => {
     const key = fields[(event.target as Element).id]
-    if (key) edited.add(key)
     edits++
+    if (key) edited.set(key, edits)
   })
   choice('access').addEventListener('change', () => { $('#warning').hidden = choice('access').value !== 'lan' })
   on('#browse', 'click', guard(async () => {
     const folder = await api().browse()
     if (folder) {
       input('folder').value = folder
-      edited.add('folder')
       edits++
+      edited.set('folder', edits)
     }
   }), notify)
   on('#install', 'click', guard(async () => {
@@ -83,14 +86,19 @@ export function init({ maps }: AppData): void {
   on('#revert', 'click', () => { fill(); showError() }, notify)
   on('#settings', 'submit', guard(async () => {
     const saved = current().settings
+    const submitted = new Map(edited)
     const settings = withEdits(saved, {
       ...saved,
       name: input('serverName').value, map: choice('mapChoice').value,
       slots: input('maxPlayers').valueAsNumber, port: input('port').valueAsNumber,
       lan: choice('access').value === 'lan', folder: input('folder').value
-    }, edited)
-    // The fields stay usable while it saves; edits made meanwhile stay in the form, still unsaved.
-    await saveForm(async () => apply(await api().save(settings)), () => edits, () => fill())
+    }, submitted.keys())
+    // The fields stay usable while it saves; edits made meanwhile stay in the form, still unsaved. The fields this
+    // save stored are no longer edits, so a later change from another tab shows in them again.
+    if (!await saveForm(async () => apply(await api().save(settings)), () => edits, () => fill())) {
+      settle(edited, submitted)
+      fill(true)
+    }
     notify('Settings saved.')
   }), notify)
   onSelect(panel => { if (panel === 'settings') fill(true) })

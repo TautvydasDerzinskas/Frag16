@@ -38,10 +38,20 @@ export async function pickOrRevert(picker: { value: string }, saved: string, cha
  * The saved values with only the host's edits from the form on top, so a field the host didn't touch keeps its
  * saved value even when the form shows an older one.
  */
-export function withEdits<T extends object>(saved: T, form: T, edited: ReadonlySet<keyof T>): T {
+export function withEdits<T extends object>(saved: T, form: T, edited: Iterable<keyof T>): T {
   const result = { ...saved }
   for (const key of edited) result[key] = form[key]
   return result
+}
+
+/**
+ * After a save, forgets the edits it saved. `edited` maps each edited field to the edit count when it last changed;
+ * `submitted` is a copy taken when the save started. A field edited again while the save ran stays edited.
+ */
+export function settle<K>(edited: Map<K, number>, submitted: ReadonlyMap<K, number>): void {
+  for (const [key, at] of submitted) {
+    if (edited.get(key) === at) edited.delete(key)
+  }
 }
 
 /**

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
-import { pickOrRevert, saveForm, sendLine, withEdits } from '../src/renderer/forms.ts'
+import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
 import { amxxStatus, capacity, hint, isActive, isBusy, nextMap, pluginHint, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
 import type { ServerState } from '../src/shared/types.ts'
 
@@ -123,6 +123,18 @@ test('saving the settings form keeps settings the host did not edit', () => {
   const form = { name: 'New name', map: 'de_dust2', slots: 16 }
   assert.deepEqual(withEdits(saved, form, new Set(['name'] as const)), { name: 'New name', map: 'de_inferno', slots: 16 })
   assert.deepEqual(withEdits(saved, form, new Set()), saved)
+})
+
+test('a save forgets the edits it stored but keeps edits made while it ran', () => {
+  const edited = new Map<string, number>([['map', 1], ['name', 2]])
+  const submitted = new Map(edited)
+  // The name is edited again while the save runs, and the port for the first time.
+  edited.set('name', 3)
+  edited.set('port', 4)
+  settle(edited, submitted)
+  assert.deepEqual([...edited], [['name', 3], ['port', 4]])
+  assert.deepEqual(withEdits({ map: 'a', name: 'b' }, { map: 'c', name: 'd' }, new Map<'map' | 'name', number>([['name', 1]]).keys()),
+    { map: 'a', name: 'd' })
 })
 
 test('settings saved late do not refill over edits made while saving', async () => {
