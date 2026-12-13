@@ -39,12 +39,30 @@ the site.
 
 ### Play setup (`lib/game/setup`, `components/game/setup`)
 
-Before joining, the play page opens a window over the map's name (design/play-setup.html, option A): the name, the
-spray, the crosshair, a graphics profile and the settings under it, and the FPS counter. Nothing downloads or connects
-until **Play**, which starts the join with what was chosen. The browser keeps the choices (`frag16.play.setup`, the
-name under `frag16.play.name`, a picture spray under `frag16.play.spray`), read back with Zod part by part.
+Before joining, the play page opens a window over the map's name (design/play-setup.html, option A): the player
+profile's avatar and name, the spray, the crosshair, a graphics preset and the settings under it, and the FPS counter.
+Nothing downloads or connects until **Play**, which starts the join with what was chosen. The browser keeps the choices
+in the player profile, read back with Zod part by part.
 
-- **Profiles:** Performance (720p, no anti-aliasing or texture filtering, every effect that grows with a fight off)
+- **Player profiles** (design/play-profiles.html, option B with password P2): several people on one browser, each
+  with a nickname, an avatar (a Frag16 spray or their initials on a colour, shown in this browser only), their own
+  setup and an optional admin password (`setup/profiles.ts`). With two or more profiles, a tab that hasn't chosen
+  yet opens on **Who's playing?** (`ProfilePicker.tsx`); **Switch** beside the name goes back to it, and the avatar's
+  pencil opens the editor (`ProfileEditor.tsx`). `PlayStart.tsx` runs the flow over `setup/profileBook.ts`.
+- **Keeping them:** each profile has its own keys (`frag16.play.profile.<id>`, with its picture spray and admin
+  secrets under `frag16.play.profile.<id>.`), and a save changes only the parts it names, read afresh, so tabs
+  playing as different profiles never overwrite each other; a tab hears another's changes through `storage` events.
+  The profile a tab plays as is kept in its `sessionStorage` (`setup/profileStore.ts`), so a reload keeps it and
+  other tabs don't change. The play page's first visit since profiles turns the single kept setup
+  (`frag16.play.setup`, `frag16.play.name`, `frag16.play.spray`) into the first profile
+  (`apps/play/src/page/profiles.ts`); where the browser keeps nothing, the profile lives in memory for that visit.
+- **Admin:** each profile has its own `_oa` secret (`adminKey.ts`), and the first profile takes over the browser's,
+  so the owner stays the server's admin. A profile's password goes with its name as `setinfo _pw`, for the admin
+  plugin's name and password admins (Frag16 Server › Settings › Admins). It's kept in the browser in plain text, or,
+  with "Ask each time I play", typed in the window at each Play and never kept. The editor warns when the page is on
+  `http://` away from this computer, where the password crosses the network unencrypted. A profile isn't an account:
+  anyone at the browser can play as any profile.
+- **Presets:** Performance (720p, no anti-aliasing or texture filtering, every effect that grows with a fight off)
   and Best graphics (native resolution, everything on). Changing any setting makes the settings Custom, which is kept
   for the next time Custom is picked.
 - **Resolution:** set by answering the engine's `emscripten_get_device_pixel_ratio` import (`engine/display.ts`),
@@ -63,17 +81,10 @@ name under `frag16.play.name`, a picture spray under `frag16.play.spray`), read 
 - **Crosshair:** cs16-client's `cl_crosshair_color`, `cl_crosshair_size`, `cl_crosshair_translucent` and
   `cl_dynamiccrosshair`.
 - **FPS counter:** ours, a tag under the radar (`overlay/FpsCounter.tsx`; `design/hud-fps.html`, option A), not the
-  engine's `cl_showfps` text, which sat over the kill feed: every join sets `cl_showfps 0`. Shift+F or F8 turns it on
-  or off in game, kept with the setup. It counts the ticks of the engine's main loop (`Module.postMainLoop`) in which
-  the engine drew, which its WebGL context's `clear` tells (`engine/display.ts`, `engine/frames.ts`): should
+  engine's `cl_showfps` text, which sat over the kill feed: every join sets `cl_showfps 0`. Shift+F or F8 turns it on or
+  off in game, kept in the player profile. It counts the ticks of the engine's main loop (`Module.postMainLoop`) in
+  which the engine drew, which its WebGL context's `clear` tells (`engine/display.ts`, `engine/frames.ts`): should
   `gl_vsync` ever be off, a tick that comes sooner than `fps_max` allows draws nothing (see Frame rate below).
-- **Player profiles** (design/play-profiles.html; built underneath, not on the page yet): several people on one
-  browser, each with a nickname, an avatar, their own setup and an optional admin password (`setup/profiles.ts`).
-  Each profile has its own keys (`frag16.play.profile.<id>`, with its spray picture and admin secrets beside it), and a
-  save changes only the parts it names, so tabs playing as different profiles never overwrite each other. The profile
-  a tab plays as is kept in its `sessionStorage` (`setup/profileStore.ts`). Each profile has its own `_oa` secret
-  (`adminKey.ts`); its password is for the admin plugin's name and password admins (`setinfo _pw`). The play page's
-  first visit since profiles turns the single setup into the first profile (`apps/play/src/page/profiles.ts`).
 
 ## Targets
 

@@ -232,6 +232,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--pa
   <p class="lead">Several people play from one computer and one browser, sometimes <b>at the same time, in two tabs</b>, and each wants their own setup. A <b>profile</b> is one person on this browser: a nickname, an avatar, their own spray, crosshair, graphics and FPS counter, and an optional <b>admin password</b>. Profiles stay in this browser, for this Frag16 Server.</p>
   <p class="lead">Below: three places for profiles in the play page's flow, then the parts every option shares (the editor, the password field, avatars), what I found about admin auth, and how profiles are kept. <b>Everything in the mockups works</b>: pick and switch profiles, click a graphics preset, add, edit and delete a profile, type a password. Each option is shown at desktop size (1280 × 800) and phone size (390 × 844) side by side; both run on the same state. Retro Panel is <b>dark only</b> by design (<code>packages/theme/scss/_tokens.scss</code>), so there's no light version.</p>
   <p class="lead"><b>One word changes:</b> the graphics "profiles" (Performance, Best graphics, Custom) become <b>presets</b> in the window, so "profile" only ever means a person.</p>
+  <p class="note"><b>Chosen on 13 December 2026:</b> option B (Who's playing? first, with Switch beside the name), password P2 (kept, or asked each time, with no lock), avatars from Frag16's sprays, and "presets" for the graphics choices.</p>
 </div></section>
 
 <section class="band opt"><div class="wrap">
@@ -269,14 +270,14 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--pa
   <p class="lead" style="margin-top:8px">An avatar tells profiles apart at a glance, in this browser only: the server and other players see the name and the spray, never the avatar. It shows in the picker or rail, beside the name in the setup window, and beside "You join as" on the loading screen.</p>
   <div class="avcards">
     <div class="find"><h3>Initials on a colour <span class="tag">every new profile</span></h3><p>Made from the name, on the first of 8 colours no other profile has. Nothing to choose, and two profiles never look alike.</p><div class="avrow" id="av-initials"></div></div>
-    <div class="find"><h3>A Frag16 spray on a colour <span class="tag">recommended choice</span></h3><p>Any of Frag16's 12 sprays, drawn from the same paths as the game's (<code>setup/sprays.ts</code>), on any of the 8 colours. Bold shapes that read at 24 pixels, and they fit the game.</p><div class="avrow" id="av-arts"></div></div>
+    <div class="find"><h3>A Frag16 spray on a colour <span class="tag">chosen</span></h3><p>Any of Frag16's 12 sprays, drawn from the same paths as the game's (<code>setup/sprays.ts</code>), on any of the 8 colours. Bold shapes that read at 24 pixels, and they fit the game.</p><div class="avrow" id="av-arts"></div></div>
     <div class="find"><h3>Same as the spray <span class="tag warn">not recommended</span></h3><p>No choice at all, but every new profile starts on the same default spray, so they'd look alike, and a Half-Life logo or a photo is muddy at 24 pixels. A picture of their own would also cost each profile another slice of the browser's storage.</p></div>
   </div>
 </div></section>
 
 <section class="band opt" id="admin"><div class="wrap">
   <h2>Admin auth</h2>
-  <p class="lead" style="margin-top:8px"><b>Recommendation:</b> a profile's password is the <code>_pw</code> of a "name and password" admin, and it sits <b>beside</b> the profile's own <code>_oa</code> secret rather than replacing it. The secret is what invite codes and "make admin" in the game tie a role to, with nothing to type; the password is for an admin the host adds by hand, and it works from any browser or desktop client with the same name. The join sends <code>setinfo _pw</code> only when the profile has one. No server change is needed.</p>
+  <p class="lead" style="margin-top:8px"><b>Built this way:</b> a profile's password is the <code>_pw</code> of a "name and password" admin, and it sits <b>beside</b> the profile's own <code>_oa</code> secret rather than replacing it. The secret is what invite codes and "make admin" in the game tie a role to, with nothing to type; the password is for an admin the host adds by hand, and it works from any browser or desktop client with the same name. The join sends <code>setinfo _pw</code> only when the profile has one. No server change is needed.</p>
   <div class="cmp-wrap"><table class="cmp">
     <thead><tr><th></th><th>Today</th><th>With profiles</th></tr></thead>
     <tbody>
@@ -325,7 +326,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--pa
       <tr><td>C Profile rail</td><td>A column down the window's left</td><td>The profile played last</td><td class="best">One click</td><td>A rail with one avatar and +</td><td>A strip across the top</td><td>Medium</td></tr>
     </tbody>
   </table></div>
-  <p class="note"><b>My pick: B, with password P2 and avatars from Frag16's sprays.</b> Profiles exist for two people in two tabs at once, and B is the only option where each tab says who's playing before anything else, so no one joins as the admin by accident. A player with one profile sees today's window, with an avatar beside the name. P2 keeps the common case one field, and gives a shared computer a way to keep the password out of storage.</p>
+  <p class="note"><b>My pick, and the owner's: B, with password P2 and avatars from Frag16's sprays.</b> Profiles exist for two people in two tabs at once, and B is the only option where each tab says who's playing before anything else, so no one joins as the admin by accident. A player with one profile sees today's window, with an avatar beside the name. P2 keeps the common case one field, and gives a shared computer a way to keep the password out of storage.</p>
 </div></section>
 
 <template id="logo"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5.5"/><path d="M8 0v4M8 12v4M0 8h4M12 8h4"/></svg></template>
@@ -626,7 +627,7 @@ const root = document.getElementById("options");
 for (const option of OPTIONS) {
   const band = document.createElement("section");
   band.className = "band opt";
-  band.innerHTML = `<div class="wrap"><div class="head"><div><h2><span class="letter">${option.id}</span>${option.name}${option.rec ? '<span class="rec">Recommended</span>' : ""}</h2><p class="pitch">${option.pitch}</p></div><div class="verdict">${option.good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${option.bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div></div><div class="pair"></div></div>`;
+  band.innerHTML = `<div class="wrap"><div class="head"><div><h2><span class="letter">${option.id}</span>${option.name}${option.rec ? '<span class="rec">Chosen</span>' : ""}</h2><p class="pitch">${option.pitch}</p></div><div class="verdict">${option.good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${option.bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div></div><div class="pair"></div></div>`;
   root.append(band);
   mountOption(option, band.querySelector(".pair"));
 }
@@ -646,7 +647,7 @@ for (const [id, name, text, good, bad] of VARIANTS) {
   card.className = "variant";
   const e = { name: "Viper", pw: "", show: false, ask: false, lock: id === "P3" };
   const render = () => {
-    card.innerHTML = `<h3><span class="letter">${id}</span>${name}${id === "P2" ? '<span class="rec">Recommended</span>' : ""}</h3><p class="foot" style="color:var(--text-2)">${text}</p><div class="verdict">${good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div><div class="win" style="position:static"><section class="sec"><h2 class="sh">Admin password <small>Optional</small></h2>${passwordBlock(e, id)}</section></div>`;
+    card.innerHTML = `<h3><span class="letter">${id}</span>${name}${id === "P2" ? '<span class="rec">Chosen</span>' : ""}</h3><p class="foot" style="color:var(--text-2)">${text}</p><div class="verdict">${good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div><div class="win" style="position:static"><section class="sec"><h2 class="sh">Admin password <small>Optional</small></h2>${passwordBlock(e, id)}</section></div>`;
   };
   card.addEventListener("click", (ev) => { if (ev.target.closest('[data-act="show"]')) { e.show = !e.show; render(); } });
   card.addEventListener("input", (ev) => {
