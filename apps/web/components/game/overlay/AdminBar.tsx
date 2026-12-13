@@ -105,6 +105,8 @@ export function AdminBar({ store, players, bar, onStep }: Props) {
     : level.kind === "search" ? (view.loaded ? `${view.players.length} ${view.players.length === 1 ? "player" : "players"} · ${view.maps.length} maps` : "Loading…") : "";
 
   return (
+    // The bar keeps focus while it's open (keepFocus); its keys come from the game's overlay, not from this element.
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div ref={panel} className={css.bar} role="dialog" aria-label={level.kind === "code" ? "Join the admins" : "Admin menu"} tabIndex={-1} onBlur={keepFocus} data-admin-bar>
       {title === null ? (
         <label className={css.box}>
@@ -151,6 +153,9 @@ export function AdminBar({ store, players, bar, onStep }: Props) {
             {section.items.map(({ item, index }) => {
               const note = item.does.kind === "none";
               return (
+                // A listbox with aria-activedescendant: focus stays in the search box, which takes the arrow keys and
+                // Enter, so the options themselves are neither focusable nor keyed.
+                // oxlint-disable-next-line jsx-a11y/interactive-supports-focus, jsx-a11y/click-events-have-key-events
                 <div
                   key={item.id}
                   id={optionId(index)}

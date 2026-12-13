@@ -50,8 +50,8 @@ export function readCString(bytes: Uint8Array, ptr: number, max = 256): string {
   return new TextDecoder().decode(bytes.subarray(ptr, end));
 }
 
-/** Runs `use` with `text` as a C string in the engine's memory, then frees it. */
-export function withCString<T>(rt: EngineRuntime, text: string, use: (ptr: number) => T): T {
+/** Runs `run` with `text` as a C string in the engine's memory, then frees it. */
+export function withCString<T>(rt: EngineRuntime, text: string, run: (ptr: number) => T): T {
   const encoded = new TextEncoder().encode(text);
   const ptr = rt.exports.malloc(encoded.length + 1);
   if (!ptr) throw new Error("The engine is out of memory.");
@@ -59,7 +59,7 @@ export function withCString<T>(rt: EngineRuntime, text: string, use: (ptr: numbe
     const bytes = heap(rt);
     bytes.set(encoded, ptr);
     bytes[ptr + encoded.length] = 0;
-    return use(ptr);
+    return run(ptr);
   } finally {
     rt.exports.free(ptr);
   }

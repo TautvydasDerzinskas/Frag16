@@ -1,7 +1,7 @@
 // Connects a running engine to the in-game screens: hooks the server's HUD messages into a MatchStore, hides the
 // parts of the game's own HUD that our screens replace (the spectator screen among them), and sends the player's
 // picks back as console commands.
-import type { Booted, Engine } from "../engine/boot";
+import type { Booted } from "../engine/boot";
 import { playerSource, type PlayerSource } from "../engine/players";
 import { hudTextReader } from "../engine/hudText";
 import { hideSpectatorScreen, spectatorSource, type SpectatorSource } from "../engine/spectator";

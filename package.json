@@ -28,7 +28,9 @@
     "dev:bridge": "npm run start -w @outpost/dev-bridge",
     "dev:server": "npm run server -w @outpost/dev-bridge",
     "outpost": "npm start --prefix apps/outpost",
-    "test:outpost": "npm test --prefix apps/outpost"
+    "test:outpost": "npm test --prefix apps/outpost",
+    "lint": "oxlint --deny-warnings",
+    "lint:fix": "oxlint --fix"
   },
   "devDependencies": {
     "@semantic-release/commit-analyzer": "13.0.1",

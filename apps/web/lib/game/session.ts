@@ -121,7 +121,10 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     const event = classify(line);
     if (!event) return;
     if (event.kind === "error") fail(event.message);
-    else if (event.kind === "disconnected") (status.stage === "playing" ? opts.onEnd(event.reason) : fail(event.reason));
+    else if (event.kind === "disconnected") {
+      if (status.stage === "playing") opts.onEnd(event.reason);
+      else fail(event.reason);
+    }
     else if (event.kind === "connected") { progressed("connected", 0.35, "Connected, loading the map"); connect.connected.resolve(); }
     else if (event.kind === "loading") progressed("loading", 0.6);
     else if (event.kind === "ingame") connect.ingame.resolve();

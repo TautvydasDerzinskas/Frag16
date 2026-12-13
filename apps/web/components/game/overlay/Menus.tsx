@@ -3,7 +3,6 @@
 // The screens that replace the game's menus, style B (glass): team picker, skin step, buy screen and AMX Mod X (or
 // any plugin) text menus. Keys work as listed on screen (see lib/game/match/keys); a click does the same when the
 // mouse is free.
-import { useEffect, useState } from "react";
 import type { MatchLink } from "@/lib/game/match/attach";
 import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyRules, type BuyTeam, buyMenu, SKINS } from "@/lib/game/match/buy";
 import { keyAllowed, keyLabel, type TextMenu as Parsed } from "@/lib/game/match/menu";

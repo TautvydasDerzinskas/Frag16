@@ -26,7 +26,7 @@ export function validate(input: unknown): Settings {
   const data = (input ?? {}) as Record<string, unknown>
   const { name, map, slots, port, lan, folder, rotate, pool } = data
   // GoldSrc interprets command separators even when spawn() bypasses the shell.
-  if (typeof name !== 'string' || !/^[\p{L}\p{N}][\p{L}\p{N} ._()!\[\]-]{0,47}$/u.test(name.trim())
+  if (typeof name !== 'string' || !/^[\p{L}\p{N}][\p{L}\p{N} ._()![\]-]{0,47}$/u.test(name.trim())
     || name.includes('--') || name.includes(' -') || Buffer.byteLength(name) > 63) {
     throw Error('Use a short name starting with a letter or number. Avoid command punctuation.')
   }

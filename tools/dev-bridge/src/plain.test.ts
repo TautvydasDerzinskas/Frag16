@@ -26,6 +26,7 @@ describe("plainLaunch", () => {
     expect(launch.args).toEqual(expect.arrayContaining(["-port", "27116", "-rodir", "/games/hl", "+map", "de_inferno"]));
     // The engine's program on this system (xash on Linux), which finds its libraries in the engine folder.
     expect(launch.file).toBe(join(engine, build?.[2] ?? ""));
+    // oxlint-disable-next-line vitest/no-conditional-expect -- only Linux finds libraries through LD_LIBRARY_PATH
     if (process.platform === "linux") expect(launch.options.env.LD_LIBRARY_PATH).toBe(engine);
   });
 
