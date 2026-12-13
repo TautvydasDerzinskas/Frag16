@@ -1,8 +1,9 @@
 // Joining a server, start to finish: manifest, files from the device or the network, engine start,
-// connection. Reports progress per loading stage for the loading screen.
+// connection. Reports progress per loading stage for the loading screen. A full server leaves the engine up, so the
+// player can keep trying in it (ServerFull).
 import { ContentManifest, type EngineModuleName, engineModules } from "@frag16/protocol";
 import { download } from "./content/download";
-import { type Item, planJoin, type Stage, stages } from "./content/plan";
+import { type Item, missingFiles, planJoin, type Stage, stages } from "./content/plan";
 import { keepOnDevice, openStore } from "./content/store";
 import {
   bootEngine,
@@ -13,12 +14,13 @@ import {
   stopEngine,
   writeGameFile,
 } from "./engine/boot";
-import { classify } from "./engine/console";
+import { classify, describeRejection, type Rejection } from "./engine/console";
 import { JoinWatch, type JoinStep } from "./engine/joinWatch";
 import { ResourceCheck } from "./engine/resourceCheck";
 import type { Display } from "./engine/display";
 import { hudScale, joinCommands } from "./engine/startup";
 import { GameNet } from "./engine/net";
+import { type SlotCount, waitForSlot, type WaitStatus } from "./slotWait";
 import type { Transport } from "./transport/types";
 
 export type JoinStatus = {
@@ -74,7 +76,9 @@ export type JoinAdmin = { key?: string; password?: string };
 /** The address the engine connects to; the transport carries every packet to the one real server behind it. */
 const SERVER = { ip: [10, 0, 0, 1] as [number, number, number, number], port: 27015 };
 
-function deferred<T>() {
+type Deferred<T> = { promise: Promise<T>; resolve: (value: T) => void; reject: (error: unknown) => void };
+
+function deferred<T>(): Deferred<T> {
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
   const promise = new Promise<T>((res, rej) => {
@@ -84,6 +88,39 @@ function deferred<T>() {
   promise.catch(() => {});
   return { promise, resolve, reject };
 }
+
+/** Why a server turned the join down for now: it's full, or busy with joins from one address. Both pass. */
+export type Refusal = Exclude<Rejection, "other">;
+
+export type KeepTrying = {
+  /** Reads the server's player count now, where the page can (the play page's server.json). */
+  look?: (signal: AbortSignal) => Promise<SlotCount | null>;
+  /** Stop waiting: the wait rejects with the signal's reason, and the engine stays up for the next Keep trying. */
+  signal: AbortSignal;
+  onWait: (status: WaitStatus) => void;
+  /** A try got in: the map loads from here, reported through the join's onStatus as in a first join. */
+  onJoining: () => void;
+};
+
+/**
+ * The server turned the join down for a reason that passes (Refusal). The engine stays up, not connected, so
+ * `keepTrying` can wait for a slot and join in it without starting the engine again, which a page can do only once.
+ * It resolves with the engine once in the match; any failure but Stop waiting stops the engine, as in a first join.
+ */
+export class ServerFull extends Error {
+  override name = "ServerFull";
+  readonly why: Refusal;
+  readonly keepTrying: (opts: KeepTrying) => Promise<Engine>;
+
+  constructor(why: Refusal, keepTrying: (opts: KeepTrying) => Promise<Engine>) {
+    super(describeRejection(why, ""));
+    this.why = why;
+    this.keepTrying = keepTrying;
+  }
+}
+
+/** One try at the server: its answer (in, or turned down for now), then the match. */
+type Attempt = { connected: Deferred<void>; ingame: Deferred<void>; refused: Deferred<Refusal> };
 
 export async function joinServer(opts: JoinOptions): Promise<Engine> {
   const { signal } = opts;
@@ -101,9 +138,15 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   emit();
 
   const base = opts.contentBase.endsWith("/") ? opts.contentBase : opts.contentBase + "/";
-  const res = await fetch(`${base}manifest.json?map=${encodeURIComponent(opts.map)}`, { signal, cache: "no-store" });
-  if (!res.ok) throw new Error(`The server's file list didn't load (HTTP ${res.status}).`);
-  const manifest = ContentManifest.parse(await res.json());
+  const manifestFor = async (map: string, abort: AbortSignal) => {
+    const res = await fetch(`${base}manifest.json?map=${encodeURIComponent(map)}`, {
+      signal: abort,
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`The server's file list didn't load (HTTP ${res.status}).`);
+    return ContentManifest.parse(await res.json());
+  };
+  const manifest = await manifestFor(opts.map, signal);
   const store = await openStore();
   void keepOnDevice();
   const plan = planJoin(manifest, await store.hashes());
@@ -139,8 +182,9 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   // synchronous loop that leaks memory until it aborts. cl_allowdownload 1 (below) avoids it; this names the files.
   const resources = new ResourceCheck();
   let loopReason: string | undefined;
-  // A join gives up after a while without progress (connected, map loading, a file arriving): see JoinWatch.
-  const join = new JoinWatch(Date.now());
+  // A join gives up after a while without progress (connected, map loading, a file arriving): see JoinWatch. Each
+  // try at the server starts its own.
+  let join = new JoinWatch(Date.now());
   const progressed = (step: JoinStep, connect: number, detail?: string) => {
     join.progress(step, Date.now());
     status.progress.connect = Math.max(status.progress.connect, connect);
@@ -158,20 +202,26 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     { once: true },
   );
 
-  const connect = { connected: deferred<void>(), ingame: deferred<void>() };
+  // The try at the server under way; none between tries, while the engine waits for the player to keep trying.
+  let attempt: Attempt | undefined;
   const onLine = (line: string) => {
     opts.onLine?.(line);
     const event = classify(line);
     if (!event) return;
     if (event.kind === "error") fail(event.message);
-    else if (event.kind === "disconnected") {
+    // The engine drops a refused connection without a word of its own. Xash3D FWGS sends the refusal twice: only the
+    // try still waiting for its answer takes it. Full or busy passes, so the engine waits (ServerFull); else it ends.
+    else if (event.kind === "rejected") {
+      if (event.why === "other") fail(describeRejection(event.why, event.reason));
+      else attempt?.refused.resolve(event.why);
+    } else if (event.kind === "disconnected") {
       if (status.stage === "playing") opts.onEnd(event.reason);
-      else fail(event.reason);
+      else if (attempt) fail(event.reason);
     } else if (event.kind === "connected") {
       progressed("connected", 0.35, "Connected, loading the map");
-      connect.connected.resolve();
+      attempt?.connected.resolve();
     } else if (event.kind === "loading") progressed("loading", 0.6);
-    else if (event.kind === "ingame") connect.ingame.resolve();
+    else if (event.kind === "ingame") attempt?.ingame.resolve();
     else if (event.kind === "missing") resources.missingFile(event.name);
     else if (event.kind === "downloaded") progressed("downloaded", 0.5, `Getting ${event.name} from the server`);
     else if (event.kind === "verifying") {
@@ -215,8 +265,10 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   };
 
   // Game files go into the engine's file system once it has started. Until then they wait in memory, and the downloads
-  // carry on: a file waiting for the engine mustn't hold up the next.
+  // carry on: a file waiting for the engine mustn't hold up the next. `written` keeps each path's SHA-256, for a map
+  // change while waiting for a slot.
   const writes: Promise<void>[] = [];
+  const written = new Map<string, string>();
   await Promise.race([
     download(plan.items, {
       base,
@@ -230,7 +282,10 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
           return;
         }
         const { path } = item.target;
-        const write = fsReady.promise.then((fs) => writeGameFile(fs, path, data));
+        const write = fsReady.promise.then((fs) => {
+          writeGameFile(fs, path, data);
+          written.set(path, item.sha256);
+        });
         // Awaited below, after the engine starts; if it never does, that failure is the one reported.
         write.catch(() => {});
         writes.push(write);
@@ -263,36 +318,144 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     console.warn("[game] in-game screens are off:", error);
   }
   const pixelRatio = setup.display?.pixelRatio ?? (() => window.devicePixelRatio);
-  for (const command of joinCommands({
-    name: setup.name,
-    address: `${SERVER.ip.join(".")}:${SERVER.port}`,
-    pixelRatio: pixelRatio(),
-    adminKey: setup.admin?.key ?? opts.adminKey,
-    adminPassword: setup.admin?.password,
-    settings: setup.commands,
-  }))
-    engine.Cmd_ExecuteString(command);
   keepHudScale(engine, pixelRatio, signal);
-  progressed("connect", 0.1);
 
-  let watch: ReturnType<typeof setInterval> | undefined;
-  const stalled = new Promise<never>((_, reject) => {
-    watch = setInterval(() => {
-      if (join.stalled(Date.now())) reject(new Error("The server stopped answering while we were joining."));
-    }, 1000);
-  });
+  /** `step`, unless the engine fails, the join stalls (JoinWatch) or `abort` fires first. */
+  const watched = async <T>(step: Promise<T>, abort?: AbortSignal): Promise<T> => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let stop: (() => void) | undefined;
+    const stopped = new Promise<never>((_, reject) => {
+      timer = setInterval(() => {
+        if (join.stalled(Date.now())) reject(new Error("The server stopped answering while we were joining."));
+      }, 1000);
+      if (!abort) return;
+      stop = () => reject(abort.reason);
+      if (abort.aborted) stop();
+      else abort.addEventListener("abort", stop, { once: true });
+    });
+    try {
+      return await Promise.race([step, failures.promise, stopped]);
+    } finally {
+      clearInterval(timer);
+      if (stop) abort?.removeEventListener("abort", stop);
+    }
+  };
+
+  /**
+   * One try at the server: runs `commands`, the last of which connects, and settles once the server lets us in (the
+   * try, to follow into the match) or turns us down for now. Stopped through `abort`, it drops the connection.
+   */
+  const knock = async (commands: readonly string[], abort?: AbortSignal): Promise<Attempt | Refusal> => {
+    const current: Attempt = { connected: deferred(), ingame: deferred(), refused: deferred() };
+    attempt = current;
+    join = new JoinWatch(Date.now());
+    status.progress.connect = 0;
+    status.detail = "Connecting to the server";
+    for (const command of commands) engine.Cmd_ExecuteString(command);
+    progressed("connect", 0.1);
+    try {
+      const answer = await watched(
+        Promise.race([current.connected.promise.then(() => current), current.refused.promise]),
+        abort,
+      );
+      if (typeof answer === "string") attempt = undefined;
+      return answer;
+    } catch (error) {
+      attempt = undefined;
+      if (abort?.aborted) engine.Cmd_ExecuteString("disconnect");
+      throw error;
+    }
+  };
+
+  /** Follows a try the server let in to the match. */
+  const inGame = async (current: Attempt): Promise<Engine> => {
+    try {
+      await watched(current.ingame.promise);
+    } catch (error) {
+      stopEngine(engine);
+      throw error;
+    }
+    status.progress.connect = 1;
+    status.detail = "In game";
+    emit();
+    return engine;
+  };
+
+  const address = `${SERVER.ip.join(".")}:${SERVER.port}`;
+  let first: Attempt | Refusal;
   try {
-    await Promise.race([connect.ingame.promise, failures.promise, stalled]);
+    first = await knock(
+      joinCommands({
+        name: setup.name,
+        address,
+        pixelRatio: pixelRatio(),
+        adminKey: setup.admin?.key ?? opts.adminKey,
+        adminPassword: setup.admin?.password,
+        settings: setup.commands,
+      }),
+    );
   } catch (error) {
     stopEngine(engine);
     throw error;
-  } finally {
-    clearInterval(watch);
   }
-  status.progress.connect = 1;
-  status.detail = "In game";
-  emit();
-  return engine;
+  if (typeof first !== "string") return inGame(first);
+
+  // Turned down for now. The engine stays up, not connected, until the player keeps trying.
+  let tries = 1;
+  let loadedMap = opts.map;
+  /** Puts the files of `map` the engine doesn't hold yet in place: the server changed map during the wait. */
+  const loadMap = async (map: string, abort: AbortSignal) => {
+    const next = planJoin(await manifestFor(map, abort), await store.hashes());
+    const fs = engine.em!.FS;
+    await download(missingFiles(next.items, written), {
+      base,
+      store,
+      signal: abort,
+      onBytes: () => {},
+      onItem: (item, data) => {
+        if (item.target.kind !== "file") return;
+        writeGameFile(fs, item.target.path, data);
+        written.set(item.target.path, item.sha256);
+      },
+    });
+    loadedMap = map;
+  };
+  throw new ServerFull(first, async ({ look, signal: stop, onWait, onJoining }) => {
+    // Ends the wait on Stop waiting, and on any failure, so no try follows it.
+    const quit = new AbortController();
+    const onStop = () => quit.abort(stop.reason);
+    if (stop.aborted) onStop();
+    else stop.addEventListener("abort", onStop, { once: true });
+    const got: { attempt?: Attempt } = {};
+    try {
+      await Promise.race([
+        waitForSlot({
+          look,
+          tried: tries,
+          signal: quit.signal,
+          onStatus: onWait,
+          tryJoin: async (abort, count) => {
+            if (count?.map && count.map !== loadedMap) await loadMap(count.map, abort);
+            tries++;
+            const answer = await knock([`connect ${address}`], abort);
+            if (typeof answer === "string") return "refused";
+            got.attempt = answer;
+            return "joined";
+          },
+        }),
+        failures.promise,
+      ]);
+    } catch (error) {
+      quit.abort(error);
+      // Stop waiting leaves the engine up for the next Keep trying; anything else ends the join.
+      if (!stop.aborted) stopEngine(engine);
+      throw error;
+    } finally {
+      stop.removeEventListener("abort", onStop);
+    }
+    onJoining();
+    return inGame(got.attempt!);
+  });
 }
 
 /**

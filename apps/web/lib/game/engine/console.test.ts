@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classify } from "./console";
+import { classify, describeRejection } from "./console";
 
 // Lines as the engine prints them (captured from a real join of the War3FT dev server).
 describe("engine console", () => {
@@ -40,6 +40,56 @@ describe("engine console", () => {
       name: "sound/buttons/blip1.wav",
     });
     expect(classify("[22:07:13] processing downloaded/wc3.css")).toEqual({ kind: "downloaded", name: "wc3.css" });
+  });
+
+  // Xash3D FWGS's SV_RejectConnection, as the engine logs it from both the error message and the remote print.
+  it("notices a full server turning the join down", () => {
+    expect(classify("^1Server was reject the connection:^7 server is full")).toEqual({
+      kind: "rejected",
+      why: "full",
+      reason: "server is full",
+    });
+    expect(classify("[22:31:05] ^1Server was reject the connection:^7 server is full\n")).toEqual({
+      kind: "rejected",
+      why: "full",
+      reason: "server is full",
+    });
+    // A GoldSrc server's own words, and the wording should the engine ever fix its grammar.
+    expect(classify("Server is full.")).toEqual({ kind: "rejected", why: "full", reason: "Server is full." });
+    expect(classify("Server rejected the connection: Server is full")).toMatchObject({ why: "full" });
+  });
+
+  it("tells a server too busy with joins from one address from other refusals", () => {
+    expect(classify("^1Server was reject the connection:^7 too many connections from your address")).toEqual({
+      kind: "rejected",
+      why: "busy",
+      reason: "too many connections from your address",
+    });
+    expect(classify("^1Server was reject the connection:^7 invalid password")).toEqual({
+      kind: "rejected",
+      why: "other",
+      reason: "invalid password",
+    });
+    expect(classify("^1Server was reject the connection:^7 Connection rejected by game")).toMatchObject({
+      why: "other",
+    });
+  });
+
+  it("says why the server turned the join down, in its words when it has its own", () => {
+    expect(describeRejection("full", "server is full")).toBe("The server is full.");
+    expect(describeRejection("busy", "too many connections from your address")).toBe(
+      "Too many players are joining the server at once.",
+    );
+    expect(describeRejection("other", "invalid password")).toBe("The server turned the join down: invalid password.");
+    expect(describeRejection("other", "You are banned. ")).toBe("The server turned the join down: You are banned.");
+    expect(describeRejection("other", "")).toBe("The server turned the join down.");
+  });
+
+  it("leaves the lines around a refusal alone", () => {
+    expect(classify("Remote message from 10.0.0.1:27015:")).toBeUndefined();
+    expect(classify("^3Server message^7")).toBeUndefined();
+    // A player saying it in chat isn't the server refusing anyone.
+    expect(classify("Rookie : the server is full again")).toBeUndefined();
   });
 
   it("ignores ordinary engine errors that don't stop a join", () => {

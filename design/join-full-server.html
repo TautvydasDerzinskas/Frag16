@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joining a full server: wait for a slot</title>
+<meta name="claude:search" content="Four options for where the play page shows the wait for a free slot on a full server, with attempts, time waited and a cancel, as working mockups in the Retro Panel theme, with the research behind the retry approach.">
+<style>
+/* VOICE a product decision: where the wait for a free slot lives, as four working play pages
+   IDEA a full server isn't a dead end: the page waits, looks at the count, and joins the moment someone leaves
+   PICTURE each option is the play page at true size (1280x800, or a 390x844 phone), scaled to fit; the clock runs
+   COLOUR Retro Panel tokens: olive ground #3e4637, panel #4c5844, accent #c4b550, warn orange for "full"
+   TYPE Verdana bold titles, Tahoma 12px UI, Courier New for map names
+   LAYOUT findings, then option bands (pitch left, verdict right, mockup below), then a comparison and the pick */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--on-accent:#1e2119;--sel:#958831;--good:#a9c76c;--good-bg:#46553a;--warn:#dca44c;--bad:#d4623f;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--title:Verdana,Tahoma,sans-serif;--mono:"Courier New",Courier,monospace;--bar:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px);--bar-full:repeating-linear-gradient(90deg,var(--warn) 0 6px,transparent 6px 8px);--drop:3px 3px 0 rgb(0 0 0/30%)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 var(--title);letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 var(--title);color:#fff;margin:0}
+h3{font:bold 16px/1.2 var(--title);color:#fff;margin:0 0 6px}
+p{margin:0}
+.lead{max-width:78ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.lead b{color:var(--text)}
+.lead code,.find code,.cmp code,.how code{font:12.5px var(--mono);color:var(--text)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+.controls label{font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg)}
+.seg button{font:13px var(--ui);color:var(--text-2);background:none;border:0;padding:8px 13px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+.act{font:13px var(--ui);color:#fff;background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);padding:8px 13px;min-height:36px;cursor:pointer}
+.act:active{border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+button:focus-visible,input:focus-visible,label:focus-within{outline:1px dotted var(--accent-text);outline-offset:-3px}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:12px 32px;align-items:start;margin-bottom:16px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:var(--on-accent);font:bold 17px var(--title);vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:66ch}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.rec{display:inline-block;margin-left:10px;padding:1px 7px;font:bold 11px var(--ui);color:var(--on-accent);background:var(--good);vertical-align:5px}
+.stage{position:relative;overflow:hidden;background:#000;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);margin-inline:auto}
+.findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:16px}
+.find{padding:12px 14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font-size:14px;color:var(--text-2)}
+.find p+p{margin-top:6px}
+.find h3 .tag{font:bold 10.5px var(--ui);color:var(--on-accent);background:var(--good);padding:1px 6px;margin-left:6px;vertical-align:2px}
+.find h3 .tag.todo{background:var(--accent)}
+.find h3 .tag.ask{background:var(--warn)}
+.how{display:grid;gap:6px;margin:14px 0 0;padding-left:20px;color:var(--text-2);max-width:96ch}
+.how b{color:var(--text)}
+
+/* ===== The play page, as a mockup ===== */
+.screen{position:absolute;left:0;top:0;transform-origin:0 0;font:12px/1.35 var(--ui);color:var(--text);overflow:hidden;container:screen/inline-size;background:#000}
+.screen button,.screen input{font:inherit;color:inherit}
+.screen svg{flex:none}
+.ld{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgb(0 0 0/12%) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 38%,#4c5844 0%,#2f3529 55%,#1b1f17 100%)}
+.ld .bigmap{position:absolute;inset-inline:16px;top:30%;display:grid;justify-items:center;gap:8px;text-align:center}
+.ld .bigmap b{font:bold 56px/1.1 var(--mono);letter-spacing:.04em;color:#fff;text-shadow:var(--drop)}
+.ld .bigmap span{color:var(--muted)}
+.ld .bigmap .full{color:var(--warn);font-weight:bold}
+.ld .strip{position:absolute;inset-inline:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:22px;min-height:78px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 94%,transparent);border-top:1px solid var(--hi)}
+.ld .strip b{color:#fff}
+.ld .strip small{display:block;color:var(--muted)}
+.ld .strip .warn{color:var(--warn);font-weight:bold}
+.segsb{display:grid;grid-template-columns:2fr 5fr 2fr 1fr;gap:4px}
+.segsb span{height:10px;background:var(--lo);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);position:relative;overflow:hidden}
+.segsb i{position:absolute;inset-block:0;left:0;background:var(--bar)}
+.segsb .done i{background:var(--good)}
+.segsb .wait i{width:100%;background:repeating-linear-gradient(135deg,var(--warn) 0 4px,transparent 4px 8px);background-size:11.3px 11.3px}
+.seglab{display:grid;grid-template-columns:2fr 5fr 2fr 1fr;gap:4px;margin-top:4px;font-size:10px;color:var(--muted)}
+.seglab .on{color:var(--accent-text);font-weight:bold}
+.seglab .onw{color:var(--warn);font-weight:bold}
+.detail{margin-top:3px;font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ld .who{display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap}
+.ld .who small{display:inline;color:var(--muted)}
+.veil{position:absolute;inset:0;background:rgb(10 12 8/55%)}
+@container screen (max-width:600px){
+  .ld .bigmap{top:14%}.ld .bigmap b{font-size:34px}
+  .ld .strip{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 14px}
+  .ld .who{justify-content:flex-start}
+  .ld .who small,.ld .who b{display:none}
+}
+
+/* Retro Panel window pieces */
+.win{position:absolute;display:flex;flex-direction:column;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:var(--drop),inset 1px 1px 0 var(--inner-hi)}
+.wt{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;background:var(--panel-2);border-bottom:1px solid var(--lo);flex:none}
+.wt b{color:#fff;font:bold 12.5px var(--title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wt svg{color:var(--accent)}
+.wb{flex:1;min-height:0;overflow:auto;padding:12px;display:grid;gap:10px;align-content:start}
+.wf{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:9px 12px;background:var(--panel-2);border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.wf .sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:26px;padding:0 12px;background:var(--panel-2);color:#fff;white-space:nowrap;cursor:pointer;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.btn:active{border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.btn.primary{height:30px;padding:0 16px;font:bold 13px var(--title);color:var(--on-accent);background:var(--accent);border-color:#efe39a #6e6630 #6e6630 #efe39a}
+.btn kbd{font:10px var(--ui);opacity:.7;border:1px solid currentColor;padding:0 3px}
+.note{padding:8px 10px;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);color:var(--text-2)}
+.note.warn{border-left:3px solid var(--warn)}
+.note b{color:#fff}
+.muted{color:var(--muted)}
+.check{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);cursor:pointer;font-size:11.5px;white-space:nowrap}
+.check input{accent-color:var(--accent);margin:0}
+
+/* The slots: one cell per player slot, taken ones lit; orange while there's none free */
+.slots{display:grid;gap:3px}
+.slots .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.slots .row b{color:#fff;font:bold 13px var(--title)}
+.slots .row .full{color:var(--warn)}
+.slots .row .free{color:var(--good)}
+.cells{display:grid;grid-template-columns:repeat(22,minmax(0,1fr));gap:2px}
+.cells i{height:12px;background:var(--lo);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.cells i.t{background:var(--accent);border-color:#efe39a #6e6630 #6e6630 #efe39a}
+.cells.full i.t{background:var(--warn);border-color:#f3c98a #7a5520 #7a5520 #f3c98a}
+.cells i.f{background:var(--good-bg);border-color:var(--good)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stat{padding:6px 8px;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.stat b{display:block;font:bold 20px/1.15 var(--title);color:#fff;font-variant-numeric:tabular-nums}
+.stat small{color:var(--muted);font-size:10.5px}
+.joining{color:var(--good);font-weight:bold}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--good);border-right-color:transparent;border-radius:50%;vertical-align:-1px;margin-right:6px}
+@media(prefers-reduced-motion:no-preference){
+  .segsb .wait i{animation:march 1.2s linear infinite}
+  .spin{animation:turn .8s linear infinite}
+}
+@keyframes march{to{background-position:11.3px 0}}
+@keyframes turn{to{transform:rotate(1turn)}}
+
+/* Option A: the failure window, with Keep trying */
+.A .win{left:50%;top:50%;transform:translate(-50%,-50%);width:440px}
+.A .ld .bigmap,.D .ld .bigmap{top:9%}
+@container screen (max-width:600px){.A .win{left:10px;right:10px;width:auto;top:24%;transform:none}}
+
+/* Option B: in the loading strip only */
+.B .ld .strip{min-height:92px}
+.B .waitline{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:11px;color:var(--text-2)}
+.B .waitline b{font-variant-numeric:tabular-nums}
+.B .cells{margin-top:5px}
+.B .cells i{height:7px}
+@container screen (max-width:600px){.B .cells{display:none}}
+
+/* Option C: a waiting card over the loading view */
+.C .win{left:50%;top:50%;transform:translate(-50%,-58%);width:460px}
+.C .ld .bigmap{top:9%}
+@container screen (max-width:600px){
+  /* A sheet that sits on the strip: the strip keeps a fixed height so the two meet */
+  .C .ld .strip{min-height:108px;align-content:center}
+  .C .ld .who{display:none}
+  .C .win{left:0;right:0;width:auto;top:auto;bottom:108px;transform:none;border-inline:0;box-shadow:inset 1px 1px 0 var(--inner-hi)}
+  .C .ld .bigmap{top:8%}
+}
+
+/* Option D: inside the setup window */
+.D .win{left:50%;top:50%;transform:translate(-50%,-50%);width:540px;max-height:calc(100% - 140px)}
+.D .sec{display:grid;gap:6px}
+.D .sh{font:bold 11px var(--title);letter-spacing:.08em;text-transform:uppercase;color:var(--accent-text)}
+.D .field{display:flex;align-items:center;height:28px;padding:0 8px;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);color:#fff;font-weight:bold;font-size:13px}
+.D .profs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px}
+.D .prof{padding:6px 8px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);text-align:left}
+.D .prof[aria-pressed=true]{background:var(--sel);border-color:var(--accent)}
+.D .prof b{display:block;color:#fff;font:bold 12px var(--title)}
+.D .prof small{color:var(--muted);font-size:10px}
+.D .set{display:flex;justify-content:space-between;align-items:center;min-height:28px;padding:2px 4px;border-top:1px solid var(--bg);color:var(--text)}
+.D .set.locked{color:var(--dim)}
+.D .set small{color:var(--muted);font-size:10.5px}
+.D .count{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2)}
+.D .count .full{color:var(--warn);font-weight:bold}
+.D .wbar{flex:1;display:grid;grid-template-columns:auto minmax(40px,1fr) auto;align-items:center;gap:10px}
+.D .wbar .segsb{grid-template-columns:1fr}
+.D .wbar small{color:var(--text-2);font-variant-numeric:tabular-nums}
+@container screen (max-width:600px){
+  .D .win{left:8px;right:8px;top:8px;bottom:150px;transform:none;width:auto;max-height:none}
+  .D .profs{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Tables below the options */
+.cmp-wrap{overflow-x:auto}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel)}
+.cmp th,.cmp td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--row);vertical-align:top}
+.cmp thead th{background:var(--panel-2);color:#fff}
+.cmp td:first-child{font-weight:bold;color:var(--accent-text)}
+.cmp tr.pick td{background:var(--good-bg)}
+.foot{color:var(--muted);font-size:13px}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp{font-size:13px}.cmp th,.cmp td{padding:7px 6px}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>Joining a full server: wait for a slot</h1>
+  <p class="lead">When the server is full, the play page <b>waits for a slot and joins the moment someone leaves</b>, so a player can get into their favourite server sooner or later. It shows how long it has waited and how many tries it has made, and the player can stop at any time. Pick <b>where that wait shows</b>: four options below, all working (the clock runs; press <b>A player leaves</b> to watch one get in).</p>
+  <p class="lead"><b>Chosen: A, Keep trying on the Couldn't join window</b> (2026-12-13), built in <code>components/game/FullServerWindow.tsx</code> and <code>ServerFull.keepTrying</code> in <code>lib/game/session.ts</code>. The wait starts when the player presses Keep trying, and never gives up on its own.</p>
+  <p class="lead">How the wait works is the same in all four (below the findings). The game screen and the Retro Panel theme are <b>dark only</b>, so there is no light version to compare.</p>
+  <div class="controls">
+    <label>Size</label>
+    <div class="seg" role="group" aria-label="Preview size" id="size"><button type="button" data-size="desk" aria-pressed="true">Desktop 1280 × 800</button><button type="button" data-size="phone" aria-pressed="false">Phone 390 × 844</button></div>
+    <label>Try it</label>
+    <button type="button" class="act" id="leave">A player leaves</button>
+    <button type="button" class="act" id="reset">Start over</button>
+  </div>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>What I found</h2>
+  <div class="findings">
+    <div class="find"><h3>A full server looks like a hang today <span class="tag">detection built</span></h3><p>Xash3D FWGS turns the join down with <code>Server was reject the connection: server is full</code> (its grammar), sent as an error message and as a remote print, then drops the connection without a word. Nothing read that line, so the page waited 30 s and said <i>"The server stopped answering while we were joining."</i></p><p><code>engine/console.ts</code> now reads it as <code>rejected</code>: <code>full</code>, <code>busy</code> or <code>other</code> (a password, a ban).</p></div>
+    <div class="find"><h3>The page knows the count before joining</h3><p>The play page's <code>server.json</code> has <code>players</code> and <code>slots</code>. Frag16 Server refreshes them every 2 s from its own A2S query of the game server, so looking every 4 s costs the game server nothing. The site's game page gets the same numbers from the server list.</p></div>
+    <div class="find"><h3>Bots never fill a server against people</h3><p>Frag16 Server leaves YaPB's <code>yb_autovacate</code> at its defaults: bots keep one slot free for a person, and one is kicked as soon as a person connects (YaPB checks every 0.4 s). So <b>full means full of people</b>. If two people join within the same 0.4 s, the second is turned down once and the next try gets in.</p></div>
+    <div class="find"><h3>The engine stays up while it waits</h3><p>The engine can start only once per page, but it doesn't need to start again: after a refusal it sits disconnected, and each try is the same <code>connect</code> again. No reload, so nothing downloads twice. (On plain HTTP the files aren't kept, so every reload would fetch the whole 50 MB again.)</p></div>
+    <div class="find"><h3>"Busy" is a second kind of full <span class="tag">limit raised</span></h3><p>FWGS turns down a 4th join from one address while 3 are still loading (<code>sv_connect_max_per_ip</code> 3). Every play page player comes through the bridge from <code>127.0.0.1</code>, so a LAN party pressing Play together hits it. The wait treats it like full, and Frag16 Server now sets the limit to half the slots (at least 3), so a group can join together while one address still can't fill the server.</p></div>
+  </div>
+
+  <h2 style="margin:28px 0 14px">Three ways to try again</h2>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th>Way</th><th>Engine starts once</th><th>Downloads</th><th>Load on the game server</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>Wait on the page, looking at the count</td><td>Yes: the engine waits, not yet connected</td><td>Once</td><td>None: Frag16 Server counts every 2 s anyway</td><td><b>The base</b>: decides when to try</td></tr>
+      <tr><td>Keep the engine and <code>connect</code> again</td><td>Yes</td><td>Once</td><td>Each refused try is 4 packets and a line in the host's console</td><td><b>How each try is made</b>, on a backoff; the only way where there's no count</td></tr>
+      <tr><td>Reload with a flag that resumes the wait</td><td>Starts again on every reload</td><td>Again each time on plain HTTP (no Cache Storage), from the device otherwise</td><td>As the tries</td><td>Only if the engine itself has died</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 style="margin-top:28px">How the wait works, in every option</h2>
+  <ol class="how">
+    <li><b>Find out it's full.</b> The join loads as usual and connects; a server with no free slot turns it down, and the page reads that at once (no more 30 s stall). In the chosen A, the window then offers Keep trying.</li>
+    <li><b>Look, don't knock.</b> It reads <code>server.json</code> every 4 s and tries only when a slot shows free. After a try that's turned down, the next waits 5 s, then 7.5 s, 11 s and so on up to 30 s, each moved by up to 20% so waiting players don't all try at once (<code>lib/game/slotWait.ts</code>). Where there's no count to read, it tries on that backoff alone.</li>
+    <li><b>Loaded already.</b> The engine and the game files are in before the server answers, so the join that follows a free slot takes seconds. If the map changes while you wait, the page fetches the new map's files before it tries.</li>
+    <li><b>Never give up, always stoppable.</b> It waits until you get in or press Stop waiting. The time waited and the tries show the whole time; screen readers hear when the wait starts and when you get in, not every second.</li>
+    <li><b>Say when you're in.</b> A short sound and the tab's title (<i>"In game · My LAN server"</i>), since a long wait often happens in another tab. The browser slows a background tab's timers, so a hidden tab may look once a minute instead of every 4 s.</li>
+    <li><b>Other refusals end the join at once</b>, with the server's reason (a wrong password, a ban), on the Couldn't join window, instead of after a 30 s stall.</li>
+  </ol>
+</div></section>
+
+<div id="options"></div>
+
+<section class="band opt"><div class="wrap">
+  <h2 style="margin-bottom:14px">Side by side</h2>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th>Option</th><th>Starts</th><th>Where it shows</th><th>Tries and time</th><th>Phone</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr class="pick"><td>A Keep trying (chosen)</td><td>On a click</td><td>The Couldn't join window turns into the wait</td><td>One line</td><td>Same window, full width</td><td>Low</td></tr>
+      <tr><td>B In the strip</td><td>By itself</td><td>The loading strip's Connect step, in orange</td><td>One line beside the bar</td><td>Strip only; slots hidden</td><td>Low</td></tr>
+      <tr><td>C Waiting card</td><td>By itself</td><td>A window over the loading view; the strip stays in view</td><td>Three big numbers and the slots</td><td>A sheet above the strip</td><td>Medium</td></tr>
+      <tr><td>D In the setup window</td><td>On Play, shown before it</td><td>The setup window stays open and waits in its footer</td><td>The footer's bar</td><td>Full-screen window</td><td>Medium, and it touches the setup window's code</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot" style="margin-top:12px"><b style="color:var(--text)">My pick was C; A was chosen</b>: the wait starts only when the player asks for it, on the window every failed join already ends on. My reasoning for C: you asked for the page to keep trying until the player gets in, so it shouldn't wait for a click (A) or hide in a strip that looks like a slow download (B). A card says plainly what is happening, shows the tries and the time you asked for, and has one obvious Stop waiting, while the strip below keeps showing the files load. It works the same on the site's game page, which has no setup window (D). When the player stops, the card becomes A's window, so Keep trying is still one click away.</p>
+</div></section>
+
+<script>
+{
+const SERVER = { name: "My LAN server", map: "de_dust2", slots: 22 };
+const LOOK = 4;
+let players = 22;
+
+const logo = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 0v5M8 11v5M0 8h5M11 8h5"/></svg>`;
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const full = () => players >= SERVER.slots;
+
+function cells() {
+  const list = Array.from({ length: SERVER.slots }, (_, i) => `<i class="${i < players ? "t" : "f"}"></i>`).join("");
+  return `<div class="cells ${full() ? "full" : ""}" data-cells aria-hidden="true">${list}</div>`;
+}
+const countText = () => `${players}/${SERVER.slots}`;
+const slotMeter = () => `<div class="slots"><div class="row"><b>Players <span data-count>${countText()}</span></b><span data-free class="${full() ? "full" : "free"}">${full() ? "No free slot" : "A slot is free"}</span></div>${cells()}</div>`;
+
+/** The strip's middle: the four loading steps, with Connect waiting, joining or loading. */
+function steps(sim, extra = "") {
+  const connect = sim.mode === "in" ? `<span><i style="width:60%"></i></span>` : sim.mode === "joining" ? `<span><i style="width:12%"></i></span>` : sim.mode === "wait" ? `<span class="wait"><i></i></span>` : `<span><i style="width:0"></i></span>`;
+  const label = sim.mode === "wait" || sim.mode === "ask" ? `<span class="onw">Full</span>` : `<span class="on">Connect</span>`;
+  const detail = { wait: "Waiting for a free slot", ask: "The server is full", joining: "A slot is free: connecting", in: "Connected, loading the map" }[sim.mode];
+  return `<div><div class="segsb"><span class="done"><i style="width:100%"></i></span><span class="done"><i style="width:100%"></i></span><span class="done"><i style="width:100%"></i></span>${connect}</div><div class="seglab"><span>Engine</span><span>Game files</span><span>Map</span>${label}</div>${extra || `<div class="detail">${detail}</div>`}</div>`;
+}
+function loading(sim, { middle, sub, right } = {}) {
+  const tip = sub ?? "Game files stay on this device, so the next join starts in seconds.";
+  return `<div class="ld"><div class="bigmap"><b>${SERVER.map}</b><span>${tip}</span></div><div class="strip"><div><b>${SERVER.name}</b><small>Frag16 Server · <span data-count>${countText()}</span> players · AMX Mod X</small></div>${middle ?? steps(sim)}<div class="who">${right ?? `<small>You join as</small><b>Guest4821</b><button type="button" class="btn">Cancel</button>`}</div></div></div>`;
+}
+const stats = (sim) => `<div class="stats"><div class="stat"><b data-waited>${clock(sim.waited)}</b><small>Waited</small></div><div class="stat"><b data-tries>${sim.tries}</b><small>Tries</small></div><div class="stat"><b data-next>${sim.next} s</b><small>Next look</small></div></div>`;
+
+/** Couldn't join because it's full: the window options A, B and C go back to when the player stops waiting. */
+function fullWindow(sim, after) {
+  return `<div class="win" role="dialog" aria-label="${SERVER.name} is full"><div class="wt">${logo}<b>${SERVER.name} is full</b></div><div class="wb"><p class="note warn">All ${SERVER.slots} slots are taken. <b>Keep trying</b> and you'll join as soon as someone leaves.${after ? ` You waited ${clock(sim.waited)}.` : ""}</p>${slotMeter()}</div><div class="wf"><button type="button" class="btn">Back to Frag16 Server</button><span class="sp"></span><button type="button" class="btn primary" data-do="wait">Keep trying</button></div></div>`;
+}
+function waitingBody(sim) {
+  if (sim.mode === "joining") return `<p class="joining"><span class="spin"></span>A slot is free: joining…</p>${slotMeter()}`;
+  return `${slotMeter()}${stats(sim)}<p class="muted">You'll join as soon as someone leaves. Bots never take the last slot.</p>`;
+}
+
+const OPTIONS = [
+  {
+    id: "A", name: "Keep trying, on the Couldn't join window", start: "ask", chosen: true,
+    pitch: "Joining a full server ends on the Couldn't join window, as any failed join does today, but with Keep trying in place of Try again. Pressing it turns the same window into the wait: the slots, the time and the tries, with Stop waiting. The loading view stays dimmed behind it.",
+    good: ["Nothing happens that the player didn't ask for", "Reuses the window players already know; least to build"],
+    bad: ["One more click, and a player who walks away never gets in", "The loading strip behind is dimmed, so the download is hard to see"],
+    render: (sim) => `${loading(sim)}${sim.mode === "in" ? "" : `<div class="veil"></div>`}${sim.mode === "ask" ? fullWindow(sim, sim.stopped) : sim.mode === "in" ? "" : `<div class="win" role="dialog" aria-label="Waiting for a slot"><div class="wt">${logo}<b>Waiting for a slot on ${SERVER.name}</b></div><div class="wb" role="status">${waitingBody(sim)}</div><div class="wf"><button type="button" class="btn">Back to Frag16 Server</button><span class="sp"></span><button type="button" class="btn" data-do="stop">Stop waiting <kbd>Esc</kbd></button></div></div>`}`,
+  },
+  {
+    id: "B", name: "In the loading strip", start: "wait",
+    pitch: "No window at all. The loading view stays as it is; its Connect step turns orange and marches while it waits, with the slots, the time and the tries on one line under it. Cancel becomes Stop waiting. The map's subtitle says the server is full.",
+    good: ["The lightest touch: the page simply keeps loading, then waits", "The download and the wait read as one progress line"],
+    bad: ["Easy to mistake for a slow download, or to miss", "Little room: the slots and numbers are small, and the slots go on a phone"],
+    render: (sim) => sim.mode === "ask" ? `${loading(sim)}<div class="veil"></div>${fullWindow(sim, true)}` : loading(sim, {
+      sub: sim.mode === "wait" ? `<span class="full">Full.</span> You'll join as soon as someone leaves.` : undefined,
+      middle: sim.mode === "wait" ? steps(sim, `<div class="waitline" role="status"><span class="warn">Full <span data-count>${countText()}</span></span><span>· waited <b data-waited>${clock(sim.waited)}</b></span><span>· try <b data-tries>${sim.tries}</b></span><span>· next look <b data-next>${sim.next} s</b></span></div>${cells()}`) : undefined,
+      right: sim.mode === "wait" ? `<small>You join as</small><b>Guest4821</b><button type="button" class="btn" data-do="stop">Stop waiting</button>` : undefined,
+    }),
+  },
+  {
+    id: "C", name: "A waiting card over the loading view", start: "wait", pick: true,
+    pitch: "The wait gets its own small window, above the loading strip: the slots as a row of cells, then three big numbers (time waited, tries, seconds to the next look), and Stop waiting. The strip stays in full view below, so the files keep visibly loading. Stopping turns the card into A's window, with Keep trying.",
+    good: ["Plain about what is happening, with the numbers you asked for", "Starts by itself, and Stop waiting is the obvious button", "The same on the site's game page, which has no setup window"],
+    bad: ["Sits over the loading view, so the map's name moves up", "A little more to build than A or B"],
+    render: (sim) => `${loading(sim, sim.mode === "in" ? {} : { sub: "", right: `<small>You join as</small><b>Guest4821</b>` })}${sim.mode === "ask" ? `<div class="veil"></div>${fullWindow(sim, true)}` : sim.mode === "in" ? "" : `<div class="win" role="dialog" aria-label="Waiting for a slot"><div class="wt">${logo}<b>${sim.mode === "joining" ? "Joining" : "Server full: waiting for a slot"}</b></div><div class="wb" role="status">${waitingBody(sim)}<label class="check"><input type="checkbox" checked> Play a sound when I'm in</label></div><div class="wf"><button type="button" class="btn">Leave</button><span class="sp"></span><button type="button" class="btn primary" data-do="stop">Stop waiting <kbd>Esc</kbd></button></div></div>`}`,
+  },
+  {
+    id: "D", name: "Inside the setup window", start: "wait",
+    pitch: "The setup window shows the live count beside Play from the moment it opens, and on a full server Play reads Play when there's room. Pressed, the window stays open and waits in its footer; the files load behind it. The name, crosshair and effects can still change while waiting; the display settings lock, since the engine has started with them.",
+    good: ["The player sees it's full before pressing anything", "Something to do while waiting: tweak the crosshair and effects"],
+    bad: ["Two jobs in one window, and the display settings lock halfway", "Only the play page has a setup window; the site's game page needs another place", "Reworks the setup window, which is changing in another branch"],
+    render: (sim) => `${loading(sim)}${sim.mode === "in" ? "" : `<div class="veil"></div><div class="win" role="dialog" aria-label="Before you play"><div class="wt">${logo}<b>Before you play</b><span class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SERVER.name} · ${SERVER.map}</span></div><div class="wb">
+      <div class="sec"><div class="sh">You</div><div class="field">Guest4821</div></div>
+      <div class="sec"><div class="sh">Graphics</div><div class="profs"><div class="prof" aria-pressed="true"><b>Performance</b><small>720p, effects off</small></div><div class="prof"><b>Best graphics</b><small>Native, every effect</small></div><div class="prof"><b>Custom</b><small>Your own mix</small></div></div>
+        <div class="set ${sim.mode === "ask" ? "" : "locked"}"><span>Resolution${sim.mode === "ask" ? "" : " <small>set when the game started</small>"}</span><span>720p</span></div>
+        <div class="set"><span>Muzzle-flash lighting</span><span>Off</span></div><div class="set"><span>Bullet impact sparks</span><span>Off</span></div><div class="set"><span>Bodies stay</span><span>10 s</span></div></div>
+    </div><div class="wf">${sim.mode === "ask" ? `<span class="count"><span class="full">Full</span> <span data-count>${countText()}</span> players</span><span class="sp"></span><button type="button" class="btn">Back</button><button type="button" class="btn primary" data-do="wait">Play when there's room</button>` : `<div class="wbar" role="status">${sim.mode === "joining" ? `<span class="joining"><span class="spin"></span>Joining</span>` : `<span class="count"><span class="full">Full</span> <span data-count>${countText()}</span></span>`}<div class="segsb"><span class="wait"><i></i></span></div><small>waited <b data-waited>${clock(sim.waited)}</b> · try <b data-tries>${sim.tries}</b></small></div><button type="button" class="btn" data-do="stop">Stop waiting</button>`}</div></div>`}`,
+  },
+];
+
+// ---------- Working mockups ----------
+const SIZES = { desk: { w: 1280, h: 800 }, phone: { w: 390, h: 844 } };
+let size = new URLSearchParams(location.search).get("size") === "phone" ? "phone" : "desk";
+for (const x of document.querySelectorAll("#size button")) x.setAttribute("aria-pressed", String(x.dataset.size === size));
+
+const fresh = (option) => ({ mode: option.start, waited: option.start === "wait" ? 192 : 0, tries: 2, next: 3, stopped: false });
+const sims = new Map(OPTIONS.map((o) => [o.id, fresh(o)]));
+
+function mount(option, stage) {
+  const screen = document.createElement("div");
+  screen.className = `screen ${option.id}`;
+  screen.innerHTML = option.render(sims.get(option.id));
+  stage.replaceChildren(screen);
+  fit(stage);
+}
+function fit(stage) {
+  const { w, h } = SIZES[size];
+  const max = Math.min(stage.parentElement.clientWidth, size === "phone" ? 420 : 1240);
+  const scale = Math.min(1, max / w);
+  stage.style.width = `${w * scale}px`;
+  stage.style.height = `${h * scale}px`;
+  const screen = stage.firstElementChild;
+  screen.style.width = `${w}px`;
+  screen.style.height = `${h}px`;
+  screen.style.transform = `scale(${scale})`;
+}
+/** The numbers that change each second, without rebuilding the mockup (and losing focus). */
+function refresh(stage, sim) {
+  for (const e of stage.querySelectorAll("[data-waited]")) e.textContent = clock(sim.waited);
+  for (const e of stage.querySelectorAll("[data-tries]")) e.textContent = sim.tries;
+  for (const e of stage.querySelectorAll("[data-next]")) e.textContent = `${sim.next} s`;
+  for (const e of stage.querySelectorAll("[data-count]")) e.textContent = countText();
+  for (const e of stage.querySelectorAll("[data-free]")) {
+    e.textContent = full() ? "No free slot" : "A slot is free";
+    e.className = full() ? "full" : "free";
+  }
+  for (const e of stage.querySelectorAll("[data-cells]")) e.outerHTML = cells();
+}
+
+const root = document.getElementById("options");
+const stages = [];
+for (const option of OPTIONS) {
+  const band = document.createElement("section");
+  band.className = "band opt";
+  band.id = `option-${option.id}`;
+  band.innerHTML = `<div class="wrap"><div class="head"><div><h2><span class="letter">${option.id}</span>${option.name}${option.chosen ? '<span class="rec">Chosen</span>' : ""}${option.pick ? '<span class="rec" style="background:var(--accent)">My pick</span>' : ""}</h2><p class="pitch">${option.pitch}</p></div><div class="verdict">${option.good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${option.bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div></div><div class="stage"></div></div>`;
+  root.append(band);
+  const stage = band.querySelector(".stage");
+  stages.push([option, stage]);
+  stage.addEventListener("click", (e) => {
+    const action = e.target.closest("[data-do]")?.dataset.do;
+    const sim = sims.get(option.id);
+    if (action === "wait") Object.assign(sim, { mode: "wait", next: LOOK });
+    else if (action === "stop") Object.assign(sim, { mode: "ask", stopped: true });
+    else return;
+    mount(option, stage);
+    stage.querySelector("[data-do]")?.focus();
+  });
+}
+const renderAll = () => stages.forEach(([option, stage]) => mount(option, stage));
+renderAll();
+addEventListener("resize", () => stages.forEach(([, stage]) => fit(stage)));
+document.getElementById("size").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  size = b.dataset.size;
+  for (const x of document.querySelectorAll("#size button")) x.setAttribute("aria-pressed", String(x === b));
+  renderAll();
+});
+document.getElementById("leave").addEventListener("click", () => {
+  players = Math.max(0, SERVER.slots - 1);
+  stages.forEach(([, stage], i) => refresh(stage, sims.get(OPTIONS[i].id)));
+});
+document.getElementById("reset").addEventListener("click", () => {
+  players = SERVER.slots;
+  for (const o of OPTIONS) sims.set(o.id, fresh(o));
+  renderAll();
+});
+
+// The clock: each waiting mockup counts the time, looks every 4 s, and joins when a look finds a slot.
+setInterval(() => {
+  for (const [option, stage] of stages) {
+    const sim = sims.get(option.id);
+    if (sim.mode !== "wait") continue;
+    sim.waited++;
+    sim.next--;
+    if (sim.next <= 0) {
+      sim.next = LOOK;
+      if (!full()) {
+        sim.mode = "joining";
+        sim.tries++;
+        mount(option, stage);
+        setTimeout(() => {
+          sim.mode = "in";
+          mount(option, stage);
+        }, 1800);
+        continue;
+      }
+    }
+    refresh(stage, sim);
+  }
+}, 1000);
+}
+</script>
+</body>
+</html>

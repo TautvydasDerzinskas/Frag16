@@ -47,7 +47,18 @@ export const networkCvars = (listed: boolean): string[] => [
   'public ' + (listed ? '1' : '0')
 ]
 
-export function writeConfig(root: string, { name, rules, listed }: Pick<Settings, 'name' | 'rules' | 'listed'>): void {
+/**
+ * How many players one address may have joining at once (still connecting or loading the map): Xash3D FWGS's
+ * sv_connect_max_per_ip, 3 by default and 0 for no limit. Every play page player comes through the bridge from
+ * 127.0.0.1, so at 3 a fourth friend pressing Play with the others is turned away. Half the slots lets a group join
+ * together, while one address still can't fill the server with joins that never finish (the limit's purpose).
+ */
+export const joinLimit = (slots: number): number => Math.max(3, Math.ceil(slots / 2))
+
+export function writeConfig(
+  root: string,
+  { name, rules, listed, slots }: Pick<Settings, 'name' | 'rules' | 'listed' | 'slots'>
+): void {
   // Xash executes server.cfg after command-line cvars. Shadow the stock file
   // in our writable overlay so a map change also keeps these settings.
   fs.writeFileSync(
@@ -58,6 +69,7 @@ export function writeConfig(root: string, { name, rules, listed }: Pick<Settings
       'sv_cheats 0',
       'sv_aim 0',
       'sv_query_rate_limit 4',
+      'sv_connect_max_per_ip ' + joinLimit(slots),
       'mp_timelimit 0',
       ...ruleCvars(rules),
       ''

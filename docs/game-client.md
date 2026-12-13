@@ -173,11 +173,41 @@ server; Frag16 Server will serve the same over the bridge (index-todo D7, D9).
    file already on the device, `main()` follows the boot at once.
 5. `connect` goes through the transport (`transport/`, the dev bridge's WebSocket now, WebRTC later).
    `engine/console.ts` reads the engine's log for the loading screen: `BUILD … SERVER` (connected),
-   `Setting up renderer` (map loading), `client connected at` (in the match), and files it fetched itself.
+   `Setting up renderer` (map loading), `client connected at` (in the match), and files it fetched itself. It also
+   reads a server turning the join down (`Server was reject the connection: …`, Xash3D FWGS's wording) as `full`,
+   `busy` (too many joins still loading from one address: `sv_connect_max_per_ip`, and every bridge player comes from
+   127.0.0.1) or `other`. A full or busy server leaves the engine up (below); any other refusal ends the join at
+   once with what the server said.
 6. The join gives up after 30 s without progress, not after a fixed time, so a slow but moving join finishes.
 
 Still to build: `navigator.storage.persist()` after the first game, a storage estimate before large downloads,
 and the Account page's view of stored files.
+
+### Waiting out a full server (design/join-full-server.html, option A)
+
+A join the server turns down as full or busy ends on the Couldn't join window with **Keep trying**
+(`components/game/FullServerWindow.tsx`). The engine can start only once per page, so it isn't stopped: it stays up,
+not connected, and every later try is another `connect` in it (`ServerFull.keepTrying` in `session.ts`). Pressing Keep
+trying turns the window into the wait: the slots as a row of cells, the time waited, the tries, and Stop waiting (Esc),
+which brings the window back with the engine still up.
+
+- **When to try** (`lib/game/slotWait.ts`): the play page reads `server.json` every 4 s (Frag16 Server refreshes it
+  from its own A2S query every 2 s, so this asks the game server nothing) and tries only once a slot shows free. A
+  try the server turns down again holds the next one back 5 s, then 7.5 s, 11 s and so on up to 30 s, each moved by up
+  to 20% so players waiting together don't all try at once. Without a count to read (the dev page), the backoff alone
+  decides. It never gives up on its own.
+- **Bots** never fill a server against people: Frag16 Server leaves YaPB's `yb_autovacate` on, so bots keep one slot
+  free for a person, and one leaves as soon as a person connects. Full means full of people.
+- **A new map:** if the server changed map during the wait, the try first puts in the new map's files the engine
+  doesn't hold yet (`missingFiles` in `content/plan.ts`, by path and SHA-256, since a map's trimmed WADs keep their
+  names).
+- **Getting in:** a short chime (Web Audio, opened by the Keep trying click, as browsers ask) and the tab's title, "In
+  game · …", until the player looks at the tab; while waiting, it reads "Waiting for a slot · …"
+  (`lib/game/chime.ts`, `lib/game/waitView.ts`). A background tab's timers run slower, so a hidden tab may look less
+  often than every 4 s.
+- **Busy:** Xash3D FWGS turns away a join from an address that already has `sv_connect_max_per_ip` joins loading (3 by
+  default), and every play page player comes through the bridge from 127.0.0.1. Frag16 Server raises it to half the
+  slots (at least 3; `joinLimit` in `apps/server/src/main/launch.ts`).
 
 ## In-game screens (`apps/web/lib/game/match`, `components/game/overlay`)
 

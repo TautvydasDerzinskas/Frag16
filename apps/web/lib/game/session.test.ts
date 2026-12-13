@@ -1,0 +1,223 @@
+import { engineModules } from "@frag16/protocol";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BootOptions } from "./engine/boot";
+import { joinServer, type JoinOptions, type JoinSetup, ServerFull } from "./session";
+import type { SlotCount } from "./slotWait";
+
+// A join against a stand-in engine and server: the engine runs whatever it's told, and the server answers each
+// connect from a script, with the lines the real engine logs.
+const fake = vi.hoisted(() => ({
+  boots: 0,
+  onLine: (_line: string) => {},
+  /** What the server answers the nth connect with (n from 1). */
+  answers: (_n: number): string[] => [],
+  connects: 0,
+  commands: [] as string[],
+  files: new Map<string, number>(),
+  downloaded: [] as string[],
+  quit: 0,
+}));
+
+const engine = {
+  em: {
+    FS: {
+      chdir: () => {},
+      mkdirTree: () => {},
+      writeFile: (path: string, data: Uint8Array) => fake.files.set(path, data.length),
+    },
+  },
+  main: () => {},
+  quit: () => fake.quit++,
+  Cmd_ExecuteString: (command: string) => {
+    fake.commands.push(command);
+    if (!command.startsWith("connect ")) return;
+    const lines = fake.answers(++fake.connects);
+    // The server's answer comes back over the network, after the command.
+    queueMicrotask(() => lines.forEach((line) => fake.onLine(line)));
+  },
+};
+
+vi.mock("./engine/boot", async (original) => ({
+  ...(await original<typeof import("./engine/boot")>()),
+  bootEngine: async (opts: BootOptions) => {
+    fake.boots++;
+    fake.onLine = opts.onLine;
+    return { engine, runtime: undefined, frames: {} };
+  },
+}));
+// The network layer only carries packets, and there are none here.
+vi.mock("./engine/net", () => ({ GameNet: function GameNet() {} }));
+vi.mock("./content/store", () => ({
+  openStore: async () => ({ hashes: async () => new Set(), get: async () => undefined, put: async () => {} }),
+  keepOnDevice: async () => true,
+}));
+vi.mock("./content/download", () => ({
+  download: async (items: { target: { kind: string; path?: string } }[], opts: { onItem: Function }) => {
+    for (const item of items) {
+      if (item.target.path) fake.downloaded.push(item.target.path);
+      await opts.onItem(item, new Uint8Array(4));
+    }
+  },
+}));
+
+const hash = (c: string) => c.repeat(64);
+/** The server's file list for a map: the same shared files, and the map's own. */
+const manifest = (map: string) => ({
+  version: 1,
+  map,
+  engine: Object.fromEntries(engineModules.map((name, i) => [name, { size: 4, sha256: hash(String(i)) }])),
+  files: [
+    { path: "cstrike/models/v_ak47.mdl", size: 4, sha256: hash("a") },
+    { path: `cstrike/maps/${map}.bsp`, size: 4, sha256: hash(map === "de_dust2" ? "b" : "c") },
+  ],
+  custom: [],
+});
+
+const REFUSED = "^1Server was reject the connection:^7 server is full";
+const IN = ["BUILD 4271 SERVER (0 CRC)", "Setting up renderer...", "client connected at 1.20 sec"];
+
+function options(setup: JoinSetup = { name: "Viper" }): JoinOptions {
+  return {
+    canvas: {} as HTMLCanvasElement,
+    contentBase: "content/",
+    map: "de_dust2",
+    transport: { ready: Promise.resolve(), send: () => {}, onDatagram: () => {}, onClose: () => {}, close: () => {} },
+    setup: Promise.resolve(setup),
+    signal: new AbortController().signal,
+    onStatus: () => {},
+    onEnd: () => {},
+  };
+}
+
+/** Joins until the server turns the join down, as a full server does. */
+async function refused(setup?: JoinSetup): Promise<ServerFull> {
+  const error = await joinServer(options(setup)).catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(ServerFull);
+  return error as ServerFull;
+}
+
+const count = (players: number, map = "de_dust2"): SlotCount => ({ players, slots: 22, map });
+const connects = () => fake.commands.filter((c) => c.startsWith("connect "));
+
+beforeEach(() => {
+  Object.assign(fake, { boots: 0, connects: 0, commands: [], files: new Map(), downloaded: [], quit: 0 });
+  vi.stubGlobal("window", { alert: () => {}, devicePixelRatio: 1, addEventListener: () => {} });
+  vi.stubGlobal("fetch", async (url: string) => {
+    const map = new URL(url, "http://play/").searchParams.get("map") ?? "";
+    return new Response(JSON.stringify(manifest(map)));
+  });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("joining a full server", () => {
+  it("leaves the engine up, and Keep trying joins in it once a slot frees", async () => {
+    fake.answers = (n) => (n === 1 ? [REFUSED, REFUSED] : IN);
+    const full = await refused();
+    expect(full.why).toBe("full");
+    expect(full.message).toBe("The server is full.");
+    expect(fake.quit).toBe(0);
+
+    const onJoining = vi.fn();
+    const tries: number[] = [];
+    const joined = await full.keepTrying({
+      look: async () => count(21),
+      signal: new AbortController().signal,
+      onWait: (status) => tries.push(status.attempts),
+      onJoining,
+    });
+    expect(joined).toBe(engine);
+    expect(fake.boots).toBe(1);
+    expect(connects()).toEqual(["connect 10.0.0.1:27015", "connect 10.0.0.1:27015"]);
+    expect(tries.at(-1)).toBe(2);
+    expect(onJoining).toHaveBeenCalledOnce();
+    expect(fake.quit).toBe(0);
+  });
+
+  it("joins as the player profile's admin, and Keep trying keeps it", async () => {
+    fake.answers = (n) => (n === 1 ? [REFUSED] : IN);
+    const full = await refused({ name: "Viper", admin: { key: "k3y-of-viper", password: "hunter22" } });
+    const first = fake.commands.indexOf("connect 10.0.0.1:27015");
+    expect(fake.commands.slice(0, first)).toEqual(
+      expect.arrayContaining(['setinfo _oa "k3y-of-viper"', 'setinfo _pw "hunter22"']),
+    );
+
+    await full.keepTrying({
+      look: async () => count(21),
+      signal: new AbortController().signal,
+      onWait: () => {},
+      onJoining: () => {},
+    });
+    // The engine keeps its userinfo between connects: the try only connects again, so nothing resets the secrets.
+    expect(fake.commands.slice(first + 1)).toEqual(["connect 10.0.0.1:27015"]);
+  });
+
+  it("waits out a server busy with joins from one address too", async () => {
+    fake.answers = (n) => (n === 1 ? ["Server was reject the connection: too many connections from your address"] : IN);
+    const busy = await refused();
+    expect(busy.why).toBe("busy");
+    await busy.keepTrying({ signal: new AbortController().signal, onWait: () => {}, onJoining: () => {} });
+    expect(connects()).toHaveLength(2);
+  });
+
+  it("keeps the engine up on Stop waiting, for the next Keep trying", async () => {
+    fake.answers = (n) => (n === 1 ? [REFUSED] : IN);
+    const full = await refused();
+    const stop = new AbortController();
+    await expect(
+      full.keepTrying({
+        look: async () => count(22),
+        signal: stop.signal,
+        onWait: () => stop.abort(new Error("Stopped waiting")),
+        onJoining: () => {},
+      }),
+    ).rejects.toThrow("Stopped waiting");
+    expect(fake.quit).toBe(0);
+    expect(connects()).toHaveLength(1);
+
+    await full.keepTrying({
+      look: async () => count(21),
+      signal: new AbortController().signal,
+      onWait: () => {},
+      onJoining: () => {},
+    });
+    expect(connects()).toHaveLength(2);
+    expect(fake.boots).toBe(1);
+  });
+
+  it("gets the new map's files before a try, when the server changed map during the wait", async () => {
+    fake.answers = (n) => (n === 1 ? [REFUSED] : IN);
+    const full = await refused();
+    fake.downloaded = [];
+    await full.keepTrying({
+      look: async () => count(10, "de_inferno"),
+      signal: new AbortController().signal,
+      onWait: () => {},
+      onJoining: () => {},
+    });
+    // Only the map's own file: the shared ones are in the engine already.
+    expect(fake.downloaded).toEqual(["cstrike/maps/de_inferno.bsp"]);
+    expect(fake.files.has("/rodir/cstrike/maps/de_inferno.bsp")).toBe(true);
+  });
+
+  it("ends the join on any other refusal, in the server's words, and stops the engine", async () => {
+    fake.answers = () => ["^1Server was reject the connection:^7 invalid password"];
+    await expect(joinServer(options())).rejects.toThrow("The server turned the join down: invalid password.");
+    expect(fake.quit).toBe(1);
+  });
+
+  it("stops the engine when a try after the wait fails", async () => {
+    fake.answers = (n) => (n === 1 ? [REFUSED] : ["Server was reject the connection: You are banned"]);
+    const full = await refused();
+    await expect(
+      full.keepTrying({
+        look: async () => count(21),
+        signal: new AbortController().signal,
+        onWait: () => {},
+        onJoining: () => {},
+      }),
+    ).rejects.toThrow("The server turned the join down: You are banned.");
+    expect(fake.quit).toBe(1);
+  });
+});

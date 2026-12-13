@@ -90,9 +90,9 @@ if (!BUNDLE || amxx.available(BUNDLE, PLUGINS)) {
   console.warn(
     `AMX Mod X isn't built${PLUGINS.length ? ` with ${PLUGINS.join(", ")}` : ""}: run \`npm run build:amxx --prefix apps/server\`. Starting without plugins.`,
   );
-  const { name, rules, bots } = config.validate(data);
+  const { name, rules, bots, slots } = config.validate(data);
   launch = plainLaunch(
-    { engine: ENGINE, gameDir: GAME_DIR, port: PORT, map: MAP, name, rules, bots },
+    { engine: ENGINE, gameDir: GAME_DIR, port: PORT, map: MAP, name, rules, bots, slots },
     launcher.writeConfig,
     prepareBots,
   );
