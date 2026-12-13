@@ -3,7 +3,8 @@
 //   npm run build:amxx                  the bundle with its checks (Apple Silicon only)
 //   OUTPOST_ENGINE or .cache/dev-server/engine   an installed engine (npm run dev:server installs one)
 //   GAME_DATA_DIR or server-data        the folder holding valve/ and cstrike/
-// The engine is copied to a temporary folder, so a running dev server is not touched.
+// The engine is copied to a temporary folder, so a running dev server is not touched. Set CHECK_LOG to a file path
+// to keep the whole server log.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -84,6 +85,7 @@ test('AMX Mod X runtime checks pass in a headless server', { skip: missing.lengt
     })
     await done
     child.kill('SIGKILL')
+    if (process.env.CHECK_LOG) fs.writeFileSync(process.env.CHECK_LOG, log)
 
     const { loaded, expected, passed, failed } = readChecks(log)
     const silent = expected.filter(name => !passed.includes(name) && !failed.has(name))
