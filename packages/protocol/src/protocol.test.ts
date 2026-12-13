@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkNick,
+  checkPlayerName,
   ContentManifest,
   contentUrl,
   engineModules,
@@ -23,6 +24,13 @@ describe("nicks", () => {
     ["ADMIN", "reserved, any case"],
   ])("rejects %s (%s)", (n) => expect(checkNick(n).ok).toBe(false));
   it("trims", () => expect(checkNick("  dust  ")).toEqual({ ok: true, nick: "dust" }));
+  it("leaves guest and other reserved words to names typed where there are no accounts", () => {
+    expect(checkNick("Guest4821").ok).toBe(false);
+    expect(checkPlayerName(" Guest4821 ")).toEqual({ ok: true, nick: "Guest4821" });
+    expect(checkPlayerName("ab").ok).toBe(false);
+    expect(checkPlayerName('say "hi"').ok).toBe(false);
+    expect(checkPlayerName("two  spaces").ok).toBe(false);
+  });
   it("guest names are Guest + 4 digits", () => {
     expect(guestNick(() => 0)).toBe("Guest1000");
     expect(guestNick(() => 0.99999)).toBe("Guest9999");
