@@ -399,7 +399,7 @@ index 89e8b11..675fc87 100644
  #include <eiface.h>			// DLL_FUNCTIONS, etc
  
 diff --git a/metamod/mreg.cpp b/metamod/mreg.cpp
-index c609e86..9ccc6b1 100644
+index c609e86..b57dae0 100644
 --- a/metamod/mreg.cpp
 +++ b/metamod/mreg.cpp
 @@ -34,7 +34,7 @@
@@ -411,6 +411,16 @@ index c609e86..9ccc6b1 100644
  // enable extra routines in system header files, like strsignal
  #  ifndef _GNU_SOURCE
  #    define _GNU_SOURCE
+@@ -270,7 +270,8 @@ mBOOL DLLINTERNAL MRegCvar::set(cvar_t *src) {
+ 	data->string = strdup(src->string);
+ 	data->flags = src->flags;
+ 	data->value = src->value;
+-	data->next = src->next;
++	// Never the plugin's next: Xash3D reads a sentinel there as "extended cvar" and then writes past this short one.
++	data->next = NULL;
+ 	return(mTRUE);
+ }
+ 
 diff --git a/metamod/new_baseclass.h b/metamod/new_baseclass.h
 index 534540b..c56c39a 100644
 --- a/metamod/new_baseclass.h
