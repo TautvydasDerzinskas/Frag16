@@ -1,0 +1,69 @@
+// Pure view logic for the Settings tab's Game rules and Bots sections, kept free of the DOM so it is unit tested
+// (tests/renderer.test.ts).
+import { type Applies, botCount } from '../shared/game.ts'
+import type { Bots, ServerState } from '../shared/types.ts'
+import { isActive } from './view.ts'
+
+/** The tag beside a setting: when a saved change reaches the server. */
+export const whenLabel = (applies: Applies, running: boolean): string => running ? applies : 'at start'
+
+/** The note beside the Save button. */
+export const savingNote = (running: boolean): string =>
+  running ? 'Saving applies each change as tagged. Nothing restarts.' : 'Saved settings apply when the server starts.'
+
+/** People on the server: its players, less its bots. */
+export const people = (state: ServerState): number => isActive(state.status) ? Math.max(0, (state.players ?? 0) - (state.bots ?? 0)) : 0
+
+const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
+
+/** Text with some of it in bold, as alternating plain and bold parts, so it can be drawn without HTML. */
+export type Emphasis = { text: string; strong?: boolean }[]
+
+/** What these bot settings do: on a running server with its people now, otherwise once it starts. */
+export function botSentence(bots: Bots, state: ServerState, slots: number): Emphasis {
+  if (!bots.enabled) return [{ text: 'Bots are off.' }]
+  if (!isActive(state.status)) {
+    return [{ text: 'When the server runs, bots keep it at ' }, { text: plural(bots.fill, 'player', 'players'), strong: true },
+      { text: bots.waitForPlayer ? ' once someone joins.' : '.' }]
+  }
+  const online = people(state)
+  if (bots.waitForPlayer && online === 0) return [{ text: 'No bots until someone joins.' }]
+  const count = botCount(bots, online, slots)
+  const who = { text: online ? plural(online, 'person', 'people') : 'No one', strong: true }
+  if (!count) return [who, { text: ' online, so no bots are needed.' }]
+  return [who, { text: ' online, so ' }, { text: plural(count, 'bot', 'bots'), strong: true },
+    { text: count === 1 ? ' plays. ' : ' play. ' }, { text: 'One leaves each time someone joins.' }]
+}
+
+export type Slot = 'person' | 'bot' | 'free'
+
+/** The slot strip: who would fill each player slot with these settings, people first. */
+export function slotCells(bots: Bots, state: ServerState, slots: number): Slot[] {
+  const online = Math.min(people(state), slots)
+  const count = botCount(bots, online, slots)
+  return Array.from({ length: slots }, (_, index) => index < online ? 'person' : index < online + count ? 'bot' : 'free')
+}
+
+/** Why the Bots section can't be used yet, if it can't. */
+export function botsBlocked({ installed, botsInstalled }: { installed: boolean; botsInstalled: boolean }): string | undefined {
+  if (!installed) return 'Install the engine under General first. Bots come with it.'
+  if (!botsInstalled) return 'This engine was installed before Outpost had bots. Download YaPB to add them.'
+  return undefined
+}
+
+/** Why the shield rule can't be changed here, if it can't: only Outpost's AMX Mod X plugin can block it. */
+export function shieldBlocked(amxx: { available: boolean; enabled: boolean }): string | undefined {
+  return amxx.available && amxx.enabled ? undefined : 'Needs AMX Mod X, which runs on Apple Silicon only so far.'
+}
+
+/** The status bar's bots cell. */
+export function botsStatus(bots: Bots, installed: boolean): string {
+  if (!installed) return 'Bots unavailable'
+  return bots.enabled ? `YaPB · fill to ${bots.fill}` : 'Bots off'
+}
+
+/** The dock's player count: people, then bots when there are any, of the slots. */
+export function capacityLabel(state: ServerState, slots: number): string {
+  const bots = isActive(state.status) ? state.bots ?? 0 : 0
+  return `${people(state)}${bots ? ` + ${plural(bots, 'bot', 'bots')}` : ''} / ${slots}`
+}

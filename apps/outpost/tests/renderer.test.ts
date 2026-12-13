@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
+import { botSentence, botsBlocked, botsStatus, capacityLabel, people, savingNote, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
+import { defaultBots } from '../src/shared/game.ts'
 import { amxxStatus, capacity, hint, isActive, isBusy, nextMap, pluginHint, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
-import type { ServerState } from '../src/shared/types.ts'
+import type { Bots, ServerState } from '../src/shared/types.ts'
 
 const online: ServerState = { status: 'Online', map: 'de_dust2', players: 3, slots: 16, since: 1_000 }
 
@@ -148,4 +150,65 @@ test('settings saved late do not refill over edits made while saving', async () 
   wait.resolve('late')
   assert.equal(await saving, false)
   assert.deepEqual(filled, ['saved'])
+})
+
+const fillTo6: Bots = { ...defaultBots(), enabled: true, fill: 6 }
+const plain = (parts: { text: string }[]) => parts.map(part => part.text).join('')
+
+test('a setting is tagged with when a saved change applies: at start while stopped, as it applies while running', () => {
+  assert.equal(whenLabel('next round', false), 'at start')
+  assert.equal(whenLabel('next round', true), 'next round')
+  assert.equal(whenLabel('now', true), 'now')
+  assert.match(savingNote(true), /Nothing restarts/)
+  assert.match(savingNote(false), /when the server starts/)
+})
+
+test('people are the players less the bots, and none while the server is stopped', () => {
+  assert.equal(people({ status: 'Online', players: 6, bots: 3 }), 3)
+  assert.equal(people({ status: 'Online', players: 2 }), 2)
+  assert.equal(people({ status: 'Offline', players: 6, bots: 3 }), 0)
+})
+
+test('the bot sentence says how many bots play beside the people online', () => {
+  const running = (players: number, bots: number): ServerState => ({ status: 'Online', players: players + bots, bots })
+  assert.equal(plain(botSentence(fillTo6, running(3, 3), 16)), '3 people online, so 3 bots play. One leaves each time someone joins.')
+  assert.equal(plain(botSentence(fillTo6, running(1, 5), 16)), '1 person online, so 5 bots play. One leaves each time someone joins.')
+  assert.equal(plain(botSentence(fillTo6, running(5, 1), 16)), '5 people online, so 1 bot plays. One leaves each time someone joins.')
+  assert.equal(plain(botSentence(fillTo6, running(8, 0), 16)), '8 people online, so no bots are needed.')
+  assert.equal(plain(botSentence(fillTo6, running(0, 0), 16)), 'No bots until someone joins.')
+  assert.equal(plain(botSentence({ ...fillTo6, waitForPlayer: false }, running(0, 6), 16)), 'No one online, so 6 bots play. One leaves each time someone joins.')
+  assert.equal(plain(botSentence({ ...fillTo6, enabled: false }, running(3, 0), 16)), 'Bots are off.')
+  assert.equal(plain(botSentence(fillTo6, { status: 'Offline' }, 16)), 'When the server runs, bots keep it at 6 players once someone joins.')
+  // The counts are bold, the rest plain.
+  assert.deepEqual(botSentence(fillTo6, running(3, 3), 16).filter(part => part.strong).map(part => part.text), ['3 people', '3 bots'])
+})
+
+test('the slot strip puts people first, then bots, and always leaves a slot free', () => {
+  const state: ServerState = { status: 'Online', players: 5, bots: 3 }
+  assert.deepEqual(slotCells(fillTo6, state, 8), ['person', 'person', 'bot', 'bot', 'bot', 'bot', 'free', 'free'])
+  // Filling to every slot still keeps one free for the next person, as YaPB does.
+  assert.deepEqual(slotCells({ ...fillTo6, fill: 4 }, { status: 'Online', players: 1 }, 4), ['person', 'bot', 'bot', 'free'])
+  assert.deepEqual(slotCells(fillTo6, { status: 'Offline' }, 4), ['free', 'free', 'free', 'free'])
+})
+
+test('the Bots section explains why it is blocked: no engine, or an engine from before bots', () => {
+  assert.match(botsBlocked({ installed: false, botsInstalled: false }) ?? '', /Install the engine/)
+  assert.match(botsBlocked({ installed: true, botsInstalled: false }) ?? '', /Download YaPB/)
+  assert.equal(botsBlocked({ installed: true, botsInstalled: true }), undefined)
+})
+
+test('the shield rule can change only with AMX Mod X on', () => {
+  assert.equal(shieldBlocked({ available: true, enabled: true }), undefined)
+  assert.match(shieldBlocked({ available: true, enabled: false }) ?? '', /AMX Mod X/)
+  assert.match(shieldBlocked({ available: false, enabled: false }) ?? '', /AMX Mod X/)
+})
+
+test('the status bar and dock count bots apart from people', () => {
+  assert.equal(botsStatus(fillTo6, true), 'YaPB · fill to 6')
+  assert.equal(botsStatus({ ...fillTo6, enabled: false }, true), 'Bots off')
+  assert.equal(botsStatus(fillTo6, false), 'Bots unavailable')
+  assert.equal(capacityLabel({ status: 'Online', players: 6, bots: 3 }, 16), '3 + 3 bots / 16')
+  assert.equal(capacityLabel({ status: 'Online', players: 2, bots: 1 }, 16), '1 + 1 bot / 16')
+  assert.equal(capacityLabel({ status: 'Online', players: 2 }, 16), '2 / 16')
+  assert.equal(capacityLabel({ status: 'Offline' }, 12), '0 / 12')
 })

@@ -1,11 +1,15 @@
-// The Settings tab: name, starting map, slots, network, port, engine and game data folder.
+// The Settings tab: General (name, starting map, slots, network, port, engine and game data folder), Game rules
+// and Bots, each a section of one form saved together.
 import { $, $$, errorMessage, on } from '../dom.ts'
-import type { Settings } from '../../shared/types.ts'
+import type { Bots, Rules, Settings } from '../../shared/types.ts'
 import { saveForm, settle, withEdits } from '../forms.ts'
 import { notify } from '../notify.ts'
+import { savingNote } from '../settings-view.ts'
 import { type AppData, apply, current } from '../store.ts'
 import { onSelect } from '../tabs.ts'
 import { isActive } from '../view.ts'
+import * as game from './game.ts'
+import { initSections } from './sections.ts'
 
 const api = () => window.outpost
 const input = (id: string) => $<HTMLInputElement>('#' + id)
@@ -22,7 +26,11 @@ let edits = 0
  * are saved, so a change made in another tab stays.
  */
 const edited = new Map<keyof Settings, number>()
-let installing = false
+/** The download running from this tab, if any. */
+let downloading: 'engine' | 'bots' | undefined
+/** The Game rules and Bots sections' values: saved ones, or the host's unsaved changes once edited. */
+let rules: Rules
+let bots: Bots
 
 function showError(message = ''): void {
   const box = $('#error')
@@ -41,7 +49,43 @@ function fill(keep = false): void {
   set('port', () => { input('port').value = String(settings.port) })
   set('lan', () => { choice('access').value = settings.lan ? 'lan' : 'local' })
   set('folder', () => { input('folder').value = settings.folder })
+  set('rules', () => { rules = settings.rules })
+  set('bots', () => { bots = settings.bots })
   $('#warning').hidden = choice('access').value !== 'lan'
+}
+
+/** The slots the form holds, while it holds a valid number, for the bot slot strip. */
+function slots(): number {
+  const value = input('maxPlayers').valueAsNumber
+  return Number.isInteger(value) && value >= 2 && value <= 32 ? value : current().settings.slots
+}
+
+const drawGame = (data: AppData) => game.render(data, { rules, bots, slots: slots() }, downloading === 'bots')
+
+/** Takes a change from the Game rules or Bots section into the draft. */
+function change(patch: game.Change): void {
+  edits++
+  if (patch.rules) {
+    rules = { ...rules, ...patch.rules }
+    edited.set('rules', edits)
+  }
+  if (patch.bots) {
+    bots = { ...bots, ...patch.bots }
+    edited.set('bots', edits)
+  }
+  drawGame(current())
+}
+
+/** Runs a download from the main process, showing it on this tab while it runs. */
+async function download(kind: 'engine' | 'bots', task: () => Promise<Parameters<typeof apply>[0]>): Promise<void> {
+  downloading = kind
+  render(current())
+  try {
+    apply(await task())
+  } finally {
+    downloading = undefined
+    render(current())
+  }
 }
 
 function guard<T>(task: () => Promise<T>): () => Promise<T | undefined> {
@@ -58,11 +102,14 @@ function guard<T>(task: () => Promise<T>): () => Promise<T | undefined> {
 
 export function init({ maps }: AppData): void {
   choice('mapChoice').replaceChildren(...maps.map(map => new Option(map, map)))
+  initSections()
+  game.init(change)
   fill()
   $('#settings').addEventListener('input', event => {
     const key = fields[(event.target as Element).id]
     edits++
     if (key) edited.set(key, edits)
+    if (key === 'slots') drawGame(current())
   })
   choice('access').addEventListener('change', () => { $('#warning').hidden = choice('access').value !== 'lan' })
   on('#browse', 'click', guard(async () => {
@@ -73,17 +120,9 @@ export function init({ maps }: AppData): void {
       edited.set('folder', edits)
     }
   }), notify)
-  on('#install', 'click', guard(async () => {
-    installing = true
-    render(current())
-    try {
-      apply(await api().install())
-    } finally {
-      installing = false
-      render(current())
-    }
-  }), notify)
-  on('#revert', 'click', () => { fill(); showError() }, notify)
+  on('#install', 'click', guard(() => download('engine', () => api().install())), notify)
+  on('#installBots', 'click', guard(() => download('bots', () => api().installBots())), notify)
+  on('#revert', 'click', () => { fill(); drawGame(current()); showError() }, notify)
   on('#settings', 'submit', guard(async () => {
     const saved = current().settings
     const submitted = new Map(edited)
@@ -91,7 +130,7 @@ export function init({ maps }: AppData): void {
       ...saved,
       name: input('serverName').value, map: choice('mapChoice').value,
       slots: input('maxPlayers').valueAsNumber, port: input('port').valueAsNumber,
-      lan: choice('access').value === 'lan', folder: input('folder').value
+      lan: choice('access').value === 'lan', folder: input('folder').value, rules, bots
     }, submitted.keys())
     // The fields stay usable while it saves; edits made meanwhile stay in the form, still unsaved. The fields this
     // save stored are no longer edits, so a later change from another tab shows in them again.
@@ -106,6 +145,7 @@ export function init({ maps }: AppData): void {
 
 export function render(data: AppData): void {
   const active = isActive(data.state.status)
+  const installing = downloading === 'engine'
   fill(true)
   for (const id of startup) $<HTMLInputElement | HTMLSelectElement>('#' + id).disabled = active || installing
   $('#live').hidden = !active
@@ -114,6 +154,8 @@ export function render(data: AppData): void {
   $('#engineState').textContent = data.installed ? 'Engine and CS server module installed.' :
     installing ? 'Downloading and verifying files…' : 'Downloads the engine and CS module from GitHub.'
   $<HTMLButtonElement>('#browse').disabled = active || installing
-  for (const button of $$<HTMLButtonElement>('#settings .actions button')) button.disabled = installing
-  $<HTMLButtonElement>('#install').disabled = installing
+  for (const button of $$<HTMLButtonElement>('#settings .actions button')) button.disabled = !!downloading
+  $<HTMLButtonElement>('#install').disabled = !!downloading
+  $('#savingNote').textContent = savingNote(active)
+  drawGame(data)
 }
