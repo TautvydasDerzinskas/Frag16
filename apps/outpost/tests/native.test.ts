@@ -196,6 +196,13 @@ test('the Windows build takes any clang with C++14 for the Visual Studio C++ lib
   assert.ok(flags.includes('-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH'))
 })
 
+// ReGameDLL's headers break into the debugger with raise(SIGTRAP) under any clang. Windows has no SIGTRAP, so
+// war3_game.cpp and the gamedata program failed to compile there; MSVC, which builds the Windows game, uses __debugbreak.
+test("ReGameDLL's headers break into the debugger the MSVC way in a Windows build", () => {
+  const lines = addedTo('regamedll.patch', 'regamedll/public/tier0/platform.h')
+  assert.ok(lines.includes('#if (defined(__GNUC__) || defined(__clang__)) && !defined(_WIN32)'), 'raise(SIGTRAP) is POSIX only')
+})
+
 // Metamod's POSIX code (dlopen, paths, the module handle) was switched from Linux to Apple for the Mac build. It must
 // cover both, with each one's plugins.ini platform name and library extension.
 test('Metamod keeps its POSIX code for Linux as well as Apple', () => {

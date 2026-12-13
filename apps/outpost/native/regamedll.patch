@@ -1,0 +1,14 @@
+diff --git a/regamedll/public/tier0/platform.h b/regamedll/public/tier0/platform.h
+index e1d3d28..1c291d8 100644
+--- a/regamedll/public/tier0/platform.h
++++ b/regamedll/public/tier0/platform.h
+@@ -43,7 +43,8 @@
+ #endif
+ 
+ // Used to step into the debugger
+-#if defined(__GNUC__) || defined(__clang__)
++// SIGTRAP is POSIX: clang building for Windows takes MSVC's way, as ReGameDLL's Windows build does
++#if (defined(__GNUC__) || defined(__clang__)) && !defined(_WIN32)
+ 	#include <signal.h>
+ 
+ 	#define DebuggerBreak() raise(SIGTRAP)
