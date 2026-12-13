@@ -1,11 +1,13 @@
 // Zombie Plague 5.0.8 on the Apple Silicon runtime, installed the way Outpost installs it. Every plugin must load,
 // and with two fake clients a game mode must start and turn one of them into a zombie with ZP's model and claws.
 // Outpost's bridge (native/zombie_plague/outpost_zp.sma) must then send that player its role, health and the counts.
+// ZP's own notices skip a player whose userinfo has "_hud" "web" (native/zombie_plague/outpost_hud.inc).
 #include <amxmodx>
 #include <fakemeta>
 #include <cstrike>
 #include <zp50_core>
 #include <zp50_gamemodes>
+#include <outpost_hud>
 #include "check.inc"
 
 new g_Bots[2]
@@ -27,6 +29,8 @@ public plugin_init()
 	check_expect("zombie plague bridge health")
 	check_expect("zombie plague bridge counts")
 	check_expect("zombie plague bridge mode")
+	check_expect("zombie plague bridge picked")
+	check_expect("zombie plague web hud flag")
 	register_forward(FM_StartFrame, "think")
 	register_message(get_user_msgid("StatusValue"), "status_value")
 }
@@ -65,6 +69,8 @@ public join()
 		set_user_info(bot, "model", "gign")
 		g_Bots[i] = bot
 	}
+	// The first joins as the web client does.
+	set_user_info(g_Bots[0], "_hud", "web")
 	set_task(0.5, "pick_teams")
 }
 
@@ -85,6 +91,8 @@ public status_value(msg_id, msg_dest, id)
 
 public pick_teams()
 {
+	if (outpost_web_hud(g_Bots[0]) && !outpost_web_hud(g_Bots[1])) check_pass("zombie plague web hud flag")
+	else check_fail("zombie plague web hud flag", "got %d and %d", outpost_web_hud(g_Bots[0]), outpost_web_hud(g_Bots[1]))
 	// One terrorist and one counter-terrorist start the first round. ZP then picks its mode after zp_gamemode_delay.
 	for (new i = 0; i < sizeof g_Bots; i++) {
 		engclient_cmd(g_Bots[i], "jointeam", i ? "2" : "1")
@@ -105,13 +113,14 @@ public zp_fw_core_infect_post(id, attacker)
 	if (g_Zombie) return
 	g_Zombie = id
 	check_int("zombie plague infects a player", zp_core_is_zombie(id), 1)
-	check_int("zombie plague zombie team", _:cs_get_user_team(id), _:CS_TEAM_T)
-	// This plugin's forward runs before the class plugins', and ZP changes the model after a short delay.
+	// This plugin's forward runs before ZP's own: zp50_gamemodes moves the zombie to the terrorists in it, and the
+	// class plugins set health and model. ZP changes the model after a short delay.
 	set_task(1.0, "zombie_class")
 }
 
 public zombie_class()
 {
+	check_int("zombie plague zombie team", _:cs_get_user_team(g_Zombie), _:CS_TEAM_T)
 	// Every zombie class and the nemesis have more health than a human.
 	new health = get_user_health(g_Zombie)
 	if (health > 100) check_pass("zombie plague zombie health")
@@ -130,6 +139,11 @@ public zombie_class()
 	new zombies = g_Slots[g_Zombie][3], humans = g_Slots[g_Zombie][4]
 	if (zombies == zp_core_get_zombie_count() && humans == zp_core_get_human_count()) check_pass("zombie plague bridge counts")
 	else check_fail("zombie plague bridge counts", "got %d zombies and %d humans", zombies, humans)
-	if (g_Slots[g_Zombie][6] >= 1) check_pass("zombie plague bridge mode")
-	else check_fail("zombie plague bridge mode", "got %d", g_Slots[g_Zombie][6])
+	new mode = g_Slots[g_Zombie][6]
+	if (mode >= 1) check_pass("zombie plague bridge mode")
+	else check_fail("zombie plague bridge mode", "got %d", mode)
+	// Infection and nemesis modes pick the zombie, survivor mode the other player, the rest no one.
+	new other = g_Bots[0] == g_Zombie ? g_Bots[1] : g_Bots[0]
+	new expected = mode == 1 || mode == 4 ? g_Zombie : mode == 5 ? other : 0
+	check_int("zombie plague bridge picked", g_Slots[g_Zombie][9], expected)
 }

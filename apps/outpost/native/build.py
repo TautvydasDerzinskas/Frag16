@@ -165,7 +165,7 @@ def main():
         # Zombie Plague's checks use its includes and run in a server of their own.
         os.mkdir('zombie_plague')
         for source in sorted((HERE / 'checks/zombie_plague').glob('*.sma')):
-            compile_plugin(source, [HERE / 'checks', Path('../zp/scripting/include').resolve()])
+            compile_plugin(source, [HERE / 'checks', Path('../zp/scripting/include').resolve(), HERE / 'zombie_plague'])
             shutil.move(source.stem + '.amxx', 'zombie_plague')
         os.chdir('..')
         shutil.rmtree(OUTPUT / 'checks', ignore_errors=True)
