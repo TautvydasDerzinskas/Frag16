@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@noble/hashes": "2.5.0",
     "@node-rs/argon2": "2.2.2",
     "@outpost/db": "0.1.0",
     "@outpost/protocol": "0.1.0",

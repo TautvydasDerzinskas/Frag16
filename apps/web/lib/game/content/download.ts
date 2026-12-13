@@ -1,5 +1,7 @@
 // Fetches the files of a join plan with a few parallel downloads, verifies each against its SHA-256,
 // keeps it on the device, and hands the bytes on. Cached files come straight from the device.
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import type { Item } from "./plan";
 import type { ContentStore } from "./store";
 
@@ -7,8 +9,13 @@ export class IntegrityError extends Error {
   override name = "IntegrityError";
 }
 
-export async function sha256Hex(data: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", data as Uint8Array<ArrayBuffer>);
+/**
+ * A file's SHA-256 in hex. Browsers give Web Crypto only to secure pages (HTTPS or localhost); Outpost's Docker image
+ * serves its play page over plain HTTP, so on another address the hash is worked out in JavaScript instead.
+ */
+export async function sha256Hex(data: Uint8Array, subtle = globalThis.crypto?.subtle): Promise<string> {
+  if (!subtle) return bytesToHex(sha256(data));
+  const digest = await subtle.digest("SHA-256", data as Uint8Array<ArrayBuffer>);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 

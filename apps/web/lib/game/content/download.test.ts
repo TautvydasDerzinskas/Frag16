@@ -52,6 +52,20 @@ const run = (items: Item[], store: ContentStore, onItem = vi.fn()) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe("content download", () => {
+  it("checks files on a page without Web Crypto, as on Outpost's play page over plain HTTP", async () => {
+    // SHA-256 of "abc", from FIPS 180-2.
+    expect(await sha256Hex(bytes("abc"), undefined)).toBe(
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
+    const data = bytes("map bytes");
+    const it1 = await item("cstrike/maps/de_dust2.bsp", data);
+    serve({ "http://content/f/cstrike/maps/de_dust2.bsp": data });
+    vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    const onItem = vi.fn();
+    await run([it1], memoryStore(), onItem);
+    expect(onItem).toHaveBeenCalledWith(it1, data);
+  });
+
   it("verifies, stores and hands on each downloaded file", async () => {
     const data = bytes("model bytes");
     const it1 = await item("cstrike/models/a.mdl", data);
