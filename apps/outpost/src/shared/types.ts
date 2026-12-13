@@ -75,7 +75,8 @@ export type Player = { name: string; score: number; seconds: number };
 
 export type ServerStatus = "Offline" | "Starting" | "Online" | "No response" | "Stopping" | "Failed";
 
-export type ServerInfo = { name: string; map: string; players: number; slots: number };
+/** What a server says about itself. `players` counts bots too. */
+export type ServerInfo = { name: string; map: string; players: number; slots: number; bots?: number };
 
 export type ServerState = Partial<ServerInfo> & {
   status: ServerStatus;

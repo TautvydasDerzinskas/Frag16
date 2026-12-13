@@ -124,6 +124,8 @@ test('server info identifies CS and ignores incomplete packets', () => {
     Buffer.from('Server\0de_dust2\0cstrike\0Counter-Strike\0'), Buffer.from([0,0,3,16])])
   assert.deepEqual(parseInfo(packet), { name:'Server', map:'de_dust2', players:3, slots:16 })
   for (let i=0; i < packet.length; i++) assert.equal(parseInfo(packet.subarray(0,i)), undefined)
+  // Xash3D goes on with how many of the players are bots.
+  assert.equal(parseInfo(Buffer.concat([packet, Buffer.from([2, 0x64, 0x6d])]))?.bots, 2)
 })
 
 test('UDP challenge, player details, negative scores and bot times', async t => {
