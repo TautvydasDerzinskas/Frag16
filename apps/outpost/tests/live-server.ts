@@ -3,7 +3,8 @@
 // this on Linux and Windows; it runs on macOS too. It needs two things:
 //   GAME_DATA_DIR or server-data    the folder holding valve/ and cstrike/ (Valve's game data, never committed)
 //   network access                  to GitHub, for the engine downloads and YaPB's navigation graph
-// Set OUTPOST_ENGINE to an installed engine folder to copy it instead of downloading.
+// Set OUTPOST_ENGINE to an installed engine folder to copy it instead of downloading, and LIVE_CONSOLE=xrcon to reach
+// the console the Windows way (XRCON and the engine log) on another system.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -13,6 +14,7 @@ import { fileURLToPath } from 'node:url'
 import type { Settings } from '../src/shared/types.ts'
 import { supported } from '../src/main/amxx.ts'
 import { defaults, validate } from '../src/main/config.ts'
+import type { ConsoleKind } from '../src/main/console.ts'
 import { plan } from '../src/main/launch.ts'
 import { query } from '../src/main/query.ts'
 import { botsInstalled, install, installed } from '../src/main/runtime.ts'
@@ -23,6 +25,7 @@ const GAME = path.resolve(process.env.GAME_DATA_DIR ?? path.join(OUTPOST, 'serve
 const PORT = Number(process.env.LIVE_PORT ?? 27061)
 // Apple Silicon always runs AMX Mod X, so YaPB loads through Metamod there. Elsewhere it loads with -dll.
 const BUNDLE = supported ? path.join(OUTPOST, 'build', 'amxx-darwin-arm64') : null
+const CONSOLE = process.env.LIVE_CONSOLE as ConsoleKind | undefined
 
 /** Waits until `check` returns something, polling each second, or fails saying what it waited for. */
 async function until<T>(what: string, seconds: number, check: () => Promise<T | false | undefined> | T | false | undefined): Promise<T> {
@@ -36,7 +39,7 @@ async function until<T>(what: string, seconds: number, check: () => Promise<T | 
 async function main(): Promise<void> {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-live-'))
   const root = path.join(temp, 'engine-v1')
-  const server = new Server(settings => plan(settings, root, BUNDLE))
+  const server = new Server(settings => ({ ...plan(settings, root, BUNDLE), ...CONSOLE ? { console: CONSOLE } : {} }))
   server.on('log', ({ level, message }) => console.log(`[${level}] ${message}`))
   try {
     if (process.env.OUTPOST_ENGINE) fs.cpSync(process.env.OUTPOST_ENGINE, root, { recursive: true })
