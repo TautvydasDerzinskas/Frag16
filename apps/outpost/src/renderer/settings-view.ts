@@ -2,6 +2,7 @@
 // (tests/renderer.test.ts).
 import { type Applies, botCount, setByMode } from '../shared/game.ts'
 import type { Bots, Rules, ServerState } from '../shared/types.ts'
+import { plural } from './format.ts'
 import { isActive } from './view.ts'
 
 /** The phone layout's media query: `$narrow` in styles/app.scss, where the Settings sections turn into a row. */
@@ -28,7 +29,6 @@ export const savingNote = (running: boolean): string =>
 /** People on the server: its players, less its bots. */
 export const people = (state: ServerState): number => isActive(state.status) ? Math.max(0, (state.players ?? 0) - (state.bots ?? 0)) : 0
 
-const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 
 /** Text with some of it in bold, as alternating plain and bold parts, so it can be drawn without HTML. */
 export type Emphasis = { text: string; strong?: boolean }[]

@@ -2,6 +2,7 @@
 // main process and the web server both drive it. Nothing here loads Electron.
 import fs from 'node:fs'
 import { type channels, type Progress, type Settings, type Snapshot } from '../shared/types.ts'
+import * as admins from './admins.ts'
 import * as amxx from './amxx.ts'
 import { defaults, lanAddress, maps, saveSettings, validate } from './config.ts'
 import { checkData, checkMaps, hasGameData, plan, saveAndRefresh } from './launch.ts'
@@ -33,6 +34,15 @@ export type Channel = (typeof channels)[number]
 export type Controller = ReturnType<typeof createController>
 
 const message = (error: unknown) => error instanceof Error ? error.message : String(error)
+
+/** Waits until `read` gives something other than `before`, checking every 50 ms for up to `limit` ms. */
+export async function changeOf(read: () => number, before: number, limit = 1500): Promise<boolean> {
+  for (let waited = 0; waited < limit; waited += 50) {
+    if (read() !== before) return true
+    await new Promise(resolve => setTimeout(resolve, 50))
+  }
+  return read() !== before
+}
 
 export function createController(host: Host) {
   const { root, file, bundle } = host
@@ -161,6 +171,20 @@ export function createController(host: Host) {
     start,
     stop: () => server.stop(),
     changeMap: map => server.changeMap(String(map)),
+    admins: () => admins.view(admins.readEntries(root)),
+    adminAction: async input => {
+      const action = admins.validateAction(input)
+      const code = action.kind === 'invite' ? admins.inviteCode() : undefined
+      if (server.run) {
+        // The plugin writes its file once it has taken the command; the list waits for that, a moment at most.
+        const before = admins.changedAt(root)
+        server.adminCommand(admins.consoleCommand(action, code))
+        if (!['kick', 'team'].includes(action.kind)) await changeOf(() => admins.changedAt(root), before)
+      } else {
+        admins.writeEntries(root, admins.applyOffline(admins.readEntries(root), action, code))
+      }
+      return { ...admins.view(admins.readEntries(root)), ...code ? { code } : {} }
+    },
     command: text => server.command(text),
     clear: () => { server.logs = [] },
     /** The text to copy: the host puts it on its clipboard. */

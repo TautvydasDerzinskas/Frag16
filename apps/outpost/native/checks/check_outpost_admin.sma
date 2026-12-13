@@ -1,6 +1,6 @@
 // Outpost's admins (plugins/outpost_admin.sma): its rules (outpost_admin.inc), that it runs with its commands listed for
 // everyone, and that Outpost's console commands write invite codes and password admins to its file, hashed, and remove
-// them again.
+// them again; and that its hashes are the ones Outpost writes.
 #include <amxmodx>
 #include <amxmisc>
 #include "check.inc"
@@ -27,6 +27,7 @@ public plugin_init()
 	check_expect("a password admin is saved hashed")
 	check_expect("Outpost removes an entry")
 	check_expect("the map now is marked as played")
+	check_expect("hashes read as Outpost writes them")
 }
 
 public plugin_cfg()
@@ -101,6 +102,11 @@ public plugin_cfg()
 	check_int("the map vote's winner", oa_vote_winner(none, 3) * 100 + oa_vote_winner(tie, 3) * 10 + oa_vote_winner(first, 3), -90)
 
 	check_int("role names", oa_role("Admin") * 1000 + oa_role("owner") * 100 + (oa_role("") + 2) * 10 + oa_role("boss") + 2, 2311)
+
+	// Outpost hashes invite codes and passwords with Node's SHA-256, as lower-case hex (tests/admins.test.ts).
+	new abc[65]
+	hash_string("abc", Hash_Sha256, abc, charsmax(abc))
+	check_string("hashes read as Outpost writes them", abc, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
 
 	// Outpost's console commands, as Outpost sends them. The engine runs them after this frame.
 	server_cmd("oa_invite 7k2-qx9 admin 10")

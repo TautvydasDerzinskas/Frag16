@@ -146,9 +146,44 @@ async function test(): Promise<void> {
     await page.waitForSelector('#roster tbody tr')
     assert.match(await page.innerText('#roster tbody'), /<tester>\s+4\s+00:01:15/)
     assert.equal(await page.locator('#roster tbody tr').count(), 2)
+    // With the admin plugin, a player has a role and a menu of actions; Esc goes up a level, then closes it.
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.webContents.send('state', {
+        status:'Online', players:1, slots:16, map:'de_dust2',
+        roster:[{name:'Moss', score:2, seconds:30, userid:7, role:'admin', bot:false}]
+      })
+    })
+    await page.waitForSelector('#roster button[aria-label="Actions for Moss"]')
+    assert.equal(await page.innerText('#roster tbody .badge'), 'Admin')
+    await page.click('#roster button[aria-label="Actions for Moss"]')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    assert.match(await page.innerText('#playerMenuTitle'), /Ban$/)
+    await page.keyboard.press('Escape')
+    assert.equal(await page.innerText('#playerMenuTitle'), 'Moss')
+    await page.keyboard.press('Escape')
+    assert.equal(await page.evaluate(() => document.querySelector('#playerMenu')?.matches(':popover-open')), false)
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Actions for Moss')
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.webContents.send('state', { status:'Offline' })
     })
+    // Settings › Admins applies at once, so the form's Save goes away there; without AMX Mod X it says why it can't work.
+    await page.click('[data-panel="settings"]')
+    await page.click('#section-admins')
+    await page.waitForSelector('#admins:not([hidden])')
+    assert.equal(await page.isHidden('#settings > .actions'), true)
+    assert.match(await page.innerText('#adminList'), /No admins yet/)
+    if (!(await page.evaluate(() => window.outpost.snapshot())).amxxAvailable) {
+      assert.equal(await page.isDisabled('#invite'), true)
+      assert.equal(await page.isVisible('#adminsBlocked'), true)
+    } else {
+      await page.click('#invite')
+      await page.waitForFunction(() => /Invite code|Install the engine/.test(document.querySelector('#toast')?.textContent ?? ''))
+    }
+    await page.click('#section-general')
+    assert.equal(await page.isVisible('#settings > .actions'), true)
     await page.click('[data-panel="rotation"]')
     await page.click('#add')
     await page.click('#pool > li:last-child button[title="Remove map"]')

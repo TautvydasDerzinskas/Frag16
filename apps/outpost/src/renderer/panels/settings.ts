@@ -118,6 +118,8 @@ export function init({ maps }: AppData): void {
   game.init(change)
   fill()
   $('#settings').addEventListener('input', event => {
+    // Settings › Admins's fields belong to a form of their own.
+    if ((event.target as HTMLInputElement).form?.id !== 'settings') return
     const keys = fields[(event.target as Element).id] ?? []
     edits++
     for (const key of keys) edited.set(key, edits)

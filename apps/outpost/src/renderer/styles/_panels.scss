@@ -175,6 +175,138 @@ table.grid {
   }
 }
 
+// The Players tab's role column and each row's ⋯ button
+table.grid {
+  .role {
+    width: 96px;
+  }
+
+  .more {
+    width: 46px;
+    padding-inline: 4px;
+    text-align: end;
+  }
+
+  // A phone's page: the name keeps room, the other columns shrink to what they hold.
+  @container main (width < 560px) {
+    .role {
+      width: 84px;
+    }
+
+    .num {
+      width: 58px;
+    }
+
+    .num:nth-child(4) {
+      width: 76px;
+    }
+
+    .more {
+      width: 52px;
+    }
+  }
+}
+
+// Roles, wherever a player's shows: the owner in the warning gold, admins in the accent, moderators in green.
+.badge {
+  &.role-owner {
+    color: var(--warn);
+    border-color: var(--warn);
+  }
+
+  &.role-admin {
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+
+  &.role-moderator {
+    color: var(--good);
+    border-color: var(--good);
+  }
+}
+
+// A player's menu: a raised panel under their ⋯ button, a level at a time.
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-inline-size: 180px;
+  padding: 2px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--drop);
+
+  .menu-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    block-size: 22px;
+    padding: 0 6px;
+    margin-block-end: 2px;
+    color: var(--muted);
+    font-size: 11px;
+    border-block-end: 1px solid var(--lo);
+
+    span {
+      @include theme.ellipsis;
+    }
+  }
+
+  .back {
+    inline-size: 18px;
+    block-size: 18px;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--bright);
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    inline-size: 100%;
+    block-size: 24px;
+    padding: 0 8px;
+    background: none;
+    border: 0;
+    color: var(--text);
+    text-align: start;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--sel);
+      color: var(--sel-text);
+      outline: none;
+    }
+
+    &.danger:not(:hover, :focus-visible) {
+      color: var(--bad-text);
+    }
+
+    &:disabled {
+      background: none;
+      color: var(--dim);
+      cursor: default;
+    }
+  }
+
+  .next,
+  .now {
+    color: var(--muted);
+  }
+
+  @include theme.narrow {
+    .item {
+      block-size: 36px;
+    }
+  }
+}
+
 // Maps tab
 #pool {
   flex: 1;
@@ -451,6 +583,10 @@ table.grid {
   &#bots > .group {
     max-width: 440px;
   }
+
+  &#admins > .group {
+    max-width: 560px;
+  }
 }
 
 .group {
@@ -700,5 +836,137 @@ table.grid {
 
   p {
     margin: 0;
+  }
+}
+
+// Settings › Admins: lists of admins, invite codes and bans, and the ways to add an admin
+.entries {
+  margin: 0;
+  padding: 3px 8px 6px;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 28px;
+    padding: 3px 0;
+    border-block-start: 1px solid var(--bg);
+
+    &:first-child {
+      border-block-start: 0;
+    }
+
+    &.none {
+      display: block;
+      color: var(--muted);
+    }
+
+    // Narrow: the detail goes under the name, which keeps its width.
+    @container main (width < 560px) {
+      grid-template-columns: minmax(0, 1fr) auto;
+
+      .detail {
+        grid-row: 2;
+      }
+
+      .btn {
+        grid-row: 1 / span 2;
+        grid-column: 2;
+      }
+    }
+  }
+
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-inline-size: 0;
+
+    > span:last-child:not(.muted) {
+      color: var(--bright);
+      @include theme.ellipsis;
+    }
+  }
+
+  .detail {
+    color: var(--muted);
+    font-size: 11px;
+    @include theme.ellipsis;
+  }
+}
+
+.admin-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 0;
+  border-block-start: 1px solid var(--bg);
+
+  .inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-2);
+  }
+}
+
+#inviteHint {
+  margin: 4px 8px 8px;
+  font-size: 10.5px;
+}
+
+.code-box {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 8px 8px;
+
+  .code {
+    color: var(--accent-text);
+    font-size: 20px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    user-select: all;
+  }
+
+  .btn {
+    justify-self: start;
+  }
+
+  .how {
+    grid-column: 1 / -1;
+  }
+}
+
+.password-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 6px 8px;
+  margin: 0 8px 8px;
+
+  label {
+    display: grid;
+    gap: 3px;
+    color: var(--text-2);
+    font-size: 11px;
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  code {
+    font-family: var(--mono);
+    color: var(--text);
+  }
+
+  @container main (width < 620px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }

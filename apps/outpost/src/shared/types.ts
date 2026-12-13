@@ -78,7 +78,39 @@ export type LogLevel = "info" | "error" | "success" | "output" | "input";
 
 export type LogEntry = { time: number; level: LogLevel; message: string };
 
-export type Player = { name: string; score: number; seconds: number };
+/**
+ * A player, as the server's query answers. With the admin plugin running, also their user ID (for the admin
+ * commands), their role and whether they are a bot.
+ */
+export type Player = { name: string; score: number; seconds: number; userid?: number; role?: Role; bot?: boolean };
+
+/** The admin plugin's roles, from least to most. */
+export type Role = "moderator" | "admin" | "owner";
+
+/** A saved admin: known by their web client's secret ("key") or by name and password. */
+export type AdminEntry = { id: number; role: Role; name: string; via: "key" | "password"; by: string };
+/** An invite code waiting to be used. The code itself is shown once, when it is made: only its hash is kept. */
+export type InviteEntry = { id: number; role: Role; until: number };
+/** A ban; `until` is 0 for one that lasts until it is lifted. */
+export type BanEntry = { id: number; name: string; until: number; by: string };
+/** Settings › Admins: the admin plugin's file, without the hashes. Times are in milliseconds. */
+export type AdminView = { admins: AdminEntry[]; invites: InviteEntry[]; bans: BanEntry[] };
+
+export type Team = "T" | "CT" | "SPEC";
+/** What the host can do from the Players tab and Settings › Admins. Player actions need the server online. */
+export type AdminAction =
+  | { kind: "grant"; userid: number; role: Role }
+  | { kind: "revoke"; userid: number }
+  | { kind: "team"; userid: number; team: Team }
+  | { kind: "kick"; userid: number }
+  /** Minutes; 0 bans until the ban is lifted. */
+  | { kind: "ban"; userid: number; minutes: number }
+  | { kind: "invite"; role: Role }
+  | { kind: "password"; name: string; password: string; role: Role }
+  /** Removes an admin, cancels an invite or lifts a ban. */
+  | { kind: "remove"; id: number };
+/** The list after an action, and the new invite code after an invite. */
+export type AdminResult = AdminView & { code?: string };
 
 export type ServerStatus = "Offline" | "Starting" | "Online" | "No response" | "Stopping" | "Failed";
 
@@ -94,6 +126,8 @@ export type ServerState = Partial<ServerInfo> & {
   since?: number;
   next?: string;
   until?: number;
+  /** When the admin plugin last changed its file, while it runs, so Settings › Admins can read it again. */
+  adminsChanged?: number;
 };
 
 export type Snapshot = {
@@ -135,6 +169,8 @@ export type OutpostApi = {
   stop(): Promise<void>;
   command(text: string): Promise<void>;
   changeMap(map: string): Promise<void>;
+  admins(): Promise<AdminView>;
+  adminAction(action: AdminAction): Promise<AdminResult>;
   clear(): Promise<void>;
   copy(kind: "address" | "logs"): Promise<void>;
   hide(): Promise<unknown>;
@@ -146,4 +182,4 @@ export type OutpostApi = {
 };
 
 /** IPC channels the renderer may invoke; each maps to an `OutpostApi` method of the same name. */
-export const channels = ["snapshot", "browse", "save", "install", "installBots", "downloadGame", "start", "stop", "command", "changeMap", "clear", "copy"] as const;
+export const channels = ["snapshot", "browse", "save", "install", "installBots", "downloadGame", "start", "stop", "command", "changeMap", "admins", "adminAction", "clear", "copy"] as const;

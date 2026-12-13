@@ -209,9 +209,15 @@ $bar: 56px;
     grid-auto-columns: minmax(0, 1fr);
   }
 
+  // Four sections share the row, so they go by name alone.
   .section {
     justify-content: center;
     height: 36px;
+    white-space: nowrap;
+
+    svg {
+      display: none;
+    }
   }
 
   .log-box,

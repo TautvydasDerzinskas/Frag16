@@ -24,6 +24,7 @@
     <symbol id="i-tray" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 14v6h16v-6"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2 20V4h7l3 3h10v13zM2 10h20"/></symbol>
     <symbol id="i-rules" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
     <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12"/><path d="M12 8V4M9 13v2m6-2v2M2 13v3m20-3v3"/></symbol>
     <symbol id="i-net" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6"/><rect x="2" y="16" width="7" height="6"/><rect x="15" y="16" width="7" height="6"/><path d="M12 8v4M5.5 16v-4h13v4"/></symbol>
   </svg>
@@ -83,10 +84,11 @@
           <div class="sunken table-box">
             <p class="empty" id="empty"></p>
             <table class="grid" hidden>
-              <thead><tr><th>Player</th><th class="num">Score</th><th class="num">Connected</th></tr></thead>
+              <thead><tr><th>Player</th><th class="role">Role</th><th class="num">Score</th><th class="num">Connected</th><th class="more"><span class="sr-only">Actions</span></th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
+          <div class="menu raised" id="playerMenu" popover="manual" role="menu" aria-labelledby="playerMenuTitle"></div>
         </section>
 
         <form class="panel" id="rotation" role="tabpanel" aria-labelledby="tab-rotation" hidden>
@@ -120,6 +122,7 @@
               <button class="section" type="button" role="tab" id="section-general" data-section="general" aria-controls="general"><svg><use href="#i-gear"/></svg>General</button>
               <button class="section" type="button" role="tab" id="section-rules" data-section="rules" aria-controls="rules"><svg><use href="#i-rules"/></svg>Game rules</button>
               <button class="section" type="button" role="tab" id="section-bots" data-section="bots" aria-controls="bots"><svg><use href="#i-bot"/></svg>Bots</button>
+              <button class="section" type="button" role="tab" id="section-admins" data-section="admins" aria-controls="admins"><svg><use href="#i-shield"/></svg>Admins</button>
             </div>
 
             <div class="sunken settings-box" id="general" role="tabpanel" aria-labelledby="section-general">
@@ -174,6 +177,36 @@
                 </div>
               </section>
             </div>
+
+            <div class="game-page" id="admins" role="tabpanel" aria-labelledby="section-admins" hidden>
+              <div class="blocked" id="adminsBlocked" hidden><p>Admins need AMX Mod X, which this build of Outpost doesn't have.</p></div>
+              <section class="group raised" aria-labelledby="admins-title">
+                <div class="hdr"><span id="admins-title"><svg><use href="#i-shield"/></svg>Admins</span><span class="lbl" id="adminCount"></span></div>
+                <ul class="entries" id="adminList" aria-labelledby="admins-title"></ul>
+                <div class="admin-add">
+                  <label class="inline">Role<select class="field" id="inviteRole" form="adminForm" aria-describedby="inviteHint"></select></label>
+                  <button class="btn primary" id="invite" type="button">Create invite code</button>
+                  <button class="btn" id="showPassword" type="button" aria-expanded="false" aria-controls="passwordForm">Add name and password</button>
+                </div>
+                <p class="muted hint" id="inviteHint">An invite code lets one player join the admins with that role. It works once, within 10 minutes.</p>
+                <div class="say code-box" id="codeBox" role="status" hidden>
+                  <span class="code mono" id="inviteCode"></span>
+                  <button class="btn sm" id="copyCode" type="button"><svg><use href="#i-copy"/></svg>Copy</button>
+                  <span class="how">The player types <b id="inviteSay"></b> in the game's chat within 10 minutes. No one else sees it. Outpost shows the code only now.</span>
+                </div>
+                <div class="password-form" id="passwordForm" hidden>
+                  <label>Player name<input class="field" id="adminName" form="adminForm" maxlength="31" required autocomplete="off" spellcheck="false"></label>
+                  <label>Password<input class="field mono" id="adminPassword" form="adminForm" minlength="4" maxlength="32" required autocomplete="off" spellcheck="false"></label>
+                  <label>Role<select class="field" id="passwordRole" form="adminForm"></select></label>
+                  <button class="btn primary" form="adminForm">Add</button>
+                  <p class="say wide">For players on the desktop game. They type <code>setinfo _pw "<span id="passwordSay">password</span>"</code> in the game's console before they join. The name is then kept for them: anyone else who uses it is renamed.</p>
+                </div>
+              </section>
+              <section class="group raised" aria-labelledby="bans-title">
+                <div class="hdr"><span id="bans-title">Bans</span><span class="lbl" id="banCount"></span></div>
+                <ul class="entries" id="banList" aria-labelledby="bans-title"></ul>
+              </section>
+            </div>
           </div>
           <p class="note err" id="error" role="alert" hidden></p>
           <div class="actions">
@@ -183,6 +216,8 @@
             <button class="btn primary" id="save">Save settings</button>
           </div>
         </form>
+        <!-- Settings › Admins's fields belong to this form, so Enter in them adds an admin rather than saving settings. -->
+        <form id="adminForm" hidden></form>
       </main>
 
       <aside class="dock" aria-label="Server controls">
