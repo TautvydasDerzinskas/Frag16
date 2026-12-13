@@ -87,8 +87,9 @@ def build(cache, patch, own, compile_plugin, output):
     plugins = Path(output) / 'amxmodx/plugins'
     plugins.mkdir(parents=True)
     extra = sorted(Path(own).glob('*.sma'))
+    # The patch has the release include Outpost's own files, such as outpost_hud.inc.
     for source in sorted((work / 'scripting').rglob('*.sma')) + extra:
-        compile_plugin(source, [work / 'scripting/include'])
+        compile_plugin(source, [work / 'scripting/include', Path(own)])
         shutil.move(source.stem + '.amxx', plugins / (source.stem + '.amxx'))
     configs = Path(output) / 'amxmodx/configs'
     shutil.copytree(work / 'configs/csdm', configs / 'csdm')

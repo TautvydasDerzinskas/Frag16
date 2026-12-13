@@ -382,6 +382,36 @@ index bfdaca3..381ff58 100644
  }
  
  public plugin_natives()
+diff --git a/scripting/zp50/zp50_effects_infect.sma b/scripting/zp50/zp50_effects_infect.sma
+index d58fee1..62078a9 100644
+--- a/scripting/zp50/zp50_effects_infect.sma
++++ b/scripting/zp50/zp50_effects_infect.sma
+@@ -10,6 +10,7 @@
+ ================================================================================*/
+ 
+ #include <amxmodx>
++#include <outpost_hud>
+ #include <hlsdk_const>
+ #include <amx_settings_api>
+ #include <zp50_core>
+@@ -132,7 +133,7 @@ public zp_fw_core_infect_post(id, attacker)
+ 				new victim_name[32]
+ 				get_user_name(id, victim_name, charsmax(victim_name))
+ 				set_hudmessage(HUD_INFECT_R, HUD_INFECT_G, HUD_INFECT_B, HUD_INFECT_X, HUD_INFECT_Y, 0, 0.0, 5.0, 1.0, 1.0, -1)
+-				ShowSyncHudMsg(0, g_HudSync, "%L", LANG_PLAYER, "NOTICE_INFECT", victim_name)
++				outpost_sync_hud(g_HudSync, "%L", LANG_PLAYER, "NOTICE_INFECT", victim_name)
+ 			}
+ 		}
+ 		else
+@@ -144,7 +145,7 @@ public zp_fw_core_infect_post(id, attacker)
+ 				get_user_name(attacker, attacker_name, charsmax(attacker_name))
+ 				get_user_name(id, victim_name, charsmax(victim_name))
+ 				set_hudmessage(HUD_INFECT_R, HUD_INFECT_G, HUD_INFECT_B, HUD_INFECT_X, HUD_INFECT_Y, 0, 0.0, 5.0, 1.0, 1.0, -1)
+-				ShowSyncHudMsg(0, g_HudSync, "%L", LANG_PLAYER, "NOTICE_INFECT2", victim_name, attacker_name)
++				outpost_sync_hud(g_HudSync, "%L", LANG_PLAYER, "NOTICE_INFECT2", victim_name, attacker_name)
+ 			}
+ 			
+ 			// Show infection death notice?
 diff --git a/scripting/zp50/zp50_flashlight.sma b/scripting/zp50/zp50_flashlight.sma
 index 837f9ab..d90881f 100644
 --- a/scripting/zp50/zp50_flashlight.sma
@@ -403,6 +433,174 @@ index 837f9ab..d90881f 100644
  }
  
  // Get entity's aim origins (from fakemeta_util)
+diff --git a/scripting/zp50/zp50_gamemode_armageddon.sma b/scripting/zp50/zp50_gamemode_armageddon.sma
+index ca5d583..bcfdb23 100644
+--- a/scripting/zp50/zp50_gamemode_armageddon.sma
++++ b/scripting/zp50/zp50_gamemode_armageddon.sma
+@@ -10,6 +10,7 @@
+ ================================================================================*/
+ 
+ #include <amxmodx>
++#include <outpost_hud>
+ #include <fun>
+ #include <amx_settings_api>
+ #include <cs_teams_api>
+@@ -180,7 +181,7 @@ public zp_fw_gamemodes_start()
+ 	{
+ 		// Show Armageddon HUD notice
+ 		set_hudmessage(HUD_EVENT_R, HUD_EVENT_G, HUD_EVENT_B, HUD_EVENT_X, HUD_EVENT_Y, 1, 0.0, 5.0, 1.0, 1.0, -1)
+-		ShowSyncHudMsg(0, g_HudSync, "%L", LANG_PLAYER, "NOTICE_ARMAGEDDON")
++		outpost_sync_hud(g_HudSync, "%L", LANG_PLAYER, "NOTICE_ARMAGEDDON")
+ 	}
+ }
+ 
+diff --git a/scripting/zp50/zp50_gamemode_infection.sma b/scripting/zp50/zp50_gamemode_infection.sma
+index 1a190df..a5e51d0 100644
+--- a/scripting/zp50/zp50_gamemode_infection.sma
++++ b/scripting/zp50/zp50_gamemode_infection.sma
+@@ -10,6 +10,7 @@
+ ================================================================================*/
+ 
+ #include <amxmodx>
++#include <outpost_hud>
+ #include <fun>
+ #include <fakemeta>
+ #include <hamsandwich>
+@@ -122,7 +123,7 @@ public zp_fw_gamemodes_start()
+ 		new name[32]
+ 		get_user_name(g_TargetPlayer, name, charsmax(name))
+ 		set_hudmessage(HUD_EVENT_R, HUD_EVENT_G, HUD_EVENT_B, HUD_EVENT_X, HUD_EVENT_Y, 0, 0.0, 5.0, 1.0, 1.0, -1)
+-		ShowSyncHudMsg(0, g_HudSync, "%L", LANG_PLAYER, "NOTICE_FIRST", name)
++		outpost_sync_hud(g_HudSync, "%L", LANG_PLAYER, "NOTICE_FIRST", name)
+ 	}
+ }
+ 
+diff --git a/scripting/zp50/zp50_gamemode_multi.sma b/scripting/zp50/zp50_gamemode_multi.sma
+index 0281cbc..3d7bf3a 100644
+--- a/scripting/zp50/zp50_gamemode_multi.sma
++++ b/scripting/zp50/zp50_gamemode_multi.sma
+@@ -10,6 +10,7 @@
+ ================================================================================*/
+ 
+ #include <amxmodx>
++#include <outpost_hud>
+ #include <fakemeta>
+ #include <hamsandwich>
+ #include <amx_settings_api>
+@@ -185,7 +186,7 @@ public zp_fw_gamemodes_start()
+ 	{
+ 		// Show Multi Infection HUD notice
+ 		set_hudmessage(HUD_EVENT_R, HUD_EVENT_G, HUD_EVENT_B, HUD_EVENT_X, HUD_EVENT_Y, 1, 0.0, 5.0, 1.0, 1.0, -1)
+-		ShowSyncHudMsg(0, g_HudSync, "%L", LANG_PLAYER, "NOTICE_MULTI")
++		outpost_sync_hud(g_HudSync, "%L", LANG_PLAYER, "NOTICE_MULTI")
+ 	}
+ }
+ 
+diff --git a/scripting/zp50/zp50_gamemode_nemesis.sma b/scripting/zp50/zp50_gamemode_nemesis.sma
+index ee71b53..12be1d9 100644
+--- a/scripting/zp50/zp50_gamemode_nemesis.sma
++++ b/scripting/zp50/zp50_gamemode_nemesis.sma
+@@ -10,6 +10,7 @@
+ ================================================================================*/
+ 
+ #include <amxmodx>
++#include <outpost_hud>
+ #include <amx_settings_api>
+ #include <cs_teams_api>
+ #include <zp50_gamemodes>
+@@ -164,7 +165,7 @@ public zp_fw_gamemodes_start()
+ 		new name[32]
+ 		get_user_name(g_TargetPlayer, name, charsmax(name))
+ 		set_hudmessage(HUD_EVENT_R, HUD_EVENT_G, HUD_EVENT_B, HUD_EVENT_X, HUD_EVENT_Y, 1, 0.0, 5.0, 1.0, 1.0, -1)
+-		ShowSyncHudMsg(0, g_HudSync, "%L", LANG_PLAYER, "NOTICE_NEMESIS", name)
++		outpost_sync_hud(g_HudSync, "%L", LANG_PLAYER, "NOTICE_NEMESIS", name)
+ 	}
+ }
+ 
+diff --git a/scripting/zp50/zp50_gamemode_plague.sma b/scripting/zp50/zp50_gamemode_plague.sma
+index fbfe4d5..8d2fe52 100644
+--- a/scripting/zp50/zp50_gamemode_plague.sma
++++ b/scripting/zp50/zp50_gamemode_plague.sma
+@@ -10,6 +10,7 @@
+ ================================================================================*/
+ 
+ #include <amxmodx>
++#include <outpost_hud>
+ #include <fun>
+ #include <amx_settings_api>
+ #include <cs_teams_api>
+@@ -221,7 +222,7 @@ public zp_fw_gamemodes_start()
+ 	{
+ 		// Show Plague HUD notice
+ 		set_hudmessage(HUD_EVENT_R, HUD_EVENT_G, HUD_EVENT_B, HUD_EVENT_X, HUD_EVENT_Y, 1, 0.0, 5.0, 1.0, 1.0, -1)
+-		ShowSyncHudMsg(0, g_HudSync, "%L", LANG_PLAYER, "NOTICE_PLAGUE")
++		outpost_sync_hud(g_HudSync, "%L", LANG_PLAYER, "NOTICE_PLAGUE")
+ 	}
+ }
+ 
+diff --git a/scripting/zp50/zp50_gamemode_survivor.sma b/scripting/zp50/zp50_gamemode_survivor.sma
+index 041d159..c1b8fd8 100644
+--- a/scripting/zp50/zp50_gamemode_survivor.sma
++++ b/scripting/zp50/zp50_gamemode_survivor.sma
+@@ -10,6 +10,7 @@
+ ================================================================================*/
+ 
+ #include <amxmodx>
++#include <outpost_hud>
+ #include <amx_settings_api>
+ #include <zp50_gamemodes>
+ #include <zp50_class_survivor>
+@@ -162,7 +163,7 @@ public zp_fw_gamemodes_start()
+ 		new name[32]
+ 		get_user_name(g_TargetPlayer, name, charsmax(name))
+ 		set_hudmessage(HUD_EVENT_R, HUD_EVENT_G, HUD_EVENT_B, HUD_EVENT_X, HUD_EVENT_Y, 1, 0.0, 5.0, 1.0, 1.0, -1)
+-		ShowSyncHudMsg(0, g_HudSync, "%L", LANG_PLAYER, "NOTICE_SURVIVOR", name)
++		outpost_sync_hud(g_HudSync, "%L", LANG_PLAYER, "NOTICE_SURVIVOR", name)
+ 	}
+ }
+ 
+diff --git a/scripting/zp50/zp50_gamemode_swarm.sma b/scripting/zp50/zp50_gamemode_swarm.sma
+index 545186b..75b2c0a 100644
+--- a/scripting/zp50/zp50_gamemode_swarm.sma
++++ b/scripting/zp50/zp50_gamemode_swarm.sma
+@@ -10,6 +10,7 @@
+ ================================================================================*/
+ 
+ #include <amxmodx>
++#include <outpost_hud>
+ #include <cstrike>
+ #include <amx_settings_api>
+ #include <zp50_gamemodes>
+@@ -146,7 +147,7 @@ public zp_fw_gamemodes_start()
+ 	{
+ 		// Show Swarm HUD notice
+ 		set_hudmessage(HUD_EVENT_R, HUD_EVENT_G, HUD_EVENT_B, HUD_EVENT_X, HUD_EVENT_Y, 1, 0.0, 5.0, 1.0, 1.0, -1)
+-		ShowSyncHudMsg(0, g_HudSync, "%L", LANG_PLAYER, "NOTICE_SWARM")
++		outpost_sync_hud(g_HudSync, "%L", LANG_PLAYER, "NOTICE_SWARM")
+ 	}
+ }
+ 
+diff --git a/scripting/zp50/zp50_gamemodes.sma b/scripting/zp50/zp50_gamemodes.sma
+index 77fca36..92fc3ff 100644
+--- a/scripting/zp50/zp50_gamemodes.sma
++++ b/scripting/zp50/zp50_gamemodes.sma
+@@ -12,6 +12,7 @@
+ ================================================================================*/
+ 
+ #include <amxmodx>
++#include <outpost_hud>
+ #include <cstrike>
+ #include <fakemeta>
+ #include <hamsandwich>
+@@ -361,7 +362,7 @@ public event_round_start()
+ 	{
+ 		// Show T-virus HUD notice
+ 		set_hudmessage(0, 125, 200, HUD_EVENT_X, HUD_EVENT_Y, 0, 0.0, 3.0, 2.0, 1.0, -1)
+-		ShowSyncHudMsg(0, g_HudSync, "%L", LANG_PLAYER, "NOTICE_VIRUS_FREE")
++		outpost_sync_hud(g_HudSync, "%L", LANG_PLAYER, "NOTICE_VIRUS_FREE")
+ 	}
+ }
+ 
 diff --git a/scripting/zp50/zp50_gameplay_fixes.sma b/scripting/zp50/zp50_gameplay_fixes.sma
 index 2f1b68c..7616bfe 100644
 --- a/scripting/zp50/zp50_gameplay_fixes.sma
@@ -428,6 +626,27 @@ index 2f1b68c..7616bfe 100644
  		}
  	}
  }
+diff --git a/scripting/zp50/zp50_hud_info.sma b/scripting/zp50/zp50_hud_info.sma
+index a247843..51cace3 100644
+--- a/scripting/zp50/zp50_hud_info.sma
++++ b/scripting/zp50/zp50_hud_info.sma
+@@ -10,6 +10,7 @@
+ ================================================================================*/
+ 
+ #include <amxmodx>
++#include <outpost_hud>
+ #include <fun>
+ #include <cstrike>
+ #include <fakemeta>
+@@ -158,7 +159,7 @@ public ShowHUD(taskid)
+ 		else
+ 			ShowSyncHudMsg(ID_SHOWHUD, g_MsgSync, "%L: %s^nHP: %d - %L %s - %L $ %d", ID_SHOWHUD, "SPECTATING", player_name, get_user_health(player), ID_SHOWHUD, "CLASS_CLASS", class_name, ID_SHOWHUD, "MONEY1", cs_get_user_money(player))
+ 	}
+-	else
++	else if (!outpost_web_hud(ID_SHOWHUD))
+ 	{
+ 		// Show health, class
+ 		set_hudmessage(red, green, blue, HUD_STATS_X, HUD_STATS_Y, 0, 6.0, 1.1, 0.0, 0.0, -1)
 diff --git a/scripting/zp50/zp50_human_ammo.sma b/scripting/zp50/zp50_human_ammo.sma
 index 9ffa811..bc87752 100644
 --- a/scripting/zp50/zp50_human_ammo.sma
@@ -577,6 +796,45 @@ index 5a13064..3e6a7fe 100644
 +	set_ent_data(id, "CBasePlayer", "m_iAccount", value)
  }
 \ No newline at end of file
+diff --git a/scripting/zp50/zp50_team_scoring.sma b/scripting/zp50/zp50_team_scoring.sma
+index 488c539..e41eeb9 100644
+--- a/scripting/zp50/zp50_team_scoring.sma
++++ b/scripting/zp50/zp50_team_scoring.sma
+@@ -10,6 +10,7 @@
+ ================================================================================*/
+ 
+ #include <amxmodx>
++#include <outpost_hud>
+ #include <amx_settings_api>
+ #include <zp50_gamemodes>
+ 
+@@ -137,7 +138,7 @@ public zp_fw_gamemodes_end()
+ 		if (get_pcvar_num(cvar_winner_show_hud))
+ 		{
+ 			set_hudmessage(0, 0, 200, HUD_EVENT_X, HUD_EVENT_Y, 0, 0.0, 3.0, 2.0, 1.0, -1)
+-			ShowSyncHudMsg(0, g_HudSync, "%L", LANG_PLAYER, "WIN_HUMAN")
++			outpost_sync_hud(g_HudSync, "%L", LANG_PLAYER, "WIN_HUMAN")
+ 		}
+ 		
+ 		if (get_pcvar_num(cvar_winner_sounds))
+@@ -154,7 +155,7 @@ public zp_fw_gamemodes_end()
+ 		if (get_pcvar_num(cvar_winner_show_hud))
+ 		{
+ 			set_hudmessage(200, 0, 0, HUD_EVENT_X, HUD_EVENT_Y, 0, 0.0, 3.0, 2.0, 1.0, -1)
+-			ShowSyncHudMsg(0, g_HudSync, "%L", LANG_PLAYER, "WIN_ZOMBIE")
++			outpost_sync_hud(g_HudSync, "%L", LANG_PLAYER, "WIN_ZOMBIE")
+ 		}
+ 		
+ 		if (get_pcvar_num(cvar_winner_sounds))
+@@ -171,7 +172,7 @@ public zp_fw_gamemodes_end()
+ 		if (get_pcvar_num(cvar_winner_show_hud))
+ 		{
+ 			set_hudmessage(0, 200, 0, HUD_EVENT_X, HUD_EVENT_Y, 0, 0.0, 3.0, 2.0, 1.0, -1)
+-			ShowSyncHudMsg(0, g_HudSync, "%L", LANG_PLAYER, "WIN_NO_ONE")
++			outpost_sync_hud(g_HudSync, "%L", LANG_PLAYER, "WIN_NO_ONE")
+ 		}
+ 		
+ 		if (get_pcvar_num(cvar_winner_sounds))
 diff --git a/scripting/zp50/zp50_weapon_drop_strip.sma b/scripting/zp50/zp50_weapon_drop_strip.sma
 index 049f655..eed54ca 100644
 --- a/scripting/zp50/zp50_weapon_drop_strip.sma

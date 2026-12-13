@@ -1,11 +1,13 @@
 // Zombie Plague 5.0.8 on the Apple Silicon runtime, installed the way Outpost installs it. Every plugin must load,
 // and with two fake clients a game mode must start and turn one of them into a zombie with ZP's model and claws.
 // Outpost's bridge (native/zombie_plague/outpost_zp.sma) must then send that player its role, health and the counts.
+// ZP's own notices skip a player whose userinfo has "_hud" "web" (native/zombie_plague/outpost_hud.inc).
 #include <amxmodx>
 #include <fakemeta>
 #include <cstrike>
 #include <zp50_core>
 #include <zp50_gamemodes>
+#include <outpost_hud>
 #include "check.inc"
 
 new g_Bots[2]
@@ -27,6 +29,7 @@ public plugin_init()
 	check_expect("zombie plague bridge health")
 	check_expect("zombie plague bridge counts")
 	check_expect("zombie plague bridge mode")
+	check_expect("zombie plague web hud flag")
 	register_forward(FM_StartFrame, "think")
 	register_message(get_user_msgid("StatusValue"), "status_value")
 }
@@ -65,6 +68,8 @@ public join()
 		set_user_info(bot, "model", "gign")
 		g_Bots[i] = bot
 	}
+	// The first joins as the web client does.
+	set_user_info(g_Bots[0], "_hud", "web")
 	set_task(0.5, "pick_teams")
 }
 
@@ -85,6 +90,8 @@ public status_value(msg_id, msg_dest, id)
 
 public pick_teams()
 {
+	if (outpost_web_hud(g_Bots[0]) && !outpost_web_hud(g_Bots[1])) check_pass("zombie plague web hud flag")
+	else check_fail("zombie plague web hud flag", "got %d and %d", outpost_web_hud(g_Bots[0]), outpost_web_hud(g_Bots[1]))
 	// One terrorist and one counter-terrorist start the first round. ZP then picks its mode after zp_gamemode_delay.
 	for (new i = 0; i < sizeof g_Bots; i++) {
 		engclient_cmd(g_Bots[i], "jointeam", i ? "2" : "1")
