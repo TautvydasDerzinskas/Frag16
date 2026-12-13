@@ -39,8 +39,9 @@ export const steps: Record<Steps, readonly number[]> = {
 
 /**
  * Counter-Strike 1.6's own rules (the game library's defaults), except a round of two and a half minutes instead of
- * five, no shield, a countdown for the planted bomb, and dead players watching their own team through its players'
- * eyes rather than flying free or watching the enemy.
+ * five, three seconds of freeze time instead of six, thirty seconds to buy instead of ninety, no shield, a countdown
+ * for the planted bomb, and dead players watching their own team through its players' eyes rather than flying free or
+ * watching the enemy.
  */
 export function defaultRules(): Rules {
   return {
@@ -54,8 +55,8 @@ export function defaultRules(): Rules {
     kickTeamKillers: true,
     deadView: 'eyes',
     roundTime: 2.5,
-    freezeTime: 6,
-    buyTime: 1.5,
+    freezeTime: 3,
+    buyTime: 0.5,
     startMoney: 800
   }
 }

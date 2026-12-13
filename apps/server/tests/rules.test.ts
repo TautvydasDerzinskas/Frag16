@@ -61,12 +61,12 @@ const STOCK = [
   'mp_forcecamera 2',
   'mp_forcechasecam 2',
   'mp_roundtime 2.5',
-  'mp_freezetime 6',
-  'mp_buytime 1.5',
+  'mp_freezetime 3',
+  'mp_buytime 0.5',
   'mp_startmoney 800'
 ]
 
-test("new servers keep the game's own rules, apart from the round time and what the dead watch", () => {
+test("new servers keep the game's own rules, apart from the round, freeze and buy times and what the dead watch", () => {
   assert.deepEqual(ruleCvars(defaultRules()), STOCK)
   assert.deepEqual(ruleCvars(validateRules(undefined)), STOCK)
   // A profile that chose a dead view keeps it.
@@ -149,10 +149,10 @@ test('saving rules while the server runs sends the changes to its console', () =
   const child = { stdin: { write: (text: string) => sent.push(text) } } as unknown as ChildProcessWithoutNullStreams
   const settings: Settings = defaults()
   server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child) }
-  server.configure({ ...settings, rules: { ...settings.rules, friendlyFire: true, freezeTime: 3 } })
-  assert.deepEqual(sent, ['mp_friendlyfire 1\n', 'mp_freezetime 3\n'])
+  server.configure({ ...settings, rules: { ...settings.rules, friendlyFire: true, freezeTime: 5 } })
+  assert.deepEqual(sent, ['mp_friendlyfire 1\n', 'mp_freezetime 5\n'])
   sent.length = 0
-  server.configure({ ...settings, name: 'Renamed', rules: { ...settings.rules, friendlyFire: true, freezeTime: 3 } })
+  server.configure({ ...settings, name: 'Renamed', rules: { ...settings.rules, friendlyFire: true, freezeTime: 5 } })
   assert.deepEqual(sent, ['hostname "Renamed"\n'])
 })
 
