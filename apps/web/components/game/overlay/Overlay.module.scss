@@ -6,6 +6,11 @@
 // The announcer's heavy condensed letters (Ultimate Sounds' announcements).
 $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", sans-serif-condensed, sans-serif;
 
+// Where the money sits, just above the game's own ammunition counter; the notices about buying go above it.
+$wallet-end: clamp(52px, 8.5cqh, 72px);
+// The game's own HUD orange (its ammunition counter), for a weapon's fire mode.
+$game-orange: rgb(255 160 0);
+
 // A Zombie Plague picture at its size in the HUD.
 @mixin zp-icon($size) {
   svg {
@@ -602,7 +607,7 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
   .wallet {
     position: absolute;
     inset-inline-end: 22px;
-    inset-block-end: clamp(52px, 8.5cqh, 72px);
+    inset-block-end: $wallet-end;
     text-align: end;
   }
 
@@ -610,6 +615,102 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
     color: var(--good);
     font: bold 18px Verdana, sans-serif;
     font-variant-numeric: tabular-nums;
+  }
+
+  // ---- The game's centre notices (design/hud-feed-notices.html, option B) ----
+  // Money we can't afford: red, and it shakes where motion is welcome.
+  .broke {
+    color: var(--bad);
+  }
+
+  // Buy time is over: the BUY flag struck through in red until the next round.
+  .buyClosed {
+    color: var(--muted);
+
+    s {
+      text-decoration: line-through 2px var(--bad);
+    }
+  }
+
+  .notice {
+    position: absolute;
+    display: grid;
+    pointer-events: none;
+  }
+
+  // Buying's refusals and the weapon's fire mode, above the money (the game's ammunition is just under it).
+  .noticeSide {
+    inset-inline-end: 20px;
+    inset-block-end: calc(#{$wallet-end} + 30px);
+    justify-items: end;
+
+    .noticePill {
+      padding: 5px 11px 5px 9px;
+      border-inline-start: 3px solid var(--tone);
+      border-radius: 6px;
+      font-size: 12px;
+    }
+  }
+
+  // Everything else, just under the crosshair.
+  .noticeCentre {
+    inset-inline: 0;
+    inset-block-start: calc(50% + 44px);
+    justify-items: center;
+  }
+
+  .noticePill {
+    --tone: var(--team-ct);
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    max-inline-size: min(440px, 80cqw);
+    padding: 7px 14px 7px 11px;
+    border-radius: 999px;
+    background: $glass-bg;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 8px 22px rgb(0 0 0 / 35%);
+    color: #f2f4ee;
+    font: bold 13px Verdana, sans-serif;
+    text-shadow: none;
+
+    svg {
+      flex: none;
+      inline-size: 17px;
+      block-size: 17px;
+      color: var(--tone);
+    }
+  }
+
+  .noticeRefused {
+    --tone: var(--bad);
+  }
+
+  .noticeMode {
+    --tone: #{$game-orange};
+  }
+
+  // As the BOMB flag.
+  .noticeBomb {
+    --tone: var(--warn);
+  }
+
+  .noticeInfo {
+    --tone: var(--team-ct);
+  }
+
+  // A fire mode: one pip a shot, in the ammunition's orange.
+  .pips {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+
+    i {
+      inline-size: 5px;
+      block-size: 11px;
+      border-radius: 1px;
+      background: $game-orange;
+    }
   }
 
   // ---- Zombie Plague (design/zombie-hud.html): meter B, banner and feed D, role tag A ----
@@ -946,6 +1047,53 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
 
     .pulse {
       animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    // In, held, and gone by the end of its 2.5 s (NOTICE_SHOW_MS in notices.ts).
+    .noticePill {
+      animation:
+        notice-in 0.2s ease-out,
+        notice-out 0.35s ease-in 2.15s forwards;
+    }
+
+    .broke {
+      animation: wallet-shake 0.45s ease-out;
+    }
+
+    @keyframes notice-in {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+    }
+
+    @keyframes notice-out {
+      to {
+        opacity: 0;
+      }
+    }
+
+    @keyframes wallet-shake {
+      0%,
+      100% {
+        transform: none;
+      }
+
+      20% {
+        transform: translateX(-5px);
+      }
+
+      40% {
+        transform: translateX(5px);
+      }
+
+      60% {
+        transform: translateX(-3px);
+      }
+
+      80% {
+        transform: translateX(2px);
+      }
     }
 
     // A chat line slides in, and fades in the last 0.6 s of its eight (CHAT_SHOW_MS in chat.ts).

@@ -512,8 +512,20 @@ describe("plugin HUD text", () => {
     expect(takeCentreText(store, { dest: PRINT.center, text: "#Bomb_Planted", args: [] }, 6000)).toBe(false);
     expect(store.get().announcement).toMatchObject({ at: 6000, shout: { kind: "bomb" } });
     // The game keeps its other centre messages, and a round's result sent anywhere else.
-    expect(takeCentreText(store, { dest: PRINT.center, text: "#Cant_buy", args: [] })).toBe(true);
+    expect(takeCentreText(store, { dest: PRINT.center, text: "#Cannot_Be_Spectator", args: [] })).toBe(true);
     expect(takeCentreText(store, { dest: PRINT.notify, text: "#Terrorists_Win", args: [] })).toBe(true);
+  });
+
+  it("shows the game's centre notices in our words beside what they're about, and leaves plugins' centre text alone", () => {
+    const store = new MatchStore();
+    expect(takeCentreText(store, { dest: PRINT.center, text: "#Not_Enough_Money", args: [] }, 7000)).toBe(false);
+    expect(store.get().notice).toMatchObject({ id: 1, at: 7000, notice: { spot: "money", text: "Not enough money", broke: true } });
+    expect(takeCentreText(store, { dest: PRINT.center, text: "#Cant_buy", args: ["45"] }, 8000)).toBe(false);
+    expect(store.get().notice).toMatchObject({ id: 2, notice: { text: "Buy time is over" } });
+    expect(store.get().hud.buyClosed).toBe(true);
+    expect(takeCentreText(store, { dest: PRINT.center, text: "Round starts in 10", args: [] })).toBe(true);
+    expect(takeCentreText(store, { dest: PRINT.talk, text: "#Not_Enough_Money", args: [] })).toBe(true);
+    expect(store.get().notice?.id).toBe(2);
   });
 
   it("keeps War3FT's line on a dead player's own XP from the game, and updates their panel with it", () => {

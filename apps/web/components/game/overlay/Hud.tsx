@@ -4,8 +4,9 @@
 // panel, the server's status line (target ID, a plugin's text) and the chat above those, scores and the round clock in a strip
 // at the top, with a planted bomb's fuse burning along the top edge, money bottom right. Ammunition stays the game's
 // own: the flag that hides it also turns off weapon switching. Each part re-renders only when its own numbers change;
-// the clock ticks once a second on its own. The kill feed is ours on every server (KillFeed). On Zombie Plague servers
-// the strip, health and money give way to ZombieHud's parts.
+// the clock ticks once a second on its own. The kill feed is ours on every server (KillFeed), and so are the game's
+// centre notices, beside what each is about (Notices). On Zombie Plague servers the strip, health and money give way
+// to ZombieHud's parts.
 import { Fragment, useEffect, useState } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { Pictures } from "@/lib/game/model/pictures";
@@ -27,6 +28,7 @@ import { RoundEnd } from "./RoundEnd";
 import { useCountUp } from "./useCountUp";
 import { useShowing } from "./useShowing";
 import { KillFeed } from "./KillFeed";
+import { Notice, useNotice } from "./Notices";
 import { AmmoPacks, ZombieBanner, ZombieMeter, ZombieVignette, ZombieVitals } from "./ZombieHud";
 import css from "./Overlay.module.scss";
 
@@ -57,10 +59,15 @@ function Vitals({ store }: { store: MatchStore }) {
 function Flags({ store }: { store: MatchStore }) {
   const bomb = useMatch(store, (s) => s.hud.bomb);
   const buyZone = useMatch(store, (s) => s.hud.buyZone);
+  const buyClosed = useMatch(store, (s) => s.hud.buyClosed);
   const defuser = useMatch(store, (s) => s.hud.defuser);
   return (
     <div className={css.flags}>
-      {buyZone && <span className={`${css.flag} ${css.buyFlag}`}><CartIcon />BUY</span>}
+      {buyZone && (
+        <span className={`${css.flag} ${css.buyFlag} ${buyClosed ? css.buyClosed : ""}`}>
+          <CartIcon />{buyClosed ? <s aria-label="Buy time is over">BUY</s> : "BUY"}
+        </span>
+      )}
       {defuser && <span className={`${css.flag} ${css.defuseFlag}`}><DefuserIcon />KIT</span>}
       {(bomb === "carrying" || bomb === "in-zone") && (
         <span className={`${css.flag} ${bomb === "in-zone" ? css.bombZone : css.bomb} ${css.pulse}`}>
@@ -224,9 +231,13 @@ function WatchLabel({ store, me, players, command, onAdmin }: WatchProps) {
   );
 }
 
+/** Our money; it flashes red and shakes when the game says we can't afford something (notices.ts). */
 function Wallet({ store }: { store: MatchStore }) {
   const cash = useMatch(store, (s) => s.hud.money);
-  return <div className={`${css.wallet} ${css.money}`}>{money(cash)}</div>;
+  const notice = useNotice(store);
+  const broke = notice?.notice.broke ? notice.id : null;
+  // Keyed by the notice, so each try at buying shakes it afresh.
+  return <div key={broke ?? "money"} className={`${css.wallet} ${css.money} ${broke ? css.broke : ""}`}>{money(cash)}</div>;
 }
 
 type HudProps = {
@@ -263,6 +274,7 @@ export function Hud({ store, me, players, pictures, command, onAdmin }: HudProps
         {alive ? <><MyWar3 store={store} /><Flags store={store} />{zombie ? <ZombieVitals store={store} /> : <Vitals store={store} />}</> : <WatchedWar3 store={store} />}
       </div>
       {alive && (zombie ? <AmmoPacks store={store} /> : <Wallet store={store} />)}
+      <Notice store={store} alive={alive} />
       {!alive && <WatchLabel store={store} me={me} players={players} command={command} onAdmin={onAdmin} />}
     </div>
   );

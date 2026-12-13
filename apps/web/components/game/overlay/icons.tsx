@@ -72,3 +72,39 @@ export const BloodyHeadIcon = () => (
     <path d="M5.6 5.2 3 4.6M5.2 8.2 2.4 8" stroke="#e0242f" strokeWidth="1.1" strokeLinecap="round" />
   </svg>
 );
+
+// The game's centre notices (design/hud-feed-notices.html, option B), drawn in strokes.
+const line = { ...svg, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+/** Not enough money: a coin, struck out. */
+export const BrokeIcon = () => (
+  <svg {...line}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M14.5 9.2c-.5-.8-1.4-1.2-2.5-1.2-1.5 0-2.6.8-2.6 2s1.1 1.6 2.6 2 2.6.8 2.6 2-1.1 2-2.6 2c-1.2 0-2.1-.4-2.6-1.3M12 6.5V8M12 16v1.5" />
+    <path d="M4 20 20 4" />
+  </svg>
+);
+
+/** Buy time is over. */
+export const ClockIcon = () => (
+  <svg {...line}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 7.5V12l3 2" />
+  </svg>
+);
+
+/** Something the game won't let us buy or do. */
+export const BanIcon = () => (
+  <svg {...line}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="m6.4 6.4 11.2 11.2" />
+  </svg>
+);
+
+/** Where the bomb goes: a bomb site. */
+export const PinIcon = () => (
+  <svg {...line}>
+    <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z" />
+    <circle cx="12" cy="11" r="2" />
+  </svg>
+);

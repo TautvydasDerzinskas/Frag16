@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ANNOUNCE_MS } from "../../../lib/game/match/announce";
 import { ROUND_END_MS } from "../../../lib/game/match/roundEnd";
 import { CHAT_SHOW_MS } from "../../../lib/game/match/chat";
+import { NOTICE_SHOW_MS } from "../../../lib/game/match/notices";
 
 describe("in-game overlay styles", () => {
   const root = join(import.meta.dirname, "../../../../..");
@@ -115,6 +116,19 @@ describe("in-game overlay styles", () => {
     expect(fade, "chat-out in the motion block").not.toBeNull();
     expect((Number(fade![1]) + Number(fade![2])) * 1000).toBeCloseTo(CHAT_SHOW_MS);
     expect(rule(".chatLine")).not.toMatch(/animation/);
+  });
+
+  it("fades a notice out just as it ends, shakes the money only with motion, and keeps buying's notices above the money", () => {
+    const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    const fade = motion.match(/notice-out\s+([\d.]+)s\s+ease-in\s+([\d.]+)s/);
+    expect(fade, "notice-out in the motion block").not.toBeNull();
+    expect((Number(fade![1]) + Number(fade![2])) * 1000).toBeCloseTo(NOTICE_SHOW_MS);
+    expect(rule(".noticePill")).not.toMatch(/animation/);
+    expect(rule(".broke")).not.toMatch(/animation/);
+    expect(motion).toMatch(/\.broke\s*\{\s*animation:\s*wallet-shake/);
+    // The money's own spot plus its 18px figure and a gap.
+    expect(rule(".noticeSide")).toMatch(/inset-block-end:\s*calc\(clamp\(52px, 8\.5cqh, 72px\) \+ 30px\)/);
+    expect(rule(".wallet")).toMatch(/inset-block-end:\s*clamp\(52px, 8\.5cqh, 72px\)/);
   });
 
   it("keeps the announcements under the clock: nothing over the score strip, and blood fading out short of it", () => {
