@@ -141,9 +141,12 @@ server; Frag16 Server will serve the same over the bridge (index-todo D7, D9).
 2. `content/plan.ts` orders the work: engine modules first, then shared files, then the map and custom files,
    biggest first, skipping hashes already in Cache Storage (`content/store.ts`, `frag16-content-v1`).
 3. `content/download.ts` streams each file and checks size and SHA-256 before storing and using it.
-4. The engine boots from the module bytes once they are in and the player has pressed Play in the setup window
-   (`engine/boot.ts`; the join's `setup` promise), while game files keep downloading; each file is written into the
-   engine's file system as it arrives, or as soon as the engine is up for those that came first.
+4. The engine boots from the module bytes once they are in and the join's `setup` promise has resolved
+   (`engine/boot.ts`), while game files keep downloading; each file is written into the engine's file system as it
+   arrives, or as soon as the engine is up for those that came first. The boot waits for Emscripten's run
+   dependencies to reach none, since the engine keeps loading its libraries after `init()` resolves: `main()` run
+   before then corrupts its memory ("memory access out of bounds", then "table index is out of bounds"). With every
+   file already on the device, `main()` follows the boot at once.
 5. `connect` goes through the transport (`transport/`, the dev bridge's WebSocket now, WebRTC later).
    `engine/console.ts` reads the engine's log for the loading screen: `BUILD … SERVER` (connected),
    `Setting up renderer` (map loading), `client connected at` (in the match), and files it fetched itself.
