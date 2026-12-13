@@ -1,7 +1,17 @@
 // The console commands that start a join once the engine is running. Pure, so the order and settings are testable.
 
-/** Commands to run, in order, to join `address` as `name` (already validated). */
-export function joinCommands(name: string, address: string): string[] {
+/**
+ * The game's HUD scale for a screen of `pixelRatio` device pixels per CSS pixel. The engine renders at the screen's
+ * full resolution (vid_highdpi), where its own HUD (ammunition, chat, radio lines, the kill feed) would be drawn pixel
+ * for pixel: half the size of ours, which is laid out in CSS pixels, on a Retina screen. Scaled by the pixel ratio,
+ * it is drawn on a screen the size of the page, so both HUDs match. Two decimals, as `hud_scale` takes them.
+ */
+export function hudScale(pixelRatio: number): number {
+  return Number.isFinite(pixelRatio) && pixelRatio > 0 ? Math.round(pixelRatio * 100) / 100 : 1;
+}
+
+/** Commands to run, in order, to join `address` as `name` (already validated), on a screen of `pixelRatio`. */
+export function joinCommands(name: string, address: string, pixelRatio = 1): string[] {
   return [
     // The loader put the manifest's files on disk; the engine's own downloader fills any gap (a stock file a plugin
     // precaches, say). Turned off, a gap sends its resource check into a loop that runs out of memory.
@@ -12,6 +22,8 @@ export function joinCommands(name: string, address: string): string[] {
     "con_notifytime 0",
     // A number key switches straight to that slot's weapon, without the weapon menu in between.
     "hud_fastswitch 1",
+    // The game's own HUD at the size of ours (set every time: the engine saves it between visits).
+    `hud_scale ${hudScale(pixelRatio)}`,
     `name "${name}"`,
     // Tells server plugins that our HUD draws their notices, so they can leave theirs out for us (Outpost's Zombie
     // Plague does). Keys starting with "_" stay on the server; other players never see them.

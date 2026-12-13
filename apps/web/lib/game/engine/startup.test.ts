@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joinCommands } from "./startup";
+import { hudScale, joinCommands } from "./startup";
 
 describe("join commands", () => {
   it("sets the client up before it connects", () => {
@@ -14,5 +14,18 @@ describe("join commands", () => {
     expect(before).toContain("setinfo _hud web");
     // Number keys switch weapons at once, without the weapon menu.
     expect(before).toContain("hud_fastswitch 1");
+  });
+
+  it("scales the game's own HUD by the screen's pixel ratio, to the size of ours", () => {
+    // A Retina screen: the engine renders two pixels per CSS pixel, which drew its HUD half the size of ours.
+    expect(joinCommands("Guest42", "10.0.0.1:27015", 2).slice(0, -1)).toContain("hud_scale 2");
+    // One to one, set anyway: the engine keeps the last value it was given between visits.
+    expect(joinCommands("Guest42", "10.0.0.1:27015")).toContain("hud_scale 1");
+    expect(hudScale(1.25)).toBe(1.25);
+    expect(hudScale(2.6666667)).toBe(2.67);
+    // Zoomed out in the browser, the page's pixels are smaller than the screen's: the HUD shrinks with ours.
+    expect(hudScale(0.8)).toBe(0.8);
+    expect(hudScale(0)).toBe(1);
+    expect(hudScale(Number.NaN)).toBe(1);
   });
 });

@@ -183,7 +183,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     // The in-game screens are extras: without them the engine's own HUD still works.
     console.warn("[game] in-game screens are off:", error);
   }
-  for (const command of joinCommands(opts.name, `${SERVER.ip.join(".")}:${SERVER.port}`)) engine.Cmd_ExecuteString(command);
+  for (const command of joinCommands(opts.name, `${SERVER.ip.join(".")}:${SERVER.port}`, window.devicePixelRatio)) engine.Cmd_ExecuteString(command);
   progressed("connect", 0.1);
 
   let watch: ReturnType<typeof setInterval> | undefined;
