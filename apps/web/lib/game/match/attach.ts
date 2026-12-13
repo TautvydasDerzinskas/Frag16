@@ -14,8 +14,8 @@ import { withMenuWords } from "./menu";
 import { MatchStore } from "./store";
 import { parseAnnouncement } from "./announce";
 import { parseRoundStats, roundResult } from "./roundEnd";
-import { watchedWar3, withAnnouncement, withChat, withRoundEnd, withWar3Xp } from "./state";
-import { parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
+import { watchedWar3, withAnnouncement, withChat, withRoundEnd, withWar3Xp, withXpGain } from "./state";
+import { isWar3LevelUp, parseWar3Award, parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
 import { isVoteKickSlot } from "./voteKick";
 import { isZombieSlot } from "./zombie";
 
@@ -91,6 +91,12 @@ export function takeHudText(store: MatchStore, text: string, watched: number, no
     store.update((s) => withRoundEnd(s, { stats }, now));
     return false;
   }
+  if (isWar3LevelUp(text)) {
+    // War3FT says it in the middle of the screen; the pop-up beside its panel says it while the panel is ours.
+    if (store.get().hud.health <= 0) return true;
+    store.update((s) => withXpGain(s, "level", now));
+    return false;
+  }
   const xp = parseWar3Xp(text);
   if (xp) {
     store.update((s) => withWar3Xp(s, xp));
@@ -116,6 +122,19 @@ export function takeCentreText(store: MatchStore, message: TextMsg, now: number 
   }
   if (message.text.toLowerCase() !== "#bomb_planted") return true;
   store.update((s) => withAnnouncement(s, { kind: "bomb" }, now));
+  return false;
+}
+
+/**
+ * War3FT's chat lines about XP the player got or lost go to the pop-up beside the HUD's War3FT panel (withXpGain)
+ * instead of the chat. While dead the panel shows the player watched, so the line stays in the chat then. False when it
+ * took the message.
+ */
+export function takeWar3Award(store: MatchStore, message: TextMsg, now: number = Date.now()): boolean {
+  if (message.dest !== PRINT.talk) return true;
+  const award = parseWar3Award(message.text);
+  if (!award || store.get().hud.health <= 0) return true;
+  store.update((s) => withXpGain(s, award, now));
   return false;
 }
 
@@ -162,7 +181,10 @@ export function attachMatch(booted: Booted): MatchLink {
     teamOf: (index) => store.get().players[index]?.team,
   });
   listeners.SayText = chat.SayText;
-  listeners.TextMsg = (bytes) => takeCentreText(store, readTextMsg(bytes)) && chat.TextMsg(bytes);
+  listeners.TextMsg = (bytes) => {
+    const message = readTextMsg(bytes);
+    return takeCentreText(store, message) && takeWar3Award(store, message) && chat.TextMsg(bytes);
+  };
 
   hooks = hookUserMessages(runtime, listeners, (error) => console.warn("[game] HUD message:", error));
   hideStock();

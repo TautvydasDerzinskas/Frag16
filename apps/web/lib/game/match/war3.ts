@@ -155,3 +155,60 @@ function parseSpecItems(text: string): War3Item[] | null {
   }
   return items;
 }
+
+/** XP War3FT gave or took, from its chat line, for the HUD's pop-up beside the panel. */
+export type War3Award = {
+  /** Negative when taken (a team kill, a dropped bomb). */
+  xp: number;
+  /** Why, in a word or two: "Kill", "Headshot", "Round won". */
+  reason: string;
+};
+
+/** War3FT's reasons (XP.inl, items.inl, admin.inl), the way its lines end, in the HUD's few words. */
+const AWARD_REASONS: Readonly<Record<string, string>> = {
+  "killing the enemy": "Kill",
+  "getting a headshot": "Headshot",
+  "a kill assist": "Assist",
+  "killing the hostage rescuer": "Rescuer killed",
+  "killing the bomb defuser": "Defuser killed",
+  "killing the bomb planter": "Planter killed",
+  "killing the bomb carrier": "Carrier killed",
+  "killing the VIP": "VIP killed",
+  "starting to defuse the bomb": "Defusing",
+  "defusing the bomb": "Bomb defused",
+  "starting to plant the bomb": "Planting",
+  "planting the bomb": "Bomb planted",
+  "spawning with the bomb": "Bomb carrier",
+  "picking up the bomb": "Bomb picked up",
+  "dropping the bomb": "Bomb dropped",
+  "starting to rescue a hostage": "Hostage led",
+  "rescuing a hostage": "Hostage rescued",
+  "killing a hostage": "Hostage killed",
+  "spawning as the VIP": "VIP",
+  "escaping as the VIP": "VIP escaped",
+  "killing a teammate": "Team kill",
+  "winning the round": "Round won",
+};
+
+/**
+ * War3FT's chat line about XP the player got or lost: "* [WAR3FT] You have been awarded 25 XP for killing the enemy"
+ * (or "* [WC3]" with fewer races), the round's win, a tome, an admin's gift. Null for any other line.
+ */
+export function parseWar3Award(text: string): War3Award | null {
+  const body = text.trim().match(/^\* \[(?:WAR3FT|WC3)\] (.+)$/)?.[1];
+  if (!body) return null;
+  const earned = body.match(/^You (?:have been awarded|have gained|have lost|recieved|received) (\d+) XP for (.+?)!?$/);
+  if (earned) {
+    const phrase = earned[2]!;
+    const reason = AWARD_REASONS[phrase] ?? phrase.charAt(0).toUpperCase() + phrase.slice(1);
+    return { xp: Number(earned[1]) * (body.startsWith("You have lost") ? -1 : 1), reason };
+  }
+  const tome = body.match(/^You just gained (\d+) experience from purchasing a tome$/);
+  if (tome) return { xp: Number(tome[1]), reason: "Tome" };
+  const gift = body.match(/^The admin (?:just awarded|gave) you (\d+) experience\.?$/);
+  if (gift) return { xp: Number(gift[1]), reason: "From an admin" };
+  return null;
+}
+
+/** War3FT's centre text when the player reaches a new level (lang YOU_GAINED_A_LEVEL). */
+export const isWar3LevelUp = (text: string): boolean => text.trim() === "You gained a Level";

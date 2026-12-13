@@ -5,8 +5,8 @@ import { SPEC } from "../engine/spectator";
 import { parseAnnouncement } from "./announce";
 import { type ChatDraft } from "./chat";
 import { parseRoundStats, roundResult } from "./roundEnd";
-import { apply, initialState, type MatchState, watch, watchedWar3, withAnnouncement, withChat, withRoundEnd } from "./state";
-import { parseWar3Spec } from "./war3";
+import { apply, initialState, type MatchState, watch, watchedWar3, withAnnouncement, withChat, withRoundEnd, withXpGain } from "./state";
+import { parseWar3Spec, type War3Award } from "./war3";
 import { VOTE_KICK_SLOTS } from "./voteKick";
 import { SLOTS } from "./zombie";
 
@@ -28,7 +28,10 @@ export const MOMENTS = {
   deadWar3: "War3FT: dead, watching a teammate",
   voteKick: "Vote kick: your team votes",
   chat: "War3FT: chat and radio",
-  radio: "Radio menu (C)",
+  xpGain: "War3FT: XP for a kill and its headshot",
+  levelUp: "War3FT: a level gained",
+  xpLost: "War3FT: XP lost for a team kill",
+  radio: "Radio menu (V)",
   multiKill: "Announcer: Multi-Kill",
   monsterKill: "Announcer: Monster-Kill",
   godlike: "Announcer: Godlike",
@@ -131,6 +134,9 @@ function script(moment: Moment): [Message[], Message[]] {
         { name: "ShowMenu", data: { keys: 0b11, time: 30, more: false, text: "\\yKick Viper off the team?\n\\w\n\\r1.\\w Yes\n\\r2.\\w No\n" } },
       ]];
     case "chat":
+    case "xpGain":
+    case "levelUp":
+    case "xpLost":
       return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } },
         { name: "StatusText", data: { line: 0, text: "Undead Level: 3   XP: 420/600 Claw and Ring[2]" } }], []];
     case "radio":
@@ -201,6 +207,13 @@ const CHAT: ChatDraft[] = [
 ];
 
 /** The match state at `now` for a moment. */
+/** War3FT's XP lines (and level-up) each War3FT moment gets, a moment apart as they come. */
+const XP_GAINS: Partial<Record<Moment, readonly (War3Award | "level")[]>> = {
+  xpGain: [{ xp: 25, reason: "Kill" }, { xp: 10, reason: "Headshot" }],
+  levelUp: [{ xp: 25, reason: "Kill" }, "level"],
+  xpLost: [{ xp: -40, reason: "Team kill" }],
+};
+
 export function previewState(moment: Moment, now: number): MatchState {
   const [past, recent] = script(moment);
   const state = past.reduce((s, m) => apply(s, m, now - 60_000), initialState());
@@ -217,6 +230,8 @@ export function previewState(moment: Moment, now: number): MatchState {
   const stats = statsText ? parseRoundStats(statsText) : null;
   if (result && stats) return withRoundEnd(withRoundEnd(shouted, { result }, now), { stats }, now);
   if (shouted !== played) return shouted;
+  const gains = XP_GAINS[moment];
+  if (gains) return gains.reduce((s, part) => withXpGain(s, part, now), played);
   return moment === "chat" ? CHAT.reduce((s, line, i) => withChat(s, line, now - (CHAT.length - i) * 900), played) : played;
 }
 

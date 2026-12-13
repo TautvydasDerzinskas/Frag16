@@ -5,7 +5,7 @@ import { ROUND_END_JOIN_MS, type RoundResult, type RoundStats } from "./roundEnd
 import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
 import { type Decoded, type MessageName, type TeamName } from "./messages";
 import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type RadioMenu, radioMenu, type TextMenu } from "./menu";
-import { parseWar3, ULTIMATE_ICONS, type War3Status, type War3Xp } from "./war3";
+import { parseWar3, ULTIMATE_ICONS, type War3Award, type War3Status, type War3Xp } from "./war3";
 import { applyVoteKickSlot, isVoteKickSlot, type VoteKick } from "./voteKick";
 import { applySlot, isInfection, isZombieSlot, type Kill, type Zombie } from "./zombie";
 
@@ -55,6 +55,8 @@ export type MatchState = {
    * the same line, and pointing at someone mustn't hide the race.
    */
   war3: War3Status | null;
+  /** XP War3FT just gave or took, and a level gained, for the pop-up beside its panel (withXpGain); null before any. */
+  xpGain: XpGain | null;
   /** Zombie Plague, from Outpost's bridge (see zombie.ts); null on servers without it. */
   zombie: Zombie | null;
   /** Whether we may start a vote kick, from Outpost's vote kick plugin (see voteKick.ts); null on servers without it. */
@@ -72,6 +74,16 @@ export type MatchState = {
 };
 
 export type RoundEnd = { id: number; at: number; result: RoundResult | null; stats: RoundStats | null };
+
+/**
+ * XP gained (or lost) in one go: a kill and its headshot come a moment apart and show as one sum with both reasons.
+ * `id` changes with every part, so the pop-up shows afresh; `at` is when the last part came.
+ */
+export type XpGain = { id: number; at: number; xp: number; reasons: readonly string[]; levelUp: boolean };
+/** Parts this close to the last one join it. */
+export const XP_JOIN_MS = 1500;
+/** How long the pop-up shows after the last part. */
+export const XP_SHOW_MS = 3200;
 
 export type Spectator = {
   /** The observer mode (SPEC in engine/spectator.ts); 0 while playing. Read from the client, see `watch`. */
@@ -96,6 +108,7 @@ export const initialState = (): MatchState => ({
   pendingMenu: "",
   status: { lines: {}, values: {} },
   war3: null,
+  xpGain: null,
   zombie: null,
   voteKick: null,
   kills: [],
@@ -277,6 +290,23 @@ export function withChat(state: MatchState, draft: ChatDraft, now: number): Matc
 /** Shows an announcement in place of the last: the plugin shows one at a time too. */
 export function withAnnouncement(state: MatchState, shout: Announcement, now: number): MatchState {
   return { ...state, announcement: { id: (state.announcement?.id ?? 0) + 1, at: now, shout } };
+}
+
+/**
+ * Adds War3FT's award, or a level gained, to the pop-up: within XP_JOIN_MS of the last part it joins it (a loss
+ * doesn't join a gain, nor a gain a loss), anything later starts afresh.
+ */
+export function withXpGain(state: MatchState, part: War3Award | "level", now: number): MatchState {
+  const last = state.xpGain;
+  const id = (last?.id ?? 0) + 1;
+  const fresh = last !== null && now - last.at < XP_JOIN_MS;
+  if (part === "level") {
+    return { ...state, xpGain: fresh ? { ...last, id, at: now, levelUp: true } : { id, at: now, xp: 0, reasons: [], levelUp: true } };
+  }
+  const joins = fresh && (last.xp === 0 || Math.sign(last.xp) === Math.sign(part.xp));
+  if (!joins) return { ...state, xpGain: { id, at: now, xp: part.xp, reasons: [part.reason], levelUp: false } };
+  const reasons = last.reasons.includes(part.reason) ? last.reasons : [...last.reasons, part.reason];
+  return { ...state, xpGain: { ...last, id, at: now, xp: last.xp + part.xp, reasons } };
 }
 
 /** Takes a dead player's own level and XP (parseWar3Xp) into the race the status line gave while they lived. */

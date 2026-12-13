@@ -139,6 +139,10 @@ any server, because they read what the server already sends every client:
   slots 42 and 43. While dead, a button above the spectator bar runs `votekick` (or K) once the server says it's
   ready, and otherwise says why not: kills still needed, a wait counting down, a vote already on, a team too small.
   The vote itself is the plugin's menu, 1 yes or 2 no.
+- **War3FT's XP** (`match/war3.ts` parseWar3Award): its chat lines about XP gained or lost ("You have been awarded
+  25 XP for killing the enemy") and its "You gained a Level" become a pop-up beside the War3FT panel for 3.2 seconds,
+  parts that come within 1.5 seconds added up ("+35 XP, Kill · Headshot"). While dead the panel shows the player
+  watched, so the lines stay in the chat then.
 - **Picks** go back as console commands: `jointeam`/`joinclass` for the game's VGUI menus, `menuselect` for text
   menus, the game's buy commands (`ak47`, `vesthelm`…) for the buy screen.
 - **Pictures** of guns and skins are the game's own `gfx/vgui/*.tga`, listed in the manifest

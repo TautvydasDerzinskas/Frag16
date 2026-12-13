@@ -9,12 +9,12 @@ import { RADIO_TABS, radioCalls } from "./radio";
 import { decode, MessageReader } from "./messages";
 import { scoreRows } from "./scoreboard";
 import { formatStatus } from "./statusBar";
-import { chatListeners, replacedByUs, takeCentreText, takeHudText } from "./attach";
+import { chatListeners, replacedByUs, takeCentreText, takeHudText, takeWar3Award } from "./attach";
 import { CHAT_KEPT, PRINT } from "./chat";
 import { lexicon } from "./lexicon";
 import { MatchStore } from "./store";
-import { parseWar3, parseWar3Spec, parseWar3Xp } from "./war3";
-import { apply, BOMB_FUSE_WINDOW_MS, closeMenu, initialState, type MatchState, watchedWar3, withChat } from "./state";
+import { parseWar3, parseWar3Award, parseWar3Spec, parseWar3Xp } from "./war3";
+import { apply, BOMB_FUSE_WINDOW_MS, closeMenu, initialState, type MatchState, watchedWar3, withChat, withXpGain, XP_JOIN_MS } from "./state";
 import { decodeTga } from "./tga";
 
 /** Writes a message the way ReGameDLL does: bytes, little-endian shorts and longs, NUL-terminated strings. */
@@ -511,6 +511,63 @@ describe("plugin HUD text", () => {
     const fresh = new MatchStore();
     expect(takeHudText(fresh, "XP: 40/150", 0)).toBe(false);
     expect(fresh.get().war3).toBeNull();
+  });
+
+  it("reads War3FT's chat lines about XP gained and lost", () => {
+    expect(parseWar3Award("* [WAR3FT] You have been awarded 25 XP for killing the enemy\n")).toEqual({ xp: 25, reason: "Kill" });
+    expect(parseWar3Award("* [WC3] You have been awarded 10 XP for getting a headshot")).toEqual({ xp: 10, reason: "Headshot" });
+    expect(parseWar3Award("* [WAR3FT] You have been awarded 7 XP for a kill assist!")).toEqual({ xp: 7, reason: "Assist" });
+    expect(parseWar3Award("* [WAR3FT] You have lost 40 XP for killing a teammate")).toEqual({ xp: -40, reason: "Team kill" });
+    expect(parseWar3Award("* [WAR3FT] You have gained 30 XP for escaping as the VIP")).toEqual({ xp: 30, reason: "VIP escaped" });
+    // War3FT's own spelling.
+    expect(parseWar3Award("* [WAR3FT] You recieved 50 XP for winning the round")).toEqual({ xp: 50, reason: "Round won" });
+    expect(parseWar3Award("* [WAR3FT] You just gained 100 experience from purchasing a tome")).toEqual({ xp: 100, reason: "Tome" });
+    expect(parseWar3Award("* [WAR3FT] The admin just awarded you 500 experience.")).toEqual({ xp: 500, reason: "From an admin" });
+    // A reason we have no words for reads as War3FT wrote it.
+    expect(parseWar3Award("* [WAR3FT] You have been awarded 5 XP for something new")).toEqual({ xp: 5, reason: "Something new" });
+    // Its other lines, and anyone else's, stay chat.
+    expect(parseWar3Award("* [WAR3FT] XP is saved automatically, you do not need to type this command")).toBeNull();
+    expect(parseWar3Award("You have been awarded 25 XP for killing the enemy")).toBeNull();
+  });
+
+  it("adds up XP that comes together, and starts afresh after a pause or a change of sign", () => {
+    const kill = { xp: 25, reason: "Kill" };
+    let s = withXpGain(initialState(), kill, 1000);
+    s = withXpGain(s, { xp: 10, reason: "Headshot" }, 1200);
+    expect(s.xpGain).toMatchObject({ xp: 35, reasons: ["Kill", "Headshot"], levelUp: false, at: 1200 });
+    // Each part shows afresh.
+    const id = s.xpGain!.id;
+    s = withXpGain(s, "level", 1300);
+    expect(s.xpGain).toMatchObject({ xp: 35, levelUp: true });
+    expect(s.xpGain!.id).toBeGreaterThan(id);
+    // Two kills in a row read as one reason.
+    s = withXpGain(s, kill, 1400);
+    expect(s.xpGain).toMatchObject({ xp: 60, reasons: ["Kill", "Headshot"] });
+    // Later, a new pop-up.
+    s = withXpGain(s, kill, 1400 + XP_JOIN_MS);
+    expect(s.xpGain).toMatchObject({ xp: 25, reasons: ["Kill"], levelUp: false });
+    // A loss doesn't hide inside a gain.
+    s = withXpGain(s, { xp: -40, reason: "Team kill" }, 1500 + XP_JOIN_MS);
+    expect(s.xpGain).toMatchObject({ xp: -40, reasons: ["Team kill"] });
+    // A level alone, then the XP that brought it.
+    s = withXpGain(withXpGain(initialState(), "level", 0), kill, 100);
+    expect(s.xpGain).toMatchObject({ xp: 25, reasons: ["Kill"], levelUp: true });
+  });
+
+  it("shows War3FT's XP and level-up beside its panel while alive, and leaves them to the chat and the game while dead", () => {
+    const store = new MatchStore();
+    const line = (text: string) => ({ dest: PRINT.talk, text, args: [] });
+    expect(takeWar3Award(store, line("* [WAR3FT] You have been awarded 25 XP for killing the enemy\n"), 5000)).toBe(false);
+    expect(takeHudText(store, "You gained a Level", 0, 5100)).toBe(false);
+    expect(store.get().xpGain).toMatchObject({ xp: 25, reasons: ["Kill"], levelUp: true, at: 5100 });
+    // Other chat, and the same words anywhere but the chat, aren't ours.
+    expect(takeWar3Award(store, line("* [WAR3FT] XP is saved automatically, you do not need to type this command"))).toBe(true);
+    expect(takeWar3Award(store, { ...line("* [WAR3FT] You have been awarded 25 XP for killing the enemy"), dest: PRINT.center })).toBe(true);
+    // Dead, the panel shows the player watched: the line goes to the chat and the level-up stays the game's.
+    store.dispatch({ name: "Health", data: { health: 0 } });
+    expect(takeWar3Award(store, line("* [WAR3FT] You have been awarded 7 XP for a kill assist!"), 9000)).toBe(true);
+    expect(takeHudText(store, "You gained a Level", 0, 9000)).toBe(true);
+    expect(store.get().xpGain).toMatchObject({ at: 5100 });
   });
 });
 

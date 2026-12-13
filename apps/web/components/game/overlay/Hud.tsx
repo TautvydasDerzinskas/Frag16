@@ -6,11 +6,11 @@
 // own: the flag that hides it also turns off weapon switching. Each part re-renders only when its own numbers change;
 // the clock ticks once a second on its own. On Zombie Plague servers the strip, health and money give way to
 // ZombieHud's parts.
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { Pictures } from "@/lib/game/model/pictures";
 import type { TeamName } from "@/lib/game/match/messages";
-import { playing } from "@/lib/game/match/state";
+import { playing, XP_SHOW_MS } from "@/lib/game/match/state";
 import { formatStatus } from "@/lib/game/match/statusBar";
 import { RACES, type War3Status } from "@/lib/game/match/war3";
 import type { MatchStore } from "@/lib/game/match/store";
@@ -18,12 +18,13 @@ import { useMatch } from "@/lib/game/match/useMatch";
 import { VOTE_KICK_COMMAND, voteKickButton } from "@/lib/game/match/voteKick";
 import { watching } from "@/lib/game/match/watching";
 import { BombIcon, CartIcon, DefuserIcon, KickIcon } from "./icons";
-import { BoltIcon, ItemIcon, RaceEmblem } from "./war3Icons";
+import { BoltIcon, ItemIcon, LevelUpIcon, RaceEmblem, XpIcon } from "./war3Icons";
 import { AnnounceFlash, Announcer } from "./Announcer";
 import { Chat } from "./Chat";
 import { Clock } from "./Clock";
 import { FuseEdge } from "./FuseEdge";
 import { RoundEnd } from "./RoundEnd";
+import { useShowing } from "./useShowing";
 import { AmmoPacks, ZombieBanner, ZombieFeed, ZombieMeter, ZombieVignette, ZombieVitals } from "./ZombieHud";
 import css from "./Overlay.module.scss";
 
@@ -98,7 +99,7 @@ const count = (n: number) => n.toLocaleString("en-US");
  * War3FT, option D (design/war3-hud.html): the race emblem in a ring that fills with XP towards the next level, the
  * level on it, and the race, XP, items and a ready ultimate beside it. Ours while alive; the watched player's when dead.
  */
-function War3Panel({ war3, ultimate }: { war3: War3Status | null; ultimate: boolean }) {
+function War3Panel({ war3, ultimate, children }: { war3: War3Status | null; ultimate: boolean; children?: ReactNode }) {
   if (!war3) return null;
   const race = RACES[war3.race] ?? RACES[0]!;
   const progress = war3.next === null ? 1 : war3.next > 0 ? Math.min(1, war3.xp / war3.next) : 0;
@@ -127,14 +128,33 @@ function War3Panel({ war3, ultimate }: { war3: War3Status | null; ultimate: bool
           </span>
         )}
       </span>
+      {children}
     </div>
+  );
+}
+
+/**
+ * XP War3FT just gave or took, and a level gained, beside the panel for a few seconds (XP_SHOW_MS): the sum in the
+ * race's colour with why. Each part shows afresh (its id is the key); a gain from before this life doesn't show.
+ */
+function XpPop({ store }: { store: MatchStore }) {
+  const gain = useMatch(store, (s) => s.xpGain);
+  if (!useShowing(gain?.at ?? null, XP_SHOW_MS) || !gain) return null;
+  const lost = gain.xp < 0;
+  const classes = [css.xpPop, lost && css.xpLost, gain.levelUp && css.xpLevel].filter(Boolean).join(" ");
+  return (
+    <span key={gain.id} className={classes} role="status">
+      {gain.xp !== 0 && <b className={css.xpSum}><XpIcon />{lost ? "\u2212" : "+"}{count(Math.abs(gain.xp))} XP</b>}
+      {gain.levelUp && <b className={css.xpLevelUp}><LevelUpIcon />Level up</b>}
+      {gain.reasons.length > 0 && <span className={css.xpWhy}>{gain.reasons.join(" · ")}</span>}
+    </span>
   );
 }
 
 function MyWar3({ store }: { store: MatchStore }) {
   const war3 = useMatch(store, (s) => s.war3);
   const ultimate = useMatch(store, (s) => s.hud.ultimate);
-  return <War3Panel war3={war3} ultimate={ultimate} />;
+  return <War3Panel war3={war3} ultimate={ultimate}><XpPop store={store} /></War3Panel>;
 }
 
 /** The player watched, from War3FT's note on them; their ultimate isn't in it. */
