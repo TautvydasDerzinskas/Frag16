@@ -1,0 +1,14 @@
+{
+  "name": "@outpost/content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Builds what a browser downloads to join a server: per-map file lists and trimmed texture WADs.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "base-list": "tsx scripts/base-list.ts"
+  }
+}

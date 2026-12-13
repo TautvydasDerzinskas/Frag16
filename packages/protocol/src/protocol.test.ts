@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkNick, guestNick, idPattern, newId, RoundUpload } from "./index";
+import { checkNick, ContentManifest, contentUrl, engineModules, GamePath, guestNick, idPattern, newId, RoundUpload } from "./index";
 
 describe("nicks", () => {
   it.each(["dust_runner", "[NVX] Mira", "0xDEAD", "a.b-c"])("accepts %s", (n) => expect(checkNick(n).ok).toBe(true));
@@ -53,4 +53,28 @@ describe("round upload", () => {
     expect(RoundUpload.safeParse(bad).success).toBe(false);
   });
   it("rejects end before start", () => expect(RoundUpload.safeParse(report({ endedAt: "2026-12-12T20:00:00Z" })).success).toBe(false));
+});
+
+describe("content manifest", () => {
+  const hash = "a".repeat(64);
+  const engine = Object.fromEntries(engineModules.map((n) => [n, { size: 1, sha256: hash }]));
+  const manifest = (path: string) => ({ version: 1, map: "de_dust2", engine, files: [{ path, size: 3, sha256: hash }] });
+
+  it("accepts game paths under valve/ and cstrike/", () => {
+    expect(ContentManifest.parse(manifest("cstrike/sound/outpost/headshot9.wav")).custom).toEqual([]);
+    expect(GamePath.safeParse("valve/gfx.wad").success).toBe(true);
+    expect(GamePath.safeParse("cstrike/maps/de_dust2.bsp").success).toBe(true);
+  });
+
+  it("rejects paths that leave the game folder or name another root", () => {
+    for (const bad of ["cstrike/../etc/passwd", "cstrike/./x", "/cstrike/x", "cstrike//x", "dlls/cs.so", "cstrike/.hidden", "cstrike\\x", "cstrike/x\n"]) {
+      expect(GamePath.safeParse(bad).success, bad).toBe(false);
+    }
+    expect(ContentManifest.safeParse(manifest("cstrike/../../x")).success).toBe(false);
+  });
+
+  it("builds content URLs that carry the hash and escape names", () => {
+    expect(contentUrl.file({ path: "cstrike/sound/a b.wav", size: 1, sha256: hash })).toBe(`files/cstrike/sound/a%20b.wav?h=${hash}`);
+    expect(contentUrl.engine("client", hash)).toBe(`engine/client.wasm?h=${hash}`);
+  });
 });

@@ -5,18 +5,35 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { available, catalog, prepare, sounds, supported, validateAmxx } from '../src/main/amxx.ts'
+import { available, catalog, gamedata, gameLibrary, gameRevision, prepare, sounds, supported, validateAmxx } from '../src/main/amxx.ts'
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
 import { plan } from '../src/main/launch.ts'
 import { checkPort, parseInfo, parsePlayers, queryPlayers } from '../src/main/query.ts'
 import { build } from '../src/main/runtime.ts'
 import { type Run, schedule, Server } from '../src/main/server.ts'
+import * as zombie from '../src/main/zombie.ts'
+
+const REVISION = '29594522d2426af66cf18f9e5a0f4b3aee21bd95'
+
+/** A game library that names the ReGameDLL commit it was built from, as the CS16Client build does. */
+function fakeGame(root: string, revision = REVISION.slice(0, 7)): void {
+  fs.mkdirSync(path.join(root, path.dirname(gameLibrary)), { recursive: true })
+  fs.writeFileSync(path.join(root, gameLibrary), `\0\0Build from: https://github.com/Vladislav4KZ/ReGameDLL_CS/commit/${revision}\0\0`)
+}
+
+// Zombie Plague's plugin list as the release writes it: sections, comments and plugins turned off.
+const ZOMBIE_LIST = '; Engine\r\n\r\nzp50_core.amxx\r\n;zp50_rewards_money.amxx\r\nzp50_class_zombie.amxx debug\r\n'
 
 function fakeBundle(t: TestContext): string {
   const bundle = temp(t)
+  fs.writeFileSync(path.join(bundle, 'regamedll.txt'), REVISION + '\n')
+  const list = path.join(bundle, zombie.folder, zombie.list)
+  fs.mkdirSync(path.dirname(list), { recursive: true })
+  fs.writeFileSync(list, ZOMBIE_LIST)
   for (const file of ['metamod.dylib', 'amxmodx.dylib', ...catalog.map(p => p.id + '.amxx'),
-    'csx_amxx.dylib', 'csstats.amxx', 'statsx.txt',
-    'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file)]) {
+    'csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', ...gamedata,
+    'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file),
+    ...zombie.required(bundle).filter(file => !file.endsWith(zombie.list))]) {
     fs.mkdirSync(path.join(bundle, path.dirname(file)), { recursive: true })
     fs.writeFileSync(path.join(bundle, file), 'test')
   }
@@ -151,25 +168,35 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX and their res
   const bundle = fakeBundle(t)
   const first = temp(t)
   const second = temp(t)
-  for (const root of [first, second]) fs.mkdirSync(path.join(root, 'cstrike'))
+  for (const root of [first, second]) fakeGame(root)
   const settings = { enabled: true, plugins: ['welcome'] }
   assert.throws(() => prepare(first, null, settings), /missing/)
   const list = (root: string) => fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/plugins.ini'), 'utf8').trim()
   assert.deepEqual(prepare(first, bundle, settings), ['-dll', 'addons/metamod/dlls/metamod.dylib'])
   prepare(second, bundle, { ...settings, plugins: ['zombie_plague'] })
   assert.equal(list(first), 'ultimate_sounds.amxx\nstatsx.amxx\nwelcome.amxx')
-  assert.equal(list(second), 'ultimate_sounds.amxx\nstatsx.amxx\nzombie_plague.amxx')
+  assert.equal(list(second), 'ultimate_sounds.amxx\nstatsx.amxx')
   const amx = path.join(first, 'cstrike/addons/amxmodx')
-  for (const file of ['modules/csx_amxx.dylib', 'data/lang/statsx.txt', 'data/csstats.amxx', 'plugins/statsx.amxx']) {
+  for (const file of ['modules/csx_amxx.dylib', 'data/lang/statsx.txt', 'data/csstats.amxx', 'plugins/statsx.amxx',
+    ...gamedata.map(file => 'data/' + file)]) {
     assert.ok(fs.existsSync(path.join(amx, file)), file)
   }
+  // The whole gamedata folder is installed, and a file the bundle no longer has is removed.
+  const rules = 'gamedata/common.games/gamerules.games/master.games.txt'
+  fs.mkdirSync(path.dirname(path.join(bundle, rules)), { recursive: true })
+  fs.writeFileSync(path.join(bundle, rules), 'test')
+  fs.writeFileSync(path.join(amx, 'data/gamedata/common.games/stale.txt'), 'old')
+  prepare(first, bundle, settings)
+  assert.ok(fs.existsSync(path.join(amx, 'data', rules)))
+  assert.ok(!fs.existsSync(path.join(amx, 'data/gamedata/common.games/stale.txt')))
+  fs.rmSync(path.join(bundle, 'gamedata/common.games/gamerules.games'), { recursive: true })
   assert.equal(fs.readFileSync(path.join(amx, 'configs/modules.ini'), 'utf8').trim(), 'csx')
   assert.match(fs.readFileSync(path.join(amx, 'configs/amxx.cfg'), 'utf8'), /^csstats_rank 0$/m)
   const ranks = path.join(amx, 'data/csstats.dat')
   fs.writeFileSync(ranks, 'existing rankings')
   prepare(first, bundle, { ...settings, plugins: [] })
   assert.equal(fs.readFileSync(ranks, 'utf8'), 'existing rankings')
-  for (const file of ['csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', 'statsx.amxx']) {
+  for (const file of ['csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', 'statsx.amxx', ...gamedata]) {
     fs.unlinkSync(path.join(bundle, file))
     assert.throws(() => prepare(first, bundle, settings), /missing/)
     fs.writeFileSync(path.join(bundle, file), 'test')
@@ -180,10 +207,31 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX and their res
   fs.unlinkSync(path.join(bundle, 'source/sounds/prepare.wav'))
   assert.throws(() => prepare(first, bundle, settings), /missing/)
   fs.writeFileSync(path.join(bundle, 'source/sounds/prepare.wav'), 'test')
-  assert.equal(list(second), 'ultimate_sounds.amxx\nstatsx.amxx\nzombie_plague.amxx')
+  assert.equal(list(second), 'ultimate_sounds.amxx\nstatsx.amxx')
   const external = temp(t)
   fs.mkdirSync(path.join(external, 'cstrike/addons'), { recursive: true })
   assert.throws(() => prepare(external, bundle, settings), /unmanaged/)
+})
+
+test('gamedata is installed only for the game library it was measured for', t => {
+  const bundle = fakeBundle(t)
+  const root = temp(t)
+  const settings = { enabled: true, plugins: [] }
+  const installed = () => fs.existsSync(path.join(root, 'cstrike/addons/amxmodx/data/gamedata'))
+  fakeGame(root)
+  assert.equal(gameRevision(path.join(root, gameLibrary)), REVISION.slice(0, 7))
+  prepare(root, bundle, settings)
+  assert.equal(installed(), true)
+  // A newer game library from the unpinned FWGS release: the offsets no longer fit, so they are removed.
+  fakeGame(root, '1234abc')
+  prepare(root, bundle, settings)
+  assert.equal(installed(), false)
+  fs.unlinkSync(path.join(root, gameLibrary))
+  prepare(root, bundle, settings)
+  assert.equal(installed(), false)
+  fakeGame(root)
+  fs.unlinkSync(path.join(bundle, 'regamedll.txt'))
+  assert.throws(() => prepare(root, bundle, settings), /missing/)
 })
 
 test('War3FT is an optional game mode that installs its modules and excludes Zombie Plague', t => {
@@ -196,7 +244,7 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   const root = temp(t)
   fs.mkdirSync(path.join(root, 'cstrike'))
   const settings = { enabled: true, plugins: ['war3ft'] }
-  assert.throws(() => prepare(root, bundle, settings), /War3FT/)
+  assert.throws(() => prepare(root, bundle, settings), /Warcraft 3 Frozen Throne is not in this build/)
   const war3 = ['war3ft.amxx', 'war3FT.txt', 'wc3.css', 'engine_amxx.dylib', 'fun_amxx.dylib',
     'war3ft/war3FT.cfg', 'war3ft/disable/item_gloves.cfg', 'war3ft/disable/skill_orc_nade.cfg']
   for (const file of war3) {
@@ -217,8 +265,43 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   assert.ok(fs.existsSync(path.join(root, 'cstrike/wc3.css')))
   // Switching to another mode leaves no War3FT modules behind in the module list.
   prepare(root, bundle, { enabled: true, plugins: ['zombie_plague'] })
-  assert.equal(read('configs/modules.ini'), 'csx')
+  assert.equal(read('configs/modules.ini'), 'csx\nfun\nfakemeta\nhamsandwich\ncstrike')
   assert.throws(() => validateAmxx({ enabled: true, plugins: ['zombie_plague', 'war3ft'] }), /one gameplay mode/)
+})
+
+test('Zombie Plague installs its own plugin list, modules, configs and media', t => {
+  const bundle = fakeBundle(t)
+  const root = temp(t)
+  fakeGame(root)
+  const amx = path.join(root, 'cstrike/addons/amxmodx')
+  const read = (file: string) => fs.readFileSync(path.join(amx, file), 'utf8').trim()
+  prepare(root, bundle, { enabled: true, plugins: ['zombie_plague'] })
+  // AMX Mod X loads the release's own list after plugins.ini.
+  assert.equal(read('configs/plugins.ini'), 'ultimate_sounds.amxx\nstatsx.amxx')
+  assert.equal(fs.readFileSync(path.join(amx, 'configs/plugins-zombie_plague.ini'), 'utf8'), ZOMBIE_LIST)
+  assert.equal(read('configs/modules.ini'), 'csx\nfun\nfakemeta\nhamsandwich\ncstrike')
+  for (const file of ['plugins/zp50_core.amxx', 'plugins/zp50_class_zombie.amxx', 'configs/zombieplague.cfg',
+    'configs/zombieplague.ini', 'data/lang/zombie_plague.txt', 'data/lang/zombie_plague50.txt',
+    ...zombie.modules.map(name => `modules/${name}_amxx.dylib`)]) {
+    assert.ok(fs.existsSync(path.join(amx, file)), file)
+  }
+  assert.ok(fs.existsSync(path.join(root, 'cstrike/models/player/zombie_source/zombie_source.mdl')))
+  // Turning it off removes its list, so none of its plugins load.
+  prepare(root, bundle, { enabled: true, plugins: [] })
+  assert.ok(!fs.existsSync(path.join(amx, 'configs/plugins-zombie_plague.ini')))
+  assert.equal(read('configs/modules.ini'), 'csx')
+  // A bundle missing a plugin the list enables cannot run it. One the list turns off is not needed.
+  assert.ok(!zombie.required(bundle).some(file => file.includes('zp50_rewards_money')))
+  fs.unlinkSync(path.join(bundle, zombie.folder, 'amxmodx/plugins/zp50_class_zombie.amxx'))
+  assert.equal(available(bundle), true)
+  assert.equal(available(bundle, ['zombie_plague']), false)
+  assert.throws(() => prepare(root, bundle, { enabled: true, plugins: ['zombie_plague'] }),
+    /Zombie Plague 5.0.8 is not in this build/)
+})
+
+test('plugin lists name the first word of each line that is not a comment', () => {
+  assert.deepEqual(zombie.listed(ZOMBIE_LIST), ['zp50_core.amxx', 'zp50_class_zombie.amxx'])
+  assert.deepEqual(zombie.listed('  a.amxx  ; note\n;b.amxx\n\n'), ['a.amxx'])
 })
 
 test('plugin diagnostics are read-only and available only for AMX servers', () => {
@@ -234,6 +317,39 @@ test('plugin diagnostics are read-only and available only for AMX servers', () =
   assert.throws(() => server.command('amxx plugins\nquit'))
   assert.throws(() => server.command('meta load anything'))
   assert.deepEqual(sent, ['amxx plugins\n'])
+})
+
+test('War3FT lists every stock sound its patch uses, so browser players get them with the map', () => {
+  const patch = fs.readFileSync(path.join(import.meta.dirname, '../native/war3ft.patch'), 'utf8')
+  const used = Array.from(patch.matchAll(/copy\(g_szSounds\[\w+\], 63, "([^"]+\.wav)"\)/g), match => `sound/${match[1]}`)
+  assert.ok(used.length >= 10)
+  const war3 = catalog.find(p => p.id === 'war3ft')
+  assert.deepEqual(used.filter(file => !war3?.precache?.includes(file)), [])
+  for (const file of war3?.precache ?? []) assert.match(file, /^[a-z0-9_]+(\/[a-z0-9_]+)*\.[a-z0-9]+$/)
+})
+
+const BUNDLE = path.join(import.meta.dirname, '../build/amxx-darwin-arm64')
+
+test('Zombie Plague lists its whole media pack, so browser players get it with the map',
+  { skip: fs.existsSync(path.join(BUNDLE, zombie.folder)) ? false : 'needs npm run build:amxx' }, () => {
+  const media = path.join(BUNDLE, zombie.folder, 'cstrike')
+  const files = fs.readdirSync(media, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile())
+    .map(entry => path.relative(media, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+  assert.equal(files.length, 46)
+  const zp = catalog.find(p => p.id === 'zombie_plague')
+  assert.deepEqual(files.filter(file => !zp?.precache?.includes(file)), [])
+  for (const file of zp?.precache ?? []) assert.match(file, /^[a-z0-9_]+(\/[a-z0-9_-]+)*\.[a-z0-9]+$/)
+})
+
+test('Zombie Plague lists the stock files its code precaches, not only those its configs name', () => {
+  // Missing from the list, the browser's engine fetches them through its own downloader, a minute each.
+  const zp = catalog.find(p => p.id === 'zombie_plague')
+  // zp50_class_zombie's default model, and the hidden hostage of zp50_objective_remover (its model, its textures and
+  // the smoke sprite the game library precaches with it).
+  for (const file of ['models/player/zombie/zombie.mdl', 'models/scientist.mdl', 'models/scientistt.mdl',
+    'sprites/smoke.spr']) {
+    assert.ok(zp?.precache?.includes(file), file)
+  }
 })
 
 test('the sound catalog matches Pawn precaches and every clip is a PCM WAV', () => {

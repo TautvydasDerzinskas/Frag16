@@ -13,6 +13,7 @@
     "typecheck": "tsc -p .",
     "test": "node --test tests/*.test.ts",
     "test:desktop": "npm run build && node tests/desktop.ts",
+    "test:amxx": "node tests/amxx-runtime.ts",
     "icons": "node scripts/icons.ts",
     "predist": "node scripts/predist.ts && npm run build",
     "dist": "electron-builder",

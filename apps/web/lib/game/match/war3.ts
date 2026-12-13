@@ -1,0 +1,105 @@
+// War3FT (Warcraft 3: Frozen Throne for CS): its race, level, XP and items, read from the status line it sends, and
+// the icon it shows when the ultimate is ready. The formats and English names are War3FT's own (war3ft.inl
+// WC3_ShowBar, lang war3FT.txt): a line in another language doesn't parse, and the HUD shows it as plain text.
+
+export type War3Item = {
+  key: string;
+  /** As the status line names it (Boots), and in full (Boots of Speed). */
+  short: string;
+  name: string;
+  /** Charges, for the necklace, helm and rings. */
+  charges?: number;
+};
+export type War3Status = {
+  /** 1–9; 0 before the player picks a race. */
+  race: number;
+  level: number;
+  xp: number;
+  /** XP for the next level; null at the top level. */
+  next: number | null;
+  items: War3Item[];
+};
+
+/** By race id: full name, the short name War3FT uses from level 1, and the status icon of its ultimate. */
+export const RACES: readonly { name: string; short: string; ultimate: string | null }[] = [
+  { name: "No race", short: "No Race", ultimate: null },
+  { name: "Undead Scourge", short: "Undead", ultimate: "dmg_rad" },
+  { name: "Human Alliance", short: "Human", ultimate: "item_longjump" },
+  { name: "Orcish Horde", short: "Orc", ultimate: "dmg_shock" },
+  { name: "Night Elves of Kalimdor", short: "Night Elf", ultimate: "item_healthkit" },
+  { name: "Blood Mage", short: "Blood Mage", ultimate: "dmg_heat" },
+  { name: "Shadow Hunter", short: "Shadow Hunter", ultimate: "suit_full" },
+  { name: "Warden", short: "Warden", ultimate: "cross" },
+  { name: "Crypt Lord", short: "Crypt Lord", ultimate: "dmg_gas" },
+  // The Chameleon borrows another race's ultimate, and its icon.
+  { name: "Chameleon", short: "Chameleon", ultimate: null },
+];
+
+/** Status icons War3FT shows for a ready ultimate. */
+export const ULTIMATE_ICONS: ReadonlySet<string> = new Set(RACES.flatMap((r) => (r.ultimate ? [r.ultimate] : [])));
+
+/** Items by the short name the status line uses, with their full names. */
+export const ITEMS: Readonly<Record<string, { key: string; name: string }>> = {
+  Ankh: { key: "ankh", name: "Ankh of Reincarnation" },
+  Boots: { key: "boots", name: "Boots of Speed" },
+  Claw: { key: "claw", name: "Claws of Attack" },
+  Cloak: { key: "cloak", name: "Cloak of Shadows" },
+  Mask: { key: "mask", name: "Mask of Death" },
+  Necklace: { key: "necklace", name: "Necklace of Immunity" },
+  Orb: { key: "orb", name: "Orb of Frost" },
+  Periapt: { key: "periapt", name: "Periapt of Health" },
+  Tome: { key: "tome", name: "Tome of Experience" },
+  Scroll: { key: "scroll", name: "Scroll of Respawning" },
+  Protectant: { key: "protectant", name: "Mole Protectant" },
+  Helm: { key: "helm", name: "Helm of Excellence" },
+  Amulet: { key: "amulet", name: "Amulet of the Cat" },
+  Sock: { key: "sock", name: "Sock of the Feather" },
+  Gloves: { key: "gloves", name: "Flaming Gloves of Warmth" },
+  Ring: { key: "ring", name: "Ring of Regeneration" },
+  Chameleon: { key: "chameleon", name: "Chameleon" },
+  Mole: { key: "mole", name: "Mole" },
+};
+
+const byName = (name: string, field: "name" | "short") => {
+  const id = RACES.findIndex((r) => r[field] === name);
+  return id > 0 ? id : null;
+};
+
+function parseItems(text: string): War3Item[] | null {
+  if (!text) return [];
+  const items: War3Item[] = [];
+  for (const part of text.split(" and ")) {
+    const m = part.match(/^(.+?)(?:\[(\d+)\])?$/);
+    const short = m?.[1] ?? "";
+    const item = ITEMS[short];
+    if (!item) return null;
+    items.push(m![2] === undefined ? { ...item, short } : { ...item, short, charges: Number(m![2]) });
+  }
+  return items;
+}
+
+/** War3FT's status line as data, or null when the line is something else (CS's target ID, another plugin). */
+export function parseWar3(text: string): War3Status | null {
+  const noRace = text.match(/^No Race (.*)$/);
+  if (noRace) {
+    const items = parseItems(noRace[1]!.trim());
+    return items ? { race: 0, level: 0, xp: 0, next: null, items } : null;
+  }
+  // From level 1 the line names the race by its short name and gives the level; at the top level there's no next.
+  const levelled = text.match(/^(.+?) Level: (\d+) {3}XP: (\d+)(?:\/(\d+))? (.*)$/);
+  if (levelled) {
+    const race = byName(levelled[1]!, "short");
+    const items = parseItems(levelled[5]!.trim());
+    if (race !== null && items) {
+      return { race, level: Number(levelled[2]), xp: Number(levelled[3]), next: levelled[4] === undefined ? null : Number(levelled[4]), items };
+    }
+  }
+  // Level 0 uses the full race name.
+  const fresh = text.match(/^(.+?) {2}XP: (\d+)\/(\d+) (.*)$/);
+  if (fresh) {
+    const race = byName(fresh[1]!, "name");
+    const items = parseItems(fresh[4]!.trim());
+    if (race !== null && items) return { race, level: 0, xp: Number(fresh[2]), next: Number(fresh[3]), items };
+  }
+  return null;
+}

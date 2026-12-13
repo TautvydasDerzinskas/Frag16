@@ -27,7 +27,7 @@ const pluginReady = new Map([
   ['[Outpost] Ultimate Sounds 1.7 ready', 'ultimate_sounds'],
   ['[Outpost] StatsX ready', 'statsx'],
   ['[Outpost] War3FT ready', 'war3ft'],
-  ['[Outpost] Zombie Plague Infection ready', 'zombie_plague']
+  ['[Outpost] Zombie Plague 5.0.8 ready', 'zombie_plague']
 ])
 
 export function schedule({ rotate, pool }: Pick<Settings, 'rotate' | 'pool'>, current: string, started: number): { next?: string; until?: number } {

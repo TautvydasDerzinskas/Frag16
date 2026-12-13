@@ -168,7 +168,9 @@ async function test(): Promise<void> {
         })
         assert.equal(rejected, true)
         await page.click('#inspectPlugins')
-        await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('5 plugins, 5 running'))
+        // Zombie Plague brings 70 plugins of its own and pauses the game modes it is not running.
+        await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('74 plugins'))
+        assert.doesNotMatch(await logText(), /bad load|stopped/)
       }
       await page.click('[data-panel="settings"]')
       await page.fill('#serverName', 'Outpost Renamed')
@@ -215,7 +217,7 @@ async function test(): Promise<void> {
       assert.equal(await current(), undefined)
       if (amxx) {
         const output = await logText()
-        for (const name of ['Welcome plugin', 'Ultimate Sounds 1.7', 'StatsX', 'Zombie Plague Infection']) {
+        for (const name of ['Welcome plugin', 'Ultimate Sounds 1.7', 'StatsX', 'Zombie Plague 5.0.8']) {
           assert.ok(output.split('[Outpost] ' + name + ' ready').length >= 3)
         }
         await page.click('[data-panel="plugins"]')
@@ -239,7 +241,7 @@ async function test(): Promise<void> {
         await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('3 plugins, 3 running'))
         assert.match(await logText(), /StatsX.*statsx\.amxx +running/)
         assert.match(await logText(), /Ultimate Sounds 1.7 ready/)
-        assert.doesNotMatch(await logText(), /Zombie Plague Infection ready/)
+        assert.doesNotMatch(await logText(), /Zombie Plague 5.0.8 ready/)
         await page.click('#toggle')
         await page.waitForSelector('#status[data-status="Offline"]')
         console.log('Required and optional plugin restart checks passed')

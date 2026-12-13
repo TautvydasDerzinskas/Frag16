@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,3 +14,11 @@ export const ENGINE_DIR = dirname(fromWeb.resolve("xash3d-fwgs/xash.wasm"));
 
 /** A trusted game folder containing valve/ and cstrike/. Read only. */
 export const GAME_DIR = resolve(process.env.GAME_DATA_DIR ?? join(ROOT, "apps", "outpost", "server-data"));
+
+/** The dev game server's own game directory (tools/dev-bridge server.ts): Outpost's plugin files live here. */
+export const SERVER_DIR = join(ROOT, ".cache", "dev-server", "engine", "cstrike");
+
+/** Game files any match opens (packages/content/data/base-files.txt). */
+export const BASE_LIST = readFileSync(join(ROOT, "packages", "content", "data", "base-files.txt"), "utf8")
+  .split("\n")
+  .filter((line) => line && !line.startsWith("#"));

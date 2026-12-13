@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zombie mode: menus, nemesis and survivor options</title>
+<style>
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--row:#46503f;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--text-2:#cbd3c1;--accent:#c4b550;--accent-text:#d2c35c;--sel:#958831;--good:#a9c76c;--warn:#dca44c;--bad:#d4623f;--z:#8edb5a;--h:#8fb6e0;--nem:#ef5b43;--surv:#e8c35a;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,38px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 Verdana,Tahoma,sans-serif;letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 Verdana,Tahoma,sans-serif;color:#fff;margin:0}
+.group h2{font-size:26px}
+p{margin:0}
+.lead{max-width:78ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.lead b{color:var(--text)}
+.bar-row{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--lo);box-shadow:0 1px 0 var(--inner-hi)}
+.seg{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+.seg button{font:13px var(--ui);color:var(--text-2);background:var(--row);padding:8px 12px;min-height:38px;cursor:pointer;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+.seg button:focus-visible{outline:1px dotted #fff;outline-offset:-4px}
+.opt,.group{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.group{background:var(--panel)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:12px 32px;align-items:start;margin-bottom:14px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:#1e2119;font:bold 17px Verdana,sans-serif;vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:64ch}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}.verdict .no b{color:var(--warn)}
+.stage{position:relative;overflow:hidden;background:#000;aspect-ratio:16/10;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair figcaption{font-size:13px;color:var(--text-2);margin-top:4px}
+.facts{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px;max-width:80ch;color:var(--text-2);font-size:14px}
+.facts li{padding-left:16px;position:relative}
+.facts li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;background:var(--accent)}
+@media(max-width:760px){.head,.pair{grid-template-columns:minmax(0,1fr)}}
+
+/* the game screen, 960x600, scaled to the stage. No game picture: a dim sky over dark ground. */
+.screen{position:absolute;left:0;top:0;width:960px;height:600px;transform-origin:0 0;background:linear-gradient(#2b3138,#20251f 55%,#171a14 56%,#10120e);font:12px/1.35 var(--ui);color:#fff}
+.screen>*{position:absolute}
+.screen svg{display:block}
+.shadow{text-shadow:0 1px 0 #000,0 0 6px rgb(0 0 0 / 60%)}
+.glass{background:rgb(14 16 12 / 74%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:8px;box-shadow:0 10px 30px rgb(0 0 0 / 40%);color:#f2f4ee}
+kbd{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 .35em;border-radius:4px;background:rgb(255 255 255 / 14%);font:bold .85em/1 var(--ui);color:#fff}
+.z{color:var(--z)}.h{color:var(--h)}
+
+/* the HUD as built, behind the menus */
+.meter{top:0;left:50%;transform:translateX(-50%);width:420px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:5px 14px 6px;background:linear-gradient(rgb(20 22 18 / 88%),rgb(20 22 18 / 78%));border-top:2px solid var(--accent);border-radius:0 0 8px 8px;font:bold 16px Verdana,sans-serif}
+.meter .side{display:flex;gap:6px;align-items:center}.meter .side svg{width:18px;height:18px}
+.meter .tug{display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px;background:rgb(255 255 255 / 10%)}
+.meter .tug i{display:block;height:100%}
+.meter .score{grid-column:1/-1;justify-self:center;display:flex;gap:6px;align-items:baseline;font-size:13px}
+.meter .score small{font-size:10px;letter-spacing:.06em;opacity:.75}
+.corner{left:22px;bottom:16px;display:grid;gap:6px;justify-items:start}
+.tag{display:inline-flex;gap:7px;align-items:center;padding:3px 10px 3px 5px;border-radius:999px;background:var(--tone);color:#1e2119;font:bold 12px Verdana,sans-serif;letter-spacing:.06em}
+.tag svg{width:17px;height:17px}
+.vitals{display:flex;gap:26px;align-items:flex-end;font:bold 30px/1 Verdana,sans-serif}
+.vitals small{font-size:11px;opacity:.8}
+.vitals .hp{color:color-mix(in srgb,var(--tone) 55%,#fff)}
+.hpbar{width:150px;height:5px;border-radius:3px;background:rgb(255 255 255 / 16%);overflow:hidden}
+.hpbar b{display:block;height:100%;background:var(--tone)}
+.packs{right:22px;bottom:62px;font:bold 18px Verdana,sans-serif;color:var(--accent-text)}
+.packs small{font-size:10px;letter-spacing:.06em;opacity:.8}
+.vignette{inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px color-mix(in srgb,var(--tone) 30%,transparent)}
+.banner{top:62px;left:50%;transform:translateX(-50%);min-width:420px;display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center;padding:10px 20px 10px 14px;border-left:4px solid var(--tone);border-radius:4px 8px 8px 4px}
+.banner .big{grid-row:span 2;min-width:44px;color:var(--tone);display:grid;place-items:center}
+.banner .big svg{width:40px;height:40px}
+.banner .title{font:bold 22px/1.1 Verdana,sans-serif;letter-spacing:.04em;color:#fff;white-space:nowrap}
+.banner .subtitle{font-size:12.5px;color:var(--text-2)}
+.zombie{--tone:var(--z)}.human{--tone:var(--h)}.nemesis{--tone:var(--nem)}.survivor{--tone:var(--surv)}
+
+/* A: the glass list as built, reading ZP's costs and descriptions */
+.list{left:20px;top:132px;width:330px;padding:10px 12px}
+.list .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.list .top b{font:bold 14px Verdana,sans-serif}
+.list .bal{display:inline-flex;gap:4px;align-items:center;font:bold 12px Verdana,sans-serif;color:var(--accent-text)}
+.list .bal svg{width:14px;height:14px}
+.list .items{display:grid;gap:3px;margin-top:6px}
+.list .item{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;padding:3px 4px;border-radius:4px}
+.list .item.hover{background:rgb(210 195 92 / 22%)}
+.list .item.off{opacity:.4}
+.list .item small{grid-column:2;font-size:11px;color:var(--text-2);margin-top:-2px}
+.list .cost{display:inline-flex;gap:3px;align-items:center;padding:1px 6px;border-radius:999px;background:rgb(210 195 92 / 16%);color:var(--accent-text);font:bold 11px Verdana,sans-serif}
+.list .cost.short{background:rgb(212 98 63 / 18%);color:#f0937a}
+.list .cost svg{width:12px;height:12px}
+.list .cur{padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--z) 22%,transparent);color:var(--z);font:bold 10px Verdana,sans-serif;letter-spacing:.05em}
+.list .sep{height:6px}
+.list .note{margin-top:6px;font-size:11px;color:var(--text-2)}
+
+/* B: shop board */
+.board{left:50%;top:118px;transform:translateX(-50%);width:600px;padding:14px 16px 12px}
+.board .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.board .top b{font:bold 17px Verdana,sans-serif}
+.board .bal{display:inline-flex;gap:6px;align-items:center;padding:3px 10px;border-radius:999px;background:rgb(210 195 92 / 14%);color:var(--accent-text);font:bold 13px Verdana,sans-serif}
+.board .bal svg{width:16px;height:16px}
+.board .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.board .grid.three{grid-template-columns:1fr 1fr 1fr}
+.card{position:relative;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:8px 10px;border-radius:7px;background:rgb(255 255 255 / 6%);box-shadow:inset 0 0 0 1px rgb(255 255 255 / 8%)}
+.card.hover{background:rgb(210 195 92 / 16%);box-shadow:inset 0 0 0 1px rgb(210 195 92 / 55%)}
+.card.off{opacity:.42}
+.card .ico{grid-row:span 2;width:40px;height:40px;border-radius:8px;display:grid;place-items:center;background:rgb(255 255 255 / 8%);color:var(--accent-text)}
+.card .ico svg{width:26px;height:26px}
+.card .name{font:bold 13px Verdana,sans-serif}
+.card .sub{font-size:11px;color:var(--text-2)}
+.card kbd{position:absolute;top:6px;right:6px;font-size:10px}
+.card .price{position:absolute;bottom:7px;right:8px;display:inline-flex;gap:3px;align-items:center;font:bold 12px Verdana,sans-serif;color:var(--accent-text)}
+.card .price.short{color:#f0937a}
+.card .price svg{width:13px;height:13px}
+.card .bar{grid-column:2;height:4px;border-radius:2px;background:rgb(255 255 255 / 12%);overflow:hidden;margin-top:3px}
+.card .bar b{display:block;height:100%;background:var(--z)}
+.card .cur{position:absolute;bottom:6px;right:8px;font:bold 10px Verdana,sans-serif;color:var(--z);letter-spacing:.05em}
+.tile{display:grid;justify-items:center;gap:6px;padding:12px 8px 10px;text-align:center}
+.tile .ico{grid-row:auto;width:46px;height:46px}
+.board .foot{display:flex;justify-content:space-between;margin-top:10px;font-size:11px;color:var(--text-2)}
+.board .foot span{display:inline-flex;gap:6px;align-items:center}
+
+/* C: side drawer */
+.drawer{left:0;top:0;bottom:0;width:340px;padding:14px 14px 12px;border-radius:0 10px 10px 0;display:flex;flex-direction:column;gap:10px}
+.drawer .tabs{display:flex;gap:4px}
+.drawer .tabs span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:6px;font:bold 11px Verdana,sans-serif;color:var(--text-2);background:rgb(255 255 255 / 5%)}
+.drawer .tabs span svg{width:18px;height:18px}
+.drawer .tabs span.on{color:#1e2119;background:var(--accent)}
+.drawer .tabs span.off{opacity:.4}
+.drawer h3{margin:0;font:bold 16px Verdana,sans-serif}
+.drawer .rows{display:grid;gap:2px}
+.drawer .row{display:grid;grid-template-columns:auto auto 1fr auto;gap:8px;align-items:center;padding:6px 6px;border-radius:5px}
+.drawer .row.hover{background:rgb(210 195 92 / 18%)}
+.drawer .row.off{opacity:.42}
+.drawer .row svg{width:20px;height:20px;color:var(--accent-text)}
+.drawer .row .t{display:grid}
+.drawer .row .t small{font-size:11px;color:var(--text-2)}
+.drawer .row .r{font:bold 12px Verdana,sans-serif;color:var(--accent-text);display:inline-flex;gap:3px;align-items:center}
+.drawer .row .r.short{color:#f0937a}
+.drawer .row .r svg{width:13px;height:13px}
+.drawer .row .r.cur{color:var(--z)}
+.drawer .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid rgb(255 255 255 / 10%);font-size:11px;color:var(--text-2)}
+.drawer .foot .bal{display:inline-flex;gap:5px;align-items:center;font:bold 14px Verdana,sans-serif;color:var(--accent-text)}
+.drawer .foot .bal svg{width:16px;height:16px}
+
+/* special roles */
+.ring{box-shadow:0 0 0 2px #1e2119,0 0 0 4px var(--tone),0 0 16px color-mix(in srgb,var(--tone) 70%,transparent)}
+.hpbig{font-size:38px!important}
+.crown{left:22px;bottom:118px;font:bold 11px Verdana,sans-serif;letter-spacing:.12em;color:var(--tone)}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>Zombie mode: menus, nemesis and survivor</h1>
+  <p class="lead">Zombie Plague opens its menus with <b>M</b>: the main menu, then <b>Buy Weapons</b>, <b>Buy Extra Items</b> (paid in ammo packs), <b>Choose Zombie Class</b>, <b>Choose Human Class</b>, Unstuck, Help, Choose Team and, for admins, the Admin Menu. They work today, in the same glass list as every other plugin menu. The list shows ZP's text as it comes, so a cost or a description runs into the name (“Antidote 15”, “Raptor Zombie HP-- Speed++ Knockback++”), and nothing says what you can afford.</p>
+  <p class="lead">The names, costs and class numbers below are ZP 5.0.8's own. Pick a menu style (A–C) and a look for the special roles (R1 or R2). Switch the menu with the buttons; every frame follows.</p>
+</div></section>
+
+<div class="band bar-row" style="padding-block:10px"><div class="wrap">
+  <div class="seg" role="group" aria-label="Menu" id="moments"></div>
+</div></div>
+
+<section class="band group"><div class="wrap"><h2>Menus</h2>
+  <ul class="facts">
+    <li>Keys stay as they are: 1–9 pick, 0 closes, and every row can be clicked.</li>
+    <li>A plugin menu Outpost doesn't know still shows as the glass list, in every option.</li>
+  </ul>
+</div></section>
+<div id="menus"></div>
+
+<section class="band group"><div class="wrap"><h2>Nemesis and survivor</h2>
+  <ul class="facts">
+    <li>Today both look like any zombie or human: green or blue tag, banner and screen edge. Only the name says otherwise.</li>
+    <li>The nemesis is one player with thousands of health who kills instead of infecting; the survivor is one human with a machine gun against every zombie.</li>
+  </ul>
+</div></section>
+<div id="roles"></div>
+
+<script>
+const D = '#141710';
+const svg = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+const S = (d, w = 1.8) => `<path d="${d}" stroke="currentColor" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const F = (d) => `<path d="${d}" fill="currentColor"/>`;
+// Drawn for this project.
+const ICON = {
+  zombie: F('M7.2 21v-5.2L4.6 12.2c-.6-.9.5-1.9 1.4-1.2l2.1 1.7V5.6l-.5-1.4c-.2-.7.8-1 1.1-.4l.9 1.6V10h.7V3.6l-.4-1.3c-.2-.7.8-1 1.1-.3l.8 1.6V10h.7V4.6l-.3-1.3c-.1-.7.9-.9 1.1-.2l.7 1.7V10.5h.7V6.6l-.2-1.2c-.1-.7.9-.8 1.1-.1l.6 1.6v8c0 2.4-1.2 4.3-2.8 5.2V21z') + S('M2.5 21.5h19', 1.6),
+  human: '<circle cx="12" cy="7" r="4.2" fill="currentColor"/>' + F('M3.8 21.5c0-4.6 3.7-8 8.2-8s8.2 3.4 8.2 8z'),
+  pack: F('M3 8l9-4 9 4v9l-9 4-9-4z') + `<path d="M3 8l9 4 9-4M12 12v9" stroke="${D}" stroke-width="1.4" fill="none"/>`,
+  vial: S('M9 3h6M10 3v6l-4.5 8.5A2.5 2.5 0 0 0 7.7 21h8.6a2.5 2.5 0 0 0 2.2-3.5L14 9V3') + F('M7.4 15h9.2l1.3 2.6a1.5 1.5 0 0 1-1.3 2.4H7.4a1.5 1.5 0 0 1-1.3-2.4z'),
+  flame: F('M12 2c1 3.5 5.5 5.6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.5-5.3.2 1.7.9 2.8 2 3.3C10.6 8 11 5 12 2z'),
+  bomb: '<circle cx="11" cy="14" r="7" fill="currentColor"/>' + S('M14 7.5l1.6-2.6 3.4 2-1.5 2.6M16 4l1-1.8') + `<circle cx="9" cy="13" r="1.6" fill="${D}"/><circle cx="13" cy="16" r="1.1" fill="${D}"/>`,
+  goggles: S('M2.5 11h19') + '<circle cx="7.5" cy="12" r="3.6" fill="currentColor"/><circle cx="16.5" cy="12" r="3.6" fill="currentColor"/>' + `<circle cx="7.5" cy="12" r="1.5" fill="${D}"/><circle cx="16.5" cy="12" r="1.5" fill="${D}"/>`,
+  snow: S('M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5'),
+  star: F('M12 2l2.4 6.6L21 9l-5.2 4.3L17.6 21 12 17.2 6.4 21l1.8-7.7L3 9l6.6-.4z'),
+  aim: '<circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="1.8" fill="none"/>' + S('M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5') + '<circle cx="12" cy="12" r="1.6" fill="currentColor"/>',
+  arrows: S('M12 3v7M12 3l-3 3M12 3l3 3M12 21v-7M12 21l-3-3M12 21l3-3M3 12h7M21 12h-7'),
+  help: '<circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.8" fill="none"/>' + S('M9.3 9.3a2.8 2.8 0 1 1 3.8 2.6c-.7.3-1.1.9-1.1 1.6v.8') + '<circle cx="12" cy="17.3" r="1.2" fill="currentColor"/>',
+  team: '<circle cx="8" cy="8" r="3.3" fill="currentColor"/><circle cx="16.5" cy="9" r="2.8" fill="currentColor"/>' + F('M1.8 20c0-3.6 2.8-6.3 6.2-6.3s6.2 2.7 6.2 6.3zM15.2 20c0-2.2-.7-4-1.9-5.3a5 5 0 0 1 8.9 3.6V20z'),
+  shield: F('M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z'),
+  nemesis: F('M12 4c4.4 0 8 3.3 8 7.6 0 2.4-1.1 4.3-2.8 5.5V20H6.8v-2.9A6.9 6.9 0 0 1 4 11.6C4 7.3 7.6 4 12 4z') + F('M5.2 7.4L2.6 2.8l4.9 2.6zM18.8 7.4l2.6-4.6-4.9 2.6z') + `<path d="M7.6 11.2l3 1.4-3 1.4zM16.4 11.2l-3 1.4 3 1.4z" fill="${D}"/><path d="M9.5 20v-2.2M12 20v-2.2M14.5 20v-2.2" stroke="${D}" stroke-width="1.2"/>`,
+  survivor: F('M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z') + `<path d="M12 7l1.4 3.1 3.4.3-2.6 2.2.8 3.3L12 14.2l-3 1.7.8-3.3-2.6-2.2 3.4-.3z" fill="${D}"/>`,
+};
+const n = (v) => v.toLocaleString('en-US');
+
+// ZP 5.0.8's menus, with its own names, costs and numbers.
+const MENUS = [
+  { key: 'main', label: 'Main menu (M)', role: 'zombie', title: 'Zombie Plague 5.0.8', items: [
+    { k: 1, name: 'Buy Weapons', icon: 'aim', off: true, sub: 'Humans, after they spawn' }, { k: 2, name: 'Buy Extra Items', icon: 'pack' },
+    { k: 3, name: 'Choose Zombie Class', icon: 'zombie' }, { k: 4, name: 'Choose Human Class', icon: 'human' },
+    { k: 5, name: 'Unstuck', icon: 'arrows' }, { k: 6, name: 'Help', icon: 'help' }, { k: 7, name: 'Choose Team', icon: 'team' },
+    { k: 9, name: 'Admin Menu', icon: 'shield', off: true, sub: 'Admins only' } ], hover: 2 },
+  { key: 'zitems', label: 'Extra items, as a zombie', role: 'zombie', title: 'Buy Extra Items', packs: 18, items: [
+    { k: 1, name: 'Antidote', icon: 'vial', cost: 15, sub: 'Turn back into a human' }, { k: 2, name: 'Zombie Madness', icon: 'flame', cost: 15, sub: 'No damage for 5 seconds' },
+    { k: 3, name: 'Infection Bomb', icon: 'bomb', cost: 20, sub: 'Infects the humans where it lands' } ], hover: 2 },
+  { key: 'hitems', label: 'Extra items, as a human', role: 'human', title: 'Buy Extra Items', packs: 27, page: '1/2', items: [
+    { k: 1, name: 'Nightvision', icon: 'goggles', cost: 15, sub: 'For this round' }, { k: 2, name: 'Napalm Nade', icon: 'flame', cost: 10 },
+    { k: 3, name: 'Frost Nade', icon: 'snow', cost: 10 }, { k: 4, name: 'Flare', icon: 'star', cost: 10 },
+    { k: 5, name: 'AWP Magnum Sniper', icon: 'aim', cost: 10 }, { k: 6, name: 'M249 Para Machinegun', icon: 'aim', cost: 10 },
+    { k: 7, name: 'SG550 Auto-Sniper', icon: 'aim', cost: 10 } ], hover: 3 },
+  { key: 'zclass', label: 'Zombie class', role: 'zombie', title: 'Choose Zombie Class', items: [
+    { k: 1, name: 'Classic Zombie', icon: 'zombie', hp: 1800, sub: 'Balanced', cur: true }, { k: 2, name: 'Raptor Zombie', icon: 'zombie', hp: 900, sub: 'HP-- Speed++ Knockback++' },
+    { k: 3, name: 'Light Zombie', icon: 'zombie', hp: 1400, sub: 'HP- Jump+ Knockback+' }, { k: 4, name: 'Fat Zombie', icon: 'zombie', hp: 2700, sub: 'HP++ Speed- Knockback--' },
+    { k: 5, name: 'Leech Zombie', icon: 'zombie', hp: 1300, sub: 'HP- Knockback+ Leech++' }, { k: 6, name: 'Rage Zombie', icon: 'zombie', hp: 2250, sub: 'HP+ Speed+ Radioactivity++' } ], hover: 4,
+    note: 'Takes effect the next time you turn.' },
+  { key: 'weapons', label: 'Primary weapon (after you spawn)', role: 'human', title: 'Primary Weapon', items: [
+    { k: 1, name: 'Galil', icon: 'aim', sub: 'Rifle' }, { k: 2, name: 'Famas', icon: 'aim', sub: 'Rifle' }, { k: 3, name: 'M4A1', icon: 'aim', sub: 'Rifle' },
+    { k: 4, name: 'AK-47', icon: 'aim', sub: 'Rifle' }, { k: 5, name: 'SG-552', icon: 'aim', sub: 'Rifle' }, { k: 6, name: 'AUG', icon: 'aim', sub: 'Rifle' },
+    { k: 7, name: 'Scout', icon: 'aim', sub: 'Sniper' } ], hover: 4, page: '1/2', free: true, note: 'Free. Remember Selection (8) skips this menu next time.' },
+];
+let at = 0;
+const m = () => MENUS[at];
+const toughest = Math.max(...MENUS[3].items.map((i) => i.hp));
+
+const hud = (role = m().role) => {
+  const z = role === 'zombie';
+  return `<div class="meter shadow"><span class="side z">${svg(ICON.zombie)}4</span><span class="tug"><i style="width:40%;background:var(--z)"></i><i style="flex:1;background:var(--h)"></i></span><span class="side h">6${svg(ICON.human)}</span>
+    <span class="score"><small class="z">ZOMBIES</small><b>3</b>·<span>1:21</span>·<b>2</b><small class="h">HUMANS</small></span></div>
+    <div class="corner shadow ${role}"><span class="tag">${svg(z ? ICON.zombie : ICON.human)}${z ? 'ZOMBIE' : 'HUMAN'}</span>
+    <div class="vitals"><span class="hp">${z ? '1,800' : '100'}<small> HP</small></span>${z ? '' : '<span style="opacity:.85">42<small> AR</small></span>'}</div><span class="hpbar"><b style="width:${z ? 100 : 100}%"></b></span></div>
+    <div class="packs shadow">${m().packs ?? 27}<small> AMMO PACKS</small></div>${z ? '<div class="vignette zombie"></div>' : ''}`;
+};
+const can = (i) => i.cost === undefined || i.cost <= (m().packs ?? 0);
+const price = (i, cls) => (i.cost === undefined ? '' : `<span class="${cls} ${can(i) ? '' : 'short'}">${svg(ICON.pack)}${i.cost}</span>`);
+const bal = (cls) => (m().packs === undefined ? '' : `<span class="${cls}">${svg(ICON.pack)}${m().packs} packs</span>`);
+const sub = (i) => i.hp ? `${n(i.hp)} health · ${i.sub}` : (i.sub ?? '');
+
+const A = { key: 'A', name: 'Glass list, read properly',
+  pitch: 'The list we have, where it is. It reads ZP’s format: the cost becomes a pack chip on the right (red when you can’t afford it, and the row dims), a class’s numbers go on a second line, your current class is marked, and your ammo packs sit in the title row.',
+  good: 'Smallest change; the same list serves every plugin menu', bad: 'Still a plain list: no pictures, and long menus get tall',
+  draw: () => hud() + `<div class="glass list"><div class="top"><b>${m().title}</b>${bal('bal')}</div><div class="items">
+    ${m().items.map((i) => `<div class="item ${i.k === m().hover ? 'hover' : ''} ${i.off || !can(i) ? 'off' : ''}"><kbd>${i.k}</kbd><span>${i.name}</span>${i.cur ? '<span class="cur">CURRENT</span>' : price(i, 'cost')}${sub(i) ? `<small>${sub(i)}</small>` : ''}</div>`).join('')}
+    <div class="sep"></div>${m().page ? `<div class="item"><kbd>9</kbd><span>Next</span><span></span></div>` : ''}<div class="item"><kbd>0</kbd><span>Exit</span><span></span></div></div>
+    ${m().note ? `<p class="note">${m().note}</p>` : ''}</div>` };
+
+const B = { key: 'B', name: 'Shop board',
+  pitch: 'A centred glass board of cards, each with a picture drawn for us, its name, one line under it and its key in the corner. Items show their price and dim when you can’t pay; classes get a bar against the toughest class’s health. The main menu becomes a grid of big tiles.',
+  good: 'Reads like a game shop; you see what you can afford at a glance', bad: 'Covers the middle of the screen while it’s open; a plugin item we don’t know gets a plain box picture',
+  draw: () => {
+    const main = m().key === 'main';
+    const cards = m().items.map((i) => `<div class="card ${main ? 'tile' : ''} ${i.k === m().hover ? 'hover' : ''} ${i.off || !can(i) ? 'off' : ''}"><kbd>${i.k}</kbd><span class="ico">${svg(ICON[i.icon])}</span><span class="name">${i.name}</span>${main ? '' : `<span class="sub">${i.hp ? i.sub : (i.sub ?? (m().free ? 'Free' : '&nbsp;'))}</span>`}${i.hp ? `<span class="bar"><b style="width:${(i.hp / toughest) * 100}%"></b></span>` : ''}${i.cur ? '<span class="cur">CURRENT</span>' : price(i, 'price')}</div>`).join('');
+    return hud() + `<div class="glass board"><div class="top"><b>${m().title}</b>${bal('bal')}</div><div class="grid ${main ? 'three' : ''}">${cards}</div>
+      <div class="foot"><span>${m().note ?? (m().page ? `Page ${m().page}` : '')}</span><span>${m().page ? '<kbd>9</kbd> Next' : ''} <kbd>0</kbd> Close</span></div></div>`; } };
+
+const TABS = [['main', 'Menu', 'pack'], ['weapons', 'Weapons', 'aim'], ['items', 'Items', 'flame'], ['zclass', 'Zombie', 'zombie'], ['hclass', 'Human', 'human']];
+const C = { key: 'C', name: 'Side drawer',
+  pitch: 'One panel down the left edge with ZP’s sections as tabs across its top: Weapons, Items, Zombie class, Human class. A tab opens that ZP menu for you, so the shop feels like one place. Rows have a picture, a second line and the price or CURRENT on the right; your packs sit at the bottom.',
+  good: 'Keeps the middle of the screen clear; moving between sections is one click', bad: 'The biggest change, and the tall panel covers your left side',
+  draw: () => {
+    const tab = { zitems: 'items', hitems: 'items' }[m().key] ?? m().key;
+    const tabs = TABS.map(([k, label, icon]) => `<span class="${k === tab ? 'on' : ''} ${k === 'weapons' && m().role === 'zombie' ? 'off' : ''}">${svg(ICON[icon])}${label}</span>`).join('');
+    const rows = m().items.map((i) => `<div class="row ${i.k === m().hover ? 'hover' : ''} ${i.off || !can(i) ? 'off' : ''}"><kbd>${i.k}</kbd>${svg(ICON[i.icon])}<span class="t"><span>${i.name}</span>${sub(i) ? `<small>${sub(i)}</small>` : ''}</span>${i.cur ? '<span class="r cur">CURRENT</span>' : i.cost !== undefined ? `<span class="r ${can(i) ? '' : 'short'}">${svg(ICON.pack)}${i.cost}</span>` : '<span></span>'}</div>`).join('');
+    return hud() + `<div class="glass drawer"><div class="tabs">${tabs}</div><h3>${m().title}</h3><div class="rows">${rows}</div>
+      <div class="foot">${m().packs !== undefined ? `<span class="bal">${svg(ICON.pack)}${m().packs} packs</span>` : `<span>${m().note ?? ''}</span>`}<span>${m().page ? '<kbd>9</kbd> Next ' : ''}<kbd>0</kbd> Close</span></div></div>`; } };
+
+// ---- special roles: two frames each, you as the nemesis and someone else as the survivor ----
+const roleHud = (look, role, me) => {
+  const nem = role === 'nemesis';
+  const tone = look === 'R1' ? role : nem ? 'zombie' : 'human';
+  const icon = look === 'R1' ? ICON[role] : nem ? ICON.zombie : ICON.human;
+  const banner = me
+    ? { title: nem ? 'YOU’RE THE NEMESIS' : 'YOU’RE THE SURVIVOR', sub: nem ? '12,000 health. Hunt them all down.' : '1,000 health against every zombie. Hold out.' }
+    : { title: nem ? 'NEMESIS' : 'SURVIVOR', sub: nem ? 'Ghost is the nemesis. Run.' : 'Moss is the survivor. Everyone else is a zombie.' };
+  const myRole = me ? role : nem ? 'human' : 'zombie';
+  const myTone = me ? tone : myRole;
+  const myIcon = me ? icon : ICON[myRole];
+  const hp = me ? (nem ? '12,000' : '1,000') : nem ? '100' : '1,800';
+  const ring = look === 'R2' && me ? 'ring' : '';
+  return `<div class="meter shadow"><span class="side z">${svg(ICON.zombie)}${nem ? 1 : 9}</span><span class="tug"><i style="width:${nem ? 10 : 90}%;background:var(--z)"></i><i style="flex:1;background:var(--h)"></i></span><span class="side h">${nem ? 9 : 1}${svg(ICON.human)}</span>
+    <span class="score"><small class="z">ZOMBIES</small><b>3</b>·<span>1:44</span>·<b>2</b><small class="h">HUMANS</small></span></div>
+    <div class="glass banner ${tone}"><span class="big">${svg(icon)}</span><span class="title">${banner.title}</span><span class="subtitle">${banner.sub}</span></div>
+    ${look === 'R2' && me ? `<div class="crown shadow ${myTone}">★ ONE OF A KIND</div>` : ''}
+    <div class="corner shadow ${myTone}"><span class="tag ${ring}">${svg(myIcon)}${myRole.toUpperCase()}</span><div class="vitals"><span class="hp ${look === 'R2' && me ? 'hpbig' : ''}">${hp}<small> HP</small></span>${myRole === 'human' || myRole === 'survivor' ? '<span style="opacity:.85">100<small> AR</small></span>' : ''}</div><span class="hpbar"><b style="width:100%"></b></span></div>
+    <div class="packs shadow">27<small> AMMO PACKS</small></div>${myRole !== 'human' && !(myRole === 'survivor' && look === 'R2') ? `<div class="vignette ${myTone}"></div>` : ''}`;
+};
+const ROLES = [
+  { key: 'R1', name: 'Their own colours',
+    pitch: 'The nemesis is red and the survivor gold, everywhere their role shows: the banner’s edge and picture, your tag, your health and its bar, and the screen edge (red while you’re the nemesis). Each gets its own picture: a horned head and a shield with a star.',
+    good: 'You know at once that this round is different', bad: 'Two more colours in the HUD' },
+  { key: 'R2', name: 'Same colours, a badge',
+    pitch: 'Zombie green and human blue stay. Being the nemesis or survivor adds a glowing ring round your tag, bigger health numbers and a small “one of a kind” line above them. Everyone else sees the usual banner.',
+    good: 'Keeps the two-team colour story simple', bad: 'From across the screen, the nemesis looks like any zombie' },
+];
+
+const head = (o) => `<div class="head"><div><h2><span class="letter">${o.key}</span>${o.name}</h2><p class="pitch">${o.pitch}</p></div>
+  <div class="verdict"><span><b>+</b> ${o.good}</span><span class="no"><b>−</b> ${o.bad}</span></div></div>`;
+document.getElementById('moments').innerHTML = MENUS.map((x, i) => `<button type="button" data-i="${i}" aria-pressed="${i === at}">${x.label}</button>`).join('');
+document.getElementById('menus').innerHTML = [A, B, C].map((o) => `<section class="band opt"><div class="wrap">${head(o)}
+  <div class="stage" data-k="${o.key}"><div class="screen" role="img" aria-label="Option ${o.key}: ${o.name}"></div></div></div></section>`).join('');
+document.getElementById('roles').innerHTML = ROLES.map((o) => `<section class="band opt"><div class="wrap">${head(o)}<div class="pair">
+  <figure style="margin:0"><div class="stage"><div class="screen" role="img" aria-label="${o.name}: you are the nemesis">${roleHud(o.key, 'nemesis', true)}</div></div><figcaption>You’re the nemesis</figcaption></figure>
+  <figure style="margin:0"><div class="stage"><div class="screen" role="img" aria-label="${o.name}: someone else is the survivor">${roleHud(o.key, 'survivor', false)}</div></div><figcaption>Moss is the survivor; you’re a zombie</figcaption></figure>
+  </div></div></section>`).join('');
+const draw = () => { for (const o of [A, B, C]) document.querySelector(`[data-k="${o.key}"] .screen`).innerHTML = o.draw(); };
+const fit = () => { for (const st of document.querySelectorAll('.stage')) st.firstElementChild.style.transform = `scale(${st.clientWidth / 960})`; };
+new ResizeObserver(fit).observe(document.body);
+document.getElementById('moments').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; at = Number(b.dataset.i);
+  for (const x of document.querySelectorAll('#moments button')) x.setAttribute('aria-pressed', String(x === b));
+  draw();
+});
+draw(); fit();
+</script>
+</body>
+</html>

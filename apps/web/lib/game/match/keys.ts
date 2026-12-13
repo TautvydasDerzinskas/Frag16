@@ -1,0 +1,112 @@
+// Which keys the in-game screens take, and what each does. Pure: the screen asks `routeKey` and acts on the answer;
+// keys it doesn't take go on to the game.
+//
+//   Tab (hold) scoreboard · M team picker · B buy, then a category and an item (B 4 3) · F3 rebuy · F4 autobuy
+//   In the buy screen, 6 / 7 fill up on ammo, , / . buy a magazine, Backspace goes back to the categories
+//   1–0 pick in an open menu · Esc closes ours, or pauses when none is open
+//   In the skin step, ↑↓ preview a look and Enter picks it
+// While the player types in the game's chat (Y, U) or console (`), every key goes to the game.
+import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyRules, type BuyTeam, findGroup, findItem } from "./buy";
+import { keyAllowed } from "./menu";
+import type { Menu } from "./state";
+
+export type KeyContext = {
+  menu: Menu | null;
+  /** Our buy screen is open (B), and the first digit typed in it, if any. */
+  buy: { open: boolean; first: number | null };
+  team: BuyTeam | null;
+  /** What this server's buy screen offers beyond the stock list. */
+  rules: BuyRules;
+  buyZone: boolean;
+  /** The game's chat line or console is taking typing. */
+  typing: boolean;
+  /** The look the skin step shows large (0 for the first). */
+  preview: number;
+};
+
+export type KeyResult = {
+  /** Keep the key from the game. */
+  take: boolean;
+  /** Console commands to run, in order. */
+  commands?: string[];
+  /** New buy screen state; omitted when unchanged. */
+  buy?: KeyContext["buy"];
+  closeMenu?: boolean;
+  scoreboard?: boolean;
+  typing?: boolean;
+  /** Esc with nothing of ours open: the game screen's pause bar. */
+  pause?: boolean;
+  /** Skin step: move the preview by this many looks. */
+  preview?: -1 | 1;
+};
+
+const CLOSED = { open: false, first: null };
+
+/** 1–9 and 0 (as 10) from KeyboardEvent.code, so it works on any keyboard layout. */
+export function digitOf(code: string): number | null {
+  const m = code.match(/^(?:Digit|Numpad)(\d)$/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return n === 0 ? 10 : n;
+}
+
+export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResult {
+  if (ctx.typing) {
+    // Enter sends the line and Esc drops it; the console closes with ` (or Esc) too.
+    return down && (code === "Enter" || code === "NumpadEnter" || code === "Escape" || code === "Backquote") ? { take: false, typing: false } : { take: false };
+  }
+  if (down && !ctx.buy.open && !ctx.menu && (code === "KeyY" || code === "KeyU" || code === "Backquote")) return { take: false, typing: true };
+  if (code === "Tab") return { take: true, scoreboard: down };
+  if (!down) return { take: digitOf(code) !== null && (ctx.buy.open || ctx.menu !== null) };
+  let digit = digitOf(code);
+
+  if (ctx.buy.open) {
+    if (code === "Escape" || code === "KeyB") return { take: true, buy: CLOSED };
+    const magazine = AMMO_SHORTCUTS[code];
+    if (magazine) return { take: true, commands: [magazine.command] };
+    if (code === "Backspace") return ctx.buy.first === null ? { take: true } : { take: true, buy: { open: true, first: null } };
+    if (digit === null || !ctx.team) return { take: false };
+    if (ctx.buy.first === null) {
+      const ammo = AMMO_KEYS[digit];
+      if (ammo) return { take: true, commands: [ammo.command], buy: CLOSED };
+      // A key with no category does nothing.
+      return findGroup(ctx.team, digit, ctx.rules) ? { take: true, buy: { open: true, first: digit } } : { take: true };
+    }
+    // An item the category lacks leaves the category open.
+    const item = findItem(ctx.team, `${ctx.buy.first}${digit === 10 ? 0 : digit}`, ctx.rules);
+    return item ? { take: true, commands: [item.command], buy: CLOSED } : { take: true };
+  }
+
+  const menu = ctx.menu;
+  if (menu) {
+    if (code === "Escape") return { take: true, closeMenu: true };
+    if (menu.kind === "game" && menu.screen === "skin") {
+      if (code === "ArrowUp" || code === "ArrowLeft") return { take: true, preview: -1 };
+      if (code === "ArrowDown" || code === "ArrowRight") return { take: true, preview: 1 };
+      // Enter picks the look on show, as its number key would.
+      if (code === "Enter" || code === "NumpadEnter") digit = ctx.preview + 1;
+    }
+    if (digit === null) return { take: false };
+    if (!keyAllowed(menu.keys, digit)) return { take: true };
+    if (menu.kind === "game" && menu.source === "vgui" && menu.screen !== "buy") {
+      return { take: true, commands: [`${menu.screen === "team" ? "jointeam" : "joinclass"} ${digit}`], closeMenu: true };
+    }
+    return { take: true, commands: [`menuselect ${digit}`], closeMenu: true };
+  }
+
+  switch (code) {
+    case "KeyM":
+      return { take: true, commands: ["chooseteam"] };
+    case "KeyB":
+      // Outside a buy zone the server says why it can't open.
+      return ctx.buyZone && ctx.team ? { take: true, buy: { open: true, first: null } } : { take: true, commands: ["buy"] };
+    case "F3":
+      return { take: true, commands: ["rebuy"] };
+    case "F4":
+      return { take: true, commands: ["autobuy"] };
+    case "Escape":
+      return { take: true, pause: true };
+    default:
+      return { take: false };
+  }
+}

@@ -1,0 +1,288 @@
+import { describe, expect, it } from "vitest";
+import { buyMenu, DEFAULT_RULES, findItem, SCREEN_IMAGES } from "./buy";
+import { screenImages } from "@outpost/protocol";
+import { digitOf, type KeyContext, routeKey } from "./keys";
+import { gameMenu, keyAllowed, parseTextMenu } from "./menu";
+import { decode, MessageReader } from "./messages";
+import { scoreRows } from "./scoreboard";
+import { formatStatus } from "./statusBar";
+import { replacedByUs } from "./attach";
+import { MatchStore } from "./store";
+import { parseWar3 } from "./war3";
+import { apply, closeMenu, initialState, type MatchState } from "./state";
+import { decodeTga } from "./tga";
+
+/** Writes a message the way ReGameDLL does: bytes, little-endian shorts and longs, NUL-terminated strings. */
+function msg(...parts: (["b", number] | ["s", number] | ["l", number] | ["str", string])[]): Uint8Array {
+  const out: number[] = [];
+  for (const [kind, v] of parts) {
+    if (kind === "b") out.push(v & 0xff);
+    else if (kind === "s") out.push(v & 0xff, (v >> 8) & 0xff);
+    else if (kind === "l") out.push(v & 0xff, (v >> 8) & 0xff, (v >> 16) & 0xff, (v >>> 24) & 0xff);
+    else out.push(...new TextEncoder().encode(v), 0);
+  }
+  return Uint8Array.from(out);
+}
+const read = (bytes: Uint8Array) => new MessageReader(bytes);
+
+describe("HUD message decoding", () => {
+  it("reads the formats the game DLL writes", () => {
+    expect(decode.Money(read(msg(["l", 16000], ["b", 1])))).toEqual({ money: 16000 });
+    expect(decode.CurWeapon(read(msg(["b", 1], ["b", 28], ["b", 30])))).toEqual({ active: true, weapon: 28, clip: 30 });
+    expect(decode.CurWeapon(read(msg(["b", 1], ["b", 29], ["b", 255]))).clip).toBe(-1);
+    expect(decode.ScoreInfo(read(msg(["b", 3], ["s", 12], ["s", -1], ["s", 0], ["s", 2])))).toEqual({ player: 3, frags: 12, deaths: -1, teamId: 2 });
+    expect(decode.TeamInfo(read(msg(["b", 3], ["str", "TERRORIST"])))).toEqual({ player: 3, team: "T" });
+    expect(decode.TeamScore(read(msg(["str", "CT"], ["s", 7])))).toEqual({ team: "CT", score: 7 });
+    expect(decode.StatusIcon(read(msg(["b", 2], ["str", "c4"], ["b", 0], ["b", 160], ["b", 0])))).toEqual({ status: 2, icon: "c4" });
+    expect(decode.ShowMenu(read(msg(["s", 0x3ff], ["b", 255], ["b", 0], ["str", "\\yMenu"])))).toEqual({ keys: 0x3ff, time: -1, more: false, text: "\\yMenu" });
+    expect(decode.BombDrop(read(msg(["s", 80], ["s", -16], ["s", 8], ["b", 1])))).toEqual({ planted: true });
+  });
+
+  it("doesn't read past a short message", () => {
+    expect(decode.ScoreInfo(read(msg(["b", 3])))).toEqual({ player: 3, frags: 0, deaths: 0, teamId: 0 });
+  });
+});
+
+describe("text menus", () => {
+  it("parses an AMX Mod X menu: title, items with section headings, disabled items, 0 as the tenth key", () => {
+    const menu = parseTextMenu("\\ySelect Race:\n\n\\r1.\\w Undead Scourge\n\\d2. Human Alliance\n\\ySelect Hero\n\\r5.\\w Blood Mage\n\n\\r0.\\w Cancel\n\\dPage 1/2");
+    expect(menu.title).toBe("Select Race:");
+    expect(menu.items).toEqual([
+      { key: 1, label: "Undead Scourge", disabled: false },
+      { key: 2, label: "Human Alliance", disabled: true },
+      { key: 5, label: "Blood Mage", disabled: false, section: "Select Hero" },
+      { key: 10, label: "Cancel", disabled: false },
+    ]);
+    expect(menu.notes).toEqual(["Page 1/2"]);
+  });
+
+  it("recognises the game's own menus by their tokens", () => {
+    expect(gameMenu("#Team_Select_Spect")).toBe("team");
+    expect(gameMenu("#IG_Team_Select")).toBe("team");
+    expect(gameMenu("#Terrorist_Select")).toBe("skin");
+    expect(gameMenu("#Buy")).toBe("buy");
+    expect(gameMenu("\\yWar3FT menu")).toBeUndefined();
+    expect(keyAllowed(0b1000000000, 10)).toBe(true);
+    expect(keyAllowed(0b1, 2)).toBe(false);
+  });
+});
+
+describe("match state", () => {
+  const step = (s: MatchState, name: string, bytes: Uint8Array, now = 0) =>
+    apply(s, { name, data: (decode as Record<string, (r: MessageReader) => unknown>)[name]!(read(bytes)) } as never, now);
+
+  it("keeps parts that didn't change, so screens don't re-render", () => {
+    const s0 = initialState();
+    const s1 = step(s0, "Money", msg(["l", 800], ["b", 0]));
+    expect(s1.hud.money).toBe(800);
+    expect(s1.players).toBe(s0.players);
+    expect(step(s1, "Money", msg(["l", 800], ["b", 0]))).toBe(s1);
+  });
+
+  it("tracks the bomb from carrier to bomb zone to planted, and clears it with the next round", () => {
+    let s = step(initialState(), "StatusIcon", msg(["b", 1], ["str", "c4"]));
+    expect(s.hud.bomb).toBe("carrying");
+    s = step(s, "StatusIcon", msg(["b", 2], ["str", "c4"]));
+    expect(s.hud.bomb).toBe("in-zone");
+    s = step(s, "BombDrop", msg(["s", 0], ["s", 0], ["s", 0], ["b", 1]));
+    s = step(s, "StatusIcon", msg(["b", 0], ["str", "c4"]));
+    expect(s.hud.bomb).toBe("planted");
+    s = step(s, "RoundTime", msg(["s", 115]), 1000);
+    expect(s.hud).toMatchObject({ bomb: "none", roundEndsAt: 116_000 });
+  });
+
+  it("works out the reserve ammunition from the weapon list", () => {
+    let s = step(initialState(), "WeaponList", msg(["str", "weapon_ak47"], ["b", 2], ["b", 90], ["b", 255], ["b", 255], ["b", 0], ["b", 1], ["b", 28], ["b", 0]));
+    s = step(s, "AmmoX", msg(["b", 2], ["b", 60]));
+    s = step(s, "CurWeapon", msg(["b", 1], ["b", 28], ["b", 30]));
+    expect(s.hud).toMatchObject({ weapon: 28, clip: 30, reserve: 60 });
+    s = step(s, "AmmoX", msg(["b", 2], ["b", 30]));
+    expect(s.hud.reserve).toBe(30);
+  });
+
+  it("joins multi-part menus and tells game menus from plugin menus", () => {
+    let s = step(initialState(), "ShowMenu", msg(["s", 3], ["b", 0], ["b", 1], ["str", "\\yPick\n1. A"]));
+    expect(s.menu).toBeNull();
+    s = step(s, "ShowMenu", msg(["s", 3], ["b", 10], ["b", 0], ["str", "\n2. B"]), 500);
+    // The joined text stays as sent, colour codes and all, for menus read more closely.
+    expect(s.menu).toMatchObject({ kind: "text", keys: 3, closesAt: 10_500, text: "\\yPick\n1. A\n2. B" });
+    expect(s.menu?.kind === "text" && s.menu.menu.items.map((i) => i.label)).toEqual(["A", "B"]);
+    expect(step(s, "ShowMenu", msg(["s", 0], ["b", 0], ["b", 0], ["str", ""])).menu).toBeNull();
+    expect(step(s, "VGUIMenu", msg(["b", 2], ["s", 51])).menu).toEqual({ kind: "game", screen: "team", keys: 51, source: "vgui", menu: 2 });
+    expect(closeMenu(closeMenu(s))).toEqual({ ...s, menu: null });
+  });
+});
+
+const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({ menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: true, typing: false, preview: 0, ...over });
+
+describe("in-game keys", () => {
+  it("buys with B and two digits, numbered per team", () => {
+    expect(routeKey("KeyB", true, ctx())).toMatchObject({ take: true, buy: { open: true, first: null } });
+    expect(routeKey("Digit4", true, ctx({ buy: { open: true, first: null } }))).toMatchObject({ take: true, buy: { open: true, first: 4 } });
+    expect(routeKey("Digit3", true, ctx({ buy: { open: true, first: 4 } }))).toMatchObject({ commands: ["ak47"], buy: { open: false, first: null } });
+    expect(routeKey("Digit3", true, ctx({ team: "CT", buy: { open: true, first: 4 } })).commands).toEqual(["m4a1"]);
+    expect(routeKey("Digit6", true, ctx({ buy: { open: true, first: null } })).commands).toEqual(["primammo"]);
+    expect(routeKey("KeyB", true, ctx({ buyZone: false })).commands).toEqual(["buy"]);
+  });
+
+  it("moves through the buy screen's categories and buys ammo as the game's keys do", () => {
+    const open = { open: true, first: null };
+    const rifles = { open: true, first: 4 };
+    // , and . buy a magazine each and leave the screen as it was; 6 and 7 fill up and close it.
+    expect(routeKey("Comma", true, ctx({ buy: rifles }))).toEqual({ take: true, commands: ["buyammo1"] });
+    expect(routeKey("Period", true, ctx({ buy: open }))).toEqual({ take: true, commands: ["buyammo2"] });
+    expect(routeKey("Digit7", true, ctx({ buy: open }))).toMatchObject({ commands: ["secammo"], buy: { open: false } });
+    // Backspace goes back to the categories; keys without a category or an item do nothing.
+    expect(routeKey("Backspace", true, ctx({ buy: rifles }))).toEqual({ take: true, buy: open });
+    expect(routeKey("Backspace", true, ctx({ buy: open }))).toEqual({ take: true });
+    expect(routeKey("Digit9", true, ctx({ buy: open }))).toEqual({ take: true });
+    expect(routeKey("Digit7", true, ctx({ buy: rifles }))).toEqual({ take: true });
+    // Outside the buy screen the game's own key bindings handle , and .
+    expect(routeKey("Comma", true, ctx())).toEqual({ take: false });
+  });
+
+  it("offers the shield only to CTs on servers that allow it", () => {
+    const equipment = { open: true, first: 8 };
+    expect(routeKey("Digit8", true, ctx({ team: "CT", buy: equipment }))).toEqual({ take: true });
+    expect(routeKey("Digit8", true, ctx({ team: "CT", buy: equipment, rules: { shield: true } })).commands).toEqual(["shield"]);
+    expect(routeKey("Digit8", true, ctx({ team: "T", buy: equipment, rules: { shield: true } }))).toEqual({ take: true });
+  });
+
+  it("picks in menus with the command each menu expects", () => {
+    const team = { kind: "game", screen: "team", keys: 51, source: "vgui", menu: 2 } as const;
+    expect(routeKey("Digit5", true, ctx({ menu: team }))).toMatchObject({ commands: ["jointeam 5"], closeMenu: true });
+    expect(routeKey("Digit3", true, ctx({ menu: team }))).toEqual({ take: true });
+    expect(routeKey("Digit5", true, ctx({ menu: { ...team, screen: "skin", keys: 31, menu: 26 } })).commands).toEqual(["joinclass 5"]);
+    const skin = { ...team, screen: "skin", keys: 31, menu: 26 } as const;
+    expect(routeKey("ArrowDown", true, ctx({ menu: skin }))).toEqual({ take: true, preview: 1 });
+    expect(routeKey("ArrowUp", true, ctx({ menu: skin }))).toEqual({ take: true, preview: -1 });
+    expect(routeKey("Enter", true, ctx({ menu: skin, preview: 2 }))).toEqual({ take: true, commands: ["joinclass 3"], closeMenu: true });
+    // A plugin's text-menu skin step takes menuselect, Enter included.
+    expect(routeKey("Enter", true, ctx({ menu: { ...skin, source: "text" }, preview: 0 })).commands).toEqual(["menuselect 1"]);
+    expect(routeKey("Enter", true, ctx({ menu: team }))).toEqual({ take: false });
+    expect(routeKey("ArrowDown", true, ctx({ menu: team }))).toEqual({ take: false });
+    const text = { kind: "text", menu: parseTextMenu("1. A"), text: "1. A", keys: 0x3ff, closesAt: null } as const;
+    expect(routeKey("Digit0", true, ctx({ menu: text })).commands).toEqual(["menuselect 10"]);
+    expect(routeKey("Escape", true, ctx({ menu: text }))).toEqual({ take: true, closeMenu: true });
+  });
+
+  it("leaves keys to the game while the player types, and Esc pauses when nothing of ours is open", () => {
+    expect(routeKey("KeyY", true, ctx())).toEqual({ take: false, typing: true });
+    expect(routeKey("KeyB", true, ctx({ typing: true }))).toEqual({ take: false });
+    expect(routeKey("Enter", true, ctx({ typing: true }))).toEqual({ take: false, typing: false });
+    expect(routeKey("Escape", true, ctx())).toEqual({ take: true, pause: true });
+    expect(routeKey("Tab", false, ctx())).toEqual({ take: true, scoreboard: false });
+    expect(routeKey("KeyW", true, ctx())).toEqual({ take: false });
+    expect(digitOf("Numpad0")).toBe(10);
+  });
+});
+
+describe("buy catalog", () => {
+  it("gives each team its own codes, and every picture is in the content manifest", () => {
+    expect(findItem("T", "43")?.name).toBe("AK-47");
+    expect(findItem("CT", "43")?.name).toBe("M4A1");
+    expect(findItem("T", "15")?.name).toBe("Dual Elites");
+    expect(buyMenu("CT").find((g) => g.key === 8)?.items.at(-1)?.name).toBe("Defuse kit");
+    expect(findItem("CT", "88", { shield: true })).toMatchObject({ name: "Tactical shield", price: 2200 });
+    expect(DEFAULT_RULES.shield).toBe(false);
+    expect(buyMenu("T").flatMap((g) => g.items).some((i) => i.name === "Defuse kit")).toBe(false);
+    expect(SCREEN_IMAGES.filter((path) => !screenImages.includes(path))).toEqual([]);
+  });
+});
+
+describe("scoreboard rows", () => {
+  it("sorts each team by score, then fewer deaths, and lists the rest as spectators", () => {
+    const info = [1, 2, 3, 4].map((index) => ({ index, name: `p${index}`, ping: 5, loss: 0, me: index === 2, spectator: false, model: "" }));
+    const base = { dead: false, bomb: false, vip: false };
+    const rows = scoreRows(info, {
+      1: { ...base, team: "T", frags: 3, deaths: 2 }, 2: { ...base, team: "T", frags: 3, deaths: 1 }, 3: { ...base, team: "CT", frags: 0, deaths: 0 },
+    });
+    expect(rows.T.map((r) => r.index)).toEqual([2, 1]);
+    expect(rows.CT.map((r) => r.name)).toEqual(["p3"]);
+    expect(rows.spectators.map((r) => r.index)).toEqual([4]);
+  });
+});
+
+describe("TGA images", () => {
+  const header = (type: number, w: number, h: number, depth: number, desc: number) =>
+    Uint8Array.from([0, 0, type, 0, 0, 0, 0, 0, 0, 0, 0, 0, w, 0, h, 0, depth, desc]);
+
+  it("decodes bottom-up 32-bit pixels (the game's buy pictures) into top-down RGBA", () => {
+    // Two rows of one pixel, BGRA: the file's first row is the bottom of the image.
+    const tga = Uint8Array.from([...header(2, 1, 2, 32, 8), 255, 0, 0, 255, 0, 0, 255, 128]);
+    expect(Array.from(decodeTga(tga).data)).toEqual([255, 0, 0, 128, 0, 0, 255, 255]);
+  });
+
+  it("decodes run-length encoded 24-bit pixels", () => {
+    const tga = Uint8Array.from([...header(10, 3, 1, 24, 0x20), 0x82, 1, 2, 3]);
+    expect(Array.from(decodeTga(tga).data)).toEqual([3, 2, 1, 255, 3, 2, 1, 255, 3, 2, 1, 255]);
+  });
+
+  it("refuses colour-mapped images and truncated files", () => {
+    expect(() => decodeTga(Uint8Array.from(header(1, 1, 1, 8, 0)))).toThrow(/Unsupported/);
+    expect(() => decodeTga(Uint8Array.from([...header(2, 2, 2, 32, 0), 1, 2, 3]))).toThrow(/cut short/);
+  });
+});
+
+describe("status line", () => {
+  const names: Record<number, string> = { 5: "Ana" };
+  const nameOf = (i: number) => names[i];
+
+  it("shows a plugin's text as it is, such as War3FT's race and XP", () => {
+    expect(formatStatus("Blood Mage  XP: 0/450 ", {}, nameOf)).toEqual([{ text: "Blood Mage  XP: 0/450 " }]);
+  });
+
+  it("fills in CS's target ID, and drops lines whose value is unset", () => {
+    const friend = "1 %c1: %p2\n2  %h: %i3%%";
+    expect(formatStatus(friend, { 1: 1, 2: 5, 3: 75 }, nameOf)).toEqual([{ text: "Friend: " }, { text: "Ana", player: 5 }, { text: "  Health: 75%" }]);
+    expect(formatStatus("1 %c1: %p2", { 1: 2, 2: 7 }, nameOf)).toEqual([{ text: "Enemy: " }, { text: "******", player: 7 }]);
+    expect(formatStatus(friend, { 1: 0 }, nameOf)).toEqual([]);
+    expect(formatStatus("", {}, nameOf)).toEqual([]);
+  });
+
+  it("keeps the text by line and the values, and the game doesn't draw it under our health", () => {
+    const s = initialState();
+    const text = apply(s, { name: "StatusText", data: { line: 0, text: "Blood Mage  XP: 0/450" } }, 0);
+    expect(text.status.lines).toEqual({ 0: "Blood Mage  XP: 0/450" });
+    expect(apply(text, { name: "StatusText", data: { line: 0, text: "Blood Mage  XP: 0/450" } }, 0)).toBe(text);
+    expect(apply(s, { name: "StatusValue", data: { index: 2, value: 5 } }, 0).status.values).toEqual({ 2: 5 });
+    expect(replacedByUs(new MatchStore(), "StatusText", Uint8Array.of(0, 0))).toBe(true);
+  });
+});
+
+describe("War3FT panel", () => {
+  it("reads race, level, XP and items from each of War3FT's status line formats", () => {
+    expect(parseWar3("Night Elves of Kalimdor  XP: 0/150 ")).toEqual({ race: 4, level: 0, xp: 0, next: 150, items: [] });
+    expect(parseWar3("Blood Mage Level: 4   XP: 1240/1500 Boots and Necklace[3]")).toEqual({
+      race: 5, level: 4, xp: 1240, next: 1500,
+      items: [{ key: "boots", short: "Boots", name: "Boots of Speed" }, { key: "necklace", short: "Necklace", name: "Necklace of Immunity", charges: 3 }],
+    });
+    expect(parseWar3("Undead Level: 10   XP: 5820 Ankh")).toMatchObject({ race: 1, level: 10, xp: 5820, next: null, items: [{ key: "ankh" }] });
+    expect(parseWar3("No Race Claw")).toMatchObject({ race: 0, items: [{ key: "claw" }] });
+    // Anything else stays a plain status line.
+    expect(parseWar3("1 %c1: %p2")).toBeNull();
+    expect(parseWar3("Kostas Level: 3   XP: 10/20 ")).toBeNull();
+    expect(parseWar3("Blood Mage Level: 4   XP: 1240/1500 Rubber Duck")).toBeNull();
+  });
+
+  it("keeps the race when CS's target ID takes the same line, and follows the ultimate icon", () => {
+    let s = apply(initialState(), { name: "StatusText", data: { line: 0, text: "Blood Mage Level: 4   XP: 1240/1500 " } }, 0);
+    expect(s.war3).toMatchObject({ race: 5, level: 4 });
+    expect(s.status.lines).toEqual({});
+    s = apply(s, { name: "StatusText", data: { line: 0, text: "1 %c1: %p2" } }, 0);
+    expect(s.war3).toMatchObject({ race: 5 });
+    expect(s.status.lines).toEqual({ 0: "1 %c1: %p2" });
+    s = apply(s, { name: "StatusIcon", data: { status: 1, icon: "dmg_heat" } }, 0);
+    expect(s.hud.ultimate).toBe(true);
+    expect(apply(s, { name: "StatusIcon", data: { status: 0, icon: "dmg_heat" } }, 0).hud.ultimate).toBe(false);
+  });
+
+  it("stops the game drawing the ultimate icon once the panel shows it", () => {
+    const icon = (name: string) => Uint8Array.of(1, ...new TextEncoder().encode(name), 0, 255, 0, 0);
+    const store = new MatchStore();
+    expect(replacedByUs(store, "StatusIcon", icon("dmg_heat"))).toBe(false);
+    store.dispatch({ name: "StatusText", data: { line: 0, text: "Blood Mage Level: 7   XP: 2950/3600 " } });
+    expect(replacedByUs(store, "StatusIcon", icon("dmg_heat"))).toBe(true);
+    expect(replacedByUs(store, "StatusIcon", icon("rescue"))).toBe(false);
+  });
+});

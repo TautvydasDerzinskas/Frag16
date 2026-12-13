@@ -48,9 +48,11 @@ The usual approach (one zip of everything, unzipped into memory on every visit, 
 `webxash3d-proxy` does) costs about 400 MB per visit once its one-hour cache expires, plus a second
 full copy in memory from the unzip.
 
-## Packaging (`packages/content`, to build)
+## Packaging (`packages/content`)
 
-A shared package, run in two places:
+Built so far: the per-file manifest with SHA-256 per file, and texture WADs trimmed to what each map uses
+(`wad.ts`, `bsp.ts`, `select.ts`). The packs below are still the plan for the core files. A shared package,
+run in two places:
 
 - **Outpost** runs it on the host's own game folder, once per change of that folder, and keeps
   the packs in user data. The bridge serves them.
@@ -84,21 +86,81 @@ settings, no host-specific paths.
 - File traffic is capped (default: half the measured upload speed, shared by all downloading
   players) and pauses while the game channel is backed up, so a newcomer can't lag the match.
 
-## Client loader (`apps/web`, to build)
+## Client loader (`apps/web/lib/game`, built)
 
-1. On Play, work out what this server needs: the engine (from the web), core packs, the current
-   map's pack (map name known from the server list) and the server's custom content list (from the
-   host after the bridge connects).
-2. For each file: look in Cache Storage (`outpost-content-v1`, keyed by fingerprint). If missing,
-   request it over the `files` channel with retry; resume from the last offset after a drop.
-3. Check size and SHA-256 (SubtleCrypto) before storing. Standard files must match the web's
-   fingerprint list; custom files must match the host's own list.
-4. Start the engine while files download.
-5. Mount: write each core `.pk3` as-is into the engine's in-memory filesystem; the engine reads
-   files out of the zip itself, so there is one copy in memory and no unzip in the page.
-6. After the first successful game, call `navigator.storage.persist()` so the browser doesn't
-   evict the files. Check `navigator.storage.estimate()` before large downloads. The Account page
-   shows what is stored, with a button to clear it.
+The content protocol is `ContentManifest` in `packages/protocol` (`content.ts`): per-file SHA-256 rather than
+packs, so a file shared by many maps and servers is stored once. `tools/dev-content` serves it for the dev
+server; Outpost will serve the same over the bridge (index-todo D7, D9).
+
+1. `session.ts` fetches `manifest.json?map=…`: engine modules, the map's game files (texture WADs trimmed to
+   what the map uses, by `@outpost/content`) and the server's own files (`custom`).
+2. `content/plan.ts` orders the work: engine modules first, then shared files, then the map and custom files,
+   biggest first, skipping hashes already in Cache Storage (`content/store.ts`, `outpost-content-v1`).
+3. `content/download.ts` streams each file and checks size and SHA-256 before storing and using it.
+4. The engine boots from the module bytes as soon as they are in (`engine/boot.ts`), while game files keep
+   downloading; each file is written into the engine's file system as it arrives.
+5. `connect` goes through the transport (`transport/`, the dev bridge's WebSocket now, WebRTC later).
+   `engine/console.ts` reads the engine's log for the loading screen: `BUILD … SERVER` (connected),
+   `Setting up renderer` (map loading), `client connected at` (in the match), and files it fetched itself.
+6. The join gives up after 30 s without progress, not after a fixed time, so a slow but moving join finishes.
+
+Still to build: `navigator.storage.persist()` after the first game, a storage estimate before large downloads,
+and the Account page's view of stored files.
+
+## In-game screens (`apps/web/lib/game/match`, `components/game/overlay`)
+
+Picked from `design/ingame-ui.html`: scoreboard, team picker (with a skin step), buy screen and plugin menus in
+style B (glass), the HUD in style C (broadcast), with a redrawn bomb icon. They are HTML over the game and work on
+any server, because they read what the server already sends every client:
+
+- **HUD messages.** The engine keeps the client's message handlers in a fixed table (`cl_user_message_t`:
+  `char name[32]; int number, size, func`). `engine/userMessages.ts` finds it by name in the engine's static data,
+  and puts a small WebAssembly trampoline in each handler's function-table slot: our code reads the message, then
+  the game's own handler runs as before. A listener can also keep a message from the game (its own menus, the bomb
+  and buy-zone icons) or change it (HideWeapon, below). The engine's memory, table and exports come from Emscripten's
+  `instantiateWasm` hook in `engine/boot.ts`.
+- **Names and pings** come from the client's `g_PlayerInfoList`, refreshed by calling its own
+  `CHudScoreboard::GetAllPlayersInfo` (found with the engine's exported `dlsym`).
+- **The game's HUD steps aside** through its own HideWeapon flags (health and armour, timer, money): every
+  HideWeapon the server sends gets our bits added, and we send one after each spawn.
+- **State** is a pure reducer (`match/state.ts`) behind a small store; each screen subscribes to its own part with
+  `useSyncExternalStore`, so a money change re-renders the money and nothing else. No screen runs per frame.
+- **Keys** are routed in one place (`match/keys.ts`), ahead of the engine's own handler: Tab, M, B plus two digits
+  (codes numbered per team, so B 4 3 is the AK-47 or M4A1), F3/F4, 1–0 in menus, Esc. While the player types in
+  the chat (Y, U) or console (`), every key goes to the game.
+- **Picks** go back as console commands: `jointeam`/`joinclass` for the game's VGUI menus, `menuselect` for text
+  menus, the game's buy commands (`ak47`, `vesthelm`…) for the buy screen.
+- **Pictures** of guns and skins are the game's own `gfx/vgui/*.tga`, listed in the manifest
+  (`screenImages` in `packages/protocol`) and decoded in the page (`match/tga.ts`).
+- **Portraits** of players and classes are drawn from the game's own models (`lib/game/model`): a reader for studio
+  models (`.mdl` version 10, every offset bounds-checked since servers send them), a pose from one frame of a
+  sequence, and a small CPU rasterizer with a depth buffer. A held weapon (`p_m249.mdl`) follows its holder's bones
+  by name, as in the engine. It needs no second WebGL context beside the engine's, and is tested in Node on models
+  built in the test. A portrait takes a few milliseconds and is drawn once per look. The model a player wears comes
+  from `g_PlayerInfoList` too.
+- **Zombie Plague** (`match/zombie.ts`, `match/zombieShop.ts`): the HUD from `design/zombie-hud.html`; the nemesis
+  red and survivor gold with their own icons and a portrait in their banner (`design/zombie-menus.html`, R1); and
+  ZP's English menus as a shop board (option B). The board's cards show the buy screen's pictures, prices in ammo
+  packs, and each zombie class's model in a pose of its own, since all six share one model. Other plugin menus,
+  and ZP in other languages, stay the glass list.
+
+## Learned the hard way (2026-12-12)
+
+- **Never hide the engine's canvas** (`visibility: hidden`, `opacity: 0`, `display: none`). While the engine
+  drew into a hidden WebGL canvas behind the loading view, Chrome's GPU process grew to 5–7 GB in under a minute
+  and froze an 8 GB M1 Mac into kernel panics, three times. Visible under the opaque loading view, the same
+  minute stays at about 200 MB. `GameScreen.styles.test.ts` fails if a rule hides the canvas.
+- **The network layer goes in before `init()`.** The wrapper hands `net` to the engine only while it starts;
+  set afterwards, no packet ever leaves (the bridge saw 0 packets up).
+- **Engine module URLs live as long as the page.** The engine still loads libraries after `init()` resolves;
+  revoking the blob URLs then failed with "table index is out of bounds".
+- **Keep `cl_allowdownload 1`.** If the server precaches a file the client lacks and may not download, the
+  engine repeats "Verifying and downloading resources…" in one synchronous loop, about 835 times in 38 s, leaking
+  memory until it aborts (OOM). Throwing from its print hook or re-entering it doesn't stop the loop, so it must
+  never start: the downloader fills gaps (slowly, about 2 s per file, and uncached), and the manifest should list
+  every precached file (index-todo G8). `engine/resourceCheck.ts` names the missing files if it happens anyway.
+- **Test the engine in headless Chrome with software WebGL** (`--use-angle=swiftshader
+  --enable-unsafe-swiftshader`): GPU memory becomes ordinary memory that `ps` sees and macOS can swap.
 
 ## Prefetch
 
@@ -134,15 +196,16 @@ de_dust2, rendered it, and reached the team menu, 2.7 s after connecting.
   ("null function"). Players always join real servers, so this only matters for an offline practice
   mode. When connecting, the in-browser game module is unused and could be left out (1.3 MB).
 - **The upstream network layer** reports "no packet waiting" with an errno the engine prints as an
-  error on every frame. Fixed in `apps/web/lib/game/net.ts`, which returns the engine's EAGAIN.
+  error on every frame. Fixed in `apps/web/lib/game/engine/net.ts`, which returns the engine's EAGAIN.
 - **AMX Mod X works in the browser client.** Against a dev server with War3FT
   (`AMXX_PLUGINS=war3ft npm run dev:server`), the race menu opened on spawn, `say /war3menu`
   opened the options menu, picking a race worked and the War3FT XP line showed on the HUD.
 - **The engine's own download of server custom content is too slow to rely on.** It fetches one
   file at a time, about 3 s each, and stalled every time on the 93 KB `ludacrisskill.wav`
   (Ultimate Sounds) with one file left. The player stays in "connecting" until it finishes. With
-  `cl_allowdownload 0` the client joins straight away. Our loader must put the server's custom
-  files in place before `connect` (see Client loader above) and set `cl_allowdownload 0`.
+  `cl_allowdownload 0` the client joins straight away. Our loader puts the server's custom files in
+  place before `connect` (see Client loader above). It still leaves the downloader on, for files the
+  manifest misses: see "Learned the hard way" for why turning it off is worse.
 
 ## Later
 
@@ -150,6 +213,9 @@ de_dust2, rendered it, and reached the team menu, 2.7 s after connecting.
   Asyncify or JSPI), to shrink the first visit further.
 - Run the engine in a Worker with OffscreenCanvas to keep the page responsive while loading.
 - Benchmark store-only packs against deflate packs.
+- Give each Zombie Plague zombie class, the nemesis and the survivor its own original player model,
+  so they look distinct in play and in the shop and banner portraits. Today every zombie and the
+  nemesis wear `zombie_source`, and the survivor wears stock `sas`/`leet`.
 
 ## Risks
 
