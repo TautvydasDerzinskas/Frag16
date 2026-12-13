@@ -12,9 +12,13 @@ export const catalog: Plugin[] = [
     description: 'Round totals and team scores. Try /rank or /top15.' },
   { id: 'zombie_plague', name: 'Zombie Plague 5.0.8', tier: 1,
     description: 'Zombies infect humans in seven game modes, with classes, ammo packs and extra items. Press M for the menu.',
-    // Its media pack, the stock sounds and models its plugins and configs name, and the sky it switches to.
+    // Its media pack, the stock sounds and models its plugins and configs name, and the sky it switches to. Also
+    // Half-Life's zombie, the default model zp50_class_zombie always precaches, and the hostage model with its
+    // textures and the smoke sprite the game library precaches with it, for the hidden hostage
+    // zp50_objective_remover spawns so rounds can end.
     precache: [
-      'models/player/zombie_source/zombie_source.mdl', 'models/glassgibs.mdl',
+      'models/player/zombie_source/zombie_source.mdl', 'models/glassgibs.mdl', 'models/player/zombie/zombie.mdl',
+      'models/scientist.mdl', 'models/scientistt.mdl', 'sprites/smoke.spr',
       ...['v_grenade_fire', 'v_grenade_flare', 'v_grenade_frost', 'v_grenade_infect', 'v_knife_zombie']
         .map(name => `models/zombie_plague/${name}.mdl`),
       'sprites/flame.spr', 'sprites/shockwave.spr',

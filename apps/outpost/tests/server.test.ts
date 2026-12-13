@@ -341,6 +341,17 @@ test('Zombie Plague lists its whole media pack, so browser players get it with t
   for (const file of zp?.precache ?? []) assert.match(file, /^[a-z0-9_]+(\/[a-z0-9_-]+)*\.[a-z0-9]+$/)
 })
 
+test('Zombie Plague lists the stock files its code precaches, not only those its configs name', () => {
+  // Missing from the list, the browser's engine fetches them through its own downloader, a minute each.
+  const zp = catalog.find(p => p.id === 'zombie_plague')
+  // zp50_class_zombie's default model, and the hidden hostage of zp50_objective_remover (its model, its textures and
+  // the smoke sprite the game library precaches with it).
+  for (const file of ['models/player/zombie/zombie.mdl', 'models/scientist.mdl', 'models/scientistt.mdl',
+    'sprites/smoke.spr']) {
+    assert.ok(zp?.precache?.includes(file), file)
+  }
+})
+
 test('the sound catalog matches Pawn precaches and every clip is a PCM WAV', () => {
   const source = fs.readFileSync(path.join(import.meta.dirname, '../native/plugins/ultimate_sounds.sma'), 'utf8')
   const clips = Array.from(source.matchAll(/precache_sound\("outpost\/([a-z0-9]+\.wav)"\)/g), match => match[1])
