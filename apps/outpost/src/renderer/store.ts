@@ -18,9 +18,32 @@ function emit(): void {
 }
 
 /** Takes a full snapshot from the main process (start-up, saves, installs, refreshes). */
-export function apply({ settings, maps, catalog, amxxAvailable, gamedataMismatch, installed, botsInstalled, address, state,
-  hasTray, gameData }: Snapshot): void {
-  data = { settings, maps, catalog, amxxAvailable, gamedataMismatch, installed, botsInstalled, address, state, hasTray, gameData }
+export function apply({
+  settings,
+  maps,
+  catalog,
+  amxxAvailable,
+  gamedataMismatch,
+  installed,
+  botsInstalled,
+  address,
+  state,
+  hasTray,
+  gameData
+}: Snapshot): void {
+  data = {
+    settings,
+    maps,
+    catalog,
+    amxxAvailable,
+    gamedataMismatch,
+    installed,
+    botsInstalled,
+    address,
+    state,
+    hasTray,
+    gameData
+  }
   emit()
 }
 
@@ -45,4 +68,5 @@ export function subscribe(listener: Listener): void {
   listeners.add(listener)
 }
 
-export const needsSetup = ({ installed, settings, gameData }: AppData): boolean => !installed || !settings.folder || !gameData.found
+export const needsSetup = ({ installed, settings, gameData }: AppData): boolean =>
+  !installed || !settings.folder || !gameData.found

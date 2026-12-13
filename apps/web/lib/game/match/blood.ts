@@ -10,7 +10,15 @@ export type Splat = {
   drips: { x: number; y: number; length: number; width: number }[];
 };
 
-export type SplatSpec = { seed: number; size: number; flecks: number; drips: number; dripMax: number; width: number; height: number };
+export type SplatSpec = {
+  seed: number;
+  size: number;
+  flecks: number;
+  drips: number;
+  dripMax: number;
+  width: number;
+  height: number;
+};
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
@@ -43,11 +51,22 @@ export function splat({ seed, size, flecks, drips, dripMax, width, height }: Spl
     const a = random() * 2 * Math.PI;
     const dist = size * (1 + random() * 1.1);
     const r = Math.max(1.2, (1 - (dist / size - 1) / 1.3) * (2 + random() * 5));
-    out.push({ x: round(cx + dist * Math.cos(a)), y: round(cy + dist * Math.sin(a) * squash), rx: round(r * (1 + random() * 1.4)), ry: round(r), angle: Math.round((a * 180) / Math.PI) });
+    out.push({
+      x: round(cx + dist * Math.cos(a)),
+      y: round(cy + dist * Math.sin(a) * squash),
+      rx: round(r * (1 + random() * 1.4)),
+      ry: round(r),
+      angle: Math.round((a * 180) / Math.PI),
+    });
   }
   const runs: Splat["drips"] = [];
   for (let i = 0; i < drips; i++) {
-    runs.push({ x: round(cx + (random() - 0.5) * size * 1.2), y: round(cy + size * 0.25), length: round(dripMax * (0.35 + random() * 0.65)), width: round(3 + random() * 4) });
+    runs.push({
+      x: round(cx + (random() - 0.5) * size * 1.2),
+      y: round(cy + size * 0.25),
+      length: round(dripMax * (0.35 + random() * 0.65)),
+      width: round(3 + random() * 4),
+    });
   }
   return { width, height, blob, flecks: out, drips: runs };
 }

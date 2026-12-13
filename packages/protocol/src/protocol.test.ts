@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { checkNick, ContentManifest, contentUrl, engineModules, GamePath, guestNick, idPattern, newId, RoundUpload } from "./index";
+import {
+  checkNick,
+  ContentManifest,
+  contentUrl,
+  engineModules,
+  GamePath,
+  guestNick,
+  idPattern,
+  newId,
+  RoundUpload,
+} from "./index";
 
 describe("nicks", () => {
   it.each(["dust_runner", "[NVX] Mira", "0xDEAD", "a.b-c"])("accepts %s", (n) => expect(checkNick(n).ok).toBe(true));
@@ -37,7 +47,9 @@ const report = (over: Record<string, unknown> = {}) => ({
   startedAt: "2026-12-12T20:14:03Z",
   endedAt: "2026-12-12T20:16:11Z",
   winner: "CT",
-  players: [{ uid: 7, accountId: "usr_1x8Kq2abcd", team: "CT", k: 2, d: 0, hs: 1, dmg: 214, plant: 0, defuse: 1, alive: true }],
+  players: [
+    { uid: 7, accountId: "usr_1x8Kq2abcd", team: "CT", k: 2, d: 0, hs: 1, dmg: 214, plant: 0, defuse: 1, alive: true },
+  ],
   ...over,
 });
 
@@ -49,16 +61,24 @@ describe("round upload", () => {
   });
   it("accepts arrays", () => expect(RoundUpload.parse([report(), report({ seq: 42 })])).toHaveLength(2));
   it("rejects headshots above kills", () => {
-    const bad = report({ players: [{ uid: 1, team: "T", k: 1, d: 0, hs: 2, dmg: 0, plant: 0, defuse: 0, alive: true }] });
+    const bad = report({
+      players: [{ uid: 1, team: "T", k: 1, d: 0, hs: 2, dmg: 0, plant: 0, defuse: 0, alive: true }],
+    });
     expect(RoundUpload.safeParse(bad).success).toBe(false);
   });
-  it("rejects end before start", () => expect(RoundUpload.safeParse(report({ endedAt: "2026-12-12T20:00:00Z" })).success).toBe(false));
+  it("rejects end before start", () =>
+    expect(RoundUpload.safeParse(report({ endedAt: "2026-12-12T20:00:00Z" })).success).toBe(false));
 });
 
 describe("content manifest", () => {
   const hash = "a".repeat(64);
   const engine = Object.fromEntries(engineModules.map((n) => [n, { size: 1, sha256: hash }]));
-  const manifest = (path: string) => ({ version: 1, map: "de_dust2", engine, files: [{ path, size: 3, sha256: hash }] });
+  const manifest = (path: string) => ({
+    version: 1,
+    map: "de_dust2",
+    engine,
+    files: [{ path, size: 3, sha256: hash }],
+  });
 
   it("accepts game paths under valve/ and cstrike/", () => {
     expect(ContentManifest.parse(manifest("cstrike/sound/outpost/headshot9.wav")).custom).toEqual([]);
@@ -67,14 +87,25 @@ describe("content manifest", () => {
   });
 
   it("rejects paths that leave the game folder or name another root", () => {
-    for (const bad of ["cstrike/../etc/passwd", "cstrike/./x", "/cstrike/x", "cstrike//x", "dlls/cs.so", "cstrike/.hidden", "cstrike\\x", "cstrike/x\n"]) {
+    for (const bad of [
+      "cstrike/../etc/passwd",
+      "cstrike/./x",
+      "/cstrike/x",
+      "cstrike//x",
+      "dlls/cs.so",
+      "cstrike/.hidden",
+      "cstrike\\x",
+      "cstrike/x\n",
+    ]) {
       expect(GamePath.safeParse(bad).success, bad).toBe(false);
     }
     expect(ContentManifest.safeParse(manifest("cstrike/../../x")).success).toBe(false);
   });
 
   it("builds content URLs that carry the hash and escape names", () => {
-    expect(contentUrl.file({ path: "cstrike/sound/a b.wav", size: 1, sha256: hash })).toBe(`files/cstrike/sound/a%20b.wav?h=${hash}`);
+    expect(contentUrl.file({ path: "cstrike/sound/a b.wav", size: 1, sha256: hash })).toBe(
+      `files/cstrike/sound/a%20b.wav?h=${hash}`,
+    );
     expect(contentUrl.engine("client", hash)).toBe(`engine/client.wasm?h=${hash}`);
   });
 });

@@ -30,10 +30,15 @@ function upsertSql(table: "player_stats" | "clan_stats", idCol: "account_id" | "
 }
 const PLAYER_UPSERT = upsertSql("player_stats", "account_id");
 const CLAN_UPSERT = upsertSql("clan_stats", "clan_id");
-const statParams = (rows: StatRow[]) => [rows.map((r) => r.id), rows.map((r) => r.period), ...STAT_COLS.map(([c]) => rows.map((r) => r[c]))];
+const statParams = (rows: StatRow[]) => [
+  rows.map((r) => r.id),
+  rows.map((r) => r.period),
+  ...STAT_COLS.map(([c]) => rows.map((r) => r[c])),
+];
 
 /** SQLSTATE classes 22 (data exception) and 23 (constraint violation): the data is bad, not the database. */
-const isDataError = (e: unknown) => typeof (e as { code?: unknown })?.code === "string" && /^2[23]/.test((e as { code: string }).code);
+const isDataError = (e: unknown) =>
+  typeof (e as { code?: unknown })?.code === "string" && /^2[23]/.test((e as { code: string }).code);
 
 export type ConsumerStats = { batches: number; applied: number; duplicates: number; dead: number; applyMs: number };
 
@@ -48,7 +53,15 @@ export class RoundConsumer {
   private lastClaim = 0;
 
   constructor(
-    private readonly o: { pool: Pool; redis: Redis; blocking: Redis; log: Logger; consumer: string; batch: number; blockMs: number },
+    private readonly o: {
+      pool: Pool;
+      redis: Redis;
+      blocking: Redis;
+      log: Logger;
+      consumer: string;
+      batch: number;
+      blockMs: number;
+    },
   ) {}
 
   /** Create the consumer group if missing. Starting at "0" means a re-created group reprocesses
@@ -102,10 +115,15 @@ export class RoundConsumer {
     this.lastClaim = Date.now();
     let cursor = "0-0";
     do {
-      const [next, entries] = (await this.o.redis.xautoclaim(RK.rounds, RK.roundsGroup, this.o.consumer, 60_000, cursor, "COUNT", this.o.batch)) as [
-        string,
-        Entry[],
-      ];
+      const [next, entries] = (await this.o.redis.xautoclaim(
+        RK.rounds,
+        RK.roundsGroup,
+        this.o.consumer,
+        60_000,
+        cursor,
+        "COUNT",
+        this.o.batch,
+      )) as [string, Entry[]];
       if (entries.length) {
         this.o.log.warn({ count: entries.length }, "claimed abandoned round entries");
         await this.process(entries.filter((e) => e && e[1]));
@@ -121,7 +139,11 @@ export class RoundConsumer {
       const f: Record<string, string> = {};
       for (let i = 0; i < fields.length; i += 2) f[fields[i]!] = fields[i + 1]!;
       try {
-        good.push({ streamId: id, report: RoundReport.parse(JSON.parse(f.d ?? "")), receivedAt: Number(f.r) || Date.now() });
+        good.push({
+          streamId: id,
+          report: RoundReport.parse(JSON.parse(f.d ?? "")),
+          receivedAt: Number(f.r) || Date.now(),
+        });
       } catch (e) {
         dead.push({ id, fields, error: (e as Error).message.slice(0, 500) });
       }
@@ -131,7 +153,8 @@ export class RoundConsumer {
     this.stats.applyMs += performance.now() - t0;
     if (dead.length) {
       const m = this.o.redis.multi();
-      for (const d of dead) m.xadd(RK.roundsDead, "MAXLEN", "~", 100_000, "*", "src", d.id, "err", d.error, ...d.fields);
+      for (const d of dead)
+        m.xadd(RK.roundsDead, "MAXLEN", "~", 100_000, "*", "src", d.id, "err", d.error, ...d.fields);
       await m.exec();
       this.stats.dead += dead.length;
       this.o.log.warn({ count: dead.length, first: dead[0]?.error }, "round entries dead-lettered");
@@ -141,13 +164,20 @@ export class RoundConsumer {
   }
 
   /** Apply; if the data (not the database) is at fault, split the batch until the bad report is alone. */
-  private async applyIsolating(items: Incoming[], dead: { id: string; fields: string[]; error: string }[]): Promise<void> {
+  private async applyIsolating(
+    items: Incoming[],
+    dead: { id: string; fields: string[]; error: string }[],
+  ): Promise<void> {
     try {
       await this.apply(items);
     } catch (e) {
       if (!isDataError(e)) throw e;
       if (items.length === 1) {
-        dead.push({ id: items[0]!.streamId, fields: ["d", JSON.stringify(items[0]!.report)], error: (e as Error).message });
+        dead.push({
+          id: items[0]!.streamId,
+          fields: ["d", JSON.stringify(items[0]!.report)],
+          error: (e as Error).message,
+        });
         return;
       }
       const mid = items.length >> 1;
@@ -218,7 +248,9 @@ async function storeRaw(client: PoolClient, items: Incoming[]) {
  * TODO(play flow): only count accounts the web actually sent to that server (connection tickets).
  */
 async function lookupAccounts(client: PoolClient, items: Incoming[]): Promise<Map<string, string | null>> {
-  const ids = [...new Set(items.flatMap((i) => i.report.players.map((p) => p.accountId).filter((x): x is string => !!x)))];
+  const ids = [
+    ...new Set(items.flatMap((i) => i.report.players.map((p) => p.accountId).filter((x): x is string => !!x))),
+  ];
   if (!ids.length) return new Map();
   const { rows } = await client.query<{ id: string; clan_id: string | null }>(
     `SELECT a.id, m.clan_id FROM accounts a LEFT JOIN clan_members m ON m.account_id = a.id WHERE a.id = ANY($1::text[])`,

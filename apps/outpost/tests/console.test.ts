@@ -6,7 +6,15 @@ import os from 'node:os'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import test, { type TestContext } from 'node:test'
-import { commandFrame, encodeFrame, FrameReader, freePort, tailLines, xrconArgs, xrconLink } from '../src/main/console.ts'
+import {
+  commandFrame,
+  encodeFrame,
+  FrameReader,
+  freePort,
+  tailLines,
+  xrconArgs,
+  xrconLink
+} from '../src/main/console.ts'
 import { defaults } from '../src/main/config.ts'
 import { Server } from '../src/main/server.ts'
 
@@ -22,14 +30,20 @@ async function fakeXrcon(t: TestContext, port: number, handshake = true): Promis
   const server = net.createServer(socket => {
     sockets.add(socket)
     if (handshake) {
-      socket.write(Buffer.concat([encodeFrame('AINF', Buffer.alloc(77)), encodeFrame('ADON', Buffer.from('\0\0\0\x04HLDS')),
-        encodeFrame('CHAN', Buffer.alloc(60))]))
+      socket.write(
+        Buffer.concat([
+          encodeFrame('AINF', Buffer.alloc(77)),
+          encodeFrame('ADON', Buffer.from('\0\0\0\x04HLDS')),
+          encodeFrame('CHAN', Buffer.alloc(60))
+        ])
+      )
     } else {
       socket.write('SSH-2.0-OpenSSH_9.9\r\n')
     }
     const reader = new FrameReader()
     socket.on('data', (chunk: Buffer) => {
-      for (const { type, payload } of reader.push(chunk)) if (type === 'CMND') commands.push(payload.toString('utf8').replace(/\0$/, ''))
+      for (const { type, payload } of reader.push(chunk))
+        if (type === 'CMND') commands.push(payload.toString('utf8').replace(/\0$/, ''))
     })
     socket.on('error', () => {})
   })
@@ -51,8 +65,15 @@ test('XRCON frames carry their type, version and length, and are read back acros
   assert.equal(frame.subarray(12).toString(), 'status\0')
   const stream = Buffer.concat([encodeFrame('AINF', Buffer.alloc(77)), commandFrame('a'), commandFrame('bc')])
   const reader = new FrameReader()
-  const frames = [...reader.push(stream.subarray(0, 5)), ...reader.push(stream.subarray(5, 95)), ...reader.push(stream.subarray(95))]
-  assert.deepEqual(frames.map(({ type }) => type), ['AINF', 'CMND', 'CMND'])
+  const frames = [
+    ...reader.push(stream.subarray(0, 5)),
+    ...reader.push(stream.subarray(5, 95)),
+    ...reader.push(stream.subarray(95))
+  ]
+  assert.deepEqual(
+    frames.map(({ type }) => type),
+    ['AINF', 'CMND', 'CMND']
+  )
   assert.equal(frames[2]?.payload.toString(), 'bc\0')
   assert.throws(() => new FrameReader().push(Buffer.from('SSH-2.0-OpenSSH_9.9\r\n')), /Not an XRCON frame/)
 })
@@ -165,8 +186,12 @@ test('on Windows a server is reached through XRCON, and its output read from the
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-xrcon-'))
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }))
   fs.writeFileSync(path.join(cwd, 'engine.log'), 'a stale line from the last run\n')
-  const server = new Server(() => ({ file: process.execPath, args: ['-e', windowsEngine, '--'], console: 'xrcon',
-    options: { cwd, env: process.env } }))
+  const server = new Server(() => ({
+    file: process.execPath,
+    args: ['-e', windowsEngine, '--'],
+    console: 'xrcon',
+    options: { cwd, env: process.env }
+  }))
   t.after(() => server.stop())
   const settings = { ...defaults(), port: 0 }
   await server.start(settings)

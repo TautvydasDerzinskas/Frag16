@@ -69,7 +69,11 @@ export function linkRoutes(
           links.get(serverId)?.close(4001, "replaced by a newer link");
           links.set(serverId, socket);
           send({ type: "welcome", serverId, heartbeatMs: LIMITS.heartbeatMs, offlineAfterMs: LIMITS.offlineAfterMs });
-          void ctx.db.update(schema.hosts).set({ lastSeenAt: new Date() }).where(eq(schema.hosts.id, hostId)).catch(() => {});
+          void ctx.db
+            .update(schema.hosts)
+            .set({ lastSeenAt: new Date() })
+            .where(eq(schema.hosts.id, hostId))
+            .catch(() => {});
           return;
         }
         if (!serverId) return socket.close(4004, "send hello first");

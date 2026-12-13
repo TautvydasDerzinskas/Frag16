@@ -18,7 +18,12 @@ const choice = (id: string) => $<HTMLSelectElement>('#' + id)
 const startup = ['mapChoice', 'maxPlayers', 'port', 'access'] as const
 /** Each form field and the settings it edits. */
 const fields: Record<string, (keyof Settings)[]> = {
-  serverName: ['name'], mapChoice: ['map'], maxPlayers: ['slots'], port: ['port'], access: ['lan', 'listed'], folder: ['folder']
+  serverName: ['name'],
+  mapChoice: ['map'],
+  maxPlayers: ['slots'],
+  port: ['port'],
+  access: ['lan', 'listed'],
+  folder: ['folder']
 }
 /** The host's edits so far, so a save that finishes late doesn't refill over newer ones. */
 let edits = 0
@@ -43,15 +48,33 @@ function showError(message = ''): void {
 function fill(keep = false): void {
   const { settings } = current()
   if (!keep) edited.clear()
-  const set = (key: keyof Settings, write: () => void) => { if (!edited.has(key)) write() }
-  set('name', () => { input('serverName').value = settings.name })
-  set('map', () => { choice('mapChoice').value = settings.map })
-  set('slots', () => { input('maxPlayers').value = String(settings.slots) })
-  set('port', () => { input('port').value = String(settings.port) })
-  set('lan', () => { choice('access').value = accessOf(settings) })
-  set('folder', () => { input('folder').value = settings.folder })
-  set('rules', () => { rules = settings.rules })
-  set('bots', () => { bots = settings.bots })
+  const set = (key: keyof Settings, write: () => void) => {
+    if (!edited.has(key)) write()
+  }
+  set('name', () => {
+    input('serverName').value = settings.name
+  })
+  set('map', () => {
+    choice('mapChoice').value = settings.map
+  })
+  set('slots', () => {
+    input('maxPlayers').value = String(settings.slots)
+  })
+  set('port', () => {
+    input('port').value = String(settings.port)
+  })
+  set('lan', () => {
+    choice('access').value = accessOf(settings)
+  })
+  set('folder', () => {
+    input('folder').value = settings.folder
+  })
+  set('rules', () => {
+    rules = settings.rules
+  })
+  set('bots', () => {
+    bots = settings.bots
+  })
   showNote()
 }
 
@@ -85,7 +108,10 @@ function change(patch: game.Change): void {
 }
 
 /** Runs a download from the main process, showing it on this tab while it runs. */
-async function download(kind: 'engine' | 'bots' | 'game', task: () => Promise<Parameters<typeof apply>[0]>): Promise<void> {
+async function download(
+  kind: 'engine' | 'bots' | 'game',
+  task: () => Promise<Parameters<typeof apply>[0]>
+): Promise<void> {
   downloading = kind
   render(current())
   try {
@@ -111,8 +137,13 @@ function guard<T>(task: () => Promise<T>): () => Promise<T | undefined> {
 export function init({ maps }: AppData): void {
   choice('mapChoice').replaceChildren(...maps.map(map => new Option(map, map)))
   if (api().web) {
-    $('#folderHint').replaceChildren('The container keeps its game data here. Mount a folder that holds ',
-      code('cstrike'), ' and ', code('valve'), ' at this path.')
+    $('#folderHint').replaceChildren(
+      'The container keeps its game data here. Mount a folder that holds ',
+      code('cstrike'),
+      ' and ',
+      code('valve'),
+      ' at this path.'
+    )
   }
   initSections()
   game.init(change)
@@ -126,36 +157,87 @@ export function init({ maps }: AppData): void {
     if (keys.includes('slots')) drawGame(current())
     if (keys.includes('lan') || keys.includes('port')) showNote()
   })
-  on('#browse', 'click', guard(async () => {
-    const folder = await api().browse()
-    if (folder) {
-      input('folder').value = folder
-      edits++
-      edited.set('folder', edits)
-    }
-  }), notify)
-  on('#install', 'click', guard(() => download('engine', () => api().install())), notify)
-  on('#installBots', 'click', guard(() => download('bots', () => api().installBots())), notify)
-  on('#downloadGame', 'click', guard(() => download('game', () => api().downloadGame())), notify)
-  on('#revert', 'click', () => { fill(); drawGame(current()); showError() }, notify)
-  on('#settings', 'submit', guard(async () => {
-    const saved = current().settings
-    const submitted = new Map(edited)
-    const settings = withEdits(saved, {
-      ...saved,
-      name: input('serverName').value, map: choice('mapChoice').value,
-      slots: input('maxPlayers').valueAsNumber, port: input('port').valueAsNumber,
-      ...networkOf(choice('access').value), folder: input('folder').value, rules, bots
-    }, submitted.keys())
-    // The fields stay usable while it saves; edits made meanwhile stay in the form, still unsaved. The fields this
-    // save stored are no longer edits, so a later change from another tab shows in them again.
-    if (!await saveForm(async () => apply(await api().save(settings)), () => edits, () => fill())) {
-      settle(edited, submitted)
-      fill(true)
-    }
-    notify('Settings saved.')
-  }), notify)
-  onSelect(panel => { if (panel === 'settings') fill(true) })
+  on(
+    '#browse',
+    'click',
+    guard(async () => {
+      const folder = await api().browse()
+      if (folder) {
+        input('folder').value = folder
+        edits++
+        edited.set('folder', edits)
+      }
+    }),
+    notify
+  )
+  on(
+    '#install',
+    'click',
+    guard(() => download('engine', () => api().install())),
+    notify
+  )
+  on(
+    '#installBots',
+    'click',
+    guard(() => download('bots', () => api().installBots())),
+    notify
+  )
+  on(
+    '#downloadGame',
+    'click',
+    guard(() => download('game', () => api().downloadGame())),
+    notify
+  )
+  on(
+    '#revert',
+    'click',
+    () => {
+      fill()
+      drawGame(current())
+      showError()
+    },
+    notify
+  )
+  on(
+    '#settings',
+    'submit',
+    guard(async () => {
+      const saved = current().settings
+      const submitted = new Map(edited)
+      const settings = withEdits(
+        saved,
+        {
+          ...saved,
+          name: input('serverName').value,
+          map: choice('mapChoice').value,
+          slots: input('maxPlayers').valueAsNumber,
+          port: input('port').valueAsNumber,
+          ...networkOf(choice('access').value),
+          folder: input('folder').value,
+          rules,
+          bots
+        },
+        submitted.keys()
+      )
+      // The fields stay usable while it saves; edits made meanwhile stay in the form, still unsaved. The fields this
+      // save stored are no longer edits, so a later change from another tab shows in them again.
+      if (
+        !(await saveForm(
+          async () => apply(await api().save(settings)),
+          () => edits,
+          () => fill()
+        ))
+      ) {
+        settle(edited, submitted)
+        fill(true)
+      }
+      notify('Settings saved.')
+    }),
+    notify
+  )
+  onSelect(panel => {
+    if (panel === 'settings') fill(true)
+  })
 }
 
 export function render(data: AppData): void {
@@ -166,8 +248,11 @@ export function render(data: AppData): void {
   $('#live').hidden = !active
   $('#install').hidden = data.installed && !installing
   $('#install').textContent = installing ? 'Installing…' : 'Install engine'
-  $('#engineState').textContent = data.installed ? 'Engine and CS server module installed.' :
-    installing ? 'Downloading and verifying files…' : 'Downloads the engine and CS module from GitHub.'
+  $('#engineState').textContent = data.installed
+    ? 'Engine and CS server module installed.'
+    : installing
+      ? 'Downloading and verifying files…'
+      : 'Downloads the engine and CS module from GitHub.'
   $<HTMLButtonElement>('#browse').disabled = active || installing
   for (const button of $$<HTMLButtonElement>('#settings .actions button')) button.disabled = !!downloading
   $<HTMLButtonElement>('#install').disabled = !!downloading

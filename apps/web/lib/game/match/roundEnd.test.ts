@@ -4,7 +4,8 @@ import { initialState, withRoundEnd } from "./state";
 
 // StatsX's round-end block as format_roundend_hudstats builds it from its English words (statsx.txt): the awards,
 // a gap, then the teams and the totals.
-const BLOCK = "Most damage done by: Moss\n5 hit(s) / 312 dmg -- 62.00% eff. / 38.46% acc.\n" +
+const BLOCK =
+  "Most damage done by: Moss\n5 hit(s) / 312 dmg -- 62.00% eff. / 38.46% acc.\n" +
   "Best score: Big Ghost\n3 kill(s) / 2 hs -- 71.43% eff. / 45.00% acc.\n\n\n" +
   "TERRORIST 4 / 58.33% eff. / 31.25% acc.\nCT 2 / 41.67% eff. / 27.12% acc.\nTotal: 6 kill(s) / 3 hs -- 22 Hits / 71 shot(s)\n";
 
@@ -20,22 +21,32 @@ describe("round end", () => {
     expect(roundResult("#Round_Draw")).toMatchObject({ winner: null, title: "Round draw" });
     expect(roundResult("#terrorists_win")?.winner).toBe("T");
     // Other centre messages, and plain text, aren't a round's end.
-    for (const other of ["#Bomb_Planted", "#Cant_buy", "Terrorists_Win", ""]) expect(roundResult(other), other).toBeNull();
+    for (const other of ["#Bomb_Planted", "#Cant_buy", "Terrorists_Win", ""])
+      expect(roundResult(other), other).toBeNull();
   });
 
   it("reads StatsX's round-end block: the awards, the teams and the totals", () => {
     expect(parseRoundStats(BLOCK)).toEqual({
       best: { name: "Big Ghost", kills: 3, headshots: 2 },
       damage: { name: "Moss", hits: 5, damage: 312 },
-      teams: { T: { score: 4, efficiency: 58.33, accuracy: 31.25 }, CT: { score: 2, efficiency: 41.67, accuracy: 27.12 } },
+      teams: {
+        T: { score: 4, efficiency: 58.33, accuracy: 31.25 },
+        CT: { score: 2, efficiency: 41.67, accuracy: 27.12 },
+      },
       total: { kills: 6, headshots: 3, hits: 22, shots: 71 },
     });
   });
 
   it("takes whichever parts the server turns on, and leaves any other HUD text alone", () => {
     const teamsOnly = "\n\n\n\n\n\nTERRORIST 4 / 58.33% eff. / 31.25% acc.\nCT 2 / 41.67% eff. / 27.12% acc.\n";
-    expect(parseRoundStats(teamsOnly)).toMatchObject({ best: null, damage: null, teams: { T: { score: 4 } }, total: null });
-    for (const other of ["Round 3 of 30", "Best score: Moss", "Moss: Multi-Kill!", ""]) expect(parseRoundStats(other), other).toBeNull();
+    expect(parseRoundStats(teamsOnly)).toMatchObject({
+      best: null,
+      damage: null,
+      teams: { T: { score: 4 } },
+      total: null,
+    });
+    for (const other of ["Round 3 of 30", "Best score: Moss", "Moss: Multi-Kill!", ""])
+      expect(parseRoundStats(other), other).toBeNull();
   });
 
   it("puts the result and StatsX's block, a moment apart in either order, into one round's end", () => {

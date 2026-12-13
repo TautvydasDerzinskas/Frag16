@@ -27,24 +27,38 @@ const players: PlayerSource = { read: () => PREVIEW_PLAYERS };
 function PreviewShop({ store, pictures }: { store: MatchStore; pictures: ReturnType<typeof picturesFrom> }) {
   const menu = useMatch(store, (s) => s.menu);
   const packs = useMatch(store, (s) => s.zombie?.ammoPacks ?? 0);
-  if (menu?.kind === "text" && menu.radio) return <RadioCard radio={menu.radio} menu={menu.menu} keys={menu.keys} pick={() => {}} run={() => {}} />;
+  if (menu?.kind === "text" && menu.radio)
+    return <RadioCard radio={menu.radio} menu={menu.menu} keys={menu.keys} pick={() => {}} run={() => {}} />;
   if (menu?.kind !== "text") return null;
   const shop = zombieShop(menu.text, menu.menu);
   if (!shop) return <TextMenu menu={menu.menu} keys={menu.keys} pick={() => {}} />;
-  return <ZombieShop shop={shop} keys={menu.keys} packs={packs} pictures={pictures} myModel={PREVIEW_PLAYERS.find((p) => p.me)?.model} pick={() => {}} />;
+  return (
+    <ZombieShop
+      shop={shop}
+      keys={menu.keys}
+      packs={packs}
+      pictures={pictures}
+      myModel={PREVIEW_PLAYERS.find((p) => p.me)?.model}
+      pick={() => {}}
+    />
+  );
 }
 
 export function HudPreview({ initial, content }: { initial: Moment; content: string }) {
   const [moment, setMoment] = useState(initial);
   const [store, setStore] = useState<MatchStore | null>(null);
   const [bar, setBar] = useState<Bar>(() => previewBar(initial) ?? CLOSED_BAR);
-  const pictures = useMemo(() => picturesFrom(async (path) => {
-    for (const route of ["files", "custom"]) {
-      const response = await fetch(`${content}/content/${route}/${path}`);
-      if (response.ok) return new Uint8Array(await response.arrayBuffer());
-    }
-    return undefined;
-  }, blobUrl), [content]);
+  const pictures = useMemo(
+    () =>
+      picturesFrom(async (path) => {
+        for (const route of ["files", "custom"]) {
+          const response = await fetch(`${content}/content/${route}/${path}`);
+          if (response.ok) return new Uint8Array(await response.arrayBuffer());
+        }
+        return undefined;
+      }, blobUrl),
+    [content],
+  );
   useEffect(() => {
     const store = new MatchStore();
     store.update(() => previewState(initial, Date.now()));
@@ -61,7 +75,11 @@ export function HudPreview({ initial, content }: { initial: Moment; content: str
     const onKey = (e: KeyboardEvent) => {
       const box = e.target instanceof HTMLInputElement ? e.target : null;
       const s = store.get();
-      const step = barKey(bar, { code: e.code, key: e.key, shift: e.shiftKey, caretAtEnd: !box || box.selectionEnd === box.value.length }, barView(s.admin, PREVIEW_PLAYERS, s.players));
+      const step = barKey(
+        bar,
+        { code: e.code, key: e.key, shift: e.shiftKey, caretAtEnd: !box || box.selectionEnd === box.value.length },
+        barView(s.admin, PREVIEW_PLAYERS, s.players),
+      );
       if (step.take) e.preventDefault();
       setBar(step.bar);
     };
@@ -73,7 +91,13 @@ export function HudPreview({ initial, content }: { initial: Moment; content: str
       <h1 className={css.title}>HUD preview</h1>
       <div className={css.moments} role="group" aria-label="Moment">
         {(Object.keys(MOMENTS) as Moment[]).map((key) => (
-          <button key={key} type="button" className={`btn sm ${key === moment ? "primary" : ""}`} aria-pressed={key === moment} onClick={() => show(key)}>
+          <button
+            key={key}
+            type="button"
+            className={`btn sm ${key === moment ? "primary" : ""}`}
+            aria-pressed={key === moment}
+            onClick={() => show(key)}
+          >
             {MOMENTS[key]}
           </button>
         ))}
@@ -81,7 +105,14 @@ export function HudPreview({ initial, content }: { initial: Moment; content: str
       <div className={css.stage}>
         {store && (
           <div className={overlay.overlay}>
-            <Hud store={store} me={PREVIEW_ME} players={players} pictures={pictures} command={() => {}} onAdmin={() => setBar((b) => openBar(b, store.get().admin?.role ?? "none"))} />
+            <Hud
+              store={store}
+              me={PREVIEW_ME}
+              players={players}
+              pictures={pictures}
+              command={() => {}}
+              onAdmin={() => setBar((b) => openBar(b, store.get().admin?.role ?? "none"))}
+            />
             <PreviewShop store={store} pictures={pictures} />
             {bar.open && <AdminBar store={store} players={players} bar={bar} onStep={(step) => setBar(step.bar)} />}
           </div>

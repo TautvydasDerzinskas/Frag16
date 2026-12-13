@@ -15,7 +15,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <Window title="Log in">
       <LoginForm next={next} />
       <p className="muted" style={{ margin: 0 }}>
-        No account? <Link href={`/register?next=${encodeURIComponent(next)}`}>Create one</Link>. You can also play as a guest.
+        No account? <Link href={`/register?next=${encodeURIComponent(next)}`}>Create one</Link>. You can also play as a
+        guest.
       </p>
     </Window>
   );

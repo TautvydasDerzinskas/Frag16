@@ -14,7 +14,9 @@ const gameData = (name: string): string => {
   return root;
 };
 
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "outpost-setup-")); });
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "outpost-setup-"));
+});
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("linkGameData", () => {

@@ -24,48 +24,119 @@ const NOTES: Partial<Record<Shop["kind"], string>> = {
   humanClass: "Takes effect the next time you spawn.",
 };
 
-function Picture({ picture, pictures, myModel }: { picture: ShopPicture; pictures: Pictures; myModel: string | undefined }) {
-  if (picture.kind === "icon") return <span className={css.shopIcon}><ShopIconView icon={picture.icon} /></span>;
+function Picture({
+  picture,
+  pictures,
+  myModel,
+}: {
+  picture: ShopPicture;
+  pictures: Pictures;
+  myModel: string | undefined;
+}) {
+  if (picture.kind === "icon")
+    return (
+      <span className={css.shopIcon}>
+        <ShopIconView icon={picture.icon} />
+      </span>
+    );
   if (picture.kind === "image") {
-    return <span className={css.shopGun}><GameImage pictures={pictures} path={picture.path} alt="" fallback={<ShopIconView icon="aim" />} /></span>;
+    return (
+      <span className={css.shopGun}>
+        <GameImage pictures={pictures} path={picture.path} alt="" fallback={<ShopIconView icon="aim" />} />
+      </span>
+    );
   }
   const path = playerModelPath(picture.model ?? myModel ?? HUMAN_MODEL) ?? playerModelPath(HUMAN_MODEL)!;
   const look: ModelLook = {
-    path, ...FIGURE, sequence: picture.sequence,
+    path,
+    ...FIGURE,
+    sequence: picture.sequence,
     ...(picture.frame === undefined ? {} : { frame: picture.frame }),
     ...(picture.blend === undefined ? {} : { blend: picture.blend }),
     ...(picture.held ? { held: picture.held } : {}),
   };
   const fallback = <ShopIconView icon={picture.model === null ? "human" : "zombie"} />;
-  return <span className={css.shopFigure}><ModelImage pictures={pictures} look={look} alt="" fallback={fallback} /></span>;
+  return (
+    <span className={css.shopFigure}>
+      <ModelImage pictures={pictures} look={look} alt="" fallback={fallback} />
+    </span>
+  );
 }
 
-function Card({ card, shop, keys, packs, pictures, myModel, pick }: {
-  card: ShopCard; shop: Shop; keys: number; packs: number; pictures: Pictures; myModel: string | undefined; pick: (key: number) => void;
+function Card({
+  card,
+  shop,
+  keys,
+  packs,
+  pictures,
+  myModel,
+  pick,
+}: {
+  card: ShopCard;
+  shop: Shop;
+  keys: number;
+  packs: number;
+  pictures: Pictures;
+  myModel: string | undefined;
+  pick: (key: number) => void;
 }) {
   const short = card.cost !== undefined && card.cost > packs;
   const tile = shop.kind === "main";
-  const classes = [css.shopCard, tile ? css.shopTile : "", card.picture.kind === "figure" ? css.shopClass : "", card.disabled || short ? css.shopOff : ""];
+  const classes = [
+    css.shopCard,
+    tile ? css.shopTile : "",
+    card.picture.kind === "figure" ? css.shopClass : "",
+    card.disabled || short ? css.shopOff : "",
+  ];
   // A row ZP greys still goes to ZP, which says why you can't have it; only keys the menu refuses are disabled.
   return (
-    <button type="button" className={classes.join(" ")} disabled={!keyAllowed(keys, card.key)} onClick={() => pick(card.key)}
-      aria-label={[card.name, card.sub, card.cost !== undefined ? `${card.cost} ammo packs` : "", card.current ? "current class" : ""].filter(Boolean).join(", ")}>
+    <button
+      type="button"
+      className={classes.join(" ")}
+      disabled={!keyAllowed(keys, card.key)}
+      onClick={() => pick(card.key)}
+      aria-label={[
+        card.name,
+        card.sub,
+        card.cost !== undefined ? `${card.cost} ammo packs` : "",
+        card.current ? "current class" : "",
+      ]
+        .filter(Boolean)
+        .join(", ")}
+    >
       <kbd>{keyLabel(card.key)}</kbd>
       <Picture picture={card.picture} pictures={pictures} myModel={myModel} />
-      <span className={css.shopName}>{card.name}{card.current && <span className={css.shopCurrent}>CURRENT</span>}</span>
+      <span className={css.shopName}>
+        {card.name}
+        {card.current && <span className={css.shopCurrent}>CURRENT</span>}
+      </span>
       {!tile && card.sub && <span className={css.shopSub}>{card.sub}</span>}
       {card.health !== undefined && shop.toughest && (
         <span className={css.shopHealth}>
-          <span className={css.shopBar} aria-hidden="true"><b style={{ inlineSize: `${(card.health / shop.toughest) * 100}%` }} /></span>
+          <span className={css.shopBar} aria-hidden="true">
+            <b style={{ inlineSize: `${(card.health / shop.toughest) * 100}%` }} />
+          </span>
           <small>{count(card.health)} HP</small>
         </span>
       )}
-      {card.cost !== undefined && <span className={`${css.shopPrice} ${short ? css.shopShort : ""}`}><PackIcon />{card.cost}</span>}
+      {card.cost !== undefined && (
+        <span className={`${css.shopPrice} ${short ? css.shopShort : ""}`}>
+          <PackIcon />
+          {card.cost}
+        </span>
+      )}
     </button>
   );
 }
 
-export function ZombieShop({ shop, keys, packs, pictures, myModel, pick }: {
+export function ZombieShop({
+  shop,
+  keys,
+  packs,
+  pictures,
+  myModel,
+  pick,
+}: {
   shop: Shop;
   keys: number;
   /** Our ammo packs, to show what we can afford. */
@@ -75,25 +146,52 @@ export function ZombieShop({ shop, keys, packs, pictures, myModel, pick }: {
   myModel: string | undefined;
   pick: (key: number) => void;
 }) {
-  const grid = shop.kind === "main" ? css.shopTiles : shop.kind === "zombieClass" || shop.kind === "humanClass" ? css.shopClasses : css.shopGrid;
+  const grid =
+    shop.kind === "main"
+      ? css.shopTiles
+      : shop.kind === "zombieClass" || shop.kind === "humanClass"
+        ? css.shopClasses
+        : css.shopGrid;
   const note = NOTES[shop.kind] ?? (shop.page ? `Page ${shop.page}` : undefined);
   return (
-    <section className={`${css.glass} ${css.shop} ${shop.kind === "humanClass" ? css.toneH : css.toneZ}`} aria-label={shop.title}>
+    <section
+      className={`${css.glass} ${css.shop} ${shop.kind === "humanClass" ? css.toneH : css.toneZ}`}
+      aria-label={shop.title}
+    >
       <div className={css.shopTop}>
         <b>{shop.title}</b>
-        <span className={css.shopBalance}><PackIcon />{count(packs)} packs</span>
+        <span className={css.shopBalance}>
+          <PackIcon />
+          {count(packs)} packs
+        </span>
       </div>
       <div className={grid}>
         {shop.cards.map((card) => (
-          <Card key={card.key} card={card} shop={shop} keys={keys} packs={packs} pictures={pictures} myModel={myModel} pick={pick} />
+          <Card
+            key={card.key}
+            card={card}
+            shop={shop}
+            keys={keys}
+            packs={packs}
+            pictures={pictures}
+            myModel={myModel}
+            pick={pick}
+          />
         ))}
       </div>
       <div className={css.shopFoot}>
         <span>{note}</span>
         <span className={css.shopNav}>
           {shop.nav.map((n) => (
-            <button key={n.key} type="button" className={css.shopNavButton} disabled={n.disabled || !keyAllowed(keys, n.key)} onClick={() => pick(n.key)}>
-              <kbd>{keyLabel(n.key)}</kbd>{n.key === 10 ? "Close" : n.label}
+            <button
+              key={n.key}
+              type="button"
+              className={css.shopNavButton}
+              disabled={n.disabled || !keyAllowed(keys, n.key)}
+              onClick={() => pick(n.key)}
+            >
+              <kbd>{keyLabel(n.key)}</kbd>
+              {n.key === 10 ? "Close" : n.label}
             </button>
           ))}
         </span>

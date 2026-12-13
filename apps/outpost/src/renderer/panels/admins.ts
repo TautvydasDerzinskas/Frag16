@@ -22,8 +22,14 @@ function roleOptions(select: HTMLSelectElement, chosen: Role): void {
   select.replaceChildren(...roles.map(role => new Option(roleNames[role], role, false, role === chosen)))
 }
 
-function entry(main: (string | HTMLElement)[], detail: string, button: string, label: string, action: AdminAction,
-  done: string): HTMLLIElement {
+function entry(
+  main: (string | HTMLElement)[],
+  detail: string,
+  button: string,
+  label: string,
+  action: AdminAction,
+  done: string
+): HTMLLIElement {
   const item = element('li')
   const name = element('span', undefined, 'name')
   name.append(...main)
@@ -43,16 +49,42 @@ function draw(): void {
   const { admins, invites, bans } = list
   $('#adminCount').textContent = adminCount(admins.length, invites.length)
   $('#adminList').replaceChildren(
-    ...admins.map(admin => entry([badge(admin.role), element('span', admin.name)], `${viaText(admin.via)} · added by ${admin.by || 'Outpost'}`,
-      'Remove', `Remove ${admin.name} from the admins`, { kind: 'remove', id: admin.id }, `${admin.name} is no longer an admin.`)),
-    ...invites.map(invite => entry([badge(invite.role), element('span', 'Invite code', 'muted')], timeLeft(invite.until, now),
-      'Cancel', `Cancel the ${roleNames[invite.role].toLowerCase()} invite code`, { kind: 'remove', id: invite.id }, 'Invite code cancelled.')),
-    ...admins.length || invites.length ? [] : [none('No admins yet. Make an invite code for a player you trust.')])
+    ...admins.map(admin =>
+      entry(
+        [badge(admin.role), element('span', admin.name)],
+        `${viaText(admin.via)} · added by ${admin.by || 'Outpost'}`,
+        'Remove',
+        `Remove ${admin.name} from the admins`,
+        { kind: 'remove', id: admin.id },
+        `${admin.name} is no longer an admin.`
+      )
+    ),
+    ...invites.map(invite =>
+      entry(
+        [badge(invite.role), element('span', 'Invite code', 'muted')],
+        timeLeft(invite.until, now),
+        'Cancel',
+        `Cancel the ${roleNames[invite.role].toLowerCase()} invite code`,
+        { kind: 'remove', id: invite.id },
+        'Invite code cancelled.'
+      )
+    ),
+    ...(admins.length || invites.length ? [] : [none('No admins yet. Make an invite code for a player you trust.')])
+  )
   $('#banCount').textContent = bans.length ? plural(bans.length, 'ban', 'bans') : ''
   $('#banList').replaceChildren(
-    ...bans.map(ban => entry([element('span', ban.name)], `${timeLeft(ban.until, now)} · by ${ban.by || 'Outpost'}`, 'Unban',
-      `Unban ${ban.name}`, { kind: 'remove', id: ban.id }, `${ban.name} can join again.`)),
-    ...bans.length ? [] : [none('No one is banned. Admins ban from the game, you from the Players tab.')])
+    ...bans.map(ban =>
+      entry(
+        [element('span', ban.name)],
+        `${timeLeft(ban.until, now)} · by ${ban.by || 'Outpost'}`,
+        'Unban',
+        `Unban ${ban.name}`,
+        { kind: 'remove', id: ban.id },
+        `${ban.name} can join again.`
+      )
+    ),
+    ...(bans.length ? [] : [none('No one is banned. Admins ban from the game, you from the Players tab.')])
+  )
 }
 
 async function load(): Promise<void> {
@@ -85,41 +117,74 @@ async function run(action: AdminAction, done: string): Promise<AdminResult | und
 export function init(): void {
   roleOptions($<HTMLSelectElement>('#inviteRole'), 'admin')
   roleOptions($<HTMLSelectElement>('#passwordRole'), 'moderator')
-  on('#invite', 'click', async () => {
-    const role = $<HTMLSelectElement>('#inviteRole').value as Role
-    const code = (await run({ kind: 'invite', role }, `Invite code for ${role === 'moderator' ? 'a' : 'an'} ${role} made.`))?.code
-    if (!code) return
-    $('#inviteCode').textContent = code
-    $('#inviteSay').textContent = '/admin ' + code
-    $('#codeBox').hidden = false
-  }, notify)
-  on('#copyCode', 'click', async () => {
-    await copyText($('#inviteCode').textContent ?? '')
-    notify('Invite code copied.')
-  }, notify)
-  on('#showPassword', 'click', () => {
-    const form = $('#passwordForm')
-    form.hidden = !form.hidden
-    $('#showPassword').setAttribute('aria-expanded', String(!form.hidden))
-    if (!form.hidden) $<HTMLInputElement>('#adminName').focus()
-  }, notify)
+  on(
+    '#invite',
+    'click',
+    async () => {
+      const role = $<HTMLSelectElement>('#inviteRole').value as Role
+      const code = (
+        await run({ kind: 'invite', role }, `Invite code for ${role === 'moderator' ? 'a' : 'an'} ${role} made.`)
+      )?.code
+      if (!code) return
+      $('#inviteCode').textContent = code
+      $('#inviteSay').textContent = '/admin ' + code
+      $('#codeBox').hidden = false
+    },
+    notify
+  )
+  on(
+    '#copyCode',
+    'click',
+    async () => {
+      await copyText($('#inviteCode').textContent ?? '')
+      notify('Invite code copied.')
+    },
+    notify
+  )
+  on(
+    '#showPassword',
+    'click',
+    () => {
+      const form = $('#passwordForm')
+      form.hidden = !form.hidden
+      $('#showPassword').setAttribute('aria-expanded', String(!form.hidden))
+      if (!form.hidden) $<HTMLInputElement>('#adminName').focus()
+    },
+    notify
+  )
   $('#adminPassword').addEventListener('input', () => {
     $('#passwordSay').textContent = $<HTMLInputElement>('#adminPassword').value || 'password'
   })
-  on('#adminForm', 'submit', async () => {
-    const name = $<HTMLInputElement>('#adminName')
-    const password = $<HTMLInputElement>('#adminPassword')
-    const role = $<HTMLSelectElement>('#passwordRole').value as Role
-    if (!await run({ kind: 'password', name: name.value, password: password.value, role },
-      `${name.value.trim()} can sign in as ${role === 'moderator' ? 'a' : 'an'} ${role}.`)) return
-    name.value = ''
-    password.value = ''
-    $('#passwordSay').textContent = 'password'
-  }, notify)
-  onSection(section => { if (section === 'admins') void load() })
-  onSelect(panel => { if (panel === 'settings' && currentSection() === 'admins') void load() })
+  on(
+    '#adminForm',
+    'submit',
+    async () => {
+      const name = $<HTMLInputElement>('#adminName')
+      const password = $<HTMLInputElement>('#adminPassword')
+      const role = $<HTMLSelectElement>('#passwordRole').value as Role
+      if (
+        !(await run(
+          { kind: 'password', name: name.value, password: password.value, role },
+          `${name.value.trim()} can sign in as ${role === 'moderator' ? 'a' : 'an'} ${role}.`
+        ))
+      )
+        return
+      name.value = ''
+      password.value = ''
+      $('#passwordSay').textContent = 'password'
+    },
+    notify
+  )
+  onSection(section => {
+    if (section === 'admins') void load()
+  })
+  onSelect(panel => {
+    if (panel === 'settings' && currentSection() === 'admins') void load()
+  })
   // The time left on invites and bans counts down while it shows.
-  setInterval(() => { if (visible() && !document.hidden) draw() }, 30_000)
+  setInterval(() => {
+    if (visible() && !document.hidden) draw()
+  }, 30_000)
 }
 
 export function render({ amxxAvailable, state }: AppData): void {

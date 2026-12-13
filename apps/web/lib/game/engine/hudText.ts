@@ -43,7 +43,8 @@ export function hudTextReader(rt: EngineRuntime): HudTextReader {
     const channel = new TextDecoder().decode(name).match(/^TextMessage(\d)\0?$/)?.[1];
     if (channel === undefined) return undefined;
     const nameAt = name.byteOffset;
-    if (!entries.has(nameAt)) entries.set(nameAt, findTextEntry(heap(rt), rt.staticData.from, rt.staticData.to, nameAt));
+    if (!entries.has(nameAt))
+      entries.set(nameAt, findTextEntry(heap(rt), rt.staticData.from, rt.staticData.to, nameAt));
     const entry = entries.get(nameAt);
     return entry === undefined ? undefined : readTextEntry(heap(rt), entry, Number(channel));
   };

@@ -42,12 +42,34 @@ test('AMX Mod X builds with the Python 3 command each system has', () => {
 
 test('the game data CI caches holds what a server reads, and no sounds, textures or other maps', () => {
   const maps = ['de_dust2']
-  for (const file of ['valve/liblist.gam', 'valve/delta.lst', 'valve/gfx.wad', 'valve/decals.wad', 'cstrike/decals.wad',
-    'cstrike/liblist.gam', 'cstrike/events/ak47.sc', 'cstrike/models/player/gign/gign.mdl', 'valve/sprites/laserbeam.spr',
-    'cstrike/maps/de_dust2.bsp', 'cstrike\\models\\w_c4.mdl']) assert.equal(keep(file, maps), true, file)
-  for (const file of ['valve/halflife.wad', 'cstrike/cs_dust.wad', 'cstrike/sound/radio/go.wav', 'cstrike/maps/de_nuke.bsp',
-    'cstrike/maps/de_dust2.res', 'cstrike/overviews/de_dust2.bmp', 'cstrike/dlls/cs.so', 'valve/media/gamestartup.mp3',
-    'other/liblist.gam', 'valve', 'readme.txt']) assert.equal(keep(file, maps), false, file)
+  for (const file of [
+    'valve/liblist.gam',
+    'valve/delta.lst',
+    'valve/gfx.wad',
+    'valve/decals.wad',
+    'cstrike/decals.wad',
+    'cstrike/liblist.gam',
+    'cstrike/events/ak47.sc',
+    'cstrike/models/player/gign/gign.mdl',
+    'valve/sprites/laserbeam.spr',
+    'cstrike/maps/de_dust2.bsp',
+    'cstrike\\models\\w_c4.mdl'
+  ])
+    assert.equal(keep(file, maps), true, file)
+  for (const file of [
+    'valve/halflife.wad',
+    'cstrike/cs_dust.wad',
+    'cstrike/sound/radio/go.wav',
+    'cstrike/maps/de_nuke.bsp',
+    'cstrike/maps/de_dust2.res',
+    'cstrike/overviews/de_dust2.bmp',
+    'cstrike/dlls/cs.so',
+    'valve/media/gamestartup.mp3',
+    'other/liblist.gam',
+    'valve',
+    'readme.txt'
+  ])
+    assert.equal(keep(file, maps), false, file)
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-trim-'))
   try {
@@ -56,7 +78,10 @@ test('the game data CI caches holds what a server reads, and no sounds, textures
       fs.writeFileSync(path.join(dir, 'from', file), file)
     }
     assert.equal(trim(path.join(dir, 'from'), path.join(dir, 'to'), maps), 2)
-    assert.equal(fs.readFileSync(path.join(dir, 'to', 'cstrike', 'maps', 'de_dust2.bsp'), 'utf8'), 'cstrike/maps/de_dust2.bsp')
+    assert.equal(
+      fs.readFileSync(path.join(dir, 'to', 'cstrike', 'maps', 'de_dust2.bsp'), 'utf8'),
+      'cstrike/maps/de_dust2.bsp'
+    )
     assert.ok(!fs.existsSync(path.join(dir, 'to', 'cstrike', 'sound')))
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })

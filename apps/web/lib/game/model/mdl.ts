@@ -19,7 +19,14 @@ export type Sequence = {
  * see-through). */
 export const TextureFlag = { Chrome: 2, Fullbright: 4, Additive: 0x20, Masked: 0x40 } as const;
 
-export type Texture = { name: string; flags: number; width: number; height: number; pixels: Uint8Array; palette: Uint8Array };
+export type Texture = {
+  name: string;
+  flags: number;
+  width: number;
+  height: number;
+  pixels: Uint8Array;
+  palette: Uint8Array;
+};
 
 /** Triangles as corners of four numbers: vertex index, normal index, s and t (in texels). */
 export type Mesh = { skin: number; corners: Int16Array };
@@ -57,15 +64,27 @@ const MESH = 20;
 
 // Generous caps over what the engine itself accepts, so a real model always fits and a hostile one can't make us
 // allocate or loop without end.
-const LIMITS = { bones: 128, sequences: 2048, textures: 128, families: 64, skinRefs: 128, bodyParts: 32, models: 32,
-  meshes: 256, vertices: 32768, textureSide: 1024, corners: 600_000 } as const;
+const LIMITS = {
+  bones: 128,
+  sequences: 2048,
+  textures: 128,
+  families: 64,
+  skinRefs: 128,
+  bodyParts: 32,
+  models: 32,
+  meshes: 256,
+  vertices: 32768,
+  textureSide: 1024,
+  corners: 600_000,
+} as const;
 
 export class ModelError extends Error {}
 
 /** Throws unless count items of size bytes, starting at offset, lie inside the file. */
 function span(view: DataView, offset: number, count: number, size: number, cap: number, what: string): void {
   if (!Number.isInteger(count) || count < 0 || count > cap) throw new ModelError(`Bad ${what} count: ${count}.`);
-  if (count && (offset < 0 || offset + count * size > view.byteLength)) throw new ModelError(`${what} lie outside the file.`);
+  if (count && (offset < 0 || offset + count * size > view.byteLength))
+    throw new ModelError(`${what} lie outside the file.`);
 }
 
 function text(view: DataView, offset: number, length: number): string {
@@ -89,7 +108,8 @@ export function parseModel(bytes: Uint8Array): StudioModel {
   if (view.getInt32(4, true) !== 10) throw new ModelError("Only version 10 studio models are supported.");
   const int = (offset: number) => view.getInt32(offset, true);
 
-  const boneCount = int(140), boneAt = int(144);
+  const boneCount = int(140),
+    boneAt = int(144);
   span(view, boneAt, boneCount, BONE, LIMITS.bones, "bone");
   const bones: Bone[] = [];
   for (let i = 0; i < boneCount; i++) {
@@ -99,51 +119,76 @@ export function parseModel(bytes: Uint8Array): StudioModel {
     bones.push({ name: text(view, at, 32), parent, value: floats(view, at + 64, 6), scale: floats(view, at + 88, 6) });
   }
 
-  const sequenceCount = int(164), sequenceAt = int(168);
+  const sequenceCount = int(164),
+    sequenceAt = int(168);
   span(view, sequenceAt, sequenceCount, SEQUENCE, LIMITS.sequences, "sequence");
   const sequences: Sequence[] = [];
   for (let i = 0; i < sequenceCount; i++) {
     const at = sequenceAt + i * SEQUENCE;
-    const sequence = { name: text(view, at, 32), frames: int(at + 56), blends: int(at + 120), anim: int(at + 124), group: int(at + 156) };
+    const sequence = {
+      name: text(view, at, 32),
+      frames: int(at + 56),
+      blends: int(at + 120),
+      anim: int(at + 124),
+      group: int(at + 156),
+    };
     // The animation block (6 offsets per bone, per blend) must be in this file; what it points at is checked on read.
-    if (sequence.group === 0) span(view, sequence.anim, Math.max(sequence.blends, 1), boneCount * 12, 64, "animation block");
+    if (sequence.group === 0)
+      span(view, sequence.anim, Math.max(sequence.blends, 1), boneCount * 12, 64, "animation block");
     sequences.push(sequence);
   }
 
-  const textureCount = int(180), textureAt = int(184);
+  const textureCount = int(180),
+    textureAt = int(184);
   span(view, textureAt, textureCount, TEXTURE, LIMITS.textures, "texture");
   const textures: Texture[] = [];
   for (let i = 0; i < textureCount; i++) {
     const at = textureAt + i * TEXTURE;
-    const width = int(at + 68), height = int(at + 72), data = int(at + 76);
-    if (width < 1 || height < 1 || width > LIMITS.textureSide || height > LIMITS.textureSide) throw new ModelError(`Texture ${i} has a bad size.`);
+    const width = int(at + 68),
+      height = int(at + 72),
+      data = int(at + 76);
+    if (width < 1 || height < 1 || width > LIMITS.textureSide || height > LIMITS.textureSide)
+      throw new ModelError(`Texture ${i} has a bad size.`);
     span(view, data, width * height + 768, 1, Infinity, "texture pixels");
     textures.push({
-      name: text(view, at, 64), flags: int(at + 64), width, height,
+      name: text(view, at, 64),
+      flags: int(at + 64),
+      width,
+      height,
       pixels: bytes.subarray(data, data + width * height),
       palette: bytes.subarray(data + width * height, data + width * height + 768),
     });
   }
 
-  const refs = int(192), families = int(196), skinAt = int(200);
-  if (!Number.isInteger(refs) || refs < 0 || refs > LIMITS.skinRefs) throw new ModelError(`Bad skin reference count: ${refs}.`);
+  const refs = int(192),
+    families = int(196),
+    skinAt = int(200);
+  if (!Number.isInteger(refs) || refs < 0 || refs > LIMITS.skinRefs)
+    throw new ModelError(`Bad skin reference count: ${refs}.`);
   span(view, skinAt, families, refs * 2, LIMITS.families, "skin family");
   const skins = Array.from({ length: families }, (_, f) =>
-    Array.from({ length: refs }, (_, r) => view.getInt16(skinAt + (f * refs + r) * 2, true)));
+    Array.from({ length: refs }, (_, r) => view.getInt16(skinAt + (f * refs + r) * 2, true)),
+  );
 
-  const partCount = int(204), partAt = int(208);
+  const partCount = int(204),
+    partAt = int(208);
   span(view, partAt, partCount, BODY_PART, LIMITS.bodyParts, "body part");
   let corners = 0;
   const bodyParts: BodyPart[] = [];
   for (let p = 0; p < partCount; p++) {
     const at = partAt + p * BODY_PART;
-    const modelCount = int(at + 64), modelAt = int(at + 72);
+    const modelCount = int(at + 64),
+      modelAt = int(at + 72);
     span(view, modelAt, modelCount, SUBMODEL, LIMITS.models, "submodel");
     const models: Submodel[] = [];
     for (let m = 0; m < modelCount; m++) {
       const mAt = modelAt + m * SUBMODEL;
-      const vertexCount = int(mAt + 80), normalCount = int(mAt + 92);
-      const vertexBoneAt = int(mAt + 84), vertexAt = int(mAt + 88), normalBoneAt = int(mAt + 96), normalAt = int(mAt + 100);
+      const vertexCount = int(mAt + 80),
+        normalCount = int(mAt + 92);
+      const vertexBoneAt = int(mAt + 84),
+        vertexAt = int(mAt + 88),
+        normalBoneAt = int(mAt + 96),
+        normalAt = int(mAt + 100);
       span(view, vertexBoneAt, vertexCount, 1, LIMITS.vertices, "vertex bone");
       span(view, vertexAt, vertexCount, 12, LIMITS.vertices, "vertex");
       span(view, normalBoneAt, normalCount, 1, LIMITS.vertices, "normal bone");
@@ -153,7 +198,8 @@ export function parseModel(bytes: Uint8Array): StudioModel {
       if (vertexBones.some((b) => b >= boneCount) || normalBones.some((b) => b >= boneCount)) {
         throw new ModelError(`Submodel ${m} uses a bone the model lacks.`);
       }
-      const meshCount = int(mAt + 72), meshAt = int(mAt + 76);
+      const meshCount = int(mAt + 72),
+        meshAt = int(mAt + 76);
       span(view, meshAt, meshCount, MESH, LIMITS.meshes, "mesh");
       const meshes: Mesh[] = [];
       for (let k = 0; k < meshCount; k++) {
@@ -163,7 +209,10 @@ export function parseModel(bytes: Uint8Array): StudioModel {
         meshes.push({ skin: int(kAt + 8), corners: list });
       }
       models.push({
-        name: text(view, mAt, 64), vertexBones, normalBones, meshes,
+        name: text(view, mAt, 64),
+        vertexBones,
+        normalBones,
+        meshes,
         vertices: new Float32Array(floats(view, vertexAt, vertexCount * 3)),
         normals: new Float32Array(floats(view, normalAt, normalCount * 3)),
       });
@@ -195,7 +244,11 @@ function triangles(view: DataView, at: number, vertexCount: number, normalCount:
       strip.push(corner);
       if (i < 2) continue;
       // Strips flip every other triangle to keep one winding; fans pivot on their first corner.
-      const tri = fan ? [strip[0], strip[i - 1], strip[i]] : i % 2 ? [strip[i - 1], strip[i - 2], strip[i]] : [strip[i - 2], strip[i - 1], strip[i]];
+      const tri = fan
+        ? [strip[0], strip[i - 1], strip[i]]
+        : i % 2
+          ? [strip[i - 1], strip[i - 2], strip[i]]
+          : [strip[i - 2], strip[i - 1], strip[i]];
       for (const c of tri) out.push(...c!);
       if (out.length / 4 > room) throw new ModelError("The model has too many triangles.");
     }

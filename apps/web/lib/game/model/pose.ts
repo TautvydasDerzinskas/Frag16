@@ -18,7 +18,8 @@ function channelValue(view: DataView, at: number, frame: number): number {
   let offset = at;
   let k = frame;
   for (let guard = 0; ; guard++) {
-    const valid = view.getUint8(offset), total = view.getUint8(offset + 1);
+    const valid = view.getUint8(offset),
+      total = view.getUint8(offset + 1);
     if (total === 0 || guard > 4096) throw new ModelError("A packed animation never reaches its frame.");
     if (total > k) return view.getInt16(offset + (valid > k ? k + 1 : valid) * 2, true);
     k -= total;
@@ -27,18 +28,35 @@ function channelValue(view: DataView, at: number, frame: number): number {
 }
 
 function quaternion(x: number, y: number, z: number): [number, number, number, number] {
-  const sy = Math.sin(z / 2), cy = Math.cos(z / 2);
-  const sp = Math.sin(y / 2), cp = Math.cos(y / 2);
-  const sr = Math.sin(x / 2), cr = Math.cos(x / 2);
-  return [sr * cp * cy - cr * sp * sy, cr * sp * cy + sr * cp * sy, cr * cp * sy - sr * sp * cy, cr * cp * cy + sr * sp * sy];
+  const sy = Math.sin(z / 2),
+    cy = Math.cos(z / 2);
+  const sp = Math.sin(y / 2),
+    cp = Math.cos(y / 2);
+  const sr = Math.sin(x / 2),
+    cr = Math.cos(x / 2);
+  return [
+    sr * cp * cy - cr * sp * sy,
+    cr * sp * cy + sr * cp * sy,
+    cr * cp * sy - sr * sp * cy,
+    cr * cp * cy + sr * sp * sy,
+  ];
 }
 
 function local(q: [number, number, number, number], p: number[]): Matrix {
   const [x, y, z, w] = q;
   return Float64Array.of(
-    1 - 2 * y * y - 2 * z * z, 2 * x * y - 2 * w * z, 2 * x * z + 2 * w * y, p[0]!,
-    2 * x * y + 2 * w * z, 1 - 2 * x * x - 2 * z * z, 2 * y * z - 2 * w * x, p[1]!,
-    2 * x * z - 2 * w * y, 2 * y * z + 2 * w * x, 1 - 2 * x * x - 2 * y * y, p[2]!,
+    1 - 2 * y * y - 2 * z * z,
+    2 * x * y - 2 * w * z,
+    2 * x * z + 2 * w * y,
+    p[0]!,
+    2 * x * y + 2 * w * z,
+    1 - 2 * x * x - 2 * z * z,
+    2 * y * z - 2 * w * x,
+    p[1]!,
+    2 * x * z - 2 * w * y,
+    2 * y * z + 2 * w * x,
+    1 - 2 * x * x - 2 * y * y,
+    p[2]!,
   );
 }
 
@@ -46,7 +64,8 @@ function concat(a: Matrix, b: Matrix): Matrix {
   const out = new Float64Array(12);
   for (let i = 0; i < 3; i++) {
     for (let j = 0; j < 4; j++) {
-      out[i * 4 + j] = a[i * 4]! * b[j]! + a[i * 4 + 1]! * b[4 + j]! + a[i * 4 + 2]! * b[8 + j]! + (j === 3 ? a[i * 4 + 3]! : 0);
+      out[i * 4 + j] =
+        a[i * 4]! * b[j]! + a[i * 4 + 1]! * b[4 + j]! + a[i * 4 + 2]! * b[8 + j]! + (j === 3 ? a[i * 4 + 3]! : 0);
     }
   }
   return out;
@@ -60,7 +79,11 @@ export type Skeleton = { names: string[]; matrices: Matrix[] };
  * companion file, which we don't load, poses the model in its bind pose instead. With `follow`, bones named like one
  * of its bones take that bone's matrix, the way the engine merges a held weapon's bones into its holder's.
  */
-export function poseBones(model: StudioModel, { sequence, frame = 0, blend = 0 }: PoseOptions = {}, follow?: Skeleton): Matrix[] {
+export function poseBones(
+  model: StudioModel,
+  { sequence, frame = 0, blend = 0 }: PoseOptions = {},
+  follow?: Skeleton,
+): Matrix[] {
   const index = sequence === undefined ? 0 : Math.max(findSequence(model, sequence), 0);
   const seq = model.sequences[index];
   const animated = seq !== undefined && seq.group === 0;
@@ -83,7 +106,11 @@ export function poseBones(model: StudioModel, { sequence, frame = 0, blend = 0 }
 
 /** A point moved by a bone matrix. */
 export function transform(m: Matrix, x: number, y: number, z: number): [number, number, number] {
-  return [m[0]! * x + m[1]! * y + m[2]! * z + m[3]!, m[4]! * x + m[5]! * y + m[6]! * z + m[7]!, m[8]! * x + m[9]! * y + m[10]! * z + m[11]!];
+  return [
+    m[0]! * x + m[1]! * y + m[2]! * z + m[3]!,
+    m[4]! * x + m[5]! * y + m[6]! * z + m[7]!,
+    m[8]! * x + m[9]! * y + m[10]! * z + m[11]!,
+  ];
 }
 
 /** A direction turned by a bone matrix (no move). */

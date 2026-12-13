@@ -42,7 +42,9 @@ export const sessions = pgTable(
   {
     /** SHA-256 of the cookie token, hex. The token itself is never stored. */
     id: text("id").primaryKey(),
-    accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
     createdAt: created(),
     expiresAt: ts("expires_at").notNull(),
     userAgent: text("user_agent"),
@@ -63,7 +65,9 @@ export const clans = pgTable(
     name: varchar("name", { length: 32 }).notNull(),
     description: text("description").notNull().default(""),
     joinPolicy: clanJoinPolicy("join_policy").notNull().default("invite"),
-    founderId: text("founder_id").notNull().references(() => accounts.id),
+    founderId: text("founder_id")
+      .notNull()
+      .references(() => accounts.id),
     /** Kept in step with clan_members inside the same transaction; the 50 cap is enforced on it. */
     memberCount: integer("member_count").notNull().default(1),
     createdAt: created(),
@@ -78,8 +82,12 @@ export const clans = pgTable(
 export const clanMembers = pgTable(
   "clan_members",
   {
-    clanId: text("clan_id").notNull().references(() => clans.id, { onDelete: "cascade" }),
-    accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+    clanId: text("clan_id")
+      .notNull()
+      .references(() => clans.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
     role: clanRole("role").notNull().default("member"),
     joinedAt: created(),
   },
@@ -93,8 +101,12 @@ export const clanMembers = pgTable(
 export const clanInvites = pgTable(
   "clan_invites",
   {
-    clanId: text("clan_id").notNull().references(() => clans.id, { onDelete: "cascade" }),
-    accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+    clanId: text("clan_id")
+      .notNull()
+      .references(() => clans.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
     invitedBy: text("invited_by").references(() => accounts.id, { onDelete: "set null" }),
     createdAt: created(),
   },
@@ -106,8 +118,12 @@ export const clanInvites = pgTable(
 export const friendRequests = pgTable(
   "friend_requests",
   {
-    fromId: text("from_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
-    toId: text("to_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+    fromId: text("from_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    toId: text("to_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
     createdAt: created(),
   },
   (t) => [primaryKey({ columns: [t.fromId, t.toId] }), index("friend_requests_to").on(t.toId)],
@@ -117,11 +133,19 @@ export const friendRequests = pgTable(
 export const friendships = pgTable(
   "friendships",
   {
-    a: text("a").notNull().references(() => accounts.id, { onDelete: "cascade" }),
-    b: text("b").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+    a: text("a")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    b: text("b")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
     since: created(),
   },
-  (t) => [primaryKey({ columns: [t.a, t.b] }), index("friendships_b").on(t.b), check("friendships_order", sql`${t.a} < ${t.b}`)],
+  (t) => [
+    primaryKey({ columns: [t.a, t.b] }),
+    index("friendships_b").on(t.b),
+    check("friendships_order", sql`${t.a} < ${t.b}`),
+  ],
 );
 
 /* ── Chat ──────────────────────────────────────────────────────────────── */
@@ -150,8 +174,12 @@ export const chatRooms = pgTable(
 export const chatMembers = pgTable(
   "chat_members",
   {
-    roomId: text("room_id").notNull().references(() => chatRooms.id, { onDelete: "cascade" }),
-    accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+    roomId: text("room_id")
+      .notNull()
+      .references(() => chatRooms.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
     role: roomRole("role").notNull().default("member"),
     joinedAt: created(),
     lastReadId: bigint("last_read_id", { mode: "number" }),
@@ -163,7 +191,9 @@ export const chatMessages = pgTable(
   "chat_messages",
   {
     id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-    roomId: text("room_id").notNull().references(() => chatRooms.id, { onDelete: "cascade" }),
+    roomId: text("room_id")
+      .notNull()
+      .references(() => chatRooms.id, { onDelete: "cascade" }),
     accountId: text("account_id").references(() => accounts.id, { onDelete: "set null" }),
     body: varchar("body", { length: 500 }).notNull(),
     createdAt: created(),
@@ -177,7 +207,9 @@ export const hosts = pgTable(
   "hosts",
   {
     id: text("id").primaryKey(), // hst_…
-    accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
     name: varchar("name", { length: 64 }).notNull(),
     /** SHA-256 of the bearer token, hex. */
     tokenHash: text("token_hash").notNull(),
@@ -192,14 +224,19 @@ export const gameServers = pgTable(
   "game_servers",
   {
     id: text("id").primaryKey(), // srv_…
-    hostId: text("host_id").notNull().references(() => hosts.id, { onDelete: "cascade" }),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => hosts.id, { onDelete: "cascade" }),
     profileId: varchar("profile_id", { length: 64 }).notNull(),
     name: varchar("name", { length: 64 }).notNull(),
     gamePort: integer("game_port").notNull(),
     bridgePort: integer("bridge_port"),
     slots: integer("slots").notNull(),
     region: varchar("region", { length: 32 }),
-    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    tags: text("tags")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     password: boolean("password").notNull().default(false),
     outpostVersion: varchar("outpost_version", { length: 32 }),
     createdAt: created(),
@@ -214,8 +251,12 @@ export const gameServers = pgTable(
 export const serverFavorites = pgTable(
   "server_favorites",
   {
-    accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
-    serverId: text("server_id").notNull().references(() => gameServers.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    serverId: text("server_id")
+      .notNull()
+      .references(() => gameServers.id, { onDelete: "cascade" }),
     createdAt: created(),
   },
   (t) => [primaryKey({ columns: [t.accountId, t.serverId] })],
@@ -258,7 +299,9 @@ const statColumns = () => ({
 export const playerStats = pgTable(
   "player_stats",
   {
-    accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
     ...statColumns(),
   },
   (t) => [primaryKey({ columns: [t.accountId, t.period] }), index("player_stats_rank").on(t.period, t.points.desc())],
@@ -267,7 +310,9 @@ export const playerStats = pgTable(
 export const clanStats = pgTable(
   "clan_stats",
   {
-    clanId: text("clan_id").notNull().references(() => clans.id, { onDelete: "cascade" }),
+    clanId: text("clan_id")
+      .notNull()
+      .references(() => clans.id, { onDelete: "cascade" }),
     ...statColumns(),
   },
   (t) => [primaryKey({ columns: [t.clanId, t.period] }), index("clan_stats_rank").on(t.period, t.points.desc())],

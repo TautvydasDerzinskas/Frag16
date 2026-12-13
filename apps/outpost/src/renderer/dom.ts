@@ -11,7 +11,11 @@ export function $$<T extends Element = HTMLElement>(selector: string, root: Pare
   return Array.from(root.querySelectorAll<T>(selector))
 }
 
-export function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string | number, className?: string): HTMLElementTagNameMap[K] {
+export function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  text?: string | number,
+  className?: string
+): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag)
   if (text !== undefined) node.textContent = String(text)
   if (className) node.className = className
@@ -30,13 +34,18 @@ export function icon(id: string): SVGSVGElement {
   return svg
 }
 
-export const errorMessage = (error: unknown): string => error instanceof Error ? error.message : String(error)
+export const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
 /**
  * Runs `action` for `type` events on the element matching `selector`, preventing the default
  * (form submits stay in the page) and passing any failure to `report`.
  */
-export function on(selector: string, type: string, action: (event: Event) => unknown, report: (message: string) => void): void {
+export function on(
+  selector: string,
+  type: string,
+  action: (event: Event) => unknown,
+  report: (message: string) => void
+): void {
   $(selector).addEventListener(type, async event => {
     event.preventDefault()
     try {

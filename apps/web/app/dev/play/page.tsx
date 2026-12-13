@@ -17,7 +17,15 @@ export default async function DevPlayPage({ searchParams }: { searchParams: Prom
   const content = process.env.NEXT_PUBLIC_DEV_CONTENT_URL ?? "http://127.0.0.1:4100";
   return (
     <GameScreen
-      server={{ id: "dev", name: "Outpost dev server", map: map && /^[A-Za-z0-9_\-.]{1,32}$/.test(map) ? map : "de_dust2", players: 0, slots: 0, region: "This computer", amxx: true }}
+      server={{
+        id: "dev",
+        name: "Outpost dev server",
+        map: map && /^[A-Za-z0-9_\-.]{1,32}$/.test(map) ? map : "de_dust2",
+        players: 0,
+        slots: 0,
+        region: "This computer",
+        amxx: true,
+      }}
       name={session?.account.nick ?? guestNick()}
       guest={!session}
       loginHref="/login?next=/dev/play"

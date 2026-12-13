@@ -21,7 +21,14 @@ export class GameNet extends Net {
     this.incoming.push({ data: new Int8Array(data), ip: from.ip, port: from.port });
   }
 
-  override recvfrom(fd: number, bufPtr: number, bufLen: number, flags: number, sockaddrPtr: number, socklenPtr: number): number {
+  override recvfrom(
+    fd: number,
+    bufPtr: number,
+    bufLen: number,
+    flags: number,
+    sockaddrPtr: number,
+    socklenPtr: number,
+  ): number {
     if (!this.incoming.isEmpty()) return super.recvfrom(fd, bufPtr, bufLen, flags, sockaddrPtr, socklenPtr);
     // Upstream writes ETIMEDOUT to the address errno's *value* points at, so the real errno stays stale
     // (usually ENOENT from a file lookup) and the engine logs "NET_QueuePacket: No such file or directory".

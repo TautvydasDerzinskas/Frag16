@@ -13,17 +13,25 @@ export function init(data: AppData): void {
   hide.hidden = !data.hasTray
   hide.title = api().mac ? 'Hide to the menu bar' : 'Hide to the system tray'
   on('#hide', 'click', () => api().hide(), notify)
-  const copy = async () => { await api().copy('address'); notify('Server address copied') }
+  const copy = async () => {
+    await api().copy('address')
+    notify('Server address copied')
+  }
   on('#address', 'click', copy, notify)
   // In a browser the address stays in the header on every tab, as on a phone the dock shows only with the Server tab.
   $('#headerAddress').hidden = !api().web
   on('#headerAddress', 'click', copy, notify)
-  on('#toggle', 'click', async () => {
-    const { action } = toggle(current().state.status, needsSetup(current()))
-    if (action === 'stop') await api().stop()
-    else if (action === 'setup') select('settings', true)
-    else await api().start()
-  }, notify)
+  on(
+    '#toggle',
+    'click',
+    async () => {
+      const { action } = toggle(current().state.status, needsSetup(current()))
+      if (action === 'stop') await api().stop()
+      else if (action === 'setup') select('settings', true)
+      else await api().start()
+    },
+    notify
+  )
 }
 
 export function render(data: AppData): void {

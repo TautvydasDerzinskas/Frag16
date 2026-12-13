@@ -32,7 +32,13 @@ function entryAt(bytes: Uint8Array, view: DataView, address: number, tableSize: 
  * Finds the engine's table of hooked messages in `bytes[from, to)`, by locating `probe` (a message every Counter-Strike
  * client hooks) and checking its neighbours share the table's layout. Pure, so it is tested on a made-up memory.
  */
-export function findUserMessages(bytes: Uint8Array, from: number, to: number, tableSize: number, probe = "ScoreInfo"): UserMessageEntry[] {
+export function findUserMessages(
+  bytes: Uint8Array,
+  from: number,
+  to: number,
+  tableSize: number,
+  probe = "ScoreInfo",
+): UserMessageEntry[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const needle = new TextEncoder().encode(probe);
   for (let at = bytes.indexOf(needle[0]!, from); at !== -1 && at < to; at = bytes.indexOf(needle[0]!, at + 1)) {
@@ -40,9 +46,11 @@ export function findUserMessages(bytes: Uint8Array, from: number, to: number, ta
     const hit = entryAt(bytes, view, at, tableSize);
     if (!hit) continue;
     // A lone string that happens to match isn't the table: the table has a hooked message next to this one.
-    if (!entryAt(bytes, view, at - ENTRY_SIZE, tableSize) && !entryAt(bytes, view, at + ENTRY_SIZE, tableSize)) continue;
+    if (!entryAt(bytes, view, at - ENTRY_SIZE, tableSize) && !entryAt(bytes, view, at + ENTRY_SIZE, tableSize))
+      continue;
     let start = at;
-    while (at - start < MAX_MESSAGES * ENTRY_SIZE && entryAt(bytes, view, start - ENTRY_SIZE, tableSize)) start -= ENTRY_SIZE;
+    while (at - start < MAX_MESSAGES * ENTRY_SIZE && entryAt(bytes, view, start - ENTRY_SIZE, tableSize))
+      start -= ENTRY_SIZE;
     const entries: UserMessageEntry[] = [];
     for (let a = start; entries.length < MAX_MESSAGES; a += ENTRY_SIZE) {
       const entry = entryAt(bytes, view, a, tableSize);
@@ -57,10 +65,8 @@ export function findUserMessages(bytes: Uint8Array, from: number, to: number, ta
 // (module (import "e" "f" (func (param i32 i32 i32) (result i32))) (export "f" (func 0))): re-exporting an imported
 // JavaScript function makes it a WebAssembly function, which the function table accepts.
 const TRAMPOLINE = new Uint8Array([
-  0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
-  0x01, 0x08, 0x01, 0x60, 0x03, 0x7f, 0x7f, 0x7f, 0x01, 0x7f,
-  0x02, 0x07, 0x01, 0x01, 0x65, 0x01, 0x66, 0x00, 0x00,
-  0x07, 0x05, 0x01, 0x01, 0x66, 0x00, 0x00,
+  0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x01, 0x60, 0x03, 0x7f, 0x7f, 0x7f, 0x01, 0x7f, 0x02,
+  0x07, 0x01, 0x01, 0x65, 0x01, 0x66, 0x00, 0x00, 0x07, 0x05, 0x01, 0x01, 0x66, 0x00, 0x00,
 ]);
 let trampoline: WebAssembly.Module | undefined;
 
@@ -86,7 +92,11 @@ export type MessageHooks = {
 };
 
 /** Hooks every message in `listeners` that the client registered. Call once, after the engine started (main()). */
-export function hookUserMessages(rt: EngineRuntime, listeners: Record<string, MessageListener>, onError: (error: unknown) => void): MessageHooks {
+export function hookUserMessages(
+  rt: EngineRuntime,
+  listeners: Record<string, MessageListener>,
+  onError: (error: unknown) => void,
+): MessageHooks {
   const entries = findUserMessages(heap(rt), rt.staticData.from, rt.staticData.to, rt.table.length);
   if (!entries.length) throw new Error("Couldn't find the game's HUD messages in the engine.");
   const originals = new Map<string, Handler>();
@@ -97,16 +107,19 @@ export function hookUserMessages(rt: EngineRuntime, listeners: Record<string, Me
     originals.set(entry.name, original);
     const listener = listeners[entry.name];
     if (!listener) continue;
-    rt.table.set(entry.func, asWasmHandler((name, size, data) => {
-      let pass = true;
-      try {
-        // A view, not a copy: a listener may change the bytes before the game reads them.
-        pass = listener(new Uint8Array(rt.memory.buffer, data, size)) !== false;
-      } catch (error) {
-        onError(error);
-      }
-      return pass ? original(name, size, data) : 1;
-    }));
+    rt.table.set(
+      entry.func,
+      asWasmHandler((name, size, data) => {
+        let pass = true;
+        try {
+          // A view, not a copy: a listener may change the bytes before the game reads them.
+          pass = listener(new Uint8Array(rt.memory.buffer, data, size)) !== false;
+        } catch (error) {
+          onError(error);
+        }
+        return pass ? original(name, size, data) : 1;
+      }),
+    );
     hooked.push(entry.name);
   }
   return {

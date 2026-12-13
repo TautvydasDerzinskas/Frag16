@@ -31,7 +31,9 @@ export const getSession = cache(async (): Promise<Session | null> => {
 export async function startSession(accountId: string, userAgent: string | null): Promise<void> {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + TTL_DAYS * 86_400_000);
-  await infra().db.insert(schema.sessions).values({ id: hashToken(token), accountId, expiresAt, userAgent: userAgent?.slice(0, 200) ?? null });
+  await infra()
+    .db.insert(schema.sessions)
+    .values({ id: hashToken(token), accountId, expiresAt, userAgent: userAgent?.slice(0, 200) ?? null });
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",

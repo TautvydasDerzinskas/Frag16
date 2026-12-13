@@ -7,7 +7,12 @@ const INFO_SIZE = 32;
 export const MAX_PLAYERS = 32;
 
 export type PlayerInfo = {
-  index: number; name: string; ping: number; loss: number; me: boolean; spectator: boolean;
+  index: number;
+  name: string;
+  ping: number;
+  loss: number;
+  me: boolean;
+  spectator: boolean;
   /** The player model the player wears (its folder under models/player, like "sas" or a plugin's "zombie_source"); "" if unknown. */
   model: string;
 };
@@ -22,7 +27,12 @@ export function readPlayerInfo(bytes: Uint8Array, list: number): PlayerInfo[] {
     if (!name) continue;
     const model = view.getUint32(at + 12, true);
     players.push({
-      index, name, ping: view.getInt16(at + 4, true), me: bytes[at + 6] !== 0, spectator: bytes[at + 7] !== 0, loss: bytes[at + 8]!,
+      index,
+      name,
+      ping: view.getInt16(at + 4, true),
+      me: bytes[at + 6] !== 0,
+      spectator: bytes[at + 7] !== 0,
+      loss: bytes[at + 8]!,
       model: model ? readCString(bytes, model, 64) : "",
     });
   }

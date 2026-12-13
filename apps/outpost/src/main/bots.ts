@@ -19,17 +19,22 @@ export function validateBots(input: unknown, slots: number): Bots {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) throw Error('Invalid bot settings.')
   const { enabled, fill, skill, waitForPlayer, team } = input as Partial<Record<keyof Bots, unknown>>
   const bots = defaultBots()
-  for (const [key, value] of [['enabled', enabled], ['waitForPlayer', waitForPlayer]] as const) {
+  for (const [key, value] of [
+    ['enabled', enabled],
+    ['waitForPlayer', waitForPlayer]
+  ] as const) {
     if (value === undefined) continue
     if (typeof value !== 'boolean') throw Error('Invalid bot settings.')
     bots[key] = value
   }
   if (fill !== undefined) {
-    if (typeof fill !== 'number' || !Number.isInteger(fill) || fill < 1 || fill > 32) throw Error('Bots fill to 1 to 32 players.')
+    if (typeof fill !== 'number' || !Number.isInteger(fill) || fill < 1 || fill > 32)
+      throw Error('Bots fill to 1 to 32 players.')
     bots.fill = fill
   }
   if (skill !== undefined) {
-    if (typeof skill !== 'number' || !Number.isInteger(skill) || skill < 0 || skill >= skills.length) throw Error('Invalid bot skill.')
+    if (typeof skill !== 'number' || !Number.isInteger(skill) || skill < 0 || skill >= skills.length)
+      throw Error('Invalid bot skill.')
     bots.skill = skill
   }
   if (team !== undefined) {
@@ -52,12 +57,18 @@ export function botCvars(bots: Bots): string[] {
 
 /** yapb.cfg, which YaPB runs when it loads and, but for the quota, on every map. */
 export function yapbConfig(bots: Bots): string {
-  return ['// Written by Outpost. Change bots in its Settings, under Bots.',
-    'yb_quota_mode fill', ...botCvars(bots),
+  return [
+    '// Written by Outpost. Change bots in its Settings, under Bots.',
+    'yb_quota_mode fill',
+    ...botCvars(bots),
     // Counter-Strike 1.6 has none of Condition Zero's bot voice lines, so bots use the radio.
     'yb_radio_mode 1',
     // Each map's graph (where bots can walk) comes from YaPB's database on GitHub. Nothing is uploaded.
-    'yb_graph_url @github', 'yb_graph_url_upload ""', 'yb_graph_auto_collect_db 0', ''].join('\n')
+    'yb_graph_url @github',
+    'yb_graph_url_upload ""',
+    'yb_graph_auto_collect_db 0',
+    ''
+  ].join('\n')
 }
 
 /** custom.cfg: YaPB settings that only change when it loads. */
@@ -75,10 +86,48 @@ Mods {
 `
 
 // Bot names, in place of YaPB's own lists.
-export const names = ['Ace', 'Badger', 'Blitz', 'Bolt', 'Breaker', 'Cinder', 'Cobalt', 'Comet', 'Dagger', 'Drift', 'Echo',
-  'Falcon', 'Flint', 'Frost', 'Granite', 'Havoc', 'Hawk', 'Jackal', 'Jinx', 'Kestrel', 'Lynx', 'Maverick', 'Mongoose',
-  'Nomad', 'Onyx', 'Orbit', 'Pike', 'Quartz', 'Raven', 'Rook', 'Sable', 'Shade', 'Sparrow', 'Static', 'Talon', 'Tundra',
-  'Viper', 'Vortex', 'Wolf', 'Zephyr']
+export const names = [
+  'Ace',
+  'Badger',
+  'Blitz',
+  'Bolt',
+  'Breaker',
+  'Cinder',
+  'Cobalt',
+  'Comet',
+  'Dagger',
+  'Drift',
+  'Echo',
+  'Falcon',
+  'Flint',
+  'Frost',
+  'Granite',
+  'Havoc',
+  'Hawk',
+  'Jackal',
+  'Jinx',
+  'Kestrel',
+  'Lynx',
+  'Maverick',
+  'Mongoose',
+  'Nomad',
+  'Onyx',
+  'Orbit',
+  'Pike',
+  'Quartz',
+  'Raven',
+  'Rook',
+  'Sable',
+  'Shade',
+  'Sparrow',
+  'Static',
+  'Talon',
+  'Tundra',
+  'Viper',
+  'Vortex',
+  'Wolf',
+  'Zephyr'
+]
 
 const conf = (root: string, file: string) => path.join(root, 'cstrike', 'addons', 'yapb', 'conf', file)
 

@@ -5,7 +5,13 @@ import type { TeamName } from "./messages";
 import { MatchStore } from "./store";
 import { SLOTS } from "./zombie";
 
-const kill = (killer: number, victim: number, weapon = "ak47", headshot = false): Kill => ({ killer, victim, weapon, headshot, at: 1000 });
+const kill = (killer: number, victim: number, weapon = "ak47", headshot = false): Kill => ({
+  killer,
+  victim,
+  weapon,
+  headshot,
+  at: 1000,
+});
 // Ghost (3) and Viper (4) are terrorists, Rook (5) and Moss (7) counter-terrorists; 9 is watching.
 const TEAMS: Record<number, TeamName> = { 3: "T", 4: "T", 5: "CT", 7: "CT", 9: "SPECTATOR" };
 const teamOf = (index: number) => TEAMS[index];
@@ -20,7 +26,13 @@ describe("kill feed", () => {
   });
 
   it("shows each entry as long as the game's feed does, the latest five at most", () => {
-    const kills: Kill[] = [1, 2, 3, 4, 5, 6].map((n) => ({ killer: n, victim: 9, weapon: "ak47", headshot: false, at: n * 1000 }));
+    const kills: Kill[] = [1, 2, 3, 4, 5, 6].map((n) => ({
+      killer: n,
+      victim: 9,
+      weapon: "ak47",
+      headshot: false,
+      at: n * 1000,
+    }));
     expect(visibleKills(kills, 6000).map((k) => k.killer)).toEqual([2, 3, 4, 5, 6]);
     expect(visibleKills(kills, 1000 + FEED_MS + 1000).map((k) => k.killer)).toEqual([3, 4, 5, 6]);
     expect(visibleKills(kills, 6000 + FEED_MS)).toEqual([]);
@@ -35,7 +47,13 @@ describe("kill feed", () => {
 
   it("colours names by team, marks our kills gold and our death red, and keeps headshots", () => {
     expect(feedRow(kill(3, 5, "deagle", true), 3, teamOf, false)).toEqual({
-      key: "1000:3:5", killer: { index: 3, tone: "T" }, victim: { index: 5, tone: "CT" }, weapon: "deagle", infection: false, headshot: true, mine: "kill",
+      key: "1000:3:5",
+      killer: { index: 3, tone: "T" },
+      victim: { index: 5, tone: "CT" },
+      weapon: "deagle",
+      infection: false,
+      headshot: true,
+      mine: "kill",
     });
     expect(feedRow(kill(5, 3), 3, teamOf, false).mine).toBe("death");
     expect(feedRow(kill(4, 7), 3, teamOf, false).mine).toBeNull();
@@ -58,8 +76,17 @@ describe("kill feed", () => {
   });
 
   it("shows Zombie Plague's sides, and an infection's victim as the human they were", () => {
-    expect(feedRow(kill(5, 3, "m4a1"), null, teamOf, true)).toMatchObject({ killer: { tone: "human" }, victim: { tone: "zombie" }, infection: false });
+    expect(feedRow(kill(5, 3, "m4a1"), null, teamOf, true)).toMatchObject({
+      killer: { tone: "human" },
+      victim: { tone: "zombie" },
+      infection: false,
+    });
     // The victim's team already says zombie when the infection arrives.
-    expect(feedRow(kill(3, 4, "infection"), 3, teamOf, true)).toMatchObject({ killer: { tone: "zombie" }, victim: { tone: "human" }, infection: true, mine: "kill" });
+    expect(feedRow(kill(3, 4, "infection"), 3, teamOf, true)).toMatchObject({
+      killer: { tone: "zombie" },
+      victim: { tone: "human" },
+      infection: true,
+      mine: "kill",
+    });
   });
 });

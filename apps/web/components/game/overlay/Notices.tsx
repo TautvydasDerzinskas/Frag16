@@ -4,7 +4,14 @@
 // lib/game/match/notices.ts): buying's refusals and the weapon's fire mode above the money, which sits on the game's
 // own ammunition counter, and the rest under the crosshair. One at a time, as the game shows them.
 import type { ReactNode } from "react";
-import { FIRE_PIPS, NOTICE_SHOW_MS, type NoticeIcon, type NoticeSpot, type NoticeTone, noticeSpot } from "@/lib/game/match/notices";
+import {
+  FIRE_PIPS,
+  NOTICE_SHOW_MS,
+  type NoticeIcon,
+  type NoticeSpot,
+  type NoticeTone,
+  noticeSpot,
+} from "@/lib/game/match/notices";
 import type { MatchState } from "@/lib/game/match/state";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
@@ -21,8 +28,17 @@ const ICONS: Record<NoticeIcon, () => ReactNode> = {
   bomb: BombIcon,
   defuser: DefuserIcon,
 };
-const TONES: Record<NoticeTone, string | undefined> = { refused: css.noticeRefused, mode: css.noticeMode, bomb: css.noticeBomb, info: css.noticeInfo };
-const SPOTS: Record<NoticeSpot, string | undefined> = { money: css.noticeSide, weapon: css.noticeSide, centre: css.noticeCentre };
+const TONES: Record<NoticeTone, string | undefined> = {
+  refused: css.noticeRefused,
+  mode: css.noticeMode,
+  bomb: css.noticeBomb,
+  info: css.noticeInfo,
+};
+const SPOTS: Record<NoticeSpot, string | undefined> = {
+  money: css.noticeSide,
+  weapon: css.noticeSide,
+  centre: css.noticeCentre,
+};
 
 /** The latest notice while it shows, else null. */
 export function useNotice(store: MatchStore): MatchState["notice"] {
@@ -42,9 +58,13 @@ export function Notice({ store, alive }: { store: MatchStore; alive: boolean }) 
       <span key={shown.id} className={`${css.noticePill} ${TONES[notice.tone]}`}>
         {notice.fire ? (
           <span className={css.pips} aria-hidden="true">
-            {Array.from({ length: FIRE_PIPS[notice.fire] }, (_, i) => <i key={i} />)}
+            {Array.from({ length: FIRE_PIPS[notice.fire] }, (_, i) => (
+              <i key={i} />
+            ))}
           </span>
-        ) : Icon && <Icon />}
+        ) : (
+          Icon && <Icon />
+        )}
         <span>
           {notice.who && <b className={css.t}>{notice.who} </b>}
           {notice.text}

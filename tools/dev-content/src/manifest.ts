@@ -4,7 +4,18 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { entityResources, externalTextures, indexFiles, readEntities, readMapInfo, resolve as resolveFile, resolvePrecache, selectMapFiles, trimWad, type FileIndex } from "@outpost/content";
+import {
+  entityResources,
+  externalTextures,
+  indexFiles,
+  readEntities,
+  readMapInfo,
+  resolve as resolveFile,
+  resolvePrecache,
+  selectMapFiles,
+  trimWad,
+  type FileIndex,
+} from "@outpost/content";
 import { ContentManifest, type ContentFile, type EngineModuleName, GamePath, screenImages } from "@outpost/protocol";
 import { catalog } from "../../../apps/outpost/src/main/amxx.ts";
 import { BASE_LIST, ENGINE_DIR, GAME_DIR, SERVER_DIR, VENDOR_DIR } from "./paths.js";
@@ -114,7 +125,8 @@ function customFiles(): ContentFile[] {
     .map((f) => ({ ...f, sha256: sha256File(join(SERVER_DIR, f.path.slice("cstrike/".length))) }));
 }
 
-const lines = (file: string | undefined) => (file ? readFileSync(join(GAME_DIR, file), "latin1").split(/\r?\n/) : undefined);
+const lines = (file: string | undefined) =>
+  file ? readFileSync(join(GAME_DIR, file), "latin1").split(/\r?\n/) : undefined;
 
 export function buildManifest(map: string): ContentManifest {
   const idx = index();
@@ -123,11 +135,20 @@ export function buildManifest(map: string): ContentManifest {
   const bsp = readFileSync(join(GAME_DIR, bspPath));
   const info = readMapInfo(bsp);
   const classes = new Set(readEntities(bsp).map((e) => e.classname));
-  const selection = selectMapFiles(idx, {
-    map, ...info, textures: externalTextures(bsp), entityResources: entityResources(bsp),
-    hostages: classes.has("hostage_entity"), vip: classes.has("func_vip_safetyzone"),
-    resFile: lines(resolveFile(idx, `maps/${map}.res`)), detailFile: lines(resolveFile(idx, `maps/${map}_detail.txt`)),
-  }, [...BASE_LIST, ...screenImages]);
+  const selection = selectMapFiles(
+    idx,
+    {
+      map,
+      ...info,
+      textures: externalTextures(bsp),
+      entityResources: entityResources(bsp),
+      hostages: classes.has("hostage_entity"),
+      vip: classes.has("func_vip_safetyzone"),
+      resFile: lines(resolveFile(idx, `maps/${map}.res`)),
+      detailFile: lines(resolveFile(idx, `maps/${map}_detail.txt`)),
+    },
+    [...BASE_LIST, ...screenImages],
+  );
 
   const precache = resolvePrecache(idx, pluginPrecache());
   const gamePaths = [...new Set([...selection.files, ...precache.files])];
@@ -141,7 +162,8 @@ export function buildManifest(map: string): ContentManifest {
     trimmed.set(hash, data);
     files.push({ path, size: data.length, sha256: hash });
   }
-  for (const [path, file] of Object.entries(EXTRAS)) files.push({ path, size: statSync(file).size, sha256: sha256File(file) });
+  for (const [path, file] of Object.entries(EXTRAS))
+    files.push({ path, size: statSync(file).size, sha256: sha256File(file) });
 
   const engine = Object.fromEntries(
     Object.entries(ENGINE_FILES).map(([name, file]) => [name, { size: statSync(file).size, sha256: sha256File(file) }]),
@@ -150,7 +172,8 @@ export function buildManifest(map: string): ContentManifest {
   for (const rel of precache.missing) {
     const path = `cstrike/${rel}`;
     const file = serverFile(path);
-    if (file && !custom.some((f) => f.path === path)) custom.push({ path, size: statSync(file).size, sha256: sha256File(file) });
+    if (file && !custom.some((f) => f.path === path))
+      custom.push({ path, size: statSync(file).size, sha256: sha256File(file) });
   }
   return ContentManifest.parse({ version: 1, map, engine, files, custom });
 }

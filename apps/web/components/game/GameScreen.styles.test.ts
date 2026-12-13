@@ -6,13 +6,19 @@ import { describe, expect, it } from "vitest";
 // hidden WebGL canvas behind the loading view. The canvas must stay visible; opaque overlays cover it instead.
 describe("game screen styles", () => {
   const root = join(import.meta.dirname, "../../../..");
-  const css = compile(join(import.meta.dirname, "GameScreen.module.scss"), { loadPaths: [join(root, "node_modules")] }).css;
+  const css = compile(join(import.meta.dirname, "GameScreen.module.scss"), {
+    loadPaths: [join(root, "node_modules")],
+  }).css;
 
   it("never hides the engine's canvas", () => {
-    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => /\bcanvas\b/.test(selector ?? ""));
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) =>
+      /\bcanvas\b/.test(selector ?? ""),
+    );
     expect(rules.length).toBeGreaterThan(0);
     for (const [, selector, body] of rules) {
-      expect(body, selector).not.toMatch(/visibility\s*:\s*hidden|display\s*:\s*none|opacity\s*:\s*0(?![.\d]*[1-9])|content-visibility\s*:\s*hidden/);
+      expect(body, selector).not.toMatch(
+        /visibility\s*:\s*hidden|display\s*:\s*none|opacity\s*:\s*0(?![.\d]*[1-9])|content-visibility\s*:\s*hidden/,
+      );
     }
   });
 });

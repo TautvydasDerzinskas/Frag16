@@ -20,8 +20,18 @@ function memoryWithTable(at: number, names: string[]): Uint8Array {
 
 describe("finding the client's HUD message handlers", () => {
   it("finds the whole table from one name, skipping a stray copy of it", () => {
-    const entries = findUserMessages(memoryWithTable(1024, ["Health", "Battery", "ScoreInfo", "TeamInfo"]), 0, 4096, 1000);
-    expect(entries.map((e) => [e.name, e.func])).toEqual([["Health", 500], ["Battery", 501], ["ScoreInfo", 502], ["TeamInfo", 503]]);
+    const entries = findUserMessages(
+      memoryWithTable(1024, ["Health", "Battery", "ScoreInfo", "TeamInfo"]),
+      0,
+      4096,
+      1000,
+    );
+    expect(entries.map((e) => [e.name, e.func])).toEqual([
+      ["Health", 500],
+      ["Battery", 501],
+      ["ScoreInfo", 502],
+      ["TeamInfo", 503],
+    ]);
     expect(entries[0]!.address).toBe(1024);
   });
 
@@ -43,9 +53,15 @@ describe("engine runtime", () => {
     const memory = new WebAssembly.Memory({ initial: 1 });
     const table = new WebAssembly.Table({ initial: 1, element: "anyfunc" });
     const exports = { malloc: () => 8, free: () => {}, dlsym: () => 0 };
-    const rt = captureRuntime({ exports } as unknown as WebAssembly.Instance, { env: { memory, __indirect_function_table: table, __memory_base: 1024, __heap_base: 40_000 } });
+    const rt = captureRuntime({ exports } as unknown as WebAssembly.Instance, {
+      env: { memory, __indirect_function_table: table, __memory_base: 1024, __heap_base: 40_000 },
+    });
     expect(rt.staticData).toEqual({ from: 1024, to: 40_000 });
-    expect(() => captureRuntime({ exports: {} } as unknown as WebAssembly.Instance, { env: { memory, __indirect_function_table: table } })).toThrow(/malloc/);
+    expect(() =>
+      captureRuntime({ exports: {} } as unknown as WebAssembly.Instance, {
+        env: { memory, __indirect_function_table: table },
+      }),
+    ).toThrow(/malloc/);
   });
 
   it("reads player names and flags from the client's player list", () => {
@@ -56,7 +72,9 @@ describe("engine runtime", () => {
     view.setUint32(list + 2 * 32, 1500, true);
     view.setInt16(list + 2 * 32 + 4, 35, true);
     bytes[list + 2 * 32 + 6] = 1;
-    expect(readPlayerInfo(bytes, list)).toEqual([{ index: 2, name: "Guest42", ping: 35, me: true, spectator: false, loss: 0, model: "" }]);
+    expect(readPlayerInfo(bytes, list)).toEqual([
+      { index: 2, name: "Guest42", ping: 35, me: true, spectator: false, loss: 0, model: "" },
+    ]);
     // The model the player wears, behind its own pointer.
     bytes.set(new TextEncoder().encode("zombie_source"), 1600);
     view.setUint32(list + 2 * 32 + 12, 1600, true);

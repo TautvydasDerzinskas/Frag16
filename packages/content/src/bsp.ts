@@ -25,7 +25,8 @@ export function readEntities(buf: Uint8Array): Record<string, string>[] {
   const entities: Record<string, string>[] = [];
   for (const block of text.matchAll(/\{([^{}]*)\}/g)) {
     const entity: Record<string, string> = {};
-    for (const [, key, value] of (block[1] ?? "").matchAll(/"([^"]*)"\s*"([^"]*)"/g)) entity[(key ?? "").toLowerCase()] = value ?? "";
+    for (const [, key, value] of (block[1] ?? "").matchAll(/"([^"]*)"\s*"([^"]*)"/g))
+      entity[(key ?? "").toLowerCase()] = value ?? "";
     entities.push(entity);
   }
   return entities;
@@ -50,7 +51,10 @@ export function externalTextures(buf: Uint8Array): string[] {
     const rel = view.getInt32(offset + 4 + i * 4, true);
     if (rel < 0) continue;
     const mip = offset + rel;
-    const name = latin1.decode(buf.subarray(mip, mip + 16)).replace(/\0.*$/s, "").toLowerCase();
+    const name = latin1
+      .decode(buf.subarray(mip, mip + 16))
+      .replace(/\0.*$/s, "")
+      .toLowerCase();
     const firstMipOffset = view.getUint32(mip + 24, true);
     if (firstMipOffset === 0 && name) names.add(name);
   }

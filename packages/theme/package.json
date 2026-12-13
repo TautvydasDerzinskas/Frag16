@@ -3,5 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Retro Panel theme in SCSS: tokens, mixins, primitives and the app shell, shared by the website and Outpost.",
-  "files": ["scss"]
+  "files": [
+    "scss"
+  ]
 }

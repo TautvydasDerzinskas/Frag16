@@ -23,8 +23,15 @@ const types = ['admin', 'invite', 'ban'] as const
 const matches = ['key', 'password', 'code', 'id', 'ip', 'name'] as const
 /** A line of the admins file. `until` is in Unix seconds, 0 for ever; `role` is '' for a ban. */
 export type Entry = {
-  type: (typeof types)[number]; id: number; role: Role | ''; match: (typeof matches)[number]; value: string
-  secret: string; until: number; name: string; by: string
+  type: (typeof types)[number]
+  id: number
+  role: Role | ''
+  match: (typeof matches)[number]
+  value: string
+  secret: string
+  until: number
+  name: string
+  by: string
 }
 
 const header = [
@@ -53,7 +60,17 @@ export function parseEntries(text: string, now = Date.now()): Entry[] {
     const ends = Number(until)
     const rank = role.toLowerCase()
     if (!Number.isInteger(ends) || (ends && ends * 1000 <= now) || (type !== 'ban' && !known(roles, rank))) continue
-    entries.push({ type, id: Number(id) || 0, role: known(roles, rank) ? rank : '', match, value, secret, until: ends, name, by })
+    entries.push({
+      type,
+      id: Number(id) || 0,
+      role: known(roles, rank) ? rank : '',
+      match,
+      value,
+      secret,
+      until: ends,
+      name,
+      by
+    })
   }
   return entries
 }
@@ -63,8 +80,16 @@ const clean = (text: string) => text.replace(/"/g, "'").replace(/[\r\n]/g, ' ')
 
 export function formatEntries(entries: readonly Entry[]): string {
   const quote = (value: string | number) => `"${clean(String(value))}"`
-  return [...header, ...entries.map(entry => [entry.type, entry.id, entry.role, entry.match, entry.value, entry.secret,
-    entry.until, entry.name, entry.by].map(quote).join(' '))].join('\n') + '\n'
+  return (
+    [
+      ...header,
+      ...entries.map(entry =>
+        [entry.type, entry.id, entry.role, entry.match, entry.value, entry.secret, entry.until, entry.name, entry.by]
+          .map(quote)
+          .join(' ')
+      )
+    ].join('\n') + '\n'
+  )
 }
 
 export function readEntries(root: string, now = Date.now()): Entry[] {
@@ -88,11 +113,22 @@ const order = (role: Role | '') => roles.indexOf(role as Role)
 export function view(entries: readonly Entry[]): AdminView {
   const role = (entry: Entry) => entry.role as Role
   return {
-    admins: entries.filter(entry => entry.type === 'admin')
+    admins: entries
+      .filter(entry => entry.type === 'admin')
       .sort((a, b) => order(b.role) - order(a.role) || a.name.localeCompare(b.name))
-      .map(entry => ({ id: entry.id, role: role(entry), name: entry.name, via: entry.match === 'password' ? 'password' : 'key', by: entry.by })),
-    invites: entries.filter(entry => entry.type === 'invite').map(entry => ({ id: entry.id, role: role(entry), until: entry.until * 1000 })),
-    bans: entries.filter(entry => entry.type === 'ban').map(entry => ({ id: entry.id, name: entry.name, until: entry.until * 1000, by: entry.by }))
+      .map(entry => ({
+        id: entry.id,
+        role: role(entry),
+        name: entry.name,
+        via: entry.match === 'password' ? 'password' : 'key',
+        by: entry.by
+      })),
+    invites: entries
+      .filter(entry => entry.type === 'invite')
+      .map(entry => ({ id: entry.id, role: role(entry), until: entry.until * 1000 })),
+    bans: entries
+      .filter(entry => entry.type === 'ban')
+      .map(entry => ({ id: entry.id, name: entry.name, until: entry.until * 1000, by: entry.by }))
   }
 }
 
@@ -108,7 +144,8 @@ export function inviteCode(random: (max: number) => number = crypto.randomInt): 
 /** An invite code as the plugin keeps it: upper case, without dashes or spaces (outpost_admin.inc's oa_code). */
 export const normalCode = (code: string): string => code.replace(/[-\s]/g, '').toUpperCase()
 
-const isUserid = (value: unknown): value is number => Number.isInteger(value) && (value as number) > 0 && (value as number) < 1_000_000
+const isUserid = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) > 0 && (value as number) < 1_000_000
 const isRole = (value: unknown): value is Role => roles.includes(value as Role)
 
 /** A player name an admin signs in with: what the game allows, less what the file can't hold. */
@@ -139,9 +176,12 @@ export function validateAction(input: unknown): AdminAction {
     return action.role
   }
   switch (action.kind) {
-    case 'grant': return { kind: 'grant', userid: userid(), role: role() }
-    case 'revoke': return { kind: 'revoke', userid: userid() }
-    case 'kick': return { kind: 'kick', userid: userid() }
+    case 'grant':
+      return { kind: 'grant', userid: userid(), role: role() }
+    case 'revoke':
+      return { kind: 'revoke', userid: userid() }
+    case 'kick':
+      return { kind: 'kick', userid: userid() }
     case 'team':
       if (!teams.includes(action.team as Team)) throw Error('Choose a team: T, CT or spectators.')
       return { kind: 'team', userid: userid(), team: action.team as Team }
@@ -152,26 +192,37 @@ export function validateAction(input: unknown): AdminAction {
       }
       return { kind: 'ban', userid: userid(), minutes: minutes as number }
     }
-    case 'invite': return { kind: 'invite', role: role() }
-    case 'password': return { kind: 'password', name: checkName(action.name), password: checkPassword(action.password), role: role() }
+    case 'invite':
+      return { kind: 'invite', role: role() }
+    case 'password':
+      return { kind: 'password', name: checkName(action.name), password: checkPassword(action.password), role: role() }
     case 'remove':
       if (!Number.isInteger(action.id) || (action.id as number) <= 0) throw Error('That entry is gone.')
       return { kind: 'remove', id: action.id as number }
-    default: throw Error('Unknown admin action.')
+    default:
+      throw Error('Unknown admin action.')
   }
 }
 
 /** The plugin's console command for an action, while the server runs. An invite carries its new code. */
 export function consoleCommand(action: AdminAction, code = ''): string {
   switch (action.kind) {
-    case 'grant': return `oa_grant ${action.userid} ${action.role}`
-    case 'revoke': return `oa_revoke ${action.userid}`
-    case 'team': return `oa_team ${action.userid} ${action.team}`
-    case 'kick': return `oa_kick ${action.userid}`
-    case 'ban': return `oa_ban ${action.userid} ${action.minutes}`
-    case 'invite': return `oa_invite ${normalCode(code)} ${action.role} ${inviteMinutes}`
-    case 'password': return `oa_password "${action.name}" ${sha256(action.password)} ${action.role}`
-    case 'remove': return `oa_remove ${action.id}`
+    case 'grant':
+      return `oa_grant ${action.userid} ${action.role}`
+    case 'revoke':
+      return `oa_revoke ${action.userid}`
+    case 'team':
+      return `oa_team ${action.userid} ${action.team}`
+    case 'kick':
+      return `oa_kick ${action.userid}`
+    case 'ban':
+      return `oa_ban ${action.userid} ${action.minutes}`
+    case 'invite':
+      return `oa_invite ${normalCode(code)} ${action.role} ${inviteMinutes}`
+    case 'password':
+      return `oa_password "${action.name}" ${sha256(action.password)} ${action.role}`
+    case 'remove':
+      return `oa_remove ${action.id}`
   }
 }
 
@@ -181,16 +232,39 @@ export function applyOffline(entries: readonly Entry[], action: AdminAction, cod
   const base = { secret: '', until: 0, name: '', by: 'Outpost' }
   switch (action.kind) {
     case 'invite':
-      return [...entries, { ...base, type: 'invite', id, role: action.role, match: 'code', value: sha256(normalCode(code)),
-        until: Math.floor(now / 1000) + inviteMinutes * 60 }]
+      return [
+        ...entries,
+        {
+          ...base,
+          type: 'invite',
+          id,
+          role: action.role,
+          match: 'code',
+          value: sha256(normalCode(code)),
+          until: Math.floor(now / 1000) + inviteMinutes * 60
+        }
+      ]
     case 'password': {
       const value = action.name.toLowerCase()
       // One password per name: a new one replaces it.
-      return [...entries.filter(entry => !(entry.type === 'admin' && entry.match === 'password' && entry.value === value)),
-        { ...base, type: 'admin', id, role: action.role, match: 'password', value, secret: sha256(action.password), name: action.name }]
+      return [
+        ...entries.filter(entry => !(entry.type === 'admin' && entry.match === 'password' && entry.value === value)),
+        {
+          ...base,
+          type: 'admin',
+          id,
+          role: action.role,
+          match: 'password',
+          value,
+          secret: sha256(action.password),
+          name: action.name
+        }
+      ]
     }
-    case 'remove': return entries.filter(entry => entry.id !== action.id)
-    default: throw Error('Start the server to act on its players.')
+    case 'remove':
+      return entries.filter(entry => entry.id !== action.id)
+    default:
+      throw Error('Start the server to act on its players.')
   }
 }
 
@@ -201,7 +275,7 @@ export function parsePlayers(text: string): Map<string, { userid: number; role?:
     const [userid, role, bot, name] = fields(line)
     if (name === undefined || !isUserid(Number(userid))) continue
     const rank = roles[Number(role) - 1]
-    players.set(name, { userid: Number(userid), ...rank ? { role: rank } : {}, bot: bot === '1' })
+    players.set(name, { userid: Number(userid), ...(rank ? { role: rank } : {}), bot: bot === '1' })
   }
   return players
 }

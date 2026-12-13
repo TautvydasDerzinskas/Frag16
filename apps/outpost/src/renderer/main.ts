@@ -39,8 +39,11 @@ async function start(): Promise<void> {
   players.init()
   admins.init()
   terminal.init(snapshot.logs)
-  for (const panel of [dock, server, players, rotation, plugins, settings, admins, statusbar, setup]) store.subscribe(panel.render)
-  store.subscribe(({ state }) => { if (state.error) notify(state.error) })
+  for (const panel of [dock, server, players, rotation, plugins, settings, admins, statusbar, setup])
+    store.subscribe(panel.render)
+  store.subscribe(({ state }) => {
+    if (state.error) notify(state.error)
+  })
   store.apply(snapshot)
   api.onLog(terminal.append)
   api.onState(store.setState)

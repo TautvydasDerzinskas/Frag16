@@ -22,9 +22,25 @@ test('a profile saved before game rules existed gets the defaults, and one missi
 })
 
 test('game rules of the wrong kind or out of range are refused', () => {
-  for (const bad of [null, [], 'on', { friendlyFire: 1 }, { deadView: 'enemy' }, { roundTime: 0.75 }, { roundTime: 9.25 },
-    { roundTime: 2.4 }, { roundTime: '2' }, { freezeTime: -1 }, { freezeTime: 16 }, { freezeTime: 2.5 }, { buyTime: 0 },
-    { buyTime: 5.25 }, { startMoney: 700 }, { startMoney: 16001 }, { startMoney: 900.5 }]) {
+  for (const bad of [
+    null,
+    [],
+    'on',
+    { friendlyFire: 1 },
+    { deadView: 'enemy' },
+    { roundTime: 0.75 },
+    { roundTime: 9.25 },
+    { roundTime: 2.4 },
+    { roundTime: '2' },
+    { freezeTime: -1 },
+    { freezeTime: 16 },
+    { freezeTime: 2.5 },
+    { buyTime: 0 },
+    { buyTime: 5.25 },
+    { startMoney: 700 },
+    { startMoney: 16001 },
+    { startMoney: 900.5 }
+  ]) {
     assert.throws(() => validateRules(bad), /rules|range/, JSON.stringify(bad))
   }
   // Money needn't be one of the stepper's amounts.
@@ -34,9 +50,21 @@ test('game rules of the wrong kind or out of range are refused', () => {
 
 // The game library's own defaults (ReGameDLL's dlls/game.cpp, voice_gamemgr.cpp; the engine's mp_footsteps), apart from
 // a 2.5-minute round and the dead watching their own team in first person (mp_forcecamera 2): no free look, no enemy.
-const STOCK = ['mp_friendlyfire 0', 'mp_autoteambalance 1', 'mp_limitteams 2', 'sv_alltalk 0', 'mp_flashlight 0',
-  'mp_footsteps 1', 'mp_autokick 1', 'mp_forcecamera 2', 'mp_forcechasecam 2', 'mp_roundtime 2.5', 'mp_freezetime 6',
-  'mp_buytime 1.5', 'mp_startmoney 800']
+const STOCK = [
+  'mp_friendlyfire 0',
+  'mp_autoteambalance 1',
+  'mp_limitteams 2',
+  'sv_alltalk 0',
+  'mp_flashlight 0',
+  'mp_footsteps 1',
+  'mp_autokick 1',
+  'mp_forcecamera 2',
+  'mp_forcechasecam 2',
+  'mp_roundtime 2.5',
+  'mp_freezetime 6',
+  'mp_buytime 1.5',
+  'mp_startmoney 800'
+]
 
 test("new servers keep the game's own rules, apart from the round time and what the dead watch", () => {
   assert.deepEqual(ruleCvars(defaultRules()), STOCK)
@@ -47,9 +75,21 @@ test("new servers keep the game's own rules, apart from the round time and what 
 })
 
 test('each rule sets its console variables', () => {
-  const open = ruleCvars({ ...defaultRules(), teamBalance: false, deadView: 'team', kickTeamKillers: false, flashlight: true })
-  for (const line of ['mp_autoteambalance 0', 'mp_limitteams 0', 'mp_forcecamera 1', 'mp_forcechasecam 1', 'mp_autokick 0',
-    'mp_flashlight 1']) {
+  const open = ruleCvars({
+    ...defaultRules(),
+    teamBalance: false,
+    deadView: 'team',
+    kickTeamKillers: false,
+    flashlight: true
+  })
+  for (const line of [
+    'mp_autoteambalance 0',
+    'mp_limitteams 0',
+    'mp_forcecamera 1',
+    'mp_forcechasecam 1',
+    'mp_autokick 0',
+    'mp_flashlight 1'
+  ]) {
     assert.ok(open.includes(line), line)
   }
   // Every rule says when it reaches a running server.
@@ -61,8 +101,11 @@ test('each rule sets its console variables', () => {
 test('a live change sends only the variables that changed', () => {
   const before = ruleCvars(defaultRules())
   assert.deepEqual(changes(before, before), [])
-  assert.deepEqual(changes(before, ruleCvars({ ...defaultRules(), teamBalance: false, roundTime: 3 })),
-    ['mp_autoteambalance 0', 'mp_limitteams 0', 'mp_roundtime 3'])
+  assert.deepEqual(changes(before, ruleCvars({ ...defaultRules(), teamBalance: false, roundTime: 3 })), [
+    'mp_autoteambalance 0',
+    'mp_limitteams 0',
+    'mp_roundtime 3'
+  ])
 })
 
 test('steppers walk their values and keep an off-step value in order', () => {
@@ -99,7 +142,9 @@ test('server.cfg holds the rules, so each new map keeps them', t => {
 })
 
 test('saving rules while the server runs sends the changes to its console', () => {
-  const server = new Server(() => { throw Error('not started here') })
+  const server = new Server(() => {
+    throw Error('not started here')
+  })
   const sent: string[] = []
   const child = { stdin: { write: (text: string) => sent.push(text) } } as unknown as ChildProcessWithoutNullStreams
   const settings: Settings = defaults()
@@ -116,7 +161,9 @@ test('the shield rule reaches a running server only through AMX Mod X', () => {
   const child = { stdin: { write: (text: string) => sent.push(text) } } as unknown as ChildProcessWithoutNullStreams
   const shield = (settings: Settings): Settings => ({ ...settings, rules: { ...settings.rules, shield: true } })
   for (const enabled of [true, false]) {
-    const server = new Server(() => { throw Error('not started here') })
+    const server = new Server(() => {
+      throw Error('not started here')
+    })
     const settings: Settings = { ...defaults(), amxx: { enabled, plugins: [] } }
     server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child) }
     sent.length = 0
@@ -136,7 +183,9 @@ test('the bomb countdown is on by default and reaches a running server only thro
   const sent: string[] = []
   const child = { stdin: { write: (text: string) => sent.push(text) } } as unknown as ChildProcessWithoutNullStreams
   for (const enabled of [true, false]) {
-    const server = new Server(() => { throw Error('not started here') })
+    const server = new Server(() => {
+      throw Error('not started here')
+    })
     const settings: Settings = { ...defaults(), amxx: { enabled, plugins: [] } }
     server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child) }
     sent.length = 0

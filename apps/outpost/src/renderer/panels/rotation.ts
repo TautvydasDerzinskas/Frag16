@@ -14,7 +14,14 @@ function addRow({ map, minutes }: PoolEntry): void {
   choice.replaceChildren(...current().maps.map(name => new Option(name, name)))
   choice.value = map
   const time = element('input', undefined, 'field')
-  Object.assign(time, { type: 'number', min: 1, max: 180, required: true, value: String(minutes), ariaLabel: 'Minutes on map' })
+  Object.assign(time, {
+    type: 'number',
+    min: 1,
+    max: 180,
+    required: true,
+    value: String(minutes),
+    ariaLabel: 'Minutes on map'
+  })
   row.append(choice, time, element('span', 'min', 'muted'))
   for (const [title, text, move] of [
     ['Move up', '↑', () => row.previousElementSibling?.before(row)],
@@ -31,20 +38,31 @@ function addRow({ map, minutes }: PoolEntry): void {
 export function init({ settings }: AppData): void {
   settings.pool.forEach(addRow)
   $<HTMLInputElement>('#rotate').checked = settings.rotate
-  on('#add', 'click', () => {
-    const used = $$<HTMLSelectElement>('#pool select').map(select => select.value)
-    const map = current().maps.find(name => !used.includes(name))
-    if (!map) return notify('All maps are already in the rotation.')
-    addRow({ map, minutes: 20 })
-    $('#pool').scrollTop = $('#pool').scrollHeight
-  }, notify)
-  on('#rotation', 'submit', async () => {
-    const pool = $$('#pool > li').map(row => ({
-      map: $<HTMLSelectElement>('select', row).value, minutes: $<HTMLInputElement>('input', row).valueAsNumber
-    }))
-    apply(await api().save({ ...current().settings, pool, rotate: $<HTMLInputElement>('#rotate').checked }))
-    notify('Map rotation saved.')
-  }, notify)
+  on(
+    '#add',
+    'click',
+    () => {
+      const used = $$<HTMLSelectElement>('#pool select').map(select => select.value)
+      const map = current().maps.find(name => !used.includes(name))
+      if (!map) return notify('All maps are already in the rotation.')
+      addRow({ map, minutes: 20 })
+      $('#pool').scrollTop = $('#pool').scrollHeight
+    },
+    notify
+  )
+  on(
+    '#rotation',
+    'submit',
+    async () => {
+      const pool = $$('#pool > li').map(row => ({
+        map: $<HTMLSelectElement>('select', row).value,
+        minutes: $<HTMLInputElement>('input', row).valueAsNumber
+      }))
+      apply(await api().save({ ...current().settings, pool, rotate: $<HTMLInputElement>('#rotate').checked }))
+      notify('Map rotation saved.')
+    },
+    notify
+  )
 }
 
 export function render({ state }: AppData): void {

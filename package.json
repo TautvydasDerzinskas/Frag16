@@ -1,6 +1,7 @@
 {
   "name": "outpost",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -13,6 +14,7 @@
     "tools/*"
   ],
   "scripts": {
+    "prepare": "husky",
     "setup": "node scripts/setup.ts",
     "dev:web": "npm run dev -w @outpost/web",
     "dev:gateway": "npm run dev -w @outpost/gateway",
@@ -27,10 +29,22 @@
     "dev:bridge": "npm run start -w @outpost/dev-bridge",
     "dev:server": "npm run server -w @outpost/dev-bridge",
     "outpost": "npm start --prefix apps/outpost",
-    "test:outpost": "npm test --prefix apps/outpost"
+    "test:outpost": "npm test --prefix apps/outpost",
+    "lint": "oxlint --deny-warnings",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
   },
   "devDependencies": {
+    "@semantic-release/commit-analyzer": "13.0.1",
+    "@semantic-release/release-notes-generator": "14.1.1",
     "@types/node": "26.6.11",
+    "conventional-changelog-conventionalcommits": "10.4.1",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "semantic-release": "25.0.3",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

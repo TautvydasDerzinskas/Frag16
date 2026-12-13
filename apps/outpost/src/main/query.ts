@@ -18,7 +18,12 @@ export function parseInfo(packet: Buffer): ServerInfo | undefined {
   }
   if (!legacy) offset += 2 // Steam app ID
   if (fields.at(-2) !== 'cstrike' || packet.length < offset + 2) return
-  const info: ServerInfo = { name: fields.at(-4) ?? '', map: fields.at(-3) ?? '', players: packet[offset] ?? 0, slots: packet[offset + 1] ?? 0 }
+  const info: ServerInfo = {
+    name: fields.at(-4) ?? '',
+    map: fields.at(-3) ?? '',
+    players: packet[offset] ?? 0,
+    slots: packet[offset + 1] ?? 0
+  }
   // Of the players, how many are bots: next in Source-style replies, as Xash3D sends. Legacy GoldSrc replies put it
   // at their end, after mod details.
   if (!legacy && packet.length > offset + 2) info.bots = packet[offset + 2]
@@ -36,7 +41,8 @@ export function parsePlayers(packet: Buffer): Player[] | undefined {
     if (!Number.isFinite(seconds)) return
     players.push({
       name: packet.toString('utf8', offset + 1, end),
-      score: packet.readInt32LE(end + 1), seconds: Math.floor(seconds)
+      score: packet.readInt32LE(end + 1),
+      seconds: Math.floor(seconds)
     })
     offset = end + 9
   }
@@ -51,7 +57,12 @@ export function query(port: number): Promise<ServerInfo | undefined> {
   return exchange(port, request, parseInfo, Buffer.alloc(0))
 }
 
-function exchange<T>(port: number, prefix: Buffer, parse: (packet: Buffer) => T | undefined, initial: Buffer): Promise<T | undefined> {
+function exchange<T>(
+  port: number,
+  prefix: Buffer,
+  parse: (packet: Buffer) => T | undefined,
+  initial: Buffer
+): Promise<T | undefined> {
   return new Promise(resolve => {
     const socket = dgram.createSocket('udp4')
     const timer = setTimeout(finish, 850)
@@ -85,4 +96,3 @@ export function checkPort(port: number, lan: boolean): Promise<void> {
     socket.bind(port, lan ? '0.0.0.0' : '127.0.0.1', () => socket.close(() => resolve()))
   })
 }
-

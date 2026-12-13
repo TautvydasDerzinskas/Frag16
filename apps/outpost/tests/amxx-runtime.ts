@@ -23,7 +23,9 @@ import { libraryNames } from '../src/main/libraries.ts'
 const OUTPOST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BUNDLE = path.join(OUTPOST, 'build', bundleName)
 const CHECKS = path.join(BUNDLE, 'checks')
-const ENGINE = path.resolve(process.env.OUTPOST_ENGINE ?? path.join(OUTPOST, '..', '..', '.cache', 'dev-server', 'engine'))
+const ENGINE = path.resolve(
+  process.env.OUTPOST_ENGINE ?? path.join(OUTPOST, '..', '..', '.cache', 'dev-server', 'engine')
+)
 const GAME = path.resolve(process.env.GAME_DATA_DIR ?? path.join(OUTPOST, 'server-data'))
 const PORT = Number(process.env.CHECK_PORT ?? 27190)
 const TIMEOUT = 60_000
@@ -31,7 +33,12 @@ const TIMEOUT = 60_000
 const FROM_LOG = ((process.env.CHECK_CONSOLE as ConsoleKind | undefined) ?? consoleKind) === 'xrcon'
 
 /** Reads `[check] loaded|expect|pass|fail` lines into the plugins that loaded and a result per check. */
-export function readChecks(log: string): { loaded: string[], expected: string[], passed: string[], failed: Map<string, string> } {
+export function readChecks(log: string): {
+  loaded: string[]
+  expected: string[]
+  passed: string[]
+  failed: Map<string, string>
+} {
   const loaded: string[] = []
   const expected: string[] = []
   const passed: string[] = []
@@ -52,10 +59,12 @@ const missing = [
   [fs.existsSync(path.join(CHECKS, 'zombie_plague')), 'the AMX Mod X checks (npm run build:amxx)'],
   [fs.existsSync(path.join(ENGINE, 'cstrike', 'dlls')), `an engine at ${ENGINE}`],
   [fs.existsSync(path.join(GAME, 'cstrike', 'liblist.gam')), `game data at ${GAME}`]
-].filter(([ok]) => !ok).map(([, what]) => what)
+]
+  .filter(([ok]) => !ok)
+  .map(([, what]) => what)
 
 /** The server's log, the check plugins it ran, and how it ended when it exited on its own. */
-type Run = { log: string, checks: string[], exit?: string }
+type Run = { log: string; checks: string[]; exit?: string }
 
 /**
  * Starts a headless server with these plugins and the check plugins in a folder of the bundle, and returns its log
@@ -64,13 +73,30 @@ type Run = { log: string, checks: string[], exit?: string }
 async function runChecks(plugins: string[], folder: string, setup: (addons: string) => void = () => {}): Promise<Run> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-checks-'))
   try {
-    fs.cpSync(ENGINE, root, { recursive: true, verbatimSymlinks: true,
-      filter: source => path.relative(ENGINE, source) !== path.join('cstrike', 'addons') })
-    const launch = plan({ ...defaults(), name: 'Outpost checks', map: 'de_dust2', slots: 4, port: PORT, folder: GAME,
-      amxx: { enabled: true, plugins } }, root, BUNDLE)
+    fs.cpSync(ENGINE, root, {
+      recursive: true,
+      verbatimSymlinks: true,
+      filter: source => path.relative(ENGINE, source) !== path.join('cstrike', 'addons')
+    })
+    const launch = plan(
+      {
+        ...defaults(),
+        name: 'Outpost checks',
+        map: 'de_dust2',
+        slots: 4,
+        port: PORT,
+        folder: GAME,
+        amxx: { enabled: true, plugins }
+      },
+      root,
+      BUNDLE
+    )
 
     const addons = path.join(root, 'cstrike', 'addons', 'amxmodx')
-    const checks = fs.readdirSync(folder).filter(file => file.endsWith('.amxx')).sort()
+    const checks = fs
+      .readdirSync(folder)
+      .filter(file => file.endsWith('.amxx'))
+      .sort()
     for (const file of checks) fs.copyFileSync(path.join(folder, file), path.join(addons, 'plugins', file))
     fs.appendFileSync(path.join(addons, 'configs', 'plugins.ini'), checks.join('\n') + '\n')
     setup(addons)
@@ -78,10 +104,12 @@ async function runChecks(plugins: string[], folder: string, setup: (addons: stri
     const args = FROM_LOG ? [...launch.args, '-log', 'engine'] : launch.args
     const child = spawn(launch.file, args, { windowsHide: true, ...launch.options, stdio: ['ignore', 'pipe', 'pipe'] })
     let exit: string | undefined
-    const exited = new Promise<void>(resolve => child.once('exit', (code, signal) => {
-      exit ??= `the server exited (${signal ?? code})`
-      resolve()
-    }))
+    const exited = new Promise<void>(resolve =>
+      child.once('exit', (code, signal) => {
+        exit ??= `the server exited (${signal ?? code})`
+        resolve()
+      })
+    )
     let log = ''
     // What the engine printed to its streams on Windows, where the log is read instead: only shown if it exits early.
     let streams = ''
@@ -89,7 +117,9 @@ async function runChecks(plugins: string[], folder: string, setup: (addons: stri
     await new Promise<void>(resolve => {
       const timer = setTimeout(resolve, TIMEOUT)
       // Checks announce themselves when plugins load. None after 20 seconds means a plugin failed to load.
-      const quiet = setTimeout(() => { if (!readChecks(log).expected.length) resolve() }, 20_000)
+      const quiet = setTimeout(() => {
+        if (!readChecks(log).expected.length) resolve()
+      }, 20_000)
       const read = (text: string) => {
         log += text
         const { expected, passed, failed } = readChecks(log)
@@ -101,14 +131,20 @@ async function runChecks(plugins: string[], folder: string, setup: (addons: stri
       }
       if (FROM_LOG) {
         for (const stream of [child.stdout, child.stderr]) {
-          stream.on('data', (chunk: Buffer) => { streams += chunk.toString() })
+          stream.on('data', (chunk: Buffer) => {
+            streams += chunk.toString()
+          })
         }
         tail = tailLines(path.join(root, logFile), text => read(text + '\n'))
       } else {
         child.stdout.on('data', (chunk: Buffer) => read(chunk.toString()))
         child.stderr.on('data', (chunk: Buffer) => read(chunk.toString()))
       }
-      void exited.then(() => { clearTimeout(timer); clearTimeout(quiet); resolve() })
+      void exited.then(() => {
+        clearTimeout(timer)
+        clearTimeout(quiet)
+        resolve()
+      })
     })
     exit ??= ''
     child.kill('SIGKILL')
@@ -116,7 +152,7 @@ async function runChecks(plugins: string[], folder: string, setup: (addons: stri
     await Promise.race([exited, delay(5000)])
     await tail?.stop()
     const printed = streams.trim()
-    return { log, checks, ...exit ? { exit: printed ? `${exit}, after printing:\n${printed}` : exit } : {} }
+    return { log, checks, ...(exit ? { exit: printed ? `${exit}, after printing:\n${printed}` : exit } : {}) }
   } finally {
     fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
   }
@@ -126,14 +162,18 @@ async function runChecks(plugins: string[], folder: string, setup: (addons: stri
 function assertChecks({ log, checks, exit }: Run, problems: string[] = []): void {
   const { loaded, expected, passed, failed } = readChecks(log)
   const silent = expected.filter(name => !passed.includes(name) && !failed.has(name))
-  problems = [...[...failed].map(([name, detail]) => `${name}: ${detail}`), ...silent.map(name => `${name}: no result`),
-    ...checks.filter(file => !loaded.includes(file)).map(file => `${file}: did not load`), ...problems]
+  problems = [
+    ...[...failed].map(([name, detail]) => `${name}: ${detail}`),
+    ...silent.map(name => `${name}: no result`),
+    ...checks.filter(file => !loaded.includes(file)).map(file => `${file}: did not load`),
+    ...problems
+  ]
   if (!expected.length || problems.length) {
     // With no checks run, the server stopped before plugins loaded, and the end of its log says why.
     const lines = log.split('\n')
     const shown = expected.length ? lines.filter(line => /error|fail|\[AMXX\]/i.test(line)) : lines
     const errors = shown.slice(-30).join('\n')
-    const summary = [expected.length ? problems.join('\n') : 'no checks ran', ...exit ? [exit] : []].join('\n')
+    const summary = [expected.length ? problems.join('\n') : 'no checks ran', ...(exit ? [exit] : [])].join('\n')
     assert.fail(`${summary}\n--- server log ---\n${errors}`)
   }
   assert.equal(passed.length, expected.length)
@@ -147,7 +187,10 @@ test('AMX Mod X runtime checks pass in a headless server', { skip, timeout: TIME
     const suffix = libraryNames()?.moduleSuffix ?? '_amxx.dylib'
     const modules = fs.readdirSync(BUNDLE).filter(file => file.endsWith(suffix))
     for (const file of modules) fs.copyFileSync(path.join(BUNDLE, file), path.join(addons, 'modules', file))
-    fs.writeFileSync(path.join(addons, 'configs', 'modules.ini'), modules.map(file => file.slice(0, -suffix.length)).join('\n') + '\n')
+    fs.writeFileSync(
+      path.join(addons, 'configs', 'modules.ini'),
+      modules.map(file => file.slice(0, -suffix.length)).join('\n') + '\n'
+    )
   })
   if (process.env.CHECK_LOG) fs.writeFileSync(process.env.CHECK_LOG, run.log)
   assertChecks(run)
@@ -158,6 +201,8 @@ test('Zombie Plague runs and infects a player in a headless server', { skip, tim
   const run = await runChecks(['zombie_plague'], path.join(CHECKS, 'zombie_plague'))
   if (process.env.CHECK_LOG) fs.writeFileSync(process.env.CHECK_LOG + '.zombie', run.log)
   const errors = run.log.split('\n').filter(line => /Run time error|Unknown native|failed to load|bad load/i.test(line))
-  assertChecks(run, [...errors.map(line => `server log: ${line.trim()}`),
-    ...run.log.includes('[Outpost] Zombie Plague 5.0.8 ready') ? [] : ['Zombie Plague did not report ready']])
+  assertChecks(run, [
+    ...errors.map(line => `server log: ${line.trim()}`),
+    ...(run.log.includes('[Outpost] Zombie Plague 5.0.8 ready') ? [] : ['Zombie Plague did not report ready'])
+  ])
 })

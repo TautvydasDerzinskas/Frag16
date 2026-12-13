@@ -1,5 +1,5 @@
 // The dock: the server's identity card and controls.
-@use "@outpost/theme/scss" as theme;
+@use '@outpost/theme/scss' as theme;
 
 .dock {
   gap: 8px;
@@ -32,7 +32,7 @@
     height: 30px;
     font-size: 13px;
 
-    &[data-action="stop"] {
+    &[data-action='stop'] {
       color: var(--bad-text);
     }
   }
@@ -53,7 +53,7 @@
   color: var(--good);
 
   &::before {
-    content: "";
+    content: '';
     width: 9px;
     height: 9px;
     border: 1px solid var(--lo);
@@ -61,7 +61,7 @@
     box-shadow: 0 0 6px currentColor;
   }
 
-  &[data-status="Offline"] {
+  &[data-status='Offline'] {
     color: var(--muted);
 
     &::before {
@@ -70,23 +70,25 @@
     }
   }
 
-  &[data-status="Starting"],
-  &[data-status="Stopping"],
-  &[data-status="No response"] {
+  &[data-status='Starting'],
+  &[data-status='Stopping'],
+  &[data-status='No response'] {
     color: var(--warn);
   }
 
-  &[data-status="Failed"] {
+  &[data-status='Failed'] {
     color: var(--bad);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     &::before {
-      transition: background-color 0.2s, box-shadow 0.2s;
+      transition:
+        background-color 0.2s,
+        box-shadow 0.2s;
     }
 
-    &[data-status="Starting"]::before,
-    &[data-status="Stopping"]::before {
+    &[data-status='Starting']::before,
+    &[data-status='Stopping']::before {
       animation: blink 1s steps(2, jump-none) infinite;
     }
   }

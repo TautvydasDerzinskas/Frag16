@@ -8,7 +8,13 @@ import { createController, type Host } from '../src/main/controller.ts'
 
 function host(extra: Partial<Host> = {}): Host {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-controller-'))
-  return { root: path.join(folder, 'engine'), file: path.join(folder, 'server.json'), bundle: null, hasTray: false, ...extra }
+  return {
+    root: path.join(folder, 'engine'),
+    file: path.join(folder, 'server.json'),
+    bundle: null,
+    hasTray: false,
+    ...extra
+  }
 }
 
 test('the controller hands the host the address and log lines as text to copy', () => {
@@ -32,7 +38,10 @@ test("a host's fixed settings hold over the saved ones", () => {
 
 test('a host with no folder picker keeps the game data it started with', async () => {
   const controller = createController(host())
-  await assert.rejects(Promise.resolve().then(() => controller.handlers.browse(undefined)), /keeps its game data/)
+  await assert.rejects(
+    Promise.resolve().then(() => controller.handlers.browse(undefined)),
+    /keeps its game data/
+  )
 })
 
 test('the game data found without asking is used only when nothing was saved', () => {
@@ -53,7 +62,9 @@ test('a closed controller starts nothing more', async () => {
 /** A stand-in for SteamCMD, run by Node: it reports progress, then writes the files that make a game folder. */
 function fakeSteam(): string[] {
   const script = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-steamcmd-')), 'steamcmd.cjs')
-  fs.writeFileSync(script, `
+  fs.writeFileSync(
+    script,
+    `
 const fs = require('node:fs'), path = require('node:path')
 const args = process.argv.slice(2)
 const dir = args[args.indexOf('+force_install_dir') + 1]
@@ -62,7 +73,8 @@ for (const file of ['valve/gfx.wad', 'cstrike/liblist.gam']) {
   fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true })
   fs.writeFileSync(path.join(dir, file), '')
 }
-`)
+`
+  )
   return [process.execPath, script]
 }
 
@@ -73,7 +85,7 @@ test('a host with SteamCMD downloads the missing game data into its folder, repo
   assert.deepEqual(controller.snapshot().gameData, { found: false, steam: true, downloading: false })
   const progress: unknown[] = []
   controller.server.on('progress', value => progress.push(value))
-  const snapshot = await controller.handlers.downloadGame(undefined) as ReturnType<typeof controller.snapshot>
+  const snapshot = (await controller.handlers.downloadGame(undefined)) as ReturnType<typeof controller.snapshot>
   assert.deepEqual(snapshot.gameData, { found: true, steam: true, downloading: false })
   assert.deepEqual(progress, [{ stage: 'downloading', done: 300, total: 600 }, null])
   assert.ok(controller.server.logs.some(entry => entry.message === 'Counter-Strike 1.6 game files downloaded.'))
@@ -82,5 +94,8 @@ test('a host with SteamCMD downloads the missing game data into its folder, repo
 test('a host without SteamCMD says to bring the game data, and never runs it', async () => {
   const controller = createController(host())
   assert.equal(controller.snapshot().gameData.steam, false)
-  await assert.rejects(Promise.resolve().then(() => controller.handlers.downloadGame(undefined)), /cannot download game data/)
+  await assert.rejects(
+    Promise.resolve().then(() => controller.handlers.downloadGame(undefined)),
+    /cannot download game data/
+  )
 })

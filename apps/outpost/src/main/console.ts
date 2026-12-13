@@ -26,13 +26,23 @@ export const logFile = 'engine.log'
  * Engine arguments, after the others, for a console reached over XRCON on `port` with output to `logFile`. The
  * engine finds -log anywhere, and a - argument ends the + command before it.
  */
-export const xrconArgs = (port: number): string[] =>
-  ['-log', 'engine', '+xrcon_enable', '1', '+xrcon_address', '127.0.0.1:' + port]
+export const xrconArgs = (port: number): string[] => [
+  '-log',
+  'engine',
+  '+xrcon_enable',
+  '1',
+  '+xrcon_address',
+  '127.0.0.1:' + port
+]
 
 export function stdioLink(child: ChildProcessWithoutNullStreams): ConsoleLink {
   return {
-    send: command => { child.stdin.write(command + '\n') },
-    close: last => { child.stdin.end(last === undefined ? undefined : last + '\n') }
+    send: command => {
+      child.stdin.write(command + '\n')
+    },
+    close: last => {
+      child.stdin.end(last === undefined ? undefined : last + '\n')
+    }
   }
 }
 
@@ -128,7 +138,8 @@ export function xrconLink(port: number, report: (message: string) => void, retry
       ready = false
       // The engine accepts one client and may not be listening yet: try again until the link is closed, or, when it
       // closed with a last command, until that command has gone.
-      if (closing === null || (typeof closing === 'string' && !wasReady)) retry = setTimeout(connect, wasReady ? 0 : retryMs)
+      if (closing === null || (typeof closing === 'string' && !wasReady))
+        retry = setTimeout(connect, wasReady ? 0 : retryMs)
     })
   }
 
@@ -185,7 +196,9 @@ export function tailLines(file: string, line: (text: string) => void, everyMs = 
       await handle.close()
     }
   }
-  const tick = () => { reading = reading.then(read).catch(() => {}) }
+  const tick = () => {
+    reading = reading.then(read).catch(() => {})
+  }
   const timer = setInterval(tick, everyMs)
   return {
     async stop() {

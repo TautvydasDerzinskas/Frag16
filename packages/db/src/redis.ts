@@ -27,7 +27,13 @@ export const RK = {
 } as const;
 
 /** Fixed-window rate limit. Returns true while the caller is under `max` hits per `windowSec`. */
-export async function underLimit(redis: Redis, scope: string, key: string, max: number, windowSec: number): Promise<boolean> {
+export async function underLimit(
+  redis: Redis,
+  scope: string,
+  key: string,
+  max: number,
+  windowSec: number,
+): Promise<boolean> {
   const k = RK.rate(scope, key);
   const [[, hits]] = (await redis.multi().incr(k).expire(k, windowSec, "NX").exec()) as [[null, number], unknown];
   return hits <= max;

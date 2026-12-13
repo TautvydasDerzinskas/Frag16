@@ -18,13 +18,13 @@ export class MessageReader {
     return (this.byte() << 24) >> 24;
   }
   short(): number {
-    if (this.at + 2 > this.bytes.length) return (this.at = this.bytes.length), 0;
+    if (this.at + 2 > this.bytes.length) return ((this.at = this.bytes.length), 0);
     const v = this.view.getInt16(this.at, true);
     this.at += 2;
     return v;
   }
   long(): number {
-    if (this.at + 4 > this.bytes.length) return (this.at = this.bytes.length), 0;
+    if (this.at + 4 > this.bytes.length) return ((this.at = this.bytes.length), 0);
     const v = this.view.getInt32(this.at, true);
     this.at += 4;
     return v;
@@ -118,7 +118,12 @@ export const decode = {
     return { keys, time, more, text: r.string() };
   },
   VGUIMenu: (r: MessageReader) => ({ menu: r.byte(), keys: r.short() }),
-  DeathMsg: (r: MessageReader) => ({ killer: r.byte(), victim: r.byte(), headshot: r.byte() !== 0, weapon: r.string() }),
+  DeathMsg: (r: MessageReader) => ({
+    killer: r.byte(),
+    victim: r.byte(),
+    headshot: r.byte() !== 0,
+    weapon: r.string(),
+  }),
   HideWeapon: (r: MessageReader) => ({ flags: r.byte() }),
   /** A status bar line: CS's target ID, or a plugin's text (War3FT's race and XP). See statusBar.ts. */
   StatusText: (r: MessageReader) => ({ line: r.byte(), text: r.string() }),

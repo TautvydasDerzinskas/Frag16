@@ -176,7 +176,9 @@
   color: #f2f4ee;
   cursor: pointer;
   opacity: 0.8;
-  transition: opacity 0.15s, background-color 0.15s;
+  transition:
+    opacity 0.15s,
+    background-color 0.15s;
 
   svg {
     inline-size: 18px;

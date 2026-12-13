@@ -56,8 +56,14 @@ step("Game data");
 const target = join(OUTPOST, "server-data");
 const steamFolders: Partial<Record<NodeJS.Platform, string[]>> = {
   darwin: [join(homedir(), "Library", "Application Support", "Steam", "steamapps", "common", "Half-Life")],
-  win32: ["C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life", "C:\\Program Files\\Steam\\steamapps\\common\\Half-Life"],
-  linux: [join(homedir(), ".steam", "steam", "steamapps", "common", "Half-Life"), join(homedir(), ".local", "share", "Steam", "steamapps", "common", "Half-Life")],
+  win32: [
+    "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life",
+    "C:\\Program Files\\Steam\\steamapps\\common\\Half-Life",
+  ],
+  linux: [
+    join(homedir(), ".steam", "steam", "steamapps", "common", "Half-Life"),
+    join(homedir(), ".local", "share", "Steam", "steamapps", "common", "Half-Life"),
+  ],
 };
 const steam = steamFolders[process.platform] ?? [];
 const game = linkGameData(target, steam, option("--game-data") ?? process.env.GAME_DATA_DIR);
@@ -65,27 +71,40 @@ if (game.status === "using") console.log(`Using ${target}${game.source === targe
 else if (game.status === "linked" || game.status === "relinked") {
   console.log(`${game.status === "relinked" ? "Relinked" : "Linked"} apps/outpost/server-data -> ${game.found}`);
 } else if (game.status === "blocked") {
-  notes.push(`apps/outpost/server-data exists but has no valve/gfx.wad or cstrike/liblist.gam. Move it aside and run setup again to link ${game.found}.`);
+  notes.push(
+    `apps/outpost/server-data exists but has no valve/gfx.wad or cstrike/liblist.gam. Move it aside and run setup again to link ${game.found}.`,
+  );
 } else {
-  notes.push("No CS 1.6 game data found. Install Counter-Strike on Steam, or copy a folder holding valve/ and cstrike/ to this machine, then run `npm run setup -- --game-data <folder>`.");
+  notes.push(
+    "No CS 1.6 game data found. Install Counter-Strike on Steam, or copy a folder holding valve/ and cstrike/ to this machine, then run `npm run setup -- --game-data <folder>`.",
+  );
 }
 
 // 5. Web client build: the pinned Counter-Strike client for the browser engine, checked by hash.
 step("Web client build");
-if (!run("npm", ["run", "vendor", "-w", "@outpost/dev-content"])) notes.push("Downloading the web client build failed; run `npm run vendor -w @outpost/dev-content` again later.");
+if (!run("npm", ["run", "vendor", "-w", "@outpost/dev-content"]))
+  notes.push("Downloading the web client build failed; run `npm run vendor -w @outpost/dev-content` again later.");
 
 // 6. AMX Mod X for Outpost (Apple Silicon only, needs Xcode command line tools, git and python3).
 if (args.includes("--amxx")) {
   step("AMX Mod X");
   if (!run("npm", ["run", "build:amxx"], OUTPOST)) notes.push("The AMX Mod X build failed; see the output above.");
-} else if (process.platform === "darwin" && process.arch === "arm64" && !existsSync(join(OUTPOST, "build", "amxx-darwin-arm64", "amxmodx.dylib"))) {
-  notes.push("AMX Mod X isn't built yet. Outpost and `npm run dev:server` need it for plugins: run `npm run setup -- --amxx` (a few minutes).");
+} else if (
+  process.platform === "darwin" &&
+  process.arch === "arm64" &&
+  !existsSync(join(OUTPOST, "build", "amxx-darwin-arm64", "amxmodx.dylib"))
+) {
+  notes.push(
+    "AMX Mod X isn't built yet. Outpost and `npm run dev:server` need it for plugins: run `npm run setup -- --amxx` (a few minutes).",
+  );
 }
 
 // 7. Database: migrate when Postgres is reachable.
 step("Database");
 if (!run("npm", ["run", "db:migrate"])) {
-  notes.push("Postgres or Redis isn't reachable yet. Start them (`docker compose up -d`, or local installs with a database named outpost_dev), then run `npm run db:migrate`.");
+  notes.push(
+    "Postgres or Redis isn't reachable yet. Start them (`docker compose up -d`, or local installs with a database named outpost_dev), then run `npm run db:migrate`.",
+  );
 }
 
 console.log("\n== Done");

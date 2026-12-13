@@ -1,15 +1,23 @@
-# Typechecks and tests the repo, and runs Outpost on Linux and Windows: its unit and desktop tests, then a real
-# server with bots on each. On both it also builds AMX Mod X and runs its checks in a server. Apple Silicon is
-# tested locally. It builds and checks Outpost's Docker image too, and publishes it from main and version tags.
+# Lints, format-checks, typechecks and tests the repo, and runs Outpost on Linux and Windows: its unit and desktop
+# tests, then a real server with bots on each. On both it also builds AMX Mod X and runs its checks in a server.
+# Apple Silicon is tested locally. It builds and checks Outpost's Docker image too. On main, once all of that passed,
+# it publishes the image as latest and releases Outpost when the commits call for a new version (.releaserc.json):
+# the desktop apps on a GitHub release and the image, under one version.
 name: CI
 
 on:
   push:
   workflow_dispatch:
+    inputs:
+      desktop:
+        description: Also build the desktop apps (kept as workflow artifacts, not released)
+        type: boolean
+        default: false
 
+# A newer push cancels a branch's run, but never main's: a release stopped half way would leave a draft behind.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -20,7 +28,7 @@ env:
 
 jobs:
   checks:
-    name: Typecheck and tests
+    name: Lint, typecheck and tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,6 +44,8 @@ jobs:
       - run: npm ci --prefix apps/outpost
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - run: npm run lint
+      - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
 
@@ -252,11 +262,108 @@ jobs:
       - name: Image checks
         run: node apps/outpost/tests/docker-smoke.ts outpost:ci "$GITHUB_WORKSPACE/.cache/game-data"
 
-  # A public image on GitHub's registry, once everything else passed: latest from main, and the version from a v tag.
+  # Outpost's next version from the commits since the last release that change what it ships
+  # (scripts/outpost-release.ts): a v tag and a draft GitHub release with the notes. The desktop and publish jobs add
+  # the apps and the image, and finish publishes the release. No new version, no release; the image is still latest.
+  release:
+    name: Release
+    needs: [checks, outpost, live, docker]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        env:
+          HUSKY: 0
+      - run: npx semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The version tagged on this commit: the one just released, or the one a re-run of this workflow finishes.
+      - id: version
+        run: echo "version=$(git tag --points-at HEAD --list 'v*' | sed 's/^v//' | head -1)" >> "$GITHUB_OUTPUT"
+
+  # The desktop apps, built from the release's tag with its version, added to the draft release. On a manual run with
+  # "desktop" ticked they're built from the branch and kept as workflow artifacts instead.
+  desktop:
+    name: Outpost for ${{ matrix.system }}
+    needs: release
+    if: ${{ !cancelled() && (needs.release.outputs.version != '' || inputs.desktop) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: macOS
+            os: macos-15
+            app: release/*.dmg
+          - system: Windows
+            os: windows-latest
+            app: release/*.exe
+          # The oldest supported runner, as for the amxx job: AMX Mod X's libraries ask for no newer C library.
+          - system: Linux
+            os: ubuntu-22.04
+            app: release/*.AppImage
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+    defaults:
+      run:
+        working-directory: apps/outpost
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.VERSION != '' && format('v{0}', env.VERSION) || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/outpost/package-lock.json
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq clang zlib1g-dev
+      - uses: actions/cache@v6
+        with:
+          path: apps/outpost/.runtime/amxx-cache
+          key: amxx-sources-${{ hashFiles('apps/outpost/native/build.py', 'apps/outpost/native/zombie.py') }}
+      - run: npm ci
+      - if: env.VERSION != ''
+        run: npm pkg set "version=$VERSION"
+      # predist builds AMX Mod X for this system and renders the icons; the apps aren't signed yet.
+      - run: npm run dist -- --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - if: env.VERSION != ''
+        run: gh release upload "v$VERSION" ${{ matrix.app }} --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: env.VERSION == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: outpost-${{ runner.os }}
+          path: apps/outpost/${{ matrix.app }}
+          retention-days: 7
+
+  # A public image on GitHub's registry: latest from main once the checks passed, and on a release its version
+  # (1.2.3 and 1.2). A release that fails doesn't hold back latest.
   publish:
     name: Publish the Docker image
-    needs: [checks, outpost, live, docker]
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    needs: [checks, outpost, live, docker, release]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.checks.result == 'success' &&
+      needs.outpost.result == 'success' && needs.live.result == 'success' && needs.docker.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -283,9 +390,9 @@ jobs:
         with:
           images: ${{ steps.image.outputs.name }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+            type=semver,pattern={{version}},value=${{ needs.release.outputs.version }},enable=${{ needs.release.outputs.version != '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.release.outputs.version }},enable=${{ needs.release.outputs.version != '' }}
             type=sha
           labels: |
             org.opencontainers.image.title=Outpost
@@ -308,3 +415,17 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=outpost
+
+  # The release goes public once the apps and the image are in it.
+  finish:
+    name: Publish the release
+    needs: [release, desktop, publish]
+    if: needs.release.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - run: gh release edit "v${{ needs.release.outputs.version }}" --draft=false --latest --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

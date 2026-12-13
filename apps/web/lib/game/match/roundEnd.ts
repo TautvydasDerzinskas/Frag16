@@ -47,7 +47,11 @@ const DAMAGE = new RegExp(`^Most damage done by: (.+)\\n(\\d+) hit\\(s\\) \\/ (\
 const TEAMS = new RegExp(`^TERRORIST (\\d+) \\/ ${PERCENT}\\nCT (\\d+) \\/ ${PERCENT}$`, "m");
 const TOTAL = /^Total: (\d+) kill\(s\) \/ (\d+) hs -- (\d+) Hits \/ (\d+) shot\(s\)$/m;
 
-const team = (score: string, efficiency: string, accuracy: string): TeamNumbers => ({ score: Number(score), efficiency: Number(efficiency), accuracy: Number(accuracy) });
+const team = (score: string, efficiency: string, accuracy: string): TeamNumbers => ({
+  score: Number(score),
+  efficiency: Number(efficiency),
+  accuracy: Number(accuracy),
+});
 
 /**
  * StatsX's round-end block (statsx.sma format_roundend_hudstats, in its English words): the most damage, the best
@@ -64,7 +68,9 @@ export function parseRoundStats(raw: string): RoundStats | null {
     best: best ? { name: best[1]!, kills: Number(best[2]), headshots: Number(best[3]) } : null,
     damage: damage ? { name: damage[1]!, hits: Number(damage[2]), damage: Number(damage[3]) } : null,
     teams: teams ? { T: team(teams[1]!, teams[2]!, teams[3]!), CT: team(teams[4]!, teams[5]!, teams[6]!) } : null,
-    total: total ? { kills: Number(total[1]), headshots: Number(total[2]), hits: Number(total[3]), shots: Number(total[4]) } : null,
+    total: total
+      ? { kills: Number(total[1]), headshots: Number(total[2]), hits: Number(total[3]), shots: Number(total[4]) }
+      : null,
   };
 }
 

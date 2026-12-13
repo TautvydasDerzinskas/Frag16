@@ -17,7 +17,10 @@ const svg = { viewBox: "0 0 24 24", "aria-hidden": true, focusable: false } as c
 /** The round's best score: a bone skull with a run of blood down its brow. */
 const Skull = () => (
   <svg {...svg} className={css.awardGlyph}>
-    <path fill="#f1e9d6" d="M12 2.6c-4.6 0-7.9 3.1-7.9 7.5 0 2.6 1.2 4.4 3 5.5v2.5c0 .9.7 1.6 1.6 1.6h.9v-2h1.6v2h1.6v-2h1.6v2h.9c.9 0 1.6-.7 1.6-1.6v-2.5c1.8-1.1 3-2.9 3-5.5 0-4.4-3.3-7.5-7.9-7.5z" />
+    <path
+      fill="#f1e9d6"
+      d="M12 2.6c-4.6 0-7.9 3.1-7.9 7.5 0 2.6 1.2 4.4 3 5.5v2.5c0 .9.7 1.6 1.6 1.6h.9v-2h1.6v2h1.6v-2h1.6v2h.9c.9 0 1.6-.7 1.6-1.6v-2.5c1.8-1.1 3-2.9 3-5.5 0-4.4-3.3-7.5-7.9-7.5z"
+    />
     <circle cx="8.9" cy="10.6" r="2.1" fill="#2a0306" />
     <circle cx="15.1" cy="10.6" r="2.1" fill="#2a0306" />
     <path d="M12 12.9l-1.2 2.1h2.4z" fill="#2a0306" />
@@ -35,8 +38,21 @@ const Drop = () => (
         <stop offset="1" stopColor="#6e0409" />
       </linearGradient>
     </defs>
-    <path fill="url(#award-drop)" stroke="#ffe0d8" strokeOpacity="0.6" strokeWidth="0.9" d="M12 2.5c2.9 4.3 6.2 8 6.2 11.7a6.2 6.2 0 0 1-12.4 0C5.8 10.5 9.1 6.8 12 2.5z" />
-    <path fill="none" stroke="#ffd9d2" strokeOpacity="0.75" strokeWidth="1.2" strokeLinecap="round" d="M9.2 12.8c-.3 1.4.1 2.8 1.2 3.7" />
+    <path
+      fill="url(#award-drop)"
+      stroke="#ffe0d8"
+      strokeOpacity="0.6"
+      strokeWidth="0.9"
+      d="M12 2.5c2.9 4.3 6.2 8 6.2 11.7a6.2 6.2 0 0 1-12.4 0C5.8 10.5 9.1 6.8 12 2.5z"
+    />
+    <path
+      fill="none"
+      stroke="#ffd9d2"
+      strokeOpacity="0.75"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+      d="M9.2 12.8c-.3 1.4.1 2.8 1.2 3.7"
+    />
   </svg>
 );
 
@@ -52,7 +68,15 @@ function Award({ kind, award, teamOf }: { kind: "best" | "damage"; award: RoundA
         <span className={`${css.awardName} ${teamClass(teamOf(award.name)) ?? ""}`}>{award.name}</span>
       </span>
       <span className={css.awardStat}>
-        {kind === "best" ? <><b>{award.kills}</b> {award.kills === 1 ? "kill" : "kills"} · <b>{award.headshots}</b> HS</> : <><b>{award.damage}</b> dmg · <b>{award.hits}</b> {award.hits === 1 ? "hit" : "hits"}</>}
+        {kind === "best" ? (
+          <>
+            <b>{award.kills}</b> {award.kills === 1 ? "kill" : "kills"} · <b>{award.headshots}</b> HS
+          </>
+        ) : (
+          <>
+            <b>{award.damage}</b> dmg · <b>{award.hits}</b> {award.hits === 1 ? "hit" : "hits"}
+          </>
+        )}
       </span>
     </span>
   );
@@ -64,7 +88,9 @@ function TeamLine({ teams }: { teams: NonNullable<RoundStats["teams"]> }) {
   return (
     <span className={css.roundTeams}>
       <span className={css.t}>T</span> {percent(teams.T.efficiency)} eff. · {percent(teams.T.accuracy)} acc.
-      <span className={css.roundSep} aria-hidden>|</span>
+      <span className={css.roundSep} aria-hidden>
+        |
+      </span>
       <span className={css.ct}>CT</span> {percent(teams.CT.efficiency)} eff. · {percent(teams.CT.accuracy)} acc.
     </span>
   );
@@ -81,7 +107,8 @@ export function RoundEnd({ store, players }: { store: MatchStore; players: Playe
     <div key={`${roundEnd.id}@${roundEnd.at}`} className={css.roundEnd} role="status">
       {result && (
         <span className={`${css.roundWon} ${winner}`}>
-          {result.title}{result.reason && <small>{result.reason}</small>}
+          {result.title}
+          {result.reason && <small>{result.reason}</small>}
         </span>
       )}
       {(stats?.best || stats?.damage) && (

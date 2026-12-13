@@ -29,10 +29,18 @@ function Line({ line }: { line: ChatLine }) {
   const kind = line.tags.includes("radio") ? css.chatRadio : line.name ? undefined : css.chatServer;
   return (
     <p className={`${css.chatLine} ${kind ?? ""}`}>
-      {line.tags.map((tag) => <span key={tag} className={`${css.chatTag} ${TAGS[tag].className ?? ""}`}>{TAGS[tag].label}</span>)}
+      {line.tags.map((tag) => (
+        <span key={tag} className={`${css.chatTag} ${TAGS[tag].className ?? ""}`}>
+          {TAGS[tag].label}
+        </span>
+      ))}
       {line.name && <b className={teamClass(line.team)}>{line.name}</b>}
       <span className={css.chatText}>
-        {line.spans.map((span, i) => <span key={i} className={toneClass(span.tone, line.team)}>{span.text}</span>)}
+        {line.spans.map((span, i) => (
+          <span key={i} className={toneClass(span.tone, line.team)}>
+            {span.text}
+          </span>
+        ))}
       </span>
     </p>
   );
@@ -52,7 +60,9 @@ export function Chat({ store }: { store: MatchStore }) {
   if (shown.length === 0) return null;
   return (
     <div className={css.chat} role="log" aria-live="polite" aria-label="Chat">
-      {shown.map((line) => <Line key={line.id} line={line} />)}
+      {shown.map((line) => (
+        <Line key={line.id} line={line} />
+      ))}
     </div>
   );
 }

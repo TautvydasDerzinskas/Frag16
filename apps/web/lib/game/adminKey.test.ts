@@ -32,7 +32,14 @@ describe("admin key", () => {
   });
 
   it("still joins with a secret where storage is refused, for this visit", () => {
-    const refusing = { getItem: () => { throw new Error("denied"); }, setItem: () => { throw new Error("denied"); } };
+    const refusing = {
+      getItem: () => {
+        throw new Error("denied");
+      },
+      setItem: () => {
+        throw new Error("denied");
+      },
+    };
     expect(adminKey(refusing, "srv_1", bytes(0))).toBe("ABCDEFGHIJKLMNOPQRSTUV");
     expect(adminKey(null, "srv_1", bytes(0))).toHaveLength(ADMIN_KEY_LENGTH);
   });

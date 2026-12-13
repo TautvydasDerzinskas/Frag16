@@ -15,51 +15,136 @@ export const bundleName = 'amxx-' + process.platform + '-' + process.arch
 
 // IDs double as filenames. Only plugins built with this runtime can be selected.
 export const catalog: Plugin[] = [
-  { id: 'ultimate_sounds', name: 'Ultimate Sounds', required: true,
-    description: 'Announce round starts, streaks and the last player.' },
-  { id: 'statsx', name: 'StatsX', required: true,
-    description: 'Round totals and team scores. Try /rank or /top15.' },
-  { id: 'votekick', name: 'Vote kick', required: true,
-    description: 'A dead player with 5 kills can ask their team to vote a teammate off, once in 5 minutes.' },
-  { id: 'nadedrop', name: 'Grenade drops', required: true, modules: ['fakemeta', 'hamsandwich'],
-    description: 'Drop a grenade with G for someone else to pick up, one at a time. The dead drop all of theirs.' },
-  { id: 'outpost_admin', name: 'Admins', required: true,
-    description: 'Admins and moderators you choose kick, ban, slap, change the map, start map votes and add bots. Press F2 in game.' },
-  { id: 'zombie_plague', name: 'Zombie Plague 5.0.8', tier: 1,
-    description: 'Zombies infect humans in seven game modes, with classes, ammo packs and extra items. Press M for the menu.',
+  {
+    id: 'ultimate_sounds',
+    name: 'Ultimate Sounds',
+    required: true,
+    description: 'Announce round starts, streaks and the last player.'
+  },
+  { id: 'statsx', name: 'StatsX', required: true, description: 'Round totals and team scores. Try /rank or /top15.' },
+  {
+    id: 'votekick',
+    name: 'Vote kick',
+    required: true,
+    description: 'A dead player with 5 kills can ask their team to vote a teammate off, once in 5 minutes.'
+  },
+  {
+    id: 'nadedrop',
+    name: 'Grenade drops',
+    required: true,
+    modules: ['fakemeta', 'hamsandwich'],
+    description: 'Drop a grenade with G for someone else to pick up, one at a time. The dead drop all of theirs.'
+  },
+  {
+    id: 'outpost_admin',
+    name: 'Admins',
+    required: true,
+    description:
+      'Admins and moderators you choose kick, ban, slap, change the map, start map votes and add bots. Press F2 in game.'
+  },
+  {
+    id: 'zombie_plague',
+    name: 'Zombie Plague 5.0.8',
+    tier: 1,
+    description:
+      'Zombies infect humans in seven game modes, with classes, ammo packs and extra items. Press M for the menu.',
     // Its media pack, the stock sounds and models its plugins and configs name, and the sky it switches to. Also
     // Half-Life's zombie, the default model zp50_class_zombie always precaches, and the hostage model with its
     // textures and the smoke sprite the game library precaches with it, for the hidden hostage
     // zp50_objective_remover spawns so rounds can end.
     precache: [
-      'models/player/zombie_source/zombie_source.mdl', 'models/glassgibs.mdl', 'models/player/zombie/zombie.mdl',
-      'models/scientist.mdl', 'models/scientistt.mdl', 'sprites/smoke.spr',
-      ...['v_grenade_fire', 'v_grenade_flare', 'v_grenade_frost', 'v_grenade_infect', 'v_knife_zombie']
-        .map(name => `models/zombie_plague/${name}.mdl`),
-      'sprites/flame.spr', 'sprites/shockwave.spr',
+      'models/player/zombie_source/zombie_source.mdl',
+      'models/glassgibs.mdl',
+      'models/player/zombie/zombie.mdl',
+      'models/scientist.mdl',
+      'models/scientistt.mdl',
+      'sprites/smoke.spr',
+      ...['v_grenade_fire', 'v_grenade_flare', 'v_grenade_frost', 'v_grenade_infect', 'v_knife_zombie'].map(
+        name => `models/zombie_plague/${name}.mdl`
+      ),
+      'sprites/flame.spr',
+      'sprites/shockwave.spr',
       ...['bk', 'dn', 'ft', 'lf', 'rt', 'up'].map(side => `gfx/env/space${side}.tga`),
-      ...['ambience/3dmstart', 'ambience/the_horror1', 'ambience/the_horror2', 'ambience/the_horror3', 'ambience/the_horror4',
-        'items/nvg_on', 'items/smallmedkit1', 'nihilanth/nil_alone', 'nihilanth/nil_now_die', 'nihilanth/nil_slaves',
-        'nihilanth/nil_thelast', 'player/bhit_helmet-1', 'scientist/c1a0_sci_catscream', 'scientist/scream01',
-        'scientist/scream05', 'scientist/scream20', 'scientist/scream22', 'warcraft3/frostnova', 'warcraft3/impalehit',
-        'warcraft3/impalelaunch1', 'weapons/knife_hit1', 'weapons/knife_hit2', 'weapons/knife_hit3', 'weapons/knife_hit4',
-        'weapons/knife_hitwall1', 'weapons/knife_slash1', 'weapons/knife_slash2', 'weapons/knife_stab',
-        ...['ambience', 'grenade_explode', 'grenade_infect', 'nemesis1', 'nemesis2', 'survivor1', 'survivor2', 'thunder1',
-          'thunder2', 'win_humans1', 'win_humans2', 'zombie_brains1', 'zombie_brains2', 'zombie_fall1', 'zombie_madness1',
-          ...[1, 2, 3].map(n => `nemesis_pain${n}`), ...[3, 4, 5, 6, 7].map(n => `zombie_burn${n}`),
-          ...[1, 2, 3, 4, 5].map(n => `zombie_die${n}`), ...[1, 2, 3].map(n => `zombie_infec${n}`),
-          ...[1, 2, 3, 4, 5].map(n => `zombie_pain${n}`)].map(name => `zombie_plague/${name}`)
+      ...[
+        'ambience/3dmstart',
+        'ambience/the_horror1',
+        'ambience/the_horror2',
+        'ambience/the_horror3',
+        'ambience/the_horror4',
+        'items/nvg_on',
+        'items/smallmedkit1',
+        'nihilanth/nil_alone',
+        'nihilanth/nil_now_die',
+        'nihilanth/nil_slaves',
+        'nihilanth/nil_thelast',
+        'player/bhit_helmet-1',
+        'scientist/c1a0_sci_catscream',
+        'scientist/scream01',
+        'scientist/scream05',
+        'scientist/scream20',
+        'scientist/scream22',
+        'warcraft3/frostnova',
+        'warcraft3/impalehit',
+        'warcraft3/impalelaunch1',
+        'weapons/knife_hit1',
+        'weapons/knife_hit2',
+        'weapons/knife_hit3',
+        'weapons/knife_hit4',
+        'weapons/knife_hitwall1',
+        'weapons/knife_slash1',
+        'weapons/knife_slash2',
+        'weapons/knife_stab',
+        ...[
+          'ambience',
+          'grenade_explode',
+          'grenade_infect',
+          'nemesis1',
+          'nemesis2',
+          'survivor1',
+          'survivor2',
+          'thunder1',
+          'thunder2',
+          'win_humans1',
+          'win_humans2',
+          'zombie_brains1',
+          'zombie_brains2',
+          'zombie_fall1',
+          'zombie_madness1',
+          ...[1, 2, 3].map(n => `nemesis_pain${n}`),
+          ...[3, 4, 5, 6, 7].map(n => `zombie_burn${n}`),
+          ...[1, 2, 3, 4, 5].map(n => `zombie_die${n}`),
+          ...[1, 2, 3].map(n => `zombie_infec${n}`),
+          ...[1, 2, 3, 4, 5].map(n => `zombie_pain${n}`)
+        ].map(name => `zombie_plague/${name}`)
       ].map(name => `sound/${name}.wav`)
-    ] },
-  { id: 'war3ft', name: 'Warcraft 3 Frozen Throne', tier: 1, modules: ['engine', 'fun'],
+    ]
+  },
+  {
+    id: 'war3ft',
+    name: 'Warcraft 3 Frozen Throne',
+    tier: 1,
+    modules: ['engine', 'fun'],
     description: 'Choose a race, earn XP and unlock skills. Type /war3menu in chat.',
     precache: [
-      'wc3.css', 'models/rpgrocket.mdl',
-      ...['ambience/flameburst1', 'buttons/bell1', 'buttons/blip1', 'buttons/blip2', 'buttons/button10', 'buttons/spark1',
-        'debris/beamstart1', 'debris/beamstart2', 'items/ammopickup1', 'items/suitchargeok1'].map(name => `sound/${name}.wav`),
-      ...['agrunt1', 'blueflare2', 'gwave1', 'lgtning', 'nhth1', 'shockwave', 'smoke', 'snow', 'xfire', 'zbeam4']
-        .map(name => `sprites/${name}.spr`)
-    ] },
+      'wc3.css',
+      'models/rpgrocket.mdl',
+      ...[
+        'ambience/flameburst1',
+        'buttons/bell1',
+        'buttons/blip1',
+        'buttons/blip2',
+        'buttons/button10',
+        'buttons/spark1',
+        'debris/beamstart1',
+        'debris/beamstart2',
+        'items/ammopickup1',
+        'items/suitchargeok1'
+      ].map(name => `sound/${name}.wav`),
+      ...['agrunt1', 'blueflare2', 'gwave1', 'lgtning', 'nhth1', 'shockwave', 'smoke', 'snow', 'xfire', 'zbeam4'].map(
+        name => `sprites/${name}.spr`
+      )
+    ]
+  },
   { id: 'welcome', name: 'Welcome message', description: 'Greet players in chat when they join.' },
   { id: 'serverinfo', name: 'Server info', description: 'Show the map and player count with /server in chat.' }
 ]
@@ -76,7 +161,8 @@ const war3Unknown = new Set(['wc3_xp_weap_multiplier', 'wc3_xp_radius'])
  * that quiet by default), which the web client shows as its XP pop-up, and settings War3FT doesn't have are left out.
  */
 export function war3Config(text: string): string {
-  return text.split('\n')
+  return text
+    .split('\n')
     .filter(line => !war3Unknown.has(line.trim().split(/\s+/)[0] ?? ''))
     .map(line => line.replace(/^(\s*wc3_show_kill_obj\s+)"?0"?(?=\s|$)/, (_, setting: string) => setting + '1'))
     .join('\n')
@@ -90,21 +176,42 @@ const coreModules = ['csx', 'cstrike']
 export const mapList = 'outpost_maplist.ini'
 // Gamedata the core and its modules read, under amxmodx/data in both the bundle and the server. The whole folder is
 // installed. These files must be in it. Its offsets fit one ReGameDLL revision, which regamedll.txt names.
-export const gamedata = ['gamedata/common.games/master.games.txt',
+export const gamedata = [
+  'gamedata/common.games/master.games.txt',
   'gamedata/common.games/virtual.games/cstrike/offsets-common.txt',
-  'gamedata/common.games/entities.games/cstrike/offsets-cbaseplayer.txt']
+  'gamedata/common.games/entities.games/cstrike/offsets-cbaseplayer.txt'
+]
 // The game library this platform's engine runs, which the gamedata is measured for and Metamod loads.
 export const gameLibrary = 'cstrike/dlls/' + (build?.[3] ?? 'cs_arm64.dylib')
-export const sounds = ['godlike9', 'headshot9', 'holyshit', 'humiliation', 'killingspree', 'ludacrisskill',
-  'maytheforce9', 'megakill9', 'monsterkill9', 'multikill9', 'oneandonly9', 'prepare', 'rampage9',
-  'ultrakill9', 'wickedsick'].map(name => name + '.wav')
+export const sounds = [
+  'godlike9',
+  'headshot9',
+  'holyshit',
+  'humiliation',
+  'killingspree',
+  'ludacrisskill',
+  'maytheforce9',
+  'megakill9',
+  'monsterkill9',
+  'multikill9',
+  'oneandonly9',
+  'prepare',
+  'rampage9',
+  'ultrakill9',
+  'wickedsick'
+].map(name => name + '.wav')
 
 /** Checks AMX Mod X settings from disk or IPC and normalises them: required plugins are always on. */
 export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): AmxxSettings {
   const value = input as Partial<AmxxSettings> | null
-  if (typeof value?.enabled !== 'boolean' || !Array.isArray(value.plugins) || value.plugins.some(id => typeof id !== 'string') ||
-      value.plugins.length > catalog.length || new Set(value.plugins).size !== value.plugins.length ||
-      value.plugins.some(id => !catalog.some(plugin => plugin.id === id))) {
+  if (
+    typeof value?.enabled !== 'boolean' ||
+    !Array.isArray(value.plugins) ||
+    value.plugins.some(id => typeof id !== 'string') ||
+    value.plugins.length > catalog.length ||
+    new Set(value.plugins).size !== value.plugins.length ||
+    value.plugins.some(id => !catalog.some(plugin => plugin.id === id))
+  ) {
     throw Error('Invalid AMX Mod X settings.')
   }
   const chosen: string[] = value.plugins
@@ -123,14 +230,26 @@ export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): 
 export function available(bundle: string | null, plugins: readonly string[] = []): boolean {
   const war3 = plugins.includes('war3ft')
   const checked = catalog.filter(p => !packs.has(p.id) && (p.id !== 'war3ft' || war3))
-  return !!bundle && [library('metamod'), library('amxmodx'), rulesPlugin, moduleFile('cstrike'),
-    ...checked.map(p => p.id + '.amxx'), ...checked.flatMap(p => (p.modules ?? []).map(moduleFile)),
-    ...(plugins.includes('zombie_plague') ? zombie.required(bundle) : []),
-    moduleFile('csx'), 'csstats.amxx', 'statsx.txt', ...gamedata, 'regamedll.txt',
-    ...(war3 ? ['war3FT.txt', 'wc3.css',
-      ...war3Configs.map(file => 'war3ft/' + file)] : []),
-    'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file)]
-    .every(file => fs.statSync(path.join(bundle, file), { throwIfNoEntry: false })?.isFile())
+  return (
+    !!bundle &&
+    [
+      library('metamod'),
+      library('amxmodx'),
+      rulesPlugin,
+      moduleFile('cstrike'),
+      ...checked.map(p => p.id + '.amxx'),
+      ...checked.flatMap(p => (p.modules ?? []).map(moduleFile)),
+      ...(plugins.includes('zombie_plague') ? zombie.required(bundle) : []),
+      moduleFile('csx'),
+      'csstats.amxx',
+      'statsx.txt',
+      ...gamedata,
+      'regamedll.txt',
+      ...(war3 ? ['war3FT.txt', 'wc3.css', ...war3Configs.map(file => 'war3ft/' + file)] : []),
+      'source/ultimate_sounds.txt',
+      ...sounds.map(file => 'source/sounds/' + file)
+    ].every(file => fs.statSync(path.join(bundle, file), { throwIfNoEntry: false })?.isFile())
+  )
 }
 
 /** The first selected plugin whose files this bundle lacks. */
@@ -159,7 +278,8 @@ export function gamedataFits(root: string, bundle: string): boolean {
  * the game library or the bundle is missing, since there is nothing to compare.
  */
 export function gamedataMismatch(root: string, bundle: string | null): boolean {
-  if (!bundle || !fs.existsSync(path.join(root, gameLibrary)) || !fs.existsSync(path.join(bundle, 'regamedll.txt'))) return false
+  if (!bundle || !fs.existsSync(path.join(root, gameLibrary)) || !fs.existsSync(path.join(bundle, 'regamedll.txt')))
+    return false
   return !gamedataFits(root, bundle)
 }
 
@@ -171,28 +291,45 @@ export function pluginCvars(rules: Pick<Rules, 'shield' | 'bombTimer'>): string[
 /** amxx.cfg, which AMX Mod X runs on every map once its plugins have registered their variables. */
 export function writeAmxxConfig(root: string, rules: Pick<Rules, 'shield' | 'bombTimer'>): void {
   // Identify players by name on servers without Steam IDs.
-  fs.writeFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'), ['csstats_rank 0', ...pluginCvars(rules), ''].join('\n'))
+  fs.writeFileSync(
+    path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'),
+    ['csstats_rank 0', ...pluginCvars(rules), ''].join('\n')
+  )
 }
 
 /**
  * Installs Metamod and AMX Mod X with the selected plugins, and returns the engine's arguments that load them. `maps`
  * are the server's maps, for the admin plugin's map list.
  */
-export function prepare(root: string, bundle: string | null, settings: unknown, rules: Rules = defaultRules(),
-  maps: readonly string[] = []): string[] {
+export function prepare(
+  root: string,
+  bundle: string | null,
+  settings: unknown,
+  rules: Rules = defaultRules(),
+  maps: readonly string[] = []
+): string[] {
   const { enabled, plugins } = validateAmxx(settings)
   if (!enabled) return []
-  if (!bundle || !available(bundle)) throw Error('Required AMX Mod X files are missing. Reinstall Outpost or run npm run build:amxx.')
+  if (!bundle || !available(bundle))
+    throw Error('Required AMX Mod X files are missing. Reinstall Outpost or run npm run build:amxx.')
   const missing = unavailable(bundle, plugins)
   if (missing) throw Error(`${missing.name} is not in this build yet. Turn it off, or run npm run build:amxx.`)
 
   const addons = managedAddons(root)
-  for (const dir of ['metamod/dlls', 'amxmodx/dlls', 'amxmodx/configs', 'amxmodx/modules',
-    'amxmodx/plugins', 'amxmodx/logs', 'amxmodx/data/lang']) {
+  for (const dir of [
+    'metamod/dlls',
+    'amxmodx/dlls',
+    'amxmodx/configs',
+    'amxmodx/modules',
+    'amxmodx/plugins',
+    'amxmodx/logs',
+    'amxmodx/data/lang'
+  ]) {
     fs.mkdirSync(path.join(addons, dir), { recursive: true })
   }
   const write = (file: string, contents: string) => fs.writeFileSync(path.join(addons, file), contents + '\n')
-  const copy = (file: string, folder: string) => fs.copyFileSync(path.join(bundle, file), path.join(addons, folder, file))
+  const copy = (file: string, folder: string) =>
+    fs.copyFileSync(path.join(bundle, file), path.join(addons, folder, file))
   copy(library('metamod'), 'metamod/dlls')
   copy(library('amxmodx'), 'amxmodx/dlls')
   for (const name of coreModules) copy(moduleFile(name), 'amxmodx/modules')
@@ -209,9 +346,14 @@ export function prepare(root: string, bundle: string | null, settings: unknown, 
   write('metamod/config.ini', 'gamedll ' + path.posix.relative('cstrike', gameLibrary))
   write('metamod/plugins.ini', `${metamodPlatform()} addons/amxmodx/dlls/${library('amxmodx')}`)
   // 65536 disables the upstream bytecode optimizer on this interpreter.
-  write('amxmodx/configs/core.ini', ['optimizer 65536',
-    'csstats addons/amxmodx/data/csstats.dat',
-    'csstats_score addons/amxmodx/data/csstats.amxx'].join('\n'))
+  write(
+    'amxmodx/configs/core.ini',
+    [
+      'optimizer 65536',
+      'csstats addons/amxmodx/data/csstats.dat',
+      'csstats_score addons/amxmodx/data/csstats.amxx'
+    ].join('\n')
+  )
   const modules = [...coreModules]
   for (const plugin of catalog.filter(p => plugins.includes(p.id))) {
     for (const name of plugin.modules ?? []) {
@@ -243,7 +385,10 @@ export function prepare(root: string, bundle: string | null, settings: unknown, 
   const files = plugins.filter(id => !packs.has(id)).map(id => id + '.amxx')
   for (const file of files) copy(file, 'amxmodx/plugins')
   write('amxmodx/configs/plugins.ini', [rulesPlugin, ...files].join('\n'))
-  write('amxmodx/data/' + mapList, ['; Written by Outpost: the maps admins can change to and vote on.', ...maps].join('\n'))
+  write(
+    'amxmodx/data/' + mapList,
+    ['; Written by Outpost: the maps admins can change to and vote on.', ...maps].join('\n')
+  )
   return ['-dll', 'addons/metamod/dlls/' + library('metamod')]
 }
 
@@ -254,7 +399,8 @@ function copyLanguageAndSounds(root: string, bundle: string): void {
   for (const file of sounds) {
     fs.copyFileSync(path.join(bundle, 'source/sounds', file), path.join(target, file))
   }
-  fs.copyFileSync(path.join(bundle, 'source/ultimate_sounds.txt'),
-    path.join(game, 'addons/amxmodx/data/lang/ultimate_sounds.txt'))
+  fs.copyFileSync(
+    path.join(bundle, 'source/ultimate_sounds.txt'),
+    path.join(game, 'addons/amxmodx/data/lang/ultimate_sounds.txt')
+  )
 }
-

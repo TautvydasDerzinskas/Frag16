@@ -74,10 +74,13 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResul
   // Over anything of ours: the bar closes the buy screen as it opens.
   const openBar: KeyResult = { take: true, admin: true, buy: ctx.buy.open ? CLOSED : undefined };
   // The game's console stays shut, even while typing in the chat.
-  if (code === "Backquote") return down && !ctx.typing && ctx.admin !== null && ctx.admin !== "none" ? openBar : { take: true };
+  if (code === "Backquote")
+    return down && !ctx.typing && ctx.admin !== null && ctx.admin !== "none" ? openBar : { take: true };
   if (ctx.typing) {
     // Enter sends the line and Esc drops it.
-    return down && (code === "Enter" || code === "NumpadEnter" || code === "Escape") ? { take: false, typing: false } : { take: false };
+    return down && (code === "Enter" || code === "NumpadEnter" || code === "Escape")
+      ? { take: false, typing: false }
+      : { take: false };
   }
   if (down && !ctx.buy.open && !ctx.menu && (code === "KeyY" || code === "KeyU")) return { take: false, typing: true };
   if (code === "Tab") return { take: true, scoreboard: down };
@@ -89,7 +92,8 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResul
     if (code === "Escape" || code === "KeyB") return { take: true, buy: CLOSED };
     const magazine = AMMO_SHORTCUTS[code];
     if (magazine) return { take: true, commands: [magazine.command] };
-    if (code === "Backspace") return ctx.buy.first === null ? { take: true } : { take: true, buy: { open: true, first: null } };
+    if (code === "Backspace")
+      return ctx.buy.first === null ? { take: true } : { take: true, buy: { open: true, first: null } };
     if (digit === null || !ctx.team) return { take: false };
     if (ctx.buy.first === null) {
       const ammo = AMMO_KEYS[digit];
@@ -114,7 +118,11 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResul
     if (digit === null) return { take: false };
     if (!keyAllowed(menu.keys, digit)) return { take: true };
     if (menu.kind === "game" && menu.source === "vgui" && menu.screen !== "buy") {
-      return { take: true, commands: [`${menu.screen === "team" ? "jointeam" : "joinclass"} ${digit}`], closeMenu: true };
+      return {
+        take: true,
+        commands: [`${menu.screen === "team" ? "jointeam" : "joinclass"} ${digit}`],
+        closeMenu: true,
+      };
     }
     return { take: true, commands: [`menuselect ${digit}`], closeMenu: true };
   }
@@ -124,7 +132,9 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResul
       return { take: true, commands: ["chooseteam"] };
     case "KeyB":
       // Outside a buy zone the server says why it can't open.
-      return ctx.buyZone && ctx.team ? { take: true, buy: { open: true, first: null } } : { take: true, commands: ["buy"] };
+      return ctx.buyZone && ctx.team
+        ? { take: true, buy: { open: true, first: null } }
+        : { take: true, commands: ["buy"] };
     case "F3":
       return { take: true, commands: ["rebuy"] };
     case "F4":

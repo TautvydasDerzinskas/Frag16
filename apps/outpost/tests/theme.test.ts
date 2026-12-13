@@ -20,7 +20,8 @@ test('styles take every colour from the theme tokens', () => {
         // A // comment, not the // of a URL.
         const code = line.replace(/(^|[^:])\/\/.*$/, '$1')
         // %23 is a # inside a data URL, as in an SVG background.
-        if (/(#|%23)[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i.test(code)) literals.push(`${folder}/${file}:${index + 1}: ${line.trim()}`)
+        if (/(#|%23)[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i.test(code))
+          literals.push(`${folder}/${file}:${index + 1}: ${line.trim()}`)
       })
     }
   }
@@ -32,7 +33,9 @@ test('styles take every colour from the theme tokens', () => {
 test("Outpost's page policy allows every image its stylesheet uses", async () => {
   const sass = await import('sass')
   const outpost = path.join(ROOT, 'apps/outpost')
-  const css = sass.compile(path.join(outpost, 'src/renderer/styles/app.scss'), { loadPaths: [path.join(outpost, 'node_modules')] }).css
+  const css = sass.compile(path.join(outpost, 'src/renderer/styles/app.scss'), {
+    loadPaths: [path.join(outpost, 'node_modules')]
+  }).css
   const html = fs.readFileSync(path.join(outpost, 'src/renderer/index.html'), 'utf8')
   const images = html.match(/img-src ([^;"]+)/)?.[1]?.split(' ') ?? []
   const schemes = new Set([...css.matchAll(/url\(\s*["']?([a-z]+):/gi)].map(([, scheme]) => scheme + ':'))
@@ -51,11 +54,15 @@ test("Outpost's phone query matches the breakpoint its stylesheet uses", async (
 test('a disabled primary button looks disabled, as every other button does', async () => {
   const sass = await import('sass')
   const css = sass.compile(path.join(ROOT, 'apps/outpost/src/renderer/styles/app.scss'), {
-    loadPaths: [path.join(ROOT, 'apps/outpost/node_modules')], style: 'expanded'
+    loadPaths: [path.join(ROOT, 'apps/outpost/node_modules')],
+    style: 'expanded'
   }).css
   // The accent colour must not reach a disabled button, or it would win over the theme's muted disabled colour.
   const colours = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter(([, selectors, body]) => /(^|;)\s*color:/.test(body ?? '') && selectors?.split(',').some(one => /\.btn\.primary\s*$/.test(one)))
+    .filter(
+      ([, selectors, body]) =>
+        /(^|;)\s*color:/.test(body ?? '') && selectors?.split(',').some(one => /\.btn\.primary\s*$/.test(one))
+    )
     .map(([rule]) => rule.trim())
   assert.deepEqual(colours, [])
 })

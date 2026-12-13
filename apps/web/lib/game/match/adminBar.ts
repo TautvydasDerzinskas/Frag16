@@ -34,18 +34,31 @@ export type BarView = {
   maps: readonly ListedMap[];
 };
 
-const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+const byName = (a: { name: string }, b: { name: string }) =>
+  a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
 
-export function barView(admin: Admin | null, roster: readonly PlayerInfo[], scores: Readonly<Record<number, Player>>): BarView {
+export function barView(
+  admin: Admin | null,
+  roster: readonly PlayerInfo[],
+  scores: Readonly<Record<number, Player>>,
+): BarView {
   const lists = admin?.lists ?? null;
-  const players = roster.filter((p) => !p.me).map((p): BarPlayer => {
-    const score = scores[p.index];
-    const listed = lists?.players[p.index];
-    return {
-      index: p.index, name: p.name, team: score?.team ?? "UNASSIGNED", frags: score?.frags ?? 0, dead: score?.dead ?? false,
-      userid: listed?.userid ?? null, role: listed?.role ?? "none", bot: listed?.bot ?? false,
-    };
-  });
+  const players = roster
+    .filter((p) => !p.me)
+    .map((p): BarPlayer => {
+      const score = scores[p.index];
+      const listed = lists?.players[p.index];
+      return {
+        index: p.index,
+        name: p.name,
+        team: score?.team ?? "UNASSIGNED",
+        frags: score?.frags ?? 0,
+        dead: score?.dead ?? false,
+        userid: listed?.userid ?? null,
+        role: listed?.role ?? "none",
+        bot: listed?.bot ?? false,
+      };
+    });
   return {
     role: admin?.role ?? "none",
     loaded: lists !== null,
@@ -81,7 +94,11 @@ export const CLOSED_BAR: Bar = { open: false, stack: [{ kind: "search" }], query
 
 /** The bar opened afresh for a player of `role`, with the maps picked for the vote kept. */
 export const openBar = (bar: Bar, role: Role): Bar => ({
-  open: true, stack: [role === "none" ? { kind: "code" } : { kind: "search" }], query: "", selected: 0, picked: bar.picked,
+  open: true,
+  stack: [role === "none" ? { kind: "code" } : { kind: "search" }],
+  query: "",
+  selected: 0,
+  picked: bar.picked,
 });
 
 const closed = (bar: Bar): Bar => ({ ...bar, open: false });
@@ -168,22 +185,50 @@ type Command = { item: BarItem; label: string; words: readonly string[] };
 
 function commandsOf(view: BarView, picked: readonly string[]): Command[] {
   const commands: Command[] = [];
-  const add = (words: readonly string[], item: BarItem) => commands.push({ item: { ...item, group: "commands" }, label: item.label, words });
+  const add = (words: readonly string[], item: BarItem) =>
+    commands.push({ item: { ...item, group: "commands" }, label: item.label, words });
   const bots = view.players.filter((p) => p.bot).length;
   if (may(view.role, "restart")) {
-    add(["restart", "rr", "round", "sv_restart"], { id: "restart", label: "Restart the round", does: run(adminCommand.restart()) });
+    add(["restart", "rr", "round", "sv_restart"], {
+      id: "restart",
+      label: "Restart the round",
+      does: run(adminCommand.restart()),
+    });
   }
   if (may(view.role, "vote")) {
     const rest = VOTE_MAPS - picked.length;
-    const detail = picked.length === 0 ? `the ${VOTE_MAPS} maps played least lately` : `${picked.join(", ")}${rest > 0 ? ` and ${rest} played least lately` : ""}`;
-    add(["vote", "votemap", "rtv", "next map", "map vote"], { id: "vote", label: "Start a map vote", detail, does: { kind: "run", commands: [adminCommand.vote(picked)], vote: true } });
+    const detail =
+      picked.length === 0
+        ? `the ${VOTE_MAPS} maps played least lately`
+        : `${picked.join(", ")}${rest > 0 ? ` and ${rest} played least lately` : ""}`;
+    add(["vote", "votemap", "rtv", "next map", "map vote"], {
+      id: "vote",
+      label: "Start a map vote",
+      detail,
+      does: { kind: "run", commands: [adminCommand.vote(picked)], vote: true },
+    });
   }
   if (may(view.role, "bots") && view.bots) {
     const now = `${bots} ${bots === 1 ? "bot" : "bots"} now`;
-    add(["bots", "add bot", "yapb"], { id: "bot-add", label: "Add a bot", detail: now, does: run(adminCommand.bots("add"), true) });
+    add(["bots", "add bot", "yapb"], {
+      id: "bot-add",
+      label: "Add a bot",
+      detail: now,
+      does: run(adminCommand.bots("add"), true),
+    });
     if (bots > 0) {
-      add(["bots", "remove bot", "kick bot", "yapb"], { id: "bot-remove", label: "Remove a bot", detail: now, does: run(adminCommand.bots("remove"), true) });
-      add(["bots", "no bots", "kick bots", "yapb"], { id: "bot-kick", label: "Remove every bot", harsh: true, does: run(adminCommand.bots("kick")) });
+      add(["bots", "remove bot", "kick bot", "yapb"], {
+        id: "bot-remove",
+        label: "Remove a bot",
+        detail: now,
+        does: run(adminCommand.bots("remove"), true),
+      });
+      add(["bots", "no bots", "kick bots", "yapb"], {
+        id: "bot-kick",
+        label: "Remove every bot",
+        harsh: true,
+        does: run(adminCommand.bots("kick")),
+      });
     }
   }
   return commands;
@@ -193,18 +238,31 @@ function searchItems(bar: Bar, view: BarView): BarItem[] {
   const query = bar.query.trim().toLowerCase();
   // `inside`: a match inside a word counts (in names and maps, not commands: "mo" isn't "Remove").
   const found = <T extends { label: string; words?: readonly string[] }>(items: readonly T[], inside = true) =>
-    items.flatMap((item) => {
-      const match = matchOf(item.label, query, item.words);
-      return match && (inside || match.score < 2) ? [{ item, match }] : [];
-    }).sort((a, b) => a.match.score - b.match.score);
+    items
+      .flatMap((item) => {
+        const match = matchOf(item.label, query, item.words);
+        return match && (inside || match.score < 2) ? [{ item, match }] : [];
+      })
+      .sort((a, b) => a.match.score - b.match.score);
 
-  const commands = found(commandsOf(view, bar.picked), false).map(({ item: { item }, match }): BarItem => ({ ...item, match: match.range }));
+  const commands = found(commandsOf(view, bar.picked), false).map(({ item: { item }, match }): BarItem => ({
+    ...item,
+    match: match.range,
+  }));
   const players = found(view.players.map((p) => ({ label: p.name, p }))).map(({ item: { p }, match }): BarItem => ({
-    id: `player-${p.index}`, label: p.name, detail: playerText(p), group: "players", team: p.team, match: match.range,
+    id: `player-${p.index}`,
+    label: p.name,
+    detail: playerText(p),
+    group: "players",
+    team: p.team,
+    match: match.range,
     does: { kind: "open", level: { kind: "player", index: p.index } },
   }));
   const maps = found(view.maps.map((m) => ({ label: m.name, m }))).map(({ item: { m }, match }): BarItem => ({
-    id: `map-${m.name}`, label: m.name, group: "maps", match: match.range,
+    id: `map-${m.name}`,
+    label: m.name,
+    group: "maps",
+    match: match.range,
     detail: bar.picked.includes(m.name) ? `${playedText(m.minutes)} · on the next vote` : playedText(m.minutes),
     does: { kind: "open", level: { kind: "map", name: m.name } },
   }));
@@ -224,36 +282,102 @@ function playerItems(view: BarView, p: BarPlayer): BarItem[] {
   const actor = view.role;
   if (p.role !== "none") {
     return may(actor, "revoke", p.role)
-      ? [{ id: "revoke", key: "R", label: `Take their ${p.role} role away`, harsh: true, does: run(adminCommand.revoke(userid)) }]
+      ? [
+          {
+            id: "revoke",
+            key: "R",
+            label: `Take their ${p.role} role away`,
+            harsh: true,
+            does: run(adminCommand.revoke(userid)),
+          },
+        ]
       : [note("admin", `${p.name} is ${article(p.role)} ${p.role}: admins don't act on each other.`)];
   }
   const items: BarItem[] = [];
   const playing = p.team === "T" || p.team === "CT";
-  if (playing && !p.dead && may(actor, "slap")) items.push({ id: "slap", key: "S", label: "Slap", detail: "5 damage and a shove", does: run(adminCommand.slap(userid), true) });
-  if (playing && !p.dead && may(actor, "slay")) items.push({ id: "slay", key: "Y", label: "Slay", harsh: true, does: run(adminCommand.slay(userid)) });
+  if (playing && !p.dead && may(actor, "slap"))
+    items.push({
+      id: "slap",
+      key: "S",
+      label: "Slap",
+      detail: "5 damage and a shove",
+      does: run(adminCommand.slap(userid), true),
+    });
+  if (playing && !p.dead && may(actor, "slay"))
+    items.push({ id: "slay", key: "Y", label: "Slay", harsh: true, does: run(adminCommand.slay(userid)) });
   if (may(actor, "team")) {
-    if (p.team !== "T") items.push({ id: "team-t", key: "T", label: "Move to the terrorists", team: "T", does: run(adminCommand.team(userid, "T")) });
-    if (p.team !== "CT") items.push({ id: "team-ct", key: "C", label: "Move to the counter-terrorists", team: "CT", does: run(adminCommand.team(userid, "CT")) });
-    if (p.team !== "SPECTATOR") items.push({ id: "team-spec", key: "P", label: "Move to the spectators", does: run(adminCommand.team(userid, "SPEC")) });
+    if (p.team !== "T")
+      items.push({
+        id: "team-t",
+        key: "T",
+        label: "Move to the terrorists",
+        team: "T",
+        does: run(adminCommand.team(userid, "T")),
+      });
+    if (p.team !== "CT")
+      items.push({
+        id: "team-ct",
+        key: "C",
+        label: "Move to the counter-terrorists",
+        team: "CT",
+        does: run(adminCommand.team(userid, "CT")),
+      });
+    if (p.team !== "SPECTATOR")
+      items.push({
+        id: "team-spec",
+        key: "P",
+        label: "Move to the spectators",
+        does: run(adminCommand.team(userid, "SPEC")),
+      });
   }
   // A bot kicked comes straight back while the bots fill the server: Remove a bot, in the search, takes one away.
-  if (!p.bot && may(actor, "kick")) items.push({ id: "kick", key: "K", label: "Kick", harsh: true, does: run(adminCommand.kick(userid)) });
-  if (!p.bot && may(actor, "ban")) items.push({ id: "ban", key: "B", label: "Ban…", harsh: true, does: { kind: "open", level: { kind: "ban", index: p.index } } });
+  if (!p.bot && may(actor, "kick"))
+    items.push({ id: "kick", key: "K", label: "Kick", harsh: true, does: run(adminCommand.kick(userid)) });
+  if (!p.bot && may(actor, "ban"))
+    items.push({
+      id: "ban",
+      key: "B",
+      label: "Ban…",
+      harsh: true,
+      does: { kind: "open", level: { kind: "ban", index: p.index } },
+    });
   if (!p.bot) {
     const roles = GIVEN.filter((role) => mayGrant(actor, role));
-    if (roles.length === 1) items.push({ id: "grant", key: "A", label: `Make ${article(roles[0]!)} ${roles[0]}`, detail: ROLE_TEXT[roles[0]!], does: run(adminCommand.grant(userid, roles[0]!)) });
-    else if (roles.length > 1) items.push({ id: "grant", key: "A", label: "Make an admin…", does: { kind: "open", level: { kind: "role", index: p.index } } });
+    if (roles.length === 1)
+      items.push({
+        id: "grant",
+        key: "A",
+        label: `Make ${article(roles[0]!)} ${roles[0]}`,
+        detail: ROLE_TEXT[roles[0]!],
+        does: run(adminCommand.grant(userid, roles[0]!)),
+      });
+    else if (roles.length > 1)
+      items.push({
+        id: "grant",
+        key: "A",
+        label: "Make an admin…",
+        does: { kind: "open", level: { kind: "role", index: p.index } },
+      });
   }
   return items;
 }
 
 function mapItems(bar: Bar, view: BarView, name: string): BarItem[] {
   const items: BarItem[] = [];
-  if (name !== view.map && may(view.role, "map")) items.push({ id: "change", key: "C", label: `Change to ${name} now`, does: run(adminCommand.map(name)) });
+  if (name !== view.map && may(view.role, "map"))
+    items.push({ id: "change", key: "C", label: `Change to ${name} now`, does: run(adminCommand.map(name)) });
   if (may(view.role, "vote")) {
-    if (bar.picked.includes(name)) items.push({ id: "unpick", key: "V", label: "Take it off the next vote", does: { kind: "pick", map: name } });
+    if (bar.picked.includes(name))
+      items.push({ id: "unpick", key: "V", label: "Take it off the next vote", does: { kind: "pick", map: name } });
     else if (bar.picked.length >= VOTE_MAPS) items.push(note("full", `The next vote has its ${VOTE_MAPS} maps.`));
-    else items.push({ id: "pick", key: "V", label: "Put it on the next vote", detail: `${bar.picked.length} of ${VOTE_MAPS} picked`, does: { kind: "pick", map: name } });
+    else
+      items.push({
+        id: "pick",
+        key: "V",
+        label: "Put it on the next vote",
+        detail: `${bar.picked.length} of ${VOTE_MAPS} picked`,
+        does: { kind: "pick", map: name },
+      });
   }
   if (!items.length) items.push(note("now", "This is the map now."));
   return items;
@@ -282,14 +406,24 @@ export function itemsOf(bar: Bar, view: BarView): BarItem[] {
       const p = playerAt(view, level.index);
       if (!p?.userid) return [gone];
       const { userid } = p;
-      return banLengths(view.role).map((b, i) => ({ id: `ban-${b.minutes}`, key: String(i + 1), label: b.label, harsh: true, does: run(adminCommand.ban(userid, b.minutes)) }));
+      return banLengths(view.role).map((b, i) => ({
+        id: `ban-${b.minutes}`,
+        key: String(i + 1),
+        label: b.label,
+        harsh: true,
+        does: run(adminCommand.ban(userid, b.minutes)),
+      }));
     }
     case "role": {
       const p = playerAt(view, level.index);
       if (!p?.userid) return [gone];
       const { userid } = p;
       return GIVEN.filter((role) => mayGrant(view.role, role)).map((role, i) => ({
-        id: `role-${role}`, key: String(i + 1), label: role === "admin" ? "Admin" : "Moderator", detail: ROLE_TEXT[role], does: run(adminCommand.grant(userid, role)),
+        id: `role-${role}`,
+        key: String(i + 1),
+        label: role === "admin" ? "Admin" : "Moderator",
+        detail: ROLE_TEXT[role],
+        does: run(adminCommand.grant(userid, role)),
       }));
     }
     case "map":
@@ -320,7 +454,8 @@ export function titleOf(bar: Bar, view: BarView): Title | null {
 }
 
 /** The selection, kept on an item. */
-export const selectedOf = (bar: Bar, items: readonly BarItem[]): number => Math.max(0, Math.min(bar.selected, items.length - 1));
+export const selectedOf = (bar: Bar, items: readonly BarItem[]): number =>
+  Math.max(0, Math.min(bar.selected, items.length - 1));
 
 const sameLevel = (a: Level, b: Level) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -353,7 +488,9 @@ export function choose(bar: Bar, item: BarItem | undefined, view: BarView): BarS
       // A vote takes the maps picked for it.
       return { bar: { ...closed(bar), picked: does.vote ? [] : bar.picked }, commands: does.commands, take: true };
     case "pick": {
-      const picked = bar.picked.includes(does.map) ? bar.picked.filter((m) => m !== does.map) : [...bar.picked, does.map];
+      const picked = bar.picked.includes(does.map)
+        ? bar.picked.filter((m) => m !== does.map)
+        : [...bar.picked, does.map];
       return { bar: up({ ...bar, picked }, view), take: true };
     }
     default:
@@ -369,14 +506,22 @@ function groupJump(items: readonly BarItem[], selected: number, step: 1 | -1): n
   return starts[(current + step + starts.length) % starts.length]!;
 }
 
-export type BarKey = { code: string; key: string; shift: boolean; /** The text box's caret is at its end. */ caretAtEnd: boolean };
+export type BarKey = {
+  code: string;
+  key: string;
+  shift: boolean;
+  /** The text box's caret is at its end. */ caretAtEnd: boolean;
+};
 
 /** A key pressed while the bar is open. Keys it doesn't use never reach the game: the bar has the keyboard. */
 export function barKey(bar: Bar, input: BarKey, view: BarView): BarStep {
   const items = itemsOf(bar, view);
   const selected = selectedOf(bar, items);
   const box = typing(bar);
-  const move = (to: number): BarStep => ({ bar: items.length ? { ...bar, selected: (to + items.length) % items.length } : bar, take: true });
+  const move = (to: number): BarStep => ({
+    bar: items.length ? { ...bar, selected: (to + items.length) % items.length } : bar,
+    take: true,
+  });
   switch (input.code) {
     case "F2":
     case "Backquote":
@@ -398,7 +543,11 @@ export function barKey(bar: Bar, input: BarKey, view: BarView): BarStep {
       return choose(bar, items[selected], view);
     case "ArrowRight":
       // In the box, → moves the caret until it reaches the end.
-      return box && !input.caretAtEnd ? { bar, take: false } : items[selected]?.does.kind === "open" ? choose(bar, items[selected], view) : { bar, take: true };
+      return box && !input.caretAtEnd
+        ? { bar, take: false }
+        : items[selected]?.does.kind === "open"
+          ? choose(bar, items[selected], view)
+          : { bar, take: true };
     case "ArrowLeft":
     case "Backspace":
       return box ? { bar, take: false } : { bar: up(bar, view), take: true };

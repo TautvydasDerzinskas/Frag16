@@ -1,5 +1,6 @@
 # The image's build context is the repository root; only these parts of it go in. Never game data, builds or secrets.
 **
+!LICENSE
 !packages/theme
 !apps/outpost/package.json
 !apps/outpost/package-lock.json

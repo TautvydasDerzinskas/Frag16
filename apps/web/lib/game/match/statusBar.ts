@@ -10,7 +10,11 @@ export type StatusSegment = { text: string; /** A player's name, coloured by tea
 const VALUES = 8;
 const KIND: Record<number, string> = { 1: "Friend", 2: "Enemy", 3: "Hostage" };
 
-export function formatStatus(text: string, values: Readonly<Record<number, number>>, nameOf: (index: number) => string | undefined): StatusSegment[] {
+export function formatStatus(
+  text: string,
+  values: Readonly<Record<number, number>>,
+  nameOf: (index: number) => string | undefined,
+): StatusSegment[] {
   const value = (i: number) => (i === 0 ? 1 : (values[i] ?? 0));
   const out: StatusSegment[] = [];
   const add = (part: string, player?: number) => {

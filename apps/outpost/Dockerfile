@@ -67,6 +67,7 @@ COPY --from=steamcmd --chown=node:node /opt/steamcmd /opt/steamcmd
 COPY --from=amxx / /opt/outpost/amxx-linux-x64
 COPY --from=engine / /opt/outpost/engine-v1
 COPY --from=app /repo/apps/outpost/dist-web /opt/outpost
+COPY LICENSE /opt/outpost/LICENSE
 RUN mkdir /data && chown node:node /data
 USER node
 ENV OUTPOST_DATA=/data \

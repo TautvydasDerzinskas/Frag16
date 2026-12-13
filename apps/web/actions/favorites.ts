@@ -20,7 +20,11 @@ export async function setPinned(serverId: string, pinned: boolean): Promise<PinR
     await db.delete(t).where(and(eq(t.accountId, accountId), eq(t.serverId, serverId)));
     return { ok: true, pinned: false };
   }
-  const [exists] = await db.select({ id: schema.gameServers.id }).from(schema.gameServers).where(eq(schema.gameServers.id, serverId)).limit(1);
+  const [exists] = await db
+    .select({ id: schema.gameServers.id })
+    .from(schema.gameServers)
+    .where(eq(schema.gameServers.id, serverId))
+    .limit(1);
   if (!exists) return { ok: false, error: "unknown" };
   const [{ n }] = (await db.select({ n: count() }).from(t).where(eq(t.accountId, accountId))) as [{ n: number }];
   if (n >= MAX_PINS) return { ok: false, error: "limit" };

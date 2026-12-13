@@ -14,8 +14,12 @@ vi.mock("xash3d-fwgs", () => ({
   },
 }));
 
-const modules = Object.fromEntries(engineModules.map((name) => [name, new Uint8Array([0, 97, 115, 109])])) as Record<EngineModuleName, Uint8Array>;
-const boot = (net: object) => bootEngine({ canvas: {} as HTMLCanvasElement, modules, net: net as never, onLine: () => {}, onFatal: () => {} });
+const modules = Object.fromEntries(engineModules.map((name) => [name, new Uint8Array([0, 97, 115, 109])])) as Record<
+  EngineModuleName,
+  Uint8Array
+>;
+const boot = (net: object) =>
+  bootEngine({ canvas: {} as HTMLCanvasElement, modules, net: net as never, onLine: () => {}, onFatal: () => {} });
 
 describe("engine boot", () => {
   afterEach(() => vi.restoreAllMocks());

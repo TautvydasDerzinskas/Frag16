@@ -17,13 +17,23 @@ export type GameDataLink =
   | { status: "linked" | "relinked" | "blocked"; found: string }
   | { status: "missing" };
 
-export function linkGameData(target: string, candidates: readonly (string | undefined)[], chosen?: string): GameDataLink {
+export function linkGameData(
+  target: string,
+  candidates: readonly (string | undefined)[],
+  chosen?: string,
+): GameDataLink {
   // lstat sees the link itself; existsSync follows it and reports a dangling link as absent.
   const entry = lstatSync(target, { throwIfNoEntry: false });
   const picked = validGameData(chosen) ? resolve(chosen!) : undefined;
   const elsewhere = picked !== undefined && !!entry?.isSymbolicLink() && realpathSync(target) !== realpathSync(picked);
-  if (validGameData(target) && !elsewhere) return { status: "using", source: entry?.isSymbolicLink() ? readlinkSync(target) : target };
-  const found = picked ?? candidates.filter((dir): dir is string => !!dir).map((dir) => resolve(dir)).find(validGameData);
+  if (validGameData(target) && !elsewhere)
+    return { status: "using", source: entry?.isSymbolicLink() ? readlinkSync(target) : target };
+  const found =
+    picked ??
+    candidates
+      .filter((dir): dir is string => !!dir)
+      .map((dir) => resolve(dir))
+      .find(validGameData);
   if (!found) return { status: "missing" };
   if (entry && !entry.isSymbolicLink()) return { status: "blocked", found };
   if (entry) unlinkSync(target);

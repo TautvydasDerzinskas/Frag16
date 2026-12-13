@@ -6,25 +6,43 @@ import { newId } from "@outpost/protocol";
 export type SimHost = { hostId: string; token: string };
 export type SimWorld = { accounts: string[]; hosts: SimHost[] };
 
-const NAMES = "kebab_ninja Mira 0xDEAD slow_reload dust_runner flashbang_fred nade_queen eco_round pistol_pete awp_annie knife_kid camper_cat rush_b ct_spawn bombsite_bob smoke_sam molly_moe peek_pat clutch_cleo spray_ray".split(" ");
+const NAMES =
+  "kebab_ninja Mira 0xDEAD slow_reload dust_runner flashbang_fred nade_queen eco_round pistol_pete awp_annie knife_kid camper_cat rush_b ct_spawn bombsite_bob smoke_sam molly_moe peek_pat clutch_cleo spray_ray".split(
+    " ",
+  );
 const CLANS: [string, string][] = [
-  ["NVX", "Nightvision"], ["LNT", "Late Night Train"], ["OSP", "Old School"], ["AIM", "Aim Lab Rats"], ["RTR", "Retro Rangers"],
-  ["BLT", "Baltic Five"], ["HSO", "Headshots Only"], ["ECO", "Eco Warriors"], ["DFS", "Defuse Squad"], ["CMP", "Campers United"],
-  ["FLS", "Flash Mob"], ["KNF", "Knife Party"],
+  ["NVX", "Nightvision"],
+  ["LNT", "Late Night Train"],
+  ["OSP", "Old School"],
+  ["AIM", "Aim Lab Rats"],
+  ["RTR", "Retro Rangers"],
+  ["BLT", "Baltic Five"],
+  ["HSO", "Headshots Only"],
+  ["ECO", "Eco Warriors"],
+  ["DFS", "Defuse Squad"],
+  ["CMP", "Campers United"],
+  ["FLS", "Flash Mob"],
+  ["KNF", "Knife Party"],
 ];
 
 /** Idempotent: creates sim accounts, clans and hosts once, then reuses them (tokens kept in a local file). */
 export async function seed(pool: Pool, file: string, hostCount: number, accountCount: number): Promise<SimWorld> {
   if (existsSync(file)) {
     const world = JSON.parse(readFileSync(file, "utf8")) as SimWorld;
-    const { rows } = await pool.query("SELECT count(*)::int AS n FROM hosts WHERE id = ANY($1)", [world.hosts.map((h) => h.hostId)]);
+    const { rows } = await pool.query("SELECT count(*)::int AS n FROM hosts WHERE id = ANY($1)", [
+      world.hosts.map((h) => h.hostId),
+    ]);
     if (rows[0].n === world.hosts.length && world.hosts.length >= hostCount) return world;
   }
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const owner = newId("usr");
-    await client.query("INSERT INTO accounts (id, email, password_hash, nick) VALUES ($1, $2, '!', $3)", [owner, `${owner}@sim.invalid`, `sim_owner_${owner.slice(-4)}`]);
+    await client.query("INSERT INTO accounts (id, email, password_hash, nick) VALUES ($1, $2, '!', $3)", [
+      owner,
+      `${owner}@sim.invalid`,
+      `sim_owner_${owner.slice(-4)}`,
+    ]);
 
     const accounts: string[] = [];
     for (let i = 0; i < accountCount; i++) {

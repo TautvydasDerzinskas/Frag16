@@ -18,7 +18,15 @@ import { GameOverlay } from "./overlay/GameOverlay";
 import css from "./GameScreen.module.scss";
 
 /** `id` is the server's stable ID from the server list: the browser's admin secret is kept per server by it. */
-export type GameServerInfo = { id: string; name: string; map: string; players: number; slots: number; region: string | null; amxx: boolean };
+export type GameServerInfo = {
+  id: string;
+  name: string;
+  map: string;
+  players: number;
+  slots: number;
+  region: string | null;
+  amxx: boolean;
+};
 
 type Props = {
   server: GameServerInfo;
@@ -29,9 +37,19 @@ type Props = {
   bridge: BridgeTarget;
 };
 
-type Phase = { kind: "loading" } | { kind: "playing" } | { kind: "failed"; message: string } | { kind: "ended"; message: string };
+type Phase =
+  | { kind: "loading" }
+  | { kind: "playing" }
+  | { kind: "failed"; message: string }
+  | { kind: "ended"; message: string };
 
-const initial: JoinStatus = { stage: "engine", progress: { engine: 0, files: 0, map: 0, connect: 0 }, downloaded: 0, toDownload: 0, detail: "Starting" };
+const initial: JoinStatus = {
+  stage: "engine",
+  progress: { engine: 0, files: 0, map: 0, connect: 0 },
+  downloaded: 0,
+  toDownload: 0,
+  detail: "Starting",
+};
 
 // The engine can start only once per page load, and React runs effects twice in development.
 let started = false;
@@ -49,7 +67,11 @@ function pageStorage(): Storage | null {
 function AdminMenuButton({ store, onOpen }: { store: MatchStore; onOpen: () => void }) {
   const admin = useMatch(store, (s) => s.admin !== null && s.admin.role !== "none");
   if (!admin) return null;
-  return <button type="button" className="btn" onClick={onOpen} aria-keyshortcuts="F2" title="F2">Admin menu</button>;
+  return (
+    <button type="button" className="btn" onClick={onOpen} aria-keyshortcuts="F2" title="F2">
+      Admin menu
+    </button>
+  );
 }
 
 export function GameScreen({ server, name, guest, loginHref, contentBase, bridge }: Props) {
@@ -80,7 +102,14 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
     const abort = new AbortController();
     const link = openTransport(bridge);
     joinServer({
-      canvas: canvas.current, contentBase, map: server.map, transport: link, name, adminKey: adminKey(pageStorage(), server.id), signal: abort.signal, onStatus,
+      canvas: canvas.current,
+      contentBase,
+      map: server.map,
+      transport: link,
+      name,
+      adminKey: adminKey(pageStorage(), server.id),
+      signal: abort.signal,
+      onStatus,
       onEnd: (message) => setPhase({ kind: "ended", message }),
       onLine: process.env.NODE_ENV === "development" ? (line) => console.debug("[engine]", line) : undefined,
       onStarted: (booted) => {
@@ -91,15 +120,18 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
         }
         setMatch(linked);
       },
-    }).then((e) => {
-      engine.current = e;
-      setPhase({ kind: "playing" });
-      canvas.current?.focus();
-    }, (error: unknown) => {
-      abort.abort();
-      link.close();
-      setPhase({ kind: "failed", message: describe(error) });
-    });
+    }).then(
+      (e) => {
+        engine.current = e;
+        setPhase({ kind: "playing" });
+        canvas.current?.focus();
+      },
+      (error: unknown) => {
+        abort.abort();
+        link.close();
+        setPhase({ kind: "failed", message: describe(error) });
+      },
+    );
   }, [bridge, contentBase, name, onStatus, server.id, server.map]);
 
   // Esc pauses (the browser releases the mouse on its own); the engine never sees it. With our in-game screens on,
@@ -139,32 +171,74 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
 
   return (
     <div className={css.game} data-phase={phase.kind}>
-      <canvas ref={canvas} id="canvas" tabIndex={0} aria-label={`Counter-Strike on ${server.name}`} onContextMenu={(e) => e.preventDefault()} />
+      <canvas
+        ref={canvas}
+        id="canvas"
+        tabIndex={0}
+        aria-label={`Counter-Strike on ${server.name}`}
+        onContextMenu={(e) => e.preventDefault()}
+      />
       {phase.kind === "playing" && match && (
-        <GameOverlay link={match} serverName={server.name} map={server.map} paused={paused} onPause={() => setPaused((p) => !p)} adminAsk={adminAsk} onResume={backToGame} />
+        <GameOverlay
+          link={match}
+          serverName={server.name}
+          map={server.map}
+          paused={paused}
+          onPause={() => setPaused((p) => !p)}
+          adminAsk={adminAsk}
+          onResume={backToGame}
+        />
       )}
-      {phase.kind === "loading" && <LoadingView server={server} status={status} name={name} guest={guest} loginHref={loginHref} />}
+      {phase.kind === "loading" && (
+        <LoadingView server={server} status={status} name={name} guest={guest} loginHref={loginHref} />
+      )}
       {phase.kind === "playing" && paused && (
         <div className={css.pause} role="dialog" aria-label="Paused">
-          <span className="logo"><LogoIcon />Outpost</span>
-          <span className={css.where}><b>{server.name}</b> <span className="mono">{server.map}</span></span>
-          <button type="button" className="btn primary" onClick={resume} autoFocus>Resume</button>
+          <span className="logo">
+            <LogoIcon />
+            Outpost
+          </span>
+          <span className={css.where}>
+            <b>{server.name}</b> <span className="mono">{server.map}</span>
+          </span>
+          <button type="button" className="btn primary" onClick={resume} autoFocus>
+            Resume
+          </button>
           {match && <AdminMenuButton store={match.store} onOpen={openAdmin} />}
-          <button type="button" className="btn" onClick={() => void toggleFullscreen()} aria-keyshortcuts="Alt+Enter" title="Alt+Enter">Full screen</button>
-          <button type="button" className="btn" onClick={leave}>Leave server</button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => void toggleFullscreen()}
+            aria-keyshortcuts="Alt+Enter"
+            title="Alt+Enter"
+          >
+            Full screen
+          </button>
+          <button type="button" className="btn" onClick={leave}>
+            Leave server
+          </button>
         </div>
       )}
       {(phase.kind === "loading" || phase.kind === "playing") && <FullscreenButton onEnter={focusGame} />}
       {(phase.kind === "failed" || phase.kind === "ended") && (
         <div className={css.end}>
           <section className="win raised" aria-label={phase.kind === "failed" ? "Couldn't join" : "Left the server"}>
-            <div className="win-title"><LogoIcon />{phase.kind === "failed" ? `Couldn't join ${server.name}` : `Left ${server.name}`}</div>
+            <div className="win-title">
+              <LogoIcon />
+              {phase.kind === "failed" ? `Couldn't join ${server.name}` : `Left ${server.name}`}
+            </div>
             <div className="win-body">
               <p className={phase.kind === "failed" ? "note err" : "note"}>{phase.message}</p>
-              <div className="form"><div className="row">
-                <Link className="btn" href="/">Back to servers</Link>
-                <button type="button" className="btn primary" onClick={() => window.location.reload()}>Try again</button>
-              </div></div>
+              <div className="form">
+                <div className="row">
+                  <Link className="btn" href="/">
+                    Back to servers
+                  </Link>
+                  <button type="button" className="btn primary" onClick={() => window.location.reload()}>
+                    Try again
+                  </button>
+                </div>
+              </div>
             </div>
           </section>
         </div>

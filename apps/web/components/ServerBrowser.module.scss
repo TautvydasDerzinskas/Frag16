@@ -107,7 +107,9 @@
     font-weight: normal;
     text-align: left;
     border-right: 1px solid var(--lo);
-    box-shadow: inset -1px 0 0 var(--inner-hi), 0 1px 0 var(--lo);
+    box-shadow:
+      inset -1px 0 0 var(--inner-hi),
+      0 1px 0 var(--lo);
 
     > * {
       display: flex;

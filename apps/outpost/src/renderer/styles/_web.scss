@@ -1,6 +1,6 @@
 // The page in a browser, served by the Docker image (html.web), and its phone layout. The desktop window is never
 // narrower than 760px, so the narrow rules only ever reach the browser.
-@use "@outpost/theme/scss" as theme;
+@use '@outpost/theme/scss' as theme;
 
 // A container fixes its game folder and its network (OUTPOST_LISTED decides the listing), so those choices go away.
 // The address moves to the header, where it stays on every tab.
@@ -148,7 +148,7 @@ $bar: 56px;
     border-top: 1px solid var(--hi);
 
     .tab,
-    .tab[aria-selected="true"] {
+    .tab[aria-selected='true'] {
       flex-direction: column;
       justify-content: center;
       gap: 3px;
@@ -165,7 +165,7 @@ $bar: 56px;
       }
     }
 
-    .tab[aria-selected="true"] {
+    .tab[aria-selected='true'] {
       color: var(--accent-text);
       box-shadow: inset 0 2px 0 var(--accent);
     }

@@ -66,7 +66,9 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
     return t === "T" || t === "CT" ? t : null;
   });
   const buyZone = useMatch(store, (s) => s.hud.buyZone);
-  const grenade = useMatch(store, (s) => grenadeCommand(s, me !== null && s.players[me]?.dead !== true && s.hud.health > 0));
+  const grenade = useMatch(store, (s) =>
+    grenadeCommand(s, me !== null && s.players[me]?.dead !== true && s.hud.health > 0),
+  );
   // The spectator bar's vote kick button, while the server says it's ready (voteKick.ts).
   const voteKick = useMatch(store, (s) => s.voteKick?.state === "ready" && !playing(s, me));
   // Ammo packs on a Zombie Plague server, whose menus become a shop; null elsewhere.
@@ -85,23 +87,48 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
   const typing = useRef(false);
 
   const admin = hasAdmins ? role : null;
-  const context = useRef<KeyContext>({ menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: false, preview, grenade, voteKick, admin });
-  context.current = { menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: typing.current, preview, grenade, voteKick, admin };
+  const context = useRef<KeyContext>({
+    menu,
+    buy,
+    team,
+    rules: DEFAULT_RULES,
+    buyZone,
+    typing: false,
+    preview,
+    grenade,
+    voteKick,
+    admin,
+  });
+  context.current = {
+    menu,
+    buy,
+    team,
+    rules: DEFAULT_RULES,
+    buyZone,
+    typing: typing.current,
+    preview,
+    grenade,
+    voteKick,
+    admin,
+  };
   const pauseRef = useRef({ paused, onPause, onResume });
   pauseRef.current = { paused, onPause, onResume };
 
   const run = useCallback((commands: readonly string[]) => commands.forEach((c) => link.command(c)), [link]);
 
-  const step = useCallback((next: BarStep) => {
-    const was = barRef.current;
-    barRef.current = next.bar;
-    setBar(next.bar);
-    if (next.commands?.length) {
-      run(next.commands);
-      if (next.bar.open) setTimeout(() => link.command(LIST_COMMAND), LIST_AFTER_MS);
-    }
-    if (was.open && !next.bar.open) pauseRef.current.onResume();
-  }, [link, run]);
+  const step = useCallback(
+    (next: BarStep) => {
+      const was = barRef.current;
+      barRef.current = next.bar;
+      setBar(next.bar);
+      if (next.commands?.length) {
+        run(next.commands);
+        if (next.bar.open) setTimeout(() => link.command(LIST_COMMAND), LIST_AFTER_MS);
+      }
+      if (was.open && !next.bar.open) pauseRef.current.onResume();
+    },
+    [link, run],
+  );
 
   const openAdmin = useCallback(() => {
     const role = store.get().admin?.role ?? "none";
@@ -135,11 +162,16 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
         if (e.type !== "keydown") return;
         const box = e.target instanceof HTMLInputElement ? e.target : null;
         const s = store.get();
-        const next = barKey(barRef.current, { code, key: e.key, shift: e.shiftKey, caretAtEnd: !box || box.selectionEnd === box.value.length }, barView(s.admin, link.players?.read() ?? [], s.players));
+        const next = barKey(
+          barRef.current,
+          { code, key: e.key, shift: e.shiftKey, caretAtEnd: !box || box.selectionEnd === box.value.length },
+          barView(s.admin, link.players?.read() ?? [], s.players),
+        );
         // Keys the bar doesn't take type in its box.
         if (next.take) e.preventDefault();
         // A key held down acts once: one kick, one level.
-        const acts = next.commands !== undefined || !next.bar.open || next.bar.stack.length !== barRef.current.stack.length;
+        const acts =
+          next.commands !== undefined || !next.bar.open || next.bar.stack.length !== barRef.current.stack.length;
         if (e.repeat && acts) return;
         step(next);
         return;
@@ -244,15 +276,49 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
 
   return (
     <div className={css.overlay}>
-      <Hud store={store} me={me} players={link.players} pictures={link} command={(text) => run([text])} onAdmin={openAdmin} />
+      <Hud
+        store={store}
+        me={me}
+        players={link.players}
+        pictures={link}
+        command={(text) => run([text])}
+        onAdmin={openAdmin}
+      />
       {menu?.kind === "game" && menu.screen === "team" && <TeamPicker store={store} keys={menu.keys} pick={pick} />}
-      {menu?.kind === "game" && menu.screen === "skin" && team && <SkinPicker link={link} team={team} preview={preview} onPreview={setPreview} pick={pick} />}
-      {menu?.kind === "text" && (menu.radio
-        ? <RadioCard radio={menu.radio} menu={menu.menu} keys={menu.keys} pick={pick} run={(command) => run([command])} />
-        : shop
-          ? <ZombieShop shop={shop} keys={menu.keys} packs={packs ?? 0} pictures={link} myModel={link.players?.read().find((p) => p.me)?.model} pick={pick} />
-          : <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />)}
-      {buy.open && team && <BuyScreen link={link} team={team} rules={DEFAULT_RULES} first={buy.first} choose={(first) => setBuy({ open: true, first })} buy={buyItem} />}
+      {menu?.kind === "game" && menu.screen === "skin" && team && (
+        <SkinPicker link={link} team={team} preview={preview} onPreview={setPreview} pick={pick} />
+      )}
+      {menu?.kind === "text" &&
+        (menu.radio ? (
+          <RadioCard
+            radio={menu.radio}
+            menu={menu.menu}
+            keys={menu.keys}
+            pick={pick}
+            run={(command) => run([command])}
+          />
+        ) : shop ? (
+          <ZombieShop
+            shop={shop}
+            keys={menu.keys}
+            packs={packs ?? 0}
+            pictures={link}
+            myModel={link.players?.read().find((p) => p.me)?.model}
+            pick={pick}
+          />
+        ) : (
+          <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />
+        ))}
+      {buy.open && team && (
+        <BuyScreen
+          link={link}
+          team={team}
+          rules={DEFAULT_RULES}
+          first={buy.first}
+          choose={(first) => setBuy({ open: true, first })}
+          buy={buyItem}
+        />
+      )}
       {scores && <Scoreboard store={store} players={link.players} serverName={serverName} map={map} />}
       {bar.open && <AdminBar store={store} players={link.players} bar={bar} onStep={step} />}
     </div>

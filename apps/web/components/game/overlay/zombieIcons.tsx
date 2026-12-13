@@ -53,7 +53,10 @@ const SHIELD = "M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z";
 
 export const NemesisIcon = () => (
   <svg {...svg}>
-    <path d="M12 4c4.4 0 8 3.3 8 7.6 0 2.4-1.1 4.3-2.8 5.5V20H6.8v-2.9A6.9 6.9 0 0 1 4 11.6C4 7.3 7.6 4 12 4z" fill="currentColor" />
+    <path
+      d="M12 4c4.4 0 8 3.3 8 7.6 0 2.4-1.1 4.3-2.8 5.5V20H6.8v-2.9A6.9 6.9 0 0 1 4 11.6C4 7.3 7.6 4 12 4z"
+      fill="currentColor"
+    />
     <path d="M5.2 7.4L2.6 2.8l4.9 2.6zM18.8 7.4l2.6-4.6-4.9 2.6z" fill="currentColor" />
     <path d="M7.6 11.2l3 1.4-3 1.4zM16.4 11.2l-3 1.4 3 1.4z" fill={DARK} />
     <path d="M9.5 20v-2.2M12 20v-2.2M14.5 20v-2.2" stroke={DARK} strokeWidth="1.2" />
@@ -75,7 +78,9 @@ export function ZombiePicture({ icon }: { icon: BannerIcon }) {
   return <VirusIcon />;
 }
 
-const line = (d: string) => <path d={d} stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />;
+const line = (d: string) => (
+  <path d={d} stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+);
 const solid = (d: string) => <path d={d} fill="currentColor" />;
 
 /** ZP's currency: a crate of ammo. */
@@ -116,7 +121,9 @@ const SHOP: Record<Exclude<ShopIcon, "zombie" | "human" | "pack">, ReactNode> = 
       {solid("M7.4 15h9.2l1.3 2.6a1.5 1.5 0 0 1-1.3 2.4H7.4a1.5 1.5 0 0 1-1.3-2.4z")}
     </>
   ),
-  flame: solid("M12 2c1 3.5 5.5 5.6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.5-5.3.2 1.7.9 2.8 2 3.3C10.6 8 11 5 12 2z"),
+  flame: solid(
+    "M12 2c1 3.5 5.5 5.6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.5-5.3.2 1.7.9 2.8 2 3.3C10.6 8 11 5 12 2z",
+  ),
   bomb: (
     <>
       <circle cx="11" cy="14" r="7" fill="currentColor" />

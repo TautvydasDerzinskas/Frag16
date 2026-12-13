@@ -40,7 +40,10 @@ export type Booted = {
 export async function bootEngine({ canvas, modules, net, onLine, onFatal }: BootOptions): Promise<Booted> {
   const { Xash3D } = await import("xash3d-fwgs");
   const urls = Object.fromEntries(
-    Object.entries(modules).map(([name, bytes]) => [name, URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/wasm" }))]),
+    Object.entries(modules).map(([name, bytes]) => [
+      name,
+      URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/wasm" })),
+    ]),
   ) as Record<EngineModuleName, string>;
   let runtime: EngineRuntime | undefined;
   catchPointerLockRefusals(canvas);
@@ -60,7 +63,11 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal }: Boot
     // liblist.gam's `gamedll_linux "dlls/cs.so"` becomes dlls/cs_emscripten_wasm32.so, which the engine dlopens
     // inside main(), where it can't fetch: it has to be preloaded.
     dynamicLibraries: ["dlls/cs_emscripten_wasm32.so", "/rwdir/filesystem_stdio.wasm"],
-    filesMap: { "dlls/cs_emscripten_wasm32.so": urls.server, "dlls/hl_emscripten_wasm32.so": urls.server, "/rwdir/filesystem_stdio.wasm": urls.filesystem },
+    filesMap: {
+      "dlls/cs_emscripten_wasm32.so": urls.server,
+      "dlls/hl_emscripten_wasm32.so": urls.server,
+      "/rwdir/filesystem_stdio.wasm": urls.filesystem,
+    },
     module: {
       print: onLine,
       printErr: onLine,
@@ -68,15 +75,21 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal }: Boot
       onExit: (code: number) => onFatal(`The game engine exited (code ${code}).`),
       // Emscripten lets the page instantiate the engine itself. We do, from the bytes we hold, to keep its memory,
       // function table and exports for the in-game screens.
-      instantiateWasm: (imports: WebAssembly.Imports, done: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void) => {
-        WebAssembly.instantiate(modules.xash as Uint8Array<ArrayBuffer>, imports).then(({ instance, module }) => {
-          try {
-            runtime = captureRuntime(instance, imports);
-          } catch (error) {
-            console.warn("[game] in-game screens are off:", error);
-          }
-          done(instance, module);
-        }, (error: unknown) => onFatal(`The game engine didn't start: ${describe(error)}`));
+      instantiateWasm: (
+        imports: WebAssembly.Imports,
+        done: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void,
+      ) => {
+        WebAssembly.instantiate(modules.xash as Uint8Array<ArrayBuffer>, imports).then(
+          ({ instance, module }) => {
+            try {
+              runtime = captureRuntime(instance, imports);
+            } catch (error) {
+              console.warn("[game] in-game screens are off:", error);
+            }
+            done(instance, module);
+          },
+          (error: unknown) => onFatal(`The game engine didn't start: ${describe(error)}`),
+        );
         return {};
       },
     },

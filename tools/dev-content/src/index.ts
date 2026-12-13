@@ -11,9 +11,26 @@ import { ENGINE_DIR, GAME_DIR, OUT_DIR, VENDOR_DIR } from "./paths.js";
 
 const PORT = Number(process.env.DEV_CONTENT_PORT ?? 4100);
 const HOST = "127.0.0.1";
-const ENGINE_FILES = new Set(["xash.wasm", "filesystem_stdio.wasm", "libref_webgl2.wasm", "libref_soft.wasm", "valve/extras.pk3"]);
+const ENGINE_FILES = new Set([
+  "xash.wasm",
+  "filesystem_stdio.wasm",
+  "libref_webgl2.wasm",
+  "libref_soft.wasm",
+  "valve/extras.pk3",
+]);
 const GAMES = ["valve", "cstrike"];
-const SKIP_DIRS = new Set(["media", "overviews", "dlls", "cl_dlls", "addons", "save", "logs", "downloads", "custom", "SAVE"]);
+const SKIP_DIRS = new Set([
+  "media",
+  "overviews",
+  "dlls",
+  "cl_dlls",
+  "addons",
+  "save",
+  "logs",
+  "downloads",
+  "custom",
+  "SAVE",
+]);
 const SKIP_EXT = new Set([".dll", ".so", ".dylib", ".exe", ".bat", ".sh"]);
 const SMALL_WAD = 2 * 1024 * 1024;
 
@@ -64,7 +81,12 @@ function send(res: ServerResponse, status: number, body: string, type = "text/pl
 }
 
 function sendBytes(res: ServerResponse, data: Uint8Array) {
-  res.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": data.length, "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" });
+  res.writeHead(200, {
+    "Content-Type": "application/octet-stream",
+    "Content-Length": data.length,
+    "Access-Control-Allow-Origin": "*",
+    "Cache-Control": "no-store",
+  });
   res.end(data);
 }
 
@@ -103,12 +125,21 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", `http://${HOST}`);
     const path = decodeURIComponent(url.pathname);
     if (req.method === "OPTIONS") {
-      res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type" });
+      res.writeHead(204, {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST",
+        "Access-Control-Allow-Headers": "Content-Type",
+      });
       return res.end();
     }
     // The content protocol (packages/protocol ContentManifest): what the game client downloads and caches.
     if (req.method === "GET" && path === "/content/manifest.json") {
-      return send(res, 200, JSON.stringify(buildManifest(url.searchParams.get("map") ?? "de_dust2")), "application/json");
+      return send(
+        res,
+        200,
+        JSON.stringify(buildManifest(url.searchParams.get("map") ?? "de_dust2")),
+        "application/json",
+      );
     }
     if (req.method === "GET" && path.startsWith("/content/engine/")) {
       const name = path.slice("/content/engine/".length).replace(/\.wasm$/, "");

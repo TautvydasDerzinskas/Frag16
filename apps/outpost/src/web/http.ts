@@ -12,13 +12,21 @@ import type { Channel } from '../main/controller.ts'
 export type Backend = { handlers: Record<Channel, (arg: unknown) => unknown>; server: EventEmitter }
 
 const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.map': 'application/json; charset=utf-8', '.png': 'image/png'
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.map': 'application/json; charset=utf-8',
+  '.png': 'image/png'
 }
 const LIMIT = 64 * 1024
 // The page may not be framed by another site, and responses are what they say they are.
-const HEADERS = { 'Content-Security-Policy': "frame-ancestors 'none'", 'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-cache' }
+const HEADERS = {
+  'Content-Security-Policy': "frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-cache'
+}
 
 type Headers = http.IncomingHttpHeaders
 
@@ -67,9 +75,14 @@ async function body(req: http.IncomingMessage): Promise<string | undefined> {
   return Buffer.concat(chunks).toString('utf8')
 }
 
-async function call(backend: Backend, req: http.IncomingMessage, res: http.ServerResponse, name: string): Promise<void> {
+async function call(
+  backend: Backend,
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  name: string
+): Promise<void> {
   if (!(channels as readonly string[]).includes(name)) return json(res, 404, { error: 'No such call.' })
-  if (!sameOrigin(req.headers)) return json(res, 403, { error: 'Calls come from this server\'s own page.' })
+  if (!sameOrigin(req.headers)) return json(res, 403, { error: "Calls come from this server's own page." })
   if (!req.headers['content-type']?.startsWith('application/json')) return json(res, 415, { error: 'Send JSON.' })
   const text = await body(req)
   if (text === undefined) return json(res, 413, { error: 'Too large.' })
@@ -96,13 +109,15 @@ export function createWebServer(backend: Backend, ui: string): http.Server {
   const listeners = (['state', 'log', 'progress', 'refresh'] as const).map(topic => [topic, broadcast(topic)] as const)
   for (const [topic, listener] of listeners) backend.server.on(topic, listener)
   // Proxies close a quiet connection; a comment every 25 seconds keeps the stream open.
-  const beat = setInterval(() => { for (const client of clients) client.write(': keep-alive\n\n') }, 25000)
+  const beat = setInterval(() => {
+    for (const client of clients) client.write(': keep-alive\n\n')
+  }, 25000)
   beat.unref()
 
   const server = http.createServer((req, res) => {
     const { pathname } = new URL(req.url ?? '/', 'http://outpost')
     if (pathname === '/api/events' && req.method === 'GET') {
-      if (!sameOrigin(req.headers)) return json(res, 403, { error: 'Events go to this server\'s own page.' })
+      if (!sameOrigin(req.headers)) return json(res, 403, { error: "Events go to this server's own page." })
       res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/event-stream; charset=utf-8', Connection: 'keep-alive' })
       res.write('retry: 2000\n\n')
       clients.add(res)
@@ -111,12 +126,16 @@ export function createWebServer(backend: Backend, ui: string): http.Server {
     }
     if (pathname.startsWith('/api/')) {
       if (req.method !== 'POST') return json(res, 405, { error: 'Use POST.' })
-      call(backend, req, res, pathname.slice(5)).catch(() => { if (!res.headersSent) json(res, 500, { error: 'Failed.' }) })
+      call(backend, req, res, pathname.slice(5)).catch(() => {
+        if (!res.headersSent) json(res, 500, { error: 'Failed.' })
+      })
       return
     }
-    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain; charset=utf-8')
+    if (req.method !== 'GET' && req.method !== 'HEAD')
+      return send(res, 405, 'Method not allowed', 'text/plain; charset=utf-8')
     const file = staticFile(ui, pathname)
-    if (!file || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return send(res, 404, 'Not found', 'text/plain; charset=utf-8')
+    if (!file || !fs.statSync(file, { throwIfNoEntry: false })?.isFile())
+      return send(res, 404, 'Not found', 'text/plain; charset=utf-8')
     send(res, 200, fs.readFileSync(file), TYPES[path.extname(file)] ?? 'application/octet-stream')
   })
   server.on('close', () => {

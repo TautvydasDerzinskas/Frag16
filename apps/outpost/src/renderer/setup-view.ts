@@ -18,18 +18,29 @@ export const showSetup = (web: boolean, gameData: GameData): boolean => web && !
 
 /** What the plate says and allows for this engine, game data, folder and download (`busy` once it is asked for, before
  * SteamCMD reports anything). */
-export function setupView(installed: boolean, gameData: GameData, folder: string, progress: Progress | null,
-  busy = false): SetupView {
+export function setupView(
+  installed: boolean,
+  gameData: GameData,
+  folder: string,
+  progress: Progress | null,
+  busy = false
+): SetupView {
   const mount = `mount a folder that holds valve and cstrike at ${folder} and reload`
   const running = busy || gameData.downloading || !!progress
-  const note = gameData.found ? `Found in ${folder}.` :
-    progress ? `${downloadLabel(progress)} · or ${mount}.` :
-    running ? 'Starting Steam…' :
-    gameData.steam ? `Or ${mount}.` : `This image can't download it: ${mount}.`
+  const note = gameData.found
+    ? `Found in ${folder}.`
+    : progress
+      ? `${downloadLabel(progress)} · or ${mount}.`
+      : running
+        ? 'Starting Steam…'
+        : gameData.steam
+          ? `Or ${mount}.`
+          : `This image can't download it: ${mount}.`
   return {
     engineDone: installed,
-    engineNote: installed ? 'Xash3D FWGS, the game library, AMX Mod X and YaPB are in this image.' :
-      'Not in this image. Install it in Settings, under General.',
+    engineNote: installed
+      ? 'Xash3D FWGS, the game library, AMX Mod X and YaPB are in this image.'
+      : 'Not in this image. Install it in Settings, under General.',
     gameDone: gameData.found,
     note: note.charAt(0).toUpperCase() + note.slice(1),
     download: gameData.steam && !gameData.found && !running,

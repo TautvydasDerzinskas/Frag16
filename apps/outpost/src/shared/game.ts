@@ -6,8 +6,18 @@ import type { Bots, Rules } from './types.ts'
 export type Applies = 'now' | 'next round' | 'new players' | 'new bots'
 
 export const ruleApplies: Record<keyof Rules, Applies> = {
-  friendlyFire: 'now', shield: 'now', bombTimer: 'now', teamBalance: 'next round', allTalk: 'now', flashlight: 'now', footsteps: 'now',
-  kickTeamKillers: 'now', deadView: 'now', roundTime: 'next round', freezeTime: 'next round', buyTime: 'next round',
+  friendlyFire: 'now',
+  shield: 'now',
+  bombTimer: 'now',
+  teamBalance: 'next round',
+  allTalk: 'now',
+  flashlight: 'now',
+  footsteps: 'now',
+  kickTeamKillers: 'now',
+  deadView: 'now',
+  roundTime: 'next round',
+  freezeTime: 'next round',
+  buyTime: 'next round',
   // The game gives start money to a player who joins a team. Players already in a team keep their own.
   startMoney: 'new players'
 }
@@ -34,8 +44,19 @@ export const steps: Record<Steps, readonly number[]> = {
  */
 export function defaultRules(): Rules {
   return {
-    friendlyFire: false, shield: false, bombTimer: true, teamBalance: true, allTalk: false, flashlight: false, footsteps: true,
-    kickTeamKillers: true, deadView: 'eyes', roundTime: 2.5, freezeTime: 6, buyTime: 1.5, startMoney: 800
+    friendlyFire: false,
+    shield: false,
+    bombTimer: true,
+    teamBalance: true,
+    allTalk: false,
+    flashlight: false,
+    footsteps: true,
+    kickTeamKillers: true,
+    deadView: 'eyes',
+    roundTime: 2.5,
+    freezeTime: 6,
+    buyTime: 1.5,
+    startMoney: 800
   }
 }
 
@@ -61,7 +82,11 @@ export const formatMoney = (amount: number): string => '$' + amount.toLocaleStri
 export const skills = ['Newbie', 'Average', 'Normal', 'Pro', 'Godlike'] as const
 
 export const botApplies: Record<keyof Bots, Applies> = {
-  enabled: 'now', fill: 'now', skill: 'now', waitForPlayer: 'now', team: 'new bots'
+  enabled: 'now',
+  fill: 'now',
+  skill: 'now',
+  waitForPlayer: 'now',
+  team: 'new bots'
 }
 
 export function defaultBots(): Bots {

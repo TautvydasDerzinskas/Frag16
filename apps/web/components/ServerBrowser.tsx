@@ -14,7 +14,12 @@ type Favorite = { id: string; name: string };
 const POLL_MS = 5_000;
 const STALE_MS = 20_000;
 
-export function ServerBrowser(props: { initial: ServersSnapshot; favorites: Favorite[]; loggedIn: boolean; initialFilters: Filters }) {
+export function ServerBrowser(props: {
+  initial: ServersSnapshot;
+  favorites: Favorite[];
+  loggedIn: boolean;
+  initialFilters: Filters;
+}) {
   const router = useRouter();
   const [snap, setSnap] = useState(props.initial);
   const [f, setF] = useState(props.initialFilters);
@@ -55,7 +60,9 @@ export function ServerBrowser(props: { initial: ServersSnapshot; favorites: Favo
   const rest = shown.filter((s) => !pins.has(s.id));
   const pinCount = pinnedOnline.length + pinnedOffline.length;
   const stale = snap.generatedAt > 0 && now - snap.generatedAt > STALE_MS;
-  const activeCount = [f.map !== "", f.min !== 0 || f.max !== 64, f.notEmpty, f.notFull, f.sort !== "players"].filter(Boolean).length;
+  const activeCount = [f.map !== "", f.min !== 0 || f.max !== 64, f.notEmpty, f.notFull, f.sort !== "players"].filter(
+    Boolean,
+  ).length;
 
   function togglePin(id: string, name: string) {
     if (!props.loggedIn) return router.push("/login?next=/");
@@ -162,67 +169,99 @@ export function ServerBrowser(props: { initial: ServersSnapshot; favorites: Favo
       <div className={css.filters} role="search">
         <label className={cx("search", css.search)}>
           <SearchIcon />
-          <input className="field" type="search" placeholder="Search server name" aria-label="Search server name" value={f.q} onChange={(e) => set("q", e.target.value)} />
+          <input
+            className="field"
+            type="search"
+            placeholder="Search server name"
+            aria-label="Search server name"
+            value={f.q}
+            onChange={(e) => set("q", e.target.value)}
+          />
         </label>
-        <button type="button" className={cx("btn", css.onlyPhone)} aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
+        <button
+          type="button"
+          className={cx("btn", css.onlyPhone)}
+          aria-expanded={moreOpen}
+          onClick={() => setMoreOpen((v) => !v)}
+        >
           Filters{activeCount ? ` (${activeCount})` : ""}
         </button>
         <div className={cx(css.more, moreOpen && css.open)}>
-        <label className="chk" style={{ gap: 6 }}>
-          <span className="lbl">Map:</span>
-          <select className="field" value={f.map} onChange={(e) => set("map", e.target.value)}>
-            <option value="">Any map</option>
-            {maps.map((m) => (
-              <option key={m}>{m}</option>
-            ))}
-          </select>
-        </label>
-        <details className="pop">
-          <summary className="field">
-            <span className="lbl">Players:</span>
-            <span className="v">
-              {f.min}–{f.max}
-            </span>
-            <ChevIcon />
-          </summary>
-          <div className="pop-body raised">
-            <span className={css.pair}>
-              <label className={css.pair}>
-                Min <input className="field" type="number" min={0} max={64} value={f.min} onChange={(e) => set("min", Math.max(0, Math.min(64, Number(e.target.value) || 0)))} />
-              </label>
-              <label className={css.pair}>
-                Max <input className="field" type="number" min={0} max={64} value={f.max} onChange={(e) => set("max", Math.max(0, Math.min(64, Number(e.target.value) || 0)))} />
-              </label>
-            </span>
-            <button type="button" className="btn sm" onClick={() => setF((p) => ({ ...p, min: 0, max: 64 }))}>
-              Any number
-            </button>
-          </div>
-        </details>
-        <label className="chk">
-          <input type="checkbox" checked={f.notEmpty} onChange={(e) => set("notEmpty", e.target.checked)} />
-          Not empty
-        </label>
-        <label className="chk">
-          <input type="checkbox" checked={f.notFull} onChange={(e) => set("notFull", e.target.checked)} />
-          Not full
-        </label>
-        <label className="chk" style={{ gap: 6 }}>
-          <span className="lbl">Sort:</span>
-          <select className="field" value={f.sort} onChange={(e) => set("sort", e.target.value as SortKey)}>
-            <option value="players">Most players</option>
-            <option value="players-asc">Fewest players</option>
-            <option value="name">Name</option>
-            <option value="map">Map</option>
-          </select>
-        </label>
-        <button type="button" className="btn" onClick={() => void refresh()}>
-          Refresh
-        </button>
+          <label className="chk" style={{ gap: 6 }}>
+            <span className="lbl">Map:</span>
+            <select className="field" value={f.map} onChange={(e) => set("map", e.target.value)}>
+              <option value="">Any map</option>
+              {maps.map((m) => (
+                <option key={m}>{m}</option>
+              ))}
+            </select>
+          </label>
+          <details className="pop">
+            <summary className="field">
+              <span className="lbl">Players:</span>
+              <span className="v">
+                {f.min}–{f.max}
+              </span>
+              <ChevIcon />
+            </summary>
+            <div className="pop-body raised">
+              <span className={css.pair}>
+                <label className={css.pair}>
+                  Min{" "}
+                  <input
+                    className="field"
+                    type="number"
+                    min={0}
+                    max={64}
+                    value={f.min}
+                    onChange={(e) => set("min", Math.max(0, Math.min(64, Number(e.target.value) || 0)))}
+                  />
+                </label>
+                <label className={css.pair}>
+                  Max{" "}
+                  <input
+                    className="field"
+                    type="number"
+                    min={0}
+                    max={64}
+                    value={f.max}
+                    onChange={(e) => set("max", Math.max(0, Math.min(64, Number(e.target.value) || 0)))}
+                  />
+                </label>
+              </span>
+              <button type="button" className="btn sm" onClick={() => setF((p) => ({ ...p, min: 0, max: 64 }))}>
+                Any number
+              </button>
+            </div>
+          </details>
+          <label className="chk">
+            <input type="checkbox" checked={f.notEmpty} onChange={(e) => set("notEmpty", e.target.checked)} />
+            Not empty
+          </label>
+          <label className="chk">
+            <input type="checkbox" checked={f.notFull} onChange={(e) => set("notFull", e.target.checked)} />
+            Not full
+          </label>
+          <label className="chk" style={{ gap: 6 }}>
+            <span className="lbl">Sort:</span>
+            <select className="field" value={f.sort} onChange={(e) => set("sort", e.target.value as SortKey)}>
+              <option value="players">Most players</option>
+              <option value="players-asc">Fewest players</option>
+              <option value="name">Name</option>
+              <option value="map">Map</option>
+            </select>
+          </label>
+          <button type="button" className="btn" onClick={() => void refresh()}>
+            Refresh
+          </button>
         </div>
       </div>
 
-      {stale && <p className="note err" style={{ margin: 0 }}>The server list has not updated for a while. Showing the last known state.</p>}
+      {stale && (
+        <p className="note err" style={{ margin: 0 }}>
+          The server list has not updated for a while. Showing the last known state.
+        </p>
+      )}
 
       <div className={cx(css.tbl, "raised")}>
         <table className={css.servers}>
@@ -277,7 +316,13 @@ export function ServerBrowser(props: { initial: ServersSnapshot; favorites: Favo
             {pinnedOffline.map(([id, name]) => (
               <tr key={id} className={cx(css.srv, css.off)}>
                 <td className={css.cPin}>
-                  <button type="button" className={css.pin} aria-pressed="true" aria-label={`Unpin ${name}`} onClick={() => togglePin(id, name)}>
+                  <button
+                    type="button"
+                    className={css.pin}
+                    aria-pressed="true"
+                    aria-label={`Unpin ${name}`}
+                    onClick={() => togglePin(id, name)}
+                  >
                     <PinIcon />
                   </button>
                 </td>
@@ -294,7 +339,9 @@ export function ServerBrowser(props: { initial: ServersSnapshot; favorites: Favo
             {rest.map(row)}
             {rest.length === 0 && (
               <tr className={css.none}>
-                <td colSpan={6}>{snap.servers.length === 0 ? "No servers are online right now." : "No servers match these filters."}</td>
+                <td colSpan={6}>
+                  {snap.servers.length === 0 ? "No servers are online right now." : "No servers match these filters."}
+                </td>
               </tr>
             )}
           </tbody>

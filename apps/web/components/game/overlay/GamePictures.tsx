@@ -21,13 +21,35 @@ function usePicture(pictures: Pictures, key: string, load: () => Promise<string 
 }
 
 /** A game image (TGA from the game files); `fallback` while it decodes or if the files lack it. */
-export function GameImage({ pictures, path, alt, fallback = null }: { pictures: Pictures; path: string; alt: string; fallback?: ReactNode }) {
+export function GameImage({
+  pictures,
+  path,
+  alt,
+  fallback = null,
+}: {
+  pictures: Pictures;
+  path: string;
+  alt: string;
+  fallback?: ReactNode;
+}) {
   const url = usePicture(pictures, path, () => pictures.image(path));
   return url ? <img src={url} alt={alt} draggable={false} /> : fallback;
 }
 
 /** A model drawn for the screen at twice its CSS size, for sharp edges; `fallback` until it's drawn or if it can't be. */
-export function ModelImage({ pictures, look, alt, fallback = null }: { pictures: Pictures; look: ModelLook; alt: string; fallback?: ReactNode }) {
-  const url = usePicture(pictures, JSON.stringify(look), () => pictures.model({ ...look, width: look.width * 2, height: look.height * 2 }));
+export function ModelImage({
+  pictures,
+  look,
+  alt,
+  fallback = null,
+}: {
+  pictures: Pictures;
+  look: ModelLook;
+  alt: string;
+  fallback?: ReactNode;
+}) {
+  const url = usePicture(pictures, JSON.stringify(look), () =>
+    pictures.model({ ...look, width: look.width * 2, height: look.height * 2 }),
+  );
   return url ? <img src={url} alt={alt} width={look.width} height={look.height} draggable={false} /> : fallback;
 }

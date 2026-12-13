@@ -8,5 +8,7 @@ export function notify(message: string): void {
   clearTimeout(timer)
   toast.textContent = message
   toast.hidden = false
-  timer = setTimeout(() => { toast.hidden = true }, 3400)
+  timer = setTimeout(() => {
+    toast.hidden = true
+  }, 3400)
 }

@@ -6,7 +6,19 @@
 import { imagePath } from "./buy";
 import type { TextMenu } from "./menu";
 
-export type ShopIcon = "aim" | "pack" | "zombie" | "human" | "arrows" | "help" | "team" | "shield" | "vial" | "flame" | "bomb" | "eye";
+export type ShopIcon =
+  | "aim"
+  | "pack"
+  | "zombie"
+  | "human"
+  | "arrows"
+  | "help"
+  | "team"
+  | "shield"
+  | "vial"
+  | "flame"
+  | "bomb"
+  | "eye";
 
 /** What a card shows: a buy screen picture, a model posed for it, or one of our icons. */
 export type ShopPicture =
@@ -46,33 +58,74 @@ export type Shop = {
 const ZOMBIE_MODEL = "zombie_source";
 
 /** ZP 5.0.8's classes: their health, and the pose each class's card shows (all six zombies share one model). */
-const CLASSES: { name: string; health: number; figure: Omit<Extract<ShopPicture, { kind: "figure" }>, "kind" | "model"> }[] = [
+const CLASSES: {
+  name: string;
+  health: number;
+  figure: Omit<Extract<ShopPicture, { kind: "figure" }>, "kind" | "model">;
+}[] = [
   { name: "classic zombie", health: 1800, figure: { sequence: "ref_aim_knife", blend: 4 } },
   { name: "raptor zombie", health: 900, figure: { sequence: "run", frame: 8 } },
   { name: "light zombie", health: 1400, figure: { sequence: "jump", frame: 20 } },
   { name: "fat zombie", health: 2700, figure: { sequence: "ref_aim_knife", blend: 7 } },
   { name: "leech zombie", health: 1300, figure: { sequence: "ref_shoot_knife", frame: 12 } },
   { name: "rage zombie", health: 2250, figure: { sequence: "crouch_idle" } },
-  { name: "classic human", health: 100, figure: { sequence: "ref_aim_carbine", blend: 4, held: "cstrike/models/p_m4a1.mdl" } },
+  {
+    name: "classic human",
+    health: 100,
+    figure: { sequence: "ref_aim_carbine", blend: 4, held: "cstrike/models/p_m4a1.mdl" },
+  },
   { name: "raptor human", health: 50, figure: { sequence: "run", frame: 8 } },
 ];
 
 /** Weapon and item names, squeezed to letters and digits, to the buy screen's picture of the same thing. */
 const PICTURES: [RegExp, string][] = [
-  [/awp/, "awp"], [/m249/, "m249"], [/sg550/, "sg550"], [/g3sg1/, "g3sg1"], [/galil/, "galil"], [/famas/, "famas"],
-  [/m4a1/, "m4a1"], [/ak47/, "ak47"], [/sg552/, "sg552"], [/aug/, "aug"], [/scout/, "scout"], [/xm1014/, "xm1014"],
-  [/^m3/, "m3"], [/mac10/, "mac10"], [/tmp/, "tmp"], [/p90/, "p90"], [/mp5/, "mp5"], [/ump/, "ump45"], [/glock/, "glock18"],
-  [/usp/, "usp45"], [/p228/, "p228"], [/deserteagle|deagle/, "deserteagle"], [/fiveseven/, "fiveseven"], [/elite/, "elites"],
+  [/awp/, "awp"],
+  [/m249/, "m249"],
+  [/sg550/, "sg550"],
+  [/g3sg1/, "g3sg1"],
+  [/galil/, "galil"],
+  [/famas/, "famas"],
+  [/m4a1/, "m4a1"],
+  [/ak47/, "ak47"],
+  [/sg552/, "sg552"],
+  [/aug/, "aug"],
+  [/scout/, "scout"],
+  [/xm1014/, "xm1014"],
+  [/^m3/, "m3"],
+  [/mac10/, "mac10"],
+  [/tmp/, "tmp"],
+  [/p90/, "p90"],
+  [/mp5/, "mp5"],
+  [/ump/, "ump45"],
+  [/glock/, "glock18"],
+  [/usp/, "usp45"],
+  [/p228/, "p228"],
+  [/deserteagle|deagle/, "deserteagle"],
+  [/fiveseven/, "fiveseven"],
+  [/elite/, "elites"],
   // ZP's grenades replace the game's: napalm the HE grenade, frost the flashbang, the flare the smoke grenade.
-  [/hegrenade|napalm/, "hegrenade"], [/flashbang|frost/, "flashbang"], [/smokegrenade|flare/, "smokegrenade"],
+  [/hegrenade|napalm/, "hegrenade"],
+  [/flashbang|frost/, "flashbang"],
+  [/smokegrenade|flare/, "smokegrenade"],
   [/nightvision/, "nightvision"],
 ];
 
-const ITEM_ICONS: [RegExp, ShopIcon][] = [[/antidote/, "vial"], [/madness/, "flame"], [/infection ?bomb/, "bomb"]];
+const ITEM_ICONS: [RegExp, ShopIcon][] = [
+  [/antidote/, "vial"],
+  [/madness/, "flame"],
+  [/infection ?bomb/, "bomb"],
+];
 
 const MAIN_ICONS: [RegExp, ShopIcon][] = [
-  [/buy weapons/, "aim"], [/extra items/, "pack"], [/zombie class/, "zombie"], [/human class/, "human"], [/unstuck/, "arrows"],
-  [/help/, "help"], [/team/, "team"], [/spectator/, "eye"], [/admin/, "shield"],
+  [/buy weapons/, "aim"],
+  [/extra items/, "pack"],
+  [/zombie class/, "zombie"],
+  [/human class/, "human"],
+  [/unstuck/, "arrows"],
+  [/help/, "help"],
+  [/team/, "team"],
+  [/spectator/, "eye"],
+  [/admin/, "shield"],
 ];
 
 const find = <T>(table: [RegExp, T][], text: string): T | undefined => table.find(([re]) => re.test(text))?.[1];
@@ -128,7 +181,15 @@ function splitRow(row: string, label: string): { name: string; detail?: string; 
   const yellow = parts.findIndex(([c, t], i) => i > 0 && c === "y" && t.trim());
   if (yellow > 0) {
     const before = parts.slice(0, yellow);
-    return { name: before.map(([, t]) => t).join("").trim(), detail: parts[yellow]![1].trim(), red: coloured("r", before), grey: coloured("d", before) };
+    return {
+      name: before
+        .map(([, t]) => t)
+        .join("")
+        .trim(),
+      detail: parts[yellow]![1].trim(),
+      red: coloured("r", before),
+      grey: coloured("d", before),
+    };
   }
   return { name: label, red: false, grey: coloured("d", parts) };
 }
@@ -154,7 +215,14 @@ export function zombieShop(text: string, menu: TextMenu): Shop | undefined {
   return { ...known, cards, nav, ...(healths.some((h) => h > 0) ? { toughest: Math.max(...healths) } : {}) };
 }
 
-function card(kind: ShopKind, key: number, name: string, detail: string | undefined, red: boolean, disabled: boolean): ShopCard {
+function card(
+  kind: ShopKind,
+  key: number,
+  name: string,
+  detail: string | undefined,
+  red: boolean,
+  disabled: boolean,
+): ShopCard {
   const squeezed = name.toLowerCase().replace(/[^a-z0-9]/g, "");
   const lower = name.toLowerCase();
   const base = { key, current: false, disabled };
@@ -168,8 +236,12 @@ function card(kind: ShopKind, key: number, name: string, detail: string | undefi
       const cost = Number.parseInt(priced ? priced[2]! : (detail ?? ""), 10);
       const image = find(PICTURES, shown.toLowerCase().replace(/[^a-z0-9]/g, ""));
       return {
-        ...base, name: shown, ...(Number.isFinite(cost) ? { cost } : {}),
-        picture: image ? { kind: "image", path: imagePath(image) } : { kind: "icon", icon: find(ITEM_ICONS, shown.toLowerCase()) ?? "pack" },
+        ...base,
+        name: shown,
+        ...(Number.isFinite(cost) ? { cost } : {}),
+        picture: image
+          ? { kind: "image", path: imagePath(image) }
+          : { kind: "icon", icon: find(ITEM_ICONS, shown.toLowerCase()) ?? "pack" },
       };
     }
     case "zombieClass":
@@ -181,13 +253,22 @@ function card(kind: ShopKind, key: number, name: string, detail: string | undefi
       const sub = (detail ?? (known ? name.slice(known.name.length) : "")).replace(/^=+|=+$/g, "").trim();
       const figure = known?.figure ?? (zombie ? CLASSES[0]!.figure : { sequence: "ref_aim_carbine", blend: 4 });
       return {
-        ...base, name: shown, current: red, ...(sub ? { sub } : {}), ...(known ? { health: known.health } : {}),
+        ...base,
+        name: shown,
+        current: red,
+        ...(sub ? { sub } : {}),
+        ...(known ? { health: known.health } : {}),
         picture: { kind: "figure", model: zombie ? ZOMBIE_MODEL : null, ...figure },
       };
     }
     case "weapons": {
       const image = find(PICTURES, squeezed);
-      return { ...base, name, sub: "Free", picture: image ? { kind: "image", path: imagePath(image) } : { kind: "icon", icon: "aim" } };
+      return {
+        ...base,
+        name,
+        sub: "Free",
+        picture: image ? { kind: "image", path: imagePath(image) } : { kind: "icon", icon: "aim" },
+      };
     }
   }
 }

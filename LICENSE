@@ -1,0 +1,60 @@
+Project CStrike Licence
+
+Copyright (c) 2026 Tautvydas Derzinskas. All rights reserved.
+
+This licence covers everything in this repository that is not a third-party component (see "Third-party
+components" below): the source code, the build and release scripts, the designs, the documentation, and the
+programs built from them, including the Outpost desktop app, the Outpost Docker image and the browser game client
+("the Software").
+
+1. No rights except those below
+
+   The Software is the property of the copyright holder. Being able to see, download or run it gives you no rights
+   in it except the ones in section 2. In particular, you may not, in whole or in part, by any means:
+
+   a. copy the source code, or any part of it, into any other project, product or repository;
+   b. modify, adapt, translate or port the Software, or create works based on it;
+   c. reuse its code, designs, assets or documentation in any other software, service or publication;
+   d. publish, distribute, sublicense, sell, rent or lend the Software or its source code, or offer it as a
+      service, except by running official releases as section 2 allows;
+   e. remove, rename or rebrand the Software, or remove or change this licence or any copyright notice;
+   f. extract, decompile or reverse engineer the code inside the Docker image, the desktop app or the browser
+      client, except as far as the law allows despite this restriction;
+   g. use the Software or its source code to train, fine-tune or evaluate a machine learning model.
+
+2. What you may do
+
+   a. Download the official, unmodified releases of Outpost published by the copyright holder (the desktop app on
+      the project's releases page and the Docker image in its container registry) and run them to host game
+      servers, for yourself or for anyone who plays on them, free of charge or not.
+   b. Configure those releases through the settings, files and plugins they offer for that purpose.
+   c. Play on any server through the official clients.
+
+   A person the copyright holder has asked to work on the Software (for example to review or contribute to it)
+   may copy and change it in this repository, only for that work, for as long as the copyright holder allows.
+
+3. Third-party components
+
+   The Software works with, downloads or bundles components made by others, such as Xash3D FWGS, the CS server and
+   client modules, Metamod-P, AMX Mod X and its plugins, YaPB, and npm packages. Each of them stays under its own
+   licence, and nothing in this licence limits the rights those licences give you in those components. Valve's
+   game data is not part of the Software and is not distributed with it.
+
+4. Contributions
+
+   Anything you submit to this repository (code, designs, text, reviews) may be used, changed and distributed by
+   the copyright holder as part of the Software without any obligation to you.
+
+5. Ending
+
+   Your permissions under section 2 end at once, without notice, if you break this licence. You must then stop
+   using the Software and delete every copy of it and of its source code that you have.
+
+6. No warranty
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+   THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+For any other use, ask the copyright holder for written permission.

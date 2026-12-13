@@ -19,7 +19,8 @@ if (!image || !game) throw Error('Usage: node tests/docker-smoke.ts <image> <gam
 const WEB = 18080
 const PORT = 27015
 
-const docker = async (...args: string[]) => (await execFile('docker', args, { maxBuffer: 64 * 1024 * 1024 })).stdout.trim()
+const docker = async (...args: string[]) =>
+  (await execFile('docker', args, { maxBuffer: 64 * 1024 * 1024 })).stdout.trim()
 
 /** Waits until `check` returns something, polling each second, or fails saying what it waited for. */
 async function until<T>(what: string, seconds: number, check: () => Promise<T | false | undefined>): Promise<T> {
@@ -33,7 +34,9 @@ async function until<T>(what: string, seconds: number, check: () => Promise<T | 
 /** Calls the page's API as a program would: no browser, so no cross-site headers. */
 async function call<T>(name: string, arg?: unknown): Promise<T> {
   const response = await fetch(`http://127.0.0.1:${WEB}/api/${name}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ arg })
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ arg })
   })
   const { result, error } = (await response.json()) as { result?: T; error?: string }
   if (error) throw Error(`${name}: ${error}`)
@@ -51,8 +54,20 @@ function volume(withGame: boolean): string {
 /** Starts a container on `data`, runs `checks`, and always removes it, printing its log when something failed. */
 async function container(name: string, data: string, env: string[], checks: () => Promise<void>): Promise<void> {
   await docker('rm', '-f', name).catch(() => {})
-  await docker('run', '-d', '--name', name, '-p', `127.0.0.1:${WEB}:8080`, '-p', `127.0.0.1:${PORT}:${PORT}/udp`,
-    '-v', `${data}:/data`, ...env.flatMap(value => ['-e', value]), image!)
+  await docker(
+    'run',
+    '-d',
+    '--name',
+    name,
+    '-p',
+    `127.0.0.1:${WEB}:8080`,
+    '-p',
+    `127.0.0.1:${PORT}:${PORT}/udp`,
+    '-v',
+    `${data}:/data`,
+    ...env.flatMap(value => ['-e', value]),
+    image!
+  )
   try {
     await until('the page', 60, async () => (await fetch(`http://127.0.0.1:${WEB}/`)).ok)
     await checks()
@@ -94,16 +109,27 @@ async function main(): Promise<void> {
     assert.equal(snapshot.gameData.found, true)
     assert.equal(snapshot.amxxAvailable, true)
     await call('start')
-    await until('the server to come online', 90, async () => (await call<Snapshot>('snapshot')).state.status === 'Online')
+    await until(
+      'the server to come online',
+      90,
+      async () => (await call<Snapshot>('snapshot')).state.status === 'Online'
+    )
     const info = await until('an answer to a query', 30, () => query(PORT))
     assert.equal(info.name, snapshot.settings.name)
     const { logs } = await call<Snapshot>('snapshot')
-    assert.ok(logs.some(entry => entry.message.includes('AMX Mod X core loaded')), 'AMX Mod X loads')
+    assert.ok(
+      logs.some(entry => entry.message.includes('AMX Mod X core loaded')),
+      'AMX Mod X loads'
+    )
     console.log(`Online: ${info.name} on ${info.map}, AMX Mod X loaded.`)
     await call('stop')
     await until('the server to stop', 20, async () => (await call<Snapshot>('snapshot')).state.status === 'Offline')
     await call('start')
-    await until('the server to come online again', 90, async () => (await call<Snapshot>('snapshot')).state.status === 'Online')
+    await until(
+      'the server to come online again',
+      90,
+      async () => (await call<Snapshot>('snapshot')).state.status === 'Online'
+    )
     // Docker's stop sends SIGTERM: Outpost stops the server and exits well inside the 10 seconds before SIGKILL.
     const started = Date.now()
     await docker('stop', 'outpost-smoke')

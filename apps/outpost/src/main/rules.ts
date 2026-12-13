@@ -2,7 +2,16 @@
 import { defaultRules, steps } from '../shared/game.ts'
 import type { Rules } from '../shared/types.ts'
 
-const switches = ['friendlyFire', 'shield', 'bombTimer', 'teamBalance', 'allTalk', 'flashlight', 'footsteps', 'kickTeamKillers'] as const
+const switches = [
+  'friendlyFire',
+  'shield',
+  'bombTimer',
+  'teamBalance',
+  'allTalk',
+  'flashlight',
+  'footsteps',
+  'kickTeamKillers'
+] as const
 
 /**
  * Checks game rules from disk or IPC (untrusted) and returns a clean copy. A rule missing from an older profile
@@ -20,10 +29,16 @@ export function validateRules(input: unknown): Rules {
     rules[key] = given
   }
   if (value.deadView !== undefined) {
-    if (value.deadView !== 'eyes' && value.deadView !== 'team' && value.deadView !== 'any') throw Error('Invalid game rules.')
+    if (value.deadView !== 'eyes' && value.deadView !== 'team' && value.deadView !== 'any')
+      throw Error('Invalid game rules.')
     rules.deadView = value.deadView
   }
-  const numbers = { roundTime: 'Round time', freezeTime: 'Freeze time', buyTime: 'Buy time', startMoney: 'Start money' } as const
+  const numbers = {
+    roundTime: 'Round time',
+    freezeTime: 'Freeze time',
+    buyTime: 'Buy time',
+    startMoney: 'Start money'
+  } as const
   for (const [key, label] of Object.entries(numbers) as [keyof typeof numbers, string][]) {
     const given = value[key]
     if (given === undefined) continue
@@ -37,7 +52,7 @@ export function validateRules(input: unknown): Rules {
   return rules
 }
 
-const flag = (on: boolean): string => on ? '1' : '0'
+const flag = (on: boolean): string => (on ? '1' : '0')
 
 /**
  * The game's console variables that set these rules, one "name value" line each, for server.cfg or the live console.

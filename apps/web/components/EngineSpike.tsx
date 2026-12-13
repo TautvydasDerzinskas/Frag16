@@ -28,7 +28,9 @@ function describe(e: unknown): string {
   if (e instanceof Error) return `${e.name}: ${e.message}`;
   if (e && typeof e === "object") {
     const o = e as { name?: unknown; message?: unknown; status?: unknown };
-    const parts = [o.name, o.message, o.status !== undefined ? `status ${String(o.status)}` : undefined].filter((v) => v !== undefined && v !== "");
+    const parts = [o.name, o.message, o.status !== undefined ? `status ${String(o.status)}` : undefined].filter(
+      (v) => v !== undefined && v !== "",
+    );
     return parts.length ? parts.map(String).join(", ") : JSON.stringify(e);
   }
   return String(e);
@@ -54,7 +56,15 @@ type Props = {
 const SERVER_IP: [number, number, number, number] = [10, 0, 0, 1];
 const SERVER_PORT = 27015;
 
-export function EngineSpike({ base, map, noFiles = false, noTrace = false, noMap = false, mapDelayMs = 0, bridge }: Props) {
+export function EngineSpike({
+  base,
+  map,
+  noFiles = false,
+  noTrace = false,
+  noMap = false,
+  mapDelayMs = 0,
+  bridge,
+}: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const opened = useRef(new Map<string, number>());
   const missing = useRef(new Set<string>());
@@ -76,8 +86,16 @@ export function EngineSpike({ base, map, noFiles = false, noTrace = false, noMap
         opened: [...opened.current.entries()].sort((a, b) => a[1] - b[1]).map(([p]) => p),
         missing: [...missing.current].sort(),
       };
-      const res = await fetch(`${base}/log/${logName}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      setStatus(res.ok ? `Saved log: ${body.opened.length} files opened, ${body.missing.length} not found` : `Saving failed: HTTP ${res.status}`);
+      const res = await fetch(`${base}/log/${logName}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      setStatus(
+        res.ok
+          ? `Saved log: ${body.opened.length} files opened, ${body.missing.length} not found`
+          : `Saving failed: HTTP ${res.status}`,
+      );
     }
 
     (async () => {
@@ -101,7 +119,11 @@ export function EngineSpike({ base, map, noFiles = false, noTrace = false, noMap
         // The engine turns liblist.gam's `gamedll_linux "dlls/cs.so"` into dlls/cs_emscripten_wasm32.so (engine 1.2.1;
         // 1.2.2 asks for .wasm) and dlopens it inside main(), where it can't fetch, so it has to be preloaded here.
         dynamicLibraries: ["dlls/cs_emscripten_wasm32.so", "/rwdir/filesystem_stdio.wasm"],
-        filesMap: { "dlls/cs_emscripten_wasm32.so": cs, "dlls/hl_emscripten_wasm32.so": cs, "/rwdir/filesystem_stdio.wasm": fsLib },
+        filesMap: {
+          "dlls/cs_emscripten_wasm32.so": cs,
+          "dlls/hl_emscripten_wasm32.so": cs,
+          "/rwdir/filesystem_stdio.wasm": fsLib,
+        },
         module: {
           // The glue sends engine output straight to console.log; these hooks only see exits and aborts.
           onAbort: (what: unknown) => console.error("[spike] engine aborted:", describe(what)),
@@ -115,7 +137,10 @@ export function EngineSpike({ base, map, noFiles = false, noTrace = false, noMap
         const net = new GameNet({
           // `data` is a view into engine memory (a plain ArrayBuffer: this build has no threads), so it is
           // copied if it has to wait for the socket. send() copies it straight away otherwise.
-          sendto: ({ data }) => (ws.readyState === WebSocket.OPEN ? ws.send(data as Int8Array<ArrayBuffer>) : waiting.push(new Uint8Array(data))),
+          sendto: ({ data }) =>
+            ws.readyState === WebSocket.OPEN
+              ? ws.send(data as Int8Array<ArrayBuffer>)
+              : waiting.push(new Uint8Array(data)),
         });
         ws.onopen = () => waiting.splice(0).forEach((d) => ws.send(d));
         ws.onmessage = (ev: MessageEvent<ArrayBuffer>) => net.deliver(ev.data, { ip: SERVER_IP, port: SERVER_PORT });
@@ -124,11 +149,16 @@ export function EngineSpike({ base, map, noFiles = false, noTrace = false, noMap
       }
       const phase = (name: string) => {
         const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory;
-        console.log(`[spike] ${name} at ${((performance.now() - t0) / 1000).toFixed(1)} s${heap ? `, JS heap ${mb(heap.usedJSHeapSize)} MB` : ""}`);
+        console.log(
+          `[spike] ${name} at ${((performance.now() - t0) / 1000).toFixed(1)} s${heap ? `, JS heap ${mb(heap.usedJSHeapSize)} MB` : ""}`,
+        );
       };
 
       setStatus("Starting the engine");
-      const [index] = await Promise.all([fetch(`${base}/data/index.json?map=${map}`).then((r) => r.json() as Promise<Index>), x.init()]);
+      const [index] = await Promise.all([
+        fetch(`${base}/data/index.json?map=${map}`).then((r) => r.json() as Promise<Index>),
+        x.init(),
+      ]);
       phase("engine initialised");
 
       // Write each file into the engine's memory file system as it arrives, so the page never
@@ -162,17 +192,18 @@ export function EngineSpike({ base, map, noFiles = false, noTrace = false, noMap
       // Record every file the engine opens, and every path it looks for but can't find.
       const open = FS.open.bind(FS) as (path: string, flags: unknown, mode?: unknown) => { path?: string };
       let order = 0;
-      if (!noTrace) (FS as unknown as { open: typeof open }).open = (path, flags, mode) => {
-        try {
-          const stream = open(path, flags, mode);
-          const key = stream.path ?? path;
-          if (!opened.current.has(key)) opened.current.set(key, order++);
-          return stream;
-        } catch (e) {
-          if (typeof path === "string") missing.current.add(path);
-          throw e;
-        }
-      };
+      if (!noTrace)
+        (FS as unknown as { open: typeof open }).open = (path, flags, mode) => {
+          try {
+            const stream = open(path, flags, mode);
+            const key = stream.path ?? path;
+            if (!opened.current.has(key)) opened.current.set(key, order++);
+            return stream;
+          } catch (e) {
+            if (typeof path === "string") missing.current.add(path);
+            throw e;
+          }
+        };
 
       phase("files written");
       FS.chdir("/rodir");
@@ -188,7 +219,9 @@ export function EngineSpike({ base, map, noFiles = false, noTrace = false, noMap
         phase("map command sent");
       }
       window.__spike = { saveLog, opened: () => opened.current.size, engine: x };
-      setStatus(`Running ${map}: ${index.files.length + 2} files, ${mb(bytes)} MB in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+      setStatus(
+        `Running ${map}: ${index.files.length + 2} files, ${mb(bytes)} MB in ${((performance.now() - t0) / 1000).toFixed(1)} s`,
+      );
       setReady(true);
     })().catch((e: unknown) => {
       console.error("[spike] failed:", describe(e));

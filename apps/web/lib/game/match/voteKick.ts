@@ -6,7 +6,8 @@
 export const VOTE_KICK_SLOTS = { state: 42, value: 43 } as const;
 export const VOTE_KICK_COMMAND = "votekick";
 
-export const isVoteKickSlot = (index: number): boolean => index === VOTE_KICK_SLOTS.state || index === VOTE_KICK_SLOTS.value;
+export const isVoteKickSlot = (index: number): boolean =>
+  index === VOTE_KICK_SLOTS.state || index === VOTE_KICK_SLOTS.value;
 
 /**
  * "hidden" while alive or not on a team. "ready" to start one; otherwise why not: kills still needed, a wait (seconds),
@@ -61,6 +62,9 @@ export function voteKickButton(voteKick: VoteKick | null, now: number): VoteKick
     case "running":
       return { ready: false, reason: "a vote is on" };
     case "team":
-      return { ready: false, reason: voteKick.value > 0 ? `needs ${voteKick.value} players on your team` : "no one to vote off" };
+      return {
+        ready: false,
+        reason: voteKick.value > 0 ? `needs ${voteKick.value} players on your team` : "no one to vote off",
+      };
   }
 }

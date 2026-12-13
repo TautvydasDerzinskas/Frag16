@@ -1,5 +1,5 @@
 // The tabs' content: stat cards, console, tables, rotation, plugins and settings.
-@use "@outpost/theme/scss" as theme;
+@use '@outpost/theme/scss' as theme;
 
 // Server tab
 .stats {
@@ -335,12 +335,12 @@ table.grid {
     &:first-child {
       border-top: 0;
 
-      .btn[title="Move up"] {
+      .btn[title='Move up'] {
         visibility: hidden;
       }
     }
 
-    &:last-child .btn[title="Move down"] {
+    &:last-child .btn[title='Move down'] {
       visibility: hidden;
     }
   }
@@ -384,7 +384,7 @@ table.grid {
     @include theme.sunken;
 
     &:checked::after {
-      content: "✓";
+      content: '✓';
       color: var(--accent-text);
       font: bold 11px/1 var(--ui);
     }
@@ -524,7 +524,7 @@ table.grid {
   flex: 1;
   min-height: 0;
 
-  > [role="tabpanel"][hidden] {
+  > [role='tabpanel'][hidden] {
     display: none;
   }
 }
@@ -556,7 +556,7 @@ table.grid {
     background: var(--row-hover);
   }
 
-  &[aria-selected="true"] {
+  &[aria-selected='true'] {
     background: var(--sel);
     color: var(--bright);
     font-weight: bold;
@@ -672,7 +672,7 @@ table.grid {
     @include theme.raised;
   }
 
-  &[aria-checked="true"] {
+  &[aria-checked='true'] {
     background: var(--sel);
 
     i {
@@ -739,7 +739,7 @@ table.grid {
     cursor: pointer;
     @include theme.raised;
 
-    &[aria-checked="true"] {
+    &[aria-checked='true'] {
       background: var(--sel);
       color: var(--bright);
       font-weight: bold;

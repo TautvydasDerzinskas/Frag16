@@ -4,14 +4,15 @@ import { decode, MessageReader } from "./messages";
 import { apply, initialState, type MatchState } from "./state";
 import { isMoment, type Moment, PREVIEW_ME, PREVIEW_PLAYERS, previewState } from "./preview";
 import { MatchStore } from "./store";
-import {
-  applySlot, BANNER_MS, initialZombie, roleTone, SLOTS, WINNER_MS, type Zombie, zombieBanner,
-} from "./zombie";
+import { applySlot, BANNER_MS, initialZombie, roleTone, SLOTS, WINNER_MS, type Zombie, zombieBanner } from "./zombie";
 import type { Kill } from "./killFeed";
 import { zombieShop } from "./zombieShop";
 
 const value = (index: number, v: number) => ({ name: "StatusValue" as const, data: { index, value: v } });
-const death = (killer: number, victim: number, weapon: string) => ({ name: "DeathMsg" as const, data: { killer, victim, headshot: false, weapon } });
+const death = (killer: number, victim: number, weapon: string) => ({
+  name: "DeathMsg" as const,
+  data: { killer, victim, headshot: false, weapon },
+});
 const zombie = (change: Partial<Zombie>): Zombie => ({ ...initialZombie(), ...change });
 const names: Record<number, string> = { 3: "Ghost", 5: "Rook", 7: "Moss" };
 const nameOf = (i: number) => names[i];
@@ -64,7 +65,12 @@ describe("Zombie Plague bridge", () => {
 describe("Zombie Plague banner", () => {
   it("counts down to the infection", () => {
     expect(zombieBanner(zombie({ countdown: 7 }), [], ME, nameOf, 0)).toEqual({
-      tone: "warn", icon: null, big: "7", title: "SECONDS TO INFECTION", sub: "One player is about to turn. Spread out.", until: null,
+      tone: "warn",
+      icon: null,
+      big: "7",
+      title: "SECONDS TO INFECTION",
+      sub: "One player is about to turn. Spread out.",
+      until: null,
     });
     expect(zombieBanner(zombie({ countdown: 1 }), [], ME, nameOf, 0)?.title).toBe("SECOND TO INFECTION");
     expect(zombieBanner(zombie({}), [], ME, nameOf, 0)).toBeNull();
@@ -72,31 +78,57 @@ describe("Zombie Plague banner", () => {
 
   it("gives the nemesis and the survivor their own colour and picture, with the picked player's portrait", () => {
     expect(zombieBanner(zombie({ mode: "nemesis", modeAt: 0, picked: 3 }), [], ME, nameOf, 0)).toMatchObject({
-      tone: "nemesis", icon: "nemesis", title: "NEMESIS", portrait: 3,
+      tone: "nemesis",
+      icon: "nemesis",
+      title: "NEMESIS",
+      portrait: 3,
     });
-    expect(zombieBanner(zombie({ mode: "survivor", modeAt: 0, picked: ME, maxHealth: 1000 }), [], ME, nameOf, 0)).toMatchObject({
-      tone: "survivor", icon: "survivor", title: "YOU'RE THE SURVIVOR", portrait: ME,
+    expect(
+      zombieBanner(zombie({ mode: "survivor", modeAt: 0, picked: ME, maxHealth: 1000 }), [], ME, nameOf, 0),
+    ).toMatchObject({
+      tone: "survivor",
+      icon: "survivor",
+      title: "YOU'RE THE SURVIVOR",
+      portrait: ME,
     });
     // Not knowing who was picked leaves the banner its icon.
     expect(zombieBanner(zombie({ mode: "nemesis", modeAt: 0 }), [], ME, nameOf, 0)).not.toHaveProperty("portrait");
     // Other modes keep the two sides' colours.
-    expect(zombieBanner(zombie({ mode: "infection", modeAt: 0, picked: 3 }), [], ME, nameOf, 0)).not.toHaveProperty("portrait");
+    expect(zombieBanner(zombie({ mode: "infection", modeAt: 0, picked: 3 }), [], ME, nameOf, 0)).not.toHaveProperty(
+      "portrait",
+    );
   });
 
   it("colours each role: nemesis red and survivor gold apart from zombie green and human blue", () => {
-    expect((["none", "human", "zombie", "first", "nemesis", "survivor"] as const).map(roleTone)).toEqual(["h", "h", "z", "z", "nemesis", "survivor"]);
+    expect((["none", "human", "zombie", "first", "nemesis", "survivor"] as const).map(roleTone)).toEqual([
+      "h",
+      "h",
+      "z",
+      "z",
+      "nemesis",
+      "survivor",
+    ]);
   });
 
   it("names who the mode picked, and tells us when it's us", () => {
     const start = { mode: "infection" as const, modeAt: 1000, role: "first" as const, health: 3600, maxHealth: 3600 };
     expect(zombieBanner(zombie({ ...start, picked: ME }), [], ME, nameOf, 2000)).toMatchObject({
-      tone: "z", icon: "zombie", title: "YOU'RE THE FIRST ZOMBIE", sub: "3,600 health. Hit humans to infect them.", until: 1000 + BANNER_MS,
+      tone: "z",
+      icon: "zombie",
+      title: "YOU'RE THE FIRST ZOMBIE",
+      sub: "3,600 health. Hit humans to infect them.",
+      until: 1000 + BANNER_MS,
     });
     expect(zombieBanner(zombie({ ...start, role: "human", picked: 3 }), [], ME, nameOf, 2000)).toMatchObject({
-      title: "THE INFECTION BEGINS", sub: "Ghost is the first zombie. Keep your distance.",
+      title: "THE INFECTION BEGINS",
+      sub: "Ghost is the first zombie. Keep your distance.",
     });
-    expect(zombieBanner(zombie({ mode: "survivor", modeAt: 0, picked: 7 }), [], ME, nameOf, 0)?.sub).toBe("Moss is the survivor. Everyone else is a zombie.");
-    expect(zombieBanner(zombie({ mode: "nemesis", modeAt: 0, picked: ME, maxHealth: 12000 }), [], ME, nameOf, 0)?.title).toBe("YOU'RE THE NEMESIS");
+    expect(zombieBanner(zombie({ mode: "survivor", modeAt: 0, picked: 7 }), [], ME, nameOf, 0)?.sub).toBe(
+      "Moss is the survivor. Everyone else is a zombie.",
+    );
+    expect(
+      zombieBanner(zombie({ mode: "nemesis", modeAt: 0, picked: ME, maxHealth: 12000 }), [], ME, nameOf, 0)?.title,
+    ).toBe("YOU'RE THE NEMESIS");
     expect(zombieBanner(zombie({ mode: "plague", modeAt: 0 }), [], ME, nameOf, 0)?.title).toBe("PLAGUE");
     // A mode Outpost doesn't know gets no banner, and every banner goes after its time.
     expect(zombieBanner(zombie({ mode: "other", modeAt: 0 }), [], ME, nameOf, 0)).toBeNull();
@@ -107,7 +139,11 @@ describe("Zombie Plague banner", () => {
     const z = zombie({ mode: "multi", modeAt: 1000, role: "zombie" });
     const kills: Kill[] = [{ killer: 3, victim: ME, weapon: "infection", headshot: false, at: 1500 }];
     expect(zombieBanner(z, kills, ME, nameOf, 2000)).toMatchObject({
-      tone: "z", icon: "virus", title: "YOU'RE INFECTED", sub: "Ghost got you. Hit the remaining humans.", until: 1500 + BANNER_MS,
+      tone: "z",
+      icon: "virus",
+      title: "YOU'RE INFECTED",
+      sub: "Ghost got you. Hit the remaining humans.",
+      until: 1500 + BANNER_MS,
     });
     // Someone else's infection, or a kill, isn't ours.
     expect(zombieBanner(z, [{ ...kills[0]!, victim: 7 }], ME, nameOf, 2000)?.title).toBe("MULTIPLE INFECTION");
@@ -117,10 +153,21 @@ describe("Zombie Plague banner", () => {
   it("names the winner first, until the next round's count starts", () => {
     const kills: Kill[] = [{ killer: 3, victim: ME, weapon: "infection", headshot: false, at: 1000 }];
     const won = zombie({ winner: "zombies", winnerAt: 1000, mode: "infection", modeAt: 0 });
-    expect(zombieBanner(won, kills, ME, nameOf, 1200)).toMatchObject({ tone: "z", title: "ZOMBIES WIN", until: 1000 + WINNER_MS });
-    expect(zombieBanner(zombie({ winner: "humans", winnerAt: 0, humans: 1 }), [], ME, nameOf, 0)?.sub).toBe("Not a zombie left standing. 1 human made it.");
-    expect(zombieBanner(zombie({ winner: "no one", winnerAt: 0 }), [], ME, nameOf, 0)).toMatchObject({ tone: "warn", title: "NO ONE WINS" });
-    expect(zombieBanner({ ...won, countdown: 9, mode: null }, [], ME, nameOf, 1200)?.title).toBe("SECONDS TO INFECTION");
+    expect(zombieBanner(won, kills, ME, nameOf, 1200)).toMatchObject({
+      tone: "z",
+      title: "ZOMBIES WIN",
+      until: 1000 + WINNER_MS,
+    });
+    expect(zombieBanner(zombie({ winner: "humans", winnerAt: 0, humans: 1 }), [], ME, nameOf, 0)?.sub).toBe(
+      "Not a zombie left standing. 1 human made it.",
+    );
+    expect(zombieBanner(zombie({ winner: "no one", winnerAt: 0 }), [], ME, nameOf, 0)).toMatchObject({
+      tone: "warn",
+      title: "NO ONE WINS",
+    });
+    expect(zombieBanner({ ...won, countdown: 9, mode: null }, [], ME, nameOf, 1200)?.title).toBe(
+      "SECONDS TO INFECTION",
+    );
     expect(zombieBanner(won, [], ME, nameOf, 1000 + WINNER_MS)).toBeNull();
   });
 });
@@ -128,18 +175,32 @@ describe("Zombie Plague banner", () => {
 describe("HUD preview moments", () => {
   const banner = (moment: Moment) => {
     const s = previewState(moment, 100_000);
-    return s.zombie ? zombieBanner(s.zombie, s.kills, PREVIEW_ME, (i) => PREVIEW_PLAYERS.find((p) => p.index === i)?.name, 100_000)?.title : undefined;
+    return s.zombie
+      ? zombieBanner(s.zombie, s.kills, PREVIEW_ME, (i) => PREVIEW_PLAYERS.find((p) => p.index === i)?.name, 100_000)
+          ?.title
+      : undefined;
   };
 
   it("brings the HUD to each moment it names", () => {
     expect(previewState("classic", 0).zombie).toBeNull();
-    expect(previewState("bomb", 100_000).hud).toMatchObject({ bomb: "planted", plantedAt: 100_000, bombEndsAt: 145_000 });
+    expect(previewState("bomb", 100_000).hud).toMatchObject({
+      bomb: "planted",
+      plantedAt: 100_000,
+      bombEndsAt: 145_000,
+    });
     expect(previewState("dead", 100_000).spectator).toMatchObject({ mode: 4, target: 7, health: { 7: 64 } });
     expect(previewState("deadWar3", 100_000).spectator.war3[7]).toMatchObject({ race: 4, level: 6 });
     expect(previewState("chat", 100_000)).toMatchObject({ war3: { race: 1, level: 3 }, chat: { length: 5 } });
-    expect(previewState("radio", 100_000).menu).toMatchObject({ kind: "text", radio: "C", menu: { items: { length: 10 } } });
+    expect(previewState("radio", 100_000).menu).toMatchObject({
+      kind: "text",
+      radio: "C",
+      menu: { items: { length: 10 } },
+    });
     // Each announcer moment shows the announcement it names, as the plugin's text reads.
-    expect(previewState("multiKill", 100_000).announcement).toMatchObject({ at: 100_000, shout: { kind: "streak", tier: 1 } });
+    expect(previewState("multiKill", 100_000).announcement).toMatchObject({
+      at: 100_000,
+      shout: { kind: "streak", tier: 1 },
+    });
     expect(previewState("holyShit", 100_000).announcement?.shout).toMatchObject({ kind: "streak", tier: 10 });
     expect(previewState("headshot", 100_000).announcement?.shout.kind).toBe("headshot");
     expect(previewState("knife", 100_000).announcement?.shout.kind).toBe("knife");
@@ -147,7 +208,10 @@ describe("HUD preview moments", () => {
     expect(previewState("duel", 100_000).announcement?.shout).toMatchObject({ kind: "duel", ctHp: 42 });
     expect(previewState("classic", 100_000).announcement).toBeNull();
     expect(previewState("bomb", 100_000).announcement?.shout).toEqual({ kind: "bomb" });
-    expect(previewState("roundEnd", 100_000).roundEnd).toMatchObject({ result: { winner: "T" }, stats: { best: { name: "Ghost" }, damage: { name: "Moss" } } });
+    expect(previewState("roundEnd", 100_000).roundEnd).toMatchObject({
+      result: { winner: "T" },
+      stats: { best: { name: "Ghost" }, damage: { name: "Moss" } },
+    });
     // A streak and the round's end together, as when the last kill ends the round.
     const defused = previewState("roundDefused", 100_000);
     expect([defused.announcement?.shout.kind, defused.roundEnd?.result?.reason]).toEqual(["streak", "Bomb defused"]);
@@ -167,7 +231,12 @@ describe("HUD preview moments", () => {
       const menu = previewState(moment, 100_000).menu;
       return menu?.kind === "text" ? zombieShop(menu.text, menu.menu)?.kind : undefined;
     };
-    expect((["shopMain", "shopItems", "shopClasses", "shopWeapons"] as const).map(shopKind)).toEqual(["main", "items", "zombieClass", "weapons"]);
+    expect((["shopMain", "shopItems", "shopClasses", "shopWeapons"] as const).map(shopKind)).toEqual([
+      "main",
+      "items",
+      "zombieClass",
+      "weapons",
+    ]);
     expect(isMoment("first")).toBe(true);
     expect(isMoment("toString")).toBe(false);
   });

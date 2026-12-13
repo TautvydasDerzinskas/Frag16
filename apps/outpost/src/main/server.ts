@@ -7,7 +7,16 @@ import type { LogEntry, LogLevel, ServerState, ServerStatus, Settings } from '..
 import { changedAt, readPlayers, withRoles } from './admins.ts'
 import { pluginCvars } from './amxx.ts'
 import { botCvars } from './bots.ts'
-import { type ConsoleLink, freePort, logFile, readLines, stdioLink, tailLines, xrconArgs, xrconLink } from './console.ts'
+import {
+  type ConsoleLink,
+  freePort,
+  logFile,
+  readLines,
+  stdioLink,
+  tailLines,
+  xrconArgs,
+  xrconLink
+} from './console.ts'
 import { maps } from './config.ts'
 import { checkData, type Launch } from './launch.ts'
 import { changes, ruleCvars } from './rules.ts'
@@ -44,7 +53,11 @@ const pluginReady = new Map([
   ['[Outpost] Zombie Plague 5.0.8 ready', 'zombie_plague']
 ])
 
-export function schedule({ rotate, pool }: Pick<Settings, 'rotate' | 'pool'>, current: string, started: number): { next?: string; until?: number } {
+export function schedule(
+  { rotate, pool }: Pick<Settings, 'rotate' | 'pool'>,
+  current: string,
+  started: number
+): { next?: string; until?: number } {
   if (!rotate) return {}
   const index = pool.findIndex(item => item.map === current)
   // A manually selected guest map runs for 20 minutes, then rejoins the pool.
@@ -95,7 +108,11 @@ export class Server extends EventEmitter {
         fs.rmSync(log, { force: true })
       }
       this.log(`Starting ${settings.map} on UDP port ${settings.port}.`)
-      const child = spawn(launch.file, args, { windowsHide: true, ...launch.options, stdio: 'pipe' }) as ChildProcessWithoutNullStreams
+      const child = spawn(launch.file, args, {
+        windowsHide: true,
+        ...launch.options,
+        stdio: 'pipe'
+      }) as ChildProcessWithoutNullStreams
       run.child = child
       child.stdin.on('error', () => {}) // The child can exit while quit is in flight.
       const output = (text: string) => {
@@ -158,11 +175,14 @@ export class Server extends EventEmitter {
       run.link?.send(`hostname "${settings.name}"`)
     }
     // Each rule reaches the game when it next reads its variable: some at once, others at the next round.
-    const cvars = ({ rules, amxx, bots }: Settings) =>
-      [...ruleCvars(rules), ...amxx.enabled ? pluginCvars(rules) : [], ...run.bots ? botCvars(bots) : []]
+    const cvars = ({ rules, amxx, bots }: Settings) => [
+      ...ruleCvars(rules),
+      ...(amxx.enabled ? pluginCvars(rules) : []),
+      ...(run.bots ? botCvars(bots) : [])
+    ]
     for (const line of changes(cvars(run.settings), cvars(settings))) run.link?.send(line)
-    if (JSON.stringify(run.settings.pool) !== JSON.stringify(settings.pool) ||
-        run.settings.rotate !== settings.rotate) run.mapSince = Date.now()
+    if (JSON.stringify(run.settings.pool) !== JSON.stringify(settings.pool) || run.settings.rotate !== settings.rotate)
+      run.mapSince = Date.now()
     run.settings = settings
   }
 
@@ -187,15 +207,19 @@ export class Server extends EventEmitter {
   command(value: unknown): void {
     if (typeof value !== 'string') throw Error('Expected a command.')
     const text = value.trim()
-    const diagnostics = this.run?.settings.amxx?.enabled ? ['meta list', 'amxx version', 'amxx plugins', 'amxx modules'] : []
+    const diagnostics = this.run?.settings.amxx?.enabled
+      ? ['meta list', 'amxx version', 'amxx plugins', 'amxx modules']
+      : []
     if (text === 'help') {
-      this.log('Commands: status, users, say <message>, changelevel <map>, clear, help' + diagnostics.map(cmd => ', ' + cmd).join(''))
+      this.log(
+        'Commands: status, users, say <message>, changelevel <map>, clear, help' +
+          diagnostics.map(cmd => ', ' + cmd).join('')
+      )
       return
     }
     if (this.state.status !== 'Online') throw Error('Start the server before sending a command.')
     if (text.startsWith('changelevel ')) return this.changeMap(text.slice(12))
-    const allowed = ['status', 'users', ...diagnostics].includes(text) ||
-      /^say [\p{L}\p{N} .,!?_-]{1,120}$/u.test(text)
+    const allowed = ['status', 'users', ...diagnostics].includes(text) || /^say [\p{L}\p{N} .,!?_-]{1,120}$/u.test(text)
     if (!allowed) throw Error('Unknown command or invalid arguments. Type help for commands.')
     this.log('> ' + text, 'input')
     this.run?.link?.send(text)
@@ -221,10 +245,18 @@ export class Server extends EventEmitter {
         run.mapSince = Date.now()
       }
       const rotation = schedule(run.settings, info.map, run.mapSince ?? Date.now())
-      const unconfirmed = [...pluginReady.values()].filter(id =>
-        run.settings.amxx?.plugins.includes(id) && !run.readyPlugins.has(id))
-      this.update('Online', { ...info, roster, amxxLoaded: !!run.amxxLoaded, unconfirmed, since: run.since, ...rotation,
-        ...admin ? { adminsChanged: changedAt(admin) } : {} })
+      const unconfirmed = [...pluginReady.values()].filter(
+        id => run.settings.amxx?.plugins.includes(id) && !run.readyPlugins.has(id)
+      )
+      this.update('Online', {
+        ...info,
+        roster,
+        amxxLoaded: !!run.amxxLoaded,
+        unconfirmed,
+        since: run.since,
+        ...rotation,
+        ...(admin ? { adminsChanged: changedAt(admin) } : {})
+      })
       if (rotation.next && rotation.until && Date.now() >= rotation.until) {
         try {
           this.changeMap(rotation.next)
@@ -258,4 +290,3 @@ export class Server extends EventEmitter {
     return run.closed
   }
 }
-

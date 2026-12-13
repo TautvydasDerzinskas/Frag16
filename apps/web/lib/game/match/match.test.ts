@@ -14,7 +14,17 @@ import { CHAT_KEPT, PRINT } from "./chat";
 import { lexicon } from "./lexicon";
 import { MatchStore } from "./store";
 import { countUp, parseWar3, parseWar3Award, parseWar3Spec, parseWar3Xp, xpNote } from "./war3";
-import { apply, BOMB_FUSE_WINDOW_MS, closeMenu, initialState, type MatchState, watchedWar3, withChat, withXpGain, XP_JOIN_MS } from "./state";
+import {
+  apply,
+  BOMB_FUSE_WINDOW_MS,
+  closeMenu,
+  initialState,
+  type MatchState,
+  watchedWar3,
+  withChat,
+  withXpGain,
+  XP_JOIN_MS,
+} from "./state";
 import { decodeTga } from "./tga";
 
 /** Writes a message the way ReGameDLL does: bytes, little-endian shorts and longs, NUL-terminated strings. */
@@ -35,11 +45,24 @@ describe("HUD message decoding", () => {
     expect(decode.Money(read(msg(["l", 16000], ["b", 1])))).toEqual({ money: 16000 });
     expect(decode.CurWeapon(read(msg(["b", 1], ["b", 28], ["b", 30])))).toEqual({ active: true, weapon: 28, clip: 30 });
     expect(decode.CurWeapon(read(msg(["b", 1], ["b", 29], ["b", 255]))).clip).toBe(-1);
-    expect(decode.ScoreInfo(read(msg(["b", 3], ["s", 12], ["s", -1], ["s", 0], ["s", 2])))).toEqual({ player: 3, frags: 12, deaths: -1, teamId: 2 });
+    expect(decode.ScoreInfo(read(msg(["b", 3], ["s", 12], ["s", -1], ["s", 0], ["s", 2])))).toEqual({
+      player: 3,
+      frags: 12,
+      deaths: -1,
+      teamId: 2,
+    });
     expect(decode.TeamInfo(read(msg(["b", 3], ["str", "TERRORIST"])))).toEqual({ player: 3, team: "T" });
     expect(decode.TeamScore(read(msg(["str", "CT"], ["s", 7])))).toEqual({ team: "CT", score: 7 });
-    expect(decode.StatusIcon(read(msg(["b", 2], ["str", "c4"], ["b", 0], ["b", 160], ["b", 0])))).toEqual({ status: 2, icon: "c4" });
-    expect(decode.ShowMenu(read(msg(["s", 0x3ff], ["b", 255], ["b", 0], ["str", "\\yMenu"])))).toEqual({ keys: 0x3ff, time: -1, more: false, text: "\\yMenu" });
+    expect(decode.StatusIcon(read(msg(["b", 2], ["str", "c4"], ["b", 0], ["b", 160], ["b", 0])))).toEqual({
+      status: 2,
+      icon: "c4",
+    });
+    expect(decode.ShowMenu(read(msg(["s", 0x3ff], ["b", 255], ["b", 0], ["str", "\\yMenu"])))).toEqual({
+      keys: 0x3ff,
+      time: -1,
+      more: false,
+      text: "\\yMenu",
+    });
     expect(decode.BombDrop(read(msg(["s", 80], ["s", -16], ["s", 8], ["b", 1])))).toEqual({ planted: true });
   });
 
@@ -50,7 +73,9 @@ describe("HUD message decoding", () => {
 
 describe("text menus", () => {
   it("parses an AMX Mod X menu: title, items with section headings, disabled items, 0 as the tenth key", () => {
-    const menu = parseTextMenu("\\ySelect Race:\n\n\\r1.\\w Undead Scourge\n\\d2. Human Alliance\n\\ySelect Hero\n\\r5.\\w Blood Mage\n\n\\r0.\\w Cancel\n\\dPage 1/2");
+    const menu = parseTextMenu(
+      "\\ySelect Race:\n\n\\r1.\\w Undead Scourge\n\\d2. Human Alliance\n\\ySelect Hero\n\\r5.\\w Blood Mage\n\n\\r0.\\w Cancel\n\\dPage 1/2",
+    );
     expect(menu.title).toBe("Select Race:");
     expect(menu.items).toEqual([
       { key: 1, label: "Undead Scourge", disabled: false },
@@ -81,7 +106,11 @@ describe("text menus", () => {
 
 describe("match state", () => {
   const step = (s: MatchState, name: string, bytes: Uint8Array, now = 0) =>
-    apply(s, { name, data: (decode as Record<string, (r: MessageReader) => unknown>)[name]!(read(bytes)) } as never, now);
+    apply(
+      s,
+      { name, data: (decode as Record<string, (r: MessageReader) => unknown>)[name]!(read(bytes)) } as never,
+      now,
+    );
 
   it("keeps parts that didn't change, so screens don't re-render", () => {
     const s0 = initialState();
@@ -141,7 +170,11 @@ describe("match state", () => {
   });
 
   it("works out the reserve ammunition from the weapon list", () => {
-    let s = step(initialState(), "WeaponList", msg(["str", "weapon_ak47"], ["b", 2], ["b", 90], ["b", 255], ["b", 255], ["b", 0], ["b", 1], ["b", 28], ["b", 0]));
+    let s = step(
+      initialState(),
+      "WeaponList",
+      msg(["str", "weapon_ak47"], ["b", 2], ["b", 90], ["b", 255], ["b", 255], ["b", 0], ["b", 1], ["b", 28], ["b", 0]),
+    );
     s = step(s, "AmmoX", msg(["b", 2], ["b", 60]));
     s = step(s, "CurWeapon", msg(["b", 1], ["b", 28], ["b", 30]));
     expect(s.hud).toMatchObject({ weapon: 28, clip: 30, reserve: 60 });
@@ -157,7 +190,13 @@ describe("match state", () => {
     expect(s.menu).toMatchObject({ kind: "text", keys: 3, closesAt: 10_500, text: "\\yPick\n1. A\n2. B" });
     expect(s.menu?.kind === "text" && s.menu.menu.items.map((i) => i.label)).toEqual(["A", "B"]);
     expect(step(s, "ShowMenu", msg(["s", 0], ["b", 0], ["b", 0], ["str", ""])).menu).toBeNull();
-    expect(step(s, "VGUIMenu", msg(["b", 2], ["s", 51])).menu).toEqual({ kind: "game", screen: "team", keys: 51, source: "vgui", menu: 2 });
+    expect(step(s, "VGUIMenu", msg(["b", 2], ["s", 51])).menu).toEqual({
+      kind: "game",
+      screen: "team",
+      keys: 51,
+      source: "vgui",
+      menu: 2,
+    });
     expect(closeMenu(closeMenu(s))).toEqual({ ...s, menu: null });
   });
 
@@ -168,7 +207,13 @@ describe("match state", () => {
     const sent = decode.ShowMenu(read(msg(["s", 0x203], ["b", 255], ["b", 0], ["str", "#RadioB"])));
     const store = new MatchStore();
     store.dispatch({ name: "ShowMenu", data: withMenuWords(sent, words) });
-    expect(store.get().menu).toMatchObject({ kind: "text", radio: "B", keys: 0x203, closesAt: null, menu: { title: "Group Radio Commands" } });
+    expect(store.get().menu).toMatchObject({
+      kind: "text",
+      radio: "B",
+      keys: 0x203,
+      closesAt: null,
+      menu: { title: "Group Radio Commands" },
+    });
     // Ours shows it, so the game's own stays hidden.
     expect(replacedByUs(store, "ShowMenu", Uint8Array.of())).toBe(true);
     // Only the radio menus take words, and only when the files have them.
@@ -179,20 +224,33 @@ describe("match state", () => {
   });
 
   it("lists a radio menu's calls with their icons, and its Exit in the card's footer", () => {
-    const menu = parseTextMenu('\\yRadio Responses/Reports\\w\n\n1. "Affirmative/Roger"\n2. "Enemy Spotted"\n7. "She\'s gonna Blow!"\n\n0. Exit');
+    const menu = parseTextMenu(
+      '\\yRadio Responses/Reports\\w\n\n1. "Affirmative/Roger"\n2. "Enemy Spotted"\n7. "She\'s gonna Blow!"\n\n0. Exit',
+    );
     expect(radioCalls("C", menu, 0b1000000011)).toEqual([
       { key: 1, label: "Affirmative/Roger", icon: "yes", urgent: false, disabled: false },
       { key: 2, label: "Enemy Spotted", icon: "eye", urgent: true, disabled: false },
       { key: 7, label: "She's gonna Blow!", icon: "bomb", urgent: true, disabled: true },
     ]);
     // Every call of the three menus has an icon.
-    for (const [radio, count] of [["A", 6], ["B", 6], ["C", 9]] as const) {
+    for (const [radio, count] of [
+      ["A", 6],
+      ["B", 6],
+      ["C", 9],
+    ] as const) {
       const all = parseTextMenu(Array.from({ length: count }, (_, i) => `${i + 1}. "Call"`).join("\n"));
-      expect(radioCalls(radio, all, 0x3ff).every((c) => c.icon !== undefined), radio).toBe(true);
+      expect(
+        radioCalls(radio, all, 0x3ff).every((c) => c.icon !== undefined),
+        radio,
+      ).toBe(true);
     }
     expect(RADIO_TABS.map((t) => `${t.key}:${t.command}`)).toEqual(["Z:radio1", "X:radio2", "V:radio3"]);
     // Each tab's key opens its menu: Z and X by the game's own binds, V by the one every join sets.
-    const bound = new Map<string, string>([["z", "radio1"], ["x", "radio2"], ...KEY_BINDS.map((b) => [b.key, b.command] as [string, string])]);
+    const bound = new Map<string, string>([
+      ["z", "radio1"],
+      ["x", "radio2"],
+      ...KEY_BINDS.map((b) => [b.key, b.command] as [string, string]),
+    ]);
     for (const tab of RADIO_TABS) expect(bound.get(tab.key.toLowerCase())).toBe(tab.command);
   });
 
@@ -209,13 +267,31 @@ describe("match state", () => {
   });
 });
 
-const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({ menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: true, typing: false, preview: 0, grenade: null, voteKick: false, admin: null, ...over });
+const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({
+  menu: null,
+  buy: { open: false, first: null },
+  team: "T",
+  rules: DEFAULT_RULES,
+  buyZone: true,
+  typing: false,
+  preview: 0,
+  grenade: null,
+  voteKick: false,
+  admin: null,
+  ...over,
+});
 
 describe("in-game keys", () => {
   it("buys with B and two digits, numbered per team", () => {
     expect(routeKey("KeyB", true, ctx())).toMatchObject({ take: true, buy: { open: true, first: null } });
-    expect(routeKey("Digit4", true, ctx({ buy: { open: true, first: null } }))).toMatchObject({ take: true, buy: { open: true, first: 4 } });
-    expect(routeKey("Digit3", true, ctx({ buy: { open: true, first: 4 } }))).toMatchObject({ commands: ["ak47"], buy: { open: false, first: null } });
+    expect(routeKey("Digit4", true, ctx({ buy: { open: true, first: null } }))).toMatchObject({
+      take: true,
+      buy: { open: true, first: 4 },
+    });
+    expect(routeKey("Digit3", true, ctx({ buy: { open: true, first: 4 } }))).toMatchObject({
+      commands: ["ak47"],
+      buy: { open: false, first: null },
+    });
     expect(routeKey("Digit3", true, ctx({ team: "CT", buy: { open: true, first: 4 } })).commands).toEqual(["m4a1"]);
     expect(routeKey("Digit6", true, ctx({ buy: { open: true, first: null } })).commands).toEqual(["primammo"]);
     expect(routeKey("KeyB", true, ctx({ buyZone: false })).commands).toEqual(["buy"]);
@@ -240,21 +316,33 @@ describe("in-game keys", () => {
   it("offers the shield only to CTs on servers that allow it", () => {
     const equipment = { open: true, first: 8 };
     expect(routeKey("Digit8", true, ctx({ team: "CT", buy: equipment }))).toEqual({ take: true });
-    expect(routeKey("Digit8", true, ctx({ team: "CT", buy: equipment, rules: { shield: true } })).commands).toEqual(["shield"]);
-    expect(routeKey("Digit8", true, ctx({ team: "T", buy: equipment, rules: { shield: true } }))).toEqual({ take: true });
+    expect(routeKey("Digit8", true, ctx({ team: "CT", buy: equipment, rules: { shield: true } })).commands).toEqual([
+      "shield",
+    ]);
+    expect(routeKey("Digit8", true, ctx({ team: "T", buy: equipment, rules: { shield: true } }))).toEqual({
+      take: true,
+    });
   });
 
   it("picks in menus with the command each menu expects", () => {
     const team = { kind: "game", screen: "team", keys: 51, source: "vgui", menu: 2 } as const;
     expect(routeKey("Digit5", true, ctx({ menu: team }))).toMatchObject({ commands: ["jointeam 5"], closeMenu: true });
     expect(routeKey("Digit3", true, ctx({ menu: team }))).toEqual({ take: true });
-    expect(routeKey("Digit5", true, ctx({ menu: { ...team, screen: "skin", keys: 31, menu: 26 } })).commands).toEqual(["joinclass 5"]);
+    expect(routeKey("Digit5", true, ctx({ menu: { ...team, screen: "skin", keys: 31, menu: 26 } })).commands).toEqual([
+      "joinclass 5",
+    ]);
     const skin = { ...team, screen: "skin", keys: 31, menu: 26 } as const;
     expect(routeKey("ArrowDown", true, ctx({ menu: skin }))).toEqual({ take: true, preview: 1 });
     expect(routeKey("ArrowUp", true, ctx({ menu: skin }))).toEqual({ take: true, preview: -1 });
-    expect(routeKey("Enter", true, ctx({ menu: skin, preview: 2 }))).toEqual({ take: true, commands: ["joinclass 3"], closeMenu: true });
+    expect(routeKey("Enter", true, ctx({ menu: skin, preview: 2 }))).toEqual({
+      take: true,
+      commands: ["joinclass 3"],
+      closeMenu: true,
+    });
     // A plugin's text-menu skin step takes menuselect, Enter included.
-    expect(routeKey("Enter", true, ctx({ menu: { ...skin, source: "text" }, preview: 0 })).commands).toEqual(["menuselect 1"]);
+    expect(routeKey("Enter", true, ctx({ menu: { ...skin, source: "text" }, preview: 0 })).commands).toEqual([
+      "menuselect 1",
+    ]);
     expect(routeKey("Enter", true, ctx({ menu: team }))).toEqual({ take: false });
     expect(routeKey("ArrowDown", true, ctx({ menu: team }))).toEqual({ take: false });
     const text = { kind: "text", menu: parseTextMenu("1. A"), text: "1. A", keys: 0x3ff, closesAt: null } as const;
@@ -273,12 +361,19 @@ describe("in-game keys", () => {
   });
 
   it("brings out a grenade with 4 at once, even with more than one kind carried", () => {
-    expect(routeKey("Digit4", true, ctx({ grenade: "weapon_flashbang" }))).toEqual({ take: true, commands: ["weapon_flashbang"] });
+    expect(routeKey("Digit4", true, ctx({ grenade: "weapon_flashbang" }))).toEqual({
+      take: true,
+      commands: ["weapon_flashbang"],
+    });
     // Without one, the game's own slot 4; in menus and the buy screen, 4 picks as before.
     expect(routeKey("Digit4", true, ctx())).toEqual({ take: false });
-    expect(routeKey("Digit4", true, ctx({ grenade: "weapon_hegrenade", buy: { open: true, first: null } }))).toMatchObject({ buy: { first: 4 } });
+    expect(
+      routeKey("Digit4", true, ctx({ grenade: "weapon_hegrenade", buy: { open: true, first: null } })),
+    ).toMatchObject({ buy: { first: 4 } });
     const text = { kind: "text", menu: parseTextMenu("4. D"), text: "4. D", keys: 0x3ff, closesAt: null } as const;
-    expect(routeKey("Digit4", true, ctx({ grenade: "weapon_hegrenade", menu: text })).commands).toEqual(["menuselect 4"]);
+    expect(routeKey("Digit4", true, ctx({ grenade: "weapon_hegrenade", menu: text })).commands).toEqual([
+      "menuselect 4",
+    ]);
     expect(routeKey("Digit4", true, ctx({ grenade: "weapon_hegrenade", typing: true }))).toEqual({ take: false });
   });
 });
@@ -287,10 +382,16 @@ describe("quick grenade switch", () => {
   // The game's ammo types for the grenades (from WeaponList): HE 12, flashbang 11, smoke 13; and an AK's.
   const carrying = (weapon: number, counts: Record<number, number>) => {
     let s = initialState();
-    for (const [weapon, ammo, name] of [[4, 12, "weapon_hegrenade"], [25, 11, "weapon_flashbang"], [9, 13, "weapon_smokegrenade"], [28, 2, "weapon_ak47"]] as const) {
+    for (const [weapon, ammo, name] of [
+      [4, 12, "weapon_hegrenade"],
+      [25, 11, "weapon_flashbang"],
+      [9, 13, "weapon_smokegrenade"],
+      [28, 2, "weapon_ak47"],
+    ] as const) {
       s = apply(s, { name: "WeaponList", data: { name, ammo, slot: weapon === 28 ? 0 : 3, weapon } }, 0);
     }
-    for (const [ammo, count] of Object.entries(counts)) s = apply(s, { name: "AmmoX", data: { ammo: Number(ammo), count } }, 0);
+    for (const [ammo, count] of Object.entries(counts))
+      s = apply(s, { name: "AmmoX", data: { ammo: Number(ammo), count } }, 0);
     return apply(s, { name: "CurWeapon", data: { active: true, weapon, clip: weapon === 28 ? 30 : -1 } }, 0);
   };
 
@@ -322,20 +423,38 @@ describe("buy catalog", () => {
     expect(findItem("T", "43")?.name).toBe("AK-47");
     expect(findItem("CT", "43")?.name).toBe("M4A1");
     expect(findItem("T", "15")?.name).toBe("Dual Elites");
-    expect(buyMenu("CT").find((g) => g.key === 8)?.items.at(-1)?.name).toBe("Defuse kit");
+    expect(
+      buyMenu("CT")
+        .find((g) => g.key === 8)
+        ?.items.at(-1)?.name,
+    ).toBe("Defuse kit");
     expect(findItem("CT", "88", { shield: true })).toMatchObject({ name: "Tactical shield", price: 2200 });
     expect(DEFAULT_RULES.shield).toBe(false);
-    expect(buyMenu("T").flatMap((g) => g.items).some((i) => i.name === "Defuse kit")).toBe(false);
+    expect(
+      buyMenu("T")
+        .flatMap((g) => g.items)
+        .some((i) => i.name === "Defuse kit"),
+    ).toBe(false);
     expect(SCREEN_IMAGES.filter((path) => !screenImages.includes(path))).toEqual([]);
   });
 });
 
 describe("scoreboard rows", () => {
   it("sorts each team by score, then fewer deaths, and lists the rest as spectators", () => {
-    const info = [1, 2, 3, 4].map((index) => ({ index, name: `p${index}`, ping: 5, loss: 0, me: index === 2, spectator: false, model: "" }));
+    const info = [1, 2, 3, 4].map((index) => ({
+      index,
+      name: `p${index}`,
+      ping: 5,
+      loss: 0,
+      me: index === 2,
+      spectator: false,
+      model: "",
+    }));
     const base = { dead: false, bomb: false, vip: false };
     const rows = scoreRows(info, {
-      1: { ...base, team: "T", frags: 3, deaths: 2 }, 2: { ...base, team: "T", frags: 3, deaths: 1 }, 3: { ...base, team: "CT", frags: 0, deaths: 0 },
+      1: { ...base, team: "T", frags: 3, deaths: 2 },
+      2: { ...base, team: "T", frags: 3, deaths: 1 },
+      3: { ...base, team: "CT", frags: 0, deaths: 0 },
     });
     expect(rows.T.map((r) => r.index)).toEqual([2, 1]);
     expect(rows.CT.map((r) => r.name)).toEqual(["p3"]);
@@ -374,8 +493,15 @@ describe("status line", () => {
 
   it("fills in CS's target ID, and drops lines whose value is unset", () => {
     const friend = "1 %c1: %p2\n2  %h: %i3%%";
-    expect(formatStatus(friend, { 1: 1, 2: 5, 3: 75 }, nameOf)).toEqual([{ text: "Friend: " }, { text: "Ana", player: 5 }, { text: "  Health: 75%" }]);
-    expect(formatStatus("1 %c1: %p2", { 1: 2, 2: 7 }, nameOf)).toEqual([{ text: "Enemy: " }, { text: "******", player: 7 }]);
+    expect(formatStatus(friend, { 1: 1, 2: 5, 3: 75 }, nameOf)).toEqual([
+      { text: "Friend: " },
+      { text: "Ana", player: 5 },
+      { text: "  Health: 75%" },
+    ]);
+    expect(formatStatus("1 %c1: %p2", { 1: 2, 2: 7 }, nameOf)).toEqual([
+      { text: "Enemy: " },
+      { text: "******", player: 7 },
+    ]);
     expect(formatStatus(friend, { 1: 0 }, nameOf)).toEqual([]);
     expect(formatStatus("", {}, nameOf)).toEqual([]);
   });
@@ -393,10 +519,19 @@ describe("status line", () => {
 describe("War3FT panel", () => {
   // XP shows in the panel itself (design/hud-feed-notices.html, option C), beside the count.
   it("words the XP beside the count: the sum and why, XP lost, or a level gained", () => {
-    expect(xpNote({ xp: 35, reasons: ["Kill", "Headshot"], levelUp: false }, 3)).toEqual({ tone: "gain", parts: ["+35 XP", "Kill", "Headshot"] });
-    expect(xpNote({ xp: -40, reasons: ["Team kill"], levelUp: false }, 3)).toEqual({ tone: "lost", parts: ["\u221240 XP", "Team kill"] });
+    expect(xpNote({ xp: 35, reasons: ["Kill", "Headshot"], levelUp: false }, 3)).toEqual({
+      tone: "gain",
+      parts: ["+35 XP", "Kill", "Headshot"],
+    });
+    expect(xpNote({ xp: -40, reasons: ["Team kill"], levelUp: false }, 3)).toEqual({
+      tone: "lost",
+      parts: ["\u221240 XP", "Team kill"],
+    });
     expect(xpNote({ xp: 1200, reasons: ["From an admin"], levelUp: false }, 3).parts[0]).toBe("+1,200 XP");
-    expect(xpNote({ xp: 35, reasons: ["Kill"], levelUp: true }, 4)).toEqual({ tone: "level", parts: ["Level 4", "new skill point"] });
+    expect(xpNote({ xp: 35, reasons: ["Kill"], levelUp: true }, 4)).toEqual({
+      tone: "level",
+      parts: ["Level 4", "new skill point"],
+    });
   });
 
   it("runs the XP count up quickly at first, then settles on the new value", () => {
@@ -410,12 +545,30 @@ describe("War3FT panel", () => {
   });
 
   it("reads race, level, XP and items from each of War3FT's status line formats", () => {
-    expect(parseWar3("Night Elves of Kalimdor  XP: 0/150 ")).toEqual({ race: 4, level: 0, xp: 0, next: 150, items: [] });
-    expect(parseWar3("Blood Mage Level: 4   XP: 1240/1500 Boots and Necklace[3]")).toEqual({
-      race: 5, level: 4, xp: 1240, next: 1500,
-      items: [{ key: "boots", short: "Boots", name: "Boots of Speed" }, { key: "necklace", short: "Necklace", name: "Necklace of Immunity", charges: 3 }],
+    expect(parseWar3("Night Elves of Kalimdor  XP: 0/150 ")).toEqual({
+      race: 4,
+      level: 0,
+      xp: 0,
+      next: 150,
+      items: [],
     });
-    expect(parseWar3("Undead Level: 10   XP: 5820 Ankh")).toMatchObject({ race: 1, level: 10, xp: 5820, next: null, items: [{ key: "ankh" }] });
+    expect(parseWar3("Blood Mage Level: 4   XP: 1240/1500 Boots and Necklace[3]")).toEqual({
+      race: 5,
+      level: 4,
+      xp: 1240,
+      next: 1500,
+      items: [
+        { key: "boots", short: "Boots", name: "Boots of Speed" },
+        { key: "necklace", short: "Necklace", name: "Necklace of Immunity", charges: 3 },
+      ],
+    });
+    expect(parseWar3("Undead Level: 10   XP: 5820 Ankh")).toMatchObject({
+      race: 1,
+      level: 10,
+      xp: 5820,
+      next: null,
+      items: [{ key: "ankh" }],
+    });
     expect(parseWar3("No Race Claw")).toMatchObject({ race: 0, items: [{ key: "claw" }] });
     // Anything else stays a plain status line.
     expect(parseWar3("1 %c1: %p2")).toBeNull();
@@ -424,7 +577,11 @@ describe("War3FT panel", () => {
   });
 
   it("keeps the race when CS's target ID takes the same line, and follows the ultimate icon", () => {
-    let s = apply(initialState(), { name: "StatusText", data: { line: 0, text: "Blood Mage Level: 4   XP: 1240/1500 " } }, 0);
+    let s = apply(
+      initialState(),
+      { name: "StatusText", data: { line: 0, text: "Blood Mage Level: 4   XP: 1240/1500 " } },
+      0,
+    );
     expect(s.war3).toMatchObject({ race: 5, level: 4 });
     expect(s.status.lines).toEqual({});
     s = apply(s, { name: "StatusText", data: { line: 0, text: "1 %c1: %p2" } }, 0);
@@ -436,12 +593,31 @@ describe("War3FT panel", () => {
   });
 
   it("reads War3FT's note on the player a dead player watches", () => {
-    expect(parseWar3Spec("Undead Level: 3   XP: 420/600\nItem: Claw and Ring x2\nCurrent Health: 64\nArmor: 100")).toEqual({
-      race: 1, level: 3, xp: 420, next: 600,
-      items: [{ key: "claw", short: "Claw", name: "Claws of Attack" }, { key: "ring", short: "Ring", name: "Ring of Regeneration", charges: 2 }],
+    expect(
+      parseWar3Spec("Undead Level: 3   XP: 420/600\nItem: Claw and Ring x2\nCurrent Health: 64\nArmor: 100"),
+    ).toEqual({
+      race: 1,
+      level: 3,
+      xp: 420,
+      next: 600,
+      items: [
+        { key: "claw", short: "Claw", name: "Claws of Attack" },
+        { key: "ring", short: "Ring", name: "Ring of Regeneration", charges: 2 },
+      ],
     });
-    expect(parseWar3Spec("Night Elf  XP: 40/150\nCurrent Health: 100\nArmor: 0")).toEqual({ race: 4, level: 0, xp: 40, next: 150, items: [] });
-    expect(parseWar3Spec("Warden Level: 10   XP: 6100\nItem: Boots\nCurrent Health: 12\nArmor: 0")).toMatchObject({ race: 7, level: 10, next: null, items: [{ key: "boots" }] });
+    expect(parseWar3Spec("Night Elf  XP: 40/150\nCurrent Health: 100\nArmor: 0")).toEqual({
+      race: 4,
+      level: 0,
+      xp: 40,
+      next: 150,
+      items: [],
+    });
+    expect(parseWar3Spec("Warden Level: 10   XP: 6100\nItem: Boots\nCurrent Health: 12\nArmor: 0")).toMatchObject({
+      race: 7,
+      level: 10,
+      next: null,
+      items: [{ key: "boots" }],
+    });
     expect(parseWar3Spec("No Race  XP: 0/150\nCurrent Health: 100\nArmor: 0")).toMatchObject({ race: 0, level: 0 });
     // Other plugins' HUD text, and War3FT's in another language, stay the game's to draw.
     expect(parseWar3Spec("Round 3 of 30")).toBeNull();
@@ -500,9 +676,13 @@ describe("plugin HUD text", () => {
 
   it("shows StatsX's round-end block in our HUD instead of the game's", () => {
     const store = new MatchStore();
-    const block = "Best score: Ghost\n3 kill(s) / 2 hs -- 71.43% eff. / 45.00% acc.\n\n\n\n\nTERRORIST 4 / 58.33% eff. / 31.25% acc.\nCT 2 / 41.67% eff. / 27.12% acc.\n";
+    const block =
+      "Best score: Ghost\n3 kill(s) / 2 hs -- 71.43% eff. / 45.00% acc.\n\n\n\n\nTERRORIST 4 / 58.33% eff. / 31.25% acc.\nCT 2 / 41.67% eff. / 27.12% acc.\n";
     expect(takeHudText(store, block, 0, 9000)).toBe(false);
-    expect(store.get().roundEnd).toMatchObject({ at: 9000, stats: { best: { name: "Ghost", kills: 3 }, teams: { CT: { score: 2 } } } });
+    expect(store.get().roundEnd).toMatchObject({
+      at: 9000,
+      stats: { best: { name: "Ghost", kills: 3 }, teams: { CT: { score: 2 } } },
+    });
   });
 
   it("shows a round's result and the bomb being planted in our HUD instead of the game's centre", () => {
@@ -519,7 +699,11 @@ describe("plugin HUD text", () => {
   it("shows the game's centre notices in our words beside what they're about, and leaves plugins' centre text alone", () => {
     const store = new MatchStore();
     expect(takeCentreText(store, { dest: PRINT.center, text: "#Not_Enough_Money", args: [] }, 7000)).toBe(false);
-    expect(store.get().notice).toMatchObject({ id: 1, at: 7000, notice: { spot: "money", text: "Not enough money", broke: true } });
+    expect(store.get().notice).toMatchObject({
+      id: 1,
+      at: 7000,
+      notice: { spot: "money", text: "Not enough money", broke: true },
+    });
     expect(takeCentreText(store, { dest: PRINT.center, text: "#Cant_buy", args: ["45"] }, 8000)).toBe(false);
     expect(store.get().notice).toMatchObject({ id: 2, notice: { text: "Buy time is over" } });
     expect(store.get().hud.buyClosed).toBe(true);
@@ -544,17 +728,44 @@ describe("plugin HUD text", () => {
   });
 
   it("reads War3FT's chat lines about XP gained and lost", () => {
-    expect(parseWar3Award("* [WAR3FT] You have been awarded 25 XP for killing the enemy\n")).toEqual({ xp: 25, reason: "Kill" });
-    expect(parseWar3Award("* [WC3] You have been awarded 10 XP for getting a headshot")).toEqual({ xp: 10, reason: "Headshot" });
-    expect(parseWar3Award("* [WAR3FT] You have been awarded 7 XP for a kill assist!")).toEqual({ xp: 7, reason: "Assist" });
-    expect(parseWar3Award("* [WAR3FT] You have lost 40 XP for killing a teammate")).toEqual({ xp: -40, reason: "Team kill" });
-    expect(parseWar3Award("* [WAR3FT] You have gained 30 XP for escaping as the VIP")).toEqual({ xp: 30, reason: "VIP escaped" });
+    expect(parseWar3Award("* [WAR3FT] You have been awarded 25 XP for killing the enemy\n")).toEqual({
+      xp: 25,
+      reason: "Kill",
+    });
+    expect(parseWar3Award("* [WC3] You have been awarded 10 XP for getting a headshot")).toEqual({
+      xp: 10,
+      reason: "Headshot",
+    });
+    expect(parseWar3Award("* [WAR3FT] You have been awarded 7 XP for a kill assist!")).toEqual({
+      xp: 7,
+      reason: "Assist",
+    });
+    expect(parseWar3Award("* [WAR3FT] You have lost 40 XP for killing a teammate")).toEqual({
+      xp: -40,
+      reason: "Team kill",
+    });
+    expect(parseWar3Award("* [WAR3FT] You have gained 30 XP for escaping as the VIP")).toEqual({
+      xp: 30,
+      reason: "VIP escaped",
+    });
     // War3FT's own spelling.
-    expect(parseWar3Award("* [WAR3FT] You recieved 50 XP for winning the round")).toEqual({ xp: 50, reason: "Round won" });
-    expect(parseWar3Award("* [WAR3FT] You just gained 100 experience from purchasing a tome")).toEqual({ xp: 100, reason: "Tome" });
-    expect(parseWar3Award("* [WAR3FT] The admin just awarded you 500 experience.")).toEqual({ xp: 500, reason: "From an admin" });
+    expect(parseWar3Award("* [WAR3FT] You recieved 50 XP for winning the round")).toEqual({
+      xp: 50,
+      reason: "Round won",
+    });
+    expect(parseWar3Award("* [WAR3FT] You just gained 100 experience from purchasing a tome")).toEqual({
+      xp: 100,
+      reason: "Tome",
+    });
+    expect(parseWar3Award("* [WAR3FT] The admin just awarded you 500 experience.")).toEqual({
+      xp: 500,
+      reason: "From an admin",
+    });
     // A reason we have no words for reads as War3FT wrote it.
-    expect(parseWar3Award("* [WAR3FT] You have been awarded 5 XP for something new")).toEqual({ xp: 5, reason: "Something new" });
+    expect(parseWar3Award("* [WAR3FT] You have been awarded 5 XP for something new")).toEqual({
+      xp: 5,
+      reason: "Something new",
+    });
     // Its other lines, and anyone else's, stay chat.
     expect(parseWar3Award("* [WAR3FT] XP is saved automatically, you do not need to type this command")).toBeNull();
     expect(parseWar3Award("You have been awarded 25 XP for killing the enemy")).toBeNull();
@@ -588,14 +799,29 @@ describe("plugin HUD text", () => {
     const store = new MatchStore();
     // As AMX Mod X sends a plugin's chat line in CS: the argument of "%s".
     const line = (text: string) => ({ dest: PRINT.talk, text: "%s", args: [`${text}\n`] });
-    expect(takeWar3Award(store, line("* [WAR3FT] You have been awarded 25 XP for killing the enemy"), 5000)).toBe(false);
+    expect(takeWar3Award(store, line("* [WAR3FT] You have been awarded 25 XP for killing the enemy"), 5000)).toBe(
+      false,
+    );
     expect(takeHudText(store, "You gained a Level", 0, 5100)).toBe(false);
     expect(store.get().xpGain).toMatchObject({ xp: 25, reasons: ["Kill"], levelUp: true, at: 5100 });
     // Other chat, and the same words anywhere but the chat, aren't ours.
-    expect(takeWar3Award(store, line("* [WAR3FT] XP is saved automatically, you do not need to type this command"))).toBe(true);
-    expect(takeWar3Award(store, { ...line("* [WAR3FT] You have been awarded 25 XP for killing the enemy"), dest: PRINT.center })).toBe(true);
+    expect(
+      takeWar3Award(store, line("* [WAR3FT] XP is saved automatically, you do not need to type this command")),
+    ).toBe(true);
+    expect(
+      takeWar3Award(store, {
+        ...line("* [WAR3FT] You have been awarded 25 XP for killing the enemy"),
+        dest: PRINT.center,
+      }),
+    ).toBe(true);
     // Sent as the text itself, as other mods do, it's the same line.
-    expect(takeWar3Award(new MatchStore(), { dest: PRINT.talk, text: "* [WAR3FT] You recieved 30 XP for winning the round", args: [] })).toBe(false);
+    expect(
+      takeWar3Award(new MatchStore(), {
+        dest: PRINT.talk,
+        text: "* [WAR3FT] You recieved 30 XP for winning the round",
+        args: [],
+      }),
+    ).toBe(false);
     // Dead, the panel shows the player watched: the line goes to the chat and the level-up stays the game's.
     store.dispatch({ name: "Health", data: { health: 0 } });
     expect(takeWar3Award(store, line("* [WAR3FT] You have been awarded 7 XP for a kill assist!"), 9000)).toBe(true);
@@ -605,7 +831,8 @@ describe("plugin HUD text", () => {
 });
 
 describe("chat", () => {
-  const strings = (byte: number, ...parts: string[]) => Uint8Array.from([byte, ...parts.flatMap((p) => [...new TextEncoder().encode(p), 0])]);
+  const strings = (byte: number, ...parts: string[]) =>
+    Uint8Array.from([byte, ...parts.flatMap((p) => [...new TextEncoder().encode(p), 0])]);
   const context = {
     words: lexicon(new Map([["enemy_spotted", "Enemy spotted."]])),
     nameOf: (i: number) => ({ 7: "Moss", 8: "Koala" })[i],

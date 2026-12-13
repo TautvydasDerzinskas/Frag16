@@ -37,7 +37,10 @@ describe("a plugin's HUD text", () => {
 
   it("reads the text behind the name the client's handler gets, and nothing for a server's titles.txt name", () => {
     const bytes = memory(1024, ["", "Orc  XP: 10/150"]);
-    const rt = { memory: { buffer: bytes.buffer }, staticData: { from: 0, to: bytes.length } } as unknown as EngineRuntime;
+    const rt = {
+      memory: { buffer: bytes.buffer },
+      staticData: { from: 0, to: bytes.length },
+    } as unknown as EngineRuntime;
     const read = hudTextReader(rt);
     // The handler gets the engine's own name string, so its view starts where the name lives.
     expect(read(new Uint8Array(bytes.buffer, 64 + 16, 13))?.text).toBe("Orc  XP: 10/150");

@@ -1,0 +1,2 @@
+# Lints the staged code and formats the staged files (.lintstagedrc.json).
+npx lint-staged

@@ -12,7 +12,15 @@ export function BloodSplat({ spec, className, shown }: { spec: SplatSpec; classN
   const height = (width * s.height) / s.width;
   return (
     // Sized inline: the theme's own svg rule would beat the width and height attributes.
-    <svg className={className} width={width} height={height} style={{ inlineSize: width, blockSize: height }} viewBox={`0 0 ${s.width} ${s.height}`} aria-hidden focusable={false}>
+    <svg
+      className={className}
+      width={width}
+      height={height}
+      style={{ inlineSize: width, blockSize: height }}
+      viewBox={`0 0 ${s.width} ${s.height}`}
+      aria-hidden
+      focusable={false}
+    >
       <defs>
         <radialGradient id={`${id}-red`} cx="50%" cy="45%" r="60%">
           <stop offset="0" stopColor="#b8151b" />
@@ -26,10 +34,21 @@ export function BloodSplat({ spec, className, shown }: { spec: SplatSpec; classN
       </defs>
       <g fill={`url(#${id}-red)`} filter={`url(#${id}-rough)`} opacity={0.92}>
         <path d={s.blob} />
-        {s.flecks.map((f, i) => <ellipse key={i} cx={f.x} cy={f.y} rx={f.rx} ry={f.ry} transform={`rotate(${f.angle} ${f.x} ${f.y})`} />)}
+        {s.flecks.map((f, i) => (
+          <ellipse key={i} cx={f.x} cy={f.y} rx={f.rx} ry={f.ry} transform={`rotate(${f.angle} ${f.x} ${f.y})`} />
+        ))}
         {s.drips.map((d, i) => (
           <g key={i} className={css.drip}>
-            <line x1={d.x} y1={d.y} x2={d.x} y2={d.y + d.length} pathLength={1} stroke="#7a080c" strokeWidth={d.width} strokeLinecap="round" />
+            <line
+              x1={d.x}
+              y1={d.y}
+              x2={d.x}
+              y2={d.y + d.length}
+              pathLength={1}
+              stroke="#7a080c"
+              strokeWidth={d.width}
+              strokeLinecap="round"
+            />
             <circle cx={d.x} cy={d.y + d.length} r={d.width * 0.8} fill="#7a080c" />
           </g>
         ))}

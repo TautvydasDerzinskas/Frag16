@@ -23,7 +23,11 @@ const picks = new WeakMap<object, number>()
  * Applies a picker's new value. If that fails, the picker goes back to `saved`, focused or not, and the error goes
  * on; but a pick made while this one waited stays, whatever happens to this one.
  */
-export async function pickOrRevert(picker: { value: string }, saved: string, change: (value: string) => Promise<void>): Promise<void> {
+export async function pickOrRevert(
+  picker: { value: string },
+  saved: string,
+  change: (value: string) => Promise<void>
+): Promise<void> {
   const pick = (picks.get(picker) ?? 0) + 1
   picks.set(picker, pick)
   try {
@@ -58,7 +62,11 @@ export function settle<K>(edited: Map<K, number>, submitted: ReadonlyMap<K, numb
  * Saves a form, then refills it with what was saved, unless it was edited while the save ran: `edits` counts the
  * host's edits. Returns whether the form was refilled.
  */
-export async function saveForm<T>(save: () => Promise<T>, edits: () => number, fill: (saved: T) => void): Promise<boolean> {
+export async function saveForm<T>(
+  save: () => Promise<T>,
+  edits: () => number,
+  fill: (saved: T) => void
+): Promise<boolean> {
   const before = edits()
   const saved = await save()
   if (edits() !== before) return false

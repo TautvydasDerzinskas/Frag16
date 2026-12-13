@@ -13,7 +13,12 @@ export async function sha256Hex(data: Uint8Array): Promise<string> {
 }
 
 /** Streams one file, reporting bytes as they arrive, and checks its size and hash. */
-async function fetchVerified(url: string, item: Item, onBytes: (n: number) => void, signal: AbortSignal): Promise<Uint8Array> {
+async function fetchVerified(
+  url: string,
+  item: Item,
+  onBytes: (n: number) => void,
+  signal: AbortSignal,
+): Promise<Uint8Array> {
   const res = await fetch(url, { signal, cache: "no-store" });
   if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status}): ${label(item)}`);
   const out = new Uint8Array(item.size);
@@ -46,7 +51,10 @@ export type DownloadOptions = {
 };
 
 /** Loads every item, `concurrency` at a time, in plan order. Fails on the first error. */
-export async function download(items: readonly Item[], { base, store, signal, concurrency = 8, onBytes, onItem }: DownloadOptions): Promise<void> {
+export async function download(
+  items: readonly Item[],
+  { base, store, signal, concurrency = 8, onBytes, onItem }: DownloadOptions,
+): Promise<void> {
   const queue = [...items];
   const root = base.endsWith("/") ? base : base + "/";
   async function worker(): Promise<void> {

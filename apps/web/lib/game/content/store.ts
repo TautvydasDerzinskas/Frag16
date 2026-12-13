@@ -50,7 +50,10 @@ export async function openStore(): Promise<ContentStore> {
     },
     async put(sha256, data) {
       try {
-        await cache.put(PREFIX + sha256, new Response(data as Uint8Array<ArrayBuffer>, { headers: { "Content-Type": "application/octet-stream" } }));
+        await cache.put(
+          PREFIX + sha256,
+          new Response(data as Uint8Array<ArrayBuffer>, { headers: { "Content-Type": "application/octet-stream" } }),
+        );
       } catch (error) {
         warnOnce(error);
       }

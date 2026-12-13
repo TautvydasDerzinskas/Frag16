@@ -60,7 +60,12 @@ export function stepper(label: string, step: (direction: 1 | -1) => void): Stepp
   return { root, less, value, more }
 }
 
-export function setStepper({ less, value, more }: Stepper, text: string, at: { min: boolean; max: boolean }, disabled: boolean): void {
+export function setStepper(
+  { less, value, more }: Stepper,
+  text: string,
+  at: { min: boolean; max: boolean },
+  disabled: boolean
+): void {
   const focused = less.ownerDocument.activeElement
   value.textContent = text
   less.disabled = disabled || at.min
@@ -74,8 +79,11 @@ export function setStepper({ less, value, more }: Stepper, text: string, at: { m
 const moves: Record<string, 1 | -1> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
 /** A group of choices, one of them picked: radio buttons drawn as a segmented control, moved through with arrows. */
-export function choice<T extends string | number>(label: string, options: readonly (readonly [T, string])[],
-  pick: (value: T) => void): HTMLElement {
+export function choice<T extends string | number>(
+  label: string,
+  options: readonly (readonly [T, string])[],
+  pick: (value: T) => void
+): HTMLElement {
   const root = element('span', undefined, 'choice')
   root.setAttribute('role', 'radiogroup')
   root.setAttribute('aria-label', label)

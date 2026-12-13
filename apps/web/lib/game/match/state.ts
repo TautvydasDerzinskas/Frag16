@@ -41,7 +41,14 @@ export type Hud = {
 export type Menu =
   | { kind: "game"; screen: GameMenu; keys: number; source: "text" | "vgui"; menu?: number }
   /** `text` is the menu as sent, colour codes and all, for menus read more closely (Zombie Plague's, zombieShop.ts). */
-  | { kind: "text"; menu: TextMenu; text: string; keys: number; closesAt: number | null; /** One of the game's radio menus. */ radio?: RadioMenu };
+  | {
+      kind: "text";
+      menu: TextMenu;
+      text: string;
+      keys: number;
+      closesAt: number | null;
+      /** One of the game's radio menus. */ radio?: RadioMenu;
+    };
 
 export type MatchState = {
   hud: Hud;
@@ -109,7 +116,23 @@ export type Spectator = {
 const KILLS_KEPT = 8;
 
 export const initialState = (): MatchState => ({
-  hud: { health: 100, armor: 0, helmet: false, money: 0, weapon: 0, clip: -1, reserve: 0, roundEndsAt: null, bomb: "none", plantedAt: null, bombEndsAt: null, buyZone: false, buyClosed: false, defuser: false, ultimate: false },
+  hud: {
+    health: 100,
+    armor: 0,
+    helmet: false,
+    money: 0,
+    weapon: 0,
+    clip: -1,
+    reserve: 0,
+    roundEndsAt: null,
+    bomb: "none",
+    plantedAt: null,
+    bombEndsAt: null,
+    buyZone: false,
+    buyClosed: false,
+    defuser: false,
+    ultimate: false,
+  },
   players: {},
   teams: { T: 0, CT: 0 },
   menu: null,
@@ -152,7 +175,8 @@ function withPlayer(state: MatchState, index: number, change: Partial<Player>): 
   if (index < 1 || index > 32) return state;
   const before = state.players[index] ?? blankPlayer;
   const after = { ...before, ...change };
-  if ((Object.keys(change) as (keyof Player)[]).every((k) => before[k] === after[k]) && state.players[index]) return state;
+  if ((Object.keys(change) as (keyof Player)[]).every((k) => before[k] === after[k]) && state.players[index])
+    return state;
   return { ...state, players: { ...state.players, [index]: after } };
 }
 
@@ -164,7 +188,17 @@ function withHud(state: MatchState, change: Partial<Hud>): MatchState {
 const reserveOf = (state: MatchState, weapon: number) => state.ammo.count[state.ammo.byWeapon[weapon] ?? -1] ?? 0;
 
 /** VGUI menu ids the game uses for the team and skin pickers (and the buy menus, 4–10 here unused by servers). */
-const VGUI_SCREEN: Record<number, GameMenu> = { 2: "team", 26: "skin", 27: "skin", 3: "buy", 4: "buy", 5: "buy", 6: "buy", 7: "buy", 8: "buy" };
+const VGUI_SCREEN: Record<number, GameMenu> = {
+  2: "team",
+  26: "skin",
+  27: "skin",
+  3: "buy",
+  4: "buy",
+  5: "buy",
+  6: "buy",
+  7: "buy",
+  8: "buy",
+};
 
 type Message = { [N in MessageName]: { name: N; data: Decoded<N> } }[MessageName];
 
@@ -180,17 +214,31 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       return withHud(state, { money: message.data.money });
     case "CurWeapon":
       if (!message.data.active) return state;
-      return withHud(state, { weapon: message.data.weapon, clip: message.data.clip, reserve: reserveOf(state, message.data.weapon) });
+      return withHud(state, {
+        weapon: message.data.weapon,
+        clip: message.data.clip,
+        reserve: reserveOf(state, message.data.weapon),
+      });
     case "WeaponList":
-      return { ...state, ammo: { ...state.ammo, byWeapon: { ...state.ammo.byWeapon, [message.data.weapon]: message.data.ammo } } };
+      return {
+        ...state,
+        ammo: { ...state.ammo, byWeapon: { ...state.ammo.byWeapon, [message.data.weapon]: message.data.ammo } },
+      };
     case "AmmoX": {
-      const next = { ...state, ammo: { ...state.ammo, count: { ...state.ammo.count, [message.data.ammo]: message.data.count } } };
+      const next = {
+        ...state,
+        ammo: { ...state.ammo, count: { ...state.ammo.count, [message.data.ammo]: message.data.count } },
+      };
       return withHud(next, { reserve: reserveOf(next, state.hud.weapon) });
     }
     case "ScoreInfo":
       return withPlayer(state, message.data.player, { frags: message.data.frags, deaths: message.data.deaths });
     case "ScoreAttrib":
-      return withPlayer(state, message.data.player, { dead: message.data.dead, bomb: message.data.bomb, vip: message.data.vip });
+      return withPlayer(state, message.data.player, {
+        dead: message.data.dead,
+        bomb: message.data.bomb,
+        vip: message.data.vip,
+      });
     case "TeamInfo":
       return withPlayer(state, message.data.player, { team: message.data.team });
     case "TeamScore": {
@@ -207,7 +255,9 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
           return withHud(state, { defuser: on });
         case "c4":
           // 2 (flashing) means the carrier stands in a bomb zone.
-          return state.hud.bomb === "planted" ? state : withHud(state, { bomb: !on ? "none" : message.data.status === 2 ? "in-zone" : "carrying" });
+          return state.hud.bomb === "planted"
+            ? state
+            : withHud(state, { bomb: !on ? "none" : message.data.status === 2 ? "in-zone" : "carrying" });
         default:
           return ULTIMATE_ICONS.has(message.data.icon) ? withHud(state, { ultimate: on }) : state;
       }
@@ -221,10 +271,19 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       // While the fuse burns, the round can't have ended (BombPickup ends it): this is the server sending the clock
       // again to a player who spawned or joined mid-round, as War3FT's respawns do. The bomb stays.
       if (bomb === "planted" && bombEndsAt !== null && now < bombEndsAt) {
-        return withHud(state, Math.abs(endsAt - bombEndsAt) <= FUSE_MATCH_MS ? { bombEndsAt: endsAt } : { roundEndsAt: endsAt });
+        return withHud(
+          state,
+          Math.abs(endsAt - bombEndsAt) <= FUSE_MATCH_MS ? { bombEndsAt: endsAt } : { roundEndsAt: endsAt },
+        );
       }
       // A new round's clock: buying opens again.
-      return withHud(state, { roundEndsAt: endsAt, bomb: bomb === "planted" ? "none" : bomb, plantedAt: null, bombEndsAt: null, buyClosed: false });
+      return withHud(state, {
+        roundEndsAt: endsAt,
+        bomb: bomb === "planted" ? "none" : bomb,
+        plantedAt: null,
+        bombEndsAt: null,
+        buyClosed: false,
+      });
     }
     case "BombDrop":
       if (!message.data.planted) return state;
@@ -245,14 +304,20 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       // A radio menu, with its words from the game files: our radio card shows it.
       const radio = radioMenu(text);
       const words = message.data.words;
-      if (radio && words) return { ...base, menu: { kind: "text", menu: parseTextMenu(words), text: words, keys: message.data.keys, closesAt, radio } };
+      if (radio && words)
+        return {
+          ...base,
+          menu: { kind: "text", menu: parseTextMenu(words), text: words, keys: message.data.keys, closesAt, radio },
+        };
       // One we have no screen for replaces ours in the game too, which draws it.
       if (nativeMenu(text)) return { ...base, menu: null };
       return { ...base, menu: { kind: "text", menu: parseTextMenu(text), text, keys: message.data.keys, closesAt } };
     }
     case "VGUIMenu": {
       const screen = VGUI_SCREEN[message.data.menu];
-      return screen ? { ...state, menu: { kind: "game", screen, keys: message.data.keys, source: "vgui", menu: message.data.menu } } : state;
+      return screen
+        ? { ...state, menu: { kind: "game", screen, keys: message.data.keys, source: "vgui", menu: message.data.menu } }
+        : state;
     }
     case "DeathMsg": {
       const { killer, victim, weapon, headshot } = message.data;
@@ -266,7 +331,9 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       const { line, text } = message.data;
       const war3 = line === 0 ? parseWar3(text) : null;
       if (war3) return JSON.stringify(war3) === JSON.stringify(state.war3) ? state : { ...state, war3 };
-      return state.status.lines[line] === text ? state : { ...state, status: { ...state.status, lines: { ...state.status.lines, [line]: text } } };
+      return state.status.lines[line] === text
+        ? state
+        : { ...state, status: { ...state.status, lines: { ...state.status.lines, [line]: text } } };
     }
     case "StatusValue": {
       const { index, value } = message.data;
@@ -282,7 +349,9 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
         const admin = applyAdminSlot(state.admin, value);
         return admin === state.admin ? state : { ...state, admin };
       }
-      return state.status.values[index] === value ? state : { ...state, status: { ...state.status, values: { ...state.status.values, [index]: value } } };
+      return state.status.values[index] === value
+        ? state
+        : { ...state, status: { ...state.status, values: { ...state.status.values, [index]: value } } };
     }
     case "SpecHealth":
       return withWatchedHealth(state, state.spectator.target, message.data.health);
@@ -323,7 +392,10 @@ export function withXpGain(state: MatchState, part: War3Award | "level", now: nu
   const id = (last?.id ?? 0) + 1;
   const fresh = last !== null && now - last.at < XP_JOIN_MS;
   if (part === "level") {
-    return { ...state, xpGain: fresh ? { ...last, id, at: now, levelUp: true } : { id, at: now, xp: 0, reasons: [], levelUp: true } };
+    return {
+      ...state,
+      xpGain: fresh ? { ...last, id, at: now, levelUp: true } : { id, at: now, xp: 0, reasons: [], levelUp: true },
+    };
   }
   const joins = fresh && (last.xp === 0 || Math.sign(last.xp) === Math.sign(part.xp));
   if (!joins) return { ...state, xpGain: { id, at: now, xp: part.xp, reasons: [part.reason], levelUp: false } };
@@ -342,7 +414,11 @@ export function withWar3Xp(state: MatchState, xp: War3Xp): MatchState {
  * Takes the round's result or StatsX's block into the round's end. They come a moment apart, in either order: a part
  * within ROUND_END_JOIN_MS of the last joins it, anything later starts the next round's end.
  */
-export function withRoundEnd(state: MatchState, part: { result: RoundResult } | { stats: RoundStats }, now: number): MatchState {
+export function withRoundEnd(
+  state: MatchState,
+  part: { result: RoundResult } | { stats: RoundStats },
+  now: number,
+): MatchState {
   const last = state.roundEnd;
   if (last && now - last.at < ROUND_END_JOIN_MS) return { ...state, roundEnd: { ...last, ...part } };
   return { ...state, roundEnd: { id: (last?.id ?? 0) + 1, at: now, result: null, stats: null, ...part } };
@@ -370,4 +446,3 @@ export function withAdminLists(state: MatchState, lists: AdminLists & { role: Ad
 
 /** Closes the open menu (a pick was sent, Esc, or its time ran out). */
 export const closeMenu = (state: MatchState): MatchState => (state.menu ? { ...state, menu: null } : state);
-

@@ -4,7 +4,10 @@ import { splat, type SplatSpec } from "./blood";
 import { AWARD_SPLATS } from "./roundEnd";
 
 const SPECS: [string, SplatSpec][] = [
-  ...Array.from({ length: 11 - BLOOD_TIER }, (_, i): [string, SplatSpec] => [`streak ${BLOOD_TIER + i}`, streakSplat(BLOOD_TIER + i)]),
+  ...Array.from({ length: 11 - BLOOD_TIER }, (_, i): [string, SplatSpec] => [
+    `streak ${BLOOD_TIER + i}`,
+    streakSplat(BLOOD_TIER + i),
+  ]),
   ["headshot", HEADSHOT_SPLAT],
   ["best score award", AWARD_SPLATS.best],
   ["most damage award", AWARD_SPLATS.damage],

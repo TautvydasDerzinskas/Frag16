@@ -31,46 +31,50 @@ const buying = (icon: NoticeIcon, text: string): Notice => ({ spot: "money", ton
 const closed = (text: string): Notice => ({ ...buying("clock", text), buyClosed: true });
 const fire = (mode: FireMode, text: string): Notice => ({ spot: "weapon", tone: "mode", text, fire: mode });
 const centre = (tone: NoticeTone, icon: NoticeIcon, text: string): Notice => ({ spot: "centre", tone, icon, text });
-const teammate = (text: string) => (args: readonly string[]): Notice => ({ ...centre("bomb", "bomb", text), who: args[0] || "A teammate" });
+const teammate =
+  (text: string) =>
+  (args: readonly string[]): Notice => ({ ...centre("bomb", "bomb", text), who: args[0] || "A teammate" });
 
 /** The game's tokens (lower case, without the "#") and our notice for each. */
-const NOTICES = new Map<string, Notice | ((args: readonly string[]) => Notice)>(Object.entries({
-  not_enough_money: { ...buying("coin", "Not enough money"), broke: true },
-  // "%s1 seconds have passed. You can't buy anything now!"
-  cant_buy: closed("Buy time is over"),
-  vip_cant_buy: closed("The VIP can't buy anything"),
-  ct_cant_buy: closed("CTs can't buy on this map"),
-  terrorist_cant_buy: closed("Terrorists can't buy on this map"),
-  cannot_buy_this: buying("ban", "You can't buy that"),
-  weapon_not_available: buying("ban", "That isn't for your team"),
-  // 'The "%s1" is not available for your team to buy.', for a buy command typed or bound.
-  alias_not_avail: buying("ban", "That isn't for your team"),
-  cstrike_already_own_weapon: buying("cart", "You already have that"),
-  already_have_kevlar: buying("cart", "You already have armour"),
-  already_have_kevlar_helmet: buying("cart", "You already have armour and a helmet"),
-  already_have_one: buying("cart", "You already have one"),
-  cannot_carry_anymore: buying("cart", "You can't carry any more"),
+const NOTICES = new Map<string, Notice | ((args: readonly string[]) => Notice)>(
+  Object.entries({
+    not_enough_money: { ...buying("coin", "Not enough money"), broke: true },
+    // "%s1 seconds have passed. You can't buy anything now!"
+    cant_buy: closed("Buy time is over"),
+    vip_cant_buy: closed("The VIP can't buy anything"),
+    ct_cant_buy: closed("CTs can't buy on this map"),
+    terrorist_cant_buy: closed("Terrorists can't buy on this map"),
+    cannot_buy_this: buying("ban", "You can't buy that"),
+    weapon_not_available: buying("ban", "That isn't for your team"),
+    // 'The "%s1" is not available for your team to buy.', for a buy command typed or bound.
+    alias_not_avail: buying("ban", "That isn't for your team"),
+    cstrike_already_own_weapon: buying("cart", "You already have that"),
+    already_have_kevlar: buying("cart", "You already have armour"),
+    already_have_kevlar_helmet: buying("cart", "You already have armour and a helmet"),
+    already_have_one: buying("cart", "You already have one"),
+    cannot_carry_anymore: buying("cart", "You can't carry any more"),
 
-  switch_to_semiauto: fire("semi", "Semi-automatic"),
-  switch_to_burstfire: fire("burst", "Burst fire"),
-  switch_to_fullauto: fire("auto", "Automatic"),
-  weapon_cannot_be_dropped: { spot: "weapon", tone: "refused", icon: "ban", text: "This weapon can't be dropped" },
+    switch_to_semiauto: fire("semi", "Semi-automatic"),
+    switch_to_burstfire: fire("burst", "Burst fire"),
+    switch_to_fullauto: fire("auto", "Automatic"),
+    weapon_cannot_be_dropped: { spot: "weapon", tone: "refused", icon: "ban", text: "This weapon can't be dropped" },
 
-  c4_plant_at_bomb_spot: centre("bomb", "pin", "Plant the bomb on a bomb site"),
-  c4_activated_at_bomb_spot: centre("bomb", "pin", "Plant the bomb on a bomb site"),
-  c4_plant_must_be_on_ground: centre("bomb", "bomb", "Stand on the ground to plant"),
-  c4_arming_cancelled: centre("refused", "bomb", "Arming stopped: plant on a bomb site"),
-  c4_defuse_must_be_on_ground: centre("info", "defuser", "Stand on the ground to defuse"),
-  // A kit halves the time to defuse, from ten seconds to five.
-  defusing_bomb_with_defuse_kit: centre("info", "defuser", "Defusing with a kit: 5 seconds"),
-  defusing_bomb_without_defuse_kit: centre("info", "defuser", "Defusing without a kit: 10 seconds"),
-  got_bomb: centre("bomb", "bomb", "You picked up the bomb"),
-  got_defuser: centre("info", "defuser", "You picked up a defuse kit"),
-  // To the other terrorists, with the carrier's name.
-  game_bomb_drop: teammate("dropped the bomb"),
-  game_bomb_pickup: teammate("picked up the bomb"),
-  command_not_available: centre("refused", "ban", "You can't do that now"),
-}));
+    c4_plant_at_bomb_spot: centre("bomb", "pin", "Plant the bomb on a bomb site"),
+    c4_activated_at_bomb_spot: centre("bomb", "pin", "Plant the bomb on a bomb site"),
+    c4_plant_must_be_on_ground: centre("bomb", "bomb", "Stand on the ground to plant"),
+    c4_arming_cancelled: centre("refused", "bomb", "Arming stopped: plant on a bomb site"),
+    c4_defuse_must_be_on_ground: centre("info", "defuser", "Stand on the ground to defuse"),
+    // A kit halves the time to defuse, from ten seconds to five.
+    defusing_bomb_with_defuse_kit: centre("info", "defuser", "Defusing with a kit: 5 seconds"),
+    defusing_bomb_without_defuse_kit: centre("info", "defuser", "Defusing without a kit: 10 seconds"),
+    got_bomb: centre("bomb", "bomb", "You picked up the bomb"),
+    got_defuser: centre("info", "defuser", "You picked up a defuse kit"),
+    // To the other terrorists, with the carrier's name.
+    game_bomb_drop: teammate("dropped the bomb"),
+    game_bomb_pickup: teammate("picked up the bomb"),
+    command_not_available: centre("refused", "ban", "You can't do that now"),
+  }),
+);
 
 /** Our notice for a centre text from the game, or null when the game keeps it. */
 export function centreNotice(text: string, args: readonly string[] = []): Notice | null {

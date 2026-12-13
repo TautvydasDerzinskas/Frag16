@@ -1,7 +1,14 @@
 // Which game files a browser needs to play one map. Pure: works on a file index, so it runs without a disk.
 
 /** WADs every map loads whole (HUD, decals, fonts, sprays); texture WADs are trimmed to the map's textures. */
-export const FULL_WADS = new Set(["decals.wad", "cached.wad", "gfx.wad", "fonts.wad", "spraypaint.wad", "tempdecal.wad"]);
+export const FULL_WADS = new Set([
+  "decals.wad",
+  "cached.wad",
+  "gfx.wad",
+  "fonts.wad",
+  "spraypaint.wad",
+  "tempdecal.wad",
+]);
 
 /** Game-relative lookups resolve in the mod first, then in the base game, as the engine does. */
 const GAMES = ["cstrike", "valve"] as const;
@@ -58,7 +65,9 @@ export function resolve(index: FileIndex, relative: string): string | undefined 
  */
 export function selectMapFiles(index: FileIndex, context: MapContext, base: readonly string[]): Selection {
   const files = new Set<string>();
-  const add = (path: string | undefined) => { if (path) files.add(path); };
+  const add = (path: string | undefined) => {
+    if (path) files.add(path);
+  };
   const map = context.map.toLowerCase();
 
   for (const path of base) add(index.files.get(path.toLowerCase())?.path);
@@ -112,7 +121,14 @@ export function baseListFromLog(opened: readonly string[]): string[] {
     // Engine caches and ids (.fontcache, .xash_id) are hidden; the engine writes them itself.
     if (rel.split("/").some((part) => part.startsWith("."))) continue;
     if (/^(maps|overviews|media|logs|downloads|save)\//.test(rel) || rel.startsWith("gfx/env/")) continue;
-    if (path.startsWith("cstrike/sound/") || rel.endsWith(".wad") || rel.endsWith(".pk3") || rel.endsWith(".log") || !rel.includes(".")) continue;
+    if (
+      path.startsWith("cstrike/sound/") ||
+      rel.endsWith(".wad") ||
+      rel.endsWith(".pk3") ||
+      rel.endsWith(".log") ||
+      !rel.includes(".")
+    )
+      continue;
     out.add(path);
   }
   return [...out].sort();

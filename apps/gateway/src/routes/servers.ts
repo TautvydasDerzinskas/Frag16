@@ -28,7 +28,8 @@ export function serverRoutes(app: FastifyInstance, ctx: Ctx, requireHost: Return
         .where(and(eq(t.hostId, hostId), eq(t.profileId, profile.data)));
       if (!existing) {
         const [{ n }] = (await ctx.db.select({ n: count() }).from(t).where(eq(t.hostId, hostId))) as [{ n: number }];
-        if (n >= MAX_SERVERS_PER_HOST) return reply.code(409).send({ error: "too_many_servers", max: MAX_SERVERS_PER_HOST });
+        if (n >= MAX_SERVERS_PER_HOST)
+          return reply.code(409).send({ error: "too_many_servers", max: MAX_SERVERS_PER_HOST });
       }
 
       const values = {

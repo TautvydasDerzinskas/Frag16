@@ -10,8 +10,20 @@ import { hasGameData } from './launch.ts'
 type Log = (message: string, level?: LogLevel) => void
 
 /** SteamCMD's arguments: app 90 with the cstrike mod, checked file by file, into `folder`. */
-export const steamArgs = (folder: string): string[] => ['+force_install_dir', folder, '+login', 'anonymous',
-  '+app_set_config', '90', 'mod', 'cstrike', '+app_update', '90', 'validate', '+quit']
+export const steamArgs = (folder: string): string[] => [
+  '+force_install_dir',
+  folder,
+  '+login',
+  'anonymous',
+  '+app_set_config',
+  '90',
+  'mod',
+  'cstrike',
+  '+app_update',
+  '90',
+  'validate',
+  '+quit'
+]
 
 const progressLine = /Update state \(0x[0-9a-f]+\) ([a-z ]+), progress: [\d.]+ \((\d+) \/ (\d+)\)/i
 // SteamCMD updates itself before anything else on its first run: "[ 10%] Downloading update (4,096 of 40,960 KB)...".
@@ -33,12 +45,20 @@ export function steamProgress(line: string): Progress | undefined {
 }
 
 /** Runs SteamCMD once, reporting its progress and verdicts. Resolves when it exits, however it went. */
-function run(command: readonly string[], folder: string, log: Log, signal: AbortSignal,
-  progress: (value: Progress | null) => void): Promise<void> {
+function run(
+  command: readonly string[],
+  folder: string,
+  log: Log,
+  signal: AbortSignal,
+  progress: (value: Progress | null) => void
+): Promise<void> {
   const [file, ...prefix] = command
   if (!file) throw Error('No SteamCMD to run.')
   return new Promise(resolve => {
-    const child = spawn(file, [...prefix, ...steamArgs(folder)], { stdio: 'pipe', windowsHide: true }) as ChildProcessWithoutNullStreams
+    const child = spawn(file, [...prefix, ...steamArgs(folder)], {
+      stdio: 'pipe',
+      windowsHide: true
+    }) as ChildProcessWithoutNullStreams
     const stop = () => child.kill()
     signal.addEventListener('abort', stop, { once: true })
     child.stdin.end()
@@ -62,8 +82,14 @@ function run(command: readonly string[], folder: string, log: Log, signal: Abort
  * short of a full install on the first runs, so SteamCMD runs again, up to `attempts` times in all, until the files are
  * there.
  */
-export async function downloadGame(command: readonly string[], folder: string, log: Log, signal: AbortSignal,
-  progress: (value: Progress | null) => void, attempts = 5): Promise<void> {
+export async function downloadGame(
+  command: readonly string[],
+  folder: string,
+  log: Log,
+  signal: AbortSignal,
+  progress: (value: Progress | null) => void,
+  attempts = 5
+): Promise<void> {
   if (!folder) throw Error('Choose a game folder first.')
   fs.mkdirSync(folder, { recursive: true })
   log(`Downloading Half-Life and Counter-Strike from Steam into ${folder} (about 600 MB).`)
@@ -76,5 +102,7 @@ export async function downloadGame(command: readonly string[], folder: string, l
       return
     }
   }
-  throw Error('Steam did not finish downloading the game data. Try again, or mount a folder that holds valve and cstrike.')
+  throw Error(
+    'Steam did not finish downloading the game data. Try again, or mount a folder that holds valve and cstrike.'
+  )
 }

@@ -32,7 +32,9 @@ export function select(panel: Panel, focus = false): void {
 export function initTabs(): void {
   const tabs = $$<HTMLButtonElement>(strip + ' [role="tab"]')
   for (const tab of tabs) {
-    tab.addEventListener('click', () => { if (isPanel(tab.dataset.panel)) select(tab.dataset.panel) })
+    tab.addEventListener('click', () => {
+      if (isPanel(tab.dataset.panel)) select(tab.dataset.panel)
+    })
   }
   $(strip).addEventListener('keydown', event => {
     const index = tabs.findIndex(tab => tab === document.activeElement)
@@ -52,7 +54,9 @@ export function initTabs(): void {
   })
   // Buttons elsewhere that open a tab, such as "Open console".
   for (const button of $$<HTMLButtonElement>('[data-open]')) {
-    button.addEventListener('click', () => { if (isPanel(button.dataset.open)) select(button.dataset.open, true) })
+    button.addEventListener('click', () => {
+      if (isPanel(button.dataset.open)) select(button.dataset.open, true)
+    })
   }
   select('server')
 }

@@ -1,6 +1,6 @@
 // The window shell: a draggable title bar that clears the macOS traffic lights, the tab strip,
 // and a frame whose main area and dock both fill the window.
-@use "@outpost/theme/scss" as theme;
+@use '@outpost/theme/scss' as theme;
 
 html,
 body {
@@ -95,7 +95,7 @@ select.mono,
 }
 
 .statusbar {
-  #hint[data-status="Failed"] {
+  #hint[data-status='Failed'] {
     color: var(--bad-text);
   }
 }
