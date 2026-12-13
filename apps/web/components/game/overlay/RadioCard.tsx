@@ -1,7 +1,7 @@
 "use client";
 
-// The radio menus as one card (design/hud-radio-streaks.html, option B): tabs for the menus on Z, X and C, the open
-// one's calls with their keys and icons, and 0 to close. Keys work as in the game (lib/game/match/keys): Z, X and C go
+// The radio menus as one card (design/hud-radio-streaks.html, option B): tabs for the menus on Z, X and V, the open
+// one's calls with their keys and icons, and 0 to close. Keys work as in the game (lib/game/match/keys): Z, X and V go
 // on to the game, which opens the other menu in place, and 1–9 send a call. A click does the same when the mouse is free.
 import type { RadioMenu, TextMenu } from "@/lib/game/match/menu";
 import { RADIO_TABS, radioCalls } from "@/lib/game/match/radio";

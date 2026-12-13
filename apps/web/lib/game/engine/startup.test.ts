@@ -16,6 +16,9 @@ describe("join commands", () => {
     expect(before).toContain("hud_fastswitch 1");
     // The radio menus as text menus, not touch-screen buttons a desktop never shows.
     expect(before).toContain("_extended_menus 0");
+    // C crouches (Ctrl+W, crouching forward on Ctrl, closes the tab), and the report radio menu moves to V.
+    expect(before).toContain("bind c +duck");
+    expect(before).toContain("bind v radio3");
   });
 
   it("scales the game's own HUD by the screen's pixel ratio, to the size of ours", () => {

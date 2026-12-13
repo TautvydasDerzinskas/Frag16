@@ -1,4 +1,4 @@
-// The radio card (design/hud-radio-streaks.html, option B): the three radio menus as tabs on Z, X and C, and the open
+// The radio card (design/hud-radio-streaks.html, option B): the three radio menus as tabs on Z, X and V, and the open
 // menu's calls, each with an icon to find it by. The words come from the game files (withMenuWords in menu.ts); the
 // icons go by the call's place in its menu, which is the same in every language. Pure, so it is tested.
 import { keyAllowed, type RadioMenu, type TextMenu } from "./menu";
@@ -11,7 +11,8 @@ export type RadioIcon =
 export const RADIO_TABS: readonly { menu: RadioMenu; key: string; label: string; command: string }[] = [
   { menu: "A", key: "Z", label: "Standard", command: "radio1" },
   { menu: "B", key: "X", label: "Group", command: "radio2" },
-  { menu: "C", key: "C", label: "Report", command: "radio3" },
+  // On V, where the join binds it: C crouches (KEY_BINDS in engine/startup.ts).
+  { menu: "C", key: "V", label: "Report", command: "radio3" },
 ];
 
 /** By menu and key, in the game's order: cover me, you take the point, hold this position… */

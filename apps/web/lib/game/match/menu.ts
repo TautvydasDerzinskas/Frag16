@@ -18,7 +18,7 @@ export function gameMenu(text: string): GameMenu | undefined {
   return undefined;
 }
 
-/** The radio menus: #RadioA, #RadioB and #RadioC, opened on Z, X and C. */
+/** The radio menus: #RadioA, #RadioB and #RadioC, opened on Z, X and V (C crouches: engine/startup.ts). */
 export type RadioMenu = "A" | "B" | "C";
 
 export function radioMenu(text: string): RadioMenu | undefined {

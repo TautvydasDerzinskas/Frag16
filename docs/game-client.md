@@ -130,7 +130,8 @@ any server, because they read what the server already sends every client:
   (codes numbered per team, so B 4 3 is the AK-47 or M4A1), F3/F4, 1–0 in menus, Esc, and 4 for grenades
   (`match/grenades.ts`): the game's fast switch shows its weapon list when slot 4 holds more than one grenade, so
   4 brings out the first grenade carried and each further press the next. While the player types in the chat
-  (Y, U) or console (`), every key goes to the game.
+  (Y, U) or console (`), every key goes to the game. Every join also binds C to crouch and V to the report radio
+  menu (`engine/startup.ts`): crouching forward on the game's own Ctrl is Ctrl+W, which closes the tab.
 - **Under the clock** one band shows, in our style, what the game and plugins would print over the middle of the
   screen: Ultimate Sounds' announcements (`match/announce.ts`), the game's "bomb planted", and a round's end, its
   result from the game's centre message with StatsX's awards and team numbers from its HUD text (`match/roundEnd.ts`).

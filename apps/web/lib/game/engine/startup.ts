@@ -10,6 +10,16 @@ export function hudScale(pixelRatio: number): number {
   return Number.isFinite(pixelRatio) && pixelRatio > 0 ? Math.round(pixelRatio * 100) / 100 : 1;
 }
 
+/**
+ * Keys bound unlike the game's defaults (gfx/shell/kb_def.lst), set at every join since the engine saves binds between
+ * visits. C crouches, as in most browser games: on the game's own crouch key, Ctrl, crouching forward is Ctrl+W, which
+ * closes the browser tab, and a page can't stop it. The report radio menu moves from C to V, which the game leaves free.
+ */
+export const KEY_BINDS: readonly { key: string; command: string }[] = [
+  { key: "c", command: "+duck" },
+  { key: "v", command: "radio3" },
+];
+
 /** Commands to run, in order, to join `address` as `name` (already validated), on a screen of `pixelRatio`. */
 export function joinCommands(name: string, address: string, pixelRatio = 1): string[] {
   return [
@@ -22,9 +32,10 @@ export function joinCommands(name: string, address: string, pixelRatio = 1): str
     "con_notifytime 0",
     // A number key switches straight to that slot's weapon, without the weapon menu in between.
     "hud_fastswitch 1",
-    // The radio menus (Z, X, C) as the text menus they are. With this on, cs16-client swaps them for touch-screen
+    // The radio menus (Z, X, V) as the text menus they are. With this on, cs16-client swaps them for touch-screen
     // buttons, which a desktop never shows, so the radio keys opened nothing.
     "_extended_menus 0",
+    ...KEY_BINDS.map(({ key, command }) => `bind ${key} ${command}`),
     // The game's own HUD at the size of ours (set every time: the engine saves it between visits).
     `hud_scale ${hudScale(pixelRatio)}`,
     `name "${name}"`,

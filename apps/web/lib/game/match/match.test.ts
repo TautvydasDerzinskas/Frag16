@@ -4,6 +4,7 @@ import { screenImages } from "@outpost/protocol";
 import { grenadeCommand, grenadesCarried } from "./grenades";
 import { digitOf, type KeyContext, routeKey } from "./keys";
 import { gameMenu, keyAllowed, nativeMenu, parseTextMenu, radioMenu, withMenuWords } from "./menu";
+import { KEY_BINDS } from "../engine/startup";
 import { RADIO_TABS, radioCalls } from "./radio";
 import { decode, MessageReader } from "./messages";
 import { scoreRows } from "./scoreboard";
@@ -66,7 +67,7 @@ describe("text menus", () => {
     expect(gameMenu("#Terrorist_Select")).toBe("skin");
     expect(gameMenu("#Buy")).toBe("buy");
     expect(gameMenu("\\yWar3FT menu")).toBeUndefined();
-    // The radio menus (Z, X, C) and other tokens without a screen of ours stay the game's.
+    // The radio menus (Z, X, V) and other tokens without a screen of ours stay the game's.
     expect(nativeMenu("#RadioA")).toBe(true);
     expect(nativeMenu("#RadioC ")).toBe(true);
     expect(nativeMenu("#Team_Select")).toBe(false);
@@ -189,7 +190,10 @@ describe("match state", () => {
       const all = parseTextMenu(Array.from({ length: count }, (_, i) => `${i + 1}. "Call"`).join("\n"));
       expect(radioCalls(radio, all, 0x3ff).every((c) => c.icon !== undefined), radio).toBe(true);
     }
-    expect(RADIO_TABS.map((t) => `${t.key}:${t.command}`)).toEqual(["Z:radio1", "X:radio2", "C:radio3"]);
+    expect(RADIO_TABS.map((t) => `${t.key}:${t.command}`)).toEqual(["Z:radio1", "X:radio2", "V:radio3"]);
+    // Each tab's key opens its menu: Z and X by the game's own binds, V by the one every join sets.
+    const bound = new Map<string, string>([["z", "radio1"], ["x", "radio2"], ...KEY_BINDS.map((b) => [b.key, b.command] as [string, string])]);
+    for (const tab of RADIO_TABS) expect(bound.get(tab.key.toLowerCase())).toBe(tab.command);
   });
 
   it("leaves the radio menus to the game when the files lack their words, closing a menu of ours they replace", () => {
