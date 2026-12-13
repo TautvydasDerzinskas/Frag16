@@ -53,7 +53,7 @@ export function botsBlocked({ installed, botsInstalled }: { installed: boolean; 
 
 /** Why the shield rule can't be changed here, if it can't: only Outpost's AMX Mod X plugin can block it. */
 export function shieldBlocked(amxx: { available: boolean; enabled: boolean }): string | undefined {
-  return amxx.available && amxx.enabled ? undefined : 'Needs AMX Mod X, which runs on Apple Silicon only so far.'
+  return amxx.available && amxx.enabled ? undefined : "Needs AMX Mod X, which this copy of Outpost doesn't include."
 }
 
 /** The status bar's bots cell. */

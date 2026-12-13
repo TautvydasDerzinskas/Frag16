@@ -6,9 +6,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { available, catalog, gamedata, gameLibrary, gameRevision, prepare, rulesPlugin, sounds, supported, validateAmxx } from '../src/main/amxx.ts'
+import { available, bundleName, catalog, gamedata, gameLibrary, gameRevision, prepare, rulesPlugin, sounds, supported, validateAmxx } from '../src/main/amxx.ts'
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
+import { library, metamodPlatform, moduleFile } from '../src/main/libraries.ts'
 import { plan, refreshConfig } from '../src/main/launch.ts'
 import { checkPort, parseInfo, parsePlayers, queryPlayers } from '../src/main/query.ts'
 import { botPath, build } from '../src/main/runtime.ts'
@@ -33,8 +34,8 @@ function fakeBundle(t: TestContext): string {
   const list = path.join(bundle, zombie.folder, zombie.list)
   fs.mkdirSync(path.dirname(list), { recursive: true })
   fs.writeFileSync(list, ZOMBIE_LIST)
-  for (const file of ['metamod.dylib', 'amxmodx.dylib', rulesPlugin, ...catalog.map(p => p.id + '.amxx'),
-    'csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', ...gamedata,
+  for (const file of [library('metamod'), library('amxmodx'), rulesPlugin, ...catalog.map(p => p.id + '.amxx'),
+    moduleFile('csx'), 'csstats.amxx', 'statsx.txt', ...gamedata,
     'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file),
     ...zombie.required(bundle).filter(file => !file.endsWith(zombie.list))]) {
     fs.mkdirSync(path.join(bundle, path.dirname(file)), { recursive: true })
@@ -97,7 +98,7 @@ test('a launch loads YaPB after AMX Mod X when it is installed', { skip: !build 
     fs.writeFileSync(path.join(folder, file), '')
   }
   fakeGame(root)
-  // This platform's game library, which on Apple Silicon is also the one AMX Mod X reads.
+  // This platform's game library, which is also the one AMX Mod X reads.
   fs.writeFileSync(path.join(root, 'cstrike/dlls', build[3]), '')
   fs.writeFileSync(path.join(root, build[2]), '')
   fs.writeFileSync(path.join(root, 'cstrike', botPath), '')
@@ -105,7 +106,7 @@ test('a launch loads YaPB after AMX Mod X when it is installed', { skip: !build 
   assert.equal(launch.bots, true)
   if (supported) {
     const plugins = fs.readFileSync(path.join(root, 'cstrike/addons/metamod/plugins.ini'), 'utf8').trim().split('\n')
-    assert.deepEqual(plugins.map(line => line.split(' ')[1]), ['addons/amxmodx/dlls/amxmodx.dylib', botPath])
+    assert.deepEqual(plugins, [`${metamodPlatform()} addons/amxmodx/dlls/${library('amxmodx')}`, `${metamodPlatform()} ${botPath}`])
   } else {
     assert.deepEqual(launch.args.slice(0, 2), ['-dll', botPath])
   }
@@ -193,6 +194,17 @@ test('new and existing profiles enforce required plugins and only known plugin I
   assert.deepEqual(validate({ ...old, amxx: { ...amxx, plugins: ['welcome'] } }).amxx.plugins, [...expected, 'welcome'])
 })
 
+// Metamod loads the game library this platform's engine runs, then the AMX Mod X core built for it.
+test("Metamod loads this platform's game library and AMX Mod X core", t => {
+  const root = temp(t)
+  fakeGame(root)
+  prepare(root, fakeBundle(t), { enabled: true, plugins: [] })
+  const metamod = (file: string) => fs.readFileSync(path.join(root, 'cstrike/addons/metamod', file), 'utf8').trim()
+  assert.equal(metamod('config.ini'), 'gamedll dlls/' + path.basename(gameLibrary))
+  assert.equal(gameLibrary, 'cstrike/dlls/' + (build?.[3] ?? 'cs_arm64.dylib'))
+  assert.equal(metamod('plugins.ini'), `${metamodPlatform()} addons/amxmodx/dlls/${library('amxmodx')}`)
+})
+
 test('isolated plugin lists always include Ultimate Sounds, StatsX and their resources', t => {
   const bundle = fakeBundle(t)
   const first = temp(t)
@@ -201,12 +213,12 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX and their res
   const settings = { enabled: true, plugins: ['welcome'] }
   assert.throws(() => prepare(first, null, settings), /missing/)
   const list = (root: string) => fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/plugins.ini'), 'utf8').trim()
-  assert.deepEqual(prepare(first, bundle, settings), ['-dll', 'addons/metamod/dlls/metamod.dylib'])
+  assert.deepEqual(prepare(first, bundle, settings), ['-dll', 'addons/metamod/dlls/' + library('metamod')])
   prepare(second, bundle, { ...settings, plugins: ['zombie_plague'] })
   assert.equal(list(first), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nwelcome.amxx')
   assert.equal(list(second), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx')
   const amx = path.join(first, 'cstrike/addons/amxmodx')
-  for (const file of ['modules/csx_amxx.dylib', 'data/lang/statsx.txt', 'data/csstats.amxx', 'plugins/statsx.amxx',
+  for (const file of ['modules/' + moduleFile('csx'), 'data/lang/statsx.txt', 'data/csstats.amxx', 'plugins/statsx.amxx',
     ...gamedata.map(file => 'data/' + file)]) {
     assert.ok(fs.existsSync(path.join(amx, file)), file)
   }
@@ -225,7 +237,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX and their res
   fs.writeFileSync(ranks, 'existing rankings')
   prepare(first, bundle, { ...settings, plugins: [] })
   assert.equal(fs.readFileSync(ranks, 'utf8'), 'existing rankings')
-  for (const file of ['csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', 'statsx.amxx', ...gamedata]) {
+  for (const file of [moduleFile('csx'), 'csstats.amxx', 'statsx.txt', 'statsx.amxx', ...gamedata]) {
     fs.unlinkSync(path.join(bundle, file))
     assert.throws(() => prepare(first, bundle, settings), /missing/)
     fs.writeFileSync(path.join(bundle, file), 'test')
@@ -253,7 +265,7 @@ test("every AMX Mod X server runs Outpost's rules plugin, which reads the shield
   assert.ok(config().includes('outpost_shield 0'), 'the shield is off by default')
   assert.ok(config().includes('csstats_rank 0'))
   assert.ok(fs.existsSync(path.join(amx, 'plugins', rulesPlugin)))
-  assert.ok(fs.existsSync(path.join(amx, 'modules/cstrike_amxx.dylib')))
+  assert.ok(fs.existsSync(path.join(amx, 'modules', moduleFile('cstrike'))))
   prepare(root, bundle, none, { ...defaultRules(), shield: true })
   assert.ok(config().includes('outpost_shield 1'))
   // A save while the server runs rewrites it, so the next map keeps the new rule.
@@ -295,7 +307,7 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   fs.mkdirSync(path.join(root, 'cstrike'))
   const settings = { enabled: true, plugins: ['war3ft'] }
   assert.throws(() => prepare(root, bundle, settings), /Warcraft 3 Frozen Throne is not in this build/)
-  const war3 = ['war3ft.amxx', 'war3FT.txt', 'wc3.css', 'engine_amxx.dylib', 'fun_amxx.dylib',
+  const war3 = ['war3ft.amxx', 'war3FT.txt', 'wc3.css', moduleFile('engine'), moduleFile('fun'),
     'war3ft/war3FT.cfg', 'war3ft/disable/item_gloves.cfg', 'war3ft/disable/skill_orc_nade.cfg']
   for (const file of war3) {
     fs.mkdirSync(path.join(bundle, path.dirname(file)), { recursive: true })
@@ -307,7 +319,7 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   const read = (file: string) => fs.readFileSync(path.join(amx, file), 'utf8').trim()
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nengine\nfun')
   assert.equal(read('configs/plugins.ini'), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nwar3ft.amxx')
-  for (const file of ['modules/engine_amxx.dylib', 'modules/fun_amxx.dylib', 'data/lang/war3FT.txt',
+  for (const file of ['modules/' + moduleFile('engine'), 'modules/' + moduleFile('fun'), 'data/lang/war3FT.txt',
     'plugins/war3ft.amxx', 'configs/war3ft/war3FT.cfg', 'configs/war3ft/disable/item_gloves.cfg',
     'configs/war3ft/disable/skill_orc_nade.cfg']) {
     assert.ok(fs.existsSync(path.join(amx, file)), file)
@@ -332,7 +344,7 @@ test('Zombie Plague installs its own plugin list, modules, configs and media', t
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfun\nfakemeta\nhamsandwich')
   for (const file of ['plugins/zp50_core.amxx', 'plugins/zp50_class_zombie.amxx', 'configs/zombieplague.cfg',
     'configs/zombieplague.ini', 'data/lang/zombie_plague.txt', 'data/lang/zombie_plague50.txt',
-    ...zombie.modules.map(name => `modules/${name}_amxx.dylib`)]) {
+    ...zombie.modules.map(name => 'modules/' + moduleFile(name))]) {
     assert.ok(fs.existsSync(path.join(amx, file)), file)
   }
   assert.ok(fs.existsSync(path.join(root, 'cstrike/models/player/zombie_source/zombie_source.mdl')))
@@ -379,7 +391,7 @@ test('War3FT lists every stock sound its patch uses, so browser players get them
   for (const file of war3?.precache ?? []) assert.match(file, /^[a-z0-9_]+(\/[a-z0-9_]+)*\.[a-z0-9]+$/)
 })
 
-const BUNDLE = path.join(import.meta.dirname, '../build/amxx-darwin-arm64')
+const BUNDLE = path.join(import.meta.dirname, '../build', bundleName)
 
 test('Zombie Plague lists its whole media pack, so browser players get it with the map',
   { skip: fs.existsSync(path.join(BUNDLE, zombie.folder)) ? false : 'needs npm run build:amxx' }, () => {

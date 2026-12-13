@@ -12,7 +12,7 @@ import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import type { Settings } from '../src/shared/types.ts'
-import { supported } from '../src/main/amxx.ts'
+import { bundleName, supported } from '../src/main/amxx.ts'
 import { defaults, validate } from '../src/main/config.ts'
 import type { ConsoleKind } from '../src/main/console.ts'
 import { plan } from '../src/main/launch.ts'
@@ -23,8 +23,9 @@ import { Server } from '../src/main/server.ts'
 const OUTPOST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const GAME = path.resolve(process.env.GAME_DATA_DIR ?? path.join(OUTPOST, 'server-data'))
 const PORT = Number(process.env.LIVE_PORT ?? 27061)
-// Apple Silicon always runs AMX Mod X, so YaPB loads through Metamod there. Elsewhere it loads with -dll.
-const BUNDLE = supported ? path.join(OUTPOST, 'build', 'amxx-darwin-arm64') : null
+// Where AMX Mod X is built (Apple Silicon, Linux x64), Outpost always runs it, so YaPB loads through Metamod there.
+// Elsewhere it loads with -dll.
+const BUNDLE = supported ? path.join(OUTPOST, 'build', bundleName) : null
 const CONSOLE = process.env.LIVE_CONSOLE as ConsoleKind | undefined
 
 /** Waits until `check` returns something, polling each second, or fails saying what it waited for. */

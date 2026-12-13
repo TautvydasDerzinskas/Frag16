@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { moduleFile } from './libraries.ts'
 
 // Zombie Plague 5.0.8, as native/zombie.py lays it out in the bundle: an amxmodx folder (plugins, their list,
 // configs and language files) that merges into the server's, and a cstrike folder of models, sounds and a sprite.
@@ -21,7 +22,7 @@ export function required(bundle: string): string[] {
   const file = path.join(bundle, folder, list)
   const plugins = fs.existsSync(file) ? listed(fs.readFileSync(file, 'utf8')) : []
   return [list, ...files, ...plugins.map(name => 'amxmodx/plugins/' + name)].map(name => folder + '/' + name)
-    .concat(modules.map(name => name + '_amxx.dylib'))
+    .concat(modules.map(moduleFile))
 }
 
 /** Copies Zombie Plague into a server's engine root. Earlier copies are overwritten, so its configs reset each launch. */

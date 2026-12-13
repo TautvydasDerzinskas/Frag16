@@ -15,7 +15,7 @@ const page = path.join(__dirname, 'ui', 'index.html')
 const root = path.join(app.getPath('userData'), 'engine-v1')
 const file = path.join(app.getPath('userData'), 'server.json')
 const bundle = amxx.supported
-  ? path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'build'), 'amxx-darwin-arm64')
+  ? path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'build'), amxx.bundleName)
   : null
 const server = new Server(next => plan(next, root, bundle))
 let settings: Settings = defaults()

@@ -1,6 +1,6 @@
 // Runs the Pawn checks from native/checks in a headless dedicated server with the built AMX Mod X bundle, then fails
 // on any check that reports a failure or never reports. It needs three things this machine may not have:
-//   npm run build:amxx                  the bundle with its checks (Apple Silicon only)
+//   npm run build:amxx                  the bundle with its checks (Apple Silicon or Linux x64)
 //   OUTPOST_ENGINE or .cache/dev-server/engine   an installed engine (npm run dev:server installs one)
 //   GAME_DATA_DIR or server-data        the folder holding valve/ and cstrike/
 // The engine is copied to a temporary folder, so a running dev server is not touched. Set CHECK_LOG to a file path
@@ -12,11 +12,13 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { bundleName } from '../src/main/amxx.ts'
 import { defaults } from '../src/main/config.ts'
 import { plan } from '../src/main/launch.ts'
+import { libraryNames } from '../src/main/libraries.ts'
 
 const OUTPOST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const BUNDLE = path.join(OUTPOST, 'build', 'amxx-darwin-arm64')
+const BUNDLE = path.join(OUTPOST, 'build', bundleName)
 const CHECKS = path.join(BUNDLE, 'checks')
 const ENGINE = path.resolve(process.env.OUTPOST_ENGINE ?? path.join(OUTPOST, '..', '..', '.cache', 'dev-server', 'engine'))
 const GAME = path.resolve(process.env.GAME_DATA_DIR ?? path.join(OUTPOST, 'server-data'))
@@ -111,9 +113,10 @@ const skip = missing.length ? `needs ${missing.join(', ')}` : false
 test('AMX Mod X runtime checks pass in a headless server', { skip, timeout: TIMEOUT + 15_000 }, async () => {
   // Every module in the bundle is loaded, so checks can use them.
   const run = await runChecks([], CHECKS, addons => {
-    const modules = fs.readdirSync(BUNDLE).filter(file => file.endsWith('_amxx.dylib'))
+    const suffix = libraryNames()?.moduleSuffix ?? '_amxx.dylib'
+    const modules = fs.readdirSync(BUNDLE).filter(file => file.endsWith(suffix))
     for (const file of modules) fs.copyFileSync(path.join(BUNDLE, file), path.join(addons, 'modules', file))
-    fs.writeFileSync(path.join(addons, 'configs', 'modules.ini'), modules.map(file => file.replace('_amxx.dylib', '')).join('\n') + '\n')
+    fs.writeFileSync(path.join(addons, 'configs', 'modules.ini'), modules.map(file => file.slice(0, -suffix.length)).join('\n') + '\n')
   })
   if (process.env.CHECK_LOG) fs.writeFileSync(process.env.CHECK_LOG, run.log)
   assertChecks(run)

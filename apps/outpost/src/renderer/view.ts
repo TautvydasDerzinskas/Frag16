@@ -40,7 +40,7 @@ export function amxxStatus({ available, enabled, state }: AmxxView): string {
 }
 
 export function pluginHint({ available, state }: Pick<AmxxView, 'available' | 'state'>): string {
-  if (!available) return 'Plugins need the Apple Silicon build with AMX Mod X.'
+  if (!available) return "Plugins need AMX Mod X, which this copy of Outpost doesn't include."
   if (state.unconfirmed?.length) return 'Plugin startup unconfirmed. Check the console for errors.'
   if (isActive(state.status)) return 'Stop the server to change plugins.'
   return 'Changes save straight away and apply on the next start. One game mode at a time.'
