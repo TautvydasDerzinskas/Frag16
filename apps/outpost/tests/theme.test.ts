@@ -26,3 +26,16 @@ test('styles take every colour from the theme tokens', () => {
   }
   assert.deepEqual(literals, [])
 })
+
+// The theme draws select arrows as data: SVG images. The page's policy allowed only its own files, so the browser
+// dropped them and every drop-down lost its arrow.
+test("Outpost's page policy allows every image its stylesheet uses", async () => {
+  const sass = await import('sass')
+  const outpost = path.join(ROOT, 'apps/outpost')
+  const css = sass.compile(path.join(outpost, 'src/renderer/styles/app.scss'), { loadPaths: [path.join(outpost, 'node_modules')] }).css
+  const html = fs.readFileSync(path.join(outpost, 'src/renderer/index.html'), 'utf8')
+  const images = html.match(/img-src ([^;"]+)/)?.[1]?.split(' ') ?? []
+  const schemes = new Set([...css.matchAll(/url\(\s*["']?([a-z]+):/gi)].map(([, scheme]) => scheme + ':'))
+  assert.ok(schemes.size > 0, 'the stylesheet uses images')
+  for (const scheme of schemes) assert.ok(images.includes(scheme), `img-src allows ${scheme} images`)
+})
