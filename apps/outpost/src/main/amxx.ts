@@ -143,12 +143,12 @@ export function gamedataMismatch(root: string, bundle: string | null): boolean {
 }
 
 /** The variables Outpost's rules plugin reads, one "name value" line each, for amxx.cfg or the live console. */
-export function pluginCvars(rules: Pick<Rules, 'shield'>): string[] {
-  return ['outpost_shield ' + (rules.shield ? '1' : '0')]
+export function pluginCvars(rules: Pick<Rules, 'shield' | 'bombTimer'>): string[] {
+  return ['outpost_shield ' + (rules.shield ? '1' : '0'), 'outpost_bombtimer ' + (rules.bombTimer ? '1' : '0')]
 }
 
 /** amxx.cfg, which AMX Mod X runs on every map once its plugins have registered their variables. */
-export function writeAmxxConfig(root: string, rules: Pick<Rules, 'shield'>): void {
+export function writeAmxxConfig(root: string, rules: Pick<Rules, 'shield' | 'bombTimer'>): void {
   // Identify players by name on servers without Steam IDs.
   fs.writeFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'), ['csstats_rank 0', ...pluginCvars(rules), ''].join('\n'))
 }

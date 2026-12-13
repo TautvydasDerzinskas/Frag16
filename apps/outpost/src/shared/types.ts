@@ -9,6 +9,8 @@ export type Rules = {
   friendlyFire: boolean;
   /** Counter-terrorists may buy the tactical shield. Needs AMX Mod X: the game has no setting for it. */
   shield: boolean;
+  /** The round timer counts down the planted bomb, which the game hides once it is planted. Needs AMX Mod X. */
+  bombTimer: boolean;
   /** Moves players to even out the teams, which may differ by two at most. */
   teamBalance: boolean;
   /** Both teams, and the dead, hear everyone. */

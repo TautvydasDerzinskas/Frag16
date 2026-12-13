@@ -2,7 +2,7 @@
 import { defaultRules, steps } from '../shared/game.ts'
 import type { Rules } from '../shared/types.ts'
 
-const switches = ['friendlyFire', 'shield', 'teamBalance', 'allTalk', 'flashlight', 'footsteps', 'kickTeamKillers'] as const
+const switches = ['friendlyFire', 'shield', 'bombTimer', 'teamBalance', 'allTalk', 'flashlight', 'footsteps', 'kickTeamKillers'] as const
 
 /**
  * Checks game rules from disk or IPC (untrusted) and returns a clean copy. A rule missing from an older profile
@@ -41,7 +41,7 @@ const flag = (on: boolean): string => on ? '1' : '0'
 
 /**
  * The game's console variables that set these rules, one "name value" line each, for server.cfg or the live console.
- * The shield is Outpost's AMX Mod X plugin's (amxx.pluginCvars).
+ * The shield and the bomb countdown are Outpost's AMX Mod X plugin's (amxx.pluginCvars).
  */
 export function ruleCvars(rules: Rules): string[] {
   const team = rules.deadView === 'team' ? '1' : '0'

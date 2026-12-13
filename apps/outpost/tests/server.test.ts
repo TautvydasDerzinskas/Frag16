@@ -276,6 +276,7 @@ test("every AMX Mod X server runs Outpost's rules plugin, which reads the shield
   const none = { enabled: true, plugins: [] }
   prepare(root, bundle, none)
   assert.ok(config().includes('outpost_shield 0'), 'the shield is off by default')
+  assert.ok(config().includes('outpost_bombtimer 1'), 'the bomb countdown is on by default')
   assert.ok(config().includes('csstats_rank 0'))
   assert.ok(fs.existsSync(path.join(amx, 'plugins', rulesPlugin)))
   assert.ok(fs.existsSync(path.join(amx, 'modules', moduleFile('cstrike'))))

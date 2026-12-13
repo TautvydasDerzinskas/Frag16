@@ -72,9 +72,14 @@ export const fillLimit = (slots: number): number => slots - 1
 /** AMX Mod X as Settings sees it: built into this copy of Outpost, switched on, and fitting the game library. */
 export type AmxxState = { available: boolean; enabled: boolean; gamedataMismatch: boolean; plugins: readonly string[] }
 
+/** Why a rule that Outpost's AMX Mod X plugin carries out can't be changed here, if it can't. */
+export function amxxBlocked(amxx: AmxxState): string | undefined {
+  return !amxx.available || !amxx.enabled ? "Needs AMX Mod X, which this copy of Outpost doesn't include." : undefined
+}
+
 /** Why the shield rule can't be changed here, if it can't: only Outpost's AMX Mod X plugin can block it. */
 export function shieldBlocked(amxx: AmxxState): string | undefined {
-  if (!amxx.available || !amxx.enabled) return "Needs AMX Mod X, which this copy of Outpost doesn't include."
+  if (amxxBlocked(amxx)) return amxxBlocked(amxx)
   // Without gamedata the CStrike module reports no buys, so the plugin can't refuse a shield.
   if (amxx.gamedataMismatch) return "AMX Mod X can't enforce this: the installed game library isn't the one it was built for."
   return undefined
