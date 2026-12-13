@@ -117,28 +117,42 @@ jobs:
           enableCrossOsArchive: true
 
   amxx:
-    name: AMX Mod X for Linux
-    # The oldest supported runner, so the libraries need no newer C library than most Linux systems have.
-    runs-on: ubuntu-22.04
+    name: AMX Mod X for ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest supported runner, so the libraries need no newer C library than most Linux systems have.
+          - system: Linux
+            os: ubuntu-22.04
+            target: linux-x64
+          # clang comes with the runner's LLVM, and finds Visual Studio's C runtime and Windows SDK itself.
+          - system: Windows
+            os: windows-latest
+            target: win32-x64
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/outpost
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq clang zlib1g-dev
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq clang zlib1g-dev
       # The pinned source revisions and Zombie Plague's release archives, fetched once.
       - uses: actions/cache@v6
         with:
           path: apps/outpost/.runtime/amxx-cache
           key: amxx-sources-${{ hashFiles('apps/outpost/native/build.py', 'apps/outpost/native/zombie.py') }}
-      - run: python3 native/build.py
+      # Windows installs Python 3 as python, without a python3 command.
+      - run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} native/build.py
       - name: Libraries need only these C library versions
+        if: runner.os == 'Linux'
         run: objdump -T build/amxx-linux-x64/*.so | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -3
       - uses: actions/upload-artifact@v7
         with:
-          name: amxx-linux-x64
-          path: apps/outpost/build/amxx-linux-x64
+          name: amxx-${{ matrix.target }}
+          path: apps/outpost/build/amxx-${{ matrix.target }}
           retention-days: 7
 
   live:
