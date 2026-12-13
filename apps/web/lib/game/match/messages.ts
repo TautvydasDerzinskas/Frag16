@@ -99,6 +99,8 @@ export const decode = {
     r.coord();
     return { planted: r.byte() === 1 };
   },
+  /** Sent to everyone when a planted bomb is defused or explodes (and to terrorists when one picks up a dropped bomb). */
+  BombPickup: () => ({}),
   /** One part of a menu; `more` means the next ShowMenu continues the text. */
   ShowMenu: (r: MessageReader) => {
     const keys = r.short();

@@ -91,6 +91,8 @@ export const initialState = (): MatchState => ({
  * fuse: the next round can't start sooner, since a planted bomb's round lasts at least another five seconds.
  */
 export const BOMB_FUSE_WINDOW_MS = 3000;
+/** A round time this close to the fuse's end, while it burns, is the fuse sent again (servers with mp_show_bomb_timer). */
+const FUSE_MATCH_MS = 1500;
 
 const blankPlayer: Player = { team: "UNASSIGNED", frags: 0, deaths: 0, dead: false, bomb: false, vip: false };
 
@@ -164,10 +166,21 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       if (bomb === "planted" && bombEndsAt === null && plantedAt !== null && now - plantedAt <= BOMB_FUSE_WINDOW_MS) {
         return withHud(state, { bombEndsAt: endsAt });
       }
+      // While the fuse burns, the round can't have ended (BombPickup ends it): this is the server sending the clock
+      // again to a player who spawned or joined mid-round, as War3FT's respawns do. The bomb stays.
+      if (bomb === "planted" && bombEndsAt !== null && now < bombEndsAt) {
+        return withHud(state, Math.abs(endsAt - bombEndsAt) <= FUSE_MATCH_MS ? { bombEndsAt: endsAt } : { roundEndsAt: endsAt });
+      }
       return withHud(state, { roundEndsAt: endsAt, bomb: bomb === "planted" ? "none" : bomb, plantedAt: null, bombEndsAt: null });
     }
     case "BombDrop":
-      return message.data.planted ? withHud(state, { bomb: "planted", plantedAt: now, bombEndsAt: null }) : state;
+      if (!message.data.planted) return state;
+      // The plant told again, to a player who joined or spawned mid-round: the fuse burns on.
+      if (state.hud.bomb === "planted" && state.hud.bombEndsAt !== null && now < state.hud.bombEndsAt) return state;
+      return withHud(state, { bomb: "planted", plantedAt: now, bombEndsAt: null });
+    case "BombPickup":
+      // Defused or blown: the bomb's part of the round is over. (A terrorist picking up a dropped bomb isn't one.)
+      return state.hud.bomb === "planted" ? withHud(state, { bomb: "none", plantedAt: null, bombEndsAt: null }) : state;
     case "ShowMenu": {
       const text = state.pendingMenu + message.data.text;
       if (message.data.more) return { ...state, pendingMenu: text };

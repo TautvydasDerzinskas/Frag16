@@ -110,6 +110,25 @@ describe("match state", () => {
     expect(s.hud).toMatchObject({ bomb: "none", roundEndsAt: 261_000, plantedAt: null, bombEndsAt: null });
   });
 
+  it("keeps the fuse when the server sends the clock again mid-round, and ends it when the bomb is defused or blows", () => {
+    let s = step(initialState(), "RoundTime", msg(["s", 150]), 0);
+    s = step(s, "BombDrop", msg(["s", 0], ["s", 0], ["s", 0], ["b", 1]), 60_000);
+    s = step(s, "RoundTime", msg(["s", 44]), 61_000);
+    // We respawn mid-round (War3FT): the server sends the round's clock, then the plant, again.
+    s = step(s, "RoundTime", msg(["s", 70]), 70_000);
+    s = step(s, "BombDrop", msg(["s", 0], ["s", 0], ["s", 0], ["b", 1]), 70_000);
+    expect(s.hud).toMatchObject({ bomb: "planted", plantedAt: 60_000, bombEndsAt: 105_000, roundEndsAt: 140_000 });
+    // A server with mp_show_bomb_timer sends the fuse itself as the clock: it stays the fuse.
+    s = step(s, "RoundTime", msg(["s", 25]), 80_500);
+    expect(s.hud).toMatchObject({ bomb: "planted", bombEndsAt: 105_500, roundEndsAt: 140_000 });
+    // Defused: everyone hears BombPickup.
+    s = step(s, "BombPickup", new Uint8Array(), 90_000);
+    expect(s.hud).toMatchObject({ bomb: "none", plantedAt: null, bombEndsAt: null });
+    // A terrorist picking up a dropped bomb is no planted bomb's end.
+    const carried = step(initialState(), "StatusIcon", msg(["b", 1], ["str", "c4"]));
+    expect(step(carried, "BombPickup", new Uint8Array()).hud.bomb).toBe("carrying");
+  });
+
   it("keeps a planted bomb without a countdown on servers that send no fuse", () => {
     let s = step(initialState(), "BombDrop", msg(["s", 0], ["s", 0], ["s", 0], ["b", 1]), 60_000);
     s = step(s, "RoundTime", msg(["s", 150]), 60_000 + BOMB_FUSE_WINDOW_MS + 5_000);
