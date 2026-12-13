@@ -17,7 +17,7 @@ describe("plainLaunch", () => {
     const rules = { ...defaultRules(), friendlyFire: true };
     const bots = defaultBots();
     const launch = plainLaunch(
-      { engine, gameDir: "/games/hl", port: 27116, map: "de_inferno", name: "Local test", rules, bots },
+      { engine, gameDir: "/games/hl", port: 27116, map: "de_inferno", name: "Local test", rules, bots, slots: 12 },
       writeConfig,
       () => [],
     );
@@ -26,8 +26,10 @@ describe("plainLaunch", () => {
     expect(config).toContain("mp_friendlyfire 1");
     expect(config).toMatch(/^sv_lan 1$/m);
     expect(config).toMatch(/^public 0$/m);
+    // Browser players all come through the bridge from 127.0.0.1, so a group of them may join together.
+    expect(config).toMatch(/^sv_connect_max_per_ip 6$/m);
     expect(launch.args).toEqual(
-      expect.arrayContaining(["-port", "27116", "-rodir", "/games/hl", "+map", "de_inferno"]),
+      expect.arrayContaining(["-port", "27116", "-rodir", "/games/hl", "+maxplayers", "12", "+map", "de_inferno"]),
     );
     // The engine's program on this system (xash on Linux), which finds its libraries in the engine folder.
     expect(launch.file).toBe(join(engine, build?.[2] ?? ""));
@@ -42,7 +44,16 @@ describe("plainLaunch", () => {
     const bots = { ...defaultBots(), enabled: true, fill: 6 };
     const calls: [string, unknown, boolean][] = [];
     const launch = plainLaunch(
-      { engine, gameDir: "/games/hl", port: 27116, map: "de_inferno", name: "Local test", rules: defaultRules(), bots },
+      {
+        engine,
+        gameDir: "/games/hl",
+        port: 27116,
+        map: "de_inferno",
+        name: "Local test",
+        rules: defaultRules(),
+        bots,
+        slots: 12,
+      },
       writeConfig,
       (root, settings, metamod) => {
         calls.push([root, settings.bots, metamod]);

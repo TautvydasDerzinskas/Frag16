@@ -5,18 +5,19 @@ import type { Settings } from "../../../apps/server/src/shared/types.ts";
 
 export type PlainServer = { engine: string; gameDir: string; port: number; map: string } & Pick<
   Settings,
-  "name" | "rules" | "bots"
+  "name" | "rules" | "bots" | "slots"
 >;
 /** Frag16 Server's bots.prepareBots: sets YaPB up and returns the arguments that load it. */
 type PrepareBots = (root: string, settings: Pick<Settings, "bots">, metamod: boolean) => string[];
 
 /**
- * `writeConfig` is Frag16 Server's own (launch.writeConfig): it writes server.cfg, which sets the hostname and game rules.
+ * `writeConfig` is Frag16 Server's own (launch.writeConfig): it writes server.cfg, which sets the hostname, the game rules
+ * and how many players may join from one address at once.
  * `prepareBots` is too; without Metamod, YaPB loads as the game library and loads the game.
  */
 export function plainLaunch(
   server: PlainServer,
-  writeConfig: (root: string, config: Pick<Settings, "name" | "rules" | "listed">) => void,
+  writeConfig: (root: string, config: Pick<Settings, "name" | "rules" | "listed" | "slots">) => void,
   prepareBots: PrepareBots,
 ): Launch {
   // A development server is never listed on the master servers.
@@ -42,7 +43,7 @@ export function plainLaunch(
       "+public",
       "0",
       "+maxplayers",
-      "12",
+      String(server.slots),
       "+map",
       server.map,
     ],
