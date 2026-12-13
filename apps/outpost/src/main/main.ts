@@ -6,7 +6,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, type IpcMainInvokeEvent
 import type { Settings, Snapshot } from '../shared/types.ts'
 import * as amxx from './amxx.ts'
 import { defaults, lanAddress, maps, saveSettings, validate } from './config.ts'
-import { checkData, checkMaps, plan, refreshConfig } from './launch.ts'
+import { checkData, checkMaps, plan, saveAndRefresh } from './launch.ts'
 import { botsInstalled, install, installBots, installed } from './runtime.ts'
 import { Server } from './server.ts'
 import * as tray from './tray.ts'
@@ -152,8 +152,7 @@ function configure() {
     if (next.folder !== settings.folder && next.folder !== selectedFolder) throw Error('Use Browse to choose game data.')
     if (next.folder) checkMaps(next)
     if (next.bots.enabled && !botsInstalled(root)) throw Error('Download YaPB to add bots.')
-    if (server.run) refreshConfig(root, next)
-    settings = saveSettings(file, next)
+    settings = saveAndRefresh(file, root, next, !!server.run)
     if (server.run) server.configure(settings)
     else server.update('Offline')
     server.log('Server settings saved.', 'success')

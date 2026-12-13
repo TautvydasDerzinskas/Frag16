@@ -10,7 +10,7 @@ import { available, catalog, gamedata, gamedataMismatch, gameLibrary, gameRevisi
   validateAmxx } from '../src/main/amxx.ts'
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
-import { plan, refreshConfig } from '../src/main/launch.ts'
+import { plan, refreshConfig, saveAndRefresh } from '../src/main/launch.ts'
 import { checkPort, parseInfo, parsePlayers, queryPlayers } from '../src/main/query.ts'
 import { botPath, build } from '../src/main/runtime.ts'
 import { type Run, schedule, Server } from '../src/main/server.ts'
@@ -262,6 +262,24 @@ test("every AMX Mod X server runs Outpost's rules plugin, which reads the shield
   assert.ok(config().includes('outpost_shield 0'))
   fs.unlinkSync(path.join(bundle, rulesPlugin))
   assert.throws(() => prepare(root, bundle, none), /missing/)
+})
+
+// The save handler rewrote the running server's config before it saved the settings. When the save failed, the next
+// map read the rules the failed save had rejected.
+test("a failed save leaves a running server's config as it was", t => {
+  const root = temp(t)
+  fs.mkdirSync(path.join(root, 'cstrike/addons/amxmodx/configs'), { recursive: true })
+  const serverCfg = path.join(root, 'cstrike/server.cfg')
+  fs.writeFileSync(serverCfg, 'hostname "Before"\n')
+  const next = validate({ ...defaults(), name: 'After' })
+  assert.throws(() => saveAndRefresh(path.join(root, 'missing', 'server.json'), root, next, true))
+  assert.equal(fs.readFileSync(serverCfg, 'utf8'), 'hostname "Before"\n')
+  // A save that succeeds rewrites it, and only while the server runs.
+  const file = path.join(root, 'server.json')
+  assert.equal(saveAndRefresh(file, root, next, false).name, 'After')
+  assert.equal(fs.readFileSync(serverCfg, 'utf8'), 'hostname "Before"\n')
+  saveAndRefresh(file, root, next, true)
+  assert.match(fs.readFileSync(serverCfg, 'utf8'), /hostname "After"/)
 })
 
 test('gamedata is installed only for the game library it was measured for', t => {
