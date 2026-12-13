@@ -4,7 +4,7 @@ import type { Admin, Role } from "./admin";
 import {
   type Bar, barKey, type BarKey, barView, type BarView, choose, CLOSED_BAR, itemsOf, levelOf, matchOf, openBar, playedText, titleOf, withQuery,
 } from "./adminBar";
-import { type KeyContext, routeKey } from "./keys";
+import { isConsoleKey, type KeyContext, routeKey } from "./keys";
 import { DEFAULT_RULES } from "./buy";
 import type { Player } from "./state";
 
@@ -220,6 +220,8 @@ describe("admin bar: keys", () => {
     expect(bar).toMatchObject({ open: true, query: "" });
     expect(press(bar, view, "Escape").bar.open).toBe(false);
     expect(press(bans, view, "F2").bar.open).toBe(false);
+    // So does the console key, which opens it for admins.
+    expect(press(bans, view, "Backquote")).toMatchObject({ bar: { open: false }, take: true });
     // ← and Backspace go up too, off the search.
     expect(levelOf(press(bans, view, "ArrowLeft").bar).kind).toBe("player");
     expect(levelOf(press(bans, view, "Backspace").bar).kind).toBe("player");
@@ -263,14 +265,36 @@ describe("admin bar: an invite code", () => {
     expect(itemsOf(withQuery(bar, '"; "'), view).map((i) => i.does.kind)).toEqual(["none"]);
   });
 
+  const ctx = (over: Partial<KeyContext>): KeyContext => ({
+    menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: true, typing: false, preview: 0, grenade: null, voteKick: false, admin: "admin", ...over,
+  });
+
   it("opens with F2 on a server with Outpost's admins, over the buy screen, but not while typing", () => {
-    const ctx = (over: Partial<KeyContext>): KeyContext => ({
-      menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: true, typing: false, preview: 0, grenade: null, voteKick: false, admin: true, ...over,
-    });
     expect(routeKey("F2", true, ctx({}))).toEqual({ take: true, admin: true, buy: undefined });
     expect(routeKey("F2", true, ctx({ buy: { open: true, first: 2 } }))).toMatchObject({ admin: true, buy: { open: false, first: null } });
     expect(routeKey("F2", false, ctx({}))).toEqual({ take: true });
-    expect(routeKey("F2", true, ctx({ admin: false }))).toEqual({ take: false });
+    expect(routeKey("F2", true, ctx({ admin: null }))).toEqual({ take: false });
     expect(routeKey("F2", true, ctx({ typing: true })).take).toBe(false);
+    // A player without a role gets the box for an admin code.
+    expect(routeKey("F2", true, ctx({ admin: "none" }))).toMatchObject({ take: true, admin: true });
+  });
+
+  // The game's console is never for players: the key that opens it opens the bar for admins, as F2 does, and does
+  // nothing for anyone else, whatever is open, so it never reaches the game.
+  it("opens with the console key for admins only, and never lets that key reach the game", () => {
+    for (const admin of ["moderator", "admin", "owner"] as const) {
+      expect(routeKey("Backquote", true, ctx({ admin }))).toEqual({ take: true, admin: true, buy: undefined });
+    }
+    expect(routeKey("Backquote", true, ctx({ buy: { open: true, first: 1 } }))).toMatchObject({ admin: true, buy: { open: false, first: null } });
+    for (const admin of [null, "none"] as const) expect(routeKey("Backquote", true, ctx({ admin }))).toEqual({ take: true });
+    expect(routeKey("Backquote", false, ctx({}))).toEqual({ take: true });
+    // While typing in the chat it neither opens the console nor the bar, and the line stays open.
+    expect(routeKey("Backquote", true, ctx({ typing: true }))).toEqual({ take: true });
+    expect(routeKey("Backquote", true, ctx({ admin: "none", menu: { kind: "game", screen: "team", keys: 3, source: "vgui" } }))).toEqual({ take: true });
+    // The key left of 1, or whichever types ` or ~ in the player's layout.
+    expect(isConsoleKey("Backquote", "§")).toBe(true);
+    expect(isConsoleKey("IntlBackslash", "`")).toBe(true);
+    expect(isConsoleKey("Digit1", "~")).toBe(true);
+    expect(isConsoleKey("KeyQ", "q")).toBe(false);
   });
 });

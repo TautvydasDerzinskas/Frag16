@@ -20,7 +20,7 @@ const send = (s: MatchState, state: number, v: number, now: number) =>
   apply(apply(s, value(VOTE_KICK_SLOTS.value, v), now), value(VOTE_KICK_SLOTS.state, state), now);
 const at = (state: VoteKick["state"], v = 0, when = 0): VoteKick => ({ state, value: v, at: when });
 const ctx = (voteKick: boolean): KeyContext => ({
-  menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: false, typing: false, preview: 0, grenade: null, voteKick, admin: false,
+  menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: false, typing: false, preview: 0, grenade: null, voteKick, admin: null,
 });
 
 describe("vote kick", () => {

@@ -5,10 +5,12 @@
 //   4 brings out a grenade, and the next one carried at each press (grenades.ts)
 //   K, while dead, starts a vote kick where the server allows it now (voteKick.ts)
 //   F2 opens the admin command bar on servers with Outpost's admins (adminBar.ts), which then has the keyboard
+//   ` (~) never opens the game's console: it opens the admin bar for admins, and does nothing for anyone else
 //   In the buy screen, 6 / 7 fill up on ammo, , / . buy a magazine, Backspace goes back to the categories
 //   1–0 pick in an open menu · Esc closes ours, or pauses when none is open
 //   In the skin step, ↑↓ preview a look and Enter picks it
-// While the player types in the game's chat (Y, U) or console (`), every key goes to the game.
+// While the player types in the game's chat (Y, U), every other key goes to the game.
+import type { Role } from "./admin";
 import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyRules, type BuyTeam, findGroup, findItem } from "./buy";
 import { keyAllowed } from "./menu";
 import type { Menu } from "./state";
@@ -30,8 +32,8 @@ export type KeyContext = {
   grenade: string | null;
   /** The HUD's vote kick button shows, ready to press. */
   voteKick: boolean;
-  /** The server runs Outpost's admins, so F2 opens the command bar. */
-  admin: boolean;
+  /** The player's role on a server that runs Outpost's admins, where F2 opens the command bar; null elsewhere. */
+  admin: Role | null;
 };
 
 export type KeyResult = {
@@ -54,6 +56,12 @@ export type KeyResult = {
 
 const CLOSED = { open: false, first: null };
 
+/**
+ * The key that opens the game's console: the one left of 1 on most keyboards, or whichever types ` or ~ in this
+ * layout, as the engine may read either. The screen passes it to routeKey and barKey as "Backquote".
+ */
+export const isConsoleKey = (code: string, key: string): boolean => code === "Backquote" || key === "`" || key === "~";
+
 /** 1–9 and 0 (as 10) from KeyboardEvent.code, so it works on any keyboard layout. */
 export function digitOf(code: string): number | null {
   const m = code.match(/^(?:Digit|Numpad)(\d)$/);
@@ -63,14 +71,17 @@ export function digitOf(code: string): number | null {
 }
 
 export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResult {
-  if (ctx.typing) {
-    // Enter sends the line and Esc drops it; the console closes with ` (or Esc) too.
-    return down && (code === "Enter" || code === "NumpadEnter" || code === "Escape" || code === "Backquote") ? { take: false, typing: false } : { take: false };
-  }
-  if (down && !ctx.buy.open && !ctx.menu && (code === "KeyY" || code === "KeyU" || code === "Backquote")) return { take: false, typing: true };
-  if (code === "Tab") return { take: true, scoreboard: down };
   // Over anything of ours: the bar closes the buy screen as it opens.
-  if (code === "F2" && ctx.admin) return down ? { take: true, admin: true, buy: ctx.buy.open ? CLOSED : undefined } : { take: true };
+  const openBar: KeyResult = { take: true, admin: true, buy: ctx.buy.open ? CLOSED : undefined };
+  // The game's console stays shut, even while typing in the chat.
+  if (code === "Backquote") return down && !ctx.typing && ctx.admin !== null && ctx.admin !== "none" ? openBar : { take: true };
+  if (ctx.typing) {
+    // Enter sends the line and Esc drops it.
+    return down && (code === "Enter" || code === "NumpadEnter" || code === "Escape") ? { take: false, typing: false } : { take: false };
+  }
+  if (down && !ctx.buy.open && !ctx.menu && (code === "KeyY" || code === "KeyU")) return { take: false, typing: true };
+  if (code === "Tab") return { take: true, scoreboard: down };
+  if (code === "F2" && ctx.admin !== null) return down ? openBar : { take: true };
   if (!down) return { take: digitOf(code) !== null && (ctx.buy.open || ctx.menu !== null) };
   let digit = digitOf(code);
 

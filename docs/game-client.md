@@ -130,7 +130,7 @@ any server, because they read what the server already sends every client:
   (codes numbered per team, so B 4 3 is the AK-47 or M4A1), F3/F4, 1–0 in menus, Esc, and 4 for grenades
   (`match/grenades.ts`): the game's fast switch shows its weapon list when slot 4 holds more than one grenade, so
   4 brings out the first grenade carried and each further press the next. While the player types in the chat
-  (Y, U) or console (`), every key goes to the game. Every join also binds C to crouch and V to the report radio
+  (Y, U), every key goes to the game. The game's console never opens: its key (`, ~) never reaches the game. Every join also binds C to crouch and V to the report radio
   menu (`engine/startup.ts`): crouching forward on the game's own Ctrl is Ctrl+W, which closes the tab.
 - **Under the clock** one band shows, in our style, what the game and plugins would print over the middle of the
   screen: Ultimate Sounds' announcements (`match/announce.ts`), the game's "bomb planted", and a round's end, its
@@ -140,13 +140,14 @@ any server, because they read what the server already sends every client:
   ready, and otherwise says why not: kills still needed, a wait counting down, a vote already on, a team too small.
   The vote itself is the plugin's menu, 1 yes or 2 no.
 - **Admin command bar** (`match/admin.ts`, `match/adminBar.ts`, `overlay/AdminBar.tsx`; `design/admin-menu.html`,
-  option C): on servers with Outpost's admin plugin, F2 opens one search box at the top of the screen; the pause bar's
+  option C): on servers with Outpost's admin plugin, F2 opens one search box at the top of the screen, and so does the
+  console key (`, ~) for admins (for anyone else it does nothing); the pause bar's
   Admin menu button and an F2 key in the spectator bar open it too. With nothing typed it lists what the admin may
   do: commands (restart the round, a map vote, bots), players, then maps, each map with when it last ran. Typing
   finds any of them; Enter or → opens a player or a map, whose actions sit on letter keys (S slap, Y slay, T/C/P
   move, K kick, B ban, A make a moderator), with a ban's length or a role on digits one level further. V puts maps
   on the next vote, which fills up with the maps played least lately. Esc clears the search, then goes up a level,
-  then closes; F2 closes from anywhere; Tab jumps between groups. While it's open it has the keyboard: key ups still
+  then closes; F2 or ~ closes from anywhere; Tab jumps between groups. While it's open it has the keyboard: key ups still
   reach the game, so a key held as it opened is let go. The plugin sends each player's role as StatusValue slot 44,
   and the bar asks for its lists with `oa_list`, whose answer comes back as console lines starting `[oa] ` (each
   under AMX Mod X's 125-byte console limit) that never reach the console. The bar offers only what the role allows,
