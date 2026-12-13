@@ -8,7 +8,7 @@ import { RADIO_TABS, radioCalls } from "./radio";
 import { decode, MessageReader } from "./messages";
 import { scoreRows } from "./scoreboard";
 import { formatStatus } from "./statusBar";
-import { chatListeners, replacedByUs, takeHudText } from "./attach";
+import { chatListeners, replacedByUs, takeCentreText, takeHudText } from "./attach";
 import { CHAT_KEPT, PRINT } from "./chat";
 import { lexicon } from "./lexicon";
 import { MatchStore } from "./store";
@@ -474,6 +474,24 @@ describe("plugin HUD text", () => {
     expect(store.get().spectator.war3[7]).toMatchObject({ level: 2, xp: 200 });
     expect(takeHudText(store, "Round 3 of 30", 7)).toBe(true);
     expect(store.get().announcement).toBeNull();
+  });
+
+  it("shows StatsX's round-end block in our HUD instead of the game's", () => {
+    const store = new MatchStore();
+    const block = "Best score: Ghost\n3 kill(s) / 2 hs -- 71.43% eff. / 45.00% acc.\n\n\n\n\nTERRORIST 4 / 58.33% eff. / 31.25% acc.\nCT 2 / 41.67% eff. / 27.12% acc.\n";
+    expect(takeHudText(store, block, 0, 9000)).toBe(false);
+    expect(store.get().roundEnd).toMatchObject({ at: 9000, stats: { best: { name: "Ghost", kills: 3 }, teams: { CT: { score: 2 } } } });
+  });
+
+  it("shows a round's result and the bomb being planted in our HUD instead of the game's centre", () => {
+    const store = new MatchStore();
+    expect(takeCentreText(store, { dest: PRINT.center, text: "#Target_Bombed", args: [] }, 5000)).toBe(false);
+    expect(store.get().roundEnd).toMatchObject({ at: 5000, result: { winner: "T", reason: "Target bombed" } });
+    expect(takeCentreText(store, { dest: PRINT.center, text: "#Bomb_Planted", args: [] }, 6000)).toBe(false);
+    expect(store.get().announcement).toMatchObject({ at: 6000, shout: { kind: "bomb" } });
+    // The game keeps its other centre messages, and a round's result sent anywhere else.
+    expect(takeCentreText(store, { dest: PRINT.center, text: "#Cant_buy", args: [] })).toBe(true);
+    expect(takeCentreText(store, { dest: PRINT.notify, text: "#Terrorists_Win", args: [] })).toBe(true);
   });
 
   it("keeps War3FT's line on a dead player's own XP from the game, and updates their panel with it", () => {

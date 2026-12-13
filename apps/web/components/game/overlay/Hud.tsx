@@ -16,10 +16,11 @@ import { useMatch } from "@/lib/game/match/useMatch";
 import { watching } from "@/lib/game/match/watching";
 import { BombIcon, CartIcon, DefuserIcon } from "./icons";
 import { BoltIcon, ItemIcon, RaceEmblem } from "./war3Icons";
-import { Announcer } from "./Announcer";
+import { AnnounceFlash, Announcer } from "./Announcer";
 import { Chat } from "./Chat";
 import { Clock } from "./Clock";
 import { FuseEdge } from "./FuseEdge";
+import { RoundEnd } from "./RoundEnd";
 import { AmmoPacks, ZombieBanner, ZombieFeed, ZombieMeter, ZombieVignette, ZombieVitals } from "./ZombieHud";
 import css from "./Overlay.module.scss";
 
@@ -174,7 +175,12 @@ export function Hud({ store, me, players, pictures }: { store: MatchStore; me: n
       {zombie && <ZombieVignette store={store} />}
       {zombie ? <ZombieMeter store={store} /> : <Strip store={store} />}
       <FuseEdge store={store} />
-      <Announcer store={store} players={players} low={zombie} />
+      <AnnounceFlash store={store} />
+      {/* Under the clock (under Zombie Plague's taller meter): an announcement, then the round's end. */}
+      <div className={`${css.band} ${zombie ? css.bandLow : ""}`}>
+        <Announcer store={store} players={players} />
+        <RoundEnd store={store} players={players} />
+      </div>
       {zombie && <><ZombieBanner store={store} me={me} players={players} pictures={pictures} /><ZombieFeed store={store} me={me} players={players} /></>}
       <div className={css.corner}>
         <Chat store={store} />

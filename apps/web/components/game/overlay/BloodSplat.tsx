@@ -4,12 +4,15 @@ import { useId } from "react";
 import { splat, type SplatSpec } from "@/lib/game/match/blood";
 import css from "./Overlay.module.scss";
 
-export function BloodSplat({ spec, className }: { spec: SplatSpec; className?: string }) {
+/** `shown` draws the box that many pixels wide instead of its own size. */
+export function BloodSplat({ spec, className, shown }: { spec: SplatSpec; className?: string; shown?: number }) {
   const id = `blood${useId().replace(/[^\w-]/g, "")}`;
   const s = splat(spec);
+  const width = shown ?? s.width;
+  const height = (width * s.height) / s.width;
   return (
     // Sized inline: the theme's own svg rule would beat the width and height attributes.
-    <svg className={className} width={s.width} height={s.height} style={{ inlineSize: s.width, blockSize: s.height }} viewBox={`0 0 ${s.width} ${s.height}`} aria-hidden focusable={false}>
+    <svg className={className} width={width} height={height} style={{ inlineSize: width, blockSize: height }} viewBox={`0 0 ${s.width} ${s.height}`} aria-hidden focusable={false}>
       <defs>
         <radialGradient id={`${id}-red`} cx="50%" cy="45%" r="60%">
           <stop offset="0" stopColor="#b8151b" />

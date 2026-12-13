@@ -161,6 +161,12 @@ describe("HUD preview moments", () => {
     expect(previewState("lastStanding", 100_000).announcement?.shout.kind).toBe("last");
     expect(previewState("duel", 100_000).announcement?.shout).toMatchObject({ kind: "duel", ctHp: 42 });
     expect(previewState("classic", 100_000).announcement).toBeNull();
+    expect(previewState("bomb", 100_000).announcement?.shout).toEqual({ kind: "bomb" });
+    expect(previewState("roundEnd", 100_000).roundEnd).toMatchObject({ result: { winner: "T" }, stats: { best: { name: "Ghost" }, damage: { name: "Moss" } } });
+    // A streak and the round's end together, as when the last kill ends the round.
+    const defused = previewState("roundDefused", 100_000);
+    expect([defused.announcement?.shout.kind, defused.roundEnd?.result?.reason]).toEqual(["streak", "Bomb defused"]);
+    expect(previewState("classic", 100_000).roundEnd).toBeNull();
     expect(banner("countdown")).toBe("SECONDS TO INFECTION");
     expect(banner("human")).toBeUndefined();
     expect(previewState("human", 100_000).kills).toHaveLength(2);

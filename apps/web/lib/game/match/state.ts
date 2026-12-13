@@ -1,6 +1,7 @@
 // The match as the in-game screens show it, built from the server's HUD messages by a pure reducer. Each part of
 // the state is replaced only when it changes, so a screen re-renders only for its own part.
 import type { Announcement } from "./announce";
+import { ROUND_END_JOIN_MS, type RoundResult, type RoundStats } from "./roundEnd";
 import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
 import { type Decoded, type MessageName, type TeamName } from "./messages";
 import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type RadioMenu, radioMenu, type TextMenu } from "./menu";
@@ -63,7 +64,11 @@ export type MatchState = {
   chat: readonly ChatLine[];
   /** Ultimate Sounds' latest announcement (announce.ts), numbered so a repeat shows afresh; null before the first. */
   announcement: { id: number; at: number; shout: Announcement } | null;
+  /** The last round's end (roundEnd.ts): who won, and StatsX's awards and team numbers, each when they came. */
+  roundEnd: RoundEnd | null;
 };
+
+export type RoundEnd = { id: number; at: number; result: RoundResult | null; stats: RoundStats | null };
 
 export type Spectator = {
   /** The observer mode (SPEC in engine/spectator.ts); 0 while playing. Read from the client, see `watch`. */
@@ -93,6 +98,7 @@ export const initialState = (): MatchState => ({
   spectator: { mode: 0, target: 0, health: {}, war3: {} },
   chat: [],
   announcement: null,
+  roundEnd: null,
 });
 
 /**
@@ -262,6 +268,16 @@ export function withWar3Xp(state: MatchState, xp: War3Xp): MatchState {
   const { war3 } = state;
   if (!war3 || (war3.level === xp.level && war3.xp === xp.xp && war3.next === xp.next)) return state;
   return { ...state, war3: { ...war3, ...xp } };
+}
+
+/**
+ * Takes the round's result or StatsX's block into the round's end. They come a moment apart, in either order: a part
+ * within ROUND_END_JOIN_MS of the last joins it, anything later starts the next round's end.
+ */
+export function withRoundEnd(state: MatchState, part: { result: RoundResult } | { stats: RoundStats }, now: number): MatchState {
+  const last = state.roundEnd;
+  if (last && now - last.at < ROUND_END_JOIN_MS) return { ...state, roundEnd: { ...last, ...part } };
+  return { ...state, roundEnd: { id: (last?.id ?? 0) + 1, at: now, result: null, stats: null, ...part } };
 }
 
 /** Takes War3FT's note on a player watched (parseWar3Spec). */

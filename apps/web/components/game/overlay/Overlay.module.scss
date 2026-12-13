@@ -827,23 +827,30 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
     }
   }
 
-  // ---- Ultimate Sounds' announcements (design/hud-radio-streaks.html, option C) ----
-  // One band just under the clock, away from the crosshair; Announcer.tsx drops each after three seconds. The band
-  // starts 6px under the score strip and nothing in it rises past the strip's lower edge. Slanted and clipped-colour
-  // words keep room at their ends: an italic "!" leans past its box, and colour clipped to the text stops at the box.
-  .announce {
+  // ---- The band under the clock: announcements, then the round's end ----
+  // Away from the crosshair. It starts 6px under the score strip and nothing in it rises past the strip's lower edge.
+  .band {
     position: absolute;
     inset-inline: 0;
     inset-block-start: 36px;
     display: grid;
-    gap: 2px;
+    gap: 6px;
     justify-items: center;
     pointer-events: none;
-    clip-path: inset(-6px 0 -80px 0);
+    clip-path: inset(-6px 0 -240px 0);
   }
 
-  .announceLow {
+  .bandLow {
     inset-block-start: 64px;
+  }
+
+  // ---- Ultimate Sounds' announcements (design/hud-radio-streaks.html, option C) ----
+  // Announcer.tsx drops each after three seconds. Slanted and clipped-colour words keep room at their ends: an italic
+  // "!" leans past its box, and colour clipped to the text stops at the box.
+  .announce {
+    display: grid;
+    gap: 2px;
+    justify-items: center;
   }
 
   .announceStack {
@@ -978,6 +985,139 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
     text-shadow: 0 2px 0 #000, 0 0 12px #ff8a00;
   }
 
+  // The game's "bomb planted", in the band like the announcements.
+  .bombPlanted {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .bombPlantedIcon {
+    display: grid;
+    color: #ff4b3b;
+    filter: drop-shadow(0 0 6px rgb(255 60 40 / 70%)) drop-shadow(0 1px 0 #000);
+
+    svg {
+      inline-size: 26px;
+      block-size: 26px;
+    }
+  }
+
+  // ---- The round's end (design/hud-round-stats.html, option B); RoundEnd.tsx drops it with ROUND_END_MS ----
+  .roundEnd {
+    display: grid;
+    gap: 5px;
+    justify-items: center;
+  }
+
+  .roundWon {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 2px 12px;
+    border-radius: 3px;
+    background: #d9dcd2;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 40%);
+    font: bold 11px/1.4 Verdana, sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-shadow: none;
+    color: #1e2119;
+
+    small {
+      font-size: 9.5px;
+      letter-spacing: 0.1em;
+      opacity: 0.75;
+    }
+  }
+
+  .roundWonT {
+    background: var(--team-t);
+  }
+
+  .roundWonCt {
+    background: var(--team-ct);
+  }
+
+  .awards {
+    display: flex;
+    gap: 6px;
+  }
+
+  .award {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding-block: 4px;
+    padding-inline: 4px 12px;
+    border-radius: 6px;
+    background: $glass-bg;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+  }
+
+  // The icon sits on its own spray of blood, which spills past the chip.
+  .awardIcon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 30px;
+    block-size: 30px;
+  }
+
+  .awardBlood {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    translate: -50% -50%;
+    overflow: visible;
+  }
+
+  .awardGlyph {
+    position: relative;
+    inline-size: 22px;
+    block-size: 22px;
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 80%));
+  }
+
+  .awardLabel {
+    display: block;
+    font: bold 9px Verdana, sans-serif;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 55%);
+  }
+
+  .awardName {
+    display: block;
+    font: bold 13px Verdana, sans-serif;
+    white-space: nowrap;
+  }
+
+  .awardStat {
+    margin-inline-start: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+    color: rgb(255 255 255 / 85%);
+
+    b {
+      font: bold 13px Verdana, sans-serif;
+      color: #fff;
+    }
+  }
+
+  .roundTeams {
+    font: bold 11px Verdana, sans-serif;
+    white-space: nowrap;
+    color: rgb(255 255 255 / 72%);
+    text-shadow: $shadow, 0 0 6px rgb(0 0 0 / 80%);
+  }
+
+  .roundSep {
+    margin-inline: 10px;
+    opacity: 0.5;
+  }
+
   // Godlike and Holy Shit flash the screen's edge red, once; only with motion.
   .announceFlash {
     position: absolute;
@@ -1036,6 +1176,35 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
 
     .announceFlash {
       animation: announce-flash 1s ease-out both;
+    }
+
+    .bombPlantedIcon {
+      animation: bomb-blink 0.9s ease-in-out infinite;
+    }
+
+    .roundEnd {
+      animation:
+        announce-fade 0.3s ease-out both,
+        announce-out 0.5s ease-in 8.5s forwards;
+    }
+
+    .roundWon,
+    .awards {
+      animation: round-drop 0.3s ease-out both;
+    }
+
+    @keyframes bomb-blink {
+      50% {
+        opacity: 0.45;
+        scale: 0.9;
+      }
+    }
+
+    @keyframes round-drop {
+      from {
+        opacity: 0;
+        translate: 0 -10px;
+      }
     }
 
     @keyframes announce-out {

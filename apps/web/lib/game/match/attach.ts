@@ -7,13 +7,14 @@ import { hudTextReader } from "../engine/hudText";
 import { hideSpectatorScreen, spectatorSource, type SpectatorSource } from "../engine/spectator";
 import { hookUserMessages, type MessageHooks, type MessageListener } from "../engine/userMessages";
 import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
-import { type ChatContext, type ChatDraft, readSayText, readTextMsg, sayTextLine, textMsgLine } from "./chat";
+import { type ChatContext, type ChatDraft, PRINT, readSayText, readTextMsg, sayTextLine, type TextMsg, textMsgLine } from "./chat";
 import { gameWords, type Lexicon } from "./lexicon";
 import { decode, MessageReader, type MessageName, type ShowMenu } from "./messages";
 import { withMenuWords } from "./menu";
 import { MatchStore } from "./store";
 import { parseAnnouncement } from "./announce";
-import { watchedWar3, withAnnouncement, withChat, withWar3Xp } from "./state";
+import { parseRoundStats, roundResult } from "./roundEnd";
+import { watchedWar3, withAnnouncement, withChat, withRoundEnd, withWar3Xp } from "./state";
 import { parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
 import { isZombieSlot } from "./zombie";
 
@@ -81,6 +82,11 @@ export function takeHudText(store: MatchStore, text: string, watched: number, no
     store.update((s) => withAnnouncement(s, shout, now));
     return false;
   }
+  const stats = parseRoundStats(text);
+  if (stats) {
+    store.update((s) => withRoundEnd(s, { stats }, now));
+    return false;
+  }
   const xp = parseWar3Xp(text);
   if (xp) {
     store.update((s) => withWar3Xp(s, xp));
@@ -90,6 +96,22 @@ export function takeHudText(store: MatchStore, text: string, watched: number, no
   if (!war3) return true;
   // Just after a death the camera may not have a player yet.
   if (watched !== 0) store.update((s) => watchedWar3(s, watched, war3));
+  return false;
+}
+
+/**
+ * The game's centre messages our HUD shows in its own style: a round's result, under the clock with StatsX's awards
+ * (roundEnd.ts), and the bomb being planted, in the announcements' band. False when it took the message.
+ */
+export function takeCentreText(store: MatchStore, message: TextMsg, now: number = Date.now()): boolean {
+  if (message.dest !== PRINT.center) return true;
+  const result = roundResult(message.text);
+  if (result) {
+    store.update((s) => withRoundEnd(s, { result }, now));
+    return false;
+  }
+  if (message.text.toLowerCase() !== "#bomb_planted") return true;
+  store.update((s) => withAnnouncement(s, { kind: "bomb" }, now));
   return false;
 }
 
@@ -130,11 +152,13 @@ export function attachMatch(booted: Booted): MatchLink {
     return !note || takeHudText(store, note.text, spectator?.read().target ?? 0);
   };
 
-  Object.assign(listeners, chatListeners(store, {
+  const chat = chatListeners(store, {
     words,
     nameOf: (index) => players?.read().find((p) => p.index === index)?.name,
     teamOf: (index) => store.get().players[index]?.team,
-  }));
+  });
+  listeners.SayText = chat.SayText;
+  listeners.TextMsg = (bytes) => takeCentreText(store, readTextMsg(bytes)) && chat.TextMsg(bytes);
 
   hooks = hookUserMessages(runtime, listeners, (error) => console.warn("[game] HUD message:", error));
   hideStock();

@@ -3,19 +3,18 @@
 // Ultimate Sounds' announcements in our HUD (design/hud-radio-streaks.html, option C): one at a time in a band just
 // under the clock, away from the crosshair, gone in three seconds. Streaks in slanted words whose colour climbs with
 // the level, landing on blood from Monster-Kill up; headshots and knife kills on blood and steel; the last player and
-// a 1 vs 1 in plain lines. The plugin's sounds play as before.
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+// a 1 vs 1 in plain lines. The plugin's sounds play as before. The game's own "bomb planted" shows here too.
+import type { CSSProperties, ReactNode } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import { type Announcement, ANNOUNCE_MS, BLOOD_TIER, HEADSHOT_SPLAT, markLine, SHINE_TIER, STREAK_COLOURS, STREAKS, streakSplat } from "@/lib/game/match/announce";
-import type { TeamName } from "@/lib/game/match/messages";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { BloodSplat } from "./BloodSplat";
+import { BombIcon } from "./icons";
 import css from "./Overlay.module.scss";
+import { type TeamOf, teamClass, useTeamOf } from "./teams";
+import { useShowing } from "./useShowing";
 
-type TeamOf = (name: string) => TeamName | undefined;
-
-const teamClass = (team: TeamName | undefined) => (team === "T" ? css.t : team === "CT" ? css.ct : undefined);
 const vars = (values: Record<string, string>) => values as CSSProperties;
 
 function Line({ text, names, teamOf }: { text: string; names: string[]; teamOf: TeamOf }) {
@@ -82,32 +81,34 @@ function Shout({ shout, teamOf }: { shout: Announcement; teamOf: TeamOf }): Reac
           <span className={`${css.plate} ${css.t}`}>{shout.t}{shout.tHp !== null && <small>{shout.tHp} HP</small>}</span>
         </div>
       );
+    case "bomb":
+      return (
+        <span className={css.bombPlanted}>
+          <span className={css.bombPlantedIcon}><BombIcon /></span>
+          <span className={css.announceWord} style={vars({ "--tier": "#ff4b3b", "--size": "26px" })}>Bomb planted</span>
+        </span>
+      );
   }
 }
 
-export function Announcer({ store, players, low }: { store: MatchStore; players: PlayerSource | undefined; /** Under Zombie Plague's taller meter. */ low: boolean }) {
+/** In the band under the clock (Hud.tsx), above the round's end when both show. */
+export function Announcer({ store, players }: { store: MatchStore; players: PlayerSource | undefined }) {
   const announcement = useMatch(store, (s) => s.announcement);
-  const roster = useMatch(store, (s) => s.players);
-  const [now, setNow] = useState(() => Date.now());
-  // A new one is newer than `now`, so it shows at once; this hides it when its time is up.
-  useEffect(() => {
-    if (!announcement) return;
-    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, announcement.at + ANNOUNCE_MS - Date.now()));
-    return () => clearTimeout(timer);
-  }, [announcement]);
-  if (!announcement || now - announcement.at >= ANNOUNCE_MS) return null;
-  const teamOf: TeamOf = (name) => {
-    const player = players?.read().find((p) => p.name === name);
-    return player ? roster[player.index]?.team : undefined;
-  };
-  const { shout } = announcement;
+  const teamOf = useTeamOf(store, players);
+  if (!useShowing(announcement?.at ?? null, ANNOUNCE_MS) || !announcement) return null;
   return (
     // Keyed afresh for each, so a new one plays from the start.
-    <div key={`${announcement.id}@${announcement.at}`} style={{ display: "contents" }}>
-      {shout.kind === "streak" && shout.tier >= SHINE_TIER && <div className={css.announceFlash} />}
-      <div className={`${css.announce} ${low ? css.announceLow : ""}`} role="status">
-        <Shout shout={shout} teamOf={teamOf} />
-      </div>
+    <div key={`${announcement.id}@${announcement.at}`} className={css.announce} role="status">
+      <Shout shout={announcement.shout} teamOf={teamOf} />
     </div>
   );
+}
+
+/** Godlike and Holy Shit flash the screen's edge red, once: over the whole screen, so outside the band. */
+export function AnnounceFlash({ store }: { store: MatchStore }) {
+  const announcement = useMatch(store, (s) => s.announcement);
+  const showing = useShowing(announcement?.at ?? null, ANNOUNCE_MS);
+  const shout = announcement?.shout;
+  if (!showing || shout?.kind !== "streak" || shout.tier < SHINE_TIER) return null;
+  return <div key={`${announcement!.id}@${announcement!.at}`} className={css.announceFlash} />;
 }

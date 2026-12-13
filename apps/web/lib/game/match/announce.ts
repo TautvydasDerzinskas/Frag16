@@ -14,7 +14,9 @@ export type Announcement =
   | { kind: "knife"; killer: string; victim: string; line: string }
   /** The players left on each side, the last one's name and health (when the server sends it), and its line. */
   | { kind: "last"; t: number; ct: number; who: string; hp: number | null; line: string }
-  | { kind: "duel"; ct: string; t: string; ctHp: number | null; tHp: number | null };
+  | { kind: "duel"; ct: string; t: string; ctHp: number | null; tHp: number | null }
+  /** Not the plugin's: the game's own "The bomb has been planted!", shown in the same band. */
+  | { kind: "bomb" };
 
 /** Each streak level's colour, climbing from white through gold and red to violet; the top two shimmer gold. */
 export const STREAK_COLOURS = ["#ffffff", "#fff0a0", "#ffd34a", "#ffab3d", "#ff7a33", "#ff4b3b", "#ff3d7a", "#d65cff", "#ffd23f", "#ffe27a"] as const;

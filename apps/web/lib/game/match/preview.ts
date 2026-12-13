@@ -4,7 +4,8 @@ import type { PlayerInfo } from "../engine/players";
 import { SPEC } from "../engine/spectator";
 import { parseAnnouncement } from "./announce";
 import { type ChatDraft } from "./chat";
-import { apply, initialState, type MatchState, watch, watchedWar3, withAnnouncement, withChat } from "./state";
+import { parseRoundStats, roundResult } from "./roundEnd";
+import { apply, initialState, type MatchState, watch, watchedWar3, withAnnouncement, withChat, withRoundEnd } from "./state";
 import { parseWar3Spec } from "./war3";
 import { SLOTS } from "./zombie";
 
@@ -33,6 +34,8 @@ export const MOMENTS = {
   knife: "Announcer: knife kill",
   lastStanding: "Announcer: last one standing",
   duel: "Announcer: 1 vs 1",
+  roundEnd: "Round end: Terrorists win",
+  roundDefused: "Round end: bomb defused, after a streak",
   countdown: "Zombie: countdown",
   human: "Zombie: human, mid-round",
   first: "Zombie: you're the first zombie",
@@ -101,7 +104,9 @@ function script(moment: Moment): [Message[], Message[]] {
     case "knife":
     case "lastStanding":
     case "duel":
-      // Ghost (T) and Moss (CT) mid-round; the announcement itself comes from SHOUTS.
+    case "roundEnd":
+    case "roundDefused":
+      // Ghost (T) and Moss (CT) mid-round; the announcement itself comes from SHOUTS, the round's end from ROUND_ENDS.
       return [[...base, human], []];
     case "dead":
     case "deadWar3":
@@ -157,6 +162,18 @@ const SHOUTS: Partial<Record<Moment, string>> = {
   knife: "Moss caught Ghost by surprise!",
   lastStanding: "3 T vs 1 CT | It's up to Moss with 42 HP",
   duel: "Moss (42 hp) vs. Ghost (73 hp)",
+  roundDefused: "Moss: Monster-Kill!",
+};
+
+/** StatsX's round-end block as it sends it (statsx.sma, English), with the made-up round's numbers. */
+const STATSX = "Most damage done by: Moss\n5 hit(s) / 312 dmg -- 62.00% eff. / 38.46% acc.\n" +
+  "Best score: Ghost\n3 kill(s) / 2 hs -- 71.43% eff. / 45.00% acc.\n\n\n" +
+  "TERRORIST 4 / 58.33% eff. / 31.25% acc.\nCT 2 / 41.67% eff. / 27.12% acc.\nTotal: 6 kill(s) / 3 hs -- 22 Hits / 71 shot(s)\n";
+
+/** The game's centre message that ends the round, and StatsX's block, for each round-end moment. */
+const ROUND_ENDS: Partial<Record<Moment, [token: string, stats: string]>> = {
+  roundEnd: ["#Terrorists_Win", STATSX],
+  roundDefused: ["#Bomb_Defused", STATSX.replace("Best score: Ghost", "Best score: Moss")],
 };
 
 /** Chat and radio as they come in during a round: teammates, the other team, a plugin's line (chat.ts). */
@@ -179,7 +196,12 @@ export function previewState(moment: Moment, now: number): MatchState {
   const noted = moment === "deadWar3" && note ? watchedWar3(camera, 7, note) : camera;
   const played = recent.reduce((s, m) => apply(s, m, now), noted);
   const shout = SHOUTS[moment] && parseAnnouncement(SHOUTS[moment]);
-  if (shout) return withAnnouncement(played, shout, now);
+  const shouted = shout ? withAnnouncement(played, shout, now) : moment === "bomb" ? withAnnouncement(played, { kind: "bomb" }, now) : played;
+  const [token, statsText] = ROUND_ENDS[moment] ?? [];
+  const result = token ? roundResult(token) : null;
+  const stats = statsText ? parseRoundStats(statsText) : null;
+  if (result && stats) return withRoundEnd(withRoundEnd(shouted, { result }, now), { stats }, now);
+  if (shouted !== played) return shouted;
   return moment === "chat" ? CHAT.reduce((s, line, i) => withChat(s, line, now - (CHAT.length - i) * 900), played) : played;
 }
 

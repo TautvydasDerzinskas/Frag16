@@ -131,6 +131,9 @@ any server, because they read what the server already sends every client:
   (`match/grenades.ts`): the game's fast switch shows its weapon list when slot 4 holds more than one grenade, so
   4 brings out the first grenade carried and each further press the next. While the player types in the chat
   (Y, U) or console (`), every key goes to the game.
+- **Under the clock** one band shows, in our style, what the game and plugins would print over the middle of the
+  screen: Ultimate Sounds' announcements (`match/announce.ts`), the game's "bomb planted", and a round's end, its
+  result from the game's centre message with StatsX's awards and team numbers from its HUD text (`match/roundEnd.ts`).
 - **Picks** go back as console commands: `jointeam`/`joinclass` for the game's VGUI menus, `menuselect` for text
   menus, the game's buy commands (`ak47`, `vesthelm`…) for the buy screen.
 - **Pictures** of guns and skins are the game's own `gfx/vgui/*.tga`, listed in the manifest

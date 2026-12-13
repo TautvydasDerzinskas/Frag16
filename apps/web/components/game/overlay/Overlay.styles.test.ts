@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { compile } from "sass";
 import { describe, expect, it } from "vitest";
 import { ANNOUNCE_MS } from "../../../lib/game/match/announce";
+import { ROUND_END_MS } from "../../../lib/game/match/roundEnd";
 import { CHAT_SHOW_MS } from "../../../lib/game/match/chat";
 
 describe("in-game overlay styles", () => {
@@ -107,9 +108,9 @@ describe("in-game overlay styles", () => {
   it("keeps the announcements under the clock: nothing over the score strip, and blood fading out short of it", () => {
     const px = (body: string, prop: string) => Number(body.match(new RegExp(`${prop}:\\s*(-?\\d+)px`))?.[1]);
     // The strip: a 2px border, 4px of padding each side and a 16px line, about 30px.
-    const top = px(rule(".announce"), "inset-block-start");
-    const clip = rule(".announce").match(/clip-path:\s*inset\((-?\d+)(?:px)? 0 -(\d+)px 0\)/);
-    expect(clip, ".announce clip-path").not.toBeNull();
+    const top = px(rule(".band"), "inset-block-start");
+    const clip = rule(".band").match(/clip-path:\s*inset\((-?\d+)(?:px)? 0 -(\d+)px 0\)/);
+    expect(clip, ".band clip-path").not.toBeNull();
     expect(top + Number(clip![1])).toBeGreaterThanOrEqual(30);
     // The splatter is centred on its stack: clear where the clip starts, so no ruled line shows across it.
     const middle = px(rule(".announceStack"), "min-block-size") / 2;
@@ -133,6 +134,17 @@ describe("in-game overlay styles", () => {
     expect(out, "announce-out in the motion block").not.toBeNull();
     expect((Number(out![1]) + Number(out![2])) * 1000).toBeCloseTo(ANNOUNCE_MS);
     for (const part of [".announce", ".announceWord", ".splat"]) expect(rule(part), part).not.toMatch(/animation/);
+  });
+
+  it("fades the round's end out just as RoundEnd.tsx drops it, and only with motion", () => {
+    const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    const out = motion.match(/\.roundEnd\s*\{[^}]*announce-out\s+([\d.]+)s\s+ease-in\s+([\d.]+)s/);
+    expect(out, ".roundEnd announce-out in the motion block").not.toBeNull();
+    expect((Number(out![1]) + Number(out![2])) * 1000).toBeCloseTo(ROUND_END_MS);
+    for (const part of [".roundEnd", ".roundWon", ".awards", ".bombPlantedIcon"]) expect(rule(part), part).not.toMatch(/animation/);
+    // The award icons' SVGs are sized here: the theme's svg rule would shrink them to the text's size.
+    expect(rule(".awardGlyph")).toMatch(/inline-size:\s*22px/);
+    expect(rule(".bombPlantedIcon svg")).toMatch(/inline-size:\s*26px/);
   });
 });
 
