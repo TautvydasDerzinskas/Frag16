@@ -31,5 +31,15 @@ export function initSections(): void {
     const section = list[(next + list.length) % list.length]?.dataset.section
     if (isSection(section)) selectSection(section, true)
   })
+  // A field in a hidden section can't show its error, so the browser would refuse to save without saying why. Checking
+  // the form fires `invalid` on each failing field before the browser reports the first: show that field's section.
+  let shown = false
+  $('#settings').addEventListener('invalid', event => {
+    const section = event.target instanceof Element ? event.target.closest('[role="tabpanel"]')?.id : undefined
+    if (shown || !isSection(section)) return
+    shown = true
+    setTimeout(() => { shown = false })
+    selectSection(section)
+  }, true)
   selectSection('general')
 }

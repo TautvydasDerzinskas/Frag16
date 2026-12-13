@@ -113,6 +113,15 @@ async function test(): Promise<void> {
       await delay(100)
     }
     assert.deepEqual([rules.friendlyFire, rules.roundTime], [true, 2.75])
+    // A field that fails in a hidden section brings its section back, so the browser can say what is wrong.
+    await page.click('#section-general')
+    await page.fill('#serverName', '')
+    await page.click('#section-rules')
+    await page.click('#save')
+    await page.waitForSelector('#general:not([hidden])')
+    assert.equal(await page.isHidden('#rules'), true)
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'serverName')
+    await page.fill('#serverName', 'Outpost Test')
     await page.click('#section-general')
     await page.click('[data-panel="roster"]')
     assert.match(await page.innerText('#empty'), /Players/)
