@@ -110,7 +110,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
       contentBase,
       map: server.map,
       transport: link,
-      name,
+      setup: Promise.resolve({ name }),
       adminKey: adminKey(pageStorage(), server.id),
       signal: abort.signal,
       onStatus,

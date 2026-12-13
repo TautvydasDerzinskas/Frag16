@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { hudScale, joinCommands, RATE } from "./startup";
 
+const at = { name: "Guest42", address: "10.0.0.1:27015" };
+
 describe("join commands", () => {
   it("sets the client up before it connects", () => {
-    const commands = joinCommands("Guest42", "10.0.0.1:27015");
+    const commands = joinCommands(at);
     expect(commands.at(-1)).toBe("connect 10.0.0.1:27015");
     expect(commands).toContain('name "Guest42"');
     // Downloads stay on, and developer-mode warnings stay off the game screen, both set before connecting.
@@ -23,11 +25,16 @@ describe("join commands", () => {
     expect(before).toContain(`rate ${RATE}`);
   });
 
+  it("runs the player's settings after ours, before connecting", () => {
+    const commands = joinCommands({ ...at, settings: ["cl_shadows 0", "r_dynamic 0"] });
+    expect(commands.slice(-3)).toEqual(["cl_shadows 0", "r_dynamic 0", "connect 10.0.0.1:27015"]);
+  });
+
   it("scales the game's own HUD by the screen's pixel ratio, to the size of ours", () => {
     // A Retina screen: the engine renders two pixels per CSS pixel, which drew its HUD half the size of ours.
-    expect(joinCommands("Guest42", "10.0.0.1:27015", 2).slice(0, -1)).toContain("hud_scale 2");
+    expect(joinCommands({ ...at, pixelRatio: 2 }).slice(0, -1)).toContain("hud_scale 2");
     // One to one, set anyway: the engine keeps the last value it was given between visits.
-    expect(joinCommands("Guest42", "10.0.0.1:27015")).toContain("hud_scale 1");
+    expect(joinCommands(at)).toContain("hud_scale 1");
     expect(hudScale(1.25)).toBe(1.25);
     expect(hudScale(2.6666667)).toBe(2.67);
     // Zoomed out in the browser, the page's pixels are smaller than the screen's: the HUD shrinks with ours.
@@ -37,13 +44,11 @@ describe("join commands", () => {
   });
 
   it("tells the server's admin plugin this browser's secret, before connecting", () => {
-    const commands = joinCommands("Guest42", "10.0.0.1:27015", 1, "Ab3_-xY9Ab3_-xY9Ab3_-x");
+    const commands = joinCommands({ ...at, adminKey: "Ab3_-xY9Ab3_-xY9Ab3_-x" });
     expect(commands.indexOf('setinfo _oa "Ab3_-xY9Ab3_-xY9Ab3_-x"')).toBeGreaterThanOrEqual(0);
     expect(commands.indexOf('setinfo _oa "Ab3_-xY9Ab3_-xY9Ab3_-x"')).toBeLessThan(commands.length - 1);
     // Without one, or with one that could end the command, nothing is set.
-    expect(joinCommands("Guest42", "10.0.0.1:27015").some((c) => c.startsWith("setinfo _oa"))).toBe(false);
-    expect(joinCommands("Guest42", "10.0.0.1:27015", 1, 'x";quit').some((c) => c.startsWith("setinfo _oa"))).toBe(
-      false,
-    );
+    expect(joinCommands(at).some((c) => c.startsWith("setinfo _oa"))).toBe(false);
+    expect(joinCommands({ ...at, adminKey: 'x";quit' }).some((c) => c.startsWith("setinfo _oa"))).toBe(false);
   });
 });
