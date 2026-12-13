@@ -1,7 +1,30 @@
 // The console commands that start a join once the engine is running. Pure, so the order and settings are testable.
 
-/** Commands to run, in order, to join `address` as `name` (already validated). */
-export function joinCommands(name: string, address: string): string[] {
+/**
+ * The game's HUD scale for a screen of `pixelRatio` device pixels per CSS pixel. The engine renders at the screen's
+ * full resolution (vid_highdpi), where its own HUD (ammunition, chat, radio lines, the kill feed) would be drawn pixel
+ * for pixel: half the size of ours, which is laid out in CSS pixels, on a Retina screen. Scaled by the pixel ratio,
+ * it is drawn on a screen the size of the page, so both HUDs match. Two decimals, as `hud_scale` takes them.
+ */
+export function hudScale(pixelRatio: number): number {
+  return Number.isFinite(pixelRatio) && pixelRatio > 0 ? Math.round(pixelRatio * 100) / 100 : 1;
+}
+
+/**
+ * Keys bound unlike the game's defaults (gfx/shell/kb_def.lst), set at every join since the engine saves binds between
+ * visits. C crouches, as in most browser games: on the game's own crouch key, Ctrl, crouching forward is Ctrl+W, which
+ * closes the browser tab, and a page can't stop it. The report radio menu moves from C to V, which the game leaves free.
+ */
+export const KEY_BINDS: readonly { key: string; command: string }[] = [
+  { key: "c", command: "+duck" },
+  { key: "v", command: "radio3" },
+];
+
+/**
+ * Commands to run, in order, to join `address` as `name` (already validated), on a screen of `pixelRatio`, with this
+ * browser's `adminKey` for the server (lib/game/adminKey) when it has one.
+ */
+export function joinCommands(name: string, address: string, pixelRatio = 1, adminKey?: string): string[] {
   return [
     // The loader put the manifest's files on disk; the engine's own downloader fills any gap (a stock file a plugin
     // precaches, say). Turned off, a gap sends its resource check into a loop that runs out of memory.
@@ -10,10 +33,20 @@ export function joinCommands(name: string, address: string): string[] {
     // warnings over the game as notify lines. This hides them; the log still gets them. (Its debug lines at the top
     // right, such as "delta frame is too old", aren't notify lines and still show in developer mode.)
     "con_notifytime 0",
+    // A number key switches straight to that slot's weapon, without the weapon menu in between.
+    "hud_fastswitch 1",
+    // The radio menus (Z, X, V) as the text menus they are. With this on, cs16-client swaps them for touch-screen
+    // buttons, which a desktop never shows, so the radio keys opened nothing.
+    "_extended_menus 0",
+    ...KEY_BINDS.map(({ key, command }) => `bind ${key} ${command}`),
+    // The game's own HUD at the size of ours (set every time: the engine saves it between visits).
+    `hud_scale ${hudScale(pixelRatio)}`,
     `name "${name}"`,
     // Tells server plugins that our HUD draws their notices, so they can leave theirs out for us (Outpost's Zombie
     // Plague does). Keys starting with "_" stay on the server; other players never see them.
     "setinfo _hud web",
+    // How Outpost's admin plugin knows us again (lib/game/adminKey): only its letters, so it can't end the command.
+    ...(adminKey && /^[\w-]+$/.test(adminKey) ? [`setinfo _oa "${adminKey}"`] : []),
     `connect ${address}`,
   ];
 }

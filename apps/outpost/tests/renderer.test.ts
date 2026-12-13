@@ -3,8 +3,8 @@ import test from 'node:test'
 import { keyStep, setStepper, type Stepper } from '../src/renderer/controls.ts'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
-import { type AmxxState, botSentence, botsBlocked, botsStatus, capacityLabel, fillLimit, modeLock, people, savingNote,
-  sectionStep, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
+import { type AmxxState, amxxBlocked, botSentence, botsBlocked, botsStatus, capacityLabel, fillLimit, modeLock, people,
+  savingNote, sectionStep, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
 import { defaultBots } from '../src/shared/game.ts'
 import { accessNote, accessOf, amxxStatus, capacity, downloadLabel, downloadShare, hint, isActive, isBusy, networkLabel, networkOf, nextMap, pageAddress, pluginHint, portLabel, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
 import { setupView, showSetup } from '../src/renderer/setup-view.ts'
@@ -189,6 +189,15 @@ test('the bot sentence says how many bots play beside the people online', () => 
   assert.deepEqual(botSentence(fillTo6, running(3, 3), 16).filter(part => part.strong).map(part => part.text), ['3 people', '3 bots'])
 })
 
+// Bots turned on in the form but not saved read "5 bots play" while none did.
+test('the bot sentence says unsaved changes apply once saved, while the server runs', () => {
+  const running = (players: number): ServerState => ({ status: 'Online', players, bots: 0 })
+  assert.equal(plain(botSentence(fillTo6, running(1), 16, false)), 'Once you save: 1 person online, so 5 bots play. One leaves each time someone joins.')
+  assert.equal(plain(botSentence({ ...fillTo6, enabled: false }, running(1), 16, false)), 'Once you save: bots are off.')
+  assert.equal(plain(botSentence(fillTo6, running(0), 16, false)), 'Once you save: no bots until someone joins.')
+  assert.equal(plain(botSentence(fillTo6, { status: 'Offline' }, 16, false)), 'When the server runs, bots keep it at 6 players once someone joins.')
+})
+
 test('the slot strip puts people first, then bots, and always leaves a slot free', () => {
   const state: ServerState = { status: 'Online', players: 5, bots: 3 }
   assert.deepEqual(slotCells(fillTo6, state, 8), ['person', 'person', 'bot', 'bot', 'bot', 'bot', 'free', 'free'])
@@ -204,6 +213,13 @@ test('the Bots section explains why it is blocked: no engine, or an engine from 
 })
 
 const amxxOn: AmxxState = { available: true, enabled: true, gamedataMismatch: false, plugins: [] }
+
+test('the bomb countdown can change only with AMX Mod X on, whatever the game library', () => {
+  assert.equal(amxxBlocked(amxxOn), undefined)
+  // It needs no buy events, so a game library AMX Mod X wasn't built for still counts down.
+  assert.equal(amxxBlocked({ ...amxxOn, gamedataMismatch: true }), undefined)
+  assert.match(amxxBlocked({ ...amxxOn, enabled: false }) ?? '', /AMX Mod X/)
+})
 
 test('the shield rule can change only with AMX Mod X on', () => {
   assert.equal(shieldBlocked(amxxOn), undefined)

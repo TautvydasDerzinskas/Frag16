@@ -1,8 +1,13 @@
 // The match as the in-game screens show it, built from the server's HUD messages by a pure reducer. Each part of
 // the state is replaced only when it changes, so a screen re-renders only for its own part.
+import { type Admin, type AdminLists, applyAdminSlot, isAdminSlot } from "./admin";
+import type { Announcement } from "./announce";
+import { ROUND_END_JOIN_MS, type RoundResult, type RoundStats } from "./roundEnd";
+import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
 import { type Decoded, type MessageName, type TeamName } from "./messages";
-import { type GameMenu, gameMenu, parseTextMenu, type TextMenu } from "./menu";
-import { parseWar3, ULTIMATE_ICONS, type War3Status } from "./war3";
+import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type RadioMenu, radioMenu, type TextMenu } from "./menu";
+import { parseWar3, ULTIMATE_ICONS, type War3Award, type War3Status, type War3Xp } from "./war3";
+import { applyVoteKickSlot, isVoteKickSlot, type VoteKick } from "./voteKick";
 import { applySlot, isInfection, isZombieSlot, type Kill, type Zombie } from "./zombie";
 
 export type Player = { team: TeamName; frags: number; deaths: number; dead: boolean; bomb: boolean; vip: boolean };
@@ -19,6 +24,10 @@ export type Hud = {
   /** When the round clock reaches zero (ms, Date.now() based); null before the first round. */
   roundEndsAt: number | null;
   bomb: "none" | "carrying" | "in-zone" | "planted";
+  /** When the bomb was planted (ms), while it is. */
+  plantedAt: number | null;
+  /** When the planted bomb explodes (ms), on servers that send its fuse (see BOMB_FUSE_WINDOW_MS); null elsewhere. */
+  bombEndsAt: number | null;
   buyZone: boolean;
   defuser: boolean;
   /** War3FT shows the icon of a ready ultimate. */
@@ -28,7 +37,7 @@ export type Hud = {
 export type Menu =
   | { kind: "game"; screen: GameMenu; keys: number; source: "text" | "vgui"; menu?: number }
   /** `text` is the menu as sent, colour codes and all, for menus read more closely (Zombie Plague's, zombieShop.ts). */
-  | { kind: "text"; menu: TextMenu; text: string; keys: number; closesAt: number | null };
+  | { kind: "text"; menu: TextMenu; text: string; keys: number; closesAt: number | null; /** One of the game's radio menus. */ radio?: RadioMenu };
 
 export type MatchState = {
   hud: Hud;
@@ -47,17 +56,54 @@ export type MatchState = {
    * the same line, and pointing at someone mustn't hide the race.
    */
   war3: War3Status | null;
+  /** XP War3FT just gave or took, and a level gained, for the pop-up beside its panel (withXpGain); null before any. */
+  xpGain: XpGain | null;
   /** Zombie Plague, from Outpost's bridge (see zombie.ts); null on servers without it. */
   zombie: Zombie | null;
+  /** Whether we may start a vote kick, from Outpost's vote kick plugin (see voteKick.ts); null on servers without it. */
+  voteKick: VoteKick | null;
+  /** Our role and the admin command bar's lists, from Outpost's admin plugin (see admin.ts); null on servers without it. */
+  admin: Admin | null;
   /** The latest deaths and infections, oldest first, for the kill feed. */
   kills: readonly Kill[];
+  /** The camera of a dead player or a spectator. */
+  spectator: Spectator;
+  /** The latest chat and radio lines, oldest first (chat.ts). */
+  chat: readonly ChatLine[];
+  /** Ultimate Sounds' latest announcement (announce.ts), numbered so a repeat shows afresh; null before the first. */
+  announcement: { id: number; at: number; shout: Announcement } | null;
+  /** The last round's end (roundEnd.ts): who won, and StatsX's awards and team numbers, each when they came. */
+  roundEnd: RoundEnd | null;
+};
+
+export type RoundEnd = { id: number; at: number; result: RoundResult | null; stats: RoundStats | null };
+
+/**
+ * XP gained (or lost) in one go: a kill and its headshot come a moment apart and show as one sum with both reasons.
+ * `id` changes with every part, so the pop-up shows afresh; `at` is when the last part came.
+ */
+export type XpGain = { id: number; at: number; xp: number; reasons: readonly string[]; levelUp: boolean };
+/** Parts this close to the last one join it. */
+export const XP_JOIN_MS = 1500;
+/** How long the pop-up shows after the last part. */
+export const XP_SHOW_MS = 3200;
+
+export type Spectator = {
+  /** The observer mode (SPEC in engine/spectator.ts); 0 while playing. Read from the client, see `watch`. */
+  mode: number;
+  /** The player watched; 0 for none. */
+  target: number;
+  /** The health the server last reported of each player watched, by index. */
+  health: Readonly<Record<number, number>>;
+  /** War3FT's race, level, XP and items of each player watched, by index, from its note on them. */
+  war3: Readonly<Record<number, War3Status>>;
 };
 
 /** Deaths kept for the feed; it shows the last few of them. */
 const KILLS_KEPT = 8;
 
 export const initialState = (): MatchState => ({
-  hud: { health: 100, armor: 0, helmet: false, money: 0, weapon: 0, clip: -1, reserve: 0, roundEndsAt: null, bomb: "none", buyZone: false, defuser: false, ultimate: false },
+  hud: { health: 100, armor: 0, helmet: false, money: 0, weapon: 0, clip: -1, reserve: 0, roundEndsAt: null, bomb: "none", plantedAt: null, bombEndsAt: null, buyZone: false, defuser: false, ultimate: false },
   players: {},
   teams: { T: 0, CT: 0 },
   menu: null,
@@ -65,9 +111,33 @@ export const initialState = (): MatchState => ({
   pendingMenu: "",
   status: { lines: {}, values: {} },
   war3: null,
+  xpGain: null,
   zombie: null,
+  voteKick: null,
+  admin: null,
   kills: [],
+  spectator: { mode: 0, target: 0, health: {}, war3: {} },
+  chat: [],
+  announcement: null,
+  roundEnd: null,
 });
+
+/**
+ * The game hides the round clock once the bomb is planted. Outpost's rules plugin then sends the bomb's fuse as a round
+ * time, a second after the plant, as other servers' bomb timer plugins do. A round time this soon after a plant is that
+ * fuse: the next round can't start sooner, since a planted bomb's round lasts at least another five seconds.
+ */
+export const BOMB_FUSE_WINDOW_MS = 3000;
+/** A round time this close to the fuse's end, while it burns, is the fuse sent again (servers with mp_show_bomb_timer). */
+const FUSE_MATCH_MS = 1500;
+
+/** Whether we're alive on a team: what the HUD shows its health and money for, and the dead their spectator bar. */
+export function playing(state: MatchState, me: number | null): boolean {
+  const p = me === null ? undefined : state.players[me];
+  // Zombie Plague's health passes 255, which the game's own health message can't carry.
+  const living = state.zombie ? state.zombie.role !== "none" : state.hud.health > 0;
+  return !!p && !p.dead && (p.team === "T" || p.team === "CT") && living;
+}
 
 const blankPlayer: Player = { team: "UNASSIGNED", frags: 0, deaths: 0, dead: false, bomb: false, vip: false };
 
@@ -135,10 +205,27 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
           return ULTIMATE_ICONS.has(message.data.icon) ? withHud(state, { ultimate: on }) : state;
       }
     }
-    case "RoundTime":
-      return withHud(state, { roundEndsAt: now + message.data.seconds * 1000, bomb: state.hud.bomb === "planted" ? "none" : state.hud.bomb });
+    case "RoundTime": {
+      const { bomb, plantedAt, bombEndsAt } = state.hud;
+      const endsAt = now + message.data.seconds * 1000;
+      if (bomb === "planted" && bombEndsAt === null && plantedAt !== null && now - plantedAt <= BOMB_FUSE_WINDOW_MS) {
+        return withHud(state, { bombEndsAt: endsAt });
+      }
+      // While the fuse burns, the round can't have ended (BombPickup ends it): this is the server sending the clock
+      // again to a player who spawned or joined mid-round, as War3FT's respawns do. The bomb stays.
+      if (bomb === "planted" && bombEndsAt !== null && now < bombEndsAt) {
+        return withHud(state, Math.abs(endsAt - bombEndsAt) <= FUSE_MATCH_MS ? { bombEndsAt: endsAt } : { roundEndsAt: endsAt });
+      }
+      return withHud(state, { roundEndsAt: endsAt, bomb: bomb === "planted" ? "none" : bomb, plantedAt: null, bombEndsAt: null });
+    }
     case "BombDrop":
-      return message.data.planted ? withHud(state, { bomb: "planted" }) : state;
+      if (!message.data.planted) return state;
+      // The plant told again, to a player who joined or spawned mid-round: the fuse burns on.
+      if (state.hud.bomb === "planted" && state.hud.bombEndsAt !== null && now < state.hud.bombEndsAt) return state;
+      return withHud(state, { bomb: "planted", plantedAt: now, bombEndsAt: null });
+    case "BombPickup":
+      // Defused or blown: the bomb's part of the round is over. (A terrorist picking up a dropped bomb isn't one.)
+      return state.hud.bomb === "planted" ? withHud(state, { bomb: "none", plantedAt: null, bombEndsAt: null }) : state;
     case "ShowMenu": {
       const text = state.pendingMenu + message.data.text;
       if (message.data.more) return { ...state, pendingMenu: text };
@@ -147,6 +234,12 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       const screen = gameMenu(text);
       if (screen) return { ...base, menu: { kind: "game", screen, keys: message.data.keys, source: "text" } };
       const closesAt = message.data.time > 0 ? now + message.data.time * 1000 : null;
+      // A radio menu, with its words from the game files: our radio card shows it.
+      const radio = radioMenu(text);
+      const words = message.data.words;
+      if (radio && words) return { ...base, menu: { kind: "text", menu: parseTextMenu(words), text: words, keys: message.data.keys, closesAt, radio } };
+      // One we have no screen for replaces ours in the game too, which draws it.
+      if (nativeMenu(text)) return { ...base, menu: null };
       return { ...base, menu: { kind: "text", menu: parseTextMenu(text), text, keys: message.data.keys, closesAt } };
     }
     case "VGUIMenu": {
@@ -173,9 +266,92 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
         const zombie = applySlot(state.zombie, index, value, now);
         return zombie === state.zombie ? state : { ...state, zombie };
       }
+      if (isVoteKickSlot(index)) {
+        const voteKick = applyVoteKickSlot(state.voteKick, index, value, now);
+        return voteKick === state.voteKick ? state : { ...state, voteKick };
+      }
+      if (isAdminSlot(index)) {
+        const admin = applyAdminSlot(state.admin, value);
+        return admin === state.admin ? state : { ...state, admin };
+      }
       return state.status.values[index] === value ? state : { ...state, status: { ...state.status, values: { ...state.status.values, [index]: value } } };
     }
+    case "SpecHealth":
+      return withWatchedHealth(state, state.spectator.target, message.data.health);
+    case "SpecHealth2":
+      return withWatchedHealth(state, message.data.player, message.data.health);
   }
+}
+
+function withWatchedHealth(state: MatchState, player: number, health: number): MatchState {
+  const { spectator } = state;
+  if (player < 1 || player > 32 || spectator.health[player] === health) return state;
+  return { ...state, spectator: { ...spectator, health: { ...spectator.health, [player]: health } } };
+}
+
+/** Adds a chat or radio line, numbered after the last and timed `now`; only the last few are kept. */
+export function withChat(state: MatchState, draft: ChatDraft, now: number): MatchState {
+  const id = (state.chat.at(-1)?.id ?? 0) + 1;
+  return { ...state, chat: [...state.chat, { ...draft, id, at: now }].slice(-CHAT_KEPT) };
+}
+
+/** Shows an announcement in place of the last: the plugin shows one at a time too. */
+export function withAnnouncement(state: MatchState, shout: Announcement, now: number): MatchState {
+  return { ...state, announcement: { id: (state.announcement?.id ?? 0) + 1, at: now, shout } };
+}
+
+/**
+ * Adds War3FT's award, or a level gained, to the pop-up: within XP_JOIN_MS of the last part it joins it (a loss
+ * doesn't join a gain, nor a gain a loss), anything later starts afresh.
+ */
+export function withXpGain(state: MatchState, part: War3Award | "level", now: number): MatchState {
+  const last = state.xpGain;
+  const id = (last?.id ?? 0) + 1;
+  const fresh = last !== null && now - last.at < XP_JOIN_MS;
+  if (part === "level") {
+    return { ...state, xpGain: fresh ? { ...last, id, at: now, levelUp: true } : { id, at: now, xp: 0, reasons: [], levelUp: true } };
+  }
+  const joins = fresh && (last.xp === 0 || Math.sign(last.xp) === Math.sign(part.xp));
+  if (!joins) return { ...state, xpGain: { id, at: now, xp: part.xp, reasons: [part.reason], levelUp: false } };
+  const reasons = last.reasons.includes(part.reason) ? last.reasons : [...last.reasons, part.reason];
+  return { ...state, xpGain: { ...last, id, at: now, xp: last.xp + part.xp, reasons } };
+}
+
+/** Takes a dead player's own level and XP (parseWar3Xp) into the race the status line gave while they lived. */
+export function withWar3Xp(state: MatchState, xp: War3Xp): MatchState {
+  const { war3 } = state;
+  if (!war3 || (war3.level === xp.level && war3.xp === xp.xp && war3.next === xp.next)) return state;
+  return { ...state, war3: { ...war3, ...xp } };
+}
+
+/**
+ * Takes the round's result or StatsX's block into the round's end. They come a moment apart, in either order: a part
+ * within ROUND_END_JOIN_MS of the last joins it, anything later starts the next round's end.
+ */
+export function withRoundEnd(state: MatchState, part: { result: RoundResult } | { stats: RoundStats }, now: number): MatchState {
+  const last = state.roundEnd;
+  if (last && now - last.at < ROUND_END_JOIN_MS) return { ...state, roundEnd: { ...last, ...part } };
+  return { ...state, roundEnd: { id: (last?.id ?? 0) + 1, at: now, result: null, stats: null, ...part } };
+}
+
+/** Takes War3FT's note on a player watched (parseWar3Spec). */
+export function watchedWar3(state: MatchState, player: number, status: War3Status): MatchState {
+  const { spectator } = state;
+  if (player < 1 || player > 32 || JSON.stringify(spectator.war3[player]) === JSON.stringify(status)) return state;
+  return { ...state, spectator: { ...spectator, war3: { ...spectator.war3, [player]: status } } };
+}
+
+/** Takes the camera as the client has it now (it sends no message when it changes, so it is read). */
+export function watch(state: MatchState, view: { mode: number; target: number }): MatchState {
+  const { spectator } = state;
+  if (spectator.mode === view.mode && spectator.target === view.target) return state;
+  return { ...state, spectator: { ...spectator, mode: view.mode, target: view.target } };
+}
+
+/** Takes the admin plugin's lists (readListLine), with the role they came with. */
+export function withAdminLists(state: MatchState, lists: AdminLists & { role: Admin["role"] }): MatchState {
+  const { role, ...rest } = lists;
+  return { ...state, admin: { role, lists: role === "none" ? null : rest } };
 }
 
 /** Closes the open menu (a pick was sent, Esc, or its time ran out). */

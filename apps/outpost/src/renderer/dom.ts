@@ -46,3 +46,18 @@ export function on(selector: string, type: string, action: (event: Event) => unk
     }
   })
 }
+
+/** Copies text. The async clipboard needs HTTPS or localhost; on a plain-HTTP address the older copy command works. */
+export async function copyText(text: string): Promise<void> {
+  if (window.isSecureContext && navigator.clipboard) return navigator.clipboard.writeText(text)
+  const area = document.createElement('textarea')
+  area.value = text
+  area.setAttribute('readonly', '')
+  area.style.position = 'fixed'
+  area.style.opacity = '0'
+  document.body.append(area)
+  area.select()
+  const copied = document.execCommand('copy')
+  area.remove()
+  if (!copied) throw Error('The browser refused to copy.')
+}

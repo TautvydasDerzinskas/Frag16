@@ -4,7 +4,7 @@ import { botApplies, formatMinutes, formatMoney, ruleApplies, skills, step, step
 import type { Bots, Rules } from '../../shared/types.ts'
 import { choice, type Row, setChoice, setRow, setStepper, setSwitch, settingRow, stepper, toggleSwitch } from '../controls.ts'
 import { $, element } from '../dom.ts'
-import { type AmxxState, botSentence, botsBlocked, fillLimit, modeLock, shieldBlocked, slotCells, whenLabel } from '../settings-view.ts'
+import { type AmxxState, amxxBlocked, botSentence, botsBlocked, fillLimit, modeLock, shieldBlocked, slotCells, whenLabel } from '../settings-view.ts'
 import type { AppData } from '../store.ts'
 import { isActive } from '../view.ts'
 
@@ -28,7 +28,7 @@ function add(list: string, row: Row, update: (view: View) => void, className?: s
 function ruleLock(rule: keyof Rules, { data }: View): string | undefined {
   const amxx: AmxxState = { available: data.amxxAvailable, enabled: data.settings.amxx.enabled,
     gamedataMismatch: data.gamedataMismatch, plugins: data.settings.amxx.plugins }
-  return rule === 'shield' ? shieldBlocked(amxx) : modeLock(rule, amxx)
+  return rule === 'shield' ? shieldBlocked(amxx) : rule === 'bombTimer' ? amxxBlocked(amxx) : modeLock(rule, amxx)
 }
 
 function ruleSwitch(change: (patch: Change) => void, rule: Switches<Rules>, label: string, hint?: string): void {
@@ -101,12 +101,13 @@ function botRows(change: (patch: Change) => void): void {
 export function init(change: (patch: Change) => void): void {
   ruleSwitch(change, 'friendlyFire', 'Friendly fire')
   ruleSwitch(change, 'shield', 'Tactical shield', 'Counter-terrorists may buy it.')
+  ruleSwitch(change, 'bombTimer', 'Bomb countdown', 'The round timer counts down the planted bomb.')
   ruleSwitch(change, 'teamBalance', 'Team balance', 'Teams differ by two players at most.')
   ruleSwitch(change, 'allTalk', 'All talk', 'Both teams and the dead hear everyone.')
   ruleSwitch(change, 'flashlight', 'Flashlight')
   ruleSwitch(change, 'footsteps', 'Footsteps')
   ruleSwitch(change, 'kickTeamKillers', 'Kick team killers', 'After three team kills.')
-  const view = choice('Dead players watch', [['team', 'Own team'], ['any', 'Anyone']] as const,
+  const view = choice('Dead players watch', [['eyes', 'Team, first person'], ['team', 'Own team'], ['any', 'Anyone']] as const,
     value => change({ rules: { deadView: value } }))
   const viewRow = settingRow('Dead players watch', view)
   add('#ruleRows', viewRow, ({ draft, running }) => {
@@ -134,6 +135,7 @@ export function render(data: AppData, draft: Draft, downloading: boolean): void 
   $('#botGroup').classList.toggle('off', !draft.bots.enabled || !!reason)
 
   $('#botSlots').replaceChildren(...slotCells(draft.bots, data.state, draft.slots).map(slot => element('i', undefined, slot)))
-  $('#botSentence').replaceChildren(...botSentence(draft.bots, data.state, draft.slots)
+  const saved = JSON.stringify(draft.bots) === JSON.stringify(data.settings.bots)
+  $('#botSentence').replaceChildren(...botSentence(draft.bots, data.state, draft.slots, saved)
     .map(({ text, strong }) => strong ? element('b', text) : document.createTextNode(text)))
 }

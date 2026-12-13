@@ -1,6 +1,7 @@
 // Renderer entry: loads the snapshot, wires each panel to the store, and keeps the clocks running.
 import { errorMessage } from './dom.ts'
 import { notify } from './notify.ts'
+import * as admins from './panels/admins.ts'
 import * as terminal from './panels/console.ts'
 import * as dock from './panels/dock.ts'
 import * as players from './panels/players.ts'
@@ -35,8 +36,10 @@ async function start(): Promise<void> {
   store.apply(snapshot)
   const data = store.current()
   for (const panel of [dock, server, rotation, plugins, settings, setup]) panel.init(data)
+  players.init()
+  admins.init()
   terminal.init(snapshot.logs)
-  for (const panel of [dock, server, players, rotation, plugins, settings, statusbar, setup]) store.subscribe(panel.render)
+  for (const panel of [dock, server, players, rotation, plugins, settings, admins, statusbar, setup]) store.subscribe(panel.render)
   store.subscribe(({ state }) => { if (state.error) notify(state.error) })
   store.apply(snapshot)
   api.onLog(terminal.append)

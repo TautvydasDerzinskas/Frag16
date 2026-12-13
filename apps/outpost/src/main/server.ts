@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import type { LogEntry, LogLevel, ServerState, ServerStatus, Settings } from '../shared/types.ts'
+import { changedAt, readPlayers, withRoles } from './admins.ts'
 import { pluginCvars } from './amxx.ts'
 import { botCvars } from './bots.ts'
 import { type ConsoleLink, freePort, logFile, readLines, stdioLink, tailLines, xrconArgs, xrconLink } from './console.ts'
@@ -32,6 +33,8 @@ export type Run = {
   map?: string
   mapSince?: number
   since?: number
+  /** The engine folder the server runs in, where the admin plugin keeps its files. */
+  root?: string
 }
 
 const pluginReady = new Map([
@@ -80,6 +83,7 @@ export class Server extends EventEmitter {
     try {
       const launch = this.launcher(settings)
       run.bots = !!launch.bots
+      run.root = launch.options.cwd
       await checkPort(settings.port, settings.lan)
       const xrcon = launch.console === 'xrcon' ? await freePort() : 0
       if (this.run !== run) return
@@ -172,6 +176,14 @@ export class Server extends EventEmitter {
     run.link?.send('changelevel ' + map)
   }
 
+  /** Sends one of the admin plugin's console commands. It answers in the console and in its files. */
+  adminCommand(line: string): void {
+    const run = this.run
+    if (this.state.status !== 'Online' || !run?.link) throw Error('Wait for the server to come online, or stop it.')
+    if (!run.settings.amxx?.enabled || !run.amxxLoaded) throw Error("AMX Mod X isn't running on this server.")
+    run.link.send(line)
+  }
+
   command(value: unknown): void {
     if (typeof value !== 'string') throw Error('Expected a command.')
     const text = value.trim()
@@ -191,8 +203,11 @@ export class Server extends EventEmitter {
 
   async poll(run: Run, port: number): Promise<void> {
     const info = await query(port)
-    const roster = info?.players ? await queryPlayers(port) : []
+    const queried = info?.players ? await queryPlayers(port) : []
     if (this.run !== run || run.stopping) return
+    // With the admin plugin, each player's user ID and role, and when it last changed its admins.
+    const admin = run.settings.amxx?.enabled && run.root ? run.root : undefined
+    const roster = admin && queried ? withRoles(queried, readPlayers(admin)) : queried
     if (info) {
       if (this.state.status !== 'Online') this.log('Server is responding. Ready for players.', 'success')
       run.since ||= Date.now()
@@ -208,7 +223,8 @@ export class Server extends EventEmitter {
       const rotation = schedule(run.settings, info.map, run.mapSince ?? Date.now())
       const unconfirmed = [...pluginReady.values()].filter(id =>
         run.settings.amxx?.plugins.includes(id) && !run.readyPlugins.has(id))
-      this.update('Online', { ...info, roster, amxxLoaded: !!run.amxxLoaded, unconfirmed, since: run.since, ...rotation })
+      this.update('Online', { ...info, roster, amxxLoaded: !!run.amxxLoaded, unconfirmed, since: run.since, ...rotation,
+        ...admin ? { adminsChanged: changedAt(admin) } : {} })
       if (rotation.next && rotation.until && Date.now() >= rotation.until) {
         try {
           this.changeMap(rotation.next)

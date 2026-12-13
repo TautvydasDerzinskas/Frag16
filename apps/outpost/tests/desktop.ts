@@ -146,9 +146,44 @@ async function test(): Promise<void> {
     await page.waitForSelector('#roster tbody tr')
     assert.match(await page.innerText('#roster tbody'), /<tester>\s+4\s+00:01:15/)
     assert.equal(await page.locator('#roster tbody tr').count(), 2)
+    // With the admin plugin, a player has a role and a menu of actions; Esc goes up a level, then closes it.
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.webContents.send('state', {
+        status:'Online', players:1, slots:16, map:'de_dust2',
+        roster:[{name:'Moss', score:2, seconds:30, userid:7, role:'admin', bot:false}]
+      })
+    })
+    await page.waitForSelector('#roster button[aria-label="Actions for Moss"]')
+    assert.equal(await page.innerText('#roster tbody .badge'), 'Admin')
+    await page.click('#roster button[aria-label="Actions for Moss"]')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    assert.match(await page.innerText('#playerMenuTitle'), /Ban$/)
+    await page.keyboard.press('Escape')
+    assert.equal(await page.innerText('#playerMenuTitle'), 'Moss')
+    await page.keyboard.press('Escape')
+    assert.equal(await page.evaluate(() => document.querySelector('#playerMenu')?.matches(':popover-open')), false)
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Actions for Moss')
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.webContents.send('state', { status:'Offline' })
     })
+    // Settings › Admins applies at once, so the form's Save goes away there; without AMX Mod X it says why it can't work.
+    await page.click('[data-panel="settings"]')
+    await page.click('#section-admins')
+    await page.waitForSelector('#admins:not([hidden])')
+    assert.equal(await page.isHidden('#settings > .actions'), true)
+    assert.match(await page.innerText('#adminList'), /No admins yet/)
+    if (!(await page.evaluate(() => window.outpost.snapshot())).amxxAvailable) {
+      assert.equal(await page.isDisabled('#invite'), true)
+      assert.equal(await page.isVisible('#adminsBlocked'), true)
+    } else {
+      await page.click('#invite')
+      await page.waitForFunction(() => /Invite code|Install the engine/.test(document.querySelector('#toast')?.textContent ?? ''))
+    }
+    await page.click('#section-general')
+    assert.equal(await page.isVisible('#settings > .actions'), true)
     await page.click('[data-panel="rotation"]')
     await page.click('#add')
     await page.click('#pool > li:last-child button[title="Remove map"]')
@@ -159,7 +194,7 @@ async function test(): Promise<void> {
     await page.waitForSelector('#toast')
     if (amxx) {
       await page.click('[data-panel="plugins"]')
-      for (const id of ['ultimate_sounds', 'statsx']) {
+      for (const id of ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'outpost_admin']) {
         const input = page.locator('input[value="' + id + '"]')
         assert.ok(await input.isChecked())
         assert.ok(await input.isDisabled())
@@ -209,13 +244,13 @@ async function test(): Promise<void> {
         assert.ok(fits, 'All plugin rows should fit the default desktop window')
         const rejected = await page.evaluate(async () => {
           const { settings } = await window.outpost.snapshot()
-          settings.amxx.plugins = ['ultimate_sounds', 'statsx']
+          settings.amxx.plugins = ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'outpost_admin']
           return window.outpost.save(settings).then(() => false, () => true)
         })
         assert.equal(rejected, true)
         await page.click('#inspectPlugins')
         // Zombie Plague brings 70 plugins of its own and pauses the game modes it is not running.
-        await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('74 plugins'))
+        await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('77 plugins'))
         assert.doesNotMatch(await logText(), /bad load|stopped/)
       }
       await page.click('[data-panel="settings"]')
@@ -284,8 +319,11 @@ async function test(): Promise<void> {
         await page.click('#clear')
         await page.click('#toggle')
         await page.waitForSelector('#status[data-status="Online"]')
-        await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('3 plugins, 3 running'))
+        await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('6 plugins, 6 running'))
         assert.match(await logText(), /StatsX.*statsx\.amxx +running/)
+        assert.match(await logText(), /Vote kick.*votekick\.amxx +running/)
+        assert.match(await logText(), /Grenade drops.*nadedrop\.amxx +running/)
+        assert.match(await logText(), /Admins.*outpost_admin\.amxx +running/)
         assert.match(await logText(), /Ultimate Sounds 1.7 ready/)
         assert.doesNotMatch(await logText(), /Zombie Plague 5.0.8 ready/)
         await page.click('#toggle')

@@ -1,30 +1,10 @@
 // In-game screens over the running game (design/ingame-ui.html): scoreboard, team, skin and buy screens and AMX Mod X
 // menus in style B (dark glass), the HUD in style C (broadcast). They always sit on the game, so they keep one dark
 // look. Only transforms and opacity animate, and nothing here repaints per frame.
+@use "kit" as *;
 
-$glass-bg: rgb(14 16 12 / 74%);
-$glass-line: rgb(255 255 255 / 8%);
-$shadow: 0 1px 0 #000;
-
-@mixin glass {
-  background: $glass-bg;
-  backdrop-filter: blur(6px);
-  border-radius: 8px;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 40%);
-  color: #f2f4ee;
-}
-
-@mixin key {
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: 1.7em;
-  block-size: 1.7em;
-  padding-inline: 0.35em;
-  border-radius: 4px;
-  background: rgb(255 255 255 / 14%);
-  font: bold 0.85em/1 var(--ui);
-  color: #fff;
-}
+// The announcer's heavy condensed letters (Ultimate Sounds' announcements).
+$shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", sans-serif-condensed, sans-serif;
 
 // A Zombie Plague picture at its size in the HUD.
 @mixin zp-icon($size) {
@@ -88,6 +68,80 @@ $shadow: 0 1px 0 #000;
     gap: 8px;
   }
 
+  // Chat and radio lines (design/hud-chat-war3.html, option A), at the top of the stack, so nothing in it can sit over
+  // them. Chat.tsx drops each line after eight seconds; with motion, it fades out in its last moments.
+  .chat {
+    display: grid;
+    gap: 3px;
+    justify-items: start;
+    max-inline-size: min(460px, 62cqw);
+  }
+
+  .chatLine {
+    margin: 0;
+    padding-block: 2px;
+    padding-inline: 7px 12px;
+    border-inline-start: 2px solid rgb(255 255 255 / 25%);
+    background: linear-gradient(90deg, rgb(20 22 18 / 78%) 60%, rgb(20 22 18 / 0%));
+    font: 13px/1.4 var(--ui);
+    color: #f2f4ee;
+    overflow-wrap: anywhere;
+
+    b {
+      margin-inline-end: 6px;
+    }
+  }
+
+  .chatRadio {
+    border-inline-start-color: var(--accent);
+
+    .chatText {
+      color: #efe2a0;
+    }
+  }
+
+  // The server's and plugins' own lines, without a sender.
+  .chatServer {
+    border-inline-start-color: rgb(255 255 255 / 10%);
+    color: rgb(242 244 238 / 88%);
+  }
+
+  .chatGreen {
+    color: var(--good);
+  }
+
+  .chatTag {
+    display: inline-block;
+    margin-inline-end: 6px;
+    padding-inline: 4px;
+    border-radius: 3px;
+    font: bold 9px/14px Verdana, sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    vertical-align: 1px;
+    text-shadow: none;
+  }
+
+  .tagRadio {
+    background: var(--accent);
+    color: #1e2119;
+  }
+
+  .tagTeam {
+    background: rgb(255 255 255 / 16%);
+    color: #fff;
+  }
+
+  .tagDead {
+    background: rgb(212 98 63 / 38%);
+    color: #ffc2ad;
+  }
+
+  .tagSpec {
+    background: rgb(255 255 255 / 10%);
+    color: rgb(255 255 255 / 75%);
+  }
+
   .status {
     max-inline-size: min(560px, 70cqw);
     font: bold 13px/1.35 var(--ui);
@@ -109,6 +163,7 @@ $shadow: 0 1px 0 #000;
   }
 
   .war3 {
+    position: relative;
     display: flex;
     gap: 12px;
     align-items: center;
@@ -123,8 +178,11 @@ $shadow: 0 1px 0 #000;
   }
 
   .ringTrack {
+    // An absolutely placed SVG keeps its own size whatever its insets, so it is sized to the ring outright.
     position: absolute;
     inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
     transform: rotate(-90deg);
 
     circle {
@@ -214,7 +272,7 @@ $shadow: 0 1px 0 #000;
     background: rgb(14 16 12 / 70%);
 
     svg {
-      color: #e9d58a;
+      color: $gold;
     }
   }
 
@@ -229,6 +287,64 @@ $shadow: 0 1px 0 #000;
       inline-size: 12px;
       block-size: 12px;
     }
+  }
+
+  // XP War3FT just gave or took, beside the panel (XpPop): the sum in the race's colour, then why, on a dark chip edged
+  // in that colour. Red for XP lost; gold, glowing, for a level gained.
+  .xpPop {
+    position: absolute;
+    inset-inline-start: calc(100% + 12px);
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    display: grid;
+    gap: 2px;
+    justify-items: start;
+    padding: 5px 11px 5px 9px;
+    border-radius: 6px;
+    background: rgb(14 16 12 / 78%);
+    box-shadow: inset 3px 0 0 var(--race);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .xpSum,
+  .xpLevelUp {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    font: bold 16px Verdana, sans-serif;
+    color: var(--race);
+
+    svg {
+      inline-size: 14px;
+      block-size: 14px;
+    }
+  }
+
+  .xpLevelUp {
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: $gold;
+  }
+
+  .xpWhy {
+    font-size: 11px;
+    opacity: 0.8;
+  }
+
+  .xpLost {
+    box-shadow: inset 3px 0 0 var(--bad);
+
+    .xpSum {
+      color: var(--bad);
+    }
+  }
+
+  .xpLevel {
+    box-shadow:
+      inset 3px 0 0 $gold,
+      0 0 18px color-mix(in srgb, $gold 35%, transparent);
   }
 
   .vitals {
@@ -314,6 +430,176 @@ $shadow: 0 1px 0 #000;
     color: var(--bad);
     font-size: 12px;
     letter-spacing: 0.06em;
+  }
+
+  // The planted bomb's fuse (design/hud-bomb-death.html, option D): a glowing line across the top edge that burns in
+  // from both ends. FuseEdge sets where it starts (--from, 0–1) and how long it burns (--burn). A dark track under it
+  // keeps it plain against a bright sky.
+  .fuse {
+    --fuse: var(--warn);
+
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: 4px;
+    background: rgb(0 0 0 / 55%);
+
+    i {
+      position: absolute;
+      inset: 0;
+      background: var(--fuse);
+      box-shadow: 0 0 8px var(--fuse);
+      transform-origin: center;
+      animation: burn var(--burn) linear forwards;
+      transition: background-color 0.3s, box-shadow 0.3s;
+    }
+  }
+
+  .fuseUrgent {
+    --fuse: var(--bad);
+  }
+
+  @keyframes burn {
+    from {
+      transform: scaleX(var(--from));
+    }
+
+    to {
+      transform: scaleX(0);
+    }
+  }
+
+  // Whom a dead player or a spectator watches (design/hud-bomb-death.html, option A), where the game's spectator bars
+  // were, which the client no longer draws (engine/spectator.ts).
+  .watching {
+    position: absolute;
+    inset-block-end: 22px;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 14px;
+    background: linear-gradient(rgb(20 22 18 / 86%), rgb(20 22 18 / 74%));
+    border-block-start: 2px solid var(--accent);
+    font: bold 14px Verdana, sans-serif;
+    white-space: nowrap;
+    text-shadow: none;
+
+    small {
+      font: bold 10px Verdana, sans-serif;
+      color: rgb(255 255 255 / 55%);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+  }
+
+  .watchLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .watchHealth {
+    color: var(--good);
+  }
+
+  // Outpost's vote kick, centred just above the spectator bar, so the bar stays clear of War3FT's panel in the corner:
+  // a red-tinted key while it can be pressed, dimmed with the reason while it can't.
+  .voteKick {
+    position: absolute;
+    inset-block-end: calc(100% + 8px);
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px 4px 9px;
+    border: 0;
+    border-radius: 4px;
+    background: linear-gradient(rgb(20 22 18 / 80%), rgb(20 22 18 / 66%));
+    font: bold 11px var(--ui);
+    color: rgb(255 255 255 / 55%);
+    white-space: nowrap;
+    pointer-events: auto;
+
+    svg {
+      inline-size: 16px;
+      block-size: 16px;
+      flex: none;
+    }
+
+    small {
+      font: 11px var(--ui);
+      letter-spacing: 0;
+      text-transform: none;
+      color: rgb(255 255 255 / 45%);
+    }
+
+    kbd {
+      margin-inline-start: 2px;
+    }
+  }
+
+  .voteKickReady {
+    background: color-mix(in srgb, var(--bad) 45%, rgb(20 22 18 / 86%));
+    color: #fff;
+    cursor: pointer;
+
+    svg {
+      color: color-mix(in srgb, var(--bad) 40%, #fff);
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--bad) 62%, rgb(20 22 18 / 86%));
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+  }
+
+  .watchKeys {
+    display: flex;
+    gap: 10px;
+    font: 11px var(--ui);
+    color: rgb(255 255 255 / 70%);
+
+    kbd {
+      margin-inline-end: 4px;
+    }
+  }
+
+  // An admin's way into the command bar (F2), in the spectator bar's keys, with Outpost's shield.
+  .adminKey {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    padding: 0 6px 0 4px;
+    border: 0;
+    border-radius: 4px;
+    background: color-mix(in srgb, $gold 16%, transparent);
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+
+    svg {
+      inline-size: 15px;
+      block-size: 15px;
+      margin-inline-end: 4px;
+      color: $gold;
+    }
+
+    &:hover {
+      background: color-mix(in srgb, $gold 28%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
   }
 
   // Above the game's own ammunition counter, which keeps the bottom-right corner.
@@ -629,9 +915,517 @@ $shadow: 0 1px 0 #000;
       animation: pulse 1.6s ease-in-out infinite;
     }
 
+    // A chat line slides in, and fades in the last 0.6 s of its eight (CHAT_SHOW_MS in chat.ts).
+    .chatLine {
+      animation:
+        chat-in 0.25s ease-out,
+        chat-out 0.6s ease-in 7.4s forwards;
+    }
+
+    @keyframes chat-in {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+    }
+
+    @keyframes chat-out {
+      to {
+        opacity: 0;
+      }
+    }
+
+    // War3FT's XP pops out of its panel, and drifts up as it fades in the last 0.5 s of its 3.2 (XP_SHOW_MS in state.ts).
+    .xpPop {
+      animation:
+        xp-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3),
+        xp-out 0.5s ease-in 2.7s forwards;
+    }
+
+    @keyframes xp-in {
+      from {
+        opacity: 0;
+        transform: translateX(-10px) scale(0.9);
+      }
+    }
+
+    @keyframes xp-out {
+      to {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+    }
+
+    // The bomb clock in the fuse's last ten seconds, like the bomb's beeps.
+    .beat {
+      animation: beat 1s ease-out infinite;
+    }
+
+    @keyframes beat {
+      0% {
+        transform: scale(1.12);
+      }
+
+      40% {
+        transform: scale(1);
+      }
+    }
+
     @keyframes pulse {
       50% {
         transform: scale(1.08);
+      }
+    }
+  }
+
+  // ---- The band under the clock: announcements, then the round's end ----
+  // Away from the crosshair. It starts 6px under the score strip and nothing in it rises past the strip's lower edge.
+  .band {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 36px;
+    display: grid;
+    gap: 6px;
+    justify-items: center;
+    pointer-events: none;
+    clip-path: inset(-6px 0 -240px 0);
+  }
+
+  .bandLow {
+    inset-block-start: 64px;
+  }
+
+  // ---- Ultimate Sounds' announcements (design/hud-radio-streaks.html, option C) ----
+  // Announcer.tsx drops each after three seconds. Slanted and clipped-colour words keep room at their ends: an italic
+  // "!" leans past its box, and colour clipped to the text stops at the box.
+  .announce {
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+  }
+
+  .announceStack {
+    position: relative;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    min-block-size: 62px;
+  }
+
+  // Centred on its stack, which is at least 62px tall. Blood fades out towards the clock rather than stopping on a
+  // ruled line: clear at the strip's lower edge (31px above the middle, plus the 6px gap), solid 18px lower.
+  .splat {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    overflow: visible;
+    translate: -50% -50%;
+    mask-image: linear-gradient(to bottom, transparent calc(50% - 37px), #000 calc(50% - 19px));
+  }
+
+  .announceWho {
+    position: relative;
+    font: bold 10px Verdana, sans-serif;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-shadow: $shadow, 0 0 6px rgb(0 0 0 / 80%);
+  }
+
+  .announceWord {
+    position: relative;
+    padding-inline: 0.08em 0.24em;
+    font: italic 400 var(--size, 30px) / 1.05 $shout;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--tier);
+    text-shadow:
+      0 2px 0 rgb(0 0 0 / 70%),
+      0 0 8px var(--tier),
+      0 0 18px color-mix(in srgb, var(--tier) 45%, transparent);
+  }
+
+  .announceShine {
+    background: linear-gradient(100deg, var(--tier) 40%, #fff 50%, var(--tier) 60%) 0 / 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 2px 0 rgb(0 0 0 / 70%)) drop-shadow(0 0 8px var(--tier));
+  }
+
+  .announceSteel {
+    position: relative;
+    padding-inline: 0.06em 0.12em;
+    font: 400 var(--size, 28px) / 1 $shout;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    background: linear-gradient(#fff, #e3e3e3 44%, #8b8b8b 50%, #d6d6d6 62%, #f3f3f3);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    // The HUD's inherited shadow would paint over the clipped colour.
+    text-shadow: none;
+    filter: drop-shadow(0 1px 0 #1a0000) drop-shadow(0 0 6px rgb(0 0 0 / 75%));
+  }
+
+  .announceLine {
+    font: bold 12px Verdana, sans-serif;
+    white-space: nowrap;
+    text-shadow: $shadow, 0 0 6px rgb(0 0 0 / 80%);
+  }
+
+  .announceHp {
+    color: var(--good);
+  }
+
+  .announceCut {
+    position: relative;
+  }
+
+  .slash {
+    position: absolute;
+    inset-block-start: -6px;
+    inset-inline-start: -10px;
+    inline-size: calc(100% + 20px);
+    block-size: calc(100% + 12px);
+    overflow: visible;
+  }
+
+  .slashCut {
+    fill: none;
+    stroke: #b0110f;
+    stroke-width: 4;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 2px rgb(80 0 0 / 80%));
+  }
+
+  .slashShine {
+    fill: none;
+    stroke: #ffd9d2;
+    stroke-width: 1;
+    opacity: 0.8;
+  }
+
+  .duel {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .plate {
+    padding-block: 3px;
+    padding-inline: 10px 12px;
+    border-block-end: 2px solid currentcolor;
+    background: rgb(14 16 12 / 80%);
+    font: italic 400 18px/1.05 $shout;
+    text-transform: uppercase;
+
+    small {
+      display: block;
+      font: bold 10px Verdana, sans-serif;
+      color: var(--good);
+    }
+  }
+
+  .vs {
+    padding-inline: 0.04em 0.2em;
+    font: italic 400 30px/1 $shout;
+    color: #ffcf3f;
+    text-shadow: 0 2px 0 #000, 0 0 12px #ff8a00;
+  }
+
+  // The game's "bomb planted", in the band like the announcements.
+  .bombPlanted {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .bombPlantedIcon {
+    display: grid;
+    color: #ff4b3b;
+    filter: drop-shadow(0 0 6px rgb(255 60 40 / 70%)) drop-shadow(0 1px 0 #000);
+
+    svg {
+      inline-size: 26px;
+      block-size: 26px;
+    }
+  }
+
+  // ---- The round's end (design/hud-round-stats.html, option B); RoundEnd.tsx drops it with ROUND_END_MS ----
+  .roundEnd {
+    display: grid;
+    gap: 5px;
+    justify-items: center;
+  }
+
+  .roundWon {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 2px 12px;
+    border-radius: 3px;
+    background: #d9dcd2;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 40%);
+    font: bold 11px/1.4 Verdana, sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-shadow: none;
+    color: #1e2119;
+
+    small {
+      font-size: 9.5px;
+      letter-spacing: 0.1em;
+      opacity: 0.75;
+    }
+  }
+
+  .roundWonT {
+    background: var(--team-t);
+  }
+
+  .roundWonCt {
+    background: var(--team-ct);
+  }
+
+  .awards {
+    display: flex;
+    gap: 6px;
+  }
+
+  .award {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding-block: 4px;
+    padding-inline: 4px 12px;
+    border-radius: 6px;
+    background: $glass-bg;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+  }
+
+  // The icon sits on its own spray of blood, which spills past the chip.
+  .awardIcon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 30px;
+    block-size: 30px;
+  }
+
+  .awardBlood {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    translate: -50% -50%;
+    overflow: visible;
+  }
+
+  .awardGlyph {
+    position: relative;
+    inline-size: 22px;
+    block-size: 22px;
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 80%));
+  }
+
+  .awardLabel {
+    display: block;
+    font: bold 9px Verdana, sans-serif;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 55%);
+  }
+
+  .awardName {
+    display: block;
+    font: bold 13px Verdana, sans-serif;
+    white-space: nowrap;
+  }
+
+  .awardStat {
+    margin-inline-start: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+    color: rgb(255 255 255 / 85%);
+
+    b {
+      font: bold 13px Verdana, sans-serif;
+      color: #fff;
+    }
+  }
+
+  .roundTeams {
+    font: bold 11px Verdana, sans-serif;
+    white-space: nowrap;
+    color: rgb(255 255 255 / 72%);
+    text-shadow: $shadow, 0 0 6px rgb(0 0 0 / 80%);
+  }
+
+  .roundSep {
+    margin-inline: 10px;
+    opacity: 0.5;
+  }
+
+  // Godlike and Holy Shit flash the screen's edge red, once; only with motion.
+  .announceFlash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .announce {
+      animation: announce-out 0.4s ease-in 2.6s forwards;
+    }
+
+    .announceWord,
+    .announceSteel,
+    .vs {
+      animation: announce-slam 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+    }
+
+    .announceShine {
+      animation:
+        announce-slam 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both,
+        announce-shine 1.4s linear 0.2s infinite;
+    }
+
+    .announceWho,
+    .announceLine {
+      animation: announce-fade 0.3s ease-out both;
+    }
+
+    .splat {
+      animation: announce-splat 0.2s ease-out both;
+    }
+
+    .drip line {
+      stroke-dasharray: 1;
+      animation: announce-draw 1.8s cubic-bezier(0.5, 0, 0.8, 0.6) 0.25s both;
+    }
+
+    .drip circle {
+      animation: announce-fade 0.2s linear 1.9s both;
+    }
+
+    .slashCut,
+    .slashShine {
+      stroke-dasharray: 1;
+      animation: announce-draw 0.28s ease-in 0.1s both;
+    }
+
+    .plate:first-child {
+      animation: announce-from-left 0.35s ease-out both;
+    }
+
+    .plate:last-child {
+      animation: announce-from-right 0.35s ease-out both;
+    }
+
+    .announceFlash {
+      animation: announce-flash 1s ease-out both;
+    }
+
+    .bombPlantedIcon {
+      animation: bomb-blink 0.9s ease-in-out infinite;
+    }
+
+    .roundEnd {
+      animation:
+        announce-fade 0.3s ease-out both,
+        announce-out 0.5s ease-in 8.5s forwards;
+    }
+
+    .roundWon,
+    .awards {
+      animation: round-drop 0.3s ease-out both;
+    }
+
+    @keyframes bomb-blink {
+      50% {
+        opacity: 0.45;
+        scale: 0.9;
+      }
+    }
+
+    @keyframes round-drop {
+      from {
+        opacity: 0;
+        translate: 0 -10px;
+      }
+    }
+
+    @keyframes announce-out {
+      to {
+        opacity: 0;
+      }
+    }
+
+    @keyframes announce-slam {
+      from {
+        opacity: 0;
+        transform: scale(1.9);
+        filter: blur(6px);
+      }
+    }
+
+    @keyframes announce-shine {
+      from {
+        background-position: 120% 0;
+      }
+
+      to {
+        background-position: -120% 0;
+      }
+    }
+
+    @keyframes announce-fade {
+      from {
+        opacity: 0;
+      }
+    }
+
+    @keyframes announce-splat {
+      from {
+        opacity: 0;
+        scale: 0.25;
+      }
+    }
+
+    @keyframes announce-draw {
+      from {
+        stroke-dashoffset: 1;
+      }
+
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    @keyframes announce-from-left {
+      from {
+        opacity: 0;
+        transform: translateX(-90px);
+      }
+    }
+
+    @keyframes announce-from-right {
+      from {
+        opacity: 0;
+        transform: translateX(90px);
+      }
+    }
+
+    @keyframes announce-flash {
+      from {
+        box-shadow: inset 0 0 50px 6px rgb(160 0 0 / 50%);
+      }
+
+      to {
+        box-shadow: inset 0 0 30px 0 rgb(160 0 0 / 0%);
       }
     }
   }
@@ -1185,6 +1979,131 @@ $shadow: 0 1px 0 #000;
     margin-block-start: 6px;
     font-size: 11px;
     opacity: 0.6;
+  }
+
+  // ---- The radio menus as one card (design/hud-radio-streaks.html, option B) ----
+  // High on the left, under the score strip, so the chat at the top of the bottom-left stack stays in view.
+  .radio {
+    inset-inline-start: 20px;
+    inset-block-start: 56px;
+    inline-size: min(330px, 80cqw);
+    padding: 8px;
+  }
+
+  .radioTabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin-block-end: 6px;
+  }
+
+  .radioTab {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 4px;
+    border: 0;
+    border-radius: 5px;
+    background: rgb(255 255 255 / 5%);
+    font: bold 11px Verdana, sans-serif;
+    color: rgb(255 255 255 / 60%);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      color: #fff;
+      outline: none;
+      background: rgb(255 255 255 / 10%);
+    }
+  }
+
+  .radioTabOn {
+    background: var(--accent);
+    color: #1e2119;
+    cursor: default;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--accent);
+      color: #1e2119;
+    }
+
+    kbd {
+      background: rgb(30 33 25 / 22%);
+      color: #1e2119;
+    }
+  }
+
+  .radioCalls {
+    display: grid;
+    gap: 2px;
+  }
+
+  .radioCall {
+    display: grid;
+    grid-template-columns: auto 22px minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+    padding: 3px 6px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    font: 12.5px/1.3 var(--ui);
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    svg {
+      inline-size: 18px;
+      block-size: 18px;
+      color: var(--accent-text);
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: rgb(210 195 92 / 20%);
+      outline: none;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+
+  .radioUrgent svg {
+    color: var(--bad);
+  }
+
+  .radioFoot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-block-start: 6px;
+    padding-block: 5px 1px;
+    padding-inline: 6px;
+    border-block-start: 1px solid $glass-line;
+    font-size: 11px;
+    color: rgb(255 255 255 / 60%);
+  }
+
+  .radioClose {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      color: #fff;
+      outline: none;
+    }
   }
 
   // ---- Zombie Plague's menus as a shop board (design/zombie-menus.html, option B) ----

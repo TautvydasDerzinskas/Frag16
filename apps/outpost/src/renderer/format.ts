@@ -21,3 +21,6 @@ export function timeOfDay(ms: number): string {
 }
 
 export const logLabels: Record<LogLevel, string> = { output: 'GAME', info: 'INFO', error: 'ERROR', success: 'OK', input: 'CMD' }
+
+/** A count and its noun: "1 player", "2 players". */
+export const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`

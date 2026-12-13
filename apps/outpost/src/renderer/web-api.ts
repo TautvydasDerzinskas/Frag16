@@ -1,6 +1,7 @@
 // Outpost's API in a browser: the calls the desktop app makes over IPC, sent to the Docker image's web server instead.
 // Paths are relative, so the page also works behind a reverse proxy under a sub-path.
 import { channels, type LogEntry, type OutpostApi, type Progress, type ServerState, type Snapshot } from '../shared/types.ts'
+import { copyText } from './dom.ts'
 import { pageAddress } from './view.ts'
 
 async function call(name: string, arg?: unknown): Promise<unknown> {
@@ -10,21 +11,6 @@ async function call(name: string, arg?: unknown): Promise<unknown> {
   const { result, error } = (await response.json()) as { result?: unknown; error?: string }
   if (error) throw Error(error)
   return result ?? undefined
-}
-
-/** Copies text. The async clipboard needs HTTPS or localhost; on a plain-HTTP address the older copy command works. */
-export async function copyText(text: string): Promise<void> {
-  if (window.isSecureContext && navigator.clipboard) return navigator.clipboard.writeText(text)
-  const area = document.createElement('textarea')
-  area.value = text
-  area.setAttribute('readonly', '')
-  area.style.position = 'fixed'
-  area.style.opacity = '0'
-  document.body.append(area)
-  area.select()
-  const copied = document.execCommand('copy')
-  area.remove()
-  if (!copied) throw Error('The browser refused to copy.')
 }
 
 type Listeners = {

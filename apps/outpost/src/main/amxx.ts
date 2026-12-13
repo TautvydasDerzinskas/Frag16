@@ -19,6 +19,12 @@ export const catalog: Plugin[] = [
     description: 'Announce round starts, streaks and the last player.' },
   { id: 'statsx', name: 'StatsX', required: true,
     description: 'Round totals and team scores. Try /rank or /top15.' },
+  { id: 'votekick', name: 'Vote kick', required: true,
+    description: 'A dead player with 5 kills can ask their team to vote a teammate off, once in 5 minutes.' },
+  { id: 'nadedrop', name: 'Grenade drops', required: true, modules: ['fakemeta', 'hamsandwich'],
+    description: 'Drop a grenade with G for someone else to pick up, one at a time. The dead drop all of theirs.' },
+  { id: 'outpost_admin', name: 'Admins', required: true,
+    description: 'Admins and moderators you choose kick, ban, slap, change the map, start map votes and add bots. Press F2 in game.' },
   { id: 'zombie_plague', name: 'Zombie Plague 5.0.8', tier: 1,
     description: 'Zombies infect humans in seven game modes, with classes, ammo packs and extra items. Press M for the menu.',
     // Its media pack, the stock sounds and models its plugins and configs name, and the sky it switches to. Also
@@ -45,7 +51,7 @@ export const catalog: Plugin[] = [
           ...[1, 2, 3, 4, 5].map(n => `zombie_pain${n}`)].map(name => `zombie_plague/${name}`)
       ].map(name => `sound/${name}.wav`)
     ] },
-  { id: 'war3ft', name: 'Warcraft 3 Frozen Throne', tier: 1,
+  { id: 'war3ft', name: 'Warcraft 3 Frozen Throne', tier: 1, modules: ['engine', 'fun'],
     description: 'Choose a race, earn XP and unlock skills. Type /war3menu in chat.',
     precache: [
       'wc3.css', 'models/rpgrocket.mdl',
@@ -61,13 +67,27 @@ export const catalog: Plugin[] = [
 const modes = catalog.filter(plugin => plugin.tier === 1).map(plugin => plugin.id)
 // Game modes installed from their own folder with their own plugin list, not as one plugin file.
 const packs = new Set(['zombie_plague'])
-const war3Modules = ['engine', 'fun']
 const war3Configs = ['war3FT.cfg', 'disable/item_gloves.cfg', 'disable/skill_orc_nade.cfg']
+// Settings War3FT's config sets but this revision never registers: the server warned about each at every start.
+const war3Unknown = new Set(['wc3_xp_weap_multiplier', 'wc3_xp_radius'])
+
+/**
+ * War3FT's config as Outpost installs it. Players are told the XP each kill, headshot and assist earns (War3FT keeps
+ * that quiet by default), which the web client shows as its XP pop-up, and settings War3FT doesn't have are left out.
+ */
+export function war3Config(text: string): string {
+  return text.split('\n')
+    .filter(line => !war3Unknown.has(line.trim().split(/\s+/)[0] ?? ''))
+    .map(line => line.replace(/^(\s*wc3_show_kill_obj\s+)"?0"?(?=\s|$)/, (_, setting: string) => setting + '1'))
+    .join('\n')
+}
 export const required = catalog.filter(plugin => plugin.required).map(plugin => plugin.id)
 // Outpost's own plugin for the rules the game has no setting for (native/plugins/outpost_rules.sma). Every AMX Mod X
 // server runs it, outside the catalog, with the CStrike module whose buy forward it uses.
 export const rulesPlugin = 'outpost_rules.amxx'
 const coreModules = ['csx', 'cstrike']
+/** The admin plugin's list of the server's maps, under amxmodx/data. */
+export const mapList = 'outpost_maplist.ini'
 // Gamedata the core and its modules read, under amxmodx/data in both the bundle and the server. The whole folder is
 // installed. These files must be in it. Its offsets fit one ReGameDLL revision, which regamedll.txt names.
 export const gamedata = ['gamedata/common.games/master.games.txt',
@@ -102,11 +122,12 @@ export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): 
 // without them still runs every other plugin.
 export function available(bundle: string | null, plugins: readonly string[] = []): boolean {
   const war3 = plugins.includes('war3ft')
+  const checked = catalog.filter(p => !packs.has(p.id) && (p.id !== 'war3ft' || war3))
   return !!bundle && [library('metamod'), library('amxmodx'), rulesPlugin, moduleFile('cstrike'),
-    ...catalog.filter(p => !packs.has(p.id) && (p.id !== 'war3ft' || war3)).map(p => p.id + '.amxx'),
+    ...checked.map(p => p.id + '.amxx'), ...checked.flatMap(p => (p.modules ?? []).map(moduleFile)),
     ...(plugins.includes('zombie_plague') ? zombie.required(bundle) : []),
     moduleFile('csx'), 'csstats.amxx', 'statsx.txt', ...gamedata, 'regamedll.txt',
-    ...(war3 ? ['war3FT.txt', 'wc3.css', ...war3Modules.map(moduleFile),
+    ...(war3 ? ['war3FT.txt', 'wc3.css',
       ...war3Configs.map(file => 'war3ft/' + file)] : []),
     'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file)]
     .every(file => fs.statSync(path.join(bundle, file), { throwIfNoEntry: false })?.isFile())
@@ -143,17 +164,22 @@ export function gamedataMismatch(root: string, bundle: string | null): boolean {
 }
 
 /** The variables Outpost's rules plugin reads, one "name value" line each, for amxx.cfg or the live console. */
-export function pluginCvars(rules: Pick<Rules, 'shield'>): string[] {
-  return ['outpost_shield ' + (rules.shield ? '1' : '0')]
+export function pluginCvars(rules: Pick<Rules, 'shield' | 'bombTimer'>): string[] {
+  return ['outpost_shield ' + (rules.shield ? '1' : '0'), 'outpost_bombtimer ' + (rules.bombTimer ? '1' : '0')]
 }
 
 /** amxx.cfg, which AMX Mod X runs on every map once its plugins have registered their variables. */
-export function writeAmxxConfig(root: string, rules: Pick<Rules, 'shield'>): void {
+export function writeAmxxConfig(root: string, rules: Pick<Rules, 'shield' | 'bombTimer'>): void {
   // Identify players by name on servers without Steam IDs.
   fs.writeFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'), ['csstats_rank 0', ...pluginCvars(rules), ''].join('\n'))
 }
 
-export function prepare(root: string, bundle: string | null, settings: unknown, rules: Rules = defaultRules()): string[] {
+/**
+ * Installs Metamod and AMX Mod X with the selected plugins, and returns the engine's arguments that load them. `maps`
+ * are the server's maps, for the admin plugin's map list.
+ */
+export function prepare(root: string, bundle: string | null, settings: unknown, rules: Rules = defaultRules(),
+  maps: readonly string[] = []): string[] {
   const { enabled, plugins } = validateAmxx(settings)
   if (!enabled) return []
   if (!bundle || !available(bundle)) throw Error('Required AMX Mod X files are missing. Reinstall Outpost or run npm run build:amxx.')
@@ -187,15 +213,20 @@ export function prepare(root: string, bundle: string | null, settings: unknown, 
     'csstats addons/amxmodx/data/csstats.dat',
     'csstats_score addons/amxmodx/data/csstats.amxx'].join('\n'))
   const modules = [...coreModules]
+  for (const plugin of catalog.filter(p => plugins.includes(p.id))) {
+    for (const name of plugin.modules ?? []) {
+      modules.push(name)
+      copy(moduleFile(name), 'amxmodx/modules')
+    }
+  }
   if (plugins.includes('war3ft')) {
-    modules.push(...war3Modules)
-    for (const name of war3Modules) copy(moduleFile(name), 'amxmodx/modules')
     copy('war3FT.txt', 'amxmodx/data/lang')
     fs.copyFileSync(path.join(bundle, 'wc3.css'), path.join(root, 'cstrike/wc3.css'))
     const target = path.join(addons, 'amxmodx/configs/war3ft')
     fs.mkdirSync(path.join(target, 'disable'), { recursive: true })
     for (const file of war3Configs) {
-      fs.copyFileSync(path.join(bundle, 'war3ft', file), path.join(target, file))
+      const text = fs.readFileSync(path.join(bundle, 'war3ft', file), 'utf8')
+      fs.writeFileSync(path.join(target, file), file === 'war3FT.cfg' ? war3Config(text) : text)
     }
   }
   // Plugin lists from an earlier launch would load their plugins again.
@@ -212,6 +243,7 @@ export function prepare(root: string, bundle: string | null, settings: unknown, 
   const files = plugins.filter(id => !packs.has(id)).map(id => id + '.amxx')
   for (const file of files) copy(file, 'amxmodx/plugins')
   write('amxmodx/configs/plugins.ini', [rulesPlugin, ...files].join('\n'))
+  write('amxmodx/data/' + mapList, ['; Written by Outpost: the maps admins can change to and vote on.', ...maps].join('\n'))
   return ['-dll', 'addons/metamod/dlls/' + library('metamod')]
 }
 

@@ -2,6 +2,7 @@
 // (tests/renderer.test.ts).
 import { type Applies, botCount, setByMode } from '../shared/game.ts'
 import type { Bots, Rules, ServerState } from '../shared/types.ts'
+import { plural } from './format.ts'
 import { isActive } from './view.ts'
 
 /** The phone layout's media query: `$narrow` in styles/app.scss, where the Settings sections turn into a row. */
@@ -28,13 +29,22 @@ export const savingNote = (running: boolean): string =>
 /** People on the server: its players, less its bots. */
 export const people = (state: ServerState): number => isActive(state.status) ? Math.max(0, (state.players ?? 0) - (state.bots ?? 0)) : 0
 
-const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 
 /** Text with some of it in bold, as alternating plain and bold parts, so it can be drawn without HTML. */
 export type Emphasis = { text: string; strong?: boolean }[]
 
-/** What these bot settings do: on a running server with its people now, otherwise once it starts. */
-export function botSentence(bots: Bots, state: ServerState, slots: number): Emphasis {
+/**
+ * What these bot settings do: on a running server with its people now, otherwise once it starts. On a running server,
+ * settings not saved yet say what saving them does, so they don't read as already in play.
+ */
+export function botSentence(bots: Bots, state: ServerState, slots: number, saved = true): Emphasis {
+  const sentence = describeBots(bots, state, slots)
+  const [first, ...rest] = sentence
+  if (saved || !first || !isActive(state.status)) return sentence
+  return [{ text: 'Once you save: ' }, { ...first, text: first.text.charAt(0).toLowerCase() + first.text.slice(1) }, ...rest]
+}
+
+function describeBots(bots: Bots, state: ServerState, slots: number): Emphasis {
   if (!bots.enabled) return [{ text: 'Bots are off.' }]
   if (!isActive(state.status)) {
     const total = Math.min(bots.fill, fillLimit(slots))
@@ -72,9 +82,14 @@ export const fillLimit = (slots: number): number => slots - 1
 /** AMX Mod X as Settings sees it: built into this copy of Outpost, switched on, and fitting the game library. */
 export type AmxxState = { available: boolean; enabled: boolean; gamedataMismatch: boolean; plugins: readonly string[] }
 
+/** Why a rule that Outpost's AMX Mod X plugin carries out can't be changed here, if it can't. */
+export function amxxBlocked(amxx: AmxxState): string | undefined {
+  return !amxx.available || !amxx.enabled ? "Needs AMX Mod X, which this copy of Outpost doesn't include." : undefined
+}
+
 /** Why the shield rule can't be changed here, if it can't: only Outpost's AMX Mod X plugin can block it. */
 export function shieldBlocked(amxx: AmxxState): string | undefined {
-  if (!amxx.available || !amxx.enabled) return "Needs AMX Mod X, which this copy of Outpost doesn't include."
+  if (amxxBlocked(amxx)) return amxxBlocked(amxx)
   // Without gamedata the CStrike module reports no buys, so the plugin can't refuse a shield.
   if (amxx.gamedataMismatch) return "AMX Mod X can't enforce this: the installed game library isn't the one it was built for."
   return undefined

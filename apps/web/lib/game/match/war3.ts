@@ -103,3 +103,112 @@ export function parseWar3(text: string): War3Status | null {
   }
   return null;
 }
+
+/** A dead player's own level and XP, from War3FT's line for them; the race isn't in it. */
+export type War3Xp = Pick<War3Status, "level" | "xp" | "next">;
+
+/**
+ * War3FT's line for a dead player about themselves (war3ft.inl WC3_ShowBar, which uses the status line while they
+ * live): "Level: 3   XP: 420/600", "XP: 40/150" at level 0, and no next level at the top. Null for any other text.
+ */
+export function parseWar3Xp(text: string): War3Xp | null {
+  const m = text.trim().match(/^(?:Level: (\d+) {3})?XP: (\d+)(?:\/(\d+))?$/);
+  if (!m) return null;
+  return { level: m[1] === undefined ? 0 : Number(m[1]), xp: Number(m[2]), next: m[3] === undefined ? null : Number(m[3]) };
+}
+
+/**
+ * War3FT's note on the player a dead player watches (war3ft.inl WC3_ShowSpecInfo), as data: race (short name), level,
+ * XP, items ("Item: Claw and Ring x2"), health and armour, a line each. Null for any other HUD text.
+ */
+export function parseWar3Spec(text: string): War3Status | null {
+  const [head = "", ...rest] = text.split("\n");
+  const levelled = head.match(/^(.+?) Level: (\d+) {3}XP: (\d+)(?:\/(\d+))?$/);
+  const fresh = levelled ? null : head.match(/^(.+?) {2}XP: (\d+)\/(\d+)$/);
+  const name = levelled?.[1] ?? fresh?.[1];
+  if (name === undefined) return null;
+  const race = name === RACES[0]!.short ? 0 : (byName(name, "short") ?? byName(name, "name"));
+  if (race === null) return null;
+  // The rest must be War3FT's own lines, or this is some other plugin's text that happens to start alike.
+  let items: War3Item[] = [];
+  for (const line of rest) {
+    const listed = line.match(/^Item: (.+)$/);
+    if (listed) {
+      const parsed = parseSpecItems(listed[1]!);
+      if (!parsed) return null;
+      items = parsed;
+    } else if (!/^(Current Health|Armor): \d+$/.test(line)) return null;
+  }
+  return levelled
+    ? { race, level: Number(levelled[2]), xp: Number(levelled[3]), next: levelled[4] === undefined ? null : Number(levelled[4]), items }
+    : { race, level: 0, xp: Number(fresh![2]), next: Number(fresh![3]), items };
+}
+
+function parseSpecItems(text: string): War3Item[] | null {
+  const items: War3Item[] = [];
+  for (const part of text.split(" and ")) {
+    const m = part.match(/^(.+?)(?: x(\d+))?$/);
+    const short = m?.[1] ?? "";
+    const item = ITEMS[short];
+    if (!item) return null;
+    items.push(m![2] === undefined ? { ...item, short } : { ...item, short, charges: Number(m![2]) });
+  }
+  return items;
+}
+
+/** XP War3FT gave or took, from its chat line, for the HUD's pop-up beside the panel. */
+export type War3Award = {
+  /** Negative when taken (a team kill, a dropped bomb). */
+  xp: number;
+  /** Why, in a word or two: "Kill", "Headshot", "Round won". */
+  reason: string;
+};
+
+/** War3FT's reasons (XP.inl, items.inl, admin.inl), the way its lines end, in the HUD's few words. */
+const AWARD_REASONS: Readonly<Record<string, string>> = {
+  "killing the enemy": "Kill",
+  "getting a headshot": "Headshot",
+  "a kill assist": "Assist",
+  "killing the hostage rescuer": "Rescuer killed",
+  "killing the bomb defuser": "Defuser killed",
+  "killing the bomb planter": "Planter killed",
+  "killing the bomb carrier": "Carrier killed",
+  "killing the VIP": "VIP killed",
+  "starting to defuse the bomb": "Defusing",
+  "defusing the bomb": "Bomb defused",
+  "starting to plant the bomb": "Planting",
+  "planting the bomb": "Bomb planted",
+  "spawning with the bomb": "Bomb carrier",
+  "picking up the bomb": "Bomb picked up",
+  "dropping the bomb": "Bomb dropped",
+  "starting to rescue a hostage": "Hostage led",
+  "rescuing a hostage": "Hostage rescued",
+  "killing a hostage": "Hostage killed",
+  "spawning as the VIP": "VIP",
+  "escaping as the VIP": "VIP escaped",
+  "killing a teammate": "Team kill",
+  "winning the round": "Round won",
+};
+
+/**
+ * War3FT's chat line about XP the player got or lost: "* [WAR3FT] You have been awarded 25 XP for killing the enemy"
+ * (or "* [WC3]" with fewer races), the round's win, a tome, an admin's gift. Null for any other line.
+ */
+export function parseWar3Award(text: string): War3Award | null {
+  const body = text.trim().match(/^\* \[(?:WAR3FT|WC3)\] (.+)$/)?.[1];
+  if (!body) return null;
+  const earned = body.match(/^You (?:have been awarded|have gained|have lost|recieved|received) (\d+) XP for (.+?)!?$/);
+  if (earned) {
+    const phrase = earned[2]!;
+    const reason = AWARD_REASONS[phrase] ?? phrase.charAt(0).toUpperCase() + phrase.slice(1);
+    return { xp: Number(earned[1]) * (body.startsWith("You have lost") ? -1 : 1), reason };
+  }
+  const tome = body.match(/^You just gained (\d+) experience from purchasing a tome$/);
+  if (tome) return { xp: Number(tome[1]), reason: "Tome" };
+  const gift = body.match(/^The admin (?:just awarded|gave) you (\d+) experience\.?$/);
+  if (gift) return { xp: Number(gift[1]), reason: "From an admin" };
+  return null;
+}
+
+/** War3FT's centre text when the player reaches a new level (lang YOU_GAINED_A_LEVEL). */
+export const isWar3LevelUp = (text: string): boolean => text.trim() === "You gained a Level";

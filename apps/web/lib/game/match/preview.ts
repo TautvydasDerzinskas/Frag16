@@ -1,7 +1,15 @@
 // Made-up moments of a match for the HUD preview (/dev/hud): the server messages that bring the HUD to each one,
 // so the HUD can be looked at in every state without a game running. Pure, so each moment is tested.
 import type { PlayerInfo } from "../engine/players";
-import { apply, initialState, type MatchState } from "./state";
+import { SPEC } from "../engine/spectator";
+import { parseAnnouncement } from "./announce";
+import { ADMIN_SLOT, type AdminLists, type Role } from "./admin";
+import { type Bar, CLOSED_BAR, openBar, withQuery } from "./adminBar";
+import { type ChatDraft } from "./chat";
+import { parseRoundStats, roundResult } from "./roundEnd";
+import { apply, initialState, type MatchState, watch, watchedWar3, withAdminLists, withAnnouncement, withChat, withRoundEnd, withXpGain } from "./state";
+import { parseWar3Spec, type War3Award } from "./war3";
+import { VOTE_KICK_SLOTS } from "./voteKick";
 import { SLOTS } from "./zombie";
 
 type Message = Parameters<typeof apply>[1];
@@ -16,6 +24,26 @@ export const PREVIEW_PLAYERS: PlayerInfo[] = [
 
 export const MOMENTS = {
   classic: "Classic round",
+  bomb: "Bomb planted",
+  dead: "Dead, watching a teammate",
+  deadWait: "Dead: vote kick waits",
+  deadWar3: "War3FT: dead, watching a teammate",
+  voteKick: "Vote kick: your team votes",
+  chat: "War3FT: chat and radio",
+  xpGain: "War3FT: XP for a kill and its headshot",
+  levelUp: "War3FT: a level gained",
+  xpLost: "War3FT: XP lost for a team kill",
+  radio: "Radio menu (V)",
+  multiKill: "Announcer: Multi-Kill",
+  monsterKill: "Announcer: Monster-Kill",
+  godlike: "Announcer: Godlike",
+  holyShit: "Announcer: Holy Shit",
+  headshot: "Announcer: headshot",
+  knife: "Announcer: knife kill",
+  lastStanding: "Announcer: last one standing",
+  duel: "Announcer: 1 vs 1",
+  roundEnd: "Round end: Terrorists win",
+  roundDefused: "Round end: bomb defused, after a streak",
   countdown: "Zombie: countdown",
   human: "Zombie: human, mid-round",
   first: "Zombie: you're the first zombie",
@@ -29,6 +57,12 @@ export const MOMENTS = {
   shopItems: "Zombie: extra items",
   shopClasses: "Zombie: zombie class",
   shopWeapons: "Zombie: free weapons",
+  adminBar: "Admin: command bar (F2)",
+  adminFind: "Admin: finding a map",
+  adminPlayer: "Admin: a player's actions",
+  adminBan: "Admin: how long a ban",
+  adminDead: "Admin: dead, F2 in the spectator bar",
+  adminCode: "Admin: an invite code",
 } as const;
 export type Moment = keyof typeof MOMENTS;
 
@@ -59,6 +93,53 @@ const ZP_MENUS = {
 };
 const showMenu = (text: string): Message => ({ name: "ShowMenu", data: { keys: 0x3ff, time: -1, more: false, text } });
 
+/** The report menu (C) with words like the game files' (titles.txt RadioC), which the client reads at run time. */
+const RADIO_C = "\\yRadio Responses/Reports\\w\n\n1. \"Affirmative\"\n2. \"Enemy spotted\"\n3. \"Need backup\"\n4. \"Sector clear\"\n" +
+  "5. \"In position\"\n6. \"Reporting in\"\n7. \"She's gonna blow!\"\n8. \"Negative\"\n9. \"Enemy down\"\n\n0. Exit";
+
+const ROLE_NUMBER: Record<Role, number> = { none: 0, moderator: 1, admin: 2, owner: 3 };
+const ADMIN_SCORES: Message[] = [
+  { name: "ScoreInfo", data: { player: 3, frags: 7, deaths: 4, teamId: 1 } }, { name: "ScoreInfo", data: { player: 7, frags: 12, deaths: 3, teamId: 2 } },
+  { name: "ScoreInfo", data: { player: 8, frags: 3, deaths: 6, teamId: 2 } },
+];
+
+/** The vote kick's state and value in each dead moment, as the plugin numbers them (votekick.inc). */
+const VOTE_KICK_STATES = { dead: [1, 0], deadWait: [3, 192], deadWar3: [2, 2] } as const;
+const voteKick = ([state, value]: readonly [number, number]): Message[] => [slot(VOTE_KICK_SLOTS.value, value), slot(VOTE_KICK_SLOTS.state, state)];
+
+/** The admin moments: our role, and what the plugin's lists say (Viper is a bot, Ghost a moderator). */
+const ADMIN_MOMENTS: Partial<Record<Moment, Role>> = { adminBar: "admin", adminFind: "admin", adminPlayer: "admin", adminBan: "owner", adminDead: "admin", adminCode: "none" };
+const PREVIEW_MAPS = [
+  "de_dust2", "de_inferno", "de_nuke", "de_train", "de_aztec", "de_cbble", "de_chateau", "de_dust", "de_prodigy", "de_storm", "de_survivor",
+  "de_vertigo", "de_piranesi", "de_torn", "cs_office", "cs_italy", "cs_assault", "cs_militia", "cs_backalley", "cs_estate", "cs_havana",
+  "as_oilrig", "awp_dust", "fy_iceworld", "aim_map", "zm_dust_world",
+];
+const PREVIEW_LISTS: AdminLists = {
+  bots: true,
+  map: "de_dust2",
+  players: { 3: { userid: 31, role: "moderator", bot: false }, [PREVIEW_ME]: { userid: 35, role: "admin", bot: false }, 7: { userid: 37, role: "none", bot: false }, 8: { userid: 38, role: "none", bot: true } },
+  maps: PREVIEW_MAPS.map((name, i) => ({ name, minutes: i === 0 ? 0 : i % 7 === 3 ? null : i * 173 })),
+};
+
+/** The command bar each admin moment shows; null where it's closed. */
+export function previewBar(moment: Moment): Bar | null {
+  const role = ADMIN_MOMENTS[moment];
+  if (role === undefined || moment === "adminDead") return null;
+  const bar = { ...openBar(CLOSED_BAR, role), picked: moment === "adminBar" ? ["de_nuke"] : [] };
+  switch (moment) {
+    case "adminFind":
+      return withQuery(bar, "dust");
+    case "adminPlayer":
+      return { ...bar, stack: [...bar.stack, { kind: "player", index: 7 }] };
+    case "adminBan":
+      return { ...bar, stack: [...bar.stack, { kind: "player", index: 7 }, { kind: "ban", index: 7 }], selected: 1 };
+    case "adminCode":
+      return withQuery(bar, "7K2-");
+    default:
+      return bar;
+  }
+}
+
 /** Each moment as [messages long past, messages just now]: the mode started a while ago, or just now. */
 function script(moment: Moment): [Message[], Message[]] {
   const base: Message[] = [
@@ -72,6 +153,55 @@ function script(moment: Moment): [Message[], Message[]] {
   switch (moment) {
     case "classic":
       return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } }], []];
+    case "multiKill":
+    case "monsterKill":
+    case "godlike":
+    case "holyShit":
+    case "headshot":
+    case "knife":
+    case "lastStanding":
+    case "duel":
+    case "roundEnd":
+    case "roundDefused":
+      // Ghost (T) and Moss (CT) mid-round; the announcement itself comes from SHOUTS, the round's end from ROUND_ENDS.
+      return [[...base, human], []];
+    case "adminBar":
+    case "adminFind":
+    case "adminPlayer":
+    case "adminBan":
+    case "adminCode":
+      return [[...base, human, ...ADMIN_SCORES, slot(ADMIN_SLOT, ROLE_NUMBER[ADMIN_MOMENTS[moment]!])], []];
+    case "adminDead":
+      return [[...base, human, ...ADMIN_SCORES, slot(ADMIN_SLOT, 2)], [
+        { name: "DeathMsg", data: { killer: 3, victim: PREVIEW_ME, headshot: true, weapon: "ak47" } },
+        { name: "SpecHealth2", data: { health: 100, player: 7 } }, { name: "SpecHealth", data: { health: 64 } }, ...voteKick([1, 0]),
+      ]];
+    case "dead":
+    case "deadWait":
+    case "deadWar3":
+      // Ghost got us; the camera moved to Moss, who has taken a hit since. The vote kick is ready, waits a few
+      // minutes after our last one, or needs kills.
+      return [[...base, human], [
+        { name: "DeathMsg", data: { killer: 3, victim: PREVIEW_ME, headshot: true, weapon: "ak47" } },
+        { name: "SpecHealth2", data: { health: 100, player: 7 } }, { name: "SpecHealth", data: { health: 64 } },
+        ...voteKick(VOTE_KICK_STATES[moment]),
+      ]];
+    case "voteKick":
+      // Alive, as most of a team is when a teammate starts a vote: the plugin's menu, 1 yes or 2 no, for 30 seconds.
+      return [[...base, human], [
+        { name: "ShowMenu", data: { keys: 0b11, time: 30, more: false, text: "\\yKick Viper off the team?\n\\w\n\\r1.\\w Yes\n\\r2.\\w No\n" } },
+      ]];
+    case "chat":
+    case "xpGain":
+    case "levelUp":
+    case "xpLost":
+      return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } },
+        { name: "StatusText", data: { line: 0, text: "Undead Level: 3   XP: 420/600 Claw and Ring[2]" } }], []];
+    case "radio":
+      return [[...base, human, { name: "ShowMenu", data: { keys: 0x3ff, time: -1, more: false, text: "#RadioC", words: RADIO_C } }], []];
+    case "bomb":
+      // Planted just now, with the fuse Outpost's rules plugin sends (mp_c4timer 45).
+      return [[...base, human], [{ name: "BombDrop", data: { planted: true } }, { name: "RoundTime", data: { seconds: 45 } }]];
     case "countdown":
       return [[...base, human, ...zp({ role: 1, health: 100, max: 100, zombies: 0, humans: 10, countdown: 8 })], []];
     case "human":
@@ -101,11 +231,67 @@ function script(moment: Moment): [Message[], Message[]] {
   }
 }
 
+/** Ultimate Sounds' HUD text for each announcer moment, as the plugin sends it (announce.ts reads it). */
+const SHOUTS: Partial<Record<Moment, string>> = {
+  multiKill: "Moss: Multi-Kill!",
+  monsterKill: "Ghost: Monster-Kill!",
+  godlike: "Moss: Godlike!",
+  holyShit: "Ghost: Holy Shit!",
+  headshot: "::HEADSHOT::\nYou Owned Ghost !!",
+  knife: "Moss caught Ghost by surprise!",
+  lastStanding: "3 T vs 1 CT | It's up to Moss with 42 HP",
+  duel: "Moss (42 hp) vs. Ghost (73 hp)",
+  roundDefused: "Moss: Monster-Kill!",
+};
+
+/** StatsX's round-end block as it sends it (statsx.sma, English), with the made-up round's numbers. */
+const STATSX = "Most damage done by: Moss\n5 hit(s) / 312 dmg -- 62.00% eff. / 38.46% acc.\n" +
+  "Best score: Ghost\n3 kill(s) / 2 hs -- 71.43% eff. / 45.00% acc.\n\n\n" +
+  "TERRORIST 4 / 58.33% eff. / 31.25% acc.\nCT 2 / 41.67% eff. / 27.12% acc.\nTotal: 6 kill(s) / 3 hs -- 22 Hits / 71 shot(s)\n";
+
+/** The game's centre message that ends the round, and StatsX's block, for each round-end moment. */
+const ROUND_ENDS: Partial<Record<Moment, [token: string, stats: string]>> = {
+  roundEnd: ["#Terrorists_Win", STATSX],
+  roundDefused: ["#Bomb_Defused", STATSX.replace("Best score: Ghost", "Best score: Moss")],
+};
+
+/** Chat and radio as they come in during a round: teammates, the other team, a plugin's line (chat.ts). */
+const CHAT: ChatDraft[] = [
+  { sender: 8, name: "Koala", team: "CT", tags: ["radio"], spans: [{ text: "Fire in the hole!", tone: "plain" }] },
+  { sender: 7, name: "Moss", team: "CT", tags: [], spans: [{ text: "two long, one is hurt", tone: "plain" }] },
+  { sender: 3, name: "Ghost", team: "T", tags: [], spans: [{ text: "who has the bomb lol", tone: "plain" }] },
+  { sender: 0, name: "", team: null, tags: [], spans: [{ text: "You're on a streak of 4!", tone: "plain" }] },
+  { sender: 8, name: "Koala", team: "CT", tags: ["team"], spans: [{ text: "saving, I have the AWP", tone: "plain" }] },
+];
+
 /** The match state at `now` for a moment. */
+/** War3FT's XP lines (and level-up) each War3FT moment gets, a moment apart as they come. */
+const XP_GAINS: Partial<Record<Moment, readonly (War3Award | "level")[]>> = {
+  xpGain: [{ xp: 25, reason: "Kill" }, { xp: 10, reason: "Headshot" }],
+  levelUp: [{ xp: 25, reason: "Kill" }, "level"],
+  xpLost: [{ xp: -40, reason: "Team kill" }],
+};
+
 export function previewState(moment: Moment, now: number): MatchState {
   const [past, recent] = script(moment);
   const state = past.reduce((s, m) => apply(s, m, now - 60_000), initialState());
-  return recent.reduce((s, m) => apply(s, m, now), state);
+  // The camera is read from the client, not sent: the dead watch Moss in first person; War3FT notes his race.
+  const dead = moment === "dead" || moment === "deadWait" || moment === "deadWar3" || moment === "adminDead";
+  const camera = dead ? watch(state, { mode: SPEC.inEye, target: 7 }) : state;
+  const note = parseWar3Spec("Night Elf Level: 6   XP: 1840/2400\nItem: Claw and Ring x2\nCurrent Health: 64\nArmor: 100");
+  const noted = moment === "deadWar3" && note ? watchedWar3(camera, 7, note) : camera;
+  const listed = ADMIN_MOMENTS[moment] && ADMIN_MOMENTS[moment] !== "none" ? withAdminLists(noted, { ...PREVIEW_LISTS, role: ADMIN_MOMENTS[moment]! }) : noted;
+  const played = recent.reduce((s, m) => apply(s, m, now), listed);
+  const shout = SHOUTS[moment] && parseAnnouncement(SHOUTS[moment]);
+  const shouted = shout ? withAnnouncement(played, shout, now) : moment === "bomb" ? withAnnouncement(played, { kind: "bomb" }, now) : played;
+  const [token, statsText] = ROUND_ENDS[moment] ?? [];
+  const result = token ? roundResult(token) : null;
+  const stats = statsText ? parseRoundStats(statsText) : null;
+  if (result && stats) return withRoundEnd(withRoundEnd(shouted, { result }, now), { stats }, now);
+  if (shouted !== played) return shouted;
+  const gains = XP_GAINS[moment];
+  if (gains) return gains.reduce((s, part) => withXpGain(s, part, now), played);
+  return moment === "chat" ? CHAT.reduce((s, line, i) => withChat(s, line, now - (CHAT.length - i) * 900), played) : played;
 }
 
 export const isMoment = (value: string | undefined): value is Moment => value !== undefined && Object.hasOwn(MOMENTS, value);

@@ -5,7 +5,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { botLibrary, botPath, botsInstalled, build, clientFiles, extractBots, install, installBots, installed } from '../src/main/runtime.ts'
+import { botLibrary, botPath, botsInstalled, build, clientFiles, extractBots, install, installBots, installed, releaseDigests }
+  from '../src/main/runtime.ts'
 
 function temp(t: TestContext): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-runtime-'))
@@ -32,15 +33,21 @@ function pack(folder: string, name: string, files: string[], top = ''): Buffer {
   return fs.readFileSync(archive)
 }
 
-/** Serves these release files the way GitHub does: a release listing with SHA-256 digests, then each file. */
-function serve(t: TestContext, files: Record<string, Buffer>): string[] {
-  const requests: string[] = []
-  t.mock.method(globalThis, 'fetch', async (input: string | URL) => {
+const digest = (data: Buffer) => 'sha256:' + createHash('sha256').update(data).digest('hex')
+
+type Request = { url: string; authorization: string | null }
+
+/**
+ * Serves these release files the way GitHub does: a release listing with SHA-256 digests, then each file. Returns the
+ * requests made.
+ */
+function serve(t: TestContext, files: Record<string, Buffer>): Request[] {
+  const requests: Request[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL, init?: RequestInit) => {
     const url = String(input)
-    requests.push(url)
+    requests.push({ url, authorization: new Headers(init?.headers).get('authorization') })
     if (url.includes('/releases/tags/')) {
-      return Response.json({ assets: Object.entries(files).map(([name, data]) =>
-        ({ name, size: data.length, digest: 'sha256:' + createHash('sha256').update(data).digest('hex') })) })
+      return Response.json({ assets: Object.entries(files).map(([name, data]) => ({ name, size: data.length, digest: digest(data) })) })
     }
     const data = files[url.slice(url.lastIndexOf('/') + 1)]
     return data ? new Response(new Uint8Array(data)) : new Response('', { status: 404 })
@@ -117,6 +124,32 @@ test('an engine installed before bots gets YaPB from the CS module download alon
   // The engine and game library stay as they were.
   assert.equal(fs.readFileSync(path.join(root, 'cstrike/dlls', game), 'utf8'), 'installed')
   assert.ok(!fs.existsSync(path.join(root, 'cstrike/cl_dlls')))
-  assert.ok(requests.every(url => url.includes('/cs16-client/')))
+  assert.ok(requests.every(request => request.url.includes('/cs16-client/')))
   assert.deepEqual(fs.readdirSync(folder).sort(), ['engine', client, client + '-files'].sort())
+})
+
+// GitHub answers only 60 anonymous release listings an hour from one address, and CI's shared runners reach that: a 403
+// stopped the Docker image build. CI passes its token, which must go to GitHub's API and with nothing else.
+test("CI's token goes with FWGS's release listings, never with the downloads", { skip: !build }, async t => {
+  assert.ok(build && botPath)
+  const [engine, client, binary, game] = build
+  const folder = temp(t)
+  const files = { [engine]: pack(folder, engine, [binary], engineTop),
+    [client]: pack(folder, client, [...clientFiles(game), 'cstrike/' + botPath]) }
+  const requests = serve(t, files)
+  await install(path.join(folder, 'engine'), () => {}, undefined, 'ci-token')
+  const listings = requests.filter(request => request.url.startsWith('https://api.github.com/'))
+  assert.equal(listings.length, 2)
+  assert.ok(listings.every(request => request.authorization === 'Bearer ci-token'))
+  assert.ok(requests.filter(request => !listings.includes(request)).every(request => request.authorization === null))
+
+  // The cache key CI makes from what an install would verify, with the token too.
+  requests.length = 0
+  assert.deepEqual(await releaseDigests('ci-token'), [digest(files[engine]!), digest(files[client]!)])
+  assert.ok(requests.length === 2 && requests.every(request => request.authorization === 'Bearer ci-token'))
+
+  // The app passes no token, and sends none.
+  requests.length = 0
+  await install(path.join(folder, 'anonymous'), () => {})
+  assert.ok(requests.length > 0 && requests.every(request => request.authorization === null))
 })

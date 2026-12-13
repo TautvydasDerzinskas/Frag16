@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joinCommands } from "./startup";
+import { hudScale, joinCommands } from "./startup";
 
 describe("join commands", () => {
   it("sets the client up before it connects", () => {
@@ -12,5 +12,34 @@ describe("join commands", () => {
     expect(before).toContain("con_notifytime 0");
     // Plugins that know our HUD (Outpost's Zombie Plague) leave their own notices out for us.
     expect(before).toContain("setinfo _hud web");
+    // Number keys switch weapons at once, without the weapon menu.
+    expect(before).toContain("hud_fastswitch 1");
+    // The radio menus as text menus, not touch-screen buttons a desktop never shows.
+    expect(before).toContain("_extended_menus 0");
+    // C crouches (Ctrl+W, crouching forward on Ctrl, closes the tab), and the report radio menu moves to V.
+    expect(before).toContain("bind c +duck");
+    expect(before).toContain("bind v radio3");
+  });
+
+  it("scales the game's own HUD by the screen's pixel ratio, to the size of ours", () => {
+    // A Retina screen: the engine renders two pixels per CSS pixel, which drew its HUD half the size of ours.
+    expect(joinCommands("Guest42", "10.0.0.1:27015", 2).slice(0, -1)).toContain("hud_scale 2");
+    // One to one, set anyway: the engine keeps the last value it was given between visits.
+    expect(joinCommands("Guest42", "10.0.0.1:27015")).toContain("hud_scale 1");
+    expect(hudScale(1.25)).toBe(1.25);
+    expect(hudScale(2.6666667)).toBe(2.67);
+    // Zoomed out in the browser, the page's pixels are smaller than the screen's: the HUD shrinks with ours.
+    expect(hudScale(0.8)).toBe(0.8);
+    expect(hudScale(0)).toBe(1);
+    expect(hudScale(Number.NaN)).toBe(1);
+  });
+
+  it("tells the server's admin plugin this browser's secret, before connecting", () => {
+    const commands = joinCommands("Guest42", "10.0.0.1:27015", 1, "Ab3_-xY9Ab3_-xY9Ab3_-x");
+    expect(commands.indexOf('setinfo _oa "Ab3_-xY9Ab3_-xY9Ab3_-x"')).toBeGreaterThanOrEqual(0);
+    expect(commands.indexOf('setinfo _oa "Ab3_-xY9Ab3_-xY9Ab3_-x"')).toBeLessThan(commands.length - 1);
+    // Without one, or with one that could end the command, nothing is set.
+    expect(joinCommands("Guest42", "10.0.0.1:27015").some((c) => c.startsWith("setinfo _oa"))).toBe(false);
+    expect(joinCommands("Guest42", "10.0.0.1:27015", 1, 'x";quit').some((c) => c.startsWith("setinfo _oa"))).toBe(false);
   });
 });

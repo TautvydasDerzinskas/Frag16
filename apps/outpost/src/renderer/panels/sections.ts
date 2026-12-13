@@ -1,12 +1,20 @@
-// The Settings tab's sections: a tablist of General, Game rules and Bots, moved through with the arrows. A column on
+// The Settings tab's sections: a tablist of General, Game rules, Bots and Admins, moved through with the arrows. A column on
 // desktops, a row on phones.
 import { $, $$ } from '../dom.ts'
 import { phoneQuery, sectionStep } from '../settings-view.ts'
 
-export const sections = ['general', 'rules', 'bots'] as const
+export const sections = ['general', 'rules', 'bots', 'admins'] as const
 export type Section = (typeof sections)[number]
 
 const isSection = (value: string | undefined): value is Section => sections.includes(value as Section)
+const listeners = new Set<(section: Section) => void>()
+let selected: Section = 'general'
+
+export const currentSection = (): Section => selected
+
+export function onSection(listener: (section: Section) => void): void {
+  listeners.add(listener)
+}
 const tabs = () => $$<HTMLButtonElement>('.sections [role="tab"]')
 
 export function selectSection(section: Section, focus = false): void {
@@ -17,6 +25,10 @@ export function selectSection(section: Section, focus = false): void {
     if (active && focus) tab.focus()
   }
   for (const id of sections) $('#' + id).hidden = id !== section
+  // Admins apply at once, so the settings form's Save and Revert don't belong to it.
+  $('#settings > .actions').hidden = section === 'admins'
+  selected = section
+  for (const listener of listeners) listener(section)
 }
 
 export function initSections(): void {

@@ -1,21 +1,38 @@
 "use client";
 
 // Our screens over the running game: the HUD, the scoreboard (Tab), the team and skin pickers, the buy screen (B)
-// and plugin menus, with Zombie Plague's as a shop board. One key handler, ahead of the game's, decides which keys are ours (lib/game/match/keys).
+// and plugin menus, with Zombie Plague's as a shop board, and the admin command bar (F2). One key handler, ahead of the
+// game's, decides which keys are ours (lib/game/match/keys); while the admin bar is open, it has the keyboard.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LIST_COMMAND } from "@/lib/game/match/admin";
+import { type Bar, barKey, type BarStep, barView, CLOSED_BAR, openBar } from "@/lib/game/match/adminBar";
 import type { MatchLink } from "@/lib/game/match/attach";
 import { type BuyTeam, DEFAULT_RULES } from "@/lib/game/match/buy";
+import { grenadeCommand } from "@/lib/game/match/grenades";
 import { type KeyContext, routeKey } from "@/lib/game/match/keys";
-import { closeMenu } from "@/lib/game/match/state";
+import { closeMenu, playing } from "@/lib/game/match/state";
+import { useCamera } from "@/lib/game/match/useCamera";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { zombieShop } from "@/lib/game/match/zombieShop";
+import { AdminBar } from "./AdminBar";
 import { Hud } from "./Hud";
 import { BuyScreen, SkinPicker, TeamPicker, TextMenu } from "./Menus";
+import { RadioCard } from "./RadioCard";
 import { Scoreboard } from "./Scoreboard";
 import { ZombieShop } from "./ZombieShop";
 import css from "./Overlay.module.scss";
 
-type Props = { link: MatchLink; serverName: string; map: string; paused: boolean; onPause: () => void };
+type Props = {
+  link: MatchLink;
+  serverName: string;
+  map: string;
+  paused: boolean;
+  onPause: () => void;
+  /** Counts the pause bar's Admin menu presses: each one opens the admin bar. */
+  adminAsk: number;
+  /** Gives the game the keyboard and the mouse back, as the admin bar closes. */
+  onResume: () => void;
+};
 
 /** Our player index, from the game's player list; it doesn't change while connected. */
 function useMe(link: MatchLink): number | null {
@@ -33,30 +50,64 @@ function useMe(link: MatchLink): number | null {
   return me;
 }
 
-export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
+/** How often the open admin bar asks for its lists again, for players who come and go. */
+const LIST_EVERY_MS = 4000;
+/** How long after an action the bar asks again, for the change it made (a bot more, a player moved). */
+const LIST_AFTER_MS = 600;
+
+export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, onResume }: Props) {
   const { store } = link;
   const me = useMe(link);
+  useCamera(link, me);
   const menu = useMatch(store, (s) => s.menu);
   const team = useMatch(store, (s): BuyTeam | null => {
     const t = me === null ? undefined : s.players[me]?.team;
     return t === "T" || t === "CT" ? t : null;
   });
   const buyZone = useMatch(store, (s) => s.hud.buyZone);
+  const grenade = useMatch(store, (s) => grenadeCommand(s, me !== null && s.players[me]?.dead !== true && s.hud.health > 0));
+  // The spectator bar's vote kick button, while the server says it's ready (voteKick.ts).
+  const voteKick = useMatch(store, (s) => s.voteKick?.state === "ready" && !playing(s, me));
   // Ammo packs on a Zombie Plague server, whose menus become a shop; null elsewhere.
   const packs = useMatch(store, (s) => s.zombie?.ammoPacks ?? null);
   const shop = menu?.kind === "text" && packs !== null ? zombieShop(menu.text, menu.menu) : undefined;
+  // Outpost's admins: F2 opens the command bar on servers that run them (adminBar.ts).
+  const hasAdmins = useMatch(store, (s) => s.admin !== null);
+  const role = useMatch(store, (s) => s.admin?.role ?? "none");
+  const [bar, setBar] = useState<Bar>(CLOSED_BAR);
+  // The bar as the key handler last left it, ahead of the next render.
+  const barRef = useRef(bar);
   const [scores, setScores] = useState(false);
   const [buy, setBuy] = useState<KeyContext["buy"]>({ open: false, first: null });
   // The look the skin step shows large (0–3).
   const [preview, setPreview] = useState(0);
   const typing = useRef(false);
 
-  const context = useRef<KeyContext>({ menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: false, preview });
-  context.current = { menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: typing.current, preview };
-  const pauseRef = useRef({ paused, onPause });
-  pauseRef.current = { paused, onPause };
+  const context = useRef<KeyContext>({ menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: false, preview, grenade, voteKick, admin: hasAdmins });
+  context.current = { menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: typing.current, preview, grenade, voteKick, admin: hasAdmins };
+  const pauseRef = useRef({ paused, onPause, onResume });
+  pauseRef.current = { paused, onPause, onResume };
 
   const run = useCallback((commands: readonly string[]) => commands.forEach((c) => link.command(c)), [link]);
+
+  const step = useCallback((next: BarStep) => {
+    const was = barRef.current;
+    barRef.current = next.bar;
+    setBar(next.bar);
+    if (next.commands?.length) {
+      run(next.commands);
+      if (next.bar.open) setTimeout(() => link.command(LIST_COMMAND), LIST_AFTER_MS);
+    }
+    if (was.open && !next.bar.open) pauseRef.current.onResume();
+  }, [link, run]);
+
+  const openAdmin = useCallback(() => {
+    const role = store.get().admin?.role ?? "none";
+    step({ bar: openBar(barRef.current, role), take: true });
+    setScores(false);
+    setBuy((b) => (b.open ? { open: false, first: null } : b));
+    if (role !== "none") link.command(LIST_COMMAND);
+  }, [link, step, store]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -68,6 +119,23 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
         }
         return;
       }
+      if (barRef.current.open) {
+        // Key ups go on to the game, so a key held as the bar opened is let go.
+        if (e.type === "keyup") return;
+        e.stopImmediatePropagation();
+        if (e.type !== "keydown") return;
+        const box = e.target instanceof HTMLInputElement ? e.target : null;
+        const s = store.get();
+        const next = barKey(barRef.current, { code: e.code, key: e.key, shift: e.shiftKey, caretAtEnd: !box || box.selectionEnd === box.value.length }, barView(s.admin, link.players?.read() ?? [], s.players));
+        // Keys the bar doesn't take type in its box.
+        if (next.take) e.preventDefault();
+        // A key held down acts once: one kick, one level.
+        const acts = next.commands !== undefined || !next.bar.open || next.bar.stack.length !== barRef.current.stack.length;
+        if (e.repeat && acts) return;
+        step(next);
+        return;
+      }
+      if (e.type === "keypress") return;
       const result = routeKey(e.code, e.type === "keydown", context.current);
       if (result.typing !== undefined) typing.current = result.typing;
       if (!result.take) return;
@@ -80,17 +148,56 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
       if (result.closeMenu) store.update(closeMenu);
       if (result.commands) run(result.commands);
       if (result.pause) pauseRef.current.onPause();
+      if (result.admin) openAdmin();
     };
     const onBlur = () => setScores(false);
     window.addEventListener("keydown", onKey, { capture: true });
+    window.addEventListener("keypress", onKey, { capture: true });
     window.addEventListener("keyup", onKey, { capture: true });
     window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("keydown", onKey, { capture: true });
+      window.removeEventListener("keypress", onKey, { capture: true });
       window.removeEventListener("keyup", onKey, { capture: true });
       window.removeEventListener("blur", onBlur);
     };
-  }, [run, store]);
+  }, [link, openAdmin, run, step, store]);
+
+  // The pause bar's Admin menu button.
+  const asked = useRef(adminAsk);
+  useEffect(() => {
+    if (adminAsk === asked.current) return;
+    asked.current = adminAsk;
+    openAdmin();
+  }, [adminAsk, openAdmin]);
+
+  // A click on the game, with the mouse free, goes back to it: the bar closes, and the click takes the mouse. (With the
+  // mouse taken, clicks are the game's own, and the bar stays.)
+  useEffect(() => {
+    if (!bar.open) return;
+    const onDown = (e: PointerEvent) => {
+      if (document.pointerLockElement || (e.target instanceof Element && e.target.closest("[data-admin-bar]"))) return;
+      step({ bar: { ...barRef.current, open: false }, take: true });
+    };
+    window.addEventListener("pointerdown", onDown, { capture: true });
+    return () => window.removeEventListener("pointerdown", onDown, { capture: true });
+  }, [bar.open, step]);
+
+  // While the bar is open, its lists keep up with players who come and go.
+  useEffect(() => {
+    if (!bar.open || role === "none") return;
+    const again = setInterval(() => link.command(LIST_COMMAND), LIST_EVERY_MS);
+    return () => clearInterval(again);
+  }, [bar.open, role, link]);
+
+  // A role lost while the bar is open closes it; one gained (an invite code taken) turns the code box into the bar.
+  useEffect(() => {
+    const open = barRef.current;
+    if (!open.open) return;
+    const root = open.stack[0]?.kind;
+    if (role === "none" && root !== "code") step({ bar: { ...open, open: false }, take: true });
+    if (role !== "none" && root === "code") openAdmin();
+  }, [role, step, openAdmin]);
 
   // The server's own buy menu (its "buy" command, or a plugin) opens ours instead.
   useEffect(() => {
@@ -128,14 +235,17 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
 
   return (
     <div className={css.overlay}>
-      <Hud store={store} me={me} players={link.players} pictures={link} />
+      <Hud store={store} me={me} players={link.players} pictures={link} command={(text) => run([text])} onAdmin={openAdmin} />
       {menu?.kind === "game" && menu.screen === "team" && <TeamPicker store={store} keys={menu.keys} pick={pick} />}
       {menu?.kind === "game" && menu.screen === "skin" && team && <SkinPicker link={link} team={team} preview={preview} onPreview={setPreview} pick={pick} />}
-      {menu?.kind === "text" && (shop
-        ? <ZombieShop shop={shop} keys={menu.keys} packs={packs ?? 0} pictures={link} myModel={link.players?.read().find((p) => p.me)?.model} pick={pick} />
-        : <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />)}
+      {menu?.kind === "text" && (menu.radio
+        ? <RadioCard radio={menu.radio} menu={menu.menu} keys={menu.keys} pick={pick} run={(command) => run([command])} />
+        : shop
+          ? <ZombieShop shop={shop} keys={menu.keys} packs={packs ?? 0} pictures={link} myModel={link.players?.read().find((p) => p.me)?.model} pick={pick} />
+          : <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />)}
       {buy.open && team && <BuyScreen link={link} team={team} rules={DEFAULT_RULES} first={buy.first} choose={(first) => setBuy({ open: true, first })} buy={buyItem} />}
       {scores && <Scoreboard store={store} players={link.players} serverName={serverName} map={map} />}
+      {bar.open && <AdminBar store={store} players={link.players} bar={bar} onStep={step} />}
     </div>
   );
 }

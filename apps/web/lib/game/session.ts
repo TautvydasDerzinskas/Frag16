@@ -32,6 +32,8 @@ export type JoinOptions = {
   transport: Transport;
   /** In-game name: the account's nick or a guest name, already validated. */
   name: string;
+  /** This browser's secret for the server's admin plugin (lib/game/adminKey). */
+  adminKey?: string;
   signal: AbortSignal;
   onStatus: (status: JoinStatus) => void;
   /** The game ended after it was running: kicked, disconnected or crashed. */
@@ -183,7 +185,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     // The in-game screens are extras: without them the engine's own HUD still works.
     console.warn("[game] in-game screens are off:", error);
   }
-  for (const command of joinCommands(opts.name, `${SERVER.ip.join(".")}:${SERVER.port}`)) engine.Cmd_ExecuteString(command);
+  for (const command of joinCommands(opts.name, `${SERVER.ip.join(".")}:${SERVER.port}`, window.devicePixelRatio, opts.adminKey)) engine.Cmd_ExecuteString(command);
   progressed("connect", 0.1);
 
   let watch: ReturnType<typeof setInterval> | undefined;

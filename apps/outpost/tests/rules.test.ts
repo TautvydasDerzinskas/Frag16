@@ -33,14 +33,17 @@ test('game rules of the wrong kind or out of range are refused', () => {
 })
 
 // The game library's own defaults (ReGameDLL's dlls/game.cpp, voice_gamemgr.cpp; the engine's mp_footsteps), apart from
-// a 2.5-minute round. A profile from before the rules existed ran with these, so a new one must not change them.
+// a 2.5-minute round and the dead watching their own team in first person (mp_forcecamera 2): no free look, no enemy.
 const STOCK = ['mp_friendlyfire 0', 'mp_autoteambalance 1', 'mp_limitteams 2', 'sv_alltalk 0', 'mp_flashlight 0',
-  'mp_footsteps 1', 'mp_autokick 1', 'mp_forcecamera 0', 'mp_forcechasecam 0', 'mp_roundtime 2.5', 'mp_freezetime 6',
+  'mp_footsteps 1', 'mp_autokick 1', 'mp_forcecamera 2', 'mp_forcechasecam 2', 'mp_roundtime 2.5', 'mp_freezetime 6',
   'mp_buytime 1.5', 'mp_startmoney 800']
 
-test("new servers keep the game's own rules, apart from the round time", () => {
+test("new servers keep the game's own rules, apart from the round time and what the dead watch", () => {
   assert.deepEqual(ruleCvars(defaultRules()), STOCK)
   assert.deepEqual(ruleCvars(validateRules(undefined)), STOCK)
+  // A profile that chose a dead view keeps it.
+  assert.equal(validateRules({ deadView: 'any' }).deadView, 'any')
+  assert.ok(ruleCvars({ ...defaultRules(), deadView: 'any' }).includes('mp_forcecamera 0'))
 })
 
 test('each rule sets its console variables', () => {
@@ -122,4 +125,22 @@ test('the shield rule reaches a running server only through AMX Mod X', () => {
   }
   assert.equal(validateRules({ shield: true }).shield, true)
   assert.throws(() => validateRules({ shield: 'yes' }), /rules/)
+})
+
+test('the bomb countdown is on by default and reaches a running server only through AMX Mod X', () => {
+  assert.equal(defaultRules().bombTimer, true)
+  // Profiles saved before the rule existed get the countdown too.
+  assert.equal(validateRules({ friendlyFire: true }).bombTimer, true)
+  assert.equal(validateRules({ bombTimer: false }).bombTimer, false)
+  assert.throws(() => validateRules({ bombTimer: 1 }), /rules/)
+  const sent: string[] = []
+  const child = { stdin: { write: (text: string) => sent.push(text) } } as unknown as ChildProcessWithoutNullStreams
+  for (const enabled of [true, false]) {
+    const server = new Server(() => { throw Error('not started here') })
+    const settings: Settings = { ...defaults(), amxx: { enabled, plugins: [] } }
+    server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child) }
+    sent.length = 0
+    server.configure({ ...settings, rules: { ...settings.rules, bombTimer: false } })
+    assert.deepEqual(sent, enabled ? ['outpost_bombtimer 0\n'] : [])
+  }
 })

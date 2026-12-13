@@ -2,6 +2,9 @@
 // keys it doesn't take go on to the game.
 //
 //   Tab (hold) scoreboard · M team picker · B buy, then a category and an item (B 4 3) · F3 rebuy · F4 autobuy
+//   4 brings out a grenade, and the next one carried at each press (grenades.ts)
+//   K, while dead, starts a vote kick where the server allows it now (voteKick.ts)
+//   F2 opens the admin command bar on servers with Outpost's admins (adminBar.ts), which then has the keyboard
 //   In the buy screen, 6 / 7 fill up on ammo, , / . buy a magazine, Backspace goes back to the categories
 //   1–0 pick in an open menu · Esc closes ours, or pauses when none is open
 //   In the skin step, ↑↓ preview a look and Enter picks it
@@ -9,6 +12,7 @@
 import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyRules, type BuyTeam, findGroup, findItem } from "./buy";
 import { keyAllowed } from "./menu";
 import type { Menu } from "./state";
+import { VOTE_KICK_COMMAND } from "./voteKick";
 
 export type KeyContext = {
   menu: Menu | null;
@@ -22,6 +26,12 @@ export type KeyContext = {
   typing: boolean;
   /** The look the skin step shows large (0 for the first). */
   preview: number;
+  /** The command that brings out the next grenade (grenadeCommand); null when none is carried. */
+  grenade: string | null;
+  /** The HUD's vote kick button shows, ready to press. */
+  voteKick: boolean;
+  /** The server runs Outpost's admins, so F2 opens the command bar. */
+  admin: boolean;
 };
 
 export type KeyResult = {
@@ -38,6 +48,8 @@ export type KeyResult = {
   pause?: boolean;
   /** Skin step: move the preview by this many looks. */
   preview?: -1 | 1;
+  /** Open the admin command bar. */
+  admin?: true;
 };
 
 const CLOSED = { open: false, first: null };
@@ -57,6 +69,8 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResul
   }
   if (down && !ctx.buy.open && !ctx.menu && (code === "KeyY" || code === "KeyU" || code === "Backquote")) return { take: false, typing: true };
   if (code === "Tab") return { take: true, scoreboard: down };
+  // Over anything of ours: the bar closes the buy screen as it opens.
+  if (code === "F2" && ctx.admin) return down ? { take: true, admin: true, buy: ctx.buy.open ? CLOSED : undefined } : { take: true };
   if (!down) return { take: digitOf(code) !== null && (ctx.buy.open || ctx.menu !== null) };
   let digit = digitOf(code);
 
@@ -106,6 +120,11 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext): KeyResul
       return { take: true, commands: ["autobuy"] };
     case "Escape":
       return { take: true, pause: true };
+    case "Digit4":
+      // Without grenades the game's own slot 4 stays.
+      return ctx.grenade ? { take: true, commands: [ctx.grenade] } : { take: false };
+    case "KeyK":
+      return ctx.voteKick ? { take: true, commands: [VOTE_KICK_COMMAND] } : { take: false };
     default:
       return { take: false };
   }

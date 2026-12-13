@@ -128,3 +128,7 @@ const GEM = <path d="M12 3l7 6-7 12L5 9z" fill="currentColor" />;
 export const RaceEmblem = ({ race }: { race: number }) => <svg {...svg}>{EMBLEMS[race] ?? EMBLEMS[0]}</svg>;
 export const ItemIcon = ({ item }: { item: string }) => <svg {...svg}>{ITEM_ICONS[item] ?? GEM}</svg>;
 export const BoltIcon = () => <svg {...svg}><path d="M13 2L4 14h6l-1 8 9-12h-6z" fill="currentColor" /></svg>;
+/** XP gained: a four-point spark. */
+export const XpIcon = () => <svg {...svg}><path d="M12 2l2.3 7.2L21 12l-6.7 2.8L12 22l-2.3-7.2L3 12l6.7-2.8z" fill="currentColor" /></svg>;
+/** A level gained: two chevrons up. */
+export const LevelUpIcon = () => <svg {...svg}><path d="M6 12l6-6 6 6M6 19l6-6 6 6" {...line} strokeWidth={2.6} strokeLinejoin="round" /></svg>;

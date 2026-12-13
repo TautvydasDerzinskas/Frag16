@@ -1,12 +1,23 @@
 // Connects a running engine to the in-game screens: hooks the server's HUD messages into a MatchStore, hides the
-// parts of the game's own HUD that our screens replace, and sends the player's picks back as console commands.
+// parts of the game's own HUD that our screens replace (the spectator screen among them), and sends the player's
+// picks back as console commands.
 import type { Booted, Engine } from "../engine/boot";
 import { playerSource, type PlayerSource } from "../engine/players";
+import { hudTextReader } from "../engine/hudText";
+import { hideSpectatorScreen, spectatorSource, type SpectatorSource } from "../engine/spectator";
 import { hookUserMessages, type MessageHooks, type MessageListener } from "../engine/userMessages";
 import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
-import { decode, MessageReader, type MessageName } from "./messages";
+import { type ChatContext, type ChatDraft, PRINT, printedText, readSayText, readTextMsg, sayTextLine, type TextMsg, textMsgLine } from "./chat";
+import { gameWords, type Lexicon } from "./lexicon";
+import { decode, MessageReader, type MessageName, type ShowMenu } from "./messages";
+import { withMenuWords } from "./menu";
 import { MatchStore } from "./store";
-import { ULTIMATE_ICONS } from "./war3";
+import { parseAnnouncement } from "./announce";
+import { parseRoundStats, roundResult } from "./roundEnd";
+import { watchedWar3, withAdminLists, withAnnouncement, withChat, withRoundEnd, withWar3Xp, withXpGain } from "./state";
+import { isWar3LevelUp, parseWar3Award, parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
+import { isVoteKickSlot } from "./voteKick";
+import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
 import { isZombieSlot } from "./zombie";
 
 /** HideWeapon bits the game's HUD obeys: health and armour (8), round timer (16), money (32). */
@@ -18,6 +29,8 @@ const OUR_ICONS = new Set(["c4", "buyzone", "defuser"]);
 export type MatchLink = Pictures & {
   store: MatchStore;
   players: PlayerSource | undefined;
+  /** The spectator camera, as the client has it (see useCamera). */
+  spectator: SpectatorSource | undefined;
   /** Runs a console command, as if typed in the game's console. */
   command(text: string): void;
   hooked: string[];
@@ -32,13 +45,117 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
   }
   // The game draws the status line where our health and armour are; the HUD shows it above them.
   if (name === "StatusText") return true;
-  // Zombie Plague's numbers are for our HUD only.
-  if (name === "StatusValue") return isZombieSlot(decode.StatusValue(new MessageReader(bytes)).index);
+  // The game opens its scoreboard whenever its health is 0 (cs16-client 0.1.2 predates cl_show_scoreboard_on_death).
+  // A death's 0 stays ours: the game keeps the health it had, which only draws its own health number, hidden here.
+  if (name === "Health") return decode.Health(new MessageReader(bytes)).health === 0;
+  // Zombie Plague's, the vote kick's and the admins' numbers are for our HUD only.
+  if (name === "StatusValue") {
+    const { index } = decode.StatusValue(new MessageReader(bytes));
+    return isZombieSlot(index) || isVoteKickSlot(index) || isAdminSlot(index);
+  }
   // On a Zombie Plague server the HUD's feed shows every death, with infections among them, in the game's corner.
   if (name === "DeathMsg") return store.get().zombie !== null;
   // A menu our screens show (the store has just taken it): the game's own would sit on top of ours.
   if (name === "ShowMenu" || name === "VGUIMenu") return store.get().menu !== null || store.get().pendingMenu !== "";
   return false;
+}
+
+/**
+ * Players' chat, radio calls and plugins' chat lines go to our chat (chat.ts), so the game's own chat, which would sit
+ * under the HUD's bottom-left stack, stays empty. Anything else these messages carry stays the game's.
+ */
+export function chatListeners(store: MatchStore, context: ChatContext, now: () => number = Date.now): Record<"SayText" | "TextMsg", MessageListener> {
+  const take = (draft: ChatDraft | null) => {
+    if (!draft) return true;
+    store.update((s) => withChat(s, draft, now()));
+    return false;
+  };
+  return {
+    SayText: (bytes) => take(sayTextLine(readSayText(bytes), context)),
+    TextMsg: (bytes) => take(textMsgLine(readTextMsg(bytes), context)),
+  };
+}
+
+/**
+ * A plugin's HUD text our HUD shows in its own style: Ultimate Sounds' announcements, and War3FT's lines for a dead
+ * player, on themselves and on the player they watch (`watched`, 0 for none yet). The HUD's War3FT panel shows the
+ * player watched, so neither line is drawn by the game. False when it took the text.
+ */
+export function takeHudText(store: MatchStore, text: string, watched: number, now: number = Date.now()): boolean {
+  const shout = parseAnnouncement(text);
+  if (shout) {
+    store.update((s) => withAnnouncement(s, shout, now));
+    return false;
+  }
+  const stats = parseRoundStats(text);
+  if (stats) {
+    store.update((s) => withRoundEnd(s, { stats }, now));
+    return false;
+  }
+  if (isWar3LevelUp(text)) {
+    // War3FT says it in the middle of the screen; the pop-up beside its panel says it while the panel is ours.
+    if (store.get().hud.health <= 0) return true;
+    store.update((s) => withXpGain(s, "level", now));
+    return false;
+  }
+  const xp = parseWar3Xp(text);
+  if (xp) {
+    store.update((s) => withWar3Xp(s, xp));
+    return false;
+  }
+  const war3 = parseWar3Spec(text);
+  if (!war3) return true;
+  // Just after a death the camera may not have a player yet.
+  if (watched !== 0) store.update((s) => watchedWar3(s, watched, war3));
+  return false;
+}
+
+/**
+ * The game's centre messages our HUD shows in its own style: a round's result, under the clock with StatsX's awards
+ * (roundEnd.ts), and the bomb being planted, in the announcements' band. False when it took the message.
+ */
+export function takeCentreText(store: MatchStore, message: TextMsg, now: number = Date.now()): boolean {
+  if (message.dest !== PRINT.center) return true;
+  const result = roundResult(message.text);
+  if (result) {
+    store.update((s) => withRoundEnd(s, { result }, now));
+    return false;
+  }
+  if (message.text.toLowerCase() !== "#bomb_planted") return true;
+  store.update((s) => withAnnouncement(s, { kind: "bomb" }, now));
+  return false;
+}
+
+/**
+ * War3FT's chat lines about XP the player got or lost go to the pop-up beside the HUD's War3FT panel (withXpGain)
+ * instead of the chat. While dead the panel shows the player watched, so the line stays in the chat then. False when it
+ * took the message.
+ */
+export function takeWar3Award(store: MatchStore, message: TextMsg, now: number = Date.now()): boolean {
+  if (message.dest !== PRINT.talk) return true;
+  const award = parseWar3Award(printedText(message));
+  if (!award || store.get().hud.health <= 0) return true;
+  store.update((s) => withXpGain(s, award, now));
+  return false;
+}
+
+/**
+ * The admin plugin's answers to oa_list, console lines that start "[oa] ": read into the store once the last comes,
+ * and kept out of the console. The listener returns false for the lines it took.
+ */
+export function adminListListener(store: MatchStore): (message: TextMsg) => boolean {
+  let draft: ListDraft | null = null;
+  return (message) => {
+    const text = consoleText(message);
+    const read = text === null ? null : readListLine(draft, text);
+    if (!read) return true;
+    draft = read.draft;
+    if (read.done) {
+      const lists = read.done;
+      store.update((s) => withAdminLists(s, lists));
+    }
+    return false;
+  };
 }
 
 export function attachMatch(booted: Booted): MatchLink {
@@ -48,6 +165,12 @@ export function attachMatch(booted: Booted): MatchLink {
   let hooks: MessageHooks | undefined;
   const hideStock = () => hooks?.inject("HideWeapon", Uint8Array.of(HIDE_STOCK_HUD));
 
+  // The game's words for chat, radio and the radio menus, read from its files the first time something needs them.
+  const players = playerSource(runtime);
+  const readGameFile = (path: string) => engine.em!.FS.readFile(`/rodir/${path}`) as Uint8Array;
+  let lexicon: Lexicon | undefined;
+  const words: Lexicon = { word: (token) => (lexicon ??= gameWords(readGameFile)).word(token) };
+
   const listeners: Record<string, MessageListener> = {};
   for (const name of Object.keys(decode) as MessageName[]) {
     listeners[name] = (bytes) => {
@@ -56,20 +179,43 @@ export function attachMatch(booted: Booted): MatchLink {
         bytes[0] = bytes[0]! | HIDE_STOCK_HUD;
         return true;
       }
-      store.dispatch({ name, data: decode[name](new MessageReader(bytes)) } as Parameters<MatchStore["dispatch"]>[0]);
+      const data = decode[name](new MessageReader(bytes));
+      store.dispatch({ name, data: name === "ShowMenu" ? withMenuWords(data as ShowMenu, words) : data } as Parameters<MatchStore["dispatch"]>[0]);
       return !replacedByUs(store, name, bytes);
     };
   }
   // A new life or a new connection resets the game's HUD, which shows its own health and money again.
   listeners.ResetHUD = () => void queueMicrotask(hideStock);
   listeners.InitHUD = () => void queueMicrotask(hideStock);
+  // A plugin's HUD text: the parts our HUD shows in its own style (takeHudText).
+  const spectator = spectatorSource(runtime);
+  const readHudText = hudTextReader(runtime);
+  listeners.HudText = (bytes) => {
+    const note = readHudText(bytes);
+    return !note || takeHudText(store, note.text, spectator?.read().target ?? 0);
+  };
+
+  const chat = chatListeners(store, {
+    words,
+    nameOf: (index) => players?.read().find((p) => p.index === index)?.name,
+    teamOf: (index) => store.get().players[index]?.team,
+  });
+  listeners.SayText = chat.SayText;
+  const adminLists = adminListListener(store);
+  listeners.TextMsg = (bytes) => {
+    const message = readTextMsg(bytes);
+    return adminLists(message) && takeCentreText(store, message) && takeWar3Award(store, message) && chat.TextMsg(bytes);
+  };
 
   hooks = hookUserMessages(runtime, listeners, (error) => console.warn("[game] HUD message:", error));
   hideStock();
-  const pictures = picturesFrom(async (path) => engine.em!.FS.readFile(`/rodir/${path}`) as Uint8Array, blobUrl);
+  // The HUD's label shows whom a dead player watches, so the client's own spectator bars go.
+  if (spectator && !hideSpectatorScreen(runtime)) console.warn("[game] The game's spectator screen stays: its Draw wasn't found.");
+  const pictures = picturesFrom(async (path) => readGameFile(path), blobUrl);
   return {
     store,
-    players: playerSource(runtime),
+    players,
+    spectator,
     command: (text) => engine.Cmd_ExecuteString(text),
     hooked: hooks.hooked,
     image: pictures.image,

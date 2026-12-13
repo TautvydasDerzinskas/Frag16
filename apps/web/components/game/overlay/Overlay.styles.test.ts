@@ -1,6 +1,9 @@
 import { join } from "node:path";
 import { compile } from "sass";
 import { describe, expect, it } from "vitest";
+import { ANNOUNCE_MS } from "../../../lib/game/match/announce";
+import { ROUND_END_MS } from "../../../lib/game/match/roundEnd";
+import { CHAT_SHOW_MS } from "../../../lib/game/match/chat";
 
 describe("in-game overlay styles", () => {
   const root = join(import.meta.dirname, "../../../../..");
@@ -57,6 +60,103 @@ describe("in-game overlay styles", () => {
     // War3FT's race and XP line sat under our health when each part had its own fixed spot.
     expect(rule(".corner")).toMatch(/flex-direction:\s*column/);
     for (const part of [".status", ".war3", ".flags", ".vitals"]) expect(rule(part), part).not.toMatch(/position:\s*absolute/);
+  });
+
+  it("burns the bomb's fuse across the whole top edge from both ends, moving only a transform", () => {
+    expect(rule(".fuse")).toMatch(/inset-block-start:\s*0/);
+    expect(rule(".fuse")).toMatch(/inset-inline:\s*0/);
+    // Seen against a bright sky: thick enough, on a dark track.
+    expect(Number(rule(".fuse").match(/block-size:\s*(\d+)px/)?.[1])).toBeGreaterThanOrEqual(4);
+    expect(rule(".fuse")).toMatch(/background:\s*rgba?\(0,? 0,? 0/);
+    expect(rule(".fuse i")).toMatch(/transform-origin:\s*center/);
+    expect(rule(".fuse i")).toMatch(/animation:\s*burn var\(--burn\) linear forwards/);
+    const burn = css.match(/@keyframes burn\s*\{([\s\S]*?)\n  \}/)?.[1] ?? "";
+    expect(burn).toMatch(/from\s*\{\s*transform:\s*scaleX\(var\(--from\)\)/);
+    expect(burn).toMatch(/to\s*\{\s*transform:\s*scaleX\(0\)/);
+    expect(rule(".fuseUrgent")).toMatch(/--fuse:\s*var\(--bad\)/);
+  });
+
+  it("labels whom the dead watch at the bottom centre, clear of the game's chat in the bottom-left corner", () => {
+    expect(rule(".watching")).toMatch(/position:\s*absolute/);
+    expect(rule(".watching")).toMatch(/inset-inline-start:\s*50%/);
+    expect(rule(".watching")).toMatch(/transform:\s*translateX\(-50%\)/);
+    expect(rule(".watching")).toMatch(/inset-block-end:\s*22px/);
+    expect(rule(".watching")).toMatch(/white-space:\s*nowrap/);
+  });
+
+  it("puts the vote kick button above the spectator bar, taking clicks, with its icon at its own size", () => {
+    // Above, not beside: a wider bar ran into War3FT's panel in the bottom-left corner.
+    expect(rule(".voteKick")).toMatch(/position:\s*absolute/);
+    expect(rule(".voteKick")).toMatch(/inset-block-end:\s*calc\(100% \+ 8px\)/);
+    // The overlay lets clicks through to the game; a button in it takes them back.
+    expect(rule(".overlay")).toMatch(/pointer-events:\s*none/);
+    expect(rule(".voteKick")).toMatch(/pointer-events:\s*auto/);
+    // The page's svg rule would draw it 1em across, as small as the text.
+    expect(rule(".voteKick svg")).toMatch(/inline-size:\s*16px/);
+    expect(rule(".voteKickReady:focus-visible")).toMatch(/outline:\s*2px solid/);
+  });
+
+  it("sizes War3FT's XP ring to the whole emblem", () => {
+    // It once drew 12px across in the emblem's corner: insets don't size an absolutely placed SVG.
+    expect(rule(".ringTrack")).toMatch(/inline-size:\s*100%/);
+    expect(rule(".ringTrack")).toMatch(/block-size:\s*100%/);
+  });
+
+  it("beats the bomb clock only for players who allow motion", () => {
+    const motion = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n  \}\n/)?.[1] ?? "";
+    expect(motion).toMatch(/\.beat\s*\{\s*animation:\s*beat/);
+    // …and nowhere else.
+    expect(css.match(/\.beat\s*\{/g)).toHaveLength(1);
+  });
+
+  it("fades a chat line out just as Chat.tsx drops it, and only with motion", () => {
+    const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    const fade = motion.match(/chat-out\s+([\d.]+)s\s+ease-in\s+([\d.]+)s/);
+    expect(fade, "chat-out in the motion block").not.toBeNull();
+    expect((Number(fade![1]) + Number(fade![2])) * 1000).toBeCloseTo(CHAT_SHOW_MS);
+    expect(rule(".chatLine")).not.toMatch(/animation/);
+  });
+
+  it("keeps the announcements under the clock: nothing over the score strip, and blood fading out short of it", () => {
+    const px = (body: string, prop: string) => Number(body.match(new RegExp(`${prop}:\\s*(-?\\d+)px`))?.[1]);
+    // The strip: a 2px border, 4px of padding each side and a 16px line, about 30px.
+    const top = px(rule(".band"), "inset-block-start");
+    const clip = rule(".band").match(/clip-path:\s*inset\((-?\d+)(?:px)? 0 -(\d+)px 0\)/);
+    expect(clip, ".band clip-path").not.toBeNull();
+    expect(top + Number(clip![1])).toBeGreaterThanOrEqual(30);
+    // The splatter is centred on its stack: clear where the clip starts, so no ruled line shows across it.
+    const middle = px(rule(".announceStack"), "min-block-size") / 2;
+    const fade = rule(".splat").match(/mask-image:\s*linear-gradient\(to bottom, transparent calc\(50% - (\d+)px\), #000 calc\(50% - (\d+)px\)\)/);
+    expect(fade, ".splat mask-image").not.toBeNull();
+    expect(Number(fade![1])).toBe(middle - Number(clip![1]));
+    expect(Number(fade![2])).toBeLessThan(Number(fade![1]));
+  });
+
+  it("leaves room for a slanted or clipped word's last letter, so a closing \"!\" isn't cut", () => {
+    for (const word of [".announceWord", ".announceSteel", ".vs"]) {
+      const end = rule(word).match(/padding-inline:\s*[\d.]+em\s+([\d.]+)em/);
+      expect(end, `${word} padding-inline`).not.toBeNull();
+      expect(Number(end![1]), word).toBeGreaterThanOrEqual(0.12);
+    }
+  });
+
+  it("fades an announcement out just as Announcer.tsx drops it, and only with motion", () => {
+    const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    const out = motion.match(/announce-out\s+([\d.]+)s\s+ease-in\s+([\d.]+)s/);
+    expect(out, "announce-out in the motion block").not.toBeNull();
+    expect((Number(out![1]) + Number(out![2])) * 1000).toBeCloseTo(ANNOUNCE_MS);
+    for (const part of [".announce", ".announceWord", ".splat"]) expect(rule(part), part).not.toMatch(/animation/);
+  });
+
+  it("fades the round's end out just as RoundEnd.tsx drops it, and only with motion", () => {
+    const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    const out = motion.match(/\.roundEnd\s*\{[^}]*announce-out\s+([\d.]+)s\s+ease-in\s+([\d.]+)s/);
+    expect(out, ".roundEnd announce-out in the motion block").not.toBeNull();
+    expect((Number(out![1]) + Number(out![2])) * 1000).toBeCloseTo(ROUND_END_MS);
+    for (const part of [".roundEnd", ".roundWon", ".awards", ".bombPlantedIcon"]) expect(rule(part), part).not.toMatch(/animation/);
+    // The award icons' SVGs are sized here: the theme's svg rule would shrink them to the text's size.
+    expect(rule(".awardGlyph")).toMatch(/inline-size:\s*22px/);
+    expect(rule(".bombPlantedIcon svg")).toMatch(/inline-size:\s*26px/);
   });
 });
 

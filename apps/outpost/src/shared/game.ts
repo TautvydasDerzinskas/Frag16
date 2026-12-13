@@ -6,7 +6,7 @@ import type { Bots, Rules } from './types.ts'
 export type Applies = 'now' | 'next round' | 'new players' | 'new bots'
 
 export const ruleApplies: Record<keyof Rules, Applies> = {
-  friendlyFire: 'now', shield: 'now', teamBalance: 'next round', allTalk: 'now', flashlight: 'now', footsteps: 'now',
+  friendlyFire: 'now', shield: 'now', bombTimer: 'now', teamBalance: 'next round', allTalk: 'now', flashlight: 'now', footsteps: 'now',
   kickTeamKillers: 'now', deadView: 'now', roundTime: 'next round', freezeTime: 'next round', buyTime: 'next round',
   // The game gives start money to a player who joins a team. Players already in a team keep their own.
   startMoney: 'new players'
@@ -29,12 +29,13 @@ export const steps: Record<Steps, readonly number[]> = {
 
 /**
  * Counter-Strike 1.6's own rules (the game library's defaults), except a round of two and a half minutes instead of
- * five, and no shield.
+ * five, no shield, a countdown for the planted bomb, and dead players watching their own team through its players'
+ * eyes rather than flying free or watching the enemy.
  */
 export function defaultRules(): Rules {
   return {
-    friendlyFire: false, shield: false, teamBalance: true, allTalk: false, flashlight: false, footsteps: true,
-    kickTeamKillers: true, deadView: 'any', roundTime: 2.5, freezeTime: 6, buyTime: 1.5, startMoney: 800
+    friendlyFire: false, shield: false, bombTimer: true, teamBalance: true, allTalk: false, flashlight: false, footsteps: true,
+    kickTeamKillers: true, deadView: 'eyes', roundTime: 2.5, freezeTime: 6, buyTime: 1.5, startMoney: 800
   }
 }
 

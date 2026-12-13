@@ -38,3 +38,20 @@ export const SkullIcon = () => (
     <circle cx="15" cy="11.5" r="2" fill="#1e2119" />
   </svg>
 );
+
+/** The vote kick: a player with a cross beside them. */
+export const KickIcon = () => (
+  <svg {...svg}>
+    <circle cx="9" cy="7.5" r="3.6" fill="currentColor" />
+    <path d="M2 20.5c0-4 3.1-6.8 7-6.8s7 2.8 7 6.8z" fill="currentColor" />
+    <path d="m17 8.5 5 5m0-5-5 5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+  </svg>
+);
+
+/** Outpost's admins: the command bar and the way into it. */
+export const ShieldIcon = () => (
+  <svg {...svg}>
+    <path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor" />
+    <path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);

@@ -148,6 +148,25 @@ describe("HUD preview moments", () => {
 
   it("brings the HUD to each moment it names", () => {
     expect(previewState("classic", 0).zombie).toBeNull();
+    expect(previewState("bomb", 100_000).hud).toMatchObject({ bomb: "planted", plantedAt: 100_000, bombEndsAt: 145_000 });
+    expect(previewState("dead", 100_000).spectator).toMatchObject({ mode: 4, target: 7, health: { 7: 64 } });
+    expect(previewState("deadWar3", 100_000).spectator.war3[7]).toMatchObject({ race: 4, level: 6 });
+    expect(previewState("chat", 100_000)).toMatchObject({ war3: { race: 1, level: 3 }, chat: { length: 5 } });
+    expect(previewState("radio", 100_000).menu).toMatchObject({ kind: "text", radio: "C", menu: { items: { length: 10 } } });
+    // Each announcer moment shows the announcement it names, as the plugin's text reads.
+    expect(previewState("multiKill", 100_000).announcement).toMatchObject({ at: 100_000, shout: { kind: "streak", tier: 1 } });
+    expect(previewState("holyShit", 100_000).announcement?.shout).toMatchObject({ kind: "streak", tier: 10 });
+    expect(previewState("headshot", 100_000).announcement?.shout.kind).toBe("headshot");
+    expect(previewState("knife", 100_000).announcement?.shout.kind).toBe("knife");
+    expect(previewState("lastStanding", 100_000).announcement?.shout.kind).toBe("last");
+    expect(previewState("duel", 100_000).announcement?.shout).toMatchObject({ kind: "duel", ctHp: 42 });
+    expect(previewState("classic", 100_000).announcement).toBeNull();
+    expect(previewState("bomb", 100_000).announcement?.shout).toEqual({ kind: "bomb" });
+    expect(previewState("roundEnd", 100_000).roundEnd).toMatchObject({ result: { winner: "T" }, stats: { best: { name: "Ghost" }, damage: { name: "Moss" } } });
+    // A streak and the round's end together, as when the last kill ends the round.
+    const defused = previewState("roundDefused", 100_000);
+    expect([defused.announcement?.shout.kind, defused.roundEnd?.result?.reason]).toEqual(["streak", "Bomb defused"]);
+    expect(previewState("classic", 100_000).roundEnd).toBeNull();
     expect(banner("countdown")).toBe("SECONDS TO INFECTION");
     expect(banner("human")).toBeUndefined();
     expect(previewState("human", 100_000).kills).toHaveLength(2);

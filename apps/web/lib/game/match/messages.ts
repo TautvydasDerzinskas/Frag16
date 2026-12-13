@@ -53,6 +53,15 @@ export function teamName(raw: string): TeamName {
   return "UNASSIGNED";
 }
 
+export type ShowMenu = {
+  keys: number;
+  time: number;
+  more: boolean;
+  text: string;
+  /** The words of a menu the server sends only the name of, such as "#RadioA" (withMenuWords in menu.ts). */
+  words?: string;
+};
+
 export const decode = {
   Health: (r: MessageReader) => ({ health: r.byte() }),
   Battery: (r: MessageReader) => ({ armor: r.short() }),
@@ -99,8 +108,10 @@ export const decode = {
     r.coord();
     return { planted: r.byte() === 1 };
   },
+  /** Sent to everyone when a planted bomb is defused or explodes (and to terrorists when one picks up a dropped bomb). */
+  BombPickup: () => ({}),
   /** One part of a menu; `more` means the next ShowMenu continues the text. */
-  ShowMenu: (r: MessageReader) => {
+  ShowMenu: (r: MessageReader): ShowMenu => {
     const keys = r.short();
     const time = r.char();
     const more = r.byte() !== 0;
@@ -113,6 +124,10 @@ export const decode = {
   StatusText: (r: MessageReader) => ({ line: r.byte(), text: r.string() }),
   /** A number the status bar text refers to (%i1, %p2 and so on). */
   StatusValue: (r: MessageReader) => ({ index: r.byte(), value: r.short() }),
+  /** The health of the player a dead player or spectator watches, as it changes. */
+  SpecHealth: (r: MessageReader) => ({ health: r.byte() }),
+  /** The same, for a player the camera has just moved to. */
+  SpecHealth2: (r: MessageReader) => ({ health: r.byte(), player: r.byte() }),
 } satisfies Record<string, (r: MessageReader) => unknown>;
 
 export type MessageName = keyof typeof decode;
