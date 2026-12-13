@@ -13,15 +13,22 @@ function temp(t: TestContext): string {
   return root
 }
 
-/** Packs these files (relative paths) into an archive of the kind its name says, as the FWGS releases are. */
-function pack(folder: string, name: string, files: string[]): Buffer {
+// The system tar that Outpost extracts with also writes each kind of FWGS release: .tar.xz and .zip on macOS,
+// .tar.gz on Linux, .7z and .zip on Windows.
+const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : '/usr/bin/tar'
+
+/**
+ * Packs these files (relative paths) into an archive of the kind its name says, as the FWGS releases are. With a
+ * `top` folder they sit inside it, as in the Linux engine download.
+ */
+function pack(folder: string, name: string, files: string[], top = ''): Buffer {
   const source = path.join(folder, name + '-files')
   for (const file of files) {
-    fs.mkdirSync(path.join(source, path.dirname(file)), { recursive: true })
-    fs.writeFileSync(path.join(source, file), file)
+    fs.mkdirSync(path.join(source, top, path.dirname(file)), { recursive: true })
+    fs.writeFileSync(path.join(source, top, file), file)
   }
   const archive = path.join(folder, name)
-  execFileSync('/usr/bin/tar', ['-a', '-cf', archive, '-C', source, ...files])
+  execFileSync(tar, ['-a', '-cf', archive, '-C', source, ...top ? [top] : files])
   return fs.readFileSync(archive)
 }
 
@@ -49,14 +56,14 @@ test('YaPB is the file FWGS ships beside each game library', () => {
   assert.deepEqual(clientFiles('mp_amd64.dll'), ['cstrike/dlls/mp_amd64.dll', 'cstrike/cl_dlls/client_amd64.dll'])
 })
 
-// The macOS releases are a .tar.xz and a .zip, which the system tar both reads and writes.
-const macBuild = process.platform === 'darwin' && build ? build : undefined
+/** The Linux engine download keeps its files in one folder, which the installer strips. */
+const engineTop = process.platform === 'linux' ? 'xashds-linux-amd64' : ''
 
-test('installing the engine also installs YaPB, and installs without it when a download lacks it', { skip: !macBuild }, async t => {
-  assert.ok(macBuild && botPath)
-  const [engine, client, binary, game] = macBuild
+test('installing the engine also installs YaPB, and installs without it when a download lacks it', { skip: !build }, async t => {
+  assert.ok(build && botPath)
+  const [engine, client, binary, game] = build
   const folder = temp(t)
-  const withBots = { [engine]: pack(folder, engine, [binary]),
+  const withBots = { [engine]: pack(folder, engine, [binary], engineTop),
     [client]: pack(folder, client, [...clientFiles(game), 'cstrike/' + botPath, 'cstrike/dlls/other.txt']) }
   serve(t, withBots)
   const root = path.join(folder, 'engine')
@@ -79,9 +86,9 @@ test('installing the engine also installs YaPB, and installs without it when a d
   assert.deepEqual(errors, ['This CS module download has no YaPB, so bots are unavailable.'])
 })
 
-test('an engine installed before bots gets YaPB from the CS module download alone', { skip: !macBuild }, async t => {
-  assert.ok(macBuild && botPath)
-  const [, client, binary, game] = macBuild
+test('an engine installed before bots gets YaPB from the CS module download alone', { skip: !build }, async t => {
+  assert.ok(build && botPath)
+  const [, client, binary, game] = build
   const folder = temp(t)
   const root = path.join(folder, 'engine')
   await assert.rejects(installBots(root, () => {}), /Install the engine first/)
