@@ -62,6 +62,9 @@ describe("in-game overlay styles", () => {
   it("burns the bomb's fuse across the whole top edge from both ends, moving only a transform", () => {
     expect(rule(".fuse")).toMatch(/inset-block-start:\s*0/);
     expect(rule(".fuse")).toMatch(/inset-inline:\s*0/);
+    // Seen against a bright sky: thick enough, on a dark track.
+    expect(Number(rule(".fuse").match(/block-size:\s*(\d+)px/)?.[1])).toBeGreaterThanOrEqual(4);
+    expect(rule(".fuse")).toMatch(/background:\s*rgba?\(0,? 0,? 0/);
     expect(rule(".fuse i")).toMatch(/transform-origin:\s*center/);
     expect(rule(".fuse i")).toMatch(/animation:\s*burn var\(--burn\) linear forwards/);
     const burn = css.match(/@keyframes burn\s*\{([\s\S]*?)\n  \}/)?.[1] ?? "";

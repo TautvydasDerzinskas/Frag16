@@ -317,14 +317,16 @@ $shadow: 0 1px 0 #000;
   }
 
   // The planted bomb's fuse (design/hud-bomb-death.html, option D): a glowing line across the top edge that burns in
-  // from both ends. FuseEdge sets where it starts (--from, 0–1) and how long it burns (--burn).
+  // from both ends. FuseEdge sets where it starts (--from, 0–1) and how long it burns (--burn). A dark track under it
+  // keeps it plain against a bright sky.
   .fuse {
     --fuse: var(--warn);
 
     position: absolute;
     inset-block-start: 0;
     inset-inline: 0;
-    block-size: 3px;
+    block-size: 4px;
+    background: rgb(0 0 0 / 55%);
 
     i {
       position: absolute;
