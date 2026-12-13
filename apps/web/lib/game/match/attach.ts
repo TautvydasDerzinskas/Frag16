@@ -13,8 +13,8 @@ import { decode, MessageReader, type MessageName, type ShowMenu } from "./messag
 import { withMenuWords } from "./menu";
 import { MatchStore } from "./store";
 import { parseAnnouncement } from "./announce";
-import { watchedWar3, withAnnouncement, withChat } from "./state";
-import { parseWar3Spec, ULTIMATE_ICONS } from "./war3";
+import { watchedWar3, withAnnouncement, withChat, withWar3Xp } from "./state";
+import { parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
 import { isZombieSlot } from "./zombie";
 
 /** HideWeapon bits the game's HUD obeys: health and armour (8), round timer (16), money (32). */
@@ -71,8 +71,9 @@ export function chatListeners(store: MatchStore, context: ChatContext, now: () =
 }
 
 /**
- * A plugin's HUD text our HUD shows in its own style: Ultimate Sounds' announcements, and War3FT's note on the player
- * a dead player watches (`watched`, 0 for none). False when it took the text, so the game doesn't draw it as well.
+ * A plugin's HUD text our HUD shows in its own style: Ultimate Sounds' announcements, and War3FT's lines for a dead
+ * player, on themselves and on the player they watch (`watched`, 0 for none yet). The HUD's War3FT panel shows the
+ * player watched, so neither line is drawn by the game. False when it took the text.
  */
 export function takeHudText(store: MatchStore, text: string, watched: number, now: number = Date.now()): boolean {
   const shout = parseAnnouncement(text);
@@ -80,9 +81,15 @@ export function takeHudText(store: MatchStore, text: string, watched: number, no
     store.update((s) => withAnnouncement(s, shout, now));
     return false;
   }
-  const war3 = watched === 0 ? null : parseWar3Spec(text);
+  const xp = parseWar3Xp(text);
+  if (xp) {
+    store.update((s) => withWar3Xp(s, xp));
+    return false;
+  }
+  const war3 = parseWar3Spec(text);
   if (!war3) return true;
-  store.update((s) => watchedWar3(s, watched, war3));
+  // Just after a death the camera may not have a player yet.
+  if (watched !== 0) store.update((s) => watchedWar3(s, watched, war3));
   return false;
 }
 

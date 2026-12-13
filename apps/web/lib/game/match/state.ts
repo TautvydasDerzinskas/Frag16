@@ -4,7 +4,7 @@ import type { Announcement } from "./announce";
 import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
 import { type Decoded, type MessageName, type TeamName } from "./messages";
 import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type RadioMenu, radioMenu, type TextMenu } from "./menu";
-import { parseWar3, ULTIMATE_ICONS, type War3Status } from "./war3";
+import { parseWar3, ULTIMATE_ICONS, type War3Status, type War3Xp } from "./war3";
 import { applySlot, isInfection, isZombieSlot, type Kill, type Zombie } from "./zombie";
 
 export type Player = { team: TeamName; frags: number; deaths: number; dead: boolean; bomb: boolean; vip: boolean };
@@ -255,6 +255,13 @@ export function withChat(state: MatchState, draft: ChatDraft, now: number): Matc
 /** Shows an announcement in place of the last: the plugin shows one at a time too. */
 export function withAnnouncement(state: MatchState, shout: Announcement, now: number): MatchState {
   return { ...state, announcement: { id: (state.announcement?.id ?? 0) + 1, at: now, shout } };
+}
+
+/** Takes a dead player's own level and XP (parseWar3Xp) into the race the status line gave while they lived. */
+export function withWar3Xp(state: MatchState, xp: War3Xp): MatchState {
+  const { war3 } = state;
+  if (!war3 || (war3.level === xp.level && war3.xp === xp.xp && war3.next === xp.next)) return state;
+  return { ...state, war3: { ...war3, ...xp } };
 }
 
 /** Takes War3FT's note on a player watched (parseWar3Spec). */

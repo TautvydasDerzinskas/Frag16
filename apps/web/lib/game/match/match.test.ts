@@ -12,7 +12,7 @@ import { chatListeners, replacedByUs, takeHudText } from "./attach";
 import { CHAT_KEPT, PRINT } from "./chat";
 import { lexicon } from "./lexicon";
 import { MatchStore } from "./store";
-import { parseWar3, parseWar3Spec } from "./war3";
+import { parseWar3, parseWar3Spec, parseWar3Xp } from "./war3";
 import { apply, BOMB_FUSE_WINDOW_MS, closeMenu, initialState, type MatchState, watchedWar3, withChat } from "./state";
 import { decodeTga } from "./tga";
 
@@ -465,14 +465,30 @@ describe("plugin HUD text", () => {
     expect(store.get().announcement).toMatchObject({ id: 2, at: 5000, shout: { kind: "headshot", victim: "Ghost" } });
   });
 
-  it("takes War3FT's note only while watching someone, and leaves other text to the game", () => {
+  it("keeps War3FT's note on the player watched from the game, and leaves other text to the game", () => {
     const store = new MatchStore();
-    expect(takeHudText(store, war3, 0)).toBe(true);
+    // Just after a death, with no one watched yet: not drawn, and not kept for anyone.
+    expect(takeHudText(store, war3, 0)).toBe(false);
     expect(store.get().spectator.war3).toEqual({});
     expect(takeHudText(store, war3, 7)).toBe(false);
     expect(store.get().spectator.war3[7]).toMatchObject({ level: 2, xp: 200 });
     expect(takeHudText(store, "Round 3 of 30", 7)).toBe(true);
     expect(store.get().announcement).toBeNull();
+  });
+
+  it("keeps War3FT's line on a dead player's own XP from the game, and updates their panel with it", () => {
+    const store = new MatchStore();
+    store.dispatch({ name: "StatusText", data: { line: 0, text: "Orc Level: 2   XP: 200/300 " } });
+    expect(takeHudText(store, "Level: 2   XP: 260/300", 0)).toBe(false);
+    expect(store.get().war3).toMatchObject({ race: 3, level: 2, xp: 260, next: 300 });
+    expect(takeHudText(store, "Level: 10   XP: 6100", 7)).toBe(false);
+    expect(store.get().war3).toMatchObject({ race: 3, level: 10, xp: 6100, next: null });
+    expect(parseWar3Xp("XP: 40/150")).toEqual({ level: 0, xp: 40, next: 150 });
+    expect(parseWar3Xp("XP: lots")).toBeNull();
+    // Without a race from the status line there's nothing to update, but it still isn't drawn.
+    const fresh = new MatchStore();
+    expect(takeHudText(fresh, "XP: 40/150", 0)).toBe(false);
+    expect(fresh.get().war3).toBeNull();
   });
 });
 

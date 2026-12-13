@@ -104,6 +104,19 @@ export function parseWar3(text: string): War3Status | null {
   return null;
 }
 
+/** A dead player's own level and XP, from War3FT's line for them; the race isn't in it. */
+export type War3Xp = Pick<War3Status, "level" | "xp" | "next">;
+
+/**
+ * War3FT's line for a dead player about themselves (war3ft.inl WC3_ShowBar, which uses the status line while they
+ * live): "Level: 3   XP: 420/600", "XP: 40/150" at level 0, and no next level at the top. Null for any other text.
+ */
+export function parseWar3Xp(text: string): War3Xp | null {
+  const m = text.trim().match(/^(?:Level: (\d+) {3})?XP: (\d+)(?:\/(\d+))?$/);
+  if (!m) return null;
+  return { level: m[1] === undefined ? 0 : Number(m[1]), xp: Number(m[2]), next: m[3] === undefined ? null : Number(m[3]) };
+}
+
 /**
  * War3FT's note on the player a dead player watches (war3ft.inl WC3_ShowSpecInfo), as data: race (short name), level,
  * XP, items ("Item: Claw and Ring x2"), health and armour, a line each. Null for any other HUD text.
