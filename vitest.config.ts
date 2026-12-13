@@ -8,6 +8,7 @@ export default defineConfig({
       "tools/*/src/**/*.test.ts",
       "apps/web/lib/**/*.test.ts",
       "apps/web/components/**/*.test.ts",
+      "apps/play/scripts/**/*.test.ts",
       "scripts/**/*.test.ts",
     ],
   },
