@@ -65,8 +65,18 @@ async function container(name: string, data: string, env: string[], checks: () =
 }
 
 async function main(): Promise<void> {
-  // SteamCMD is a 32-bit program: it runs only if the image has its libraries. Its first run updates it.
-  await docker('run', '--rm', '--entrypoint', '/opt/steamcmd/steamcmd.sh', image!, '+quit')
+  // SteamCMD is a 32-bit program: it runs only if the image has its libraries. The image build already updated it, but
+  // each run still asks Steam for updates, which sometimes fails on the first try.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await docker('run', '--rm', '--entrypoint', '/opt/steamcmd/steamcmd.sh', image!, '+quit')
+      break
+    } catch (error) {
+      if (attempt === 3) throw error
+      console.log(`SteamCMD failed (attempt ${attempt} of 3), trying again.`)
+      await delay(10_000)
+    }
+  }
   console.log('SteamCMD runs.')
 
   await container('outpost-smoke-empty', volume(false), [], async () => {

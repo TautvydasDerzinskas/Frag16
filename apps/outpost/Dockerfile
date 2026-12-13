@@ -28,12 +28,18 @@ COPY apps/outpost/scripts scripts
 COPY apps/outpost/src src
 RUN npm run build:web && node scripts/install-engine.ts /opt/outpost/engine-v1
 
-# SteamCMD, which downloads the game data. It updates itself the first time it runs.
+# SteamCMD, which downloads the game data. Its first run updates it from Steam, which sometimes takes more than one try
+# (as in CI's game-data job), so the image ships it updated and a container's first run doesn't depend on that.
 FROM debian:bookworm-slim AS steamcmd
 RUN apt-get update -qq \
-  && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates curl \
+  && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates curl lib32gcc-s1 \
   && mkdir -p /opt/steamcmd \
   && curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C /opt/steamcmd
+RUN for attempt in 1 2 3 4 5; do \
+      /opt/steamcmd/steamcmd.sh +quit && break; \
+      if [ "$attempt" = 5 ]; then exit 1; fi; \
+      echo "SteamCMD update failed (attempt $attempt of 5), trying again."; sleep 10; \
+    done
 
 FROM node:24-bookworm-slim
 # tini passes stop signals to Outpost, which stops the game server cleanly. SteamCMD is a 32-bit program.
