@@ -28,6 +28,21 @@ export type Rules = {
   startMoney: number;
 };
 
+/** Which team YaPB's bots join. */
+export type BotTeam = "any" | "T" | "CT";
+
+/** YaPB bots, saved with the server. */
+export type Bots = {
+  enabled: boolean;
+  /** Bots join until the server has this many players, and one leaves each time a person joins. */
+  fill: number;
+  /** 0 to 4, Newbie to Godlike. */
+  skill: number;
+  /** No bots on an empty server: they come when a person joins and leave with the last one. */
+  waitForPlayer: boolean;
+  team: BotTeam;
+};
+
 export type Settings = {
   name: string;
   map: string;
@@ -39,6 +54,7 @@ export type Settings = {
   pool: PoolEntry[];
   amxx: AmxxSettings;
   rules: Rules;
+  bots: Bots;
 };
 
 export type Plugin = {

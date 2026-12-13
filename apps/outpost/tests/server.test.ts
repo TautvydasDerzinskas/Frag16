@@ -9,7 +9,7 @@ import { available, catalog, gamedata, gameLibrary, gameRevision, prepare, rules
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
 import { plan, refreshConfig } from '../src/main/launch.ts'
 import { checkPort, parseInfo, parsePlayers, queryPlayers } from '../src/main/query.ts'
-import { build } from '../src/main/runtime.ts'
+import { botPath, build } from '../src/main/runtime.ts'
 import { type Run, schedule, Server } from '../src/main/server.ts'
 import * as zombie from '../src/main/zombie.ts'
 import { defaultRules } from '../src/shared/game.ts'
@@ -83,6 +83,28 @@ test('Xash launch binds locally, writes only its own config and checks every map
   assert.match(fs.readFileSync(path.join(root, 'cstrike/server.cfg'), 'utf8'), /hostname "My CS 1.6 Server"/)
   assert.throws(() => plan({ ...settings, rotate:true }, root), /de_inferno/)
   assert.ok(plan({ ...settings, lan:true }, root, bundle).args.includes('0.0.0.0'))
+  assert.equal(launch.bots, false)
+})
+
+test('a launch loads YaPB after AMX Mod X when it is installed', { skip: !build || !botPath }, t => {
+  assert.ok(build && botPath)
+  const root = temp(t)
+  const folder = temp(t)
+  for (const file of ['valve/gfx.wad', 'cstrike/liblist.gam', 'cstrike/maps/de_dust2.bsp']) {
+    fs.mkdirSync(path.join(folder, path.dirname(file)), { recursive: true })
+    fs.writeFileSync(path.join(folder, file), '')
+  }
+  fakeGame(root)
+  fs.writeFileSync(path.join(root, build[2]), '')
+  fs.writeFileSync(path.join(root, 'cstrike', botPath), '')
+  const launch = plan({ ...defaults(), folder }, root, fakeBundle(t))
+  assert.equal(launch.bots, true)
+  if (supported) {
+    const plugins = fs.readFileSync(path.join(root, 'cstrike/addons/metamod/plugins.ini'), 'utf8').trim().split('\n')
+    assert.deepEqual(plugins.map(line => line.split(' ')[1]), ['addons/amxmodx/dlls/amxmodx.dylib', botPath])
+  } else {
+    assert.deepEqual(launch.args.slice(0, 2), ['-dll', botPath])
+  }
 })
 
 test('rotation uses the current map time, wraps and supports manual maps', () => {

@@ -4,6 +4,7 @@ import { createInterface } from 'node:readline'
 import { stripVTControlCharacters } from 'node:util'
 import type { LogEntry, LogLevel, ServerState, ServerStatus, Settings } from '../shared/types.ts'
 import { pluginCvars } from './amxx.ts'
+import { botCvars } from './bots.ts'
 import { maps } from './config.ts'
 import { checkData, type Launch } from './launch.ts'
 import { changes, ruleCvars } from './rules.ts'
@@ -20,6 +21,8 @@ export type Run = {
   stopping?: boolean
   failure?: string
   amxxLoaded?: boolean
+  /** YaPB loaded with the server, so bot settings reach it live. */
+  bots?: boolean
   map?: string
   mapSince?: number
   since?: number
@@ -70,6 +73,7 @@ export class Server extends EventEmitter {
     this.update('Starting')
     try {
       const launch = this.launcher(settings)
+      run.bots = !!launch.bots
       await checkPort(settings.port, settings.lan)
       if (this.run !== run) return
       this.log(`Starting ${settings.map} on UDP port ${settings.port}.`)
@@ -125,7 +129,8 @@ export class Server extends EventEmitter {
       run.child.stdin.write(`hostname "${settings.name}"\n`)
     }
     // Each rule reaches the game when it next reads its variable: some at once, others at the next round.
-    const cvars = ({ rules, amxx }: Settings) => [...ruleCvars(rules), ...amxx.enabled ? pluginCvars(rules) : []]
+    const cvars = ({ rules, amxx, bots }: Settings) =>
+      [...ruleCvars(rules), ...amxx.enabled ? pluginCvars(rules) : [], ...run.bots ? botCvars(bots) : []]
     for (const line of changes(cvars(run.settings), cvars(settings))) run.child.stdin.write(line + '\n')
     if (JSON.stringify(run.settings.pool) !== JSON.stringify(settings.pool) ||
         run.settings.rotate !== settings.rotate) run.mapSince = Date.now()

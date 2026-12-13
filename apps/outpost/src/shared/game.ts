@@ -1,9 +1,9 @@
-// Game rules: defaults, the values each one may take and when a change reaches a running server. Shared by the main
-// process, which checks and applies them, and the renderer, which draws their controls.
-import type { Rules } from './types.ts'
+// Game rules and bots: defaults, the values each one may take and when a change reaches a running server. Shared by
+// the main process, which checks and applies them, and the renderer, which draws their controls.
+import type { Bots, Rules } from './types.ts'
 
 /** When a change saved while the server runs takes effect. */
-export type Applies = 'now' | 'next round'
+export type Applies = 'now' | 'next round' | 'new bots'
 
 export const ruleApplies: Record<keyof Rules, Applies> = {
   friendlyFire: 'now', shield: 'now', teamBalance: 'next round', allTalk: 'now', flashlight: 'now', footsteps: 'now',
@@ -52,6 +52,25 @@ export function formatMinutes(minutes: number): string {
 }
 
 export const formatMoney = (amount: number): string => '$' + amount.toLocaleString('en-US')
+
+export const skills = ['Newbie', 'Average', 'Normal', 'Pro', 'Godlike'] as const
+
+export const botApplies: Record<keyof Bots, Applies> = {
+  enabled: 'now', fill: 'now', skill: 'now', waitForPlayer: 'now', team: 'new bots'
+}
+
+export function defaultBots(): Bots {
+  return { enabled: false, fill: 6, skill: 2, waitForPlayer: true, team: 'any' }
+}
+
+/**
+ * How many bots play beside `players` people on a team, as YaPB's fill quota works it out: up to `fill` players in
+ * all, none while waiting on an empty server, and always one slot left free for the next person to join.
+ */
+export function botCount(bots: Bots, players: number, slots: number): number {
+  if (!bots.enabled || (bots.waitForPlayer && players === 0)) return 0
+  return Math.max(0, Math.min(bots.fill - players, slots - 1 - players))
+}
 
 /** Rules a game mode sets itself on every map, so a host's value would not hold, with the mode's name. */
 const modeRules: Record<string, { name: string; rules: readonly (keyof Rules)[] }> = {

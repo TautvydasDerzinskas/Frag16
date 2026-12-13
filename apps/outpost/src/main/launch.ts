@@ -3,11 +3,13 @@ import path from 'node:path'
 import type { SpawnOptions } from 'node:child_process'
 import type { Settings } from '../shared/types.ts'
 import { prepare, writeAmxxConfig } from './amxx.ts'
+import { prepareBots, writeBotConfig } from './bots.ts'
 import { validate } from './config.ts'
 import { ruleCvars } from './rules.ts'
-import { build, installed } from './runtime.ts'
+import { build, botsInstalled, installed } from './runtime.ts'
 
-export type Launch = { file: string; args: string[]; options: SpawnOptions & { cwd: string; env: NodeJS.ProcessEnv } }
+/** How to start the server; `bots` says YaPB loads with it, so bot settings can change while it runs. */
+export type Launch = { file: string; args: string[]; options: SpawnOptions & { cwd: string; env: NodeJS.ProcessEnv }; bots?: boolean }
 
 export function checkData(folder: string, map: string): void {
   if (!folder) throw Error('Choose a game folder in Settings.')
@@ -30,6 +32,7 @@ export function writeConfig(root: string, { name, rules }: Pick<Settings, 'name'
 export function refreshConfig(root: string, settings: Settings): void {
   writeConfig(root, settings)
   if (settings.amxx.enabled) writeAmxxConfig(root, settings.rules)
+  if (botsInstalled(root)) writeBotConfig(root, settings.bots)
 }
 
 export function checkMaps({ folder, map, rotate, pool }: Settings): void {
@@ -44,7 +47,9 @@ export function plan(data: unknown, root: string, bundle: string | null = null):
   checkMaps(settings)
   if (!build || !installed(root)) throw Error('Install Xash3D in Settings first.')
   writeConfig(root, settings)
-  const args = [...prepare(root, bundle, settings.amxx, settings.rules), '-dedicated', '-nowriteconfig', '-noip6', '-ip', lan ? '0.0.0.0' : '127.0.0.1',
+  const metamod = prepare(root, bundle, settings.amxx, settings.rules)
+  const bots = prepareBots(root, settings, metamod.length > 0)
+  const args = [...metamod, ...bots, '-dedicated', '-nowriteconfig', '-noip6', '-ip', lan ? '0.0.0.0' : '127.0.0.1',
     '-port', String(port), '-rodir', folder, '-game', 'cstrike',
     '+sv_lan', '1', '+public', '0', '+maxplayers', String(slots), '+map', map]
   const env = { ...process.env }
@@ -54,6 +59,6 @@ export function plan(data: unknown, root: string, bundle: string | null = null):
   } else if (process.platform === 'linux') {
     env.LD_LIBRARY_PATH = root
   }
-  return { file: path.join(root, build[2]), args, options: { cwd: root, env } }
+  return { file: path.join(root, build[2]), args, options: { cwd: root, env }, bots: botsInstalled(root) }
 }
 

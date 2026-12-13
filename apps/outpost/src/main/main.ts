@@ -150,6 +150,7 @@ function configure() {
     if (missing) throw Error(`${missing.name} is not in this build yet.`)
     if (next.folder !== settings.folder && next.folder !== selectedFolder) throw Error('Use Browse to choose game data.')
     if (next.folder) checkMaps(next)
+    if (next.bots.enabled && !botsInstalled(root)) throw Error('Download YaPB to add bots.')
     if (server.run) refreshConfig(root, next)
     settings = saveSettings(file, next)
     if (server.run) server.configure(settings)

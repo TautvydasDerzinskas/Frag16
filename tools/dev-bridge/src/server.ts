@@ -5,6 +5,7 @@
 //
 //   npm run dev:server                          de_dust2 on 127.0.0.1:27115 with the required plugins
 //   AMXX_PLUGINS=war3ft npm run dev:server      add plugins (comma separated catalog IDs)
+//   BOTS=6 npm run dev:server                   YaPB bots fill the server to 6 players once someone joins
 //   MAP=de_inferno SERVER_PORT=27116 npm run dev:server
 import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync } from "node:fs";
@@ -16,6 +17,7 @@ import * as config from "../../../apps/outpost/src/main/config.ts";
 import * as launcher from "../../../apps/outpost/src/main/launch.ts";
 import type { Launch } from "../../../apps/outpost/src/main/launch.ts";
 import * as runtime from "../../../apps/outpost/src/main/runtime.ts";
+import { defaultBots } from "../../../apps/outpost/src/shared/game.ts";
 import { amxxSettings } from "./amxx.js";
 import { plainLaunch } from "./plain.js";
 
@@ -28,6 +30,7 @@ const BUNDLE = amxx.supported ? join(OUTPOST, "build", "amxx-darwin-arm64") : nu
 const PORT = Number(process.env.SERVER_PORT ?? 27115);
 const MAP = process.env.MAP ?? "de_dust2";
 const PLUGINS = (process.env.AMXX_PLUGINS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+const BOTS = Number(process.env.BOTS ?? 0);
 
 /** Where the desktop app keeps its engine, so a machine that already ran Outpost needn't download it again. */
 function desktopEngine(): string {
@@ -51,6 +54,8 @@ if (!runtime.installed(ENGINE)) {
     await runtime.install(ENGINE, (line) => console.log(line));
   }
 }
+// An engine installed before Outpost shipped bots lacks YaPB.
+if (BOTS > 0 && !runtime.botsInstalled(ENGINE)) await runtime.installBots(ENGINE, (line) => console.log(line));
 
 const data = {
   ...config.defaults(),
@@ -62,6 +67,7 @@ const data = {
   folder: GAME_DIR,
   rotate: false,
   amxx: amxxSettings(BUNDLE, PLUGINS),
+  bots: { ...defaultBots(), enabled: BOTS > 0, fill: BOTS > 0 ? BOTS : defaultBots().fill },
 };
 if (!BUNDLE && PLUGINS.length) console.warn(`AMX Mod X plugins need Apple Silicon. Starting without ${PLUGINS.join(", ")}.`);
 
