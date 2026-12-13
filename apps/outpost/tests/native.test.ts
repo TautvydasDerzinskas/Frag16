@@ -182,3 +182,12 @@ test('AMX Mod X looks up symbols with dlsym in a 64-bit Linux build', () => {
   assert.deepEqual(lines.filter(line => line === '#elif defined(__linux__) && defined(__LP64__)').length, 2)
   assert.ok(lines.includes('\treturn dlsym(handle, symbol);'))
 })
+
+// The gamedata parser checks whether a closing quote is escaped by reading the byte before it. When the quote is the
+// first byte of a refilled buffer, the index is an unsigned 0 - 1: a 32-bit build wraps back one byte, a 64-bit one
+// reads 4 GB further on. That memory is mapped on Apple Silicon, by luck; on Linux the cstrike module crashed the server.
+test("AMX Mod X's gamedata parser reads the byte before a quote through a pointer", () => {
+  const lines = addedTo('amxx.patch', 'amxmodx/CTextParsers.cpp')
+  assert.ok(lines.some(line => line.includes(`c == '"' && *(&parse_point[i] - 1) != '\\\\'`)))
+  assert.ok(!lines.some(line => line.includes('parse_point[i - 1] !=')), 'no unsigned index')
+})

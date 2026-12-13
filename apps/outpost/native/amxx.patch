@@ -20,6 +20,23 @@ index 748e2d7..f184ff7 100644
  		{                                                                           \
  			return;                                                                 \
  		}                                                                           \
+diff --git a/amxmodx/CTextParsers.cpp b/amxmodx/CTextParsers.cpp
+index 2e7a83c..0f2e5e8 100644
+--- a/amxmodx/CTextParsers.cpp
++++ b/amxmodx/CTextParsers.cpp
+@@ -458,8 +458,10 @@ SMCError TextParsers::ParseStream_SMC(void *stream,
+ 			{
+ 				if (in_quote)
+ 				{
+-					/* If i was 0, we could have reparsed, so make sure there's no buffer underrun */
+-					if ((&parse_point[i] != in_buf) && c == '"' && parse_point[i - 1] != '\\')
++					/* If i was 0, we could have reparsed, so make sure there's no buffer underrun.
++					 * The byte before is read through a pointer: in a 64-bit build, parse_point[i - 1]
++					 * turns an unsigned 0 - 1 into an index 4 GB past the buffer. */
++					if ((&parse_point[i] != in_buf) && c == '"' && *(&parse_point[i] - 1) != '\\')
+ 					{
+ 						/* If we reached a quote in an ignore phase,
+ 						* we're staging a string and we must rotate it out.
 diff --git a/amxmodx/amxmodx.cpp b/amxmodx/amxmodx.cpp
 index b73858b..c1c4c56 100755
 --- a/amxmodx/amxmodx.cpp
