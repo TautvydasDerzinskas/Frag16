@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { keyStep } from '../src/renderer/controls.ts'
+import { keyStep, setStepper, type Stepper } from '../src/renderer/controls.ts'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
-import { botSentence, botsBlocked, botsStatus, capacityLabel, people, savingNote, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
+import { type AmxxState, botSentence, botsBlocked, botsStatus, capacityLabel, fillLimit, modeLock, people, savingNote, shieldBlocked, slotCells,
+  whenLabel } from '../src/renderer/settings-view.ts'
 import { defaultBots } from '../src/shared/game.ts'
 import { amxxStatus, capacity, hint, isActive, isBusy, nextMap, pluginHint, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
 import type { Bots, ServerState } from '../src/shared/types.ts'
@@ -200,16 +201,42 @@ test('the Bots section explains why it is blocked: no engine, or an engine from 
   assert.equal(botsBlocked({ installed: true, botsInstalled: true }), undefined)
 })
 
+const amxxOn: AmxxState = { available: true, enabled: true, gamedataMismatch: false, plugins: [] }
+
 test('the shield rule can change only with AMX Mod X on', () => {
-  assert.equal(shieldBlocked({ available: true, enabled: true }), undefined)
-  assert.match(shieldBlocked({ available: true, enabled: false }) ?? '', /AMX Mod X/)
-  assert.match(shieldBlocked({ available: false, enabled: false }) ?? '', /AMX Mod X/)
+  assert.equal(shieldBlocked(amxxOn), undefined)
+  assert.match(shieldBlocked({ ...amxxOn, enabled: false }) ?? '', /AMX Mod X/)
+  assert.match(shieldBlocked({ ...amxxOn, available: false, enabled: false }) ?? '', /AMX Mod X/)
+})
+
+// Without gamedata for the installed game library, AMX Mod X sees no buys, so a shield the rule refuses could be bought.
+test('the shield rule shows as unenforced when the game library does not fit AMX Mod X', () => {
+  assert.match(shieldBlocked({ ...amxxOn, gamedataMismatch: true }) ?? '', /can't enforce this/)
+})
+
+// Zombie Plague sets these rules only when it runs, which takes AMX Mod X.
+test('a game mode locks the rules it sets only while AMX Mod X runs it', () => {
+  const zombie = { ...amxxOn, plugins: ['zombie_plague'] }
+  assert.equal(modeLock('flashlight', zombie), 'Zombie Plague sets this itself.')
+  assert.equal(modeLock('buyTime', zombie), 'Zombie Plague sets this itself.')
+  assert.equal(modeLock('roundTime', zombie), undefined)
+  assert.equal(modeLock('flashlight', { ...zombie, enabled: false }), undefined)
+  assert.equal(modeLock('flashlight', { ...zombie, available: false }), undefined)
+})
+
+// Bots leave a slot free, so Fill to stops one below the server's slots, where the server stops them.
+test('Fill to goes no higher than bots can fill', () => {
+  assert.equal(fillLimit(4), 3)
+  assert.equal(fillLimit(32), 31)
+  assert.equal(fillLimit(2), 1)
 })
 
 test('the status bar and dock count bots apart from people', () => {
-  assert.equal(botsStatus(fillTo6, true), 'YaPB · fill to 6')
-  assert.equal(botsStatus({ ...fillTo6, enabled: false }, true), 'Bots off')
-  assert.equal(botsStatus(fillTo6, false), 'Bots unavailable')
+  assert.equal(botsStatus(fillTo6, true, 16), 'YaPB · fill to 6')
+  assert.equal(botsStatus({ ...fillTo6, enabled: false }, true, 16), 'Bots off')
+  assert.equal(botsStatus(fillTo6, false, 16), 'Bots unavailable')
+  // A fill saved before Max players went down shows what the server fills to, as the Bots section does.
+  assert.equal(botsStatus(fillTo6, true, 4), 'YaPB · fill to 3')
   assert.equal(capacityLabel({ status: 'Online', players: 6, bots: 3 }, 16), '3 + 3 bots / 16')
   assert.equal(capacityLabel({ status: 'Online', players: 2, bots: 1 }, 16), '1 + 1 bot / 16')
   assert.equal(capacityLabel({ status: 'Online', players: 2 }, 16), '2 / 16')
@@ -230,4 +257,27 @@ test("a stepper's arrow keys stop where its buttons do", () => {
   assert.equal(keyStep('ArrowUp', on, off), 0)
   assert.equal(keyStep('ArrowDown', on, off), -1)
   assert.equal(keyStep('Enter', on, on), undefined)
+})
+
+// A keyboard user who steps Freeze time down to 0 s with Less focused disables that button. The page then drops focus
+// from it, so the next arrow key no longer reached the stepper.
+test("a stepper keeps keyboard focus when the focused button reaches its end", () => {
+  const document = { activeElement: undefined as unknown }
+  const focus = (node: { disabled: boolean }) => () => { document.activeElement = node }
+  const less = { disabled: false, ownerDocument: document, focus: () => {} }
+  const more = { disabled: false, ownerDocument: document, focus: () => {} }
+  less.focus = focus(less)
+  more.focus = focus(more)
+  const stepper = { less, more, value: { textContent: '' } } as unknown as Stepper
+  document.activeElement = less
+  setStepper(stepper, '0 s', { min: true, max: false }, false)
+  assert.equal(document.activeElement, more, 'Less reached the minimum, so More takes focus')
+  setStepper(stepper, '9 s', { min: false, max: true }, false)
+  assert.equal(document.activeElement, less, 'More reached the maximum, so Less takes focus')
+  // A locked stepper has no button to take focus, and an update elsewhere leaves focus where it is.
+  setStepper(stepper, '9 s', { min: false, max: true }, true)
+  assert.equal(document.activeElement, less)
+  document.activeElement = 'elsewhere'
+  setStepper(stepper, '0 s', { min: true, max: false }, false)
+  assert.equal(document.activeElement, 'elsewhere')
 })

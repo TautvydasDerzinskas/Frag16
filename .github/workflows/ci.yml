@@ -109,6 +109,11 @@ jobs:
               +app_set_config 90 mod cstrike +app_update 90 validate +quit || true
             if [ -f "$RUNNER_TEMP/hlds/cstrike/maps/de_dust2.bsp" ] && [ -f "$RUNNER_TEMP/hlds/valve/gfx.wad" ]; then break; fi
           done
+          # A partial download would be cached under the key and reused until it changes.
+          if [ ! -f "$RUNNER_TEMP/hlds/cstrike/maps/de_dust2.bsp" ] || [ ! -f "$RUNNER_TEMP/hlds/valve/gfx.wad" ]; then
+            echo "::error::SteamCMD left the game data incomplete; not caching it." >&2
+            exit 1
+          fi
           node apps/outpost/scripts/trim-game-data.ts "$RUNNER_TEMP/hlds" .cache/game-data de_dust2
           du -sh .cache/game-data
       - if: steps.cache.outputs.cache-hit != 'true'

@@ -1,7 +1,7 @@
 // Pure view logic for the Settings tab's Game rules and Bots sections, kept free of the DOM so it is unit tested
 // (tests/renderer.test.ts).
-import { type Applies, botCount } from '../shared/game.ts'
-import type { Bots, ServerState } from '../shared/types.ts'
+import { type Applies, botCount, setByMode } from '../shared/game.ts'
+import type { Bots, Rules, ServerState } from '../shared/types.ts'
 import { isActive } from './view.ts'
 
 /** The tag beside a setting: when a saved change reaches the server. */
@@ -23,8 +23,7 @@ export type Emphasis = { text: string; strong?: boolean }[]
 export function botSentence(bots: Bots, state: ServerState, slots: number): Emphasis {
   if (!bots.enabled) return [{ text: 'Bots are off.' }]
   if (!isActive(state.status)) {
-    // Bots always leave one slot free for a person to join (botCount).
-    const total = Math.min(bots.fill, slots - 1)
+    const total = Math.min(bots.fill, fillLimit(slots))
     return [{ text: 'When the server runs, bots keep it at ' }, { text: plural(total, 'player', 'players'), strong: true },
       { text: bots.waitForPlayer ? ' once someone joins.' : '.' }]
   }
@@ -53,15 +52,31 @@ export function botsBlocked({ installed, botsInstalled }: { installed: boolean; 
   return undefined
 }
 
+/** The most players bots fill a server to: they always leave one slot free for a person to join (botCount). */
+export const fillLimit = (slots: number): number => slots - 1
+
+/** AMX Mod X as Settings sees it: built into this copy of Outpost, switched on, and fitting the game library. */
+export type AmxxState = { available: boolean; enabled: boolean; gamedataMismatch: boolean; plugins: readonly string[] }
+
 /** Why the shield rule can't be changed here, if it can't: only Outpost's AMX Mod X plugin can block it. */
-export function shieldBlocked(amxx: { available: boolean; enabled: boolean }): string | undefined {
-  return amxx.available && amxx.enabled ? undefined : "Needs AMX Mod X, which this copy of Outpost doesn't include."
+export function shieldBlocked(amxx: AmxxState): string | undefined {
+  if (!amxx.available || !amxx.enabled) return "Needs AMX Mod X, which this copy of Outpost doesn't include."
+  // Without gamedata the CStrike module reports no buys, so the plugin can't refuse a shield.
+  if (amxx.gamedataMismatch) return "AMX Mod X can't enforce this: the installed game library isn't the one it was built for."
+  return undefined
 }
 
-/** The status bar's bots cell. */
-export function botsStatus(bots: Bots, installed: boolean): string {
+/** The game mode that sets a rule itself, as the reason it can't change here, while AMX Mod X runs that mode. */
+export function modeLock(rule: keyof Rules, amxx: AmxxState): string | undefined {
+  if (!amxx.available || !amxx.enabled) return undefined
+  const mode = setByMode(amxx.plugins, rule)
+  return mode && `${mode} sets this itself.`
+}
+
+/** The status bar's bots cell, with the fill the server reaches with this many slots, as the Bots section shows it. */
+export function botsStatus(bots: Bots, installed: boolean, slots: number): string {
   if (!installed) return 'Bots unavailable'
-  return bots.enabled ? `YaPB · fill to ${bots.fill}` : 'Bots off'
+  return bots.enabled ? `YaPB · fill to ${Math.min(bots.fill, fillLimit(slots))}` : 'Bots off'
 }
 
 /** The dock's player count: people, then bots when there are any, of the slots. */

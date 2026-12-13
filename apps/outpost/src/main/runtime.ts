@@ -67,12 +67,16 @@ async function fetchAndExtract(repo: string, name: string, temp: string, target:
   await execFile(tar, ['-xf', file, '-C', target, ...members], { signal, windowsHide: true })
 }
 
-/** Extracts YaPB on its own, so a download without it still installs the engine, with bots unavailable. */
-async function extractBots(file: string, target: string, log: Log, signal?: AbortSignal): Promise<void> {
-  if (!build) return
+/**
+ * Extracts YaPB on its own, so a download without it still installs the engine, with bots unavailable. A failed
+ * extraction (a full disk, say) leaves no part of the library, which would count as installed.
+ */
+export async function extractBots(file: string, target: string, log: Log, signal?: AbortSignal): Promise<void> {
+  if (!build || !botPath) return
   try {
     await execFile(tar, ['-xf', file, '-C', target, 'cstrike/' + botPath], { signal, windowsHide: true })
   } catch (error) {
+    await fs.promises.rm(path.join(target, 'cstrike', botPath), { force: true })
     if (signal?.aborted) throw error
     log('This CS module download has no YaPB, so bots are unavailable.', 'error')
   }
