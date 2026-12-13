@@ -1,0 +1,15 @@
+// The play page's window when there is no game to join, placed as the game screen's end window is.
+.offline {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 16px;
+
+  :global(.win) {
+    width: min(440px, 100%);
+  }
+
+  p {
+    margin: 0;
+  }
+}
