@@ -63,7 +63,7 @@ async function main(): Promise<void> {
       name: 'Frag16 Server Live',
       folder: GAME,
       port: PORT,
-      bots: { enabled: true, fill: 4, skill: 1, waitForPlayer: false, team: 'any' }
+      bots: { enabled: true, fill: 4, skill: 1, playWhenEmpty: true, team: 'any' }
     })
     await server.start(settings)
     assert.equal(server.state.error, undefined)

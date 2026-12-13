@@ -140,11 +140,11 @@ function botRows(change: (patch: Change) => void): void {
     setRow(skillRow, tag('skill', view), undefined)
   })
 
-  const wait = toggleSwitch('Wait for a person', on => bots({ waitForPlayer: on }))
-  const waitRow = settingRow('Wait for a person', wait)
-  add('#botRows', waitRow, view => {
-    setSwitch(wait, view.draft.bots.waitForPlayer, blocked(view))
-    setRow(waitRow, tag('waitForPlayer', view), 'An empty server stays empty.')
+  const empty = toggleSwitch('Play on an empty server', on => bots({ playWhenEmpty: on }))
+  const emptyRow = settingRow('Play on an empty server', empty)
+  add('#botRows', emptyRow, view => {
+    setSwitch(empty, view.draft.bots.playWhenEmpty, blocked(view))
+    setRow(emptyRow, tag('playWhenEmpty', view), 'Bots keep playing while no one is on.')
   })
 
   const team = choice(

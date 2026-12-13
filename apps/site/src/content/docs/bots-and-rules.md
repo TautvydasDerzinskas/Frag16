@@ -8,7 +8,8 @@ order: 4
 
 Bots are [YaPB](https://github.com/yapb/yapb). They fill the server to the number you choose: with **Fill to 6** and 3
 people online, 3 bots play, and one leaves each time a person joins. One slot always stays free for the next person.
-With **Wait for a person** on, an empty server has no bots.
+An empty server has no bots: they come with the first person and leave with the last, unless **Play on an empty
+server** is on.
 
 Skill runs from Newbie to Godlike. **Bots' team** applies to bots that join after the change; the other settings apply
 at once. The control page counts people and bots apart, for example `3 + 3 bots / 22`.
