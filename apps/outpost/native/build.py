@@ -151,7 +151,7 @@ def main():
         gamedata.write('amxx/gamedata/common.games', 'regamedll/regamedll', OUTPUT / 'gamedata')
         # Outpost installs the gamedata only for a game library built from this revision.
         (OUTPUT / 'regamedll.txt').write_text(REPOS['regamedll'][1] + '\n')
-        zombie.build(CACHE, HERE / 'zp508.patch', compile_plugin, OUTPUT / 'zombie_plague')
+        zombie.build(CACHE, HERE / 'zp508.patch', HERE / 'zombie_plague', compile_plugin, OUTPUT / 'zombie_plague')
         for pattern in ['*.dylib', '*.amxx']:
             for file in Path.cwd().glob(pattern):
                 shutil.copy2(file, OUTPUT)

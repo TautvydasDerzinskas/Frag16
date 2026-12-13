@@ -74,8 +74,11 @@ def media_path(name):
     return Path(*name.parts) if name.parts[0] in MEDIA else None
 
 
-def build(cache, patch, compile_plugin, output):
-    """Builds the release in ./zp and writes output/amxmodx (plugins, configs, lang) and output/cstrike (media)."""
+def build(cache, patch, own, compile_plugin, output):
+    """
+    Builds the release in ./zp, with Outpost's plugins for it from the folder own, and writes output/amxmodx (plugins,
+    configs, lang) and output/cstrike (media).
+    """
     work = Path('zp')
     extract(fetch(cache, 'zp508.zip'), work, release_path)
     subprocess.run(['git', 'init', '-q'], cwd=work, check=True)
@@ -83,13 +86,16 @@ def build(cache, patch, compile_plugin, output):
     shutil.rmtree(output, ignore_errors=True)
     plugins = Path(output) / 'amxmodx/plugins'
     plugins.mkdir(parents=True)
-    for source in sorted((work / 'scripting').rglob('*.sma')):
+    extra = sorted(Path(own).glob('*.sma'))
+    for source in sorted((work / 'scripting').rglob('*.sma')) + extra:
         compile_plugin(source, [work / 'scripting/include'])
         shutil.move(source.stem + '.amxx', plugins / (source.stem + '.amxx'))
     configs = Path(output) / 'amxmodx/configs'
     shutil.copytree(work / 'configs/csdm', configs / 'csdm')
     for name in CONFIGS:
         shutil.copy(work / 'configs' / name, configs / name)
-    shutil.copy(work / 'configs' / PLUGIN_LIST[0], configs / PLUGIN_LIST[1])
+    # Outpost's plugins load after the release's.
+    release = (work / 'configs' / PLUGIN_LIST[0]).read_text()
+    (configs / PLUGIN_LIST[1]).write_text(release + '\n; Outpost\n\n' + ''.join(s.stem + '.amxx\n' for s in extra))
     shutil.copytree(work / 'lang', Path(output) / 'amxmodx/data/lang')
     extract(fetch(cache, 'zp_resources.zip'), Path(output) / 'cstrike', media_path)
