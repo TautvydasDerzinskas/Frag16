@@ -1,5 +1,6 @@
 // Zombie Plague 5.0.8 on the Apple Silicon runtime, installed the way Outpost installs it. Every plugin must load,
 // and with two fake clients a game mode must start and turn one of them into a zombie with ZP's model and claws.
+// Outpost's bridge (native/zombie_plague/outpost_zp.sma) must then send that player its role, health and the counts.
 #include <amxmodx>
 #include <fakemeta>
 #include <cstrike>
@@ -9,6 +10,8 @@
 
 new g_Bots[2]
 new g_Zombie
+// The bridge's StatusValue slots (32 and up) each player was last sent.
+new g_Slots[33][16]
 
 public plugin_init()
 {
@@ -20,7 +23,12 @@ public plugin_init()
 	check_expect("zombie plague zombie health")
 	check_expect("zombie plague zombie model")
 	check_expect("zombie plague zombie claws")
+	check_expect("zombie plague bridge role")
+	check_expect("zombie plague bridge health")
+	check_expect("zombie plague bridge counts")
+	check_expect("zombie plague bridge mode")
 	register_forward(FM_StartFrame, "think")
+	register_message(get_user_msgid("StatusValue"), "status_value")
 }
 
 public plugin_cfg()
@@ -69,6 +77,12 @@ public think()
 	}
 }
 
+public status_value(msg_id, msg_dest, id)
+{
+	new slot = get_msg_arg_int(1)
+	if (id >= 1 && id <= 32 && slot >= 32 && slot < 48) g_Slots[id][slot - 32] = get_msg_arg_int(2)
+}
+
 public pick_teams()
 {
 	// One terrorist and one counter-terrorist start the first round. ZP then picks its mode after zp_gamemode_delay.
@@ -107,4 +121,15 @@ public zombie_class()
 	pev(g_Zombie, pev_viewmodel2, claws, charsmax(claws))
 	check_string("zombie plague zombie model", model, "zombie_source")
 	check_string("zombie plague zombie claws", claws, "models/zombie_plague/v_knife_zombie.mdl")
+
+	// Roles 2 to 4 are a zombie, the first zombie and the nemesis.
+	new role = g_Slots[g_Zombie][0]
+	if (role >= 2 && role <= 4) check_pass("zombie plague bridge role")
+	else check_fail("zombie plague bridge role", "got %d", role)
+	check_int("zombie plague bridge health", g_Slots[g_Zombie][1], get_user_health(g_Zombie))
+	new zombies = g_Slots[g_Zombie][3], humans = g_Slots[g_Zombie][4]
+	if (zombies == zp_core_get_zombie_count() && humans == zp_core_get_human_count()) check_pass("zombie plague bridge counts")
+	else check_fail("zombie plague bridge counts", "got %d zombies and %d humans", zombies, humans)
+	if (g_Slots[g_Zombie][6] >= 1) check_pass("zombie plague bridge mode")
+	else check_fail("zombie plague bridge mode", "got %d", g_Slots[g_Zombie][6])
 }
