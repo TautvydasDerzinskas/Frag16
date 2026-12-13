@@ -1,10 +1,10 @@
 // A game server's content for the browser client (packages/protocol ContentManifest): the files each map needs, from
 // Valve's game data, the engine and client builds, and the server's own files. tools/dev-content serves it in
-// development and Outpost's play page (apps/play) in its Docker image. Node only.
+// development and Frag16 Server's play page (apps/play) in its Docker image. Node only.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { ContentManifest, type ContentFile, type EngineModuleName, GamePath, screenImages } from "@outpost/protocol";
+import { ContentManifest, type ContentFile, type EngineModuleName, GamePath, screenImages } from "@frag16/protocol";
 import { entityResources, externalTextures, readEntities, readMapInfo } from "./bsp";
 import { indexFiles, resolve as resolveFile, resolvePrecache, selectMapFiles, type FileIndex } from "./select";
 import { trimWad } from "./wad";

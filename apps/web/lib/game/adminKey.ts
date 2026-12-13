@@ -1,4 +1,4 @@
-// The browser's secret for a server's admin plugin (outpost_admin.sma), sent as userinfo "_oa" when joining. The plugin
+// The browser's secret for a server's admin plugin (frag16_admin.sma), sent as userinfo "_oa" when joining. The plugin
 // keeps only its hash, for the admins it knows, so the secret is how a server knows us again without accounts. Each
 // server gets its own: a server never learns the secret another server knows us by. Keys starting with "_" stay on
 // the server; other players never see them.
@@ -12,7 +12,7 @@ const VALID = /^[A-Za-z0-9_-]{22}$/;
 type Store = Pick<Storage, "getItem" | "setItem">;
 const random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 
-export const adminKeyName = (server: string) => `outpost.adminKey.${server}`;
+export const adminKeyName = (server: string) => `frag16.adminKey.${server}`;
 
 /**
  * The secret this browser uses on `server`, made and kept in `storage` the first time. Without storage (a private

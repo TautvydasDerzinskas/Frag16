@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Frag16 Self-hosted Server</title>
+  <link rel="stylesheet" href="app.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13"/><path d="M15 5V3H3v12h2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4l14 8-14 8z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" fill="currentColor"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9v12h14V9"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 3a4 4 0 0 1 0 8m5 10v-2a5 5 0 0 0-3-4.6"/></symbol>
+    <symbol id="i-prompt" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9 0h8"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M5 6l1 15h12l1-15M9 6V3h6v3m-5 4v7m4-7v7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-tray" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 14v6h16v-6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2 20V4h7l3 3h10v13zM2 10h20"/></symbol>
+    <symbol id="i-rules" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12"/><path d="M12 8V4M9 13v2m6-2v2M2 13v3m20-3v3"/></symbol>
+    <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
+    <symbol id="i-net" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6"/><rect x="2" y="16" width="7" height="6"/><rect x="15" y="16" width="7" height="6"/><path d="M12 8v4M5.5 16v-4h13v4"/></symbol>
+  </svg>
+
+  <div class="app">
+    <header class="titlebar">
+      <span class="logo"><img src="mark.svg" width="18" height="18" alt="">Frag16 Server</span>
+      <span class="muted">Counter-Strike 1.6</span>
+      <span class="sp"></span>
+      <button class="btn address" id="headerAddress" type="button" title="Copy server address" hidden><span class="mono"></span><svg><use href="#i-copy"/></svg></button>
+      <button class="btn" id="play" type="button" hidden><svg><use href="#i-aim"/></svg><span>Play</span></button>
+      <button class="btn" id="hide" type="button" hidden><svg><use href="#i-tray"/></svg><span>Hide</span></button>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Frag16 Server">
+      <button class="tab" role="tab" id="tab-server" data-panel="server" aria-controls="server" aria-keyshortcuts="Meta+1 Control+1"><svg><use href="#i-home"/></svg>Server</button>
+      <button class="tab" role="tab" id="tab-terminal" data-panel="terminal" aria-controls="terminal" aria-keyshortcuts="Meta+2 Control+2"><svg><use href="#i-prompt"/></svg>Console</button>
+      <button class="tab" role="tab" id="tab-roster" data-panel="roster" aria-controls="roster" aria-keyshortcuts="Meta+3 Control+3"><svg><use href="#i-people"/></svg>Players</button>
+      <button class="tab" role="tab" id="tab-rotation" data-panel="rotation" aria-controls="rotation" aria-keyshortcuts="Meta+4 Control+4"><svg><use href="#i-map"/></svg>Maps</button>
+      <button class="tab" role="tab" id="tab-plugins" data-panel="plugins" aria-controls="plugins" aria-keyshortcuts="Meta+5 Control+5"><svg><use href="#i-plug"/></svg>Plugins</button>
+      <button class="tab" role="tab" id="tab-settings" data-panel="settings" aria-controls="settings" aria-keyshortcuts="Meta+6 Control+6"><svg><use href="#i-gear"/></svg>Settings</button>
+    </nav>
+
+    <div class="frame raised">
+      <main class="main">
+        <section class="panel" id="server" role="tabpanel" aria-labelledby="tab-server">
+          <div class="stats">
+            <label class="stat"><em>Map</em><select class="field mono" id="map" aria-label="Change map"></select></label>
+            <div class="stat"><em>Players</em><strong><span id="players">0</span> <span class="muted">/ <span id="slots">0</span></span></strong></div>
+            <div class="stat"><em>Uptime</em><strong id="uptime">00:00:00</strong></div>
+            <div class="stat"><em>Next map</em><strong id="next"></strong></div>
+          </div>
+          <div class="sunken log-box">
+            <div class="hdr"><span>Console <span class="lbl">latest lines</span></span><button class="btn sm" type="button" data-open="terminal">Open console</button></div>
+            <div class="log" id="recent" aria-label="Latest console lines"></div>
+          </div>
+        </section>
+
+        <section class="panel" id="terminal" role="tabpanel" aria-labelledby="tab-terminal" hidden>
+          <div class="sunken log-box">
+            <div class="hdr">
+              <span>Console</span>
+              <span class="tools">
+                <button class="btn sm" id="copyLogs" type="button" title="Copy logs"><svg><use href="#i-copy"/></svg>Copy</button>
+                <button class="btn sm" id="clear" type="button" title="Clear logs"><svg><use href="#i-trash"/></svg>Clear</button>
+              </span>
+            </div>
+            <div class="log" id="logs" role="log" tabindex="0" aria-label="Server console"></div>
+            <form class="command" id="command">
+              <span class="prompt" aria-hidden="true">›</span>
+              <input class="field" aria-label="Server command" autocomplete="off" spellcheck="false" maxlength="128" placeholder="Type a command, or help">
+              <button class="btn" title="Send command"><svg><use href="#i-arrow"/></svg>Send</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="panel" id="roster" role="tabpanel" aria-labelledby="tab-roster" hidden>
+          <div class="sunken table-box">
+            <p class="empty" id="empty"></p>
+            <table class="grid" hidden>
+              <thead><tr><th>Player</th><th class="role">Role</th><th class="num">Score</th><th class="num">Connected</th><th class="more"><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="menu raised" id="playerMenu" popover="manual" role="menu" aria-labelledby="playerMenuTitle"></div>
+        </section>
+
+        <form class="panel" id="rotation" role="tabpanel" aria-labelledby="tab-rotation" hidden>
+          <div class="sunken table-box">
+            <div class="hdr"><span>Map rotation</span><span class="lbl">Order and minutes per map</span></div>
+            <ol id="pool"></ol>
+          </div>
+          <div class="actions">
+            <label class="chk"><input id="rotate" type="checkbox">Auto-rotate</label>
+            <span class="sp"></span>
+            <button class="btn" id="add" type="button">+ Add map</button>
+            <button class="btn primary" id="savePool">Save rotation</button>
+          </div>
+        </form>
+
+        <section class="panel" id="plugins" role="tabpanel" aria-labelledby="tab-plugins" hidden>
+          <div class="sunken plugin-list">
+            <div class="hdr"><span>AMX Mod X <small id="amxxStatus" role="status"></small></span><span class="lbl" id="pluginCount"></span></div>
+            <div id="pluginOptions"></div>
+          </div>
+          <div class="actions">
+            <span class="muted" id="pluginHint"></span>
+            <span class="sp"></span>
+            <button class="btn" id="inspectPlugins" type="button" hidden><svg><use href="#i-prompt"/></svg>List in console</button>
+          </div>
+        </section>
+
+        <form class="panel" id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+          <div class="settings-layout">
+            <div class="sections" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+              <button class="section" type="button" role="tab" id="section-general" data-section="general" aria-controls="general"><svg><use href="#i-gear"/></svg>General</button>
+              <button class="section" type="button" role="tab" id="section-rules" data-section="rules" aria-controls="rules"><svg><use href="#i-rules"/></svg>Game rules</button>
+              <button class="section" type="button" role="tab" id="section-bots" data-section="bots" aria-controls="bots"><svg><use href="#i-bot"/></svg>Bots</button>
+              <button class="section" type="button" role="tab" id="section-admins" data-section="admins" aria-controls="admins"><svg><use href="#i-shield"/></svg>Admins</button>
+            </div>
+
+            <div class="sunken settings-box" id="general" role="tabpanel" aria-labelledby="section-general">
+              <div class="hdr"><span>General</span></div>
+              <div class="fields">
+                <label class="wide">Server name<input class="field" id="serverName" required maxlength="48"></label>
+                <p class="note wide" id="live" hidden>The server is running. You can rename it here or switch maps on the Server tab. Stop it to change startup settings.</p>
+                <label>Starting map<select class="field mono" id="mapChoice"></select></label>
+                <label>Max players<input class="field" id="maxPlayers" type="number" min="2" max="32" required></label>
+                <label>Network<select class="field" id="access"><option value="local">This computer only</option><option value="lan">Local network (LAN)</option><option value="internet">Internet, listed publicly</option></select></label>
+                <label>UDP port<input class="field" id="port" type="number" min="1024" max="65535" required></label>
+                <p class="note wide warn" id="warning" hidden></p>
+                <div class="wide engine">
+                  <span><b>Xash3D FWGS</b><span class="muted" id="engineState"></span></span>
+                  <button class="btn" id="install" type="button">Install engine</button>
+                </div>
+                <div class="wide">
+                  <span>Game data</span>
+                  <div class="location">
+                    <input class="field mono" id="folder" readonly aria-label="Game folder" placeholder="No folder selected">
+                    <button class="btn" id="browse" type="button"><svg><use href="#i-folder"/></svg>Browse</button>
+                    <button class="btn" id="downloadGame" type="button" hidden><svg><use href="#i-tray"/></svg><span>Download from Steam</span></button>
+                  </div>
+                  <p class="muted hint" id="folderHint">Choose the folder that holds both <code>cstrike</code> and <code>valve</code>.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="game-page" id="rules" role="tabpanel" aria-labelledby="section-rules" hidden>
+              <section class="group raised" aria-labelledby="rules-title">
+                <div class="hdr"><span id="rules-title">Rules</span></div>
+                <div class="rows" id="ruleRows"></div>
+              </section>
+              <section class="group raised" aria-labelledby="rounds-title">
+                <div class="hdr"><span id="rounds-title">Rounds</span></div>
+                <div class="rows" id="roundRows"></div>
+              </section>
+            </div>
+
+            <div class="game-page" id="bots" role="tabpanel" aria-labelledby="section-bots" hidden>
+              <section class="group raised" id="botGroup" aria-labelledby="bots-title">
+                <div class="hdr"><span id="bots-title"><svg><use href="#i-bot"/></svg>Bots</span><span class="lbl">YaPB</span></div>
+                <div class="blocked" id="botsBlocked" hidden>
+                  <p id="botsBlockedText"></p>
+                  <button class="btn" id="installBots" type="button" hidden>Download YaPB</button>
+                </div>
+                <div class="rows" id="botRows"></div>
+                <div class="crowd">
+                  <div class="slots" id="botSlots" aria-hidden="true"></div>
+                  <div class="key" aria-hidden="true"><span><i class="person"></i>People</span><span><i class="bot"></i>Bots</span><span><i></i>Free</span></div>
+                  <p class="say" id="botSentence" role="status"></p>
+                </div>
+              </section>
+            </div>
+
+            <div class="game-page" id="admins" role="tabpanel" aria-labelledby="section-admins" hidden>
+              <div class="blocked" id="adminsBlocked" hidden><p>Admins need AMX Mod X, which this build of Frag16 Server doesn't have.</p></div>
+              <section class="group raised" aria-labelledby="admins-title">
+                <div class="hdr"><span id="admins-title"><svg><use href="#i-shield"/></svg>Admins</span><span class="lbl" id="adminCount"></span></div>
+                <ul class="entries" id="adminList" aria-labelledby="admins-title"></ul>
+                <div class="admin-add">
+                  <label class="inline">Role<select class="field" id="inviteRole" form="adminForm" aria-describedby="inviteHint"></select></label>
+                  <button class="btn primary" id="invite" type="button">Create invite code</button>
+                  <button class="btn" id="showPassword" type="button" aria-expanded="false" aria-controls="passwordForm">Add name and password</button>
+                </div>
+                <p class="muted hint" id="inviteHint">An invite code lets one player join the admins with that role. It works once, within 10 minutes.</p>
+                <div class="say code-box" id="codeBox" role="status" hidden>
+                  <span class="code mono" id="inviteCode"></span>
+                  <button class="btn sm" id="copyCode" type="button"><svg><use href="#i-copy"/></svg>Copy</button>
+                  <span class="how">The player types <b id="inviteSay"></b> in the game's chat within 10 minutes. No one else sees it. Frag16 Server shows the code only now.</span>
+                </div>
+                <div class="password-form" id="passwordForm" hidden>
+                  <label>Player name<input class="field" id="adminName" form="adminForm" maxlength="31" required autocomplete="off" spellcheck="false"></label>
+                  <label>Password<input class="field mono" id="adminPassword" form="adminForm" minlength="4" maxlength="32" required autocomplete="off" spellcheck="false"></label>
+                  <label>Role<select class="field" id="passwordRole" form="adminForm"></select></label>
+                  <button class="btn primary" form="adminForm">Add</button>
+                  <p class="say wide">For players on the desktop game. They type <code>setinfo _pw "<span id="passwordSay">password</span>"</code> in the game's console before they join. The name is then kept for them: anyone else who uses it is renamed.</p>
+                </div>
+              </section>
+              <section class="group raised" aria-labelledby="bans-title">
+                <div class="hdr"><span id="bans-title">Bans</span><span class="lbl" id="banCount"></span></div>
+                <ul class="entries" id="banList" aria-labelledby="bans-title"></ul>
+              </section>
+            </div>
+          </div>
+          <p class="note err" id="error" role="alert" hidden></p>
+          <div class="actions">
+            <span class="muted" id="savingNote"></span>
+            <span class="sp"></span>
+            <button class="btn" id="revert" type="button">Revert</button>
+            <button class="btn primary" id="save">Save settings</button>
+          </div>
+        </form>
+        <!-- Settings › Admins's fields belong to this form, so Enter in them adds an admin rather than saving settings. -->
+        <form id="adminForm" hidden></form>
+      </main>
+
+      <aside class="dock" aria-label="Server controls">
+        <section class="card sunken">
+          <span class="lamp" id="status" role="status" data-status="Offline">Offline</span>
+          <h1 id="name"></h1>
+          <button class="btn address" id="address" type="button" title="Copy server address"><span class="mono"></span><svg><use href="#i-copy"/></svg></button>
+          <button class="btn lg primary" id="toggle" type="button"><svg><use href="#i-play"/></svg><span>Start server</span></button>
+        </section>
+        <div class="hdr"><span>Players</span><span class="lbl" id="capacityText"></span></div>
+        <div class="pad"><span class="bar" id="capacity"><i></i></span></div>
+        <div class="hdr"><span>Network</span></div>
+        <div class="pad network"><svg><use href="#i-net"/></svg><span id="networkType"></span></div>
+      </aside>
+    </div>
+
+    <footer class="statusbar">
+      <span class="sunken" id="portInfo"></span>
+      <span class="sunken" id="amxxInfo"></span>
+      <span class="sunken" id="botsInfo"></span>
+      <span class="sunken grow" id="hint"></span>
+    </footer>
+  </div>
+
+  <div class="setup" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupTitle" hidden>
+    <section class="plate raised">
+      <div class="mark"><img src="mark.svg" width="28" height="28" alt=""><h2 id="setupTitle">Before the first start</h2></div>
+      <ol class="steps">
+        <li class="step" id="setupEngine"><span class="n" aria-hidden="true">1</span><div><b>Engine and plugins</b><span class="muted hint" id="setupEngineNote"></span></div></li>
+        <li class="step" id="setupGame"><span class="n" aria-hidden="true">2</span><div>
+          <b>Game data</b>
+          <span class="muted hint">Half-Life's and Counter-Strike's own files, about 600 MB from Valve. They go to the data volume, never into the image.</span>
+          <span class="bar" id="setupBar" hidden><i></i></span>
+          <span class="muted hint" id="setupNote" role="status"></span>
+          <button class="btn primary" id="setupDownload" type="button"><svg><use href="#i-tray"/></svg>Download from Steam</button>
+        </div></li>
+      </ol>
+      <div class="actions">
+        <button class="btn" id="setupSkip" type="button">Skip for now</button>
+        <button class="btn lg primary" id="setupOpen" type="button" disabled>Open Frag16 Server</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast raised" id="toast" role="status" hidden></div>
+</body>
+</html>

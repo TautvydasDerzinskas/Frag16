@@ -1,6 +1,6 @@
 // Downloads the Counter-Strike client build (cs16-client) that the web client runs into .cache/vendor, checked
 // against its pins (packages/content client.ts).
-import { CS16_FILES, fetchClient } from "@outpost/content/node";
+import { CS16_FILES, fetchClient } from "@frag16/content/node";
 import { VENDOR_DIR } from "./paths.js";
 
 await fetchClient(VENDOR_DIR);

@@ -1,4 +1,4 @@
-import { underLimit } from "@outpost/db";
+import { underLimit } from "@frag16/db";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Ctx } from "./context";
 

@@ -1,4 +1,4 @@
-import { guestNick } from "@outpost/protocol";
+import { guestNick } from "@frag16/protocol";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Window } from "@/components/Window";

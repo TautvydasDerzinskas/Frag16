@@ -43,8 +43,8 @@ $colors: (
   engine-bg: #000,
 );
 
-/// Widest viewport that gets the phone and narrow-window layout. Outpost, a desktop window with its
-/// own minimum width, configures it lower: `@use "@outpost/theme/scss/tokens" with ($narrow: ...)`.
+/// Widest viewport that gets the phone and narrow-window layout. Frag16 Server, a desktop window with its
+/// own minimum width, configures it lower: `@use "@frag16/theme/scss/tokens" with ($narrow: ...)`.
 $narrow: 899px !default;
 
 /// The select box's chevron, drawn in `$color`, as an SVG data URL (a URL can't read a custom property).

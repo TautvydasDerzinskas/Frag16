@@ -1,6 +1,6 @@
-import type { Pool, Redis } from "@outpost/db";
-import { RK } from "@outpost/db";
-import { LIMITS } from "@outpost/protocol";
+import type { Pool, Redis } from "@frag16/db";
+import { RK } from "@frag16/db";
+import { LIMITS } from "@frag16/protocol";
 
 /** Daily raw-round partitions (three days ahead, old ones dropped), plus pruning of expired keys and sessions. */
 export async function dailyUpkeep(

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import type { Pool } from "@outpost/db";
-import { newId } from "@outpost/protocol";
+import type { Pool } from "@frag16/db";
+import { newId } from "@frag16/protocol";
 
 export type SimHost = { hostId: string; token: string };
 export type SimWorld = { accounts: string[]; hosts: SimHost[] };

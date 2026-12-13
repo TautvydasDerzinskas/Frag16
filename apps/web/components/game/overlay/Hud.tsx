@@ -247,7 +247,7 @@ function WatchedWar3({ store }: { store: MatchStore }) {
 }
 
 /**
- * Outpost's vote kick, just above the spectator bar (lib/game/match/voteKick.ts): pressed, or K, while the server
+ * Frag16 Server's vote kick, just above the spectator bar (lib/game/match/voteKick.ts): pressed, or K, while the server
  * allows it; otherwise it says why not, with a wait counting down.
  */
 function VoteKick({ store, command }: { store: MatchStore; command: (text: string) => void }) {

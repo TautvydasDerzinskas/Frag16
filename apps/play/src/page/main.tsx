@@ -1,10 +1,10 @@
-// Outpost's play page: the web client's game screen (apps/web), joining the server the Docker image runs through the
-// bridge beside the page. scripts/build.ts bundles it, with next/link as a plain link (link.tsx).
+// Frag16 Server's play page: the web client's game screen (apps/web), joining the server the Docker image runs
+// through the bridge beside the page. scripts/build.ts bundles it, with next/link as a plain link (link.tsx).
 import { createRoot } from "react-dom/client";
 import "@/app/globals.scss";
 import { GameScreen, type GameExit } from "@/components/game/GameScreen";
 import { Offline } from "./Offline";
-import { loadServer, playerName, socketUrl } from "./server";
+import { loadServer, playerName, renameLegacyKeys, socketUrl } from "./server";
 
 /** The page's storage, or null where the browser refuses it (some private windows throw on access). */
 function pageStorage(): Storage | null {
@@ -15,12 +15,13 @@ function pageStorage(): Storage | null {
   }
 }
 
-const exit: GameExit = { href: "../", label: "Back to Outpost" };
+renameLegacyKeys(pageStorage());
+const exit: GameExit = { href: "../", label: "Back to Frag16 Server" };
 const root = createRoot(document.getElementById("root")!);
 const load = await loadServer((url) => fetch(url, { cache: "no-store" }));
 if (load.kind === "offline") root.render(<Offline message={load.message} exit={exit} />);
 else {
-  document.title = `${load.server.name} · Outpost`;
+  document.title = `${load.server.name} · Frag16 Server`;
   root.render(
     <GameScreen
       server={load.server}
@@ -28,7 +29,7 @@ else {
       guest={false}
       loginHref=""
       contentBase="content/"
-      bridge={{ kind: "outpost", url: socketUrl(location.href) }}
+      bridge={{ kind: "server", url: socketUrl(location.href) }}
       exit={exit}
     />,
   );

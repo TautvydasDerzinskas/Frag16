@@ -1,6 +1,6 @@
 "use client";
 
-import type { ServerListing, ServersSnapshot } from "@outpost/protocol";
+import type { ServerListing, ServersSnapshot } from "@frag16/protocol";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";

@@ -1,7 +1,7 @@
 /**
- * Writes the host contract as JSON Schema (draft 2020-12) so Outpost, which is plain JavaScript,
+ * Writes the host contract as JSON Schema (draft 2020-12) so Frag16 Server, which is plain JavaScript,
  * can validate what it sends against the same rules the gateway enforces.
- *   npm run schema -w @outpost/protocol
+ *   npm run schema -w @frag16/protocol
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -16,7 +16,7 @@ for (const [name, schema] of Object.entries(schemas)) {
   const json = z.toJSONSchema(schema, { io: "input", unrepresentable: "any" });
   writeFileSync(
     join(out, `${name}.json`),
-    `${JSON.stringify({ $id: `https://outpost.invalid/schema/${name}.json`, ...json }, null, 2)}\n`,
+    `${JSON.stringify({ $id: `https://frag16.invalid/schema/${name}.json`, ...json }, null, 2)}\n`,
   );
   console.log(`wrote json-schema/${name}.json`);
 }

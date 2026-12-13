@@ -1,4 +1,4 @@
-import { and, eq, isNull, schema } from "@outpost/db";
+import { and, eq, isNull, schema } from "@frag16/db";
 import type { Ctx } from "./context";
 
 const TTL_MS = 30_000;

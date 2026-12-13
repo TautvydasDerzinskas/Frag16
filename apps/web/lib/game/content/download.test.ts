@@ -52,7 +52,7 @@ const run = (items: Item[], store: ContentStore, onItem = vi.fn()) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe("content download", () => {
-  it("checks files on a page without Web Crypto, as on Outpost's play page over plain HTTP", async () => {
+  it("checks files on a page without Web Crypto, as on Frag16 Server's play page over plain HTTP", async () => {
     // SHA-256 of "abc", from FIPS 180-2.
     expect(await sha256Hex(bytes("abc"), undefined)).toBe(
       "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",

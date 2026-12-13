@@ -1,4 +1,4 @@
-// Zombie Plague, as Outpost's bridge (apps/outpost/native/zombie_plague/outpost_zp.sma) sends it: the player's role
+// Zombie Plague, as Frag16 Server's bridge (apps/server/native/zombie_plague/frag16_zp.sma) sends it: the player's role
 // and real health, the zombies and humans alive, the countdown, the game mode, the winner, ammo packs and the player
 // the mode picked, as StatusValue slots 32 to 41. CS clients ignore slots from 8 up. Infections arrive as DeathMsg
 // with the weapon "infection". A web player joins with "_hud web", so ZP leaves its own notices out for them and this
@@ -6,7 +6,7 @@
 // is unit tested.
 import type { Kill } from "./killFeed";
 
-/** The bridge's slots, as outpost_zp.sma numbers them. */
+/** The bridge's slots, as frag16_zp.sma numbers them. */
 export const SLOTS = {
   role: 32,
   health: 33,

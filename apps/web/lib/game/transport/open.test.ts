@@ -30,9 +30,9 @@ afterEach(() => vi.unstubAllGlobals());
 describe("bridge transports", () => {
   it("say what to check when the bridge can't be reached", async () => {
     vi.stubGlobal("WebSocket", FakeSocket);
-    const outpost = openTransport({ kind: "outpost", url: "ws://outpost/play/socket" });
+    const served = openTransport({ kind: "server", url: "ws://frag16/play/socket" });
     FakeSocket.last!.fail();
-    await expect(outpost.ready).rejects.toThrow("Can't reach the game server through Outpost");
+    await expect(served.ready).rejects.toThrow("Can't reach the game server through Frag16 Server");
     const dev = openTransport({ kind: "dev", url: "ws://127.0.0.1:4101" });
     FakeSocket.last!.fail();
     await expect(dev.ready).rejects.toThrow("npm run dev:bridge");
@@ -40,9 +40,9 @@ describe("bridge transports", () => {
 
   it("keep datagrams the engine sends before the socket opens, copied, and send them once it does", async () => {
     vi.stubGlobal("WebSocket", FakeSocket);
-    const link = openTransport({ kind: "outpost", url: "ws://outpost/play/socket" });
+    const link = openTransport({ kind: "server", url: "ws://frag16/play/socket" });
     const socket = FakeSocket.last!;
-    expect(socket.url).toBe("ws://outpost/play/socket");
+    expect(socket.url).toBe("ws://frag16/play/socket");
     const buffer = new Uint8Array([1, 2, 3]);
     link.send(buffer);
     buffer.fill(0);

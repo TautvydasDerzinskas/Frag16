@@ -1,4 +1,4 @@
-import { createDb, createPool, createRedis, loadRootEnv } from "@outpost/db";
+import { createDb, createPool, createRedis, loadRootEnv } from "@frag16/db";
 import { buildApp } from "./app";
 
 loadRootEnv();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buyMenu, DEFAULT_RULES, findItem, SCREEN_IMAGES } from "./buy";
-import { screenImages } from "@outpost/protocol";
+import { screenImages } from "@frag16/protocol";
 import { grenadeCommand, grenadesCarried } from "./grenades";
 import { digitOf, type KeyContext, routeKey } from "./keys";
 import { gameMenu, keyAllowed, nativeMenu, parseTextMenu, radioMenu, withMenuWords } from "./menu";
@@ -136,7 +136,7 @@ describe("match state", () => {
     let s = step(initialState(), "RoundTime", msg(["s", 150]), 0);
     s = step(s, "BombDrop", msg(["s", 0], ["s", 0], ["s", 0], ["b", 1]), 60_000);
     expect(s.hud).toMatchObject({ bomb: "planted", plantedAt: 60_000, bombEndsAt: null });
-    // Outpost's rules plugin: a second later, the fuse less that second.
+    // Frag16 Server's rules plugin: a second later, the fuse less that second.
     s = step(s, "RoundTime", msg(["s", 44]), 61_000);
     expect(s.hud).toMatchObject({ bomb: "planted", bombEndsAt: 105_000, roundEndsAt: 150_000 });
     // The next round's clock, after the explosion and the round's end.

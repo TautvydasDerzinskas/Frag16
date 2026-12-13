@@ -4,8 +4,8 @@
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, relative, resolve, sep } from "node:path";
-import { readMapInfo } from "@outpost/content";
-import { contentReply, sendContent } from "@outpost/content/node";
+import { readMapInfo } from "@frag16/content";
+import { contentReply, sendContent } from "@frag16/content/node";
 import { content } from "./manifest.js";
 import { ENGINE_DIR, GAME_DIR, OUT_DIR, VENDOR_DIR } from "./paths.js";
 
@@ -163,7 +163,7 @@ if (!existsSync(join(GAME_DIR, "cstrike", "liblist.gam"))) {
   process.exit(1);
 }
 if (!existsSync(VENDOR_DIR)) {
-  console.error("Counter-Strike client files missing. Run: npm run vendor -w @outpost/dev-content");
+  console.error("Counter-Strike client files missing. Run: npm run vendor -w @frag16/dev-content");
   process.exit(1);
 }
 server.listen(PORT, HOST, () => console.log(`dev-content on http://${HOST}:${PORT} (game folder ${GAME_DIR})`));

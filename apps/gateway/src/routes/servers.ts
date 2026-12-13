@@ -1,5 +1,5 @@
-import { and, count, eq, schema, writeMeta } from "@outpost/db";
-import { newId, ProfileId, ServerRegistration } from "@outpost/protocol";
+import { and, count, eq, schema, writeMeta } from "@frag16/db";
+import { newId, ProfileId, ServerRegistration } from "@frag16/protocol";
 import type { FastifyInstance } from "fastify";
 import type { Ctx } from "../context";
 import type { hostAuth } from "../host-auth";
@@ -40,7 +40,7 @@ export function serverRoutes(app: FastifyInstance, ctx: Ctx, requireHost: Return
         region: s.region ?? null,
         tags: s.tags,
         password: s.password,
-        outpostVersion: s.outpostVersion ?? null,
+        appVersion: s.appVersion ?? null,
         updatedAt: new Date(),
       };
       const [row] = await ctx.db

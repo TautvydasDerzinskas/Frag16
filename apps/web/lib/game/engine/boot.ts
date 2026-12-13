@@ -1,6 +1,6 @@
 // Starts the WebAssembly engine from module bytes we already hold (cached or just downloaded), so the
 // engine never fetches anything itself.
-import type { EngineModuleName } from "@outpost/protocol";
+import type { EngineModuleName } from "@frag16/protocol";
 import type { Net, Xash3D } from "xash3d-fwgs";
 import { captureRuntime, type EngineRuntime } from "./runtime";
 import { catchPointerLockRefusals } from "./pointerLock";

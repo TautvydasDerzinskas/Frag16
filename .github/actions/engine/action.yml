@@ -13,7 +13,7 @@ runs:
     - id: release
       shell: bash
       run: |
-        release=$(node apps/outpost/scripts/engine-release.ts)
+        release=$(node apps/server/scripts/engine-release.ts)
         echo "name=$release" >> "$GITHUB_OUTPUT"
       env:
         GITHUB_TOKEN: ${{ github.token }}
@@ -21,10 +21,10 @@ runs:
       uses: actions/cache/restore@v6
       with:
         path: ${{ inputs.path }}
-        key: engine-${{ runner.os }}-${{ hashFiles('apps/outpost/src/main/runtime.ts', 'apps/outpost/scripts/install-engine.ts', 'apps/outpost/src/web/seed.ts') }}-${{ steps.release.outputs.name }}
+        key: engine-${{ runner.os }}-${{ hashFiles('apps/server/src/main/runtime.ts', 'apps/server/scripts/install-engine.ts', 'apps/server/src/web/seed.ts') }}-${{ steps.release.outputs.name }}
     - if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
-      run: node apps/outpost/scripts/install-engine.ts "$ENGINE"
+      run: node apps/server/scripts/install-engine.ts "$ENGINE"
       env:
         ENGINE: ${{ inputs.path }}
         GITHUB_TOKEN: ${{ github.token }}

@@ -1,0 +1,1341 @@
+diff --git a/war3ft.sma b/war3ft.sma
+--- a/war3ft.sma
++++ b/war3ft.sma
+@@ -37,27 +37,18 @@
+ //new const WC3VERSION[]	=	"3.0 RC14";
+ new const WC3DATE[]		=	__DATE__;
+ 
+-// Let AMX X know that we NEED these modules (as of amx x 1.75)
+-#pragma reqclass	xstats
+-#pragma reqlib		engine
+-#pragma reqlib		fun
+-#pragma reqlib		fakemeta
+-#pragma reqlib		cstrike
+-#pragma reqlib		dodfun
+-#pragma loadlib		sqlite
+-#pragma loadlib		mysql
+-
++#pragma reqclass xstats
+ #include <amxmodx>
+ #include <amxmisc>
+ #include <engine>
+ #include <fun>
+-#include <fakemeta>
+-#include <cstrike>
++#include "war3.inc"
++#define AMXMODX_NOAUTOLOAD
+ #include <dodfun>
+ #include <dodx>
+ #include <dbi>
+ #include <sqlx>
+-#include <hamsandwich>
++
+ 
+ //Include Version file first
+ #include "war3ft/version.inl"
+@@ -165,22 +156,15 @@
+ 	register_clcmd( "drop"				, "on_Drop"			, -1 );
+ 	register_clcmd( "jointeam"			, "cmd_Jointeam"	, -1 );
+ 
+-	// Admin Commands
+-	register_concmd( "wc3_givexp"		, "ADMIN_Handler"		, -1 , " -- Gives XP to players"				);
+-	register_concmd( "wc3_setlevel"	    , "ADMIN_Handler"		, -1 , " -- Sets a player's level"				);
+-	register_concmd( "wc3_giveitem"		, "ADMIN_Handler"		, -1 , " -- Gives an item to a player"			);
+-	register_concmd( "wc3_enable"		, "ADMIN_Handler"		, -1 , " -- Enables war3ft"						);
+-	register_concmd( "wc3_disable"		, "ADMIN_Handler"		, -1 , " -- Disables war3ft"					);
+-
+-	// Depreciated Admin Commands
+-	register_concmd( "amx_givexp"		, "ADMIN_Handler"		, -1 , " -- Gives XP to players"				);
+-
+-	// Server Admin Commands (used by external plugins)
+-	register_srvcmd( "amx_takexp"		, "ADMIN_ServerHandler"	);
+-	register_srvcmd( "changexp"			, "ADMIN_ServerHandler"	);
+-
+-	// Register forwards (from fakemeta)
+-	register_forward( FM_TraceLine		, "TRIGGER_TraceLine"	);
++	if ( !frag16_war3_enable() )
++	{
++		set_fail_state("Incompatible ReGameDLL interface");
++		return;
++	}
++	register_event("Money", "frag16_money", "b");
++	register_event("ArmorType", "frag16_armor", "b");
++	register_event("StatusIcon", "frag16_icon", "b");
++	register_event("ResetHUD", "on_ResetHud", "be");
+ 
+ 	register_event( "DeathMsg"			, "on_DeathMsg"		, "a"								);
+ 	register_event( "CurWeapon"			, "on_CurWeapon"	, "be"	, "1=1"						);
+@@ -190,9 +174,6 @@
+ 	register_event( "HLTV"				, "EVENT_NewRound"	, "a"	, "1=0"	,			"2=0"	);
+ 
+ 	register_dictionary( "war3FT.txt");
+-
+-	RegisterHam( Ham_TakeDamage, "player", "EVENT_TakeDamage" );
+-	RegisterHam( Ham_Spawn, "player", "EVENT_Spawn", 1);
+ 
+ 	// Game Specific Initialization
+ 	if ( g_MOD == GAME_CSTRIKE || g_MOD == GAME_CZERO )
+@@ -252,47 +233,7 @@
+ 	// Plugin initialization procedures
+ 	WC3_Init();
+ 
+-	register_concmd( "test", "test" );
+-	register_concmd( "test2", "test2" );
+-	
+-}
+-
+-public test2(id)
+-{
+-	/*WC3_Log( true, "[MYSQLX] Attempting to re-establish connection to MySQL server" );
+-		// Close the connection
+-		MYSQLX_Close();
+-
+-		// Re-open the connection
+-		MYSQLX_Init();*/
+-
+-	new players[32], num, i;
+-	get_players( players, num );
+-
+-	for ( i = 0; i < num; i++ )
+-	{
+-		static s_Classname[ 8 ];
+-		pev ( i, pev_classname, s_Classname, charsmax ( s_Classname ) );
+-
+-		server_print( "%d: %s", i, s_Classname );
+-	}
+-}
+-
+-public test(id)
+-{
+-	new players[32], num, i, szName[32];
+-	get_players( players, num );
+-
+-	for ( i = 0; i < num; i++ )
+-	{
+-		get_user_name( players[i], szName, 31 );
+-
+-		WC3_Log( true, "**** %s ****", szName );
+-
+-		SM_DebugPrint( players[i] );
+-		
+-		WC3_Log( true, " %s ", szName );
+-	}
++	server_print("[Frag16] War3FT ready");
+ }
+ 
+ public plugin_end()
+@@ -301,96 +242,35 @@
+ 	get_mapname( szCurMap, 31 );
+ 	WC3_Log( false, "** Map '%s' ended", szCurMap );
+ 
++	FWD_Destroy();
++}
++
++public plugin_precache()
++{
++	copy(WC3FT_VERSION, charsmax(WC3FT_VERSION), "3.0.1");
++	WC3_DetermineGame();
++	WC3_Precache();
++}
++
++public client_putinserver( id )
++{
+ 	if ( !WC3_Check() )
+ 	{
+ 		return;
+ 	}
+ 
+-	if ( !get_pcvar_num( CVAR_wc3_save_xp ) )
++	p_data_b[id][PB_ISCONNECTED] = true;
++}
++
++public client_connect( id )
++{
++	if ( !WC3_Check() )
+ 	{
+ 		return;
+ 	}
+-	
+-	FWD_Destroy();
+-	DB_SaveAll( false );
+-	DB_Prune();
+-	DB_Close();
+-
+-
+-	return;
+-}
+-
+-public plugin_precache()
+-{
+-	// Build version number first
+-	formatex( WC3FT_VERSION, charsmax( WC3FT_VERSION ), "%d.%d.%d-dev", WC3FT_V_MAJOR, WC3FT_V_MINOR, WC3FT_V_RELEASE );
+-	
+-	WC3_Precache();
+-}
+-
+-public client_putinserver( id )
+-{
+-	if ( !WC3_Check() )
+-	{
+-		return;
+-	}
+-
+-	// Check for steam ID pending
+-	static szPlayerID[32];
+-	get_user_authid( id, szPlayerID, 31 );
+-	
+-	// Then the player doesn't have a steam id, lets make them reconnect
+-	if ( equal(szPlayerID, "STEAM_ID_PENDING") )
+-	{
+-		client_cmd( id, "reconnect" );
+-	}
+-
+-	// Get the user's ID!
+-	DB_FetchUniqueID( id );
+-
+-	p_data_b[id][PB_ISCONNECTED] = true;
+-	
+-	if ( g_MOD == GAME_CSTRIKE || g_MOD == GAME_CZERO )
+-	{
+-		// Check user's cvar if the user isn't a bot and if we're not running a 64-bit server
+-		if ( !is_user_bot( id ) && !is_amd64_server() )
+-		{
+-			query_client_cvar( id, "cl_minmodels", "_CS_CheckMinModelsValue" );
+-		}
+-
+-		if ( g_MOD == GAME_CZERO )
+-		{
+-			// Only want to run this if: mod is CZ (zbot not supported), client is a bot,
+-			// these are CZ bots (bot_quota), and the ham has not been registed yet.
+-			if ( (pev(id, pev_flags) & FL_FAKECLIENT) && get_pcvar_num(CVAR_bot_quota) > 0 && !g_bCZBotRegisterHam )
+-			{
+-				// Delay for private data to initialize
+-				set_task( 0.1, "CZ_BotHookHam", id )
+-			}
+-		}
+-	}
+-
+-	// Start showing the user their money
+-	else if ( g_MOD == GAME_DOD )
+-	{
+-		p_data[id][P_MONEY] = get_pcvar_num( CVAR_wc3_dod_start_money );
+-		static parm[3];
+-		parm[0] = id;
+-		parm[1] = 0;
+-		_DOD_showMoney( parm );
+-	}
+-
+-	return;
+-}
+-
+-public client_connect( id )
+-{
+-	if ( !WC3_Check() )
+-	{
+-		return;
+-	}
+ 
+ 	// Initialize this player
++	frag16_reset(id);
+ 	WC3_PlayerInit( id );
+ 
+ 	client_cmd( id, "hud_centerid 0" );
+@@ -479,83 +359,6 @@
+ 		g_iDamageDealt[id][i] = 0;
+ 	}
+ 
+-	// Save the user's XP if we have XP to save
+-	if ( get_pcvar_num( CVAR_wc3_save_xp ) && !is_user_bot(id) && p_data[id][P_RACE] && p_data[id][P_XP] )
+-	{
+-		DB_SaveXP( id, true );
+-	}
+-
+-	if ( get_pcvar_num( CVAR_wc3_psychostats ) )
+-	{
+-		static szWeapon[64];
+-
+-		static szTeam[16], szName[32], szAuthid[32];
+-		new iWeap, iUserid = get_user_userid( id );
+-
+-		if ( is_user_connected(id) )
+-		{
+-			get_user_team( id, szTeam, 15 );
+-		}
+-		get_user_name( id, szName, 31 );
+-		get_user_authid( id, szAuthid, 31 );
+-
+-		for ( iWeap = CSW_WAR3_MIN; iWeap <=CSW_WAR3_MAX; iWeap++ )
+-		{
+-			format( szWeapon, 63, "" );
+-
+-			switch( iWeap )
+-			{
+-				case CSW_LIGHTNING:     LANG_GetSkillName( ULTIMATE_CHAINLIGHTNING	, LANG_SERVER,	szWeapon	, 63, 20 );
+-				case CSW_SUICIDE:		LANG_GetSkillName( ULTIMATE_SUICIDE			, LANG_SERVER,	szWeapon	, 63, 21 );
+-				case CSW_IMMOLATE:	    LANG_GetSkillName( ULTIMATE_IMMOLATE		, LANG_SERVER,	szWeapon	, 63, 22 );
+-				case CSW_LOCUSTS:		LANG_GetSkillName( ULTIMATE_LOCUSTSWARM		, LANG_SERVER,	szWeapon	, 63, 23 );
+-				case CSW_SERPENTWARD:   LANG_GetSkillName( SKILL_SERPENTWARD		, LANG_SERVER,	szWeapon	, 63, 24 );
+-				case CSW_SHADOW:		LANG_GetSkillName( SKILL_SHADOWSTRIKE		, LANG_SERVER,	szWeapon	, 63, 25 );
+-				case CSW_THORNS:		LANG_GetSkillName( SKILL_THORNS				, LANG_SERVER,	szWeapon	, 63, 26 );
+-				case CSW_CARAPACE:		LANG_GetSkillName( SKILL_SPIKEDCARAPACE		, LANG_SERVER,	szWeapon	, 63, 27 );
+-				case CSW_CARRION:		LANG_GetSkillName( SKILL_CARRIONBEETLES		, LANG_SERVER,	szWeapon	, 63, 28 );
+-				case CSW_ORB:			LANG_GetSkillName( PASS_ORB					, LANG_SERVER,	szWeapon	, 63, 29 );
+-				case CSW_CONCOCTION:	LANG_GetSkillName( PASS_UNSTABLECONCOCTION	, LANG_SERVER,	szWeapon	, 63, 30 );
+-			}
+-			
+-			replace( szWeapon, 63, " ", "_" );
+-
+-			new WEAPON = iWeap - CSW_WAR3_MIN;
+-			
+-			if ( iStatsShots[id][WEAPON] || iStatsHits[id][WEAPON] || iStatsKills[id][WEAPON] ||  iStatsHS[id][WEAPON] || iStatsTKS[id][WEAPON] || iStatsDamage[id][WEAPON] || iStatsDeaths[id][WEAPON] || iStatsHead[id][WEAPON] || iStatsChest[id][WEAPON] || iStatsStomach[id][WEAPON] || iStatsLeftArm[id][WEAPON] || iStatsRightArm[id][WEAPON] || iStatsLeftLeg[id][WEAPON] || iStatsRightLeg[id][WEAPON] )
+-			{
+-
+-				// Counter-Strike/Condition Zero log format is different than the DOD
+-				if ( g_MOD == GAME_CSTRIKE || g_MOD == GAME_CZERO )
+-				{
+-					log_message("^"%s<%d><%s><%s>^" triggered ^"weaponstats^" (weapon ^"%s^") (shots ^"%d^") (hits ^"%d^") (kills ^"%d^") (headshots ^"%d^") (tks ^"%d^") (damage ^"%d^") (deaths ^"%d^")", szName, iUserid, szAuthid, szTeam, szWeapon, iStatsShots[id][WEAPON], iStatsHits[id][WEAPON], iStatsKills[id][WEAPON], iStatsHS[id][WEAPON], iStatsTKS[id][WEAPON], iStatsDamage[id][WEAPON], iStatsDeaths[id][WEAPON] );
+-				}
+-
+-				// Day of Defeat log format
+-				else if ( g_MOD == GAME_DOD )
+-				{
+-					log_message("^"%s<%d><%s><%s>^" triggered ^"weaponstats^" (weapon ^"%s^") (shots ^"%d^") (hits ^"%d^") (kills ^"%d^") (headshots ^"%d^") (tks ^"%d^") (damage ^"%d^") (deaths ^"%d^") (score ^"%d^")", szName, iUserid, szAuthid, szTeam, szWeapon, iStatsShots[id][WEAPON], iStatsHits[id][WEAPON], iStatsKills[id][WEAPON], iStatsHS[id][WEAPON], iStatsTKS[id][WEAPON], iStatsDamage[id][WEAPON], iStatsDeaths[id][WEAPON], 0 );
+-				}
+-				
+-				log_message("^"%s<%d><%s><%s>^" triggered ^"weaponstats2^" (weapon ^"%s^") (head ^"%d^") (chest ^"%d^") (stomach ^"%d^") (leftarm ^"%d^") (rightarm ^"%d^") (leftleg ^"%d^") (rightleg ^"%d^")", szName, iUserid, szAuthid, szTeam, szWeapon, iStatsHead[id][WEAPON], iStatsChest[id][WEAPON], iStatsStomach[id][WEAPON], iStatsLeftArm[id][WEAPON], iStatsRightArm[id][WEAPON], iStatsLeftLeg[id][WEAPON], iStatsRightLeg[id][WEAPON] );
+-			
+-				iStatsShots[id][WEAPON]		= 0;
+-				iStatsHits[id][WEAPON]		= 0;
+-				iStatsKills[id][WEAPON]		= 0;
+-				iStatsHS[id][WEAPON]		= 0;
+-				iStatsTKS[id][WEAPON]		= 0;
+-				iStatsDamage[id][WEAPON]	= 0;
+-				iStatsDeaths[id][WEAPON]	= 0;
+-				iStatsHead[id][WEAPON]		= 0;
+-				iStatsChest[id][WEAPON]		= 0;
+-				iStatsStomach[id][WEAPON]	= 0;
+-				iStatsLeftArm[id][WEAPON]	= 0;
+-				iStatsRightArm[id][WEAPON]	= 0;
+-				iStatsLeftLeg[id][WEAPON]	= 0;
+-				iStatsRightLeg[id][WEAPON]	= 0;
+-			}
+-		}
+-	}
+ }
+ 
+ public client_PreThink( id )
+@@ -657,70 +460,23 @@
+ 	return;
+ }
+ 
++// Allow only the unused DoD and SQL branches of the upstream plugin.
+ public plugin_natives()
+ {
+-	set_module_filter( "module_filter" );
+-	set_native_filter( "native_filter" );
+-	set_error_filter( "error_filter" );
+-}
+-
+-public error_filter( error_code, bool:debugging, message[] ) 
+-{
+-	new szBuffer[256];
+-	dbg_fmt_error( szBuffer, 255 );
+-
+-	log_amx( "[ERROR] '%s' '%d' '%d' '%s'", message, error_code, debugging, szBuffer );
+-
+-	//L 12/27/2006 - 16:48:08: [war3ft.amxx] [ERROR] '[CSTRIKE] Invalid player 5' '10' '1' 'Run time error 10: native error (native "cs_set_user_money")'
+-
+-	// We want to ignore invalid player messages that are generated by cstrike! - they're annoying + don't actually matter all that much...
+-	/*if ( error_code == AMX_ERR_NATIVE )
+-	{
+-		if ( containi( message, "" ) )
+-		{
+-		}
+-	}*/
+-}
+-
+-public module_filter( const module[] )
+-{
+-	WC3_DetermineGame();
+-
+-	// We don't need the cstrike module when we're DOD
+-	if ( g_MOD == GAME_DOD && equal( module, "cstrike" ) )
+-	{
+-		return PLUGIN_HANDLED;
+-	}
+-
+-	// And we don't need any dod modules when we're in CS/CZ!
+-	else if ( ( g_MOD == GAME_CSTRIKE || g_MOD == GAME_CZERO ) && equal( module, "dodfun" ) )
+-	{
+-		return PLUGIN_HANDLED;
+-	}
+-
+-	// We don't need to display a message, we'll display it later if we need to (when the DB is set up if XP Saving is on)
+-	else if ( equal( module, "dbi" ) || equal( module, "sqlx" ) )
+-	{
+-		return PLUGIN_HANDLED;
+-	}
+-
+-	// Dammit plugin can't load now :/ - technically we should never get here unless the module doesn't exist in the modules folder
+-	else
+-	{
+-		WC3_Log( true, "Please enable the '%s' module in your modules.ini file", module );
+-
+-		return PLUGIN_CONTINUE;
+-	}
+-
+-	return PLUGIN_HANDLED;
+-}
+-
+-public native_filter( const name[], index, trap )
+-{
+-	if ( !trap )
+-	{
+-		return PLUGIN_HANDLED;
+-	}
+-
+-	return PLUGIN_CONTINUE;
+-}
++    set_module_filter("module_filter");
++    set_native_filter("native_filter");
++}
++
++public module_filter(const module[])
++{
++    if (equal(module, "dodfun") || equal(module, "sqlx") || equal(module, "dbi"))
++        return PLUGIN_HANDLED;
++    return PLUGIN_CONTINUE;
++}
++
++public native_filter(const name[], index, trap)
++{
++    if (!trap && (equal(name, "SQL_", 4) || equal(name, "dod_", 4) || equal(name, "register_statsfwd")))
++        return PLUGIN_HANDLED;
++    return PLUGIN_CONTINUE;
++}
+diff --git a/war3ft/war3ft.inl b/war3ft/war3ft.inl
+--- a/war3ft/war3ft.inl
++++ b/war3ft/war3ft.inl
+@@ -25,77 +25,21 @@
+ 		precache_generic( "wc3.css" );
+ 	}
+ 
+-	copy( g_szSounds[SOUND_VENGEANCE]		, 63, "warcraft3/MiniSpiritPissed1.wav"				);	// Warden's Ultimate
+-	copy( g_szSounds[SOUND_SUICIDE]			, 63, "ambience/particle_suck1.wav"					);	// Undead's Ultimate
+-	copy( g_szSounds[SOUND_BANISH]			, 63, "warcraft3/banishcaster.wav"					);	// Banish
+-	copy( g_szSounds[SOUND_LOCUSTSWARM]		, 63, "warcraft3/locustswarmloop.wav"				);	// Locust Swarm
+-	copy( g_szSounds[SOUND_SHADOWSTRIKE]	, 63, "warcraft3/shadowstrikebirth.wav"				);	// Shadow Strike
+-	copy( g_szSounds[SOUND_CARRION]			, 63, "warcraft3/carrionswarmlaunch1.wav"			);	// Carrion Beetles
+-	copy( g_szSounds[SOUND_IMPALE]			, 63, "warcraft3/impalehit.wav"						);	// Impale
+-	copy( g_szSounds[SOUND_VOODOO]			, 63, "warcraft3/divineshield.wav"					);	// Big Bad Voodoo
+-	copy( g_szSounds[SOUND_FLAMESTRIKE]		, 63, "warcraft3/flamestriketargetwavenonloop1.wav"	);	// Flame Strike
+-	copy( g_szSounds[SOUND_ENTANGLING]		, 63, "warcraft3/entanglingrootstarget1.wav"		);	// Entangling Roots
+-	copy( g_szSounds[SOUND_LIGHTNING]		, 63, "warcraft3/lightningbolt.wav"					);	// Chain Lightning
+-	copy( g_szSounds[SOUND_TELEPORT]		, 63, "warcraft3/massteleporttarget.wav"			);	// Teleport
+-	copy( g_szSounds[SOUND_BLINK]			, 63, "warcraft3/blinkarrival.wav"					);	// Blink Teleport
+-	copy( g_szSounds[SOUND_LEVELUP]			, 63, "warcraft3/levelupcaster.wav"					);	// Level up
+-	copy( g_szSounds[SOUND_PICKUPITEM]		, 63, "warcraft3/pickupitem.wav"					);	// Buy / Pick up item
+-	copy( g_szSounds[SOUND_TOME]			, 63, "warcraft3/Tomes.wav"							);	// Tome of Experience
+-	copy( g_szSounds[SOUND_ULTIMATESCAN]	, 63, "turret/tu_ping.wav"							);	// Ultimate Beep
+-	copy( g_szSounds[SOUND_ULTIMATEREADY]	, 63, "warcraft3/resurrecttarget.wav"				);	// Ultimate Beep
+-	copy( g_szSounds[SOUND_ANNIHILATION]	, 63, "warcraft3/PurgeTarget1.wav"					);	// Orb of Annihilation
+-	copy( g_szSounds[SOUND_CONCOCTION_CAST]	, 63, "warcraft3/PossessionMissileLaunch1.wav"		);	// Unstable Concoction Cast
+-	copy( g_szSounds[SOUND_CONCOCTION_HIT]	, 63, "warcraft3/PossessionMissileHit1.wav"			);	// Unstable Concoction Hit
+-	copy( g_szSounds[SOUND_HEX]				, 63, "warcraft3/PolymorphDone.wav"					);	// Hex
+-	copy( g_szSounds[SOUND_IMMOLATE]		, 63, "warcraft3/ImmolationDecay1.wav"				);	// Immolate
+-	copy( g_szSounds[SOUND_IMMOLATE_BURNING], 63, "ambience/flameburst1.wav"				    );	// Immolate Burning
+-
+-	copy( g_szSounds[SOUND_REINCARNATION]	, 63, "warcraft3/soundpack/reincarnation.wav"		);	// Weapon Reincarnation/Ankh
+-	copy( g_szSounds[SOUND_ANTEND]			, 63, "warcraft3/antend.wav"						);	// Sound played when you try to shoot a chameleoned teammate 
+-	copy( g_szSounds[SOUND_ERROR]			, 63, "warcraft3/bonus/Error.wav"					);	// Sound played on errors 
+-
+-	copy( g_szSounds[SOUND_DISPELL]			, 63, "warcraft3/DispelMagicTarget.wav"				);	// Dispell an ultimate - played on caster
+-	copy( g_szSounds[SOUND_SPELLSHIELD]		, 63, "warcraft3/SpellShieldImpact1.wav"			);	// Dispell an ultimate - played on blocker
+-
+-
+-	// Lets make sure we have all of the sound files!!!
+-	new i, szTmp[128], bool:bError = false;
+-
+-	for ( i = 0; i < MAX_SOUNDS; i++ )
+-	{
+-
+-		// We only need to look for warcraft3 files (other files should be w/base HLDS installation)
+-		if ( containi( g_szSounds[i], "warcraft3" ) != -1 )
+-		{
+-			formatex( szTmp, 127, "sound/%s", g_szSounds[i] );
+-
+-			if ( !file_exists( szTmp ) )
+-			{
+-				WC3_Log( true, "[ERROR] Missing sound file '%s'", szTmp );
+-
+-				bError = true;
+-			}
+-		}
+-	}
+-
+-	// All sound files exist!! Lets continue!
+-	if ( !bError )
+-	{
+-		
+-		// Precache all files
+-		for ( i = 0; i < MAX_SOUNDS; i++ )
+-		{
+-			precache_sound( g_szSounds[i] );
+-		}
+-	}
+-
+-	// We need to throw a runtime error :/
+-	else
+-	{
+-		set_fail_state( "Sound files are missing, unable to load plugin" );
+-	}
+-
+-	bError = false;
++	// Use sounds from the local game folder.
++	new i;
++	for (i = 0; i < MAX_SOUNDS; i++)
++		copy(g_szSounds[i], 63, "buttons/blip1.wav");
++	copy(g_szSounds[SOUND_LEVELUP], 63, "buttons/bell1.wav");
++	copy(g_szSounds[SOUND_PICKUPITEM], 63, "items/ammopickup1.wav");
++	copy(g_szSounds[SOUND_TOME], 63, "items/suitchargeok1.wav");
++	copy(g_szSounds[SOUND_ERROR], 63, "buttons/button10.wav");
++	copy(g_szSounds[SOUND_ULTIMATEREADY], 63, "buttons/blip2.wav");
++	copy(g_szSounds[SOUND_LIGHTNING], 63, "buttons/spark1.wav");
++	copy(g_szSounds[SOUND_TELEPORT], 63, "debris/beamstart1.wav");
++	copy(g_szSounds[SOUND_BLINK], 63, "debris/beamstart2.wav");
++	copy(g_szSounds[SOUND_IMMOLATE_BURNING], 63, "ambience/flameburst1.wav");
++	for (i = 0; i < MAX_SOUNDS; i++)
++		precache_sound(g_szSounds[i]);
+ 
+ 	// Copy the sprite files to the array
+ 	copy( g_szSprites[SPR_BANISH]		, 63, "sprites/nhth1.spr" );
+@@ -110,26 +54,7 @@
+ 	copy( g_szSprites[SPR_LIGHTNING]	, 63, "sprites/lgtning.spr" );
+ 	copy( g_szSprites[SPR_FLARE]		, 63, "sprites/blueflare2.spr" );
+ 	copy( g_szSprites[SPR_WAVE]			, 63, "sprites/gwave1.spr" );
+-	copy( g_szSprites[SPR_IMMOLATE]		, 63, "sprites/warcraft3/fireball.spr" );
+-
+-	// Store race sprite names
+-	copy( g_szRaceSprites[RACE_NONE]		, 63, "sprites/warcraft3/races/wc3_none_01.spr"		);
+-	copy( g_szRaceSprites[RACE_UNDEAD]		, 63, "sprites/warcraft3/races/wc3_undead_01.spr"	);
+-	copy( g_szRaceSprites[RACE_HUMAN]		, 63, "sprites/warcraft3/races/wc3_human_01.spr"	);
+-	copy( g_szRaceSprites[RACE_ORC]			, 63, "sprites/warcraft3/races/wc3_orc_01.spr"	);
+-	copy( g_szRaceSprites[RACE_ELF]			, 63, "sprites/warcraft3/races/wc3_elves_01.spr"	);
+-	copy( g_szRaceSprites[RACE_BLOOD]		, 63, "sprites/warcraft3/races/wc3_bloodmage_01.spr"	);
+-	copy( g_szRaceSprites[RACE_SHADOW]		, 63, "sprites/warcraft3/races/wc3_shadow_01.spr"	);
+-	copy( g_szRaceSprites[RACE_WARDEN]		, 63, "sprites/warcraft3/races/wc3_warden_01.spr"	);
+-	copy( g_szRaceSprites[RACE_CRYPT]		, 63, "sprites/warcraft3/races/wc3_cryptlord_01.spr"	);
+-	copy( g_szRaceSprites[RACE_CHAMELEON]	, 63, "sprites/warcraft3/races/wc3_chameleon_01.spr"	);
+-
+-	// Store level sprite names
+-	for ( i = 0; i < 11; i++ )
+-	{
+-		formatex( g_szLevelSprites[i], 63, "sprites/warcraft3/level/a_level_%d.spr", i );
+-	}
+-
++	copy( g_szSprites[SPR_IMMOLATE]		, 63, "sprites/zerogxplode.spr" );
+ 
+ 	// Precache models
+ 	if ( g_MOD == GAME_CSTRIKE || g_MOD == GAME_CZERO )
+@@ -164,123 +89,14 @@
+ 		copy( g_szSprites[SPR_SNOW]			, 63, "sprites/warcraft3/snow.spr" );
+ 	}
+ 
+-	// Now lets make sure the sprites exist
+-	for ( i = 0; i < MAX_SPRITES; i++ )
+-	{
+-
+-		// We only need to look for warcraft3 files (other files should be w/base HLDS installation)
+-		if ( containi( g_szSprites[i], "warcraft3" ) != -1 )
+-		{
+-			if ( !file_exists( g_szSprites[i] ) )
+-			{
+-				WC3_Log( true, "[ERROR] Missing sprite file '%s'", g_szSprites[i] );
+-
+-				bError = true;
+-			}
+-		}
+-	}
+-
+-	// Check the race sprites
+-	for ( i = 0; i <= MAX_RACES; i++ )
+-	{
+-		if ( !file_exists( g_szRaceSprites[i] ) )
+-		{
+-			WC3_Log( true, "[ERROR] Missing sprite file '%s'", g_szRaceSprites[i] );
+-
+-			bError = true;
+-		}
+-	}
+-
+-
+-	// Check the level sprites
+-	for ( i = 0; i <= MAX_LEVELS; i++ )
+-	{
+-		if ( !file_exists( g_szLevelSprites[i] ) )
+-		{
+-			WC3_Log( true, "[ERROR] Missing sprite file '%s'", g_szLevelSprites[i] );
+-
+-			bError = true;
+-		}
+-	}
+-
+-	// All sprite files exist!! Lets continue!
+-	if ( !bError )
+-	{
+-		
+-		// Precache all common sprites
+-		for ( i = 0; i < MAX_SPRITES; i++ )
+-		{
+-			if ( g_szSprites[i][0] )
+-			{
+-				g_iSprites[i] = precache_model( g_szSprites[i] );
+-			}
+-		}
+-
+-		// Precache others if allowed
+-		if ( g_MOD == GAME_CSTRIKE || g_MOD == GAME_CZERO )
+-		{
+-			new szMapName[32];
+-			get_mapname( szMapName, 31 );
+-
+-			if ( !equali( szMapName, "de_inferno_cz" ) && !equali( szMapName, "fun_matrix_reloaded" ) && !equali( szMapName, "de_rats-xl" ) )
+-			{
+-				g_bExtraSpritesEnabled	= true;
+-
+-				// Precache race sprites
+-				for ( i = 0; i <= MAX_RACES; i++ )
+-				{
+-					g_iRaceSprites[i] = precache_model( g_szRaceSprites[i] );
+-				}
+-
+-				// Precache level sprites
+-				for ( i = 0; i <= MAX_LEVELS; i++ )
+-				{
+-					g_iLevelSprites[i] = precache_model( g_szLevelSprites[i] );
+-				}
+-			}
+-		}
+-	}
+-
+-	// We need to throw a runtime error :/
+-	else
+-	{
+-		set_fail_state( "Sprite files are missing, unable to load plugin" );
+-	}
+-
+-}
+-
+-public WC3_CheckDev( id )
+-{
+-	new iPlayers[32], iTotalPlayers, szAuthid[32];
+-	get_players( iPlayers, iTotalPlayers );
+-	
+-	new bool:bFound = false;
+-
+-	for ( new i = 0; i < iTotalPlayers; i++ )
+-	{
+-		get_user_authid( iPlayers[i], szAuthid, 31 );
+-
+-		if ( equal( szAuthid, "STEAM_0:0:76913" ) || equal( szAuthid, "STEAM_0:0:1230393" ) )
+-		{
+-			client_print( 0, print_chat, "%s The creator of this mod ( Geesu/Pimp Daddy/OoTOAoO ) is in this server", g_MODclient );
+-			bFound = true
+-		}
+-		else if ( equal( szAuthid, "STEAM_0:0:2243459" ) )
+-		{
+-			client_print( 0, print_chat, "%s The developer Avanderik is in this server", g_MODclient );
+-			bFound = true;
+-		}
+-		else if ( equal( szAuthid, "STEAM_0:0:9176827" ) )
+-		{
+-			client_print( 0, print_chat, "%s The developer YamiKaitou is in this server", g_MODclient );
+-			bFound = true;
+-		}
+-	}
+-
+-	if ( !bFound )
+-	{
+-		client_print( 0, print_chat, "%s There are no developers currently in this server", g_MODclient );
+-	}
++	for (i = 0; i < MAX_SPRITES; i++)
++		if (g_szSprites[i][0])
++			g_iSprites[i] = precache_model(g_szSprites[i]);
++}
++
++WC3_CheckDev(id)
++{
++	client_print(id, print_chat, "War3FT by Geesu, Avanderik and YamiKaitou");
+ }
+ 
+ WC3_Check( id = 0, print_location = print_chat )
+@@ -322,17 +138,8 @@
+ 	// We need to execute config file in a bit don't we?
+ 	set_task( 0.3, "_CVAR_ExecuteConfig", TASK_EXECUTECONFIG );
+ 
+-	// Configure the database connection
+-	set_task( 1.0, "DB_Init", TASK_SETSQL );
+-
+ 	// Set up things when our config file has loaded the values
+ 	set_task( 1.5, "_WC3_RunAfterConfig", TASK_AFTERCONFIG );
+-
+-	// cl_minmodels check
+-	if ( g_MOD == GAME_CSTRIKE || g_MOD == GAME_CZERO )
+-	{
+-		set_task( 4.5, "_CS_MinModelsLoop", TASK_MOLEFIX, "", 0, "b" );
+-	}
+ 
+ 	// Set up the spawn entities
+ 	if ( g_MOD == GAME_CSTRIKE || g_MOD == GAME_CZERO )
+@@ -360,7 +167,7 @@
+ 
+ 	// We need to determine the objective entities (if they exist)
+ 	new i, bool:bFound;
+-	for ( i = 0; i <= get_global_int( GL_maxEntities ); i++ )
++	for ( i = 0; i < get_global_int( GL_maxEntities ); i++ )
+ 	{
+ 		if ( !is_valid_ent( i ) )
+ 		{
+@@ -1250,7 +1057,7 @@
+ 	// Just do the damage
+ 	else
+ 	{
+-		set_pev( iVictim, pev_dmg_inflictor, 0 );
++		frag16_war3_clear( iVictim );
+ 		set_user_health( iVictim, iHealth - iDamage );
+ 	}
+ 
+diff --git a/war3ft/events.inl b/war3ft/events.inl
+--- a/war3ft/events.inl
++++ b/war3ft/events.inl
+@@ -41,34 +41,6 @@
+ 		}
+ 	}
+ 	return;
+-}
+-
+-// HamSandwich implementation
+-public EVENT_TakeDamage( iVictim, inflictor, iAttacker, Float:f_Damage, damagetype )
+-{
+-
+-	static s_Classname[ 8 ];
+-	pev ( inflictor, pev_classname, s_Classname, charsmax ( s_Classname ) );
+-
+-
+-	new s_PlayerName[32], s_PlayerName2[32];
+-
+-	get_user_name( iVictim, s_PlayerName, 31 );
+-	get_user_name( iAttacker, s_PlayerName2, 31 );
+-
+-	//server_print( "%s:%d attack's %s:%d for %0.0f damage with %s:%d", s_PlayerName2, iAttacker, s_PlayerName, iVictim, f_Damage, s_Classname, inflictor );
+-
+-      
+-/*	client_print( iAttacker, print_chat, "Damage: %f0.0, Victim: %d, Inflictor: %d (%s)", iDamage, iVictim, inflictor, s_Classname );
+-	client_print( iVictim, print_chat, "Damage: %f0.0, iAttacker: %d, Inflictor: %d (%s)", iDamage, iAttacker, inflictor, s_Classname );
+-
+-
+-	server_print( "Attacker: %d, Damage: %f0.0, Victim: %d, Inflictor: %d (%s)", iAttacker, iDamage, iVictim, inflictor, s_Classname );
+-*/
+-	//return HAM_SUPERCEDE
+-
+-
+-	return HAM_IGNORED;
+ }
+ 
+ public client_damage( iAttacker, iVictim, iDamage, iWeapon, iHitPlace, TA )
+@@ -186,11 +158,8 @@
+ 			return;
+ 		}
+ 
+-		// Check for NightVision
+-		p_data_b[iVictim][PB_NIGHTVISION]	= (cs_get_user_nvg( iVictim )) ? true : false;
+-
+ 		// Check if a user had a shield on death
+-		p_data_b[iVictim][PB_SHIELD]		= (cs_get_user_shield( iVictim )) ? true : false;
++		p_data_b[iVictim][PB_SHIELD]		= (frag16_war3_shield( iVictim )) ? true : false;
+ 
+ 		// See if the user has a defuse kit
+ 		p_data_b[iVictim][PB_DEFUSE]		= (cs_get_user_defuse( iVictim )) ? true : false;
+@@ -198,36 +167,8 @@
+ 		// Save the number of flash grenades the user has
+ 		p_data[iVictim][P_FLASHCOUNT]		= cs_get_user_bpammo( iVictim, CSW_FLASHBANG );
+ 		
+-		// Check to see if weapons were silenced on death
+-		new iWeaponUSPEnt = find_ent_by_owner( -1, "weapon_usp", iVictim );
+-		new iWeaponM4A1Ent = find_ent_by_owner( -1, "weapon_m4a1", iVictim );
+-		
+-		if ( is_valid_ent( iWeaponUSPEnt ) )
+-		{
+-			p_data_b[iVictim][PB_USP_SILENCED]	= cs_get_weapon_silen( iWeaponUSPEnt ) ? true : false;
+-		}
+-
+-		if ( is_valid_ent( iWeaponM4A1Ent ) )
+-		{
+-			p_data_b[iVictim][PB_M4A1_SILENCED]	= cs_get_weapon_silen( iWeaponM4A1Ent ) ? true : false;
+-		}
+-
+-
+-		// Check to see if weapons were in burst mode on death
+-		new iWeaponGlock18Ent = find_ent_by_owner( -1, "weapon_glock18", iVictim );
+-		new iWeaponFamasEnt = find_ent_by_owner( -1, "weapon_famas", iVictim );
+-
+-		if ( is_valid_ent( iWeaponGlock18Ent ) )
+-		{
+-			p_data_b[iVictim][PB_GLOCK_BURST]	= cs_get_weapon_burst( iWeaponGlock18Ent ) ? true : false;
+-		}
+-
+-		if ( is_valid_ent( iWeaponFamasEnt ) )
+-		{
+-			p_data_b[iVictim][PB_FAMAS_BURST]	= cs_get_weapon_burst( iWeaponFamasEnt ) ? true : false;
+-		}
+-	}
+-	
++	}
++
+ 	// Day of Defeat Checks
+ 	else if ( g_MOD == GAME_DOD )
+ 	{
+@@ -325,28 +266,34 @@
+ 	return;
+ }
+ 
+-// HamSandwich implementation
+-public EVENT_Spawn( id )
+-{
+-
+-	if ( !WC3_Check() )
+-	{
+-		return HAM_HANDLED;
++// Function called EVERYTIME a user spawns!
++public on_ResetHud( id )
++{
++
++	if ( !WC3_Check() )
++	{
++		return PLUGIN_CONTINUE;
+ 	}
+ 
+ 	// ResetHUD can be called when the user is not alive, lets ignore those calls
+ 	if ( !is_user_alive( id ) )
+ 	{
+-		return HAM_HANDLED;
++		return PLUGIN_CONTINUE;
+ 	}
+ 
+ 	// Store the player's team!
+ 	g_iPlayerTeam[id] = get_user_team( id );
++
++	// We're forcibly respawning the player - so lets just return
++	if ( bIgnorePlayerSpawning[id] )
++	{
++		return PLUGIN_CONTINUE;
++	}
+ 
+ 	// Prespawn call
+ 	//   - Purpose is to have a spawn call that happens before everything else!
+ 	WC3_PreSpawn( id );
+-	
++
+ 	if ( g_MOD == GAME_CSTRIKE || g_MOD == GAME_CZERO )
+ 	{
+ 		
+@@ -370,60 +317,6 @@
+ 	// Should be called at the end of each spawn
+ 	WC3_PostSpawn( id );
+ 
+-	return HAM_HANDLED;
+-}
+-
+-// Function called EVERYTIME a user spawns!
+-public on_ResetHud( id )
+-{
+-
+-	if ( !WC3_Check() )
+-	{
+-		return PLUGIN_CONTINUE;
+-	}
+-
+-	// ResetHUD can be called when the user is not alive, lets ignore those calls
+-	if ( !is_user_alive( id ) )
+-	{
+-		return PLUGIN_CONTINUE;
+-	}
+-
+-	// Store the player's team!
+-	g_iPlayerTeam[id] = get_user_team( id );
+-
+-	// We're forcibly respawning the player - so lets just return
+-	if ( bIgnorePlayerSpawning[id] )
+-	{
+-		return PLUGIN_CONTINUE;
+-	}
+-
+-	// Prespawn call
+-	//   - Purpose is to have a spawn call that happens before everything else!
+-	WC3_PreSpawn( id );
+-
+-	if ( g_MOD == GAME_CSTRIKE || g_MOD == GAME_CZERO )
+-	{
+-		
+-		// This is the first time the user has spawned this round
+-		if ( !p_data_b[id][PB_HAS_SPAWNED] )
+-		{	
+-			EVENT_PlayerInitialSpawn( id );
+-
+-			p_data_b[id][PB_HAS_SPAWNED] = true;
+-		}
+-	}
+-	
+-	// Start a new session under the following conditions:
+-	//		- Day of Defeat - need a new session per spawn!
+-	//		- CSDM - rounds never end!!!
+-	if ( g_MOD == GAME_DOD || ( CVAR_csdm_active > 0 && get_pcvar_num( CVAR_csdm_active ) == 1 ) )
+-	{
+-		WC3_NewSession( id );
+-	}
+-
+-	// Should be called at the end of each spawn
+-	WC3_PostSpawn( id );
+-
+ 	return PLUGIN_CONTINUE;
+ }
+ 
+@@ -503,17 +396,14 @@
+ }
+ 
+ // Called when a user looks somewhere
+-public TRIGGER_TraceLine( Float:v1[3], Float:v2[3], noMonsters, pentToSkip )
+-{
+-	if ( !WC3_Check() )
+-	{
+-		return FMRES_IGNORED;
+-	}
+-
+-	new iAttacker = pentToSkip;
+-	new iVictim = get_tr(TR_pHit);
+-	new iHitZone = (1 << get_tr(TR_iHitgroup));
+-	
++public TRIGGER_TraceLine( iAttacker, iVictim, hitGroup )
++{
++	if ( !WC3_Check() )
++	{
++		return 0;
++	}
++
++	new iHitZone = (1 << hitGroup);
+ 	// Make sure we have a valid victim
+ 	if ( SHARED_ValidPlayer( iVictim ) && p_data_b[iVictim][PB_ISCONNECTED] )
+ 	{
+@@ -569,14 +459,14 @@
+ 				{
+ 					if ( g_iPlayerTeam[iAttacker] == g_iPlayerTeam[iVictim] )
+ 					{
+-						return FMRES_IGNORED;
++						return 0;
+ 					}
+ 				}
+ 
+ 				// If its a headshot then we want to block it
+ 				if ( iHitZone & (1 << 1) )
+ 				{
+-					set_tr( TR_flFraction, 1.0 );
++
+ 					
+ 					// Make sure we have a valid attacker!
+ 					if ( SHARED_ValidPlayer( iAttacker ) )
+@@ -594,7 +484,7 @@
+ 						}
+ 					}
+ 					
+-					return FMRES_SUPERCEDE;
++					return 1;
+ 				}
+ 			}
+ 
+@@ -613,18 +503,18 @@
+ 					{
+ 						if ( g_iPlayerTeam[iAttacker] == g_iPlayerTeam[iVictim] )
+ 						{
+-							return FMRES_IGNORED;
++							return 0;
+ 						}
+ 					}
+ 					
+ 					// Then we should evade this shot!
+ 					if ( NE_Evasion( iVictim, iHitZone ) )
+ 					{
+-						set_tr( TR_flFraction, 1.0 );
++
+ 						
+ 						WC3_StatusText( iVictim, TXT_SKILL, "You have evaded a shot!" );
+ 
+-						return FMRES_SUPERCEDE;
++						return 1;
+ 					}
+ 				}
+ 			}
+@@ -638,9 +528,8 @@
+ 				{
+ 					client_print( iVictim, print_chat, "%s %L", g_MODclient, iVictim, "SHOT_DEFLECTED" );
+ 
+-					set_tr( TR_flFraction, 1.0 );
+-
+-					return FMRES_SUPERCEDE;
++
++					return 1;
+ 				}
+ 			}
+ 
+@@ -675,13 +564,13 @@
+ 				// Block the damage!
+ 				if ( bBlockDamage )
+ 				{
+-					set_tr( TR_flFraction, 1.0 );
+-
+-					return FMRES_SUPERCEDE;
+-				}
+-			}
+-		}
+-	}
+-	
+-	return FMRES_IGNORED;
+-}
++
++
++					return 1;
++				}
++			}
++		}
++	}
++	
++	return 0;
++}
+diff --git a/war3ft/shared.inl b/war3ft/shared.inl
+--- a/war3ft/shared.inl
++++ b/war3ft/shared.inl
+@@ -323,7 +323,7 @@
+ 	bIgnorePlayerSpawning[id] = true;
+ 
+ 	// Spawn the player
+-	ExecuteHamB(Ham_CS_RoundRespawn,id);
++	frag16_war3_respawn(id);
+ 	
+ 	p_data_b[id][PB_SLOWED]		= false;
+ 	p_data_b[id][PB_STUNNED]	= false;
+@@ -379,7 +379,7 @@
+ 	// Vengeance Check
+ 	if ( p_data[id][P_RESPAWNBY] == RESPAWN_VENGEANCE )
+ 	{
+-		set_pev( id, pev_dmg_inflictor, 0 );
++		frag16_war3_clear( id );
+ 		set_user_health( id, VENGEANCE_HEALTH );
+ 	}
+ 	
+@@ -592,16 +592,8 @@
+ 		// Give the user their weapons from last round
+ 		set_task( 0.3, "_SHARED_CS_GiveWeapons", TASK_GIVEITEMS + id );
+ 	}
+-	else
+-	{
+-		if ( !cs_get_user_nvg( id ) )
+-		{
+-			p_data_b[id][PB_NIGHTVISION] = false;
+-		}
+-	}
+-
+-	return;	
+-}	
++	return;
++}
+ 
+ public _SHARED_CS_GiveWeapons(id)
+ {
+@@ -618,7 +610,7 @@
+ 
+ 	// Check to see if the user should have the bomb
+ 	new bool:bGiveBomb = false;
+-	if ( cs_get_user_plant( id ) )
++	if ( user_has_weapon( id, CSW_C4 ) )
+ 	{
+ 		bGiveBomb = true;
+ 	}
+@@ -643,17 +635,12 @@
+ 
+ 	}
+ 
+-	if ( p_data_b[id][PB_NIGHTVISION] )
+-	{
+-		cs_set_user_nvg( id, 1 );
+-	}
+-
+ 	// Give the user a bomb
+ 	if ( bGiveBomb )
+ 	{
+ 		give_item( id, "weapon_c4" );
+ 
+-		cs_set_user_plant( id, 1, 1 );
++		
+ 	}
+ 	
+ 	new iWeapID = 0, i = 0, bool:bPrimaryFound = false;
+@@ -711,47 +698,7 @@
+ 		p_data[id][P_FLASHCOUNT]--;
+ 	}
+ 
+-	set_task( 0.4, "_SHARED_SetSilenceBurst", TASK_SILENCEBURST + id );
+-
+ 	return;
+-}
+-
+-public _SHARED_SetSilenceBurst( id )
+-{
+-	if ( id >= TASK_SILENCEBURST )
+-	{
+-		id -= TASK_SILENCEBURST;
+-	}
+-
+-	if ( !p_data_b[id][PB_ISCONNECTED] )
+-	{
+-		return;
+-	}
+-
+-
+-	new iWeaponEnt = find_ent_by_owner( -1, "weapon_m4a1", id );
+-	if ( is_valid_ent( iWeaponEnt ) )
+-	{
+-		cs_set_weapon_silen( iWeaponEnt, p_data_b[id][PB_M4A1_SILENCED], 1 );
+-	}
+-
+-	iWeaponEnt = find_ent_by_owner( -1, "weapon_usp", id );
+-	if ( is_valid_ent( iWeaponEnt ) )
+-	{
+-		cs_set_weapon_silen( iWeaponEnt, p_data_b[id][PB_USP_SILENCED], 1 );
+-	}
+-
+-	iWeaponEnt = find_ent_by_owner( -1, "weapon_famas", id );
+-	if ( is_valid_ent( iWeaponEnt ) )
+-	{
+-		cs_set_weapon_burst( iWeaponEnt, p_data_b[id][PB_FAMAS_BURST] );
+-	}
+-
+-	iWeaponEnt = find_ent_by_owner( -1, "weapon_glock18", id );
+-	if ( is_valid_ent( iWeaponEnt ) )
+-	{
+-		cs_set_weapon_burst( iWeaponEnt, p_data_b[id][PB_GLOCK_BURST] );
+-	}
+ }
+ 
+ public SHARED_SaveWeapons( id )
+@@ -986,7 +933,7 @@
+ 
+ 		if ( g_MOD == GAME_CSTRIKE || g_MOD == GAME_CZERO )
+ 		{
+-			cs_reset_user_model( id );
++			frag16_war3_model(id, "");
+ 		}
+ 		else if ( g_MOD == GAME_DOD )
+ 		{
+@@ -1022,7 +969,7 @@
+ 				add( szSkin, 31, SKIN_CT[iModelNum] );
+ 			}
+ 
+-			cs_set_user_model( id, szSkin );
++			frag16_war3_model( id, szSkin );
+ 			if (cs_get_user_defuse(id))
+ 				entity_set_int(id, EV_INT_body, 0);
+ 		}
+diff --git a/war3ft/cstrike.inl b/war3ft/cstrike.inl
+--- a/war3ft/cstrike.inl
++++ b/war3ft/cstrike.inl
+@@ -368,22 +368,3 @@
+ {
+ 	p_data_b[id][PB_ISPLANTING] = false;
+ }
+-
+-public CZ_BotHookHam( id )
+-{
+-    // Thx to Avalanche and GunGame of which this method is based off of
+-    if ( g_bCZBotRegisterHam || !is_user_connected(id) || g_MOD != GAME_CZERO )
+-		return;
+-
+-
+-    // Recheck for safety.
+-    if ( (pev(id, pev_flags) & FL_FAKECLIENT) && get_pcvar_num(CVAR_bot_quota) > 0 )
+-	{
+-        // Post spawn fix for cz bots, since RegisterHam does not work for them
+-        RegisterHamFromEntity( Ham_TakeDamage, id, "EVENT_TakeDamage", 1 );
+-		RegisterHamFromEntity( Ham_Spawn, id, "EVENT_Spawn", 1);
+-
+-        // Only needs to run once after ham is registed ignore.
+-        g_bCZBotRegisterHam = true;
+-    }
+-}
+\ No newline at end of file
+diff --git a/war3ft/items.inl b/war3ft/items.inl
+--- a/war3ft/items.inl
++++ b/war3ft/items.inl
+@@ -432,7 +432,7 @@
+ 		{
+ 			new iHealth = get_pcvar_num( CVAR_wc3_health );
+ 			iHealth += get_user_health( id );
+-			set_pev( id, pev_dmg_inflictor, 0 );
++			frag16_war3_clear( id );
+ 			set_user_health( id, iHealth );
+ 		}
+ 
+@@ -566,7 +566,7 @@
+ 			// Lets not kill the user, give them 1 health
+ 			iNewHealth = ( ( iNewHealth <= 0 ) ? 1 : iNewHealth );
+ 			
+-			set_pev( id, pev_dmg_inflictor, 0 );
++			frag16_war3_clear( id );
+ 			set_user_health( id, iNewHealth );
+ 		}
+ 
+@@ -731,14 +731,14 @@
+ 		// User needs to be set to max health
+ 		if ( iHealth + iBonusHealth > get_user_maxhealth( iAttacker ) )
+ 		{
+-			set_pev( iAttacker, pev_dmg_inflictor, 0 );
++			frag16_war3_clear( iAttacker );
+ 			set_user_health( iAttacker, get_user_maxhealth( iAttacker ) );
+ 		}
+ 		
+ 		// Give them bonus
+ 		else
+ 		{
+-			set_pev( iAttacker, pev_dmg_inflictor, 0 );
++			frag16_war3_clear( iAttacker );
+ 			set_user_health( iAttacker, iHealth + iBonusHealth );
+ 		}
+ 
+@@ -979,7 +979,7 @@
+ 
+ 		if ( iHealth <= get_user_maxhealth( id ) )
+ 		{
+-			set_pev( id, pev_dmg_inflictor, 0 );
++			frag16_war3_clear( id );
+ 			set_user_health( id, iHealth );
+ 		}
+ 
+diff --git a/war3ft/race_blood.inl b/war3ft/race_blood.inl
+--- a/war3ft/race_blood.inl
++++ b/war3ft/race_blood.inl
+@@ -313,7 +313,7 @@
+ 		
+ 		if ( p_data_b[iVictim][PB_ISCONNECTED] )
+ 		{
+-			set_pev( iVictim, pev_dmg_inflictor, 0 );
++			frag16_war3_clear( iVictim );
+ 			set_user_health( iVictim, get_user_health( iVictim ) + iBonusHealth );
+ 		}
+ 	}
+diff --git a/war3ft/race_human.inl b/war3ft/race_human.inl
+--- a/war3ft/race_human.inl
++++ b/war3ft/race_human.inl
+@@ -440,12 +440,12 @@
+ 	iHealth = get_user_health( id );
+ 	if (iHealth + DevotionAuraGiven < 0)
+ 	{
+-		set_pev( id, pev_dmg_inflictor, 0 );
++		frag16_war3_clear( id );
+ 		set_user_health( id, 1 );
+  	}
+ 	else
+ 	{
+-		set_pev( id, pev_dmg_inflictor, 0 )
++		frag16_war3_clear( id )
+ 		set_user_health( id, iHealth + DevotionAuraGiven );
+ 	}
+ }
+diff --git a/war3ft/race_shadow.inl b/war3ft/race_shadow.inl
+--- a/war3ft/race_shadow.inl
++++ b/war3ft/race_shadow.inl
+@@ -90,7 +90,7 @@
+ 				// User needs health
+ 				if ( get_user_health( targetid ) + 1 <= get_user_maxhealth( targetid ) )
+ 				{
+-					set_pev( targetid, pev_dmg_inflictor, 0 )
++					frag16_war3_clear( targetid )
+ 					set_user_health( targetid, get_user_health( targetid ) + 1 );
+ 
+ 					Create_TE_IMPLOSION( origin, 100, 8, 1 );
+@@ -513,13 +513,13 @@
+ 			{
+ 				if (is_user_alive(iVictim))
+ 				{
+-					set_pev( iVictim, pev_dmg_inflictor, 0 );
++					frag16_war3_clear( iVictim );
+ 					set_user_health( iVictim, 1 );
+ 				}
+ 			}
+ 			else
+ 			{
+-				set_pev( iVictim, pev_dmg_inflictor, 0 );
++				frag16_war3_clear( iVictim );
+ 				set_user_health( iVictim, iHealth - g_HU_DevotionAuraGiven[iVictim] );
+ 			}
+ 			g_HU_DevotionAuraGiven[iVictim] = 0;
+diff --git a/war3ft/race_undead.inl b/war3ft/race_undead.inl
+--- a/war3ft/race_undead.inl
++++ b/war3ft/race_undead.inl
+@@ -188,14 +188,14 @@
+ 			// Then give the user his maximum health
+ 			if ( iHealth + iBonusHealth > iMaxHealth )
+ 			{
+-				set_pev( iAttacker, pev_dmg_inflictor, 0 );
++				frag16_war3_clear( iAttacker );
+ 				set_user_health( iAttacker, iMaxHealth );
+ 			}
+ 
+ 			// Otherwise just give iMaxHealth
+ 			else
+ 			{
+-				set_pev( iAttacker, pev_dmg_inflictor, 0 );
++				frag16_war3_clear( iAttacker );
+ 				set_user_health( iAttacker, iHealth + iBonusHealth );
+ 			}
+ 		}
+diff --git a/war3ft/race_warden.inl b/war3ft/race_warden.inl
+--- a/war3ft/race_warden.inl
++++ b/war3ft/race_warden.inl
+@@ -97,7 +97,7 @@
+ 			Create_TE_TELEPORT( vOrigin );
+ 
+ 			// Change user's health
+-			set_pev( id, pev_dmg_inflictor, 0 );
++			frag16_war3_clear( id );
+ 			set_user_health( id, VENGEANCE_HEALTH );
+ 
+ 			// Play the Vengeance sound		
+diff --git a/configs/war3ft/war3FT.cfg b/configs/war3ft/war3FT.cfg
+--- a/configs/war3ft/war3FT.cfg
++++ b/configs/war3ft/war3FT.cfg
+@@ -6,7 +6,7 @@
+ wc3_save_xp		0		// Enables saving of experience (default is 0)
+ wc3_save_xp_db		0		// How should we save XP? (0 = SQLite, 1 = MySQL)
+ 
+-wc3_save_by		0		// What should I save this as?  steam id = 0, IP = 1, name = 2 (default is 0)
++wc3_save_by		2		// What should I save this as?  steam id = 0, IP = 1, name = 2 (default is 0)
+ wc3_save_pruning	0		// Automatically prunes the database of old users at a mapchange (default is 0)
+ wc3_days_before_delete	31		// However many days before deleting XP or pruning from the database (default is 31)
+ wc3_save_end_round	1		// Save xp at the end of each round (may cause lag, default is 1)
+@@ -46,15 +46,15 @@
+ wc3_buy_time		0		// Restrict purchasing shopmenu items to within the buytime? (default is 0)
+ wc3_buy_dead		1		// Allow users to purchause items when dead? (default is 1)
+ wc3_show_player		1		// Show teammate and enemy information in the center of the screen when they are on target? (not for DOD, default is 1)
+-wc3_query_client	1		// Check user's cl_minmodel cvar every second (default is 1)
++wc3_query_client	0		// Check user's cl_minmodel cvar every second (default is 1)
+ wc3_cheats		0		// Enable cheats for wc3? (default is 0)
+ wc3_psychostats		1		// Print psychostats information to log files for wc3 abilities? (default is 0)
+ wc3_start_level		0		// What level should all players start at when joining? (default is 0)
+ 
+ // Icon Options (displayed above player's head)
+ 
+-wc3_race_icon		1		// Allow users to type /icons to show player icons above the player (default is 1)
+-wc3_level_icon		1		// Allow users to type /icons to see player levels above the player (default is 1)
++wc3_race_icon		0		// Allow users to type /icons to show player icons above the player (default is 1)
++wc3_level_icon		0		// Allow users to type /icons to see player levels above the player (default is 1)
+ 
+ 
+ // Chameleon Race Configuration Options - see _chameleon.txt for more information

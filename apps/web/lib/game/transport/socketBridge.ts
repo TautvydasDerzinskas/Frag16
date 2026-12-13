@@ -1,5 +1,5 @@
 // One WebSocket message per UDP datagram, to a bridge that passes them to the game server: tools/dev-bridge in
-// development, or Outpost's Docker image for the server it runs (apps/play).
+// development, or Frag16 Server's Docker image for the server it runs (apps/play).
 import type { Transport } from "./types";
 
 /** `unreachable` is the error when the socket can't open: what to check. */

@@ -1,4 +1,4 @@
-/** Product limits shared by the web app, the gateway, the worker and (via JSON Schema) Outpost. */
+/** Product limits shared by the web app, the gateway, the worker and (via JSON Schema) Frag16 Server. */
 export const LIMITS = {
   clanMaxMembers: 50,
   nickMin: 3,

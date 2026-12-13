@@ -1,5 +1,5 @@
 {
-  "name": "@outpost/content",
+  "name": "@frag16/content",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,6 +13,6 @@
     "base-list": "tsx scripts/base-list.ts"
   },
   "dependencies": {
-    "@outpost/protocol": "0.1.0"
+    "@frag16/protocol": "0.1.0"
   }
 }

@@ -1,6 +1,6 @@
-// Builds the play folder Outpost's Docker image serves at /play/ (apps/outpost/src/web/play.ts), into dist/ or the
+// Builds the play folder Frag16 Server's Docker image serves at /play/ (apps/server/src/web/play.ts), into dist/ or the
 // folder given:
-//   host.cjs        the server side (src/server/host.ts), which Outpost loads
+//   host.cjs        the server side (src/server/host.ts), which Frag16 Server loads
 //   page/           the page: index.html, play.js and play.css, with the bundled packages' licences in *.LEGAL.txt
 //   engine/         the engine's files from xash3d-fwgs (npm)
 //   client/         the Counter-Strike client build, downloaded from jsDelivr and checked against its pins
@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { build, type Plugin } from "esbuild";
 import * as sass from "sass";
-import { CS16_VERSION, ENGINE_MODULES, EXTRA_PACKS, fetchClient } from "@outpost/content/node";
+import { CS16_VERSION, ENGINE_MODULES, EXTRA_PACKS, fetchClient } from "@frag16/content/node";
 import { LAYOUT } from "../src/server/host";
 
 const app = resolve(import.meta.dirname, "..");

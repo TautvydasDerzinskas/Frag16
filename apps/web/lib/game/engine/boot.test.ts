@@ -1,4 +1,4 @@
-import { engineModules, type EngineModuleName } from "@outpost/protocol";
+import { engineModules, type EngineModuleName } from "@frag16/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bootEngine, stopEngine } from "./boot";
 

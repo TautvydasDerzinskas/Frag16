@@ -1,6 +1,6 @@
 // Game screen, design C (design/game-screen.html): full-window canvas, loading view with the map name in
 // Courier New Bold and a bottom strip, a pause bar on Esc, and a window when joining fails.
-@use "@outpost/theme/scss" as theme;
+@use "@frag16/theme/scss" as theme;
 
 .game {
   position: fixed;

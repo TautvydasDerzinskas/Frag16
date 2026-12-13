@@ -16,7 +16,7 @@ import {
   voteKickButton,
 } from "./voteKick";
 
-const plugins = join(import.meta.dirname, "../../../../outpost/native/plugins");
+const plugins = join(import.meta.dirname, "../../../../server/native/plugins");
 const rules = readFileSync(join(plugins, "votekick.inc"), "utf8");
 const plugin = readFileSync(join(plugins, "votekick.sma"), "utf8");
 const define = (name: string) => Number(new RegExp(`^#define ${name} (\\d+)`, "m").exec(rules)?.[1]);

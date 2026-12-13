@@ -6,14 +6,14 @@
     "design/**",
     "**/*.md",
     "**/*.html",
-    "apps/outpost/native/**",
-    "apps/outpost/build/**",
+    "apps/server/native/**",
+    "apps/server/build/**",
     "packages/db/drizzle/**",
     "packages/protocol/json-schema/**"
   ],
   "overrides": [
     {
-      "files": ["apps/outpost/**"],
+      "files": ["apps/server/**"],
       "options": {
         "singleQuote": true,
         "semi": false,

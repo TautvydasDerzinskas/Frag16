@@ -1,5 +1,5 @@
 {
-  "name": "@outpost/host-sim",
+  "name": "@frag16/host-sim",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,8 +8,8 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@outpost/db": "0.1.0",
-    "@outpost/protocol": "0.1.0",
+    "@frag16/db": "0.1.0",
+    "@frag16/protocol": "0.1.0",
     "ws": "8.23.1"
   },
   "devDependencies": {

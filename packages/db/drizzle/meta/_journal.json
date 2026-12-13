@@ -15,6 +15,13 @@
       "when": 1797091135140,
       "tag": "0001_round_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797182808293,
+      "tag": "0002_host_app_version",
+      "breakpoints": true
     }
   ]
 }

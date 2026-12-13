@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { and, eq, isNull, schema } from "@outpost/db";
+import { and, eq, isNull, schema } from "@frag16/db";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Ctx } from "./context";
 

@@ -1,7 +1,7 @@
-# Lints, format-checks, typechecks and tests the repo, and runs Outpost on Linux and Windows: its unit and desktop
-# tests, then a real server with bots on each. On both it also builds AMX Mod X and runs its checks in a server.
-# Apple Silicon is tested locally. It builds and checks Outpost's Docker image too. On main, once all of that passed,
-# it releases Outpost when the commits call for a new version (.releaserc.json): the desktop apps on a GitHub release
+# Lints, format-checks, typechecks and tests the repo, and runs Frag16 Server on Linux and Windows: its unit and desktop
+# tests, then a real server with bots on each. On both it also builds AMX Mod X and runs its checks in a server. Apple
+# Silicon is tested locally. It builds and checks Frag16 Server's Docker image too. On main, once all of that passed, it
+# releases Frag16 Server when the commits call for a new version (.releaserc.json): the desktop apps on a GitHub release
 # and the image, under one version, the image as latest too. Without a new version nothing is published.
 name: CI
 
@@ -39,9 +39,9 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            apps/outpost/package-lock.json
+            apps/server/package-lock.json
       - run: npm ci
-      - run: npm ci --prefix apps/outpost
+      - run: npm ci --prefix apps/server
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
       - run: npm run lint
@@ -49,9 +49,9 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  outpost:
-    name: Outpost on ${{ matrix.os }}
-    # Outpost runs AMX Mod X on every launch, as on Apple Silicon, so the desktop test needs its build.
+  server:
+    name: Frag16 Server on ${{ matrix.os }}
+    # Frag16 Server runs AMX Mod X on every launch, as on Apple Silicon, so the desktop test needs its build.
     needs: amxx
     strategy:
       fail-fast: false
@@ -64,18 +64,18 @@ jobs:
       AMXX_TARGET: ${{ matrix.os == 'windows-latest' && 'win32-x64' || 'linux-x64' }}
     defaults:
       run:
-        working-directory: apps/outpost
+        working-directory: apps/server
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: apps/outpost/package-lock.json
+          cache-dependency-path: apps/server/package-lock.json
       - uses: actions/download-artifact@v8
         with:
           name: amxx-${{ env.AMXX_TARGET }}
-          path: apps/outpost/build/amxx-${{ env.AMXX_TARGET }}
+          path: apps/server/build/amxx-${{ env.AMXX_TARGET }}
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -124,7 +124,7 @@ jobs:
             echo "::error::SteamCMD left the game data incomplete; not caching it." >&2
             exit 1
           fi
-          node apps/outpost/scripts/trim-game-data.ts "$RUNNER_TEMP/hlds" .cache/game-data de_dust2
+          node apps/server/scripts/trim-game-data.ts "$RUNNER_TEMP/hlds" .cache/game-data de_dust2
           du -sh .cache/game-data
       - if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
@@ -151,7 +151,7 @@ jobs:
     timeout-minutes: 30
     defaults:
       run:
-        working-directory: apps/outpost
+        working-directory: apps/server
     steps:
       - uses: actions/checkout@v7
       - if: runner.os == 'Linux'
@@ -159,8 +159,8 @@ jobs:
       # The pinned source revisions and Zombie Plague's release archives, fetched once.
       - uses: actions/cache@v6
         with:
-          path: apps/outpost/.runtime/amxx-cache
-          key: amxx-sources-${{ hashFiles('apps/outpost/native/build.py', 'apps/outpost/native/zombie.py') }}
+          path: apps/server/.runtime/amxx-cache
+          key: amxx-sources-${{ hashFiles('apps/server/native/build.py', 'apps/server/native/zombie.py') }}
       # Windows installs Python 3 as python, without a python3 command.
       - run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} native/build.py
       - name: Libraries need only these C library versions
@@ -169,7 +169,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: amxx-${{ matrix.target }}
-          path: apps/outpost/build/amxx-${{ matrix.target }}
+          path: apps/server/build/amxx-${{ matrix.target }}
           retention-days: 7
 
   live:
@@ -197,21 +197,21 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: amxx-${{ env.AMXX_TARGET }}
-          path: apps/outpost/build/amxx-${{ env.AMXX_TARGET }}
+          path: apps/server/build/amxx-${{ env.AMXX_TARGET }}
       # The engine, CS server module and YaPB from FWGS's releases.
       - uses: ./.github/actions/engine
         with:
           path: ${{ runner.temp }}/engine
       - name: AMX Mod X checks
-        run: node apps/outpost/tests/amxx-runtime.ts
+        run: node apps/server/tests/amxx-runtime.ts
         env:
-          OUTPOST_ENGINE: ${{ runner.temp }}/engine
+          FRAG16_ENGINE: ${{ runner.temp }}/engine
           GAME_DATA_DIR: ${{ github.workspace }}/.cache/game-data
           CHECK_LOG: ${{ runner.temp }}/checks.log
-      # A server with bots, and with AMX Mod X where Outpost runs it.
-      - run: node apps/outpost/tests/live-server.ts
+      # A server with bots, and with AMX Mod X where Frag16 Server runs it.
+      - run: node apps/server/tests/live-server.ts
         env:
-          OUTPOST_ENGINE: ${{ runner.temp }}/engine
+          FRAG16_ENGINE: ${{ runner.temp }}/engine
           GAME_DATA_DIR: ${{ github.workspace }}/.cache/game-data
       - if: failure()
         uses: actions/upload-artifact@v7
@@ -250,25 +250,25 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
-          file: apps/outpost/Dockerfile
+          file: apps/server/Dockerfile
           build-contexts: |
             engine=${{ runner.temp }}/engine
             amxx=${{ runner.temp }}/amxx-linux-x64
           platforms: linux/amd64
           load: true
-          tags: outpost:ci
-          cache-from: type=gha,scope=outpost
-          cache-to: type=gha,mode=max,scope=outpost
+          tags: frag16-server:ci
+          cache-from: type=gha,scope=frag16-server
+          cache-to: type=gha,mode=max,scope=frag16-server
       - name: Image checks
-        run: node apps/outpost/tests/docker-smoke.ts outpost:ci "$GITHUB_WORKSPACE/.cache/game-data"
+        run: node apps/server/tests/docker-smoke.ts frag16-server:ci "$GITHUB_WORKSPACE/.cache/game-data"
 
-  # Outpost's next version from the commits since the last release that change what it ships
-  # (scripts/outpost-release.ts): a v tag and a draft GitHub release with the notes. The desktop and publish jobs add
+  # Frag16 Server's next version from the commits since the last release that change what it ships
+  # (scripts/server-release.ts): a v tag and a draft GitHub release with the notes. The desktop and publish jobs add
   # the apps and the image, and finish publishes the release. No new version, no release, and the image stays as it
   # was, so latest is always the newest release.
   release:
     name: Release
-    needs: [checks, outpost, live, docker]
+    needs: [checks, server, live, docker]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -297,7 +297,7 @@ jobs:
   # The desktop apps, built from the release's tag with its version, added to the draft release. On a manual run with
   # "desktop" ticked they're built from the branch and kept as workflow artifacts instead.
   desktop:
-    name: Outpost for ${{ matrix.system }}
+    name: Frag16 Server for ${{ matrix.system }}
     needs: release
     if: ${{ !cancelled() && (needs.release.outputs.version != '' || inputs.desktop) }}
     strategy:
@@ -322,7 +322,7 @@ jobs:
       VERSION: ${{ needs.release.outputs.version }}
     defaults:
       run:
-        working-directory: apps/outpost
+        working-directory: apps/server
         shell: bash
     steps:
       - uses: actions/checkout@v7
@@ -332,13 +332,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: apps/outpost/package-lock.json
+          cache-dependency-path: apps/server/package-lock.json
       - if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq clang zlib1g-dev
       - uses: actions/cache@v6
         with:
-          path: apps/outpost/.runtime/amxx-cache
-          key: amxx-sources-${{ hashFiles('apps/outpost/native/build.py', 'apps/outpost/native/zombie.py') }}
+          path: apps/server/.runtime/amxx-cache
+          key: amxx-sources-${{ hashFiles('apps/server/native/build.py', 'apps/server/native/zombie.py') }}
       - run: npm ci
       - if: env.VERSION != ''
         run: npm pkg set "version=$VERSION"
@@ -353,8 +353,8 @@ jobs:
       - if: env.VERSION == ''
         uses: actions/upload-artifact@v7
         with:
-          name: outpost-${{ runner.os }}
-          path: apps/outpost/${{ matrix.app }}
+          name: frag16-server-${{ runner.os }}
+          path: apps/server/${{ matrix.app }}
           retention-days: 7
 
   # A public image on GitHub's registry: latest from main once the checks passed, and on a release its version
@@ -362,10 +362,10 @@ jobs:
   # The image of a release: its version, its minor and major lines, and latest.
   publish:
     name: Publish the Docker image
-    needs: [checks, outpost, live, docker, release]
+    needs: [checks, server, live, docker, release]
     if: >-
       ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.release.outputs.version != '' &&
-      needs.checks.result == 'success' && needs.outpost.result == 'success' && needs.live.result == 'success' &&
+      needs.checks.result == 'success' && needs.server.result == 'success' && needs.live.result == 'success' &&
       needs.docker.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -387,7 +387,7 @@ jobs:
           path: ${{ runner.temp }}/amxx-linux-x64
       # Registry names are lowercase.
       - id: image
-        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/outpost" >> "$GITHUB_OUTPUT"
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/frag16-server" >> "$GITHUB_OUTPUT"
       - id: meta
         uses: docker/metadata-action@v6
         with:
@@ -399,7 +399,7 @@ jobs:
             type=semver,pattern={{major}},value=${{ needs.release.outputs.version }},enable=${{ !startsWith(needs.release.outputs.version, '0.') }}
             type=raw,value=latest
           labels: |
-            org.opencontainers.image.title=Outpost
+            org.opencontainers.image.title=Frag16 Self-hosted Server
             org.opencontainers.image.description=A Counter-Strike 1.6 server (Xash3D FWGS, AMX Mod X, YaPB) with a web page to run it
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
@@ -410,7 +410,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
-          file: apps/outpost/Dockerfile
+          file: apps/server/Dockerfile
           build-contexts: |
             engine=${{ runner.temp }}/engine
             amxx=${{ runner.temp }}/amxx-linux-x64
@@ -420,7 +420,7 @@ jobs:
           provenance: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=outpost
+          cache-from: type=gha,scope=frag16-server
 
   # The release goes public once the apps and the image are in it.
   finish:

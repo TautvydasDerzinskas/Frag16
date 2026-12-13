@@ -1,4 +1,4 @@
-import type { ServerListing } from "@outpost/protocol";
+import type { ServerListing } from "@frag16/protocol";
 
 export type SortKey = "players" | "players-asc" | "name" | "map";
 export type Filters = {

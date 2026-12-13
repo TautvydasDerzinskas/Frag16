@@ -1,0 +1,112 @@
+// The window shell: a draggable title bar that clears the macOS traffic lights, the tab strip,
+// and a frame whose main area and dock both fill the window.
+@use '@frag16/theme/scss' as theme;
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  user-select: none;
+}
+
+.symbols {
+  display: none;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app {
+  height: 100vh;
+}
+
+.titlebar {
+  -webkit-app-region: drag;
+
+  button {
+    -webkit-app-region: no-drag;
+  }
+
+  .logo img {
+    display: block;
+  }
+
+  // macOS draws the traffic lights over the title bar (see trafficLightPosition in main.ts).
+  .mac & {
+    padding-inline-start: 84px;
+  }
+}
+
+.tabs .tab {
+  cursor: pointer;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+.frame {
+  grid-template-columns: minmax(0, 1fr) 236px;
+}
+
+.main {
+  overflow: hidden;
+  container: main / inline-size;
+}
+
+// Map names everywhere use Courier New Bold.
+select.mono,
+.map-name {
+  font-weight: bold;
+}
+
+// Each tab's content fills the main column; long content scrolls inside its own box.
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 24px;
+
+  .sp {
+    flex: 1;
+  }
+}
+
+.statusbar {
+  #hint[data-status='Failed'] {
+    color: var(--bad-text);
+  }
+}
+
+input,
+textarea,
+.log {
+  user-select: text;
+}
+
+// Author styles such as `.btn { display: inline-flex }` would otherwise beat the browser's own rule.
+[hidden] {
+  display: none !important;
+}

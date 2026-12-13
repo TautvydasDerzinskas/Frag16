@@ -6,7 +6,7 @@ import { LIMITS } from "./limits";
  * inner spaces. Case-insensitively unique across accounts.
  */
 const NICK_CHARS = /^[A-Za-z0-9 _.\-[\]()!*|~^:=+]+$/;
-const RESERVED = /^(guest|player|admin|console|server|outpost|unnamed)/i;
+const RESERVED = /^(guest|player|admin|console|server|frag16|unnamed)/i;
 
 export type NickCheck = { ok: true; nick: string } | { ok: false; error: string };
 

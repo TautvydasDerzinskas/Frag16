@@ -1,5 +1,5 @@
 /**
- * Stand-in for Outpost until the real host side exists. Speaks the same contract:
+ * Stand-in for Frag16 Server until the real host side exists. Speaks the same contract:
  * PUT /host/v1/servers/{profileId}, the host link WebSocket, and POST /host/v1/rounds.
  *
  *   npm run sim                      live: 24 servers heartbeat and post a round every ~20 s
@@ -12,8 +12,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
-import { createPool, loadRootEnv } from "@outpost/db";
-import { newId, type RoundReport, type ServerRegistration, type WebToHost } from "@outpost/protocol";
+import { createPool, loadRootEnv } from "@frag16/db";
+import { newId, type RoundReport, type ServerRegistration, type WebToHost } from "@frag16/protocol";
 import WebSocket from "ws";
 import { playRound, type SimPlayer } from "./game";
 import { seed, type SimHost } from "./seed";
@@ -114,7 +114,7 @@ async function register(world: { hosts: SimHost[] }, count: number): Promise<Sim
       region: d[2],
       tags: d[1],
       password: false,
-      outpostVersion: "sim",
+      appVersion: "sim",
     };
     const profileId = `sim-${i}`;
     const res = await api(host, "PUT", `/host/v1/servers/${profileId}`, reg);
@@ -177,11 +177,11 @@ async function live(sims: Sim[], accounts: string[], roundEverySec: number) {
           slots: s.reg.slots,
           bots: 0,
           roster: [],
-          amxx: { enabled: s.amxx, plugins: s.amxx ? ["outpost_link", "outpost_stats", "welcome"] : [] },
+          amxx: { enabled: s.amxx, plugins: s.amxx ? ["frag16_link", "frag16_stats", "welcome"] : [] },
         }),
       );
     ws.on("open", () =>
-      ws.send(JSON.stringify({ type: "hello", serverId: s.serverId, outpost: "sim", bridgePort: s.reg.bridgePort })),
+      ws.send(JSON.stringify({ type: "hello", serverId: s.serverId, app: "sim", bridgePort: s.reg.bridgePort })),
     );
     ws.on("message", (raw) => {
       const m = JSON.parse(String(raw)) as WebToHost;
@@ -277,7 +277,7 @@ async function load(
     }
     return { host: s.host, reports, dupes };
   };
-  /** Count only reports the gateway accepted, like Outpost deleting them from its spool. */
+  /** Count only reports the gateway accepted, like Frag16 Server deleting them from its spool. */
   const accepted = (reports: RoundReport[], dupes: number) => {
     expected.sent += reports.length;
     expected.dupes += dupes;
@@ -299,7 +299,7 @@ async function load(
     Array.from({ length: o.concurrency }, async () => {
       while (Date.now() < stopAt) {
         const { host, reports, dupes } = makeBatch();
-        // Retry the same batch on 429/503 after Retry-After, as Outpost's disk spool will.
+        // Retry the same batch on 429/503 after Retry-After, as Frag16 Server's disk spool will.
         for (let attempt = 0; attempt < 20; attempt++) {
           const start = performance.now();
           const res = await api(host, "POST", "/host/v1/rounds", reports, o.gzip).catch(() => null);

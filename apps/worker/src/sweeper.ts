@@ -1,6 +1,6 @@
-import type { LiveState, Pool, Redis, ServerMeta } from "@outpost/db";
-import { RK } from "@outpost/db";
-import { LIMITS, type ServerListing, type ServersSnapshot } from "@outpost/protocol";
+import type { LiveState, Pool, Redis, ServerMeta } from "@frag16/db";
+import { RK } from "@frag16/db";
+import { LIMITS, type ServerListing, type ServersSnapshot } from "@frag16/protocol";
 
 /**
  * Liveness and the public list. Servers silent for LIMITS.offlineAfterMs drop off the list;

@@ -540,8 +540,8 @@ $game-orange: rgb(255 160 0);
     color: var(--good);
   }
 
-  // Outpost's vote kick, centred just above the spectator bar, so the bar stays clear of War3FT's panel in the corner:
-  // a red-tinted key while it can be pressed, dimmed with the reason while it can't.
+  // Frag16 Server's vote kick, centred just above the spectator bar, so the bar stays clear of War3FT's panel in the
+  // corner: a red-tinted key while it can be pressed, dimmed with the reason while it can't.
   .voteKick {
     position: absolute;
     inset-block-end: calc(100% + 8px);
@@ -607,7 +607,7 @@ $game-orange: rgb(255 160 0);
     }
   }
 
-  // An admin's way into the command bar (F2), in the spectator bar's keys, with Outpost's shield.
+  // An admin's way into the command bar (F2), in the spectator bar's keys, with Frag16 Server's shield.
   .adminKey {
     display: inline-flex;
     align-items: center;

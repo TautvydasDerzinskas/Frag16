@@ -1,4 +1,4 @@
-import { emptyDelta, pointsFor, type RoundReport, type StatDelta } from "@outpost/protocol";
+import { emptyDelta, pointsFor, type RoundReport, type StatDelta } from "@frag16/protocol";
 
 export type Incoming = { streamId: string; report: RoundReport; receivedAt: number };
 export type StatRow = StatDelta & { id: string; period: string };

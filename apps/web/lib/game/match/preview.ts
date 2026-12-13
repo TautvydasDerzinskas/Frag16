@@ -339,7 +339,7 @@ function script(moment: Moment): [Message[], Message[]] {
         [],
       ];
     case "bomb":
-      // Planted just now, with the fuse Outpost's rules plugin sends (mp_c4timer 45).
+      // Planted just now, with the fuse Frag16 Server's rules plugin sends (mp_c4timer 45).
       return [
         [...base, human],
         [

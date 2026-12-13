@@ -1,4 +1,4 @@
-// The two semantic-release plugins outpost-release.ts wraps ship no types; these are the parts it calls.
+// The two semantic-release plugins server-release.ts wraps ship no types; these are the parts it calls.
 declare module "@semantic-release/commit-analyzer" {
   /** The release type the commits call for ("major", "minor", "patch"), or null for none. */
   export function analyzeCommits(config: object, context: object): Promise<string | null>;

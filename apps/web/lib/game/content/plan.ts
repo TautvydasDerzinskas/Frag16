@@ -6,7 +6,7 @@ import {
   contentUrl,
   type EngineModuleName,
   engineModules,
-} from "@outpost/protocol";
+} from "@frag16/protocol";
 
 /** The loading stages shown on the loading screen, in order. */
 export const stages = ["engine", "files", "map", "connect"] as const;

@@ -1,6 +1,6 @@
 import { createGunzip } from "node:zlib";
-import { RK } from "@outpost/db";
-import { LIMITS, RoundUpload } from "@outpost/protocol";
+import { RK } from "@frag16/db";
+import { LIMITS, RoundUpload } from "@frag16/protocol";
 import type { FastifyInstance } from "fastify";
 import type { Ctx } from "../context";
 import type { hostAuth } from "../host-auth";

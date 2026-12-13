@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { EngineModuleName } from "@outpost/protocol";
+import type { EngineModuleName } from "@frag16/protocol";
 
 export const CS16_VERSION = "0.1.2";
 

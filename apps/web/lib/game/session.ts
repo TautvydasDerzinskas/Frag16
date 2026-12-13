@@ -1,6 +1,6 @@
 // Joining a server, start to finish: manifest, files from the device or the network, engine start,
 // connection. Reports progress per loading stage for the loading screen.
-import { ContentManifest, type EngineModuleName, engineModules } from "@outpost/protocol";
+import { ContentManifest, type EngineModuleName, engineModules } from "@frag16/protocol";
 import { download } from "./content/download";
 import { type Item, planJoin, type Stage, stages } from "./content/plan";
 import { keepOnDevice, openStore } from "./content/store";

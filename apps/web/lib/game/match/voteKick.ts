@@ -1,7 +1,7 @@
-// Outpost's vote kick (apps/outpost/native/plugins/votekick.sma and votekick.inc): whether this player may start one,
-// as the plugin sends it in StatusValue slots 42 and 43 each time it changes, the value before the state. CS clients
-// ignore slots from 8 up. The HUD shows a button for it while we're dead, which runs VOTE_KICK_COMMAND; the vote
-// itself is a plugin menu (1 yes, 2 no). Pure, so it is unit tested.
+// Frag16 Server's vote kick (apps/server/native/plugins/votekick.sma and votekick.inc): whether this player may start
+// one, as the plugin sends it in StatusValue slots 42 and 43 each time it changes, the value before the state. CS
+// clients ignore slots from 8 up. The HUD shows a button for it while we're dead, which runs VOTE_KICK_COMMAND; the
+// vote itself is a plugin menu (1 yes, 2 no). Pure, so it is unit tested.
 
 export const VOTE_KICK_SLOTS = { state: 42, value: 43 } as const;
 export const VOTE_KICK_COMMAND = "votekick";

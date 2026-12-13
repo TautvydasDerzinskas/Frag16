@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Leaderboards" };
 export default function Page() {
   return (
     <ComingSoon title="Leaderboards">
-      Top players and top clans, all time and this month, from every round played on Outpost servers.
+      Top players and top clans, all time and this month, from every round played on Frag16 servers.
     </ComingSoon>
   );
 }

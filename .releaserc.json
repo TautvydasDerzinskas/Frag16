@@ -2,7 +2,7 @@
   "branches": ["main"],
   "tagFormat": "v${version}",
   "plugins": [
-    ["./scripts/outpost-release.ts", { "preset": "conventionalcommits" }],
+    ["./scripts/server-release.ts", { "preset": "conventionalcommits" }],
     [
       "@semantic-release/github",
       {
