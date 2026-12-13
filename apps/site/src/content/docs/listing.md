@@ -34,6 +34,14 @@ The control page shows how it went under the server's address: **Listed on frag1
 If your router's WAN address differs from your public IP, your provider uses carrier-grade NAT, and nothing from the
 internet can reach you; a small VPS works instead. frag16.com lists IPv4 addresses, which every client can join.
 
+## Finding a server
+
+[Servers](/servers/) lists the busiest servers first. Click a column's header to sort by it, and again to reverse it;
+on a phone, use **Sort**. **Mode** shows one game mode: Classic, Zombie Plague or Warcraft 3, which a server takes from
+the game mode it runs ([Plugins and game modes](/docs/plugins/)). A server from a newer release than the site shows as
+**Other mode** until the site knows its mode. The page's address keeps the mode and the sort, so you can share the
+list as you see it.
+
 ## What's public
 
 The list shows each server's name, map, player and bot counts, slots, game mode, address, country and Frag16 version.

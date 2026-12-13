@@ -29,6 +29,8 @@ off.
 - **Warcraft 3 Frozen Throne.** Players pick one of nine races, earn XP for kills and objectives, and unlock skills, an
   ultimate and shop items. XP isn't kept between maps.
 
+A listed server's mode shows on [Servers](/servers/): Classic without a game mode, or Zombie Plague or Warcraft 3.
+
 ## Vote kick
 
 Start one while dead from `/votekick` in chat or `votekick` in the console. You need 5 kills, and may start one vote
