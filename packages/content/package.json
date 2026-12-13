@@ -3,12 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Builds what a browser downloads to join a server: per-map file lists and trimmed texture WADs.",
+  "description": "Builds what a browser downloads to join a server: per-map file lists and trimmed texture WADs, and serves them from a server's folders.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "base-list": "tsx scripts/base-list.ts"
+  },
+  "dependencies": {
+    "@outpost/protocol": "0.1.0"
   }
 }

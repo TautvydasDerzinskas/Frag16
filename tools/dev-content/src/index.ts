@@ -5,8 +5,8 @@ import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, sta
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, relative, resolve, sep } from "node:path";
 import { readMapInfo } from "@outpost/content";
-import { engineModules, type EngineModuleName } from "@outpost/protocol";
-import { buildManifest, ENGINE_FILES as MODULE_FILES, gameFile, serverFile, trimmedWad } from "./manifest.js";
+import { contentReply, sendContent } from "@outpost/content/node";
+import { content } from "./manifest.js";
 import { ENGINE_DIR, GAME_DIR, OUT_DIR, VENDOR_DIR } from "./paths.js";
 
 const PORT = Number(process.env.DEV_CONTENT_PORT ?? 4100);
@@ -80,18 +80,6 @@ function send(res: ServerResponse, status: number, body: string, type = "text/pl
   res.end(body);
 }
 
-function sendBytes(res: ServerResponse, data: Uint8Array) {
-  res.writeHead(200, {
-    "Content-Type": "application/octet-stream",
-    "Content-Length": data.length,
-    "Access-Control-Allow-Origin": "*",
-    "Cache-Control": "no-store",
-  });
-  res.end(data);
-}
-
-const isEngineModule = (name: string): name is EngineModuleName => (engineModules as readonly string[]).includes(name);
-
 function sendFile(res: ServerResponse, file: string | undefined) {
   if (!file || !existsSync(file) || !statSync(file).isFile()) return send(res, 404, "not found");
   res.writeHead(200, {
@@ -133,24 +121,11 @@ const server = createServer(async (req, res) => {
       return res.end();
     }
     // The content protocol (packages/protocol ContentManifest): what the game client downloads and caches.
-    if (req.method === "GET" && path === "/content/manifest.json") {
-      return send(
-        res,
-        200,
-        JSON.stringify(buildManifest(url.searchParams.get("map") ?? "de_dust2")),
-        "application/json",
-      );
-    }
-    if (req.method === "GET" && path.startsWith("/content/engine/")) {
-      const name = path.slice("/content/engine/".length).replace(/\.wasm$/, "");
-      return isEngineModule(name) ? sendFile(res, MODULE_FILES[name]) : send(res, 404, "not found");
-    }
-    if (req.method === "GET" && path.startsWith("/content/files/")) {
-      const wad = trimmedWad(url.searchParams.get("h") ?? "");
-      return wad ? sendBytes(res, wad) : sendFile(res, gameFile(path.slice("/content/files/".length)));
-    }
-    if (req.method === "GET" && path.startsWith("/content/custom/")) {
-      return sendFile(res, serverFile(path.slice("/content/custom/".length)));
+    if (req.method === "GET" && path.startsWith("/content/")) {
+      return sendContent(res, contentReply(content, path.slice("/content/".length), url.searchParams), {
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "no-store",
+      });
     }
     if (req.method === "GET" && path.startsWith("/engine/")) {
       const name = path.slice("/engine/".length);
