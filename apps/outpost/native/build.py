@@ -222,7 +222,8 @@ def main():
         shutil.copytree('war3ft/configs/war3ft', OUTPUT / 'war3ft', dirs_exist_ok=True)
         # The core and its modules read gamedata, measured here for this platform's game library.
         shutil.rmtree(OUTPUT / 'gamedata', ignore_errors=True)
-        gamedata.write('amxx/gamedata/common.games', 'regamedll/regamedll', OUTPUT / 'gamedata', TARGET.platform)
+        gamedata.write('amxx/gamedata/common.games', 'regamedll/regamedll', OUTPUT / 'gamedata', TARGET.platform,
+                       TARGET.flags)
         # Outpost installs the gamedata only for a game library built from this revision.
         (OUTPUT / 'regamedll.txt').write_text(REPOS['regamedll'][1] + '\n')
         zombie.build(CACHE, HERE / 'zp508.patch', HERE / 'zombie_plague', compile_plugin, OUTPUT / 'zombie_plague')

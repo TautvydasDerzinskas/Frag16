@@ -82,8 +82,9 @@ def compiler_flags(regamedll, work):
     return ['-I' + str(work), *('-I' + str(Path(regamedll) / d) for d in INCLUDES), *('-D' + d for d in defines())]
 
 
-def measure(pairs, regamedll):
-    """Compiles a program that prints each member's offset and size. Returns {(class, member): (offset, size)}."""
+def measure(pairs, regamedll, flags=()):
+    """Compiles a program that prints each member's offset and size, with the build's compiler flags for this system.
+    Returns {(class, member): (offset, size)}."""
     # On macOS the C++ headers are in the SDK. Elsewhere clang++ finds its own.
     if platform.system() == 'Darwin':
         sdk = subprocess.check_output(['xcrun', '--show-sdk-path'], text=True).strip()
@@ -92,15 +93,15 @@ def measure(pairs, regamedll):
         system = []
     with tempfile.TemporaryDirectory() as work:
         work = Path(work)
-        flags = ['clang++', '-std=c++14', *system, '-w', '-Wno-invalid-offsetof', '-ferror-limit=0',
-                 *compiler_flags(regamedll, work)]
+        compiler = ['clang++', '-std=c++14', *system, '-w', '-Wno-invalid-offsetof', '-ferror-limit=0', *flags,
+                    *compiler_flags(regamedll, work)]
         # clang targets the MSVC ABI on Windows, as the game library was built with, and Windows runs only .exe files.
         program_file = 'offsets.exe' if platform.system() == 'Windows' else 'offsets'
         wanted = list(pairs)
         while True:
             text, first = program(wanted)
             (work / 'offsets.cpp').write_text(text)
-            result = subprocess.run([*flags, 'offsets.cpp', '-o', program_file], cwd=work, capture_output=True,
+            result = subprocess.run([*compiler, 'offsets.cpp', '-o', program_file], cwd=work, capture_output=True,
                                     text=True)
             if result.returncode == 0:
                 break
@@ -149,15 +150,16 @@ def items_only(text):
     raise ValueError('game.cstrike.txt has an unclosed ItemInfos block')
 
 
-def write(upstream, regamedll, root, key='mac'):
+def write(upstream, regamedll, root, key='mac', flags=()):
     """Writes the gamedata folder at root from upstream (AMX Mod X gamedata/common.games, patched) and ReGameDLL, with
-    offsets under the platform key AMX Mod X reads here: mac, linux or windows."""
+    offsets under the platform key AMX Mod X reads here: mac, linux or windows. Offsets are measured with the compiler
+    flags given, the build's for this system."""
     upstream, output = Path(upstream), Path(root) / 'common.games'
     files = sorted(p.relative_to(upstream) for folder in MEMBER_FOLDERS for p in (upstream / folder).glob('*.txt')
                    if p.name.startswith('offsets-'))
     texts = {f: (upstream / f).read_text() for f in files}
     pairs = dict(item for text in texts.values() for item in members(text))
-    measured = measure(pairs, Path(regamedll).resolve())
+    measured = measure(pairs, Path(regamedll).resolve(), flags)
     # A member whose size differs from its gamedata type changed type in ReGameDLL, so it is left out too.
     offsets = {pair: offset for pair, (offset, size) in measured.items() if pairs[pair] in (None, size)}
     changed = sorted(f'{c}::{m} ({size} bytes, expected {pairs[(c, m)]})' for (c, m), (_, size) in measured.items()

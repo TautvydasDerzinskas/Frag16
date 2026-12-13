@@ -176,6 +176,20 @@ test('gamedata gives each member the offset measured here, under the platform na
   }
 })
 
+// The program that measures offsets was compiled without the build's flags for the system, so on Windows it lacked
+// the switch for Visual Studio's C++ library, which then refused the runner's clang.
+test('gamedata compiles its measuring program with the flags the build passes', () => {
+  const calls = python('import gamedata, json, types\n' +
+    'calls = []\n' +
+    'def run(args, **options):\n    calls.append([str(a) for a in args])\n    return types.SimpleNamespace(returncode=0, stderr="")\n' +
+    'gamedata.subprocess.run = run\n' +
+    'gamedata.subprocess.check_output = lambda args, **options: "/sdk" if args[0] == "xcrun" else ""\n' +
+    'gamedata.measure([], "regamedll", ["-DOUTPOST_BUILD_FLAG"])\n' +
+    'print(json.dumps(calls), end="")')
+  const [compile] = JSON.parse(calls) as string[][]
+  assert.ok(compile?.includes('-DOUTPOST_BUILD_FLAG'))
+})
+
 // The Windows game library is built with MSVC, which ReGameDLL's build gives its own definitions in place of the POSIX
 // ones that rename Windows functions. Layouts are measured, and war3_game.cpp compiled, with the game's own.
 test("gamedata measures with the definitions ReGameDLL's own build uses on each system", () => {
