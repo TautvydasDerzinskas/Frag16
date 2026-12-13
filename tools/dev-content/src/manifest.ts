@@ -79,10 +79,21 @@ export function gameFile(path: string): string | undefined {
  * manifest, the game never falls back to its own downloader, which is slow and sometimes stalls for good.
  */
 export function pluginPrecache(): string[] {
-  const ini = join(SERVER_DIR, "addons", "amxmodx", "configs", "plugins.ini");
+  const configs = join(SERVER_DIR, "addons", "amxmodx", "configs");
+  const ini = join(configs, "plugins.ini");
   if (!existsSync(ini)) return [];
-  const enabled = new Set(readFileSync(ini, "utf8").split(/\r?\n/).map((line) => line.trim().replace(/\.amxx$/i, "")));
+  const enabled = enabledPlugins(readFileSync(ini, "utf8"), readdirSync(configs));
   return catalog.filter((plugin) => enabled.has(plugin.id)).flatMap((plugin) => plugin.precache ?? []);
+}
+
+/**
+ * Catalog IDs a server's AMX Mod X configs turn on: the plugins plugins.ini names, and modes Outpost installs with a
+ * plugin list of their own, named plugins-<id>.ini (Zombie Plague).
+ */
+export function enabledPlugins(pluginsIni: string, configFiles: readonly string[]): Set<string> {
+  const ids = pluginsIni.split(/\r?\n/).map((line) => line.trim().replace(/\.amxx$/i, ""));
+  for (const file of configFiles) ids.push(/^plugins-(.+)\.ini$/i.exec(file)?.[1] ?? "");
+  return new Set(ids.filter(Boolean));
 }
 
 /** The dev server's file behind a custom path, when it is one clients may see. */
