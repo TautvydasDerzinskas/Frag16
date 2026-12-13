@@ -1,7 +1,7 @@
 // Pure view logic for the Settings tab's Game rules and Bots sections, kept free of the DOM so it is unit tested
 // (tests/renderer.test.ts).
-import { type Applies, botCount } from '../shared/game.ts'
-import type { Bots, ServerState } from '../shared/types.ts'
+import { type Applies, botCount, setByMode } from '../shared/game.ts'
+import type { Bots, Rules, ServerState } from '../shared/types.ts'
 import { isActive } from './view.ts'
 
 /** The tag beside a setting: when a saved change reaches the server. */
@@ -55,9 +55,20 @@ export function botsBlocked({ installed, botsInstalled }: { installed: boolean; 
 /** The most players bots fill a server to: they always leave one slot free for a person to join (botCount). */
 export const fillLimit = (slots: number): number => slots - 1
 
+/** AMX Mod X as Settings sees it: built into this copy of Outpost and switched on, with its plugins. */
+export type AmxxState = { available: boolean; enabled: boolean; plugins: readonly string[] }
+
 /** Why the shield rule can't be changed here, if it can't: only Outpost's AMX Mod X plugin can block it. */
-export function shieldBlocked(amxx: { available: boolean; enabled: boolean }): string | undefined {
-  return amxx.available && amxx.enabled ? undefined : 'Needs AMX Mod X, which runs on Apple Silicon only so far.'
+export function shieldBlocked(amxx: AmxxState): string | undefined {
+  if (!amxx.available || !amxx.enabled) return 'Needs AMX Mod X, which runs on Apple Silicon only so far.'
+  return undefined
+}
+
+/** The game mode that sets a rule itself, as the reason it can't change here, while AMX Mod X runs that mode. */
+export function modeLock(rule: keyof Rules, amxx: AmxxState): string | undefined {
+  if (!amxx.available || !amxx.enabled) return undefined
+  const mode = setByMode(amxx.plugins, rule)
+  return mode && `${mode} sets this itself.`
 }
 
 /** The status bar's bots cell. */

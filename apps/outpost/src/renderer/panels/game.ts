@@ -1,10 +1,10 @@
 // The Settings tab's Game rules and Bots sections. Their controls are built once from the shared rule and bot
 // definitions, then set from the Settings tab's draft on every render. A change goes back to that draft.
-import { botApplies, formatMinutes, formatMoney, ruleApplies, setByMode, skills, step, steps, type Steps } from '../../shared/game.ts'
+import { botApplies, formatMinutes, formatMoney, ruleApplies, skills, step, steps, type Steps } from '../../shared/game.ts'
 import type { Bots, Rules } from '../../shared/types.ts'
 import { choice, type Row, setChoice, setRow, setStepper, setSwitch, settingRow, stepper, toggleSwitch } from '../controls.ts'
 import { $, element } from '../dom.ts'
-import { botSentence, botsBlocked, fillLimit, shieldBlocked, slotCells, whenLabel } from '../settings-view.ts'
+import { type AmxxState, botSentence, botsBlocked, fillLimit, modeLock, shieldBlocked, slotCells, whenLabel } from '../settings-view.ts'
 import type { AppData } from '../store.ts'
 import { isActive } from '../view.ts'
 
@@ -26,9 +26,9 @@ function add(list: string, row: Row, update: (view: View) => void, className?: s
 
 /** The reason a rule can't be changed here, if any: a game mode sets it, or it needs AMX Mod X. */
 function ruleLock(rule: keyof Rules, { data }: View): string | undefined {
-  if (rule === 'shield') return shieldBlocked({ available: data.amxxAvailable, enabled: data.settings.amxx.enabled })
-  const mode = setByMode(data.settings.amxx.plugins, rule)
-  return mode && `${mode} sets this itself.`
+  const amxx: AmxxState = { available: data.amxxAvailable, enabled: data.settings.amxx.enabled,
+    plugins: data.settings.amxx.plugins }
+  return rule === 'shield' ? shieldBlocked(amxx) : modeLock(rule, amxx)
 }
 
 function ruleSwitch(change: (patch: Change) => void, rule: Switches<Rules>, label: string, hint?: string): void {

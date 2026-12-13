@@ -3,7 +3,8 @@ import test from 'node:test'
 import { keyStep } from '../src/renderer/controls.ts'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
-import { botSentence, botsBlocked, botsStatus, capacityLabel, fillLimit, people, savingNote, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
+import { type AmxxState, botSentence, botsBlocked, botsStatus, capacityLabel, fillLimit, modeLock, people, savingNote, shieldBlocked, slotCells,
+  whenLabel } from '../src/renderer/settings-view.ts'
 import { defaultBots } from '../src/shared/game.ts'
 import { amxxStatus, capacity, hint, isActive, isBusy, nextMap, pluginHint, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
 import type { Bots, ServerState } from '../src/shared/types.ts'
@@ -200,10 +201,22 @@ test('the Bots section explains why it is blocked: no engine, or an engine from 
   assert.equal(botsBlocked({ installed: true, botsInstalled: true }), undefined)
 })
 
+const amxxOn: AmxxState = { available: true, enabled: true, plugins: [] }
+
 test('the shield rule can change only with AMX Mod X on', () => {
-  assert.equal(shieldBlocked({ available: true, enabled: true }), undefined)
-  assert.match(shieldBlocked({ available: true, enabled: false }) ?? '', /AMX Mod X/)
-  assert.match(shieldBlocked({ available: false, enabled: false }) ?? '', /AMX Mod X/)
+  assert.equal(shieldBlocked(amxxOn), undefined)
+  assert.match(shieldBlocked({ ...amxxOn, enabled: false }) ?? '', /AMX Mod X/)
+  assert.match(shieldBlocked({ ...amxxOn, available: false, enabled: false }) ?? '', /AMX Mod X/)
+})
+
+// Zombie Plague sets these rules only when it runs, which takes AMX Mod X.
+test('a game mode locks the rules it sets only while AMX Mod X runs it', () => {
+  const zombie = { ...amxxOn, plugins: ['zombie_plague'] }
+  assert.equal(modeLock('flashlight', zombie), 'Zombie Plague sets this itself.')
+  assert.equal(modeLock('buyTime', zombie), 'Zombie Plague sets this itself.')
+  assert.equal(modeLock('roundTime', zombie), undefined)
+  assert.equal(modeLock('flashlight', { ...zombie, enabled: false }), undefined)
+  assert.equal(modeLock('flashlight', { ...zombie, available: false }), undefined)
 })
 
 // Bots leave a slot free, so Fill to stops one below the server's slots, where the server stops them.
