@@ -66,6 +66,10 @@ Counter-Strike 1.6 game files (a folder holding `valve/` and `cstrike/`).
 - **Windows** (x64): if SmartScreen stops the installer, choose **More info › Run anyway**.
 - **Linux** (x64): make the AppImage executable (`chmod +x frag16-server-linux-x64.AppImage`) and run it.
 
+The app doesn't update itself. When a new release is out, its **Updates** drawer (the bell, or the version in the
+status bar) offers this system's installer: quit the app and install the new one over it. The server's settings,
+engine and admins stay.
+
 No game files? The Docker image downloads them for you.
 
 ## Host with Docker
@@ -148,6 +152,10 @@ Behind a reverse proxy (nginx, Caddy, Traefik), proxy to port 8080 and pass WebS
 play uses a WebSocket at `/play/socket`. HTTPS on the proxy also lets the browser keep the game files between joins.
 
 ### Updating and settings
+
+Frag16 Server checks GitHub for a new release at start and every 6 hours. The bell in the header, and the version at
+the end of the status bar, open **Updates**: whether a newer release is out, how to update, and what each release
+brought. Offline or on a LAN it says it couldn't check, and still shows the notes it read before.
 
 Run `docker compose pull && docker compose up -d`. Settings, the engine and the game data stay in the volume; back it
 up to keep them. `latest` is always the newest release, and each release is also tagged with its version (such as

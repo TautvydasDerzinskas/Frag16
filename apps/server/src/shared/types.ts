@@ -1,4 +1,5 @@
 // Types shared by the main process, the preload bridge and the renderer.
+import type { ShownRelease } from './releases.ts'
 
 export type AmxxSettings = { enabled: boolean; plugins: string[] }
 
@@ -151,6 +152,36 @@ export type Snapshot = {
   gameData: GameData
   /** The server's place on frag16.com's list while it's online and listed; absent otherwise. */
   listing?: Listing
+  updates: Updates
+}
+
+/** How this Frag16 Server was installed, which decides how it updates. */
+export type Install = 'desktop' | 'docker'
+
+/**
+ * The version check: checking, up to date, an update out, no answer from GitHub (offline, or on a LAN), or a local
+ * build with no release version to compare.
+ */
+export type UpdateStatus = 'checking' | 'current' | 'available' | 'unreachable' | 'development'
+
+/** The version check and What's new, as the main process sees them (main/updates.ts). */
+export type Updates = {
+  /** This app's version. */
+  running: string
+  install: Install
+  status: UpdateStatus
+  /** The newest release, once GitHub has answered. */
+  latest: string | null
+  /** How many releases came out after this one, while an update is out. */
+  behind: number
+  /** When GitHub last answered, in milliseconds. */
+  checkedAt: number | null
+  /** The desktop app's installer of the newest release for this system, or that release's page; null in Docker. */
+  download: { url: string; system: string | null } | null
+  /** Newest first, with which ones this install runs and which its host hasn't seen. */
+  releases: ShownRelease[]
+  /** Unseen releases: the bell lights while there are any. */
+  unread: number
 }
 
 /** Where a listed server stands with frag16.com: being checked, on the list, or kept off it and why. */
@@ -185,6 +216,10 @@ export type Frag16Api = {
   hide(): Promise<unknown>
   /** The play page's address, where this Frag16 Server serves one (the Docker image built with apps/play), or null. */
   playPage(): Promise<string | null>
+  /** Asks GitHub for the newest release now, unless it was asked in the last minute. */
+  checkUpdates(): Promise<Updates>
+  /** The host opened What's new: the newest release counts as seen. */
+  seenUpdates(): Promise<Updates>
   onState(callback: (state: ServerState) => void): void
   onLog(callback: (entry: LogEntry) => void): void
   onRefresh(callback: (snapshot: Snapshot) => void): void
@@ -207,5 +242,7 @@ export const channels = [
   'admins',
   'adminAction',
   'clear',
-  'copy'
+  'copy',
+  'checkUpdates',
+  'seenUpdates'
 ] as const

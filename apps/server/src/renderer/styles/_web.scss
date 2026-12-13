@@ -17,7 +17,10 @@
   }
 }
 
+// It gives way first when the header runs out of room, as on a phone with Play and the bell beside it.
 #headerAddress {
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 50%;
 
   .mono {
@@ -129,8 +132,12 @@ $bar: 56px;
     padding-block-end: calc(#{$bar} + env(safe-area-inset-bottom));
   }
 
-  .titlebar .muted {
-    display: none;
+  .titlebar {
+    gap: 8px;
+
+    .muted {
+      display: none;
+    }
   }
 
   // Option B: every tab in a bar along the bottom, within reach of a thumb.

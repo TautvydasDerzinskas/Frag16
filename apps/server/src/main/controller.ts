@@ -1,7 +1,15 @@
 // The server controller: settings, downloads and the game server, behind the channels the renderer calls. The Electron
 // main process and the web server both drive it. Nothing here loads Electron.
 import fs from 'node:fs'
-import { type channels, type Progress, type ServerState, type Settings, type Snapshot } from '../shared/types.ts'
+import path from 'node:path'
+import {
+  type channels,
+  type Install,
+  type Progress,
+  type ServerState,
+  type Settings,
+  type Snapshot
+} from '../shared/types.ts'
 import * as admins from './admins.ts'
 import * as amxx from './amxx.ts'
 import { defaults, lanAddress, maps, saveSettings, validate } from './config.ts'
@@ -11,6 +19,7 @@ import { createRegistry, statusOf } from './registry.ts'
 import { botsInstalled, install, installBots, installed } from './runtime.ts'
 import { Server } from './server.ts'
 import { downloadGame } from './steam.ts'
+import { createUpdates } from './updates.ts'
 
 export type Host = {
   /** The engine folder, which Frag16 Server writes. */
@@ -32,8 +41,12 @@ export type Host = {
   changed?: () => void
   /** frag16.com's server list, which a listed server registers with; undefined keeps it off that list. */
   registry?: string
-  /** This app's version, in the status the list shows. */
+  /** This app's version, in the status the list shows and for the version check. */
   version?: string
+  /** How this app was installed, which decides how it updates. The desktop app unless said otherwise. */
+  install?: Install
+  /** GitHub's list of Frag16 Server's releases, which the version check reads; undefined checks nothing. */
+  releases?: string
 }
 
 export type Channel = (typeof channels)[number]
@@ -73,6 +86,16 @@ export function createController(host: Host) {
       if (!closing) server.emit('refresh', snapshot())
     }
   })
+  // The version check keeps GitHub's last answer beside the settings, and tells the window when it has a new one.
+  const updates = createUpdates({
+    file: path.join(path.dirname(file), 'updates.json'),
+    version: host.version ?? 'dev',
+    install: host.install ?? 'desktop',
+    url: host.releases,
+    changed: () => {
+      if (!closing) server.emit('refresh', snapshot())
+    }
+  })
   server.on('state', (state: ServerState) => {
     if (state.status === 'Online' && settings.listed) void registry.online(settings.port)
     else if (state.status === 'Offline' || state.status === 'Stopping' || state.status === 'Failed') {
@@ -93,7 +116,8 @@ export function createController(host: Host) {
     logs: server.logs,
     hasTray: host.hasTray,
     gameData: { found: hasGameData(settings.folder), steam: !!host.steam, downloading: gameDownload },
-    listing: registry.listing()
+    listing: registry.listing(),
+    updates: updates.view()
   })
   // Downloads report their progress as the server's `progress` event, which the hosts pass on with its others.
   const progress = (value: Progress | null) => {
@@ -233,6 +257,8 @@ export function createController(host: Host) {
       return { ...admins.view(admins.readEntries(root)), ...(code ? { code } : {}) }
     },
     command: text => server.command(text),
+    checkUpdates: () => updates.check(),
+    seenUpdates: () => updates.seen(),
     clear: () => {
       server.logs = []
     },
@@ -244,6 +270,7 @@ export function createController(host: Host) {
   }
 
   load()
+  updates.start()
 
   return {
     server,
@@ -262,6 +289,7 @@ export function createController(host: Host) {
     /** Refuses new work, stops a download and the server, and resolves once both have ended. */
     close: async () => {
       closing = true
+      updates.stop()
       abort?.abort()
       await Promise.allSettled([installation, server.stop()])
       await registry.offline()

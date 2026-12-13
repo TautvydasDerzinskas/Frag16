@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frag16 Server: the version check and What's new</title>
+<meta name="claude:search" content="Three options for Frag16 Self-hosted Server's version check (checking, up to date, update available, couldn't check) and a What's new bell with its release notes, as working mockups of the desktop window and the Docker page on a phone, in the Retro Panel theme.">
+<style>
+/* VOICE a product decision, shown as three working Frag16 Server windows
+   IDEA a host learns without hunting that a release is out, what it brings, and how to get it on their kind of install
+   PICTURE each option is the Frag16 Server window (layout A, launcher tabs) at 960x600, or the Docker page on a 390x844 phone, scaled to fit; under it the version card in all four states and the bell read and unread, at true size
+   COLOUR Retro Panel tokens: olive ground #3e4637, panel #4c5844, accent #c4b550 for what's new, good green for up to date, warn amber for an update
+   TYPE Verdana bold titles, Tahoma 12px UI, Courier New for versions and commands
+   LAYOUT findings first, then stacked option bands (name and pitch left, verdict right, window below, then the states), a comparison and the groundwork at the end */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--row-hover:#52604a;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--bright:#fff;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--on-accent:#1e2119;--sel:#958831;--sel-text:#f6f0cc;--good:#a9c76c;--good-bg:#46553a;--good-text:#e6f3cf;--warn:#dca44c;--bad:#d4623f;--bad-bg:#5a3a2c;--bad-text:#ffd9cc;--console:#20251c;--console-text:#c9d2bf;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--title:Verdana,Tahoma,sans-serif;--mono:"Courier New",Courier,monospace;--bar:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px);--drop:3px 3px 0 rgb(0 0 0 / 30%)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 var(--title);letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 var(--title);color:#fff;margin:0}
+h3{font:bold 16px/1.2 var(--title);color:#fff;margin:0 0 6px}
+p{margin:0}
+.lead{max-width:78ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.lead b{color:var(--text)}
+.lead code,.find code,.cmp code,.gw code{font:12.5px var(--mono);color:var(--text)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+.controls>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.controls label{font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg)}
+.seg button{font:13px var(--ui);color:var(--text-2);background:none;border:0;padding:8px 13px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+button:focus-visible,[tabindex]:focus-visible{outline:1px dotted var(--accent-text);outline-offset:-3px}
+.note-ph{margin-top:10px;font-size:13px;color:var(--warn)}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:12px 32px;align-items:start;margin-bottom:16px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:var(--on-accent);font:bold 17px var(--title);vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:64ch}
+.pitch+.pitch{margin-top:6px}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.rec{display:inline-block;margin-left:10px;padding:1px 7px;font:bold 11px var(--ui);color:var(--on-accent);background:var(--good);vertical-align:5px}
+.stage{position:relative;overflow:hidden;background:#2f3529;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);margin-inline:auto}
+.findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:16px}
+.find{padding:12px 14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font-size:14px;color:var(--text-2)}
+.find p+p,.find p+ul,.find ul+p{margin-top:8px}
+.find ul{margin:6px 0 0;padding-left:18px}
+.find li+li{margin-top:4px}
+.find b{color:var(--text)}
+.tag{font:bold 10.5px var(--ui);color:var(--on-accent);background:var(--good);padding:1px 6px;margin-left:6px;vertical-align:2px}
+.tag.todo{background:var(--accent)}
+.sub{margin:22px 0 8px;font:bold 14px var(--title);color:#fff}
+.sub small{font:13px var(--ui);color:var(--muted);margin-left:6px}
+.strip{display:grid;gap:12px;align-items:start}
+.cell{display:grid;gap:6px;align-content:start}
+.cell>span{font-size:12.5px;color:var(--muted)}
+.true{font:12px/1.35 var(--ui);color:var(--text)}
+.cmp-wrap{overflow-x:auto}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel)}
+.cmp th,.cmp td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--row);vertical-align:top}
+.cmp thead th{background:var(--panel-2);color:#fff}
+.cmp td:first-child{font-weight:bold;color:var(--accent-text);white-space:nowrap}
+.foot{color:var(--muted);font-size:13px}
+.gw{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:14px}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- The Frag16 Server window ---------- */
+.screen{position:absolute;left:0;top:0;transform-origin:0 0;font:12px/1.35 var(--ui);color:var(--text);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.screen svg,.true svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.screen button,.true button{font:inherit;color:inherit}
+.r{border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.s{border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;height:22px;padding:0 10px;background:var(--panel-2);color:#fff;white-space:nowrap;cursor:pointer;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.btn.pri{color:var(--accent-text);font-weight:bold}
+.btn.lg{height:28px;padding:0 16px}
+.btn.sm{height:19px;font-size:11px;padding:0 7px}
+.btn.ic{width:26px;padding:0}
+.btn.stop{color:var(--bad-text)}
+.mono{font-family:var(--mono);font-size:11.5px}
+.mut{color:var(--muted)}
+.sp{flex:1}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:6px;height:22px;padding:0 6px 0 8px;background:var(--panel-2);color:#fff;font-weight:bold;border-bottom:1px solid var(--lo);flex:none}
+.hdr>span:first-child{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+.hdr .lbl,.hdr small{font-weight:normal;color:var(--muted);font-size:12px}
+.pad{display:flex;flex-direction:column;gap:8px;padding:8px}
+.tb{position:relative;display:flex;align-items:center;gap:16px;flex:none;height:40px;padding:0 12px}
+.tb .acts{display:flex;align-items:center;gap:6px}
+.lights{display:flex;gap:8px;margin-right:12px}
+.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}
+.lights i:nth-child(2){background:#febc2e}
+.lights i:nth-child(3){background:#28c840}
+.logo{display:flex;align-items:center;gap:7px;font:bold 15px var(--title);color:#fff;letter-spacing:.02em}
+.logo b{color:var(--accent-text)}
+.brand{display:grid;gap:2px;line-height:1}
+.brand small{font:9px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.screen .mk,.true .mk{width:24px;height:24px;stroke:none}
+.addr{max-width:190px;justify-content:space-between}
+.addr .mono{overflow:hidden;text-overflow:ellipsis}
+.tabs{display:flex;gap:2px;padding:0 10px;height:30px;align-items:flex-end;flex:none;position:relative;z-index:1}
+.tab{height:25px;padding:0 14px;display:flex;align-items:center;gap:6px;background:var(--row);color:var(--text-2);border:1px solid;border-color:var(--hi) var(--lo) transparent var(--hi)}
+.tab[aria-current=true]{height:30px;background:var(--panel);color:var(--accent-text);font-weight:bold;margin-bottom:-1px;border-bottom-color:var(--panel)}
+.frame{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:10px;flex:1;min-height:0;margin:0 10px;padding:10px;background:var(--panel)}
+.main{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}
+.dock{display:flex;flex-direction:column;gap:8px;min-height:0;background:var(--panel)}
+.card{display:grid;gap:8px;padding:10px;background:var(--row)}
+.card h1{margin:0;font:bold 14px/1.25 var(--title);color:#fff}
+.card .btn.lg{height:30px;font-size:13px}
+.lamp{display:inline-flex;align-items:center;gap:6px;font-weight:bold;color:var(--good)}
+.lamp::before{content:"";width:9px;height:9px;border:1px solid var(--lo);background:currentColor;box-shadow:0 0 6px currentColor}
+.bar{display:block;height:12px;background:var(--bg)}
+.bar i{display:block;height:100%;background:var(--bar)}
+.net{flex-direction:row;align-items:center;color:var(--text-2)}
+.listing{margin:0;padding-top:0;font-size:12px;color:var(--good)}
+.sb{display:flex;gap:3px;flex:none;height:26px;padding:3px 10px}
+.sb>span{display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--text-2);font-size:11px;white-space:nowrap;overflow:hidden}
+.sb .grow{flex:1}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
+.stat{display:grid;align-content:start;gap:3px;min-height:54px;padding:8px;background:var(--row)}
+.stat em{font-style:normal;font-size:11px;color:var(--muted)}
+.stat strong{font-size:14px;color:#fff}
+.field{height:22px;padding:0 6px;background:var(--bg);display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+.logbox{display:flex;flex-direction:column;flex:1;min-height:0;background:var(--row)}
+.log{flex:1;min-height:0;overflow:hidden;padding:6px 8px;background:var(--console);color:var(--console-text);font:11.5px/1.5 var(--mono)}
+.log .ok{color:var(--good)}
+.log .in{color:var(--accent-text)}
+/* Settings */
+.setl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;flex:1;min-height:0}
+.sections{display:grid;gap:2px;align-content:start}
+.section{height:26px;display:flex;align-items:center;gap:6px;padding:0 8px;background:var(--row);color:var(--text-2)}
+.section[aria-current=true]{background:var(--sel);color:#fff;font-weight:bold}
+.page{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}
+.grp{background:var(--row);display:flex;flex-direction:column}
+.kvs{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 12px;padding:8px 10px}
+.kvs>span:nth-child(odd){color:var(--muted)}
+.kvs b{color:#fff}
+/* Phone */
+.ph .tb{height:48px;gap:8px;padding:0 8px}
+.ph .btn{height:36px;padding:0 12px}
+.ph .btn.ic{width:40px;padding:0}
+.ph .addr{max-width:150px}
+.pbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px;background:var(--panel);overflow:hidden}
+.btabs{position:absolute;inset:auto 0 0;height:56px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--panel-2);border-top:1px solid var(--hi);z-index:3}
+.btabs span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:var(--text-2)}
+.btabs span svg{width:18px;height:18px}
+.btabs span[aria-current=true]{color:var(--accent-text);box-shadow:inset 0 2px 0 var(--accent)}
+.ph .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ph .sections{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.ph .section{justify-content:center;height:36px;padding:0 4px;font-size:11.5px}
+.ph .section svg{display:none}
+.ph .kvs{grid-template-columns:100px minmax(0,1fr)}
+.ph .drawer .hdr,.ph .pop .hdr{height:40px;font-size:13px}
+
+/* ---------- The version check and What's new ---------- */
+/* Lamps, as the dock's status lamp draws them */
+.lp{display:inline-block;flex:none;width:9px;height:9px;border:1px solid var(--lo);background:var(--good);box-shadow:0 0 6px var(--good)}
+.lp.warn{background:var(--warn);box-shadow:0 0 6px var(--warn)}
+.lp.dim{background:var(--dim);box-shadow:none}
+.lp.blink{background:var(--warn);box-shadow:0 0 6px var(--warn)}
+.st{display:flex;align-items:center;gap:7px;font-weight:bold;color:var(--good)}
+.st.warn{color:var(--warn)}
+.st.dim{color:var(--muted)}
+.st.blink{color:var(--warn)}
+.st big{font:bold 13px var(--title);color:inherit}
+/* The card's body */
+.vc{display:grid;gap:8px;padding:10px;align-content:start}
+.vc p{color:var(--text-2);line-height:1.45}
+.vc .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.vc.available{background:color-mix(in srgb,var(--warn) 9%,var(--row))}
+.how{display:grid;gap:7px;padding:8px;background:var(--bg)}
+.how p{color:var(--text-2)}
+.how p.small{font-size:11px;color:var(--muted)}
+.how code,.vc code{font:11.5px var(--mono);color:var(--text)}
+.cmd{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 8px;background:var(--console)}
+.cmd code{flex:1;color:var(--console-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg8{display:block;height:8px;background:var(--bg);overflow:hidden}
+.seg8 i{display:block;width:40%;height:100%;background:var(--bar)}
+/* Bells */
+.bell svg{width:15px;height:15px}
+.bell.on{color:var(--accent-text)}
+.badge{position:absolute;top:-6px;right:-7px;min-width:15px;height:14px;padding:0 3px;background:var(--accent);color:var(--on-accent);font:bold 10px/12px var(--ui);text-align:center;border:1px solid var(--lo)}
+.count{display:inline-block;min-width:16px;height:15px;padding:0 4px;background:var(--bg);color:var(--accent-text);font:bold 10.5px/13px var(--ui);text-align:center;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.ldot{position:absolute;top:2px;right:3px;width:7px;height:7px;background:var(--accent);border:1px solid var(--lo);box-shadow:0 0 6px var(--accent)}
+.ph .ldot{top:5px;right:7px}
+.ph .badge{top:-5px;right:-5px}
+/* Releases */
+.rel{display:grid;gap:5px;padding:8px 10px;background:var(--row);border-left:3px solid transparent}
+.rel.unseen{border-left-color:var(--accent)}
+.rel>header{display:flex;align-items:center;gap:7px}
+.rel .v{font:bold 13px var(--mono);color:#fff}
+.rel h4{margin:0;font:bold 12.5px/1.3 var(--title);color:#fff}
+.rel.closed{gap:0}
+.t{font:bold 9.5px/14px var(--ui);padding:0 4px;white-space:nowrap;font-style:normal;letter-spacing:.03em}
+.t.new{background:var(--accent);color:var(--on-accent)}
+.t.upd{background:var(--warn);color:var(--on-accent)}
+.t.yours{border:1px solid var(--dim);color:var(--muted);line-height:12px}
+.notes{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.notes li{display:grid;grid-template-columns:50px minmax(0,1fr);gap:7px;align-items:start;color:var(--text-2);line-height:1.35}
+.notes .sc{color:var(--muted)}
+.k{display:block;font:bold 9px/14px var(--ui);text-transform:uppercase;letter-spacing:.06em;text-align:center;font-style:normal;margin-top:1px}
+.k.feature{background:var(--accent);color:var(--on-accent)}
+.k.fix{background:var(--good-bg);color:var(--good-text)}
+.k.performance{background:var(--panel-2);color:#fff}
+.k.breaking{background:var(--bad-bg);color:var(--bad-text)}
+.more{font-size:11px;color:var(--muted)}
+.lnk{display:inline-flex;align-items:center;gap:4px;color:var(--accent-text);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.lnk svg{width:11px;height:11px}
+/* A: the dropdown under the bell, and Settings › About */
+.pop{position:absolute;z-index:20;display:flex;flex-direction:column;background:var(--panel);box-shadow:var(--drop)}
+.pop .list{display:grid;align-content:start;gap:4px;padding:6px;overflow:auto;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:var(--hi) var(--bg)}
+.pop .tip{display:flex;align-items:center;gap:7px;padding:6px 8px;background:color-mix(in srgb,var(--warn) 14%,var(--row));color:var(--text);border-bottom:1px solid var(--lo)}
+.pop .ft{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-top:1px solid var(--lo);font-size:11.5px}
+/* B: the dock's version block, and the What's new window */
+.vb{display:grid;gap:6px}
+.vb .upd{display:grid;gap:4px;padding:7px 8px;background:color-mix(in srgb,var(--warn) 12%,var(--row))}
+.vb .upd b{color:var(--warn)}
+.vb .line{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.veil{position:absolute;inset:0;z-index:15;background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.win{position:absolute;z-index:20;display:flex;flex-direction:column;background:var(--panel);box-shadow:var(--drop)}
+.wt{display:flex;align-items:center;gap:6px;flex:none;height:24px;padding:0 4px 0 8px;background:var(--accent);color:var(--on-accent);font-weight:bold}
+.wt .x{margin-left:auto;width:20px;height:18px;display:grid;place-items:center;background:var(--panel-2);color:#fff;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.wt .x svg{width:11px;height:11px}
+.wband{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;background:var(--row);border-bottom:1px solid var(--lo)}
+.wband.available{background:color-mix(in srgb,var(--warn) 12%,var(--row))}
+.wbody{flex:1;min-height:0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+.rail{display:grid;align-content:start;gap:2px;padding:6px;background:var(--bg);overflow:hidden}
+.rail span{display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;background:var(--row);color:var(--text-2)}
+.rail span[aria-current=true]{background:var(--sel);color:#fff}
+.rail span b{font:bold 12px var(--mono)}
+.rail span small{font-size:10px;color:var(--muted);margin-left:auto}
+.rail span[aria-current=true] small{color:var(--sel-text)}
+.rail .dot{width:7px;height:7px;background:var(--accent);flex:none}
+.detail{display:grid;align-content:start;gap:8px;padding:12px 14px;overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:var(--hi) var(--bg)}
+.detail h3{font-size:15px;margin:0}
+.detail .meta{display:flex;align-items:center;gap:7px;color:var(--muted)}
+.detail h5{margin:4px 0 0;font:bold 11px var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.chips{display:flex;gap:4px;padding:6px;background:var(--bg);overflow:hidden;flex:none}
+.chips span{display:flex;align-items:center;gap:5px;height:36px;padding:0 10px;background:var(--row);color:var(--text-2);white-space:nowrap}
+.chips span[aria-current=true]{background:var(--sel);color:#fff}
+.chips b{font:bold 12px var(--mono)}
+/* C: the status bar's version cell, and the Updates drawer */
+.sb .vcell{cursor:pointer;color:var(--text-2)}
+.sb .vcell.available{color:var(--on-accent);background:var(--warn);font-weight:bold;border-color:var(--lo)}
+.sb .vcell.available svg{width:11px;height:11px}
+.sb .vcell.unknown{color:var(--muted)}
+.sb .vcell .lp{width:7px;height:7px}
+.drawer{position:absolute;z-index:20;display:flex;flex-direction:column;background:var(--panel);box-shadow:-3px 0 0 rgb(0 0 0 / 30%)}
+.drawer .body{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hi) var(--bg);display:grid;align-content:start;gap:8px;padding:8px}
+.drawer .vc{background:var(--row)}
+.drawer .vc.available{background:color-mix(in srgb,var(--warn) 9%,var(--row))}
+.sep{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;font-weight:bold;color:#fff}
+.sep small{font-weight:normal;color:var(--muted)}
+.grab{display:block;width:44px;height:5px;margin:6px auto 0;background:var(--dim)}
+@media(prefers-reduced-motion:no-preference){
+  .lp.blink,.ldot{animation:blink 1s steps(2,jump-none) infinite}
+  .seg8 i{animation:slide 1.4s linear infinite}
+}
+@keyframes blink{50%{opacity:.35}}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M5 17h14l-2-3V10a5 5 0 0 0-10 0v4z"/><path d="M10 20.5h4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13"/><path d="M15 5V3H3v12h2"/></symbol>
+  <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
+  <symbol id="i-tray" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 14v6h16v-6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9v12h14V9"/></symbol>
+  <symbol id="i-prompt" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9 0h8"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 3a4 4 0 0 1 0 8m5 10v-2a5 5 0 0 0-3-4.6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+  <symbol id="i-rules" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12"/><path d="M12 8V4M9 13v2m6-2v2M2 13v3m20-3v3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><path d="M12 11v6M12 7v.5"/></symbol>
+  <symbol id="i-net" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6"/><rect x="2" y="16" width="7" height="6"/><rect x="15" y="16" width="7" height="6"/><path d="M12 8v4M5.5 16v-4h13v4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 21h16"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V6m-6 6 6-6 6 6M4 3h16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+</svg>
+
+<section class="band"><div class="wrap">
+  <h1>Frag16 Server: the version check and What's new</h1>
+  <p class="lead">Two things for Frag16 Self-hosted Server, in the desktop app and on the Docker image's page: a <b>version check</b> that says whether this is the newest release and, if not, <b>what to do on this kind of install</b>; and a <b>bell</b> that lights up for releases the host hasn't seen, with their notes.</p>
+  <p class="lead">Each option is the real window with the feature in place. Switch the controls to see the card's four states, the Docker page or the desktop app, and the notes open or closed. The bells in the mockups open and close the notes too. The release notes for 0.4.0 and 0.5.0 are made up; the older ones are real.</p>
+  <p class="lead">Retro Panel is dark only by design (<code>packages/theme</code>), so there is no light mode to show. The desktop window is never narrower than 760 px, so the phone is always the Docker page.</p>
+  <div class="controls">
+    <div><label id="l-size">Size</label><div class="seg" role="group" aria-labelledby="l-size" data-key="size"><button type="button" data-v="desk">Window 960 × 600</button><button type="button" data-v="phone">Phone 390 × 844</button></div></div>
+    <div><label id="l-install">Install</label><div class="seg" role="group" aria-labelledby="l-install" data-key="install"><button type="button" data-v="docker">Docker page</button><button type="button" data-v="desktop">Desktop app (macOS)</button></div></div>
+    <div><label id="l-state">Version check</label><div class="seg" role="group" aria-labelledby="l-state" data-key="state"><button type="button" data-v="checking">Checking</button><button type="button" data-v="current">Up to date</button><button type="button" data-v="available">Update available</button><button type="button" data-v="unknown">Couldn't check</button></div></div>
+    <div><label id="l-open">What's new</label><div class="seg" role="group" aria-labelledby="l-open" data-key="open"><button type="button" data-v="closed">Closed</button><button type="button" data-v="open">Open</button></div></div>
+  </div>
+  <p class="note-ph" id="phoneNote" hidden>The desktop app's window is never phone-sized: the phone shows the Docker page.</p>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>What I found</h2>
+  <div class="findings">
+    <div class="find">
+      <h3>Where the newest version comes from <span class="tag">chosen</span></h3>
+      <p><b>GitHub's own API</b>, <code>GET api.github.com/repos/TautvydasDerzinskas/Frag16/releases</code>, which answers anyone without signing in. Frag16 Server's own process asks it (Electron's main process, or the Docker image's web server), never the window or the browser.</p>
+      <ul>
+        <li>No new service: frag16.com isn't in the path, so the check works even if the site is down.</li>
+        <li>It asks at start and every 6 hours, sending the last answer's tag (<code>If-None-Match</code>), so an unchanged list costs nothing toward GitHub's 60 requests an hour per address.</li>
+        <li>Links come from the API's own <code>html_url</code> and download addresses, and only links into the repository are kept.</li>
+        <li>CI publishes a GitHub release only after the installers and the image are uploaded, so the check never offers what can't be installed yet. Drafts and pre-releases are skipped.</li>
+      </ul>
+      <p><b>Offline and LAN servers</b> get no answer within 10 seconds: that's "couldn't check", in grey, never an error. Frag16 Server keeps the last answer with its settings (<code>updates.json</code>), so the notes still open offline.</p>
+      <p>Considered: a frag16.com route (<code>/api/releases</code>) that reads GitHub once per cache period and serves a curated feed (one more service to run), and GHCR's image tags (no notes, and nothing for the desktop app).</p>
+    </div>
+    <div class="find">
+      <h3>What updating means</h3>
+      <p><b>Docker:</b> pull the new image and start the container again, <code>docker compose pull &amp;&amp; docker compose up -d</code>, as frag16.com's host guide says. The <code>/data</code> volume keeps the settings, the engine (the image copies in a newer one at start) and the game data. The container can't update itself (it has no Docker socket), and it can't tell which tag it was started from, so the card shows the <code>latest</code> commands.</p>
+      <p><b>Desktop app:</b> it doesn't update itself. There's no updater in it, CI builds it with <code>--publish never</code>, and the macOS build is ad-hoc signed, not notarized, which macOS's updater needs. So the card offers this system's installer from the newest release's files, opened in the browser: quit the app, install over it, and the server's settings, engine and admins stay in the app's user data. Windows' installer replaces the app in place; on Linux, the AppImage file is replaced.</p>
+      <p><b>A local build</b> ("dev", or 0.0.0 before CI sets the version) has nothing to compare: the card says so instead of "couldn't check".</p>
+    </div>
+    <div class="find">
+      <h3>Release notes, and what's been seen</h3>
+      <p><b>The notes</b> are the ones semantic-release already writes on each GitHub release (Features, Bug Fixes and so on), read into kind, scope, text and link (<code>notesFromChangelog</code>). A release renamed on GitHub gets that name as its headline.</p>
+      <p><b>"Seen"</b> is one version per install: the newest release its host has been shown. It's kept with the server's settings (<code>/data</code> in Docker, the app's user data on the desktop), not in the browser, so reading the notes on a laptop clears the bell on a phone too.</p>
+      <ul>
+        <li>A new install starts at its own version, so it isn't handed every earlier release's notes.</li>
+        <li>Releases after the last one seen light the bell, installed or not: the bell tells of an update as well as of what the last one brought. Five at most.</li>
+        <li>Opening the notes marks them seen. It never goes back, even after a downgrade.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<div id="options"></div>
+
+<section class="band opt"><div class="wrap">
+  <h2 style="margin-bottom:14px">Side by side</h2>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th>Option</th><th>The version</th><th>The bell</th><th>The notes</th><th>On a phone</th><th>Build</th></tr></thead>
+    <tbody>
+      <tr><td>A About and a dropdown</td><td>Settings › About, a new fifth section</td><td>Icon with a count</td><td>A dropdown under the bell, newest first</td><td>About joins the section row; the dropdown becomes a sheet under the header</td><td>Small: one Settings section and a dropdown</td></tr>
+      <tr><td>B Dock and a window</td><td>Always in the dock, under Network</td><td>"What's new" with a count</td><td>A window: releases on the left, one release's notes on the right</td><td>A row under the server card; the window fills the screen</td><td>Medium: a dock block and a modal window</td></tr>
+      <tr><td>C Status bar and a drawer</td><td>A cell in the status bar; the card itself in the drawer</td><td>Icon with a lamp, no count</td><td>A drawer over the dock: the card first, then the notes</td><td>The bell opens the drawer as a bottom sheet</td><td>Medium: a status bar cell and a drawer</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot" style="margin-top:12px">Chosen: C, on 13 December 2026, with GitHub as the source. One place answers all three questions (am I up to date, what's new, how do I update), and an update's instructions sit right above the notes that say why it's worth it. The status bar is where desktop apps keep their version, so it's in sight on every tab without costing the dock or a Settings section. The drawer covers only the dock, so the console and the players stay in view while you read.</p>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>Where it's built, in <code style="font:inherit">apps/server</code></h2>
+  <p class="lead" style="margin-top:8px">Option C, with each layer tested on its own. Frag16 Server has no Zod, so what comes from GitHub or from disk is checked by hand.</p>
+  <div class="gw">
+    <div class="find"><h3><code>src/shared/releases.ts</code></h3><p>Pure. Versions (<code>parseVersion</code>, <code>compareVersions</code>, <code>releaseVersion</code>: "dev" and 0.0.0 aren't releases), a release as the app keeps it (<code>parseRelease</code>, links into the repository only), <code>checkForUpdate</code>, the "seen" rules above (<code>firstSeen</code>, <code>whatsNew</code>, <code>markSeen</code>) and <code>downloadFor</code>, this system's installer.</p></div>
+    <div class="find"><h3><code>src/main/changelog.ts</code>, <code>github.ts</code></h3><p><code>notesFromChangelog</code> reads a release's notes, as semantic-release writes them, into breaking changes, features, speed-ups, fixes and reverts, each with its scope and link, without the chores. <code>releasesFromGitHub</code> reads the API's answer, skipping drafts and pre-releases.</p></div>
+    <div class="find"><h3><code>src/main/updates.ts</code></h3><p>Asks GitHub at start and every 6 hours (10-second timeout, tag sent, "Check now" at most once a minute), keeps <code>updates.json</code> beside the settings, and gives the window its view. The controller serves it to both hosts.</p></div>
+    <div class="find"><h3><code>src/renderer/panels/updates.ts</code></h3><p>The bell, the status bar's cell and the drawer (a bottom sheet on a phone), with <code>updates-view.ts</code> for the words and <code>styles/_updates.scss</code> for the look.</p></div>
+  </div>
+</div></section>
+
+<script>
+{
+// ---------- The data the three options share ----------
+const MARK = `<svg class="mk" viewBox="0 0 128 128" aria-hidden="true"><g fill="none" stroke="#c4b550" stroke-width="8"><circle cx="64" cy="64" r="46"/><path d="M64 4v24M64 100v24M4 64h24M100 64h24"/></g><path fill="#f4f0dc" d="M46 42H57V86H46V54H39V49Z"/><path fill="#f4f0dc" fill-rule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z"/></svg>`;
+const ic = (id) => `<svg aria-hidden="true"><use href="#i-${id}"/></svg>`;
+
+const RELEASES = [
+  { v: "0.5.0", date: "8 Jan 2027", title: "Map votes, and a quicker play page", notes: [
+    ["feature", "server", "players vote for the next map in the last two minutes of each one"],
+    ["feature", "play", "the play page loads a map's files in parallel"],
+    ["fix", "bots", "bots buy armour again on eco rounds"],
+    ["fix", "console", "the console keeps its place while new lines arrive"]] },
+  { v: "0.4.0", date: "20 Dec 2026", title: "What's new, and a check for updates", notes: [
+    ["feature", "server", "a bell for what's new, and a version check that says how to update"],
+    ["performance", "play", "the play page starts a second sooner"]] },
+  { v: "0.3.1", date: "13 Dec 2026", title: null, notes: [
+    ["fix", "play", "start loading on Play, and start the engine only once it has loaded"]] },
+  { v: "0.3.0", date: "13 Dec 2026", title: null, notes: [
+    ["feature", "server", "new defaults (22 players, 3 s freeze, 30 s buy) and a Play on an empty server switch for bots"]] },
+  { v: "0.2.0", date: "13 Dec 2026", title: null, notes: [
+    ["feature", "play", "a setup window before joining, with Frag16's own sprays"]] },
+];
+const KIND = { feature: "New", fix: "Fix", performance: "Faster", breaking: "Breaking", revert: "Revert" };
+const cmp = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+
+/** The running version in each state, and what the host last saw. Couldn't check and checking show the feed kept from the last check. */
+const STATE = {
+  checking: { running: "0.3.1", seen: "0.3.1", feed: "kept" },
+  current: { running: "0.5.0", seen: "0.3.1", feed: "fresh" },
+  available: { running: "0.3.1", seen: "0.3.1", feed: "fresh" },
+  unknown: { running: "0.3.1", seen: "0.3.1", feed: "kept" },
+};
+const STATES = [["checking", "Checking"], ["current", "Up to date"], ["available", "Update available"], ["unknown", "Couldn't check"]];
+
+function shown(state) {
+  const { running, seen, feed } = STATE[state];
+  return RELEASES.filter((r) => feed === "fresh" || cmp(r.v, "0.3.1") <= 0).map((r) => ({ r, installed: cmp(r.v, running) <= 0, unseen: cmp(r.v, seen) > 0 }));
+}
+const unread = (state) => shown(state).filter((x) => x.unseen).length;
+
+/** The version check's words in each state. */
+function status(state) {
+  return {
+    checking: { lamp: "blink", title: "Checking for updates…", text: "Asking GitHub for the newest release." },
+    current: { lamp: "good", title: "Up to date", text: "0.5.0 is the newest release. Checked 2 minutes ago." },
+    available: { lamp: "warn", title: "0.5.0 is out", text: "Two releases newer than 0.3.1, the one this server runs." },
+    unknown: { lamp: "dim", title: "Couldn't check for updates", text: "This server can't reach GitHub: it may be offline, or on a LAN without internet. It tries again every 6 hours." },
+  }[state];
+}
+const lamp = (kind) => `<i class="lp ${kind}"></i>`;
+const stLine = (state, big = false) => { const s = status(state); return `<span class="st ${s.lamp}">${lamp(s.lamp)}${big ? `<big>${s.title}</big>` : s.title}</span>`; };
+
+/** What to do on this install. */
+function howTo(install, compact = false) {
+  if (install === "docker")
+    return `<div class="how"><p>Pull the new image and start the container again. Settings, the engine and the game data stay in the volume.</p><div class="cmd"><code>docker compose pull &amp;&amp; docker compose up -d</code><span class="btn sm">${ic("copy")}Copy</span></div>${compact ? "" : `<p class="small">Started it with <code>docker run</code>? Pull <code>ghcr.io/tautvydasderzinskas/frag16-server</code>, remove the container, and run it again with the same command.</p>`}</div>`;
+  return `<div class="how"><span class="btn pri lg" style="justify-self:start">${ic("down")}Download 0.5.0 for macOS</span><p>Quit Frag16 Server, which stops the server, then drag the new app into Applications to replace this one. The server's settings, engine and admins stay.</p></div>`;
+}
+
+/** The full card: the line, its words and what to do. */
+function card(state, install, { whatsNewButton = true, compact = false } = {}) {
+  const s = status(state);
+  const actions = {
+    checking: `<span class="seg8"><i></i></span>`,
+    current: `<div class="row"><span class="btn sm">${ic("refresh")}Check now</span>${whatsNewButton ? `<span class="btn sm">${ic("bell")}What's new in 0.5.0</span>` : ""}</div>`,
+    available: `${howTo(install, compact)}${whatsNewButton ? `<div class="row"><span class="btn sm">${ic("bell")}What's new in 0.5.0</span></div>` : ""}`,
+    unknown: `<div class="row"><span class="btn sm">${ic("refresh")}Try again</span><span class="mut" style="font-size:11px">Last checked 3 days ago</span></div>`,
+  }[state];
+  return `<div class="vc ${state}">${stLine(state, true)}<p>${s.text}</p>${actions}</div>`;
+}
+
+/** One release in a list: open with its notes, or closed to its line. */
+function release({ r, installed, unseen }, { open = true, max = 3, state } = {}) {
+  const tag = unseen ? (installed ? `<i class="t new">NEW</i>` : `<i class="t upd">UPDATE TO GET IT</i>`) : r.v === STATE[state].running ? `<i class="t yours">YOURS</i>` : "";
+  const notes = r.notes.slice(0, max).map(([k, sc, text]) => `<li><i class="k ${k}">${KIND[k]}</i><span><span class="sc">${sc} ·</span> ${text}</span></li>`).join("");
+  const more = r.notes.length > max ? `<span class="more">+ ${r.notes.length - max} more</span>` : "";
+  return `<article class="rel${unseen ? " unseen" : ""}${open ? "" : " closed"}"><header><b class="v">${r.v}</b><span class="mut">${r.date}</span><span class="sp"></span>${tag}</header>${open ? `${r.title ? `<h4>${r.title}</h4>` : ""}<ul class="notes">${notes}</ul>${more}` : ""}</article>`;
+}
+
+// ---------- The window ----------
+const TABS = [["server", "home", "Server"], ["console", "prompt", "Console"], ["players", "people", "Players"], ["maps", "map", "Maps"], ["plugins", "plug", "Plugins"], ["settings", "gear", "Settings"]];
+
+function titlebar(s, bell) {
+  const web = s.install === "docker";
+  return `<header class="tb">${web ? "" : `<span class="lights"><i></i><i></i><i></i></span>`}<span class="logo">${MARK}<span class="brand"><span>FRAG<b>16</b></span><small>Self-hosted Server</small></span></span><span class="mut">Counter-Strike 1.6</span><span class="sp"></span><span class="acts">${web ? `<span class="btn addr"><span class="mono">203.0.113.7:27015</span>${ic("copy")}</span><span class="btn">${ic("aim")}Play</span>` : `<span class="btn">${ic("tray")}Hide</span>`}${bell}</span></header>`;
+}
+const tabs = (active) => `<nav class="tabs">${TABS.map(([id, icon, name]) => `<span class="tab" aria-current="${id === active}">${ic(icon)}${name}</span>`).join("")}</nav>`;
+
+function dock(s, extra = "") {
+  const web = s.install === "docker";
+  return `<aside class="dock"><section class="card s"><span class="lamp">Online</span><h1>Frag16 Classic</h1>${web ? "" : `<span class="btn addr" style="max-width:none"><span class="mono">192.168.1.20:27015</span>${ic("copy")}</span>`}<span class="btn lg stop">■ Stop server</span></section><div class="hdr"><span>Players</span><span class="lbl">3 + 3 bots / 22</span></div><div class="pad"><span class="bar s"><i style="width:27%"></i></span></div><div class="hdr"><span>Network</span></div><div class="pad net">${ic("net")}<span>Internet, listed publicly</span></div><p class="pad listing">On frag16.com's server list</p>${extra}</aside>`;
+}
+
+const LOG = `<span>L 12:01:07: "Mira&lt;3&gt;" killed "Bot Rex&lt;8&gt;" with ak47</span><br><span class="ok">Map rotation: de_inferno next, in 12:30.</span><br><span>L 12:01:22: "dust_runner&lt;5&gt;" triggered "Planted_The_Bomb"</span><br><span class="in">› status</span><br><span>hostname: Frag16 Classic</span><br><span>players : 6 active (22 max)</span>`;
+function serverMain() {
+  return `<div class="stats"><div class="stat s"><em>Map</em><span class="field s mono" style="font-weight:bold">de_dust2 ▾</span></div><div class="stat s"><em>Players</em><strong>6 <span class="mut">/ 22</span></strong></div><div class="stat s"><em>Uptime</em><strong>01:42:10</strong></div><div class="stat s"><em>Next map</em><strong>de_inferno</strong></div></div><div class="logbox s"><div class="hdr"><span>Console <span class="lbl">latest lines</span></span><span class="btn sm">Open console</span></div><div class="log">${LOG}</div></div>`;
+}
+function statusbar(extra = "") {
+  return `<footer class="sb"><span class="s">UDP 27015 · Listed</span><span class="s">AMX Mod X · 9 plugins</span><span class="s">YaPB · fill to 6</span><span class="s grow">Online on de_dust2</span>${extra}</footer>`;
+}
+function desk(s, { tab, main, dockExtra = "", sbExtra = "", bell, overlay = "" }) {
+  return `<div class="screen">${titlebar(s, bell)}${tabs(tab)}<div class="frame"><main class="main">${main}</main>${dock(s, dockExtra)}</div>${statusbar(sbExtra)}${overlay}</div>`;
+}
+function phone(s, { tab, body, bell, overlay = "" }) {
+  return `<div class="screen ph"><header class="tb"><span class="logo">${MARK}<span class="brand"><span>FRAG<b>16</b></span><small>Self-hosted</small></span></span><span class="sp"></span><span class="acts"><span class="btn addr"><span class="mono">203.0.113.7:27015</span></span><span class="btn ic">${ic("aim")}</span>${bell}</span></header><div class="pbody">${body}</div><nav class="btabs">${TABS.map(([id, icon, name]) => `<span aria-current="${id === tab}">${ic(icon)}${name}</span>`).join("")}</nav>${overlay}</div>`;
+}
+const phoneServer = (extra = "") => `<section class="card s"><span class="lamp">Online</span><h1>Frag16 Classic</h1><span class="btn lg stop" style="height:40px">■ Stop server</span>${extra}</section><div class="stats"><div class="stat s"><em>Map</em><strong class="mono">de_dust2</strong></div><div class="stat s"><em>Players</em><strong>6 <span class="mut">/ 22</span></strong></div><div class="stat s"><em>Uptime</em><strong>01:42:10</strong></div><div class="stat s"><em>Next map</em><strong>de_inferno</strong></div></div><div class="logbox s"><div class="hdr"><span>Console</span></div><div class="log">${LOG}</div></div>`;
+
+// ---------- Option A: Settings › About, and a dropdown under the bell ----------
+function bellA(s, n = unread(s.state)) {
+  return `<button type="button" class="btn ic bell${n ? " on" : ""}" data-bell aria-label="What's new${n ? `, ${n} new` : ""}" aria-expanded="${s.open}">${ic("bell")}${n ? `<span class="badge">${n}</span>` : ""}</button>`;
+}
+function aboutA(s, isPhone = false) {
+  const { running } = STATE[s.state];
+  const sections = [["gear", "General"], ["rules", isPhone ? "Rules" : "Game rules"], ["bot", "Bots"], ["shield", "Admins"], ["info", "About"]];
+  const nav = `<div class="sections">${sections.map(([i, n]) => `<span class="section r" aria-current="${n === "About"}">${ic(i)}${n}</span>`).join("")}</div>`;
+  const page = `<div class="page"><section class="grp s"><div class="hdr"><span>${ic("info")}Frag16 Self-hosted Server</span><small>About</small></div><div class="kvs"><span>Version</span><b class="mono">${running}</b><span>Installed as</span><span>${s.install === "docker" ? "Docker image" : "Desktop app · macOS"}</span><span>Updates from</span><span>GitHub, every 6 hours</span></div></section><section class="grp s"><div class="hdr"><span>${ic("up")}Updates</span></div>${card(s.state, s.install, { compact: isPhone })}</section></div>`;
+  return isPhone ? `${nav}${page}` : `<div class="setl">${nav}${page}</div>`;
+}
+function dropdownA(s, style) {
+  const list = shown(s.state);
+  const n = unread(s.state);
+  const tip = s.state === "available" ? `<div class="tip">${lamp("warn")}<span><b>0.5.0 is out.</b> <span class="lnk">How to update</span></span></div>` : "";
+  return `<div class="pop r" style="${style}"><div class="hdr"><span>${ic("bell")}What's new</span><span class="lbl">${n ? `${n} new` : "Nothing new"}</span></div>${tip}<div class="list">${list.map((x, i) => release(x, { open: x.unseen || i === 0, max: 2, state: s.state })).join("")}</div><div class="ft"><span class="lnk">All releases on GitHub ${ic("ext")}</span><span class="mut">Seen once opened</span></div></div>`;
+}
+const A = {
+  id: "A",
+  name: "About in Settings, and a dropdown under the bell",
+  pitch: ["Settings gets a fifth section, <b>About</b>: the version, how it's installed and the update card, like Thingport's administration overview. The bell sits at the right of the title bar with a count, and opens a dropdown of the releases, newest first, the unseen ones marked.", "When an update is out, the dropdown's first line says so and links to About for the steps."],
+  good: ["The smallest build: one Settings section and a dropdown", "Familiar: the version where app settings are, notes under a bell", "Nothing new on the main screens"],
+  bad: ["The version is two clicks away; an update is noticed only through the bell", "The dropdown is narrow for a release with many notes", "A fifth section crowds the phone's section row"],
+  desk: (s) => desk(s, { tab: "settings", main: aboutA(s), bell: bellA(s), overlay: s.open ? dropdownA(s, "top:36px;right:8px;width:340px;max-height:440px") : "" }),
+  phone: (s) => phone(s, { tab: "settings", body: aboutA(s, true), bell: bellA(s), overlay: s.open ? dropdownA(s, "top:48px;left:0;right:0;bottom:56px") : "" }),
+  states: (s) => ({ min: 330, html: (st) => `<section class="grp s" style="background:var(--row)"><div class="hdr"><span>${ic("up")}Updates</span></div>${card(st, s.install)}</section>` }),
+  bellBg: "var(--bg)",
+  bell: (s, n) => bellA(s, n),
+};
+
+// ---------- Option B: the version in the dock, and a What's new window ----------
+function bellB(s, n = unread(s.state), isPhone = false) {
+  const label = isPhone ? "" : "What's new";
+  return `<button type="button" class="btn bell${isPhone ? " ic" : ""}${n ? " on" : ""}" data-bell aria-label="What's new${n ? `, ${n} new` : ""}" aria-expanded="${s.open}">${ic("bell")}${label}${n ? (isPhone ? `<span class="badge">${n}</span>` : `<span class="count">${n}</span>`) : ""}</button>`;
+}
+function blockB(s, state = s.state) {
+  const { running } = STATE[state];
+  const body = {
+    checking: `<div class="line">${stLine("checking")}</div>`,
+    current: `<div class="line">${stLine("current")}<span class="btn sm">What's new</span></div>`,
+    available: `<div class="upd s"><b>${lamp("warn")} 0.5.0 is out</b><span class="mut">Two releases newer than yours.</span><span class="btn pri">${ic("up")}How to update</span></div>`,
+    unknown: `<div class="line"><span class="st dim">${lamp("dim")}Couldn't check</span><span class="btn sm ic" title="Try again">${ic("refresh")}</span></div>`,
+  }[state];
+  return `<div class="hdr"><span>Version</span><span class="lbl mono">${running}</span></div><div class="pad vb">${body}</div>`;
+}
+function phoneRowB(s) {
+  const { running } = STATE[s.state];
+  const right = { checking: stLine("checking"), current: stLine("current"), available: `<span class="btn pri">${ic("up")}0.5.0 is out</span>`, unknown: `<span class="st dim">${lamp("dim")}Couldn't check</span>` }[s.state];
+  return `<div class="vb" style="border-top:1px solid var(--panel);padding-top:8px"><div class="line"><span class="mut">Version <b class="mono" style="color:#fff">${running}</b></span>${right}</div></div>`;
+}
+function windowB(s, isPhone) {
+  const list = shown(s.state);
+  const pick = list.find((x) => x.unseen) ?? list[0];
+  const r = pick.r;
+  const band = `<div class="wband ${s.state}">${stLine(s.state)}<span class="mut">${status(s.state).text}</span>${s.state === "available" ? `<div style="flex-basis:100%">${howTo(s.install, true)}</div>` : ""}</div>`;
+  const groups = ["breaking", "feature", "performance", "fix"].map((k) => [k, r.notes.filter(([kk]) => kk === k)]).filter(([, n]) => n.length);
+  const detail = `<div class="detail"><div class="meta"><b class="mono" style="color:#fff;font-size:13px">${r.v}</b><span>${r.date}</span>${pick.unseen ? (pick.installed ? `<i class="t new">NEW</i>` : `<i class="t upd">UPDATE TO GET IT</i>`) : ""}</div>${r.title ? `<h3>${r.title}</h3>` : ""}${groups.map(([k, notes]) => `<h5>${{ feature: "New", fix: "Fixed", performance: "Faster", breaking: "Breaking" }[k]}</h5><ul class="notes">${notes.map(([kk, sc, text]) => `<li><i class="k ${kk}">${KIND[kk]}</i><span><span class="sc">${sc} ·</span> ${text}</span></li>`).join("")}</ul>`).join("")}<span class="lnk" style="margin-top:4px">${r.v} on GitHub ${ic("ext")}</span></div>`;
+  const nav = isPhone
+    ? `<div class="chips">${list.map((x) => `<span aria-current="${x === pick}">${x.unseen ? `<i class="dot" style="width:7px;height:7px;background:var(--accent)"></i>` : ""}<b>${x.r.v}</b></span>`).join("")}</div>`
+    : `<div class="rail">${list.map((x) => `<span aria-current="${x === pick}">${x.unseen ? `<i class="dot"></i>` : ""}<b>${x.r.v}</b><small>${x.r.date.replace(/ 20\d\d$/, "")}</small></span>`).join("")}</div>`;
+  const style = isPhone ? "inset:0" : "left:170px;top:60px;width:620px;height:460px";
+  return `<div class="veil"></div><div class="win r" style="${style}"><div class="wt">${ic("bell")}What's new<span class="x">${ic("x")}</span></div>${band}${isPhone ? `${nav}<div style="flex:1;min-height:0;display:grid">${detail}</div>` : `<div class="wbody">${nav}${detail}</div>`}</div>`;
+}
+const B = {
+  id: "B",
+  name: "The version in the dock, and a What's new window",
+  pitch: ["The dock gets a <b>Version</b> block under Network: the running version, and a lamp that turns amber with <b>How to update</b> when a release is out. The bell is a labelled button, <b>What's new</b>, with a count.", "It opens a window: the releases down the left, the chosen release's notes on the right, and a band across the top with the version check and, when there's an update, its steps."],
+  good: ["The version is always in sight on the desktop, beside the server it describes", "The window has room for a release with many notes", "A labelled bell is easy to find"],
+  bad: ["Adds weight to a dock that's already full", "Two homes: on a phone the block moves under the server card", "A modal window hides the server while you read"],
+  desk: (s) => desk(s, { tab: "server", main: serverMain(), dockExtra: blockB(s), bell: bellB(s), overlay: s.open ? windowB(s, false) : "" }),
+  phone: (s) => phone(s, { tab: "server", body: phoneServer(phoneRowB(s)), bell: bellB(s, unread(s.state), true), overlay: s.open ? windowB(s, true) : "" }),
+  states: (s) => ({ min: 236, max: 236, html: (st) => `<aside class="dock" style="padding:0 0 4px;background:var(--panel)">${blockB(s, st)}</aside>` }),
+  bellBg: "var(--bg)",
+  bell: (s, n) => bellB(s, n),
+};
+
+// ---------- Option C: the version in the status bar, and an Updates drawer ----------
+function bellC(s, n = unread(s.state)) {
+  return `<button type="button" class="btn ic bell${n ? " on" : ""}" data-bell aria-label="Updates and what's new${n ? `, ${n} new` : ""}" aria-expanded="${s.open}">${ic("bell")}${n ? `<i class="ldot"></i>` : ""}</button>`;
+}
+function cellC(state) {
+  const { running } = STATE[state];
+  const inner = {
+    checking: `${lamp("blink")}Checking for updates…`,
+    current: `${lamp("good")}Frag16 ${running} · Up to date`,
+    available: `${ic("up")}0.5.0 is out · Update`,
+    unknown: `${lamp("dim")}Frag16 ${running} · Couldn't check`,
+  }[state];
+  return `<span class="s vcell ${state}" data-bell role="button" tabindex="-1">${inner}</span>`;
+}
+function drawerC(s, isPhone) {
+  const list = shown(s.state);
+  const n = unread(s.state);
+  const body = `<div class="body">${card(s.state, s.install, { whatsNewButton: false, compact: isPhone })}<div class="sep"><span>What's new</span><small>${n ? `${n} new` : "Nothing new"}</small></div>${list.map((x, i) => release(x, { open: x.unseen || i === 0, max: isPhone ? 2 : 3, state: s.state })).join("")}<span class="lnk">All releases on GitHub ${ic("ext")}</span></div>`;
+  const head = `<div class="hdr"><span>${ic("bell")}Updates</span><span class="btn sm ic" style="width:20px">${ic("x")}</span></div>`;
+  if (isPhone) return `<div class="veil"></div><div class="drawer r" style="left:0;right:0;bottom:0;height:86%">${`<span class="grab"></span>`}${head}${body}</div>`;
+  return `<div class="drawer r" style="right:0;top:70px;bottom:26px;width:330px">${head}${body}</div>`;
+}
+const C = {
+  id: "C",
+  name: "The version in the status bar, and an Updates drawer",
+  chosen: "13 Dec 2026",
+  pitch: ["The status bar gets a <b>version cell</b> at its right end: \"Frag16 0.3.1 · Up to date\", or an amber \"0.5.0 is out · Update\". The bell is an icon with a small lamp, the dock's language, when there's something unseen.", "Both open one <b>Updates</b> drawer over the dock: the version card first, with this install's steps when an update is out, then What's new, newest first, the unseen releases open and marked. On a phone the bell opens it as a bottom sheet."],
+  good: ["One place answers am I up to date, what's new and how to update", "An update's steps sit right above the notes that say why", "The status bar is where desktop apps keep their version: in sight on every tab, at no cost to the dock", "The drawer covers only the dock; the console and players stay in view"],
+  bad: ["The status bar is hidden on a phone, so there the bell is the only way in", "A lamp says something's new but not how much", "A drawer is a new component to build"],
+  desk: (s) => desk(s, { tab: "server", main: serverMain(), sbExtra: cellC(s.state), bell: bellC(s), overlay: s.open ? drawerC(s, false) : "" }),
+  phone: (s) => phone(s, { tab: "server", body: phoneServer(), bell: bellC(s), overlay: s.open ? drawerC(s, true) : "" }),
+  states: (s) => ({ min: 300, max: 330, html: (st) => `<div style="display:grid;gap:8px"><footer class="sb" style="padding:3px 0;background:var(--bg)">${cellC(st)}</footer><div class="drawer" style="position:static;box-shadow:none"><div class="body">${card(st, s.install, { whatsNewButton: false })}</div></div></div>` }),
+  bellBg: "var(--bg)",
+  bell: (s, n) => bellC(s, n),
+};
+
+const OPTIONS = [A, B, C];
+
+// ---------- Page state and rendering ----------
+// ?size=phone&install=desktop&state=current&open=0 opens the page on those choices.
+const query = new URLSearchParams(location.search);
+const pick = (key, values, fallback) => (values.includes(query.get(key)) ? query.get(key) : fallback);
+const S = {
+  size: pick("size", ["desk", "phone"], "desk"),
+  install: pick("install", ["docker", "desktop"], "docker"),
+  state: pick("state", ["checking", "current", "available", "unknown"], "available"),
+  open: query.get("open") !== "0",
+};
+const SIZES = { desk: { w: 960, h: 600 }, phone: { w: 390, h: 844 } };
+
+function syncControls() {
+  for (const seg of document.querySelectorAll(".seg[data-key]")) {
+    const key = seg.dataset.key;
+    const value = key === "open" ? (S.open ? "open" : "closed") : S[key];
+    for (const b of seg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === value));
+  }
+  document.getElementById("phoneNote").hidden = !(S.size === "phone" && S.install === "desktop");
+}
+
+function fit(stage) {
+  const { w, h } = SIZES[S.size];
+  const max = Math.min(stage.parentElement.clientWidth, S.size === "phone" ? 420 : 1240);
+  const scale = Math.min(S.size === "phone" ? 1 : 1.3, max / w);
+  stage.style.width = `${w * scale}px`;
+  stage.style.height = `${h * scale}px`;
+  const screen = stage.firstElementChild;
+  screen.style.width = `${w}px`;
+  screen.style.height = `${h}px`;
+  screen.style.transform = `scale(${scale})`;
+}
+
+const root = document.getElementById("options");
+const bands = [];
+for (const option of OPTIONS) {
+  const band = document.createElement("section");
+  band.className = "band opt";
+  band.id = `option-${option.id}`;
+  band.innerHTML = `<div class="wrap"><div class="head"><div><h2><span class="letter">${option.id}</span>${option.name}${option.chosen ? `<span class="rec">Chosen ${option.chosen}</span>` : ""}</h2>${option.pitch.map((p) => `<p class="pitch">${p}</p>`).join("")}</div><div class="verdict">${option.good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${option.bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div></div><div class="stage"></div><p class="sub">The version check in each state <small>true size</small></p><div class="strip states"></div><p class="sub">The bell <small>true size, read and unread</small></p><div class="strip bells"></div></div>`;
+  root.append(band);
+  bands.push([option, band]);
+}
+
+function render() {
+  syncControls();
+  const s = { ...S, install: S.size === "phone" ? "docker" : S.install };
+  for (const [option, band] of bands) {
+    const stage = band.querySelector(".stage");
+    stage.innerHTML = S.size === "phone" ? option.phone(s) : option.desk(s);
+    fit(stage);
+    const st = option.states({ ...S });
+    const strip = band.querySelector(".states");
+    strip.style.gridTemplateColumns = `repeat(auto-fill,minmax(${st.min}px,${st.max ? `${st.max}px` : "1fr"}))`;
+    strip.innerHTML = STATES.map(([key, name]) => `<div class="cell"><span>${name}</span><div class="true">${st.html(key)}</div></div>`).join("");
+    const bells = band.querySelector(".bells");
+    bells.style.gridTemplateColumns = "repeat(auto-fill,minmax(180px,max-content))";
+    const sample = { ...S, open: false };
+    bells.innerHTML = [["Nothing new", 0], ["Two releases unseen", 2]].map(([name, n]) => `<div class="cell"><span>${name}</span><div class="true" style="display:flex;justify-content:flex-end;gap:6px;padding:9px 12px;background:${option.bellBg}">${s.install === "docker" ? `<span class="btn">${ic("aim")}Play</span>` : `<span class="btn">${ic("tray")}Hide</span>`}${option.bell(sample, n)}</div></div>`).join("");
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".seg[data-key] button");
+  if (b) {
+    const key = b.closest(".seg").dataset.key;
+    if (key === "open") S.open = b.dataset.v === "open";
+    else S[key] = b.dataset.v;
+    render();
+    return;
+  }
+  if (e.target.closest(".stage [data-bell]")) {
+    S.open = !S.open;
+    render();
+  }
+});
+addEventListener("resize", () => bands.forEach(([, band]) => fit(band.querySelector(".stage"))));
+render();
+}
+</script>
+</body>
+</html>

@@ -103,8 +103,11 @@ desktop apps for macOS (Apple Silicon), Windows and Linux on a draft GitHub rele
 under the same version and as `latest`, then publishes the release. Commits that make no release publish no image,
 so `latest` stays on the newest release. The installers keep the same file names on every release
 (`frag16-server-windows-x64.exe` and so on), so the README's `releases/latest/download/` links always fetch the
-newest. The site and its services aren't versioned yet. A manual CI run with **desktop** ticked builds the apps from
-any branch without releasing them.
+newest. The server app's version check reads the published releases from GitHub's API and shows their notes in its
+Updates drawer (`apps/server/src/main/updates.ts`), so a release's notes are what hosts read there: the subjects of
+its `feat`, `fix`, `perf` and `revert` commits and its breaking changes, as semantic-release writes them. Renaming a
+release on GitHub gives it a headline there. The site and its services aren't versioned yet. A manual CI run with
+**desktop** ticked builds the apps from any branch without releasing them.
 
 ## The server list
 
