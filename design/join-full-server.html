@@ -190,6 +190,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--pa
 <section class="band"><div class="wrap">
   <h1>Joining a full server: wait for a slot</h1>
   <p class="lead">When the server is full, the play page <b>waits for a slot and joins the moment someone leaves</b>, so a player can get into their favourite server sooner or later. It shows how long it has waited and how many tries it has made, and the player can stop at any time. Pick <b>where that wait shows</b>: four options below, all working (the clock runs; press <b>A player leaves</b> to watch one get in).</p>
+  <p class="lead"><b>Chosen: A, Keep trying on the Couldn't join window</b> (2026-12-13), built in <code>components/game/FullServerWindow.tsx</code> and <code>ServerFull.keepTrying</code> in <code>lib/game/session.ts</code>. The wait starts when the player presses Keep trying, and never gives up on its own.</p>
   <p class="lead">How the wait works is the same in all four (below the findings). The game screen and the Retro Panel theme are <b>dark only</b>, so there is no light version to compare.</p>
   <div class="controls">
     <label>Size</label>
@@ -207,7 +208,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--pa
     <div class="find"><h3>The page knows the count before joining</h3><p>The play page's <code>server.json</code> has <code>players</code> and <code>slots</code>. Frag16 Server refreshes them every 2 s from its own A2S query of the game server, so looking every 4 s costs the game server nothing. The site's game page gets the same numbers from the server list.</p></div>
     <div class="find"><h3>Bots never fill a server against people</h3><p>Frag16 Server leaves YaPB's <code>yb_autovacate</code> at its defaults: bots keep one slot free for a person, and one is kicked as soon as a person connects (YaPB checks every 0.4 s). So <b>full means full of people</b>. If two people join within the same 0.4 s, the second is turned down once and the next try gets in.</p></div>
     <div class="find"><h3>The engine stays up while it waits</h3><p>The engine can start only once per page, but it doesn't need to start again: after a refusal it sits disconnected, and each try is the same <code>connect</code> again. No reload, so nothing downloads twice. (On plain HTTP the files aren't kept, so every reload would fetch the whole 50 MB again.)</p></div>
-    <div class="find"><h3>"Busy" is a second kind of full <span class="tag ask">question</span></h3><p>FWGS turns down a 4th join from one address while 3 are still loading (<code>sv_connect_max_per_ip</code> 3). Every play page player comes through the bridge from <code>127.0.0.1</code>, so a LAN party pressing Play together hits it. The wait treats it like full. Frag16 Server could also turn the limit off for the bridge.</p></div>
+    <div class="find"><h3>"Busy" is a second kind of full <span class="tag">limit raised</span></h3><p>FWGS turns down a 4th join from one address while 3 are still loading (<code>sv_connect_max_per_ip</code> 3). Every play page player comes through the bridge from <code>127.0.0.1</code>, so a LAN party pressing Play together hits it. The wait treats it like full, and Frag16 Server now sets the limit to half the slots (at least 3), so a group can join together while one address still can't fill the server.</p></div>
   </div>
 
   <h2 style="margin:28px 0 14px">Three ways to try again</h2>
@@ -222,11 +223,11 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--pa
 
   <h2 style="margin-top:28px">How the wait works, in every option</h2>
   <ol class="how">
-    <li><b>Find out it's full.</b> After Play, the page reads the count while the files load. If all slots are taken, it waits instead of connecting. If the engine is turned down as full anyway (someone took the last slot first), it waits too.</li>
+    <li><b>Find out it's full.</b> The join loads as usual and connects; a server with no free slot turns it down, and the page reads that at once (no more 30 s stall). In the chosen A, the window then offers Keep trying.</li>
     <li><b>Look, don't knock.</b> It reads <code>server.json</code> every 4 s and tries only when a slot shows free. After a try that's turned down, the next waits 5 s, then 7.5 s, 11 s and so on up to 30 s, each moved by up to 20% so waiting players don't all try at once (<code>lib/game/slotWait.ts</code>). Where there's no count to read, it tries on that backoff alone.</li>
-    <li><b>Download meanwhile.</b> The game files and the engine load during the wait, so the join that follows takes seconds. If the map changes while you wait, the page fetches the new map's files before it tries.</li>
+    <li><b>Loaded already.</b> The engine and the game files are in before the server answers, so the join that follows a free slot takes seconds. If the map changes while you wait, the page fetches the new map's files before it tries.</li>
     <li><b>Never give up, always stoppable.</b> It waits until you get in or press Stop waiting. The time waited and the tries show the whole time; screen readers hear when the wait starts and when you get in, not every second.</li>
-    <li><b>Say when you're in.</b> A short sound and the tab's title (<i>"In: My LAN server"</i>), since a long wait often happens in another tab. The browser slows a background tab's timers, so a hidden tab may look once a minute instead of every 4 s.</li>
+    <li><b>Say when you're in.</b> A short sound and the tab's title (<i>"In game · My LAN server"</i>), since a long wait often happens in another tab. The browser slows a background tab's timers, so a hidden tab may look once a minute instead of every 4 s.</li>
     <li><b>Other refusals end the join at once</b>, with the server's reason (a wrong password, a ban), on the Couldn't join window, instead of after a 30 s stall.</li>
   </ol>
 </div></section>
@@ -238,13 +239,13 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--pa
   <div class="cmp-wrap"><table class="cmp">
     <thead><tr><th>Option</th><th>Starts</th><th>Where it shows</th><th>Tries and time</th><th>Phone</th><th>Effort</th></tr></thead>
     <tbody>
-      <tr><td>A Keep trying</td><td>On a click</td><td>The Couldn't join window turns into the wait</td><td>One line</td><td>Same window, full width</td><td>Low</td></tr>
+      <tr class="pick"><td>A Keep trying (chosen)</td><td>On a click</td><td>The Couldn't join window turns into the wait</td><td>One line</td><td>Same window, full width</td><td>Low</td></tr>
       <tr><td>B In the strip</td><td>By itself</td><td>The loading strip's Connect step, in orange</td><td>One line beside the bar</td><td>Strip only; slots hidden</td><td>Low</td></tr>
-      <tr class="pick"><td>C Waiting card</td><td>By itself</td><td>A window over the loading view; the strip stays in view</td><td>Three big numbers and the slots</td><td>A sheet above the strip</td><td>Medium</td></tr>
+      <tr><td>C Waiting card</td><td>By itself</td><td>A window over the loading view; the strip stays in view</td><td>Three big numbers and the slots</td><td>A sheet above the strip</td><td>Medium</td></tr>
       <tr><td>D In the setup window</td><td>On Play, shown before it</td><td>The setup window stays open and waits in its footer</td><td>The footer's bar</td><td>Full-screen window</td><td>Medium, and it touches the setup window's code</td></tr>
     </tbody>
   </table></div>
-  <p class="foot" style="margin-top:12px"><b style="color:var(--text)">My pick is C.</b> You asked for the page to keep trying until the player gets in, so it shouldn't wait for a click (A) or hide in a strip that looks like a slow download (B). A card says plainly what is happening, shows the tries and the time you asked for, and has one obvious Stop waiting, while the strip below keeps showing the files load. It works the same on the site's game page, which has no setup window (D). When the player stops, the card becomes A's window, so Keep trying is still one click away.</p>
+  <p class="foot" style="margin-top:12px"><b style="color:var(--text)">My pick was C; A was chosen</b>: the wait starts only when the player asks for it, on the window every failed join already ends on. My reasoning for C: you asked for the page to keep trying until the player gets in, so it shouldn't wait for a click (A) or hide in a strip that looks like a slow download (B). A card says plainly what is happening, shows the tries and the time you asked for, and has one obvious Stop waiting, while the strip below keeps showing the files load. It works the same on the site's game page, which has no setup window (D). When the player stops, the card becomes A's window, so Keep trying is still one click away.</p>
 </div></section>
 
 <script>
@@ -288,7 +289,7 @@ function waitingBody(sim) {
 
 const OPTIONS = [
   {
-    id: "A", name: "Keep trying, on the Couldn't join window", start: "ask",
+    id: "A", name: "Keep trying, on the Couldn't join window", start: "ask", chosen: true,
     pitch: "Joining a full server ends on the Couldn't join window, as any failed join does today, but with Keep trying in place of Try again. Pressing it turns the same window into the wait: the slots, the time and the tries, with Stop waiting. The loading view stays dimmed behind it.",
     good: ["Nothing happens that the player didn't ask for", "Reuses the window players already know; least to build"],
     bad: ["One more click, and a player who walks away never gets in", "The loading strip behind is dimmed, so the download is hard to see"],
@@ -371,7 +372,7 @@ for (const option of OPTIONS) {
   const band = document.createElement("section");
   band.className = "band opt";
   band.id = `option-${option.id}`;
-  band.innerHTML = `<div class="wrap"><div class="head"><div><h2><span class="letter">${option.id}</span>${option.name}${option.pick ? '<span class="rec">My pick</span>' : ""}</h2><p class="pitch">${option.pitch}</p></div><div class="verdict">${option.good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${option.bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div></div><div class="stage"></div></div>`;
+  band.innerHTML = `<div class="wrap"><div class="head"><div><h2><span class="letter">${option.id}</span>${option.name}${option.chosen ? '<span class="rec">Chosen</span>' : ""}${option.pick ? '<span class="rec" style="background:var(--accent)">My pick</span>' : ""}</h2><p class="pitch">${option.pitch}</p></div><div class="verdict">${option.good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${option.bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div></div><div class="stage"></div></div>`;
   root.append(band);
   const stage = band.querySelector(".stage");
   stages.push([option, stage]);
