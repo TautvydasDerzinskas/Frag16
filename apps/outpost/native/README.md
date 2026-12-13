@@ -42,6 +42,10 @@ The AMX Mod X Development Team supplies StatsX, its language file, the CSX modul
 
 The patch uses the CS `ResetHUD` spawn message in place of the Ham Sandwich hook, defines the default HUD and chat options in the script and omits the optional Stats Configuration menu. The core converts engine cvar values to Pawn's 64-bit floating-point format for round and HUD timers. Each server keeps its own name-based rankings across launches.
 
+## Vote kick
+
+Outpost's own plugin (`plugins/votekick.sma`), written for these rules after [LAN Vote Kick](https://github.com/andygruber/retro-lan) (`gameservers/cs16-srv/plugins/lan_votekick.sma`). That plugin bans by address, which would shut out every web player at once, since they all come through the host's bridge from one local address. This one keeps its own list instead, keyed by Xash3D's `ID_` and the client's uuid, then the address, then the name, and saves it in `data/votekick.ini`. It sends each player's state as StatusValue slots 42 and 43, after Zombie Plague's bridge, for the web HUD's button. `votekick.inc` holds the rules as pure functions, which `check_votekick` tests along with the plugin's load and commands.
+
 ## Zombie Plague 5.0.8
 
 Zombie Plague by MeRcyLeZZ and the ZP Dev Team ([plugin thread](https://forums.alliedmods.net/showthread.php?p=636755)). Every script keeps its GPL notice. The build downloads the 5.0.8 release and its media pack from the [AMXX.pl mirror](https://amxx.pl/topic/91656-zombie-mod-plague-50/). The mirror has no publisher signature, so `zombie.py` pins both archives by SHA-256. The build compiles all 76 scripts from source after applying `zp508.patch`; the release's compiled plugins are never used. The bundle's `zombie_plague` folder holds the plugins, the ammo packs edition's plugin list (as `plugins-zombie_plague.ini`), the configuration files, the CSDM spawn points, both language files and the media pack: one player model, five weapon models, 39 sounds and a sprite. Everything else ZP precaches is stock Half-Life or Counter-Strike data. The patched scripts are in `source/native-sources.tar.gz`.

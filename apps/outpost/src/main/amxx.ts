@@ -19,6 +19,8 @@ export const catalog: Plugin[] = [
     description: 'Announce round starts, streaks and the last player.' },
   { id: 'statsx', name: 'StatsX', required: true,
     description: 'Round totals and team scores. Try /rank or /top15.' },
+  { id: 'votekick', name: 'Vote kick', required: true,
+    description: 'A dead player with 5 kills can ask their team to vote a teammate off, once in 5 minutes.' },
   { id: 'zombie_plague', name: 'Zombie Plague 5.0.8', tier: 1,
     description: 'Zombies infect humans in seven game modes, with classes, ammo packs and extra items. Press M for the menu.',
     // Its media pack, the stock sounds and models its plugins and configs name, and the sky it switches to. Also
