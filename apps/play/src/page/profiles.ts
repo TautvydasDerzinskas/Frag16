@@ -2,6 +2,7 @@
 // first visit since profiles turns the one setup the page kept before into the first profile. Kept free of the DOM so
 // it is unit tested.
 import { adminKeyName } from "../../../web/lib/game/adminKey";
+import { memoryStorage } from "../../../web/lib/game/setup/profileBook";
 import { addProfile, listProfiles, readProfile } from "../../../web/lib/game/setup/profileStore";
 import { newProfile, type PlayerProfile } from "../../../web/lib/game/setup/profiles";
 import { loadSetup, NAME_KEY, PICTURE_KEY, SERVER_ID, SETUP_KEY } from "./server";
@@ -37,4 +38,20 @@ export function loadProfiles(
     // Refused: the old keys stay, and nothing reads them again now there is a profile.
   }
   return listProfiles(local);
+}
+
+/**
+ * Where the page keeps its profiles: the browser's storage, with the profiles loaded (the first one made on the first
+ * visit), or, where the browser won't keep a profile, storage in memory with the first one, for this visit.
+ */
+export function profileStorage(
+  local: Storage | null,
+  now: number = Date.now(),
+  random: () => number = Math.random,
+): Storage {
+  const [first] = loadProfiles(local, now, random);
+  if (local && listProfiles(local).length > 0) return local;
+  const memory = memoryStorage();
+  if (first) addProfile(memory, first);
+  return memory;
 }

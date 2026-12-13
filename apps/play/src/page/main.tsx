@@ -3,8 +3,11 @@
 import { createRoot } from "react-dom/client";
 import "@/app/globals.scss";
 import { GameScreen, type GameExit } from "@/components/game/GameScreen";
+import { memoryStorage, openProfileBook } from "../../../web/lib/game/setup/profileBook";
+import { touchesProfiles } from "../../../web/lib/game/setup/profileStore";
 import { Offline } from "./Offline";
-import { loadServer, loadSetup, renameLegacyKeys, saveSetup, socketUrl } from "./server";
+import { profileStorage } from "./profiles";
+import { loadServer, renameLegacyKeys, SERVER_ID, socketUrl } from "./server";
 
 /** The page's storage, or null where the browser refuses it (some private windows throw on access). */
 function pageStorage(): Storage | null {
@@ -15,6 +18,24 @@ function pageStorage(): Storage | null {
   }
 }
 
+/** This tab's own storage: which player profile it plays as. */
+function tabStorage(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Calls back when another tab changes the player profiles. */
+function watchProfiles(onChange: () => void): () => void {
+  const onStorage = (e: StorageEvent) => {
+    if (e.storageArea === window.localStorage && touchesProfiles(e.key)) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => window.removeEventListener("storage", onStorage);
+}
+
 renameLegacyKeys(pageStorage());
 const exit: GameExit = { href: "../", label: "Back to Frag16 Server" };
 const root = createRoot(document.getElementById("root")!);
@@ -22,22 +43,22 @@ const load = await loadServer((url) => fetch(url, { cache: "no-store" }));
 if (load.kind === "offline") root.render(<Offline message={load.message} exit={exit} />);
 else {
   document.title = `${load.server.name} · Frag16 Server`;
-  const storage = pageStorage();
-  const kept = loadSetup(storage);
+  const book = openProfileBook({
+    local: profileStorage(pageStorage()),
+    session: tabStorage() ?? memoryStorage(),
+    server: SERVER_ID,
+    watch: watchProfiles,
+  });
   root.render(
     <GameScreen
       server={load.server}
-      name={kept.setup.name}
+      name={book.tab().profile?.setup.name ?? "Player"}
       guest={false}
       loginHref=""
       contentBase="content/"
       bridge={{ kind: "server", url: socketUrl(location.href) }}
       exit={exit}
-      setup={{
-        initial: kept.setup,
-        picture: kept.picture,
-        save: (setup, picture) => saveSetup(storage, setup, picture),
-      }}
+      setup={{ book }}
     />,
   );
 }

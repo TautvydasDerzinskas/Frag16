@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { adminKey, adminKeyName } from "../../../web/lib/game/adminKey";
 import { addProfile, listProfiles, readPicture } from "../../../web/lib/game/setup/profileStore";
 import { newProfile } from "../../../web/lib/game/setup/profiles";
-import { defaultSetup, withSetting } from "../../../web/lib/game/setup/setup";
-import { FIRST_PROFILE, loadProfiles } from "./profiles";
-import { saveSetup } from "./server";
+import { defaultSetup, withSetting, writeSetup } from "../../../web/lib/game/setup/setup";
+import { FIRST_PROFILE, loadProfiles, profileStorage } from "./profiles";
 
 function memory(): Storage {
   const items = new Map<string, string>();
@@ -31,7 +30,9 @@ function before() {
     spray: { kind: "picture" as const },
     fps: true,
   };
-  saveSetup(local, setup, PICTURE);
+  writeSetup(local, "frag16.play.setup", setup);
+  local.setItem("frag16.play.name", "Viper");
+  local.setItem("frag16.play.spray", PICTURE);
   local.setItem(adminKeyName("server"), SECRET);
   return { local, setup };
 }
@@ -117,5 +118,29 @@ describe("the play page's profiles", () => {
     expect(local.getItem("frag16.play.setup")).not.toBeNull();
     expect(local.getItem(adminKeyName("server"))).toBe(SECRET);
     expect(loadProfiles(null, 1000, () => 0)[0]?.setup.name).toBe("Guest1000");
+  });
+
+  it("keeps profiles in the browser's storage, or in memory for this visit where it won't keep one", () => {
+    const { local, setup } = before();
+    expect(profileStorage(local, 1000)).toBe(local);
+    expect(listProfiles(local).map((p) => p.id)).toEqual([FIRST_PROFILE]);
+
+    const refusing = before();
+    const full: Storage = {
+      ...refusing.local,
+      get length() {
+        return refusing.local.length;
+      },
+      getItem: (key) => refusing.local.getItem(key),
+      key: (i) => refusing.local.key(i),
+      removeItem: (key) => refusing.local.removeItem(key),
+      setItem: () => {
+        throw new DOMException("full", "QuotaExceededError");
+      },
+    };
+    const memory = profileStorage(full, 1000);
+    expect(memory).not.toBe(full);
+    expect(listProfiles(memory).map((p) => p.setup)).toEqual([setup]);
+    expect(listProfiles(profileStorage(null, 1000, () => 0)).map((p) => p.setup.name)).toEqual(["Guest1000"]);
   });
 });

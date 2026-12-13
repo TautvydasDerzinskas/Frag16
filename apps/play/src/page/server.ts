@@ -1,11 +1,12 @@
 // What the play page needs before it opens the game: the server it joins (server.json, from Frag16 Server), the
-// address of the bridge to it, and the player's name and setup. Kept free of the DOM so it is unit tested.
+// address of the bridge to it, and what the page kept in the browser before player profiles (profiles.ts makes the
+// first profile from it). Kept free of the DOM so it is unit tested.
 import { guestNick } from "@frag16/protocol";
 import { z } from "zod";
 import type { GameServerInfo } from "@/components/game/GameScreen";
 import { adminKeyName } from "../../../web/lib/game/adminKey";
 import { usablePicture } from "../../../web/lib/game/setup/profileStore";
-import { type PlaySetup, readSetup, writeSetup } from "../../../web/lib/game/setup/setup";
+import { type PlaySetup, readSetup } from "../../../web/lib/game/setup/setup";
 import { DEFAULT_SPRAY } from "../../../web/lib/game/setup/spray";
 
 /** server.json: apps/server/src/web/play.ts PlayServer. */
@@ -90,7 +91,7 @@ export function playerName(storage: Storage | null, random: () => number = Math.
 export const SETUP_KEY = "frag16.play.setup";
 export const PICTURE_KEY = "frag16.play.spray";
 
-/** The setup window's choices from last time (lib/game/setup), with the player's name. */
+/** The one setup the page kept before player profiles (lib/game/setup), with the player's name. */
 export function loadSetup(
   storage: Storage | null,
   random: () => number = Math.random,
@@ -106,16 +107,4 @@ export function loadSetup(
   // A picture spray without its picture falls back to the default spray.
   const spray = setup.spray.kind === "picture" && !usable ? DEFAULT_SPRAY : setup.spray;
   return { setup: { ...setup, spray }, picture: usable ? picture : null };
-}
-
-/** Keeps what the player chose for next time: the name, the setup and their own spray picture. */
-export function saveSetup(storage: Storage | null, setup: PlaySetup, picture: string | null): void {
-  writeSetup(storage, SETUP_KEY, setup);
-  try {
-    storage?.setItem(NAME_KEY, setup.name);
-    if (picture) storage?.setItem(PICTURE_KEY, picture);
-    else storage?.removeItem(PICTURE_KEY);
-  } catch {
-    // A full or refused storage only means choosing again next time.
-  }
 }
