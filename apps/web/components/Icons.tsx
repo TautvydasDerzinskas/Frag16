@@ -3,11 +3,17 @@ import type { SVGProps } from "react";
 type P = SVGProps<SVGSVGElement>;
 const base = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "aria-hidden": true } as const;
 
+/** Frag16's mark: a reticle with 16 at its centre (design/frag16-logo.html, option A). The ring takes the text colour. */
 export const LogoIcon = (p: P) => (
-  <svg {...base} strokeWidth={2} strokeLinecap="round" {...p}>
-    <circle cx="12" cy="12" r="7" />
-    <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
-    <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+  <svg viewBox="0 0 128 128" aria-hidden="true" {...p}>
+    <g fill="none" stroke="currentColor" strokeWidth={8}>
+      <circle cx="64" cy="64" r="46" />
+      <path d="M64 4v24M64 100v24M4 64h24M100 64h24" />
+    </g>
+    <g fill="currentColor" style={{ color: "var(--bright)" }}>
+      <path d="M46 42H57V86H46V54H39V49Z" />
+      <path fillRule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z" />
+    </g>
   </svg>
 );
 export const PinIcon = (p: P) => (

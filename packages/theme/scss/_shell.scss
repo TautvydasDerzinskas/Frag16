@@ -1,4 +1,4 @@
-// The app shell shared by the website and Outpost (layout A, "launcher tabs"):
+// The app shell shared by the website and Frag16 Server (layout A, "launcher tabs"):
 // title bar, tabs, framed main area with a dock on the right, and a status bar.
 @use "mixins" as *;
 
@@ -45,9 +45,28 @@
   text-decoration: none;
 
   svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     color: var(--accent);
+  }
+
+  // The wordmark: FRAG16, its number in the accent (design/frag16-logo.html, option A).
+  b {
+    color: var(--accent-text);
+  }
+
+  // Frag16 Self-hosted Server's name under the wordmark.
+  .brand {
+    display: grid;
+    gap: 2px;
+    line-height: 1;
+  }
+
+  small {
+    font: 9px var(--ui);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
 }
 

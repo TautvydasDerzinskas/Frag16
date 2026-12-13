@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18">
-  <g fill="none" stroke="black" stroke-width="1.6">
-    <circle cx="9" cy="9" r="7"/>
-    <path d="M9 0v4m0 10v4M0 9h3.5m11 0H18"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <g fill="none" stroke="black" stroke-width="11">
+    <circle cx="64" cy="64" r="48"/>
+    <path d="M64 2v22M64 104v22M2 64h22M104 64h22"/>
   </g>
-  <path fill-rule="evenodd" d="M4.5 5.5h9v3h-9zm1 1v1h1.5v-1zm-1 3h9v3h-9zm1 1v1h1.5v-1z"/>
+  <path d="M44 38H58V90H44V56H35V50Z"/>
+  <path fill-rule="evenodd" d="M94 38H70L63 45V83L70 90H87L94 83V63L87 56H75V48H94ZM75 66H82V79H75Z"/>
 </svg>

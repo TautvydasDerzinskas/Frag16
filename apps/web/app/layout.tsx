@@ -43,7 +43,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <header className="titlebar">
             <Link href="/" className="logo">
               <LogoIcon />
-              Frag16
+              <span>
+                FRAG<b>16</b>
+              </span>
             </Link>
             <span className="sp" />
             {session ? (

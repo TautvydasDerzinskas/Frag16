@@ -207,7 +207,9 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
         <div className={css.pause} role="dialog" aria-label="Paused">
           <span className="logo">
             <LogoIcon />
-            Frag16
+            <span>
+              FRAG<b>16</b>
+            </span>
           </span>
           <span className={css.where}>
             <b>{server.name}</b> <span className="mono">{server.map}</span>

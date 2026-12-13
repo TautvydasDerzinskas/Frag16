@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frag16 logo options</title>
+<meta name="claude:search" content="Five original logo options for Frag16 and its Frag16 Self-hosted Server app, drawn in the Retro Panel theme: a reticle with 16, a frag grenade, a pixel F on a 16 by 16 grid, a stencil plate and a 16-point burst. Each is shown as an app icon, at 64, 32 and 16 pixels, in the app header, in browser tabs, on a light page and in the menu bar, with an accent colour switch and a comparison table.">
+<style>
+/* VOICE work: a brand decision, shown where the mark will actually live
+   IDEA the Retro Panel's olive and one accent; every mark built from flat shapes so it survives 16 px
+   PICTURE each option as an app icon, a size ladder with a true 16 px raster, the app header, tabs, a light page, the tray
+   COLOUR Retro Panel tokens: olive ground #3e4637, panel #4c5844, accent #c4b550 (or the switch's other accents)
+   TYPE Verdana bold titles, Tahoma UI; marks are shapes, not fonts
+   LAYOUT stacked option bands: name and pitch left, verdict right, contexts in a grid below */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--sel:#958831;--good:#a9c76c;--warn:#dca44c;--console:#20251c;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--title:Verdana,Tahoma,sans-serif;--mono:"Courier New",Courier,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 var(--title);letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 var(--title);color:#fff;margin:0}
+p{margin:0}
+.lead{max-width:72ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:18px;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg)}
+.seg button{font:13px var(--ui);color:var(--text-2);background:none;border:0;padding:8px 14px;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:7px}
+.seg button i{width:11px;height:11px;border:1px solid var(--lo)}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+button:focus-visible{outline:1px dotted var(--accent-text);outline-offset:-3px}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:12px 32px;align-items:start;margin-bottom:18px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:#1e2119;font:bold 17px var(--title);vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:64ch}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.rec{display:inline-block;margin-left:10px;padding:1px 7px;font:bold 11px var(--ui);color:#1e2119;background:var(--good);vertical-align:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);padding:12px;display:grid;gap:10px;align-content:start}
+.card>h3{margin:0;font:bold 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.sunk{border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+/* the app icon */
+.iconrow{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.tile{width:152px;height:152px;flex:none;filter:drop-shadow(3px 3px 0 rgb(0 0 0 / 30%))}
+.tile svg,.lock svg,.ladder svg{display:block}
+/* sizes */
+.ladder{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;padding:12px;background:var(--console)}
+.ladder figure{margin:0;display:grid;gap:6px;justify-items:center;font:11px var(--mono);color:var(--dim)}
+.ladder canvas{width:64px;height:64px;image-rendering:pixelated;display:block;background:var(--console);outline:1px solid #333a2d}
+/* lockups */
+.lock{display:flex;align-items:center;gap:10px;min-width:0}
+.lock .names{display:grid;gap:4px;line-height:1.05;min-width:0}
+.sub{font:11px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--panel-2);border-bottom:1px solid var(--lo)}
+.appbar .lamp{display:inline-flex;align-items:center;gap:6px;font:bold 12px var(--ui);color:var(--text)}
+.appbar .lamp i{width:9px;height:9px;border:1px solid var(--lo);background:var(--good);box-shadow:0 0 6px var(--good)}
+.appbar .play{font:bold 12px var(--ui);color:var(--accent-text);padding:3px 10px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.light{background:#fbfbf8;color:#1e2119;padding:16px}
+.light .sub{color:#5d6553}
+.light h4{margin:10px 0 0;font:13px/1.5 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#454b40;font-weight:normal}
+/* browser tabs */
+.tabs{display:grid;gap:8px}
+.tabbar{display:flex;align-items:flex-end;height:38px;padding:0 8px;gap:4px}
+.tabbar.dark{background:#1f2420}
+.tabbar.lite{background:#dfe1e5}
+.btab{display:flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:8px 8px 0 0;font:12px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;white-space:nowrap;overflow:hidden;max-width:240px}
+.dark .btab{background:#353b36;color:#e8eae6}
+.lite .btab{background:#fff;color:#202124}
+.btab.other{background:none}
+.dark .btab.other{color:#9aa096}
+.lite .btab.other{color:#5f6368}
+.btab span{overflow:hidden;text-overflow:ellipsis}
+.btab svg,.btab i{flex:none;width:16px;height:16px;display:block}
+.btab i{border-radius:50%;background:currentColor;opacity:.35}
+/* tray */
+.trays{display:grid;gap:8px}
+.menubar{display:flex;align-items:center;justify-content:flex-end;gap:14px;height:26px;padding:0 12px;font:13px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.menubar.lite{background:#e9e9ec;color:#111}
+.menubar.dark{background:#232323;color:#f2f2f2}
+.menubar svg{display:block;width:18px;height:18px}
+.menubar .dot{width:15px;height:11px;border:1.5px solid currentColor;border-radius:3px;opacity:.75}
+/* compare */
+table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--lo);vertical-align:top}
+th{font:bold 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:var(--panel-2)}
+td b{color:var(--accent-text)}
+.tablewrap{overflow-x:auto}
+@media (max-width:760px){.head{grid-template-columns:1fr}.tile{width:120px;height:120px}}
+@media (prefers-reduced-motion:no-preference){.seg button{transition:background-color .12s}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Frag16 logo options</h1>
+    <p class="lead">Five original marks for Frag16, and for the app it names: <b>Frag16 Self-hosted Server</b>, today's
+    Outpost. Each mark is shown where it will live: the app icon, the 64, 32 and 16 pixel sizes (the zoomed square is
+    the real 16 pixel raster, blown up), the app's header, browser tabs, a light page such as the README, and the menu
+    bar in one colour.</p>
+    <p class="lead">They are drawn in flat shapes, so they stay sharp and come out the same in one colour. None borrows
+    from Counter-Strike's or Valve's logos. The wordmarks here use Verdana and Courier; the chosen one gets drawn as
+    shapes too.</p>
+    <div class="controls">
+      <span id="accent-label">Accent</span>
+      <div class="seg" role="group" aria-labelledby="accent-label" id="accents"></div>
+    </div>
+  </div>
+</header>
+<main id="options"></main>
+<section class="band opt" aria-labelledby="compare">
+  <div class="wrap">
+    <h2 id="compare" style="margin-bottom:14px">Side by side</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th scope="col">Option</th><th scope="col">At 16 px</th><th scope="col">Says "16"</th><th scope="col">Stands apart</th><th scope="col">Watch for</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<script>
+const ACCENTS = [
+  { name: 'Retro yellow', dark: '#c4b550', light: '#857818' },
+  { name: 'Signal orange', dark: '#ff9146', light: '#c55d12' },
+  { name: 'Hazard red', dark: '#e0603f', light: '#b3401f' }
+]
+const INK_DARK = '#f4f0dc'
+const INK_LIGHT = '#1e2119'
+const GROUND = '#2a3024'
+let uid = 0
+
+/* Each mark draws in a 128 box from three colours: mark (the accent), ink (the light or dark body) and holes cut with
+   a mask, so a one-colour copy keeps its shapes. */
+const rect = (x, y, w, h, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${extra}/>`
+const masked = (cut, body) => {
+  const id = 'k' + uid++
+  return `<mask id="${id}"><rect width="128" height="128" fill="#fff"/>${cut}</mask><g mask="url(#${id})">${body}</g>`
+}
+
+function burstPoints() {
+  const pts = []
+  for (let i = 0; i < 32; i++) {
+    const a = (i * Math.PI) / 16 - Math.PI / 2
+    const r = i % 2 ? 43 : i % 4 ? 55 : 60
+    pts.push((64 + r * Math.cos(a)).toFixed(1) + ',' + (64 + r * Math.sin(a)).toFixed(1))
+  }
+  return pts.join(' ')
+}
+const BURST = burstPoints()
+
+const MARKS = {
+  reticle: c => `
+    <g fill="none" stroke="${c.mark}" stroke-width="8">
+      <circle cx="64" cy="64" r="46"/>
+      <path d="M64 4v24M64 100v24M4 64h24M100 64h24"/>
+    </g>
+    <path fill="${c.ink}" d="M46 42H57V86H46V54H39V49Z"/>
+    <path fill="${c.ink}" fill-rule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z"/>`,
+  grenade: c => `
+    <g transform="translate(3 0)">
+      ${rect(48, 22, 24, 10, c.ink)}
+      ${rect(44, 30, 32, 18, c.ink, ' rx="2"')}
+      <path fill="${c.ink}" d="M70 22H90Q102 22 102 34V98L94 102V36Q94 30 88 30H70Z"/>
+      <circle cx="33" cy="27" r="11" fill="none" stroke="${c.ink}" stroke-width="5"/>
+      ${rect(42, 25, 7, 4, c.ink)}
+      ${masked(
+        rect(25, 68, 70, 5, '#000') + rect(25, 92, 70, 5, '#000') + rect(57.5, 40, 5, 80, '#000'),
+        `<rect x="26" y="44" width="68" height="76" rx="28" fill="${c.mark}"/>`
+      )}
+    </g>`,
+  pixel: c => `
+    <g shape-rendering="crispEdges">
+      ${rect(24, 16, 80, 16, c.ink)}
+      ${rect(24, 32, 24, 80, c.ink)}
+      ${rect(48, 56, 40, 16, c.ink)}
+      ${rect(88, 80, 16, 32, c.mark)}
+      ${rect(80, 88, 32, 16, c.mark)}
+    </g>`,
+  plate: c => masked(
+    rect(18, 36, 13, 56, '#000') + rect(34, 36, 20, 11, '#000') + rect(34, 58, 15, 10, '#000') +
+    '<path d="M56 47L64 36V47Z" fill="#000"/>' + rect(67, 36, 12, 56, '#000') +
+    rect(84, 36, 11, 56, '#000') + rect(98, 36, 12, 10, '#000') + rect(98, 60, 12, 10, '#000') +
+    rect(102, 60, 8, 32, '#000') + rect(98, 82, 12, 10, '#000') +
+    [[15, 29], [113, 29], [15, 99], [113, 99]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#000"/>`).join(''),
+    `<rect x="8" y="22" width="112" height="84" rx="6" fill="${c.mark}"/>`
+  ),
+  burst: c => masked(
+    rect(47, 38, 12, 52, '#000') + rect(59, 38, 23, 11, '#000') + rect(59, 59, 17, 10, '#000'),
+    `<polygon points="${BURST}" fill="${c.mark}"/>`
+  )
+}
+
+/* Wordmarks. The pixel one is drawn on a 5 by 7 grid, like the mark. */
+const GLYPHS = {
+  F: ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
+  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+  A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+  G: ['01111', '10000', '10000', '10011', '10001', '10001', '01111'],
+  1: ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+  6: ['00110', '01000', '10000', '11110', '10001', '10001', '01110']
+}
+function pixelWord(c, px) {
+  let x = 0, out = ''
+  for (const ch of 'FRAG16') {
+    const fill = ch === '1' || ch === '6' ? c.mark : c.ink
+    GLYPHS[ch].forEach((row, y) => [...row].forEach((on, i) => { if (on === '1') out += rect(x + i, y, 1, 1, fill) }))
+    x += 6
+  }
+  return `<svg role="img" aria-label="Frag16" viewBox="0 0 35 7" width="${35 * px}" height="${7 * px}" shape-rendering="crispEdges">${out}</svg>`
+}
+const textWord = (style, c, lower) =>
+  `<span role="img" aria-label="Frag16" style="${style};color:${c.ink}">${lower ? 'frag' : 'FRAG'}<span style="color:${c.mark}">16</span></span>`
+const WORDS = {
+  reticle: (c, s) => textWord(`font:bold ${s}px/1 var(--title);letter-spacing:.03em`, c),
+  grenade: (c, s) => textWord(`font:bold ${s * 1.1}px/1 var(--title);letter-spacing:-.03em`, c, true),
+  pixel: (c, s) => pixelWord(c, Math.max(2, Math.round(s / 7))),
+  plate: (c, s) => textWord(`font:bold ${s * 1.05}px/1 var(--mono);letter-spacing:.12em`, c),
+  burst: (c, s) => textWord(`font:italic bold ${s}px/1 var(--title);letter-spacing:.01em`, c)
+}
+
+const OPTIONS = [
+  { key: 'reticle', name: 'Reticle 16', pitch: 'A reticle, with 16 at its centre: the number is the brand, and the sight says shooter at a glance. The plainest of the five, and the easiest to read in a server list.',
+    good: ['Says Frag16 on its own: the number is in the mark', 'Calm enough to sit beside server names'], bad: ['Reticles are common: it needs the 16 to stand apart', 'At 16 px the digits blur; the ring carries it'],
+    compare: ['Ring holds; digits blur', 'Yes, in the mark', 'Somewhat', 'Generic without its digits'] },
+  { key: 'grenade', name: 'Frag grenade', pitch: 'The name taken literally: a fragmentation grenade, its pin and lever in the light colour. A silhouette anyone in a shooter knows, and a playful one.',
+    good: ['The pun is instant: frag, as in grenade', 'A unique silhouette, readable as a blob at 16 px'], bad: ['A weapon as the face of the brand, on stores and app lists', 'Doesn\'t say 16'],
+    compare: ['Clear silhouette', 'No', 'Very', 'Weapon imagery on app stores'] },
+  { key: 'pixel', name: 'Pixel F', rec: true, pitch: 'An F drawn on a 16 by 16 pixel grid, with a hit marker in the accent: one grid square is one pixel at 16 px, so the favicon and tray icon are pixel-perfect. Its blocky letters match the game HUD\'s numbers.',
+    good: ['Pixel-perfect at 16 px: the grid is the 16', 'Retro without copying anyone; pairs with the HUD', 'Wordmark on the same grid'], bad: ['The 16 is in the construction, not spelled out', 'Pixel style can look dated if overdone'],
+    compare: ['Pixel-perfect', 'In its grid', 'Very', 'Keep the pixel style to the mark'] },
+  { key: 'plate', name: 'Stencil plate', pitch: 'F16 cut through a stencil plate, like the label on an ammunition crate, with rivets in the corners. Military and sturdy; the Retro Panel\'s bevels in one shape.',
+    good: ['Says F16 in the mark', 'A badge shape: strong as an app icon'], bad: ['Unreadable at 16 px: a yellow block', 'F-16 is also a fighter jet'],
+    compare: ['A block', 'As F16', 'Somewhat', 'The fighter jet'] },
+  { key: 'burst', name: '16-point burst', pitch: 'A burst of shrapnel with sixteen points, an F cut through it. Loud and kinetic; the count of points is the number.',
+    good: ['Energetic, and bold at every size', 'The 16 is hidden in the points'], bad: ['Bursts read as "sale" stickers outside games', 'The F gets lost below 32 px'],
+    compare: ['A star; F lost', 'Hidden, in points', 'Somewhat', 'Looks like a sticker'] }
+]
+
+const svg = (key, c, size, label = 'Frag16') => `<svg role="img" aria-label="${label}" viewBox="0 0 128 128" width="${size}" height="${size}">${MARKS[key](c)}</svg>`
+function tile(key, c) {
+  return `<svg role="img" aria-label="Frag16 app icon" viewBox="0 0 128 128" width="100%" height="100%">
+    <defs><linearGradient id="g${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4332"/><stop offset="1" stop-color="${GROUND}"/></linearGradient></defs>
+    <rect x="1" y="1" width="126" height="126" rx="28" fill="url(#g${uid++})" stroke="#596650" stroke-width="2"/>
+    <g transform="translate(16 16) scale(.75)">${MARKS[key](c)}</g></svg>`
+}
+function lockup(key, c, icon, word) {
+  return `<div class="lock">${svg(key, c, icon)}<div class="names">${WORDS[key](c, word)}<span class="sub">Self-hosted Server</span></div></div>`
+}
+
+function render(accent) {
+  uid = 0
+  const dark = { mark: accent.dark, ink: INK_DARK }
+  const light = { mark: accent.light, ink: INK_LIGHT }
+  const mono = colour => ({ mark: colour, ink: colour })
+  document.documentElement.style.setProperty('--accent', accent.dark)
+  document.getElementById('options').innerHTML = OPTIONS.map((o, n) => `
+    <section class="band opt" aria-labelledby="o-${o.key}">
+      <div class="wrap">
+        <div class="head">
+          <div>
+            <h2 id="o-${o.key}"><span class="letter">${'ABCDE'[n]}</span>${o.name}${o.rec ? '<span class="rec">Recommended</span>' : ''}</h2>
+            <p class="pitch">${o.pitch}</p>
+          </div>
+          <div class="verdict">${o.good.map(g => `<span><b>+</b> ${g}</span>`).join('')}${o.bad.map(b => `<span class="no"><b>−</b> ${b}</span>`).join('')}</div>
+        </div>
+        <div class="grid">
+          <div class="card"><h3>App icon and sizes</h3>
+            <div class="iconrow"><div class="tile">${tile(o.key, dark)}</div></div>
+            <div class="ladder sunk">
+              <figure>${svg(o.key, dark, 64)}<figcaption>64</figcaption></figure>
+              <figure>${svg(o.key, dark, 32)}<figcaption>32</figcaption></figure>
+              <figure>${svg(o.key, dark, 16)}<figcaption>16</figcaption></figure>
+              <figure><canvas width="16" height="16" data-key="${o.key}" aria-label="The 16 pixel raster, zoomed four times" role="img"></canvas><figcaption>16, zoomed</figcaption></figure>
+            </div>
+          </div>
+          <div class="card"><h3>The app's header</h3>
+            <div class="sunk"><div class="appbar">${lockup(o.key, dark, 30, 17)}<span class="lamp"><i></i>Online</span></div>
+              <div class="appbar" style="background:var(--panel);border:0">${svg(o.key, dark, 22)}<span style="font:bold 13px var(--ui);color:#fff;margin-right:auto">Frag16 Self-hosted Server</span><span class="play">Play</span></div></div>
+            <h3 style="margin-top:6px">A light page (README, docs)</h3>
+            <div class="light sunk">${lockup(o.key, light, 44, 24)}<h4>Host a Counter-Strike 1.6 server at home, free.</h4></div>
+          </div>
+          <div class="card"><h3>Browser tabs</h3>
+            <div class="tabs">
+              <div class="tabbar dark sunk"><div class="btab">${svg(o.key, dark, 16)}<span>Frag16 Self-hosted Server</span></div><div class="btab other"><i></i><span>Docs</span></div></div>
+              <div class="tabbar lite sunk"><div class="btab">${svg(o.key, light, 16)}<span>Frag16 Self-hosted Server</span></div><div class="btab other"><i></i><span>Docs</span></div></div>
+            </div>
+            <h3 style="margin-top:6px">Menu bar, one colour</h3>
+            <div class="trays">
+              <div class="menubar lite sunk"><span class="dot"></span>${svg(o.key, mono('#111'), 18, 'Frag16 tray icon')}<span>18:12</span></div>
+              <div class="menubar dark sunk"><span class="dot"></span>${svg(o.key, mono('#f2f2f2'), 18, 'Frag16 tray icon')}<span>18:12</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`).join('')
+  document.getElementById('rows').innerHTML = OPTIONS.map((o, n) =>
+    `<tr><th scope="row" style="background:none;font:bold 13.5px var(--ui);letter-spacing:0;text-transform:none;color:var(--text)">${'ABCDE'[n]} · ${o.name}${o.rec ? ' <b>(recommended)</b>' : ''}</th>${o.compare.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')
+  // The real 16 px raster of each mark, drawn into a 16 by 16 canvas and shown four times larger.
+  for (const canvas of document.querySelectorAll('canvas[data-key]')) {
+    const image = new Image()
+    image.onload = () => canvas.getContext('2d').drawImage(image, 0, 0, 16, 16)
+    image.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="16" height="16">${MARKS[canvas.dataset.key](dark)}</svg>`)
+  }
+}
+
+const group = document.getElementById('accents')
+group.innerHTML = ACCENTS.map((a, i) => `<button type="button" aria-pressed="${i === 0}" data-i="${i}"><i style="background:${a.dark}"></i>${a.name}</button>`).join('')
+group.addEventListener('click', event => {
+  const button = event.target.closest('button')
+  if (!button) return
+  for (const b of group.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === button))
+  render(ACCENTS[Number(button.dataset.i)])
+})
+render(ACCENTS[0])
+</script>
+</body>
+</html>
