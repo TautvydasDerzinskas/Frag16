@@ -25,6 +25,12 @@ describe("join commands", () => {
     expect(before).toContain(`rate ${RATE}`);
   });
 
+  it("stops the renderer asking the GPU for errors, which stalls every frame it draws", () => {
+    const commands = joinCommands(at);
+    expect(commands.indexOf("gl_check_errors 0")).toBeGreaterThan(-1);
+    expect(commands.indexOf("gl_check_errors 0")).toBeLessThan(commands.indexOf("connect 10.0.0.1:27015"));
+  });
+
   it("runs the player's settings after ours, before connecting", () => {
     const commands = joinCommands({ ...at, settings: ["cl_shadows 0", "r_dynamic 0"] });
     expect(commands.slice(-3)).toEqual(["cl_shadows 0", "r_dynamic 0", "connect 10.0.0.1:27015"]);
