@@ -1,12 +1,14 @@
-// Outpost's web server: the renderer's files, the controller's channels as POST /api/<channel>, and the server's state,
-// log lines, download progress and new snapshots as Server-Sent Events at /api/events. Node's own http module, no
-// framework.
+// Outpost's web server: the renderer's files, the controller's channels as POST /api/<channel>, the server's state,
+// log lines, download progress and new snapshots as Server-Sent Events at /api/events, and the play page at /play/
+// when the image has one (play.ts). Node's own http module, no framework.
 import type { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
+import type { Duplex } from 'node:stream'
 import { channels } from '../shared/types.ts'
 import type { Channel } from '../main/controller.ts'
+import type { PlayHost } from './play.ts'
 
 /** The part of the controller the web server drives. */
 export type Backend = { handlers: Record<Channel, (arg: unknown) => unknown>; server: EventEmitter }
@@ -100,7 +102,7 @@ async function call(
   }
 }
 
-export function createWebServer(backend: Backend, ui: string): http.Server {
+export function createWebServer(backend: Backend, ui: string, play?: PlayHost): http.Server {
   const clients = new Set<http.ServerResponse>()
   const broadcast = (topic: string) => (data: unknown) => {
     const frame = `event: ${topic}\ndata: ${JSON.stringify(data)}\n\n`
@@ -115,7 +117,7 @@ export function createWebServer(backend: Backend, ui: string): http.Server {
   beat.unref()
 
   const server = http.createServer((req, res) => {
-    const { pathname } = new URL(req.url ?? '/', 'http://outpost')
+    const { pathname, searchParams } = new URL(req.url ?? '/', 'http://outpost')
     if (pathname === '/api/events' && req.method === 'GET') {
       if (!sameOrigin(req.headers)) return json(res, 403, { error: "Events go to this server's own page." })
       res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/event-stream; charset=utf-8', Connection: 'keep-alive' })
@@ -133,10 +135,22 @@ export function createWebServer(backend: Backend, ui: string): http.Server {
     }
     if (req.method !== 'GET' && req.method !== 'HEAD')
       return send(res, 405, 'Method not allowed', 'text/plain; charset=utf-8')
+    if (play && pathname === '/play') {
+      res.writeHead(308, { ...HEADERS, Location: '/play/' })
+      return res.end()
+    }
+    if (play && pathname.startsWith('/play/'))
+      return play.request(req, res, pathname.slice('/play/'.length), searchParams)
     const file = staticFile(ui, pathname)
     if (!file || !fs.statSync(file, { throwIfNoEntry: false })?.isFile())
       return send(res, 404, 'Not found', 'text/plain; charset=utf-8')
     send(res, 200, fs.readFileSync(file), TYPES[path.extname(file)] ?? 'application/octet-stream')
+  })
+  // The play page's game reaches the server over a WebSocket, which only this server's own page may open.
+  server.on('upgrade', (req: http.IncomingMessage, socket: Duplex, head: Buffer) => {
+    const { pathname } = new URL(req.url ?? '/', 'http://outpost')
+    if (play && pathname === '/play/socket' && sameOrigin(req.headers)) return play.upgrade(req, socket, head)
+    socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
   })
   server.on('close', () => {
     clearInterval(beat)
