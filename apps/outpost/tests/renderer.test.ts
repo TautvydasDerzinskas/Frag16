@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
+import { pickOrRevert, saveForm, sendLine } from '../src/renderer/forms.ts'
 import { amxxStatus, capacity, hint, isActive, isBusy, nextMap, pluginHint, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
 import type { ServerState } from '../src/shared/types.ts'
 
@@ -60,4 +61,60 @@ test('roster, capacity and the status bar hint', () => {
   assert.equal(hint({ status: 'Offline' }, ready), 'Ready to start.')
   assert.equal(hint(online, ready), 'Online on de_dust2')
   assert.equal(hint({ status: 'Failed', error: 'Port in use' }, ready), 'Port in use')
+})
+
+/** A promise to settle by hand, so a test can act while the main process "works". */
+function pending<T = void>() {
+  let resolve!: (value: T) => void
+  let reject!: (error: Error) => void
+  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej })
+  return { promise, resolve, reject }
+}
+
+test('a console line typed while the last one is sent stays in the field', async () => {
+  const field = { value: 'status' }
+  const sent: string[] = []
+  const wait = pending()
+  const sending = sendLine(field, async line => { sent.push(line); await wait.promise })
+  assert.equal(field.value, '')
+  field.value = 'users'
+  wait.resolve()
+  await sending
+  assert.deepEqual(sent, ['status'])
+  assert.equal(field.value, 'users')
+
+  // A failed line comes back into an empty field, and never over a newer one.
+  const empty = { value: 'map de_nuke' }
+  await assert.rejects(sendLine(empty, async () => { throw new Error('offline') }))
+  assert.equal(empty.value, 'map de_nuke')
+  const typed = { value: 'map de_nuke' }
+  const failing = pending()
+  const failed = sendLine(typed, () => failing.promise)
+  typed.value = 'status'
+  failing.reject(new Error('offline'))
+  await assert.rejects(failed)
+  assert.equal(typed.value, 'status')
+})
+
+test('a map change that fails puts the selector back on the saved map', async () => {
+  const picker = { value: 'de_nuke' }
+  const changed: string[] = []
+  await pickOrRevert(picker, 'de_dust2', async map => { changed.push(map) })
+  assert.deepEqual(changed, ['de_nuke'])
+  assert.equal(picker.value, 'de_nuke')
+  await assert.rejects(pickOrRevert(picker, 'de_dust2', async () => { throw new Error('save failed') }), /save failed/)
+  assert.equal(picker.value, 'de_dust2')
+})
+
+test('settings saved late do not refill over edits made while saving', async () => {
+  let edits = 0
+  const filled: string[] = []
+  assert.equal(await saveForm(async () => 'saved', () => edits, saved => filled.push(saved)), true)
+  assert.deepEqual(filled, ['saved'])
+  const wait = pending<string>()
+  const saving = saveForm(() => wait.promise, () => edits, saved => filled.push(saved))
+  edits++
+  wait.resolve('late')
+  assert.equal(await saving, false)
+  assert.deepEqual(filled, ['saved'])
 })

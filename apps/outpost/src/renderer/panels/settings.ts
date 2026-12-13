@@ -1,5 +1,6 @@
 // The Settings tab: name, starting map, slots, network, port, engine and game data folder.
 import { $, $$, errorMessage, on } from '../dom.ts'
+import { saveForm } from '../forms.ts'
 import { notify } from '../notify.ts'
 import { type AppData, apply, current } from '../store.ts'
 import { onSelect } from '../tabs.ts'
@@ -10,6 +11,8 @@ const input = (id: string) => $<HTMLInputElement>('#' + id)
 const choice = (id: string) => $<HTMLSelectElement>('#' + id)
 const startup = ['mapChoice', 'maxPlayers', 'port', 'access'] as const
 let dirty = false
+/** The host's edits so far, so a save that finishes late doesn't refill over newer ones. */
+let edits = 0
 let installing = false
 
 function showError(message = ''): void {
@@ -46,13 +49,14 @@ function guard<T>(task: () => Promise<T>): () => Promise<T | undefined> {
 export function init({ maps }: AppData): void {
   choice('mapChoice').replaceChildren(...maps.map(map => new Option(map, map)))
   fill()
-  $('#settings').addEventListener('input', () => { dirty = true })
+  $('#settings').addEventListener('input', () => { dirty = true; edits++ })
   choice('access').addEventListener('change', () => { $('#warning').hidden = choice('access').value !== 'lan' })
   on('#browse', 'click', guard(async () => {
     const folder = await api().browse()
     if (folder) {
       input('folder').value = folder
       dirty = true
+      edits++
     }
   }), notify)
   on('#install', 'click', guard(async () => {
@@ -67,13 +71,14 @@ export function init({ maps }: AppData): void {
   }), notify)
   on('#revert', 'click', () => { fill(); showError() }, notify)
   on('#settings', 'submit', guard(async () => {
-    apply(await api().save({
+    const settings = {
       ...current().settings,
       name: input('serverName').value, map: choice('mapChoice').value,
       slots: input('maxPlayers').valueAsNumber, port: input('port').valueAsNumber,
       lan: choice('access').value === 'lan', folder: input('folder').value
-    }))
-    fill()
+    }
+    // The fields stay usable while it saves; edits made meanwhile stay in the form, still unsaved.
+    await saveForm(async () => apply(await api().save(settings)), () => edits, fill)
     notify('Settings saved.')
   }), notify)
   onSelect(panel => { if (panel === 'settings' && !dirty) fill() })

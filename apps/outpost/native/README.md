@@ -1,6 +1,24 @@
 # Outpost native plugin ports
 
-These are local Apple Silicon adaptations, December 2026. Rebuild with `npm run build:amxx` from the project root. The build downloads pinned source revisions only. It never runs third-party precompiled plugins.
+These are local Apple Silicon adaptations, December 2026. Rebuild with `npm run build:amxx` from the project root. The build downloads pinned source revisions and archives only. It never runs third-party precompiled plugins.
+
+## Runtime checks
+
+`checks/` holds Pawn plugins that test the runtime from inside a server. The build compiles them into `checks/` in the bundle, apart from the plugins Outpost installs. `npm run test:amxx --prefix apps/outpost` starts a headless server with every check and every module, then a second one with Zombie Plague and its checks, and fails on any check that reports a failure or never reports, and on any check plugin that never loads. It copies the engine to a temporary folder first. Set `OUTPOST_ENGINE` and `GAME_DATA_DIR` when the engine isn't in `.cache/dev-server/engine` or the game data isn't in `server-data`.
+
+## AMX Mod X core
+
+The core loads the common gamedata at start-up, as upstream does. The patch drops only the x86 `SV_DropClient` detour upstream sets up beside it. On a CS server, `menu_display` reads the player's joining state and open menu through that gamedata; `check_menus` shows a new-style menu to a fake client.
+
+Dynamic natives (`register_native`), which plugins use to share their APIs, normally run through x86 code that AMX Mod X writes at load time. The patch replaces it with a table of 1,024 compiled stubs, one per native, and returns the full 64-bit cell. The `check_natives_*` checks cover values, 64-bit cells, floats and by-reference parameters.
+
+The fakemeta module builds from the same revision. The patch defines its smallest 64-bit cell and fixes a type mismatch in string lengths. `check_fakemeta` covers float, vector, integer and string entity fields, an engine call and a forward from the game. Private data offsets that plugins write as numbers are x86 values and are wrong here.
+
+Ham Sandwich builds from the same revision. Upstream writes an x86 trampoline into each hooked virtual table slot. The patch puts a compiled entry point there instead, one per hook function, which finds the hook from the object's virtual table. Entry points for functions that return a `Vector` return it in registers, as ARM64 does. Floats and vectors passed between the game and Pawn are converted to and from 64-bit cells, where upstream cast a cell array to `float *`. The module SDK widens integer arguments to forwards into full cells, since a plain `int` leaves half of a variadic 64-bit slot undefined. `check_hamsandwich` covers integer, float and vector arguments, a changed parameter and `Vector` results from the game, a pre hook and a post hook. Ham's `get_pdata_cbase` natives take x86 offsets and are wrong here.
+
+The CStrike module builds from the same revision without changes. The CS16Client game library is ReGameDLL and exports its API, so the module calls the game through it rather than through x86 detours and signatures. AMX Mod X's copy of that API is a prefix of this game's, with the same signatures for the hooks it uses. `check_cstrike` connects a fake client and reads the money and team the game gave it, then sets and reads money, backpack ammo, night vision and weapon fields. Xash reports a fake client's auth ID as `ID_BOT` and ReGameDLL clears its fake client flag on joining, so a plugin that adds fake clients sets `FL_FAKECLIENT` again before AMX Mod X counts it.
+
+AMX Mod X reads class member offsets and virtual function indexes from gamedata, which upstream writes for x86. `gamedata.py` writes Outpost's copy at build time. It keeps upstream's CS files and member names, but measures each offset and size by compiling ReGameDLL's headers at the revision the CS16Client `cs_arm64.dylib` was built from, with ReGameDLL's build definitions. Members those headers no longer have, or whose size no longer matches their gamedata type, are left out, so a lookup fails rather than reading the wrong field. The build prints what it left out. Upstream's x86 function signatures and engine offsets are not shipped. The patch sets the virtual table's `pev` offset to 8 for this build, where `CBaseEntity::pev` follows an 8-byte vtable pointer. `check_gamedata` reads weapon and game rules members that the game itself set. The engine comes from FWGS's unpinned continuous release, so the build records the ReGameDLL revision in `regamedll.txt`, and Outpost installs the gamedata only when the server's game library names that revision in its "Build from" line.
 
 ## Ultimate Sounds 1.7
 
@@ -14,11 +32,11 @@ The AMX Mod X Development Team supplies StatsX, its language file, the CSX modul
 
 The patch uses the CS `ResetHUD` spawn message in place of the Ham Sandwich hook, defines the default HUD and chat options in the script and omits the optional Stats Configuration menu. The core converts engine cvar values to Pawn's 64-bit floating-point format for round and HUD timers. Each server keeps its own name-based rankings across launches.
 
-## Zombie Plague 5.0 family
+## Zombie Plague 5.0.8
 
-[Original mod](https://forums.alliedmods.net/showthread.php?p=636755) by MeRcyLeZZ and the ZP Dev Team. Based on GPL sources from DRON12261's [core](https://github.com/DRON12261/Zombie-Plague-Rise-of-the-Dead/blob/b1ab7aac80/amxmodx/scripting/sources/zp50/zp50_core.sma) and [Infection mode](https://github.com/DRON12261/Zombie-Plague-Rise-of-the-Dead/blob/b1ab7aac80/amxmodx/scripting/sources/zp50/zp50_gamemode_infection.sma). Outpost combines their player selection, alive counts and infection state into one Pawn script. The port uses standard team models with a green glow. Extra game modes, classes, menus, ammo packs, custom models and the third-party extension API are outside this port.
+Zombie Plague by MeRcyLeZZ and the ZP Dev Team ([plugin thread](https://forums.alliedmods.net/showthread.php?p=636755)). Every script keeps its GPL notice. The build downloads the 5.0.8 release and its media pack from the [AMXX.pl mirror](https://amxx.pl/topic/91656-zombie-mod-plague-50/). The mirror has no publisher signature, so `zombie.py` pins both archives by SHA-256. The build compiles all 76 scripts from source after applying `zp508.patch`; the release's compiled plugins are never used. The bundle's `zombie_plague` folder holds the plugins, the ammo packs edition's plugin list (as `plugins-zombie_plague.ini`), the configuration files, the CSDM spawn points, both language files and the media pack: one player model, five weapon models, 39 sounds and a sprite. Everything else ZP precaches is stock Half-Life or Counter-Strike data. The patched scripts are in `source/native-sources.tar.gz`.
 
-`infection.cpp` uses the ReGameDLL 5 hook-chain API from the AMX Mod X SDK plus three exported player functions in the FWGS Apple Silicon build. These callbacks are registered only when Infection initializes and detached on every map change. The script reports a load error if the required interface or exports are missing. See the bundled GPL and SDK notices under licenses.
+The release reads private player and weapon data at fixed x86 Windows offsets. The patch reads the same members by name through the gamedata (`get_ent_data`), so they follow the game library. The buy zone flag is the state of `CBasePlayer::m_signals`, which has no gamedata name of its own, so its place is the sum of two gamedata offsets. The patch also prints Outpost's ready line and drops the unused offset constants. Outpost installs ZP with the fun, fakemeta, Ham Sandwich and CStrike modules, and copies its configs again at every launch. `checks/zombie_plague` runs in a server of its own with ZP installed this way. It fails if any plugin does not load, and otherwise needs two fake clients to start a game mode and one of them to become a zombie with ZP's model and claws.
 
 ## Warcraft 3 Frozen Throne 3.0.1
 

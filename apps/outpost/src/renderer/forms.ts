@@ -1,0 +1,39 @@
+// Form steps that wait on the main process. Each keeps what the host typed or picked while the wait ran: the
+// fields stay usable, and a late answer mustn't overwrite newer input.
+
+/**
+ * Sends a text field's line. The field is cleared before the wait, so a line typed while this one goes out stays;
+ * if sending fails, the line comes back, but only into a field that is still empty.
+ */
+export async function sendLine(field: { value: string }, send: (line: string) => Promise<void>): Promise<void> {
+  const line = field.value
+  field.value = ''
+  try {
+    await send(line)
+  } catch (error) {
+    if (!field.value) field.value = line
+    throw error
+  }
+}
+
+/** Applies a picker's new value. If that fails, the picker goes back to `saved`, focused or not, and the error goes on. */
+export async function pickOrRevert(picker: { value: string }, saved: string, change: (value: string) => Promise<void>): Promise<void> {
+  try {
+    await change(picker.value)
+  } catch (error) {
+    picker.value = saved
+    throw error
+  }
+}
+
+/**
+ * Saves a form, then refills it with what was saved, unless it was edited while the save ran: `edits` counts the
+ * host's edits. Returns whether the form was refilled.
+ */
+export async function saveForm<T>(save: () => Promise<T>, edits: () => number, fill: (saved: T) => void): Promise<boolean> {
+  const before = edits()
+  const saved = await save()
+  if (edits() !== before) return false
+  fill(saved)
+  return true
+}

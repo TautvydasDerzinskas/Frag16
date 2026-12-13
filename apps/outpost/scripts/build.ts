@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { build, type BuildOptions } from 'esbuild'
 import * as sass from 'sass'
+import { isEntry } from './entry.ts'
 
 const root = path.resolve(import.meta.dirname, '..')
 const from = (name: string) => path.join(root, name)
@@ -37,4 +38,4 @@ export async function buildApp(): Promise<void> {
   ] as const) fs.copyFileSync(from(source), path.join(dist, target))
 }
 
-if (import.meta.main) await buildApp()
+if (isEntry(import.meta.url)) await buildApp()

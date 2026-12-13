@@ -1,5 +1,95 @@
+diff --git a/amxmodx/CGameConfigs.h b/amxmodx/CGameConfigs.h
+index 748e2d7..f184ff7 100644
+--- a/amxmodx/CGameConfigs.h
++++ b/amxmodx/CGameConfigs.h
+@@ -191,7 +191,7 @@ class CGameConfigManager : public IGameConfigManager
+ 	if (member == -1)																\
+ 	{                                                                               \
+ 		TypeDescription type;                                                       \
+-		if (!CommonConfig->GetOffsetByClass(classname, #member, &type) || type.fieldOffset < 0)\
++		if (!CommonConfig || !CommonConfig->GetOffsetByClass(classname, #member, &type) || type.fieldOffset < 0)\
+ 		{																			\
+ 			LogError(amx, AMX_ERR_NATIVE, "Invalid %s offset. Native %s is disabled", #member, __FUNCTION__);\
+ 			return 0;																\
+@@ -204,7 +204,7 @@ class CGameConfigManager : public IGameConfigManager
+ 	if (member == -1)                                                               \
+ 	{                                                                               \
+ 		TypeDescription type;                                                       \
+-		if (!CommonConfig->GetOffsetByClass(classname, #member, &type) || type.fieldOffset < 0)\
++		if (!CommonConfig || !CommonConfig->GetOffsetByClass(classname, #member, &type) || type.fieldOffset < 0)\
+ 		{                                                                           \
+ 			return;                                                                 \
+ 		}                                                                           \
+diff --git a/amxmodx/amxmodx.cpp b/amxmodx/amxmodx.cpp
+index b73858b..c1c4c56 100755
+--- a/amxmodx/amxmodx.cpp
++++ b/amxmodx/amxmodx.cpp
+@@ -1358,7 +1358,7 @@ static cell AMX_NATIVE_CALL show_menu(AMX *amx, cell *params) /* 3 param */
+ 			return 2;
+ 		}
+ 
+-		if (g_bmod_cstrike)
++		if (g_bmod_cstrike && CommonConfig)
+ 		{
+ 			enum JoinState { Joined = 0 };
+ 			enum MenuState { Menu_OFF = 0, Menu_ChooseTeam = 1, Menu_ChooseAppearance = 3 };
+diff --git a/amxmodx/cvars.cpp b/amxmodx/cvars.cpp
+index 8e27209..719dc76 100644
+--- a/amxmodx/cvars.cpp
++++ b/amxmodx/cvars.cpp
+@@ -182,7 +182,8 @@ static cell AMX_NATIVE_CALL get_cvar_float(AMX *amx, cell *params)
+ 
+ 	CvarInfo* info = g_CvarManager.FindCvar(name);
+ 
+-	return info ? amx_ftoc(info->var->value) : 0;
++	REAL value = info ? info->var->value : 0;
++	return amx_ftoc(value);
+ }
+ 
+ // get_cvar_num(const cvarname[])
+@@ -304,7 +305,8 @@ static cell AMX_NATIVE_CALL get_pcvar_float(AMX *amx, cell *params)
+ 		return 0;
+ 	}
+ 
+-	return amx_ftoc(ptr->value);
++	REAL value = ptr->value;
++	return amx_ftoc(value);
+ }
+ 
+ // get_pcvar_num(pcvar)
+@@ -352,7 +354,7 @@ static cell AMX_NATIVE_CALL get_pcvar_bounds(AMX *amx, cell *params)
+ 	}
+ 
+ 	bool hasBound = false;
+-	float bound;
++	REAL bound = 0;
+ 
+ 	switch (params[2])
+ 	{
+diff --git a/amxmodx/emsg.cpp b/amxmodx/emsg.cpp
+index 6067e82..ef28a08 100755
+--- a/amxmodx/emsg.cpp
++++ b/amxmodx/emsg.cpp
+@@ -92,7 +92,16 @@ void Client_TeamInfo(void* mValue)
+ 			auto pPlayer = GET_PLAYER_POINTER_I(index);
+ 		
+ 			pPlayer->team = msg;
+-			g_teamsIds.registerTeam(msg, -1);
++			// Xash CS sends the authoritative name before ScoreInfo. This port
++			// has no engine-specific CBasePlayer offsets.
++			int teamId = -1;
++			if (g_bmod_cstrike) {
++				if (!strcmp(msg, "TERRORIST")) teamId = 1;
++				else if (!strcmp(msg, "CT")) teamId = 2;
++				else if (!strcmp(msg, "SPECTATOR")) teamId = 3;
++				else if (!strcmp(msg, "UNASSIGNED")) teamId = 0;
++			}
++			g_teamsIds.registerTeam(msg, teamId);
+ 			pPlayer->teamId = g_teamsIds.findTeamId(msg);
+ 						
+ 			if (pPlayer->teamId == -1)
 diff --git a/amxmodx/file.cpp b/amxmodx/file.cpp
-index 7d66761b..baed6cec 100755
+index 7d66761..baed6ce 100755
 --- a/amxmodx/file.cpp
 +++ b/amxmodx/file.cpp
 @@ -27,7 +27,7 @@ static cell AMX_NATIVE_CALL read_dir(AMX *amx, cell *params)
@@ -77,15 +167,34 @@ index 7d66761b..baed6cec 100755
  
  		if (g_FileSystem->IsDirectory(path))
 diff --git a/amxmodx/meta_api.cpp b/amxmodx/meta_api.cpp
-index 3fa3267b..256e8adc 100755
+index 3fa3267..fc723bd 100755
 --- a/amxmodx/meta_api.cpp
 +++ b/amxmodx/meta_api.cpp
-@@ -1725,48 +1725,8 @@ C_DLLEXPORT	int	Meta_Attach(PLUG_LOADTIME now, META_FUNCTIONS *pFunctionTable, m
+@@ -708,6 +708,8 @@ void C_ServerActivate_Post(edict_t *pEdictList, int edictCount, int clientMax)
+ // Call	plugin_end forward function	from plugins.
+ void C_ServerDeactivate()
+ {
++	extern void detachWar3();
++	detachWar3();
+ 	if (!g_activated)
+ 		RETURN_META(MRES_IGNORED);
+ 
+@@ -1514,6 +1516,8 @@ void C_TraceLine_Post(const float *v1, const float *v2, int fNoMonsters, edict_t
+ 			pPlayer->aiming = ptr->iHitgroup;
+ 
+ 		pPlayer->lastTrace = ptr->vecEndPos;
++		extern void war3Trace(edict_t *, TraceResult *);
++		war3Trace(e, ptr);
+ 	}
+ 
+ 	RETURN_META(MRES_IGNORED);
+@@ -1725,48 +1729,11 @@ C_DLLEXPORT	int	Meta_Attach(PLUG_LOADTIME now, META_FUNCTIONS *pFunctionTable, m
  
  	FlagMan.SetFile("cmdaccess.ini");
  
--	ConfigManager.OnAmxxStartup();
--
++	// Load the common gamedata. Natives such as menu_display read CS player members from it.
+ 	ConfigManager.OnAmxxStartup();
+ 
 -	if (RehldsApi_Init())
 -	{
 -		RehldsHookchains->SV_DropClient()->registerHook(SV_DropClient_RH);
@@ -131,32 +240,95 @@ index 3fa3267b..256e8adc 100755
  
  	return (TRUE);
  }
+diff --git a/amxmodx/modules.cpp b/amxmodx/modules.cpp
+index 068b8d0..6a1f909 100755
+--- a/amxmodx/modules.cpp
++++ b/amxmodx/modules.cpp
+@@ -512,6 +512,8 @@ int set_amxnatives(AMX* amx, char error[128])
+ 		}
+ 	}
+ 
++	extern AMX_NATIVE_INFO war3Natives[];
++	amx_Register(amx, war3Natives, -1);
+ 	amx_Register(amx, string_Natives, -1);
+ 	amx_Register(amx, float_Natives, -1);
+ 	amx_Register(amx, file_Natives, -1);
 diff --git a/amxmodx/natives.cpp b/amxmodx/natives.cpp
-index d5ae1c70..cccac5c8 100755
+index d5ae1c7..e333015 100755
 --- a/amxmodx/natives.cpp
 +++ b/amxmodx/natives.cpp
-@@ -437,53 +437,8 @@ static cell AMX_NATIVE_CALL register_library(AMX *amx, cell *params)
- //register_native(const name[], const handler[])
- static cell AMX_NATIVE_CALL register_native(AMX *amx, cell *params)
+@@ -13,6 +13,7 @@
+ #include "debugger.h"
+ #include "libraries.h"
+ #include "format.h"
++#include <utility>
+ 
+ #if defined(__linux__) || defined(__APPLE__)
+ #if defined(__linux__)
+@@ -38,7 +39,7 @@ AMX *g_pCaller = NULL;
+ cell g_Params[CALLFUNC_MAXPARAMS + 1];
+ int g_CurError = AMX_ERR_NONE;
+ 
+-int amxx_DynaCallback(int idx, AMX *amx, cell *params)
++cell amxx_DynaCallback(int idx, AMX *amx, cell *params)
+ {
+ 	if (idx < 0 || idx >= (int)g_RegNatives.length())
+ 	{
+@@ -434,14 +435,35 @@ static cell AMX_NATIVE_CALL register_library(AMX *amx, cell *params)
+ 	return 1;
+ }
+ 
+-//register_native(const name[], const handler[])
+-static cell AMX_NATIVE_CALL register_native(AMX *amx, cell *params)
++// Outpost: the x86 code generator is replaced by a fixed table of compiled stubs. Stub N forwards to
++// dynamic native N, so no executable memory is written at run time.
++namespace
  {
 -	if (!g_Initialized)
 -		amxx_DynaInit((void *)(amxx_DynaCallback));
--
++	const int kDynaStubs = 1024;
++
++	template <int N>
++	cell AMX_NATIVE_CALL DynaStub(AMX *amx, cell *params)
++	{
++		return amxx_DynaCallback(N, amx, params);
++	}
++
++	template <int... N>
++	const AMX_NATIVE *DynaStubTable(std::integer_sequence<int, N...>)
++	{
++		static const AMX_NATIVE table[] = { &DynaStub<N>... };
++		return table;
++	}
+ 
 -	g_Initialized = true;
--
--	int len;
--	char *name = get_amxstring(amx, params[1], 0, len);
--	char *func = get_amxstring(amx, params[2], 1, len);
--
--	int idx, err;
--	if ( (err=amx_FindPublic(amx, func, &idx)) != AMX_ERR_NONE)
--	{
--		LogError(amx, err, "Function \"%s\" was not found", func);
--		return 0;
--	}
--
--	regnative *pNative = new regnative;
--	pNative->amx = amx;
++	AMX_NATIVE DynaStubAt(int index)
++	{
++		static const AMX_NATIVE *table = DynaStubTable(std::make_integer_sequence<int, kDynaStubs>());
++		return index >= 0 && index < kDynaStubs ? table[index] : nullptr;
++	}
++}
+ 
++//register_native(const name[], const handler[])
++static cell AMX_NATIVE_CALL register_native(AMX *amx, cell *params)
++{
+ 	int len;
+ 	char *name = get_amxstring(amx, params[1], 0, len);
+ 	char *func = get_amxstring(amx, params[2], 1, len);
+@@ -453,36 +475,23 @@ static cell AMX_NATIVE_CALL register_native(AMX *amx, cell *params)
+ 		return 0;
+ 	}
+ 
++	int id = (int)g_RegNatives.length();
++	AMX_NATIVE stub = DynaStubAt(id);
++	if (!stub)
++	{
++		LogError(amx, AMX_ERR_NATIVE, "Too many dynamic natives (the limit is %d)", kDynaStubs);
++		return 0;
++	}
++
+ 	regnative *pNative = new regnative;
+ 	pNative->amx = amx;
 -	pNative->func = idx;
 -	
 -	//we'll apply a safety buffer too
@@ -178,21 +350,33 @@ index d5ae1c70..cccac5c8 100755
 -	int id = (int)g_RegNatives.length();
 -	
 -	amxx_DynaMake(pNative->pfn, id);
--	pNative->func = idx;
--	pNative->style = params[3];
--
--	g_RegNatives.append(pNative);
--
++	pNative->pfn = reinterpret_cast<char *>(stub);
+ 	pNative->func = idx;
+ 	pNative->style = params[3];
++	pNative->name = name;
+ 
+ 	g_RegNatives.append(pNative);
+ 
 -	pNative->name = name;
 -
--	return 1;
-+	LogError(amx, AMX_ERR_NATIVE, "Dynamic natives are unavailable in this Apple Silicon build");
-+	return 0;
+ 	return 1;
  }
  
- void ClearPluginLibraries()
+@@ -491,11 +500,7 @@ void ClearPluginLibraries()
+ 	ClearLibraries(LibSource_Plugin);
+ 	for (size_t i=0; i<g_RegNatives.length(); i++)
+ 	{
+-#ifdef __linux__
+-		munmap(g_RegNatives[i]->pfn, amxx_DynaCodesize() + 10);
+-#else
+-		delete [] g_RegNatives[i]->pfn;
+-#endif
++		// pfn points into the compiled stub table, so only the record is freed.
+ 		delete g_RegNatives[i];
+ 	}
+ 	g_RegNatives.clear();
 diff --git a/amxmodx/optimizer.cpp b/amxmodx/optimizer.cpp
-index 98785f90..30e53887 100644
+index 98785f9..30e5388 100644
 --- a/amxmodx/optimizer.cpp
 +++ b/amxmodx/optimizer.cpp
 @@ -106,19 +106,8 @@ void _Setup_Optimizer_Stage2(AMX *amx, cell *oplist, cell *cip)
@@ -218,7 +402,7 @@ index 98785f90..30e53887 100644
  	//FIND_NATIVE("floatsin", N_Float_Sin);
  	//FIND_NATIVE("floatcos", N_Float_Cos);
 diff --git a/amxmodx/string.cpp b/amxmodx/string.cpp
-index ebed1ab9..978a5363 100755
+index ebed1ab..978a536 100755
 --- a/amxmodx/string.cpp
 +++ b/amxmodx/string.cpp
 @@ -1643,7 +1643,7 @@ static cell AMX_NATIVE_CALL is_string_category(AMX *amx, cell *params)
@@ -230,8 +414,1464 @@ index ebed1ab9..978a5363 100755
  	auto outputSize = get_amxaddr(amx, params[arg_outputsize]);
  
  	// User wants to check only one character whatever its size.
+diff --git a/compiler/libpc300/sc1.c b/compiler/libpc300/sc1.c
+index f8d4061..c595d33 100755
+--- a/compiler/libpc300/sc1.c
++++ b/compiler/libpc300/sc1.c
+@@ -623,7 +623,9 @@ int pc_compile(int argc, char *argv[])
+   } /* if */
+   /* do the first pass through the file (or possibly two or more "first passes") */
+   sc_parsenum=0;
+-  inpfmark=pc_getpossrc(inpf_org);
++  /* The lexer reuses pc_getpossrc's static storage for string lookahead. */
++  fpos_t first_position = *(fpos_t *)pc_getpossrc(inpf_org);
++  inpfmark=&first_position;
+   do {
+     /* reset "defined" flag of all functions and global variables */
+     reduce_referrers(&glbtab);
+diff --git a/gamedata/common.games/virtual.games/cstrike/offsets-common.txt b/gamedata/common.games/virtual.games/cstrike/offsets-common.txt
+index c9a3c4f..4b63842 100644
+--- a/gamedata/common.games/virtual.games/cstrike/offsets-common.txt
++++ b/gamedata/common.games/virtual.games/cstrike/offsets-common.txt
+@@ -19,7 +19,8 @@
+             {
+                 "windows"  "4"
+                 "linux"    "4"
+-                "mac"      "4"
++                // Outpost: CBaseEntity::pev follows an 8-byte vtable pointer on Apple Silicon.
++                "mac"      "8"
+             }
+ 
+             "base"
+diff --git a/modules/cstrike/csx/CMisc.cpp b/modules/cstrike/csx/CMisc.cpp
+index 97f15a0..fc25246 100644
+--- a/modules/cstrike/csx/CMisc.cpp
++++ b/modules/cstrike/csx/CMisc.cpp
+@@ -111,7 +111,7 @@ void CPlayer::PutInServer(){
+ 
+ void CPlayer::Connect(const char* address ){
+ 	bot = IsBot();
+-	strcpy(ip,address);
++	snprintf(ip, sizeof(ip), "%s", address ? address : "");
+ 	// Strip the port from the ip
+ 	for (size_t i = 0; i < sizeof(ip); i++)
+ 	{
+diff --git a/modules/cstrike/csx/CRank.cpp b/modules/cstrike/csx/CRank.cpp
+index 433b581..e82ce93 100644
+--- a/modules/cstrike/csx/CRank.cpp
++++ b/modules/cstrike/csx/CRank.cpp
+@@ -13,6 +13,7 @@
+ 
+ #include "amxxmodule.h"
+ #include "CRank.h"
++#include <cerrno>
+ #include "rank.h"
+ 
+ // *****************************************************
+@@ -280,7 +281,8 @@ void RankSystem::loadRank( const char* filename )
+ 	
+ 	if (!bfp) 
+ 	{
+-		MF_Log("Could not load csstats file: %s", filename);
++		if (errno != ENOENT) // A new server has no rankings yet.
++			MF_Log("Could not load csstats file: %s", filename);
+ 		return;
+ 	}
+ 	
+@@ -303,9 +305,13 @@ void RankSystem::loadRank( const char* filename )
+ 
+ 		while(i && !feof(bfp))
+ 		{
++			if (i < 1 || i > sizeof(name)) break;
+ 			TRYREAD(name, i, sizeof(char), bfp);
++			if (name[i - 1] != 0) break;
+ 			TRYREAD(&i, 1, sizeof(short int), bfp);
++			if (i < 1 || i > sizeof(unique)) break;
+ 			TRYREAD(unique , i, sizeof(char) , bfp);
++			if (unique[i - 1] != 0) break;
+ 			TRYREAD(&d.tks, 1, sizeof(int), bfp);
+ 			TRYREAD(&d.damage, 1, sizeof(int), bfp);
+ 			TRYREAD(&d.deaths, 1, sizeof(int), bfp);
+diff --git a/modules/engine/amxxapi.cpp b/modules/engine/amxxapi.cpp
+index b92e710..dd4dc1b 100644
+--- a/modules/engine/amxxapi.cpp
++++ b/modules/engine/amxxapi.cpp
+@@ -14,10 +14,7 @@
+ #include "engine.h"
+ 
+ BOOL CheckForPublic(const char *publicname);
+-void CreateDetours();
+-void DestroyDetours();
+ 
+-CDetour *LightStyleDetour = NULL;
+ HLTypeConversion TypeConversion;
+ 
+ int AmxStringToEngine(AMX *amx, cell param, int &len)
+@@ -62,12 +59,10 @@ void OnAmxxAttach()
+ 	memset(glinfo.szRealLights, 0x0, 128);
+ 	glinfo.bCheckLights = false;
+ 
+-	CreateDetours();
+ }
+ 
+ void OnAmxxDetach()
+ {
+-	DestroyDetours();
+ }
+ 
+ void OnPluginsLoaded()
+@@ -227,25 +222,11 @@ void ServerDeactivate()
+ 	RETURN_META(MRES_IGNORED);
+ }
+ 
+-DETOUR_DECL_STATIC2(LightStyle, void, int, style, const char *, val) // void (*pfnLightStyle) (int style, const char* val);
+-{
+-	DETOUR_STATIC_CALL(LightStyle)(style, val);
+-
+-	if (!style && strcmp(val, glinfo.szRealLights)) {
+-		ke::SafeStrcpy(glinfo.szRealLights, sizeof(glinfo.szRealLights), val);
+-	}
+-
+-	if (glinfo.bCheckLights && strcmp(val, glinfo.szLastLights))
+-		g_pFunctionTable_Post->pfnStartFrame = StartFrame_Post;
+-}
+-
+ void StartFrame_Post()
+ {
+ 	g_pFunctionTable_Post->pfnStartFrame = NULL;
+ 
+-	LightStyleDetour->DisableDetour();
+ 	LIGHT_STYLE(0, glinfo.szLastLights);
+-	LightStyleDetour->EnableDetour();
+ 
+ 	RETURN_META(MRES_IGNORED);
+ }
+@@ -270,13 +251,3 @@ BOOL CheckForPublic(const char *publicname)
+ 
+ 	return FALSE; // no public found in any loaded script
+ }
+-
+-void CreateDetours()
+-{
+-	LightStyleDetour = DETOUR_CREATE_STATIC_FIXED(LightStyle, (void*)(g_engfuncs.pfnLightStyle));
+-}
+-
+-void DestroyDetours()
+-{
+-	LightStyleDetour->Destroy();
+-}
+diff --git a/modules/engine/engine.cpp b/modules/engine/engine.cpp
+index f574bfc..adef86f 100644
+--- a/modules/engine/engine.cpp
++++ b/modules/engine/engine.cpp
+@@ -580,9 +580,7 @@ static cell AMX_NATIVE_CALL set_lights(AMX *amx, cell *params) {
+ 	//Reset LastLights and store custom lighting
+ 	ke::SafeStrcpy(glinfo.szLastLights, sizeof(glinfo.szLastLights), szLights);
+ 
+-	LightStyleDetour->DisableDetour();
+ 	LIGHT_STYLE(0, glinfo.szLastLights);
+-	LightStyleDetour->EnableDetour();
+ 
+ 	// These make it so that players/weaponmodels look like whatever the lighting is
+ 	// at. otherwise it would color players under the skybox to these values.
+diff --git a/modules/engine/entity.cpp b/modules/engine/entity.cpp
+index fc31ec8..949bf97 100644
+--- a/modules/engine/entity.cpp
++++ b/modules/engine/entity.cpp
+@@ -1346,9 +1346,9 @@ static cell AMX_NATIVE_CALL find_ent_in_sphere(AMX *amx, cell *params)
+ 	edict_t *pEnt = TypeConversion.id_to_edict(idx);
+ 	cell *cAddr = MF_GetAmxAddr(amx, params[2]);
+ 	float origin[3] = {
+-		amx_ctof(cAddr[0]),
+-		amx_ctof(cAddr[1]),
+-		amx_ctof(cAddr[2])
++		static_cast<float>(amx_ctof(cAddr[0])),
++		static_cast<float>(amx_ctof(cAddr[1])),
++		static_cast<float>(amx_ctof(cAddr[2]))
+ 	};
+ 	REAL radius = amx_ctof(params[3]);
+ 
+@@ -1396,7 +1396,7 @@ static cell AMX_NATIVE_CALL find_sphere_class(AMX *amx, cell *params) // find_sp
+ 		vecOrigin = pEntity->v.origin;
+ 	} else {
+ 		cell *cAddr = MF_GetAmxAddr(amx, params[6]);
+-		vecOrigin = Vector(amx_ctof(cAddr[0]), amx_ctof(cAddr[1]), amx_ctof(cAddr[2]));
++		vecOrigin = Vector(static_cast<float>(amx_ctof(cAddr[0])), static_cast<float>(amx_ctof(cAddr[1])), static_cast<float>(amx_ctof(cAddr[2])));
+ 	}
+ 	
+ 	int entsFound = 0;
+diff --git a/modules/fakemeta/pdata.cpp b/modules/fakemeta/pdata.cpp
+index 870be62..704fdb8 100644
+--- a/modules/fakemeta/pdata.cpp
++++ b/modules/fakemeta/pdata.cpp
+@@ -19,7 +19,7 @@
+ # elif PAWN_CELL_SIZE == 32
+ #  define CELL_MIN INT_MIN
+ # elif PAWN_CELL_SIZE == 64
+-#  define CELL_MIN _I64_MIN
++#  define CELL_MIN INT64_MIN
+ # endif
+ #else
+ #  define CELL_MIN _I32_MIN
+diff --git a/modules/fakemeta/pdata_entities.cpp b/modules/fakemeta/pdata_entities.cpp
+index c242026..4161ed2 100644
+--- a/modules/fakemeta/pdata_entities.cpp
++++ b/modules/fakemeta/pdata_entities.cpp
+@@ -180,7 +180,7 @@ static cell AMX_NATIVE_CALL get_ent_data_string(AMX *amx, cell *params)
+ 
+ 	if (data.fieldSize)
+ 	{
+-		maxlen = ke::Min(maxlen, data.fieldSize);
++		maxlen = ke::Min(maxlen, static_cast<cell>(data.fieldSize));
+ 	}
+ 
+ 	return MF_SetAmxStringUTF8Char(amx, buffer, string ? string : "", string ? strlen(string) : 0, maxlen);
+diff --git a/modules/fakemeta/pdata_gamerules.cpp b/modules/fakemeta/pdata_gamerules.cpp
+index 2f82925..4687cbf 100644
+--- a/modules/fakemeta/pdata_gamerules.cpp
++++ b/modules/fakemeta/pdata_gamerules.cpp
+@@ -171,7 +171,7 @@ static cell AMX_NATIVE_CALL get_gamerules_string(AMX *amx, cell *params)
+ 
+ 	if (data.fieldSize)
+ 	{
+-		maxlen = ke::Min(maxlen, data.fieldSize);
++		maxlen = ke::Min(maxlen, static_cast<cell>(data.fieldSize));
+ 	}
+ 
+ 	return MF_SetAmxStringUTF8Char(amx, buffer, string ? string : "", string ? strlen(string) : 0, maxlen);
+diff --git a/modules/hamsandwich/DataHandler.h b/modules/hamsandwich/DataHandler.h
+index d38499b..5a629eb 100644
+--- a/modules/hamsandwich/DataHandler.h
++++ b/modules/hamsandwich/DataHandler.h
+@@ -151,7 +151,7 @@ public:
+ 		{
+ 			return -1;
+ 		}
+-		*(reinterpret_cast<REAL *>(m_data))=amx_ctof(*data);
++		*(reinterpret_cast<float *>(m_data))=static_cast<float>(amx_ctof(*data));
+ 
+ 		return 0;
+ 	};
+@@ -299,7 +299,7 @@ public:
+ 		{
+ 			return -1;
+ 		}
+-		*data=amx_ftoc(*(reinterpret_cast<REAL *>(m_data)));
++		*data=amx_ftoc(static_cast<REAL>(*(reinterpret_cast<float *>(m_data))));
+ 
+ 		return 0;
+ 	};
+diff --git a/modules/hamsandwich/call_funcs.cpp b/modules/hamsandwich/call_funcs.cpp
+index d3ed798..db1b466 100644
+--- a/modules/hamsandwich/call_funcs.cpp
++++ b/modules/hamsandwich/call_funcs.cpp
+@@ -12,6 +12,7 @@
+ //
+ 
+ #include "amxxmodule.h"
++#include "cellfloats.h"
+ 
+ #include "offsets.h"
+ #include "ham_utils.h"
+@@ -462,7 +463,7 @@ cell Call_Vector_Float_Cbase_Int(AMX *amx, cell *params)
+ 	Vector ret = reinterpret_cast<Vector(*)(void *, float, void *, int)>(__func)(pv, f3, p4, i5);
+ #endif
+ 
+-	float *out = (float *)MF_GetAmxAddr(amx, params[6]);
++	CellFloats out(MF_GetAmxAddr(amx, params[6]));
+ 	out[0] = ret.x;
+ 	out[1] = ret.y;
+ 	out[2] = ret.z;
+@@ -504,7 +505,7 @@ cell Call_Void_Entvar_Float_Vector_Trace_Int(AMX *amx, cell *params)
+ 	TraceResult *tr6=reinterpret_cast<TraceResult *>(*MF_GetAmxAddr(amx, params[6]));
+ 	int i7=*MF_GetAmxAddr(amx, params[7]);
+ 
+-	float *fl5=(float *)MF_GetAmxAddr(amx, params[5]);
++	CellFloats fl5(MF_GetAmxAddr(amx, params[5]));
+ 	v5.x=fl5[0];
+ 	v5.y=fl5[1];
+ 	v5.z=fl5[2];
+@@ -537,7 +538,7 @@ cell Call_Void_Float_Vector_Trace_Int(AMX *amx, cell *params)
+ 	TraceResult *tr5=reinterpret_cast<TraceResult *>(*MF_GetAmxAddr(amx, params[5]));
+ 	int i6=*MF_GetAmxAddr(amx, params[6]);
+ 
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -606,7 +607,7 @@ cell Call_Vector_Void(AMX *amx, cell *params)
+ #elif defined(__linux__) || defined(__APPLE__)
+ 	Vector ret=reinterpret_cast<Vector (*)(void *)>(__func)(pv);
+ #endif
+-	float *out=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats out(MF_GetAmxAddr(amx, params[3]));
+ 	out[0]=ret.x;
+ 	out[1]=ret.y;
+ 	out[2]=ret.z;
+@@ -619,7 +620,7 @@ cell Call_Vector_pVector(AMX *amx, cell *params)
+ 	SETUP(2);
+ 
+ 	Vector v3;
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+@@ -630,7 +631,7 @@ cell Call_Vector_pVector(AMX *amx, cell *params)
+ #elif defined(__linux__) || defined(__APPLE__)
+ 	Vector ret=reinterpret_cast<Vector (*)(void *, Vector*)>(__func)(pv, &v3);
+ #endif
+-	float *out=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats out(MF_GetAmxAddr(amx, params[4]));
+ 	out[0]=ret.x;
+ 	out[1]=ret.y;
+ 	out[2]=ret.z;
+@@ -647,7 +648,7 @@ cell Call_Int_pVector(AMX *amx, cell *params)
+ 	SETUP(1);
+ 
+ 	Vector v3;
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+@@ -670,7 +671,7 @@ cell Call_Bool_pVector(AMX *amx, cell *params)
+ 	SETUP(1);
+ 
+ 	Vector v3;
+-	float *fl3 = (float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x = fl3[0];
+ 	v3.y = fl3[1];
+ 	v3.z = fl3[2];
+@@ -890,7 +891,7 @@ cell Call_Vector_Float(AMX *amx, cell *params)
+ #elif defined(__linux__) || defined(__APPLE__)
+ 	Vector ret = reinterpret_cast<Vector(*)(void *, float)>(__func)(pv, f3);
+ #endif
+-	float *out=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats out(MF_GetAmxAddr(amx, params[4]));
+ 	out[0]=ret.x;
+ 	out[1]=ret.y;
+ 	out[2]=ret.z;
+@@ -1060,12 +1061,12 @@ cell Call_Int_Vector_Vector_Float_Float(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+ 
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -1124,7 +1125,7 @@ cell Call_Void_Vector_Entvar_Entvar_Float_Int_Int(AMX *amx, cell *params)
+ 
+ 	Vector v3;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+@@ -1224,12 +1225,12 @@ cell Call_Void_Vector_Vector(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+ 
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -1390,7 +1391,7 @@ cell Call_Void_Vector(AMX *amx, cell *params)
+ 
+ 	Vector v3;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+@@ -1413,7 +1414,7 @@ cell Call_Int_Str_Vector_Str(AMX* amx, cell* params)
+ 
+ 	Vector v4;
+ 
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -1479,8 +1480,8 @@ cell Call_Int_pVector_pVector_Cbase_pFloat(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+@@ -1525,7 +1526,7 @@ cell Call_Void_Cbase_pVector_Float(AMX *amx, cell *params)
+ 	void *i3 = TypeConversion.id_to_cbase(id3);
+ 
+ 	Vector v4;
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -1552,8 +1553,8 @@ cell Call_Int_pVector_pVector_Float_Cbase_pVector(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+@@ -1570,7 +1571,7 @@ cell Call_Int_pVector_pVector_Float_Cbase_pVector(AMX *amx, cell *params)
+ 	void *p6 = TypeConversion.id_to_cbase(id6);
+ 
+ 	Vector v7;
+-	float *fl7=(float *)MF_GetAmxAddr(amx, params[7]);
++	CellFloats fl7(MF_GetAmxAddr(amx, params[7]));
+ 
+ 	v7.x=fl7[0];
+ 	v7.y=fl7[1];
+@@ -1642,12 +1643,12 @@ cell Call_Int_Vector_Vector(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+ 
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -1666,12 +1667,12 @@ cell Call_Int_pVector_pVector(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3 = (float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x = fl3[0];
+ 	v3.y = fl3[1];
+ 	v3.z = fl3[2];
+ 
+-	float *fl4 = (float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x = fl4[0];
+ 	v4.y = fl4[1];
+ 	v4.z = fl4[2];
+@@ -1690,12 +1691,12 @@ cell Call_Bool_pVector_pVector(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3 = (float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x = fl3[0];
+ 	v3.y = fl3[1];
+ 	v3.z = fl3[2];
+ 
+-	float *fl4 = (float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x = fl4[0];
+ 	v4.y = fl4[1];
+ 	v4.z = fl4[2];
+@@ -1802,8 +1803,8 @@ cell Call_Int_pVector_pVector_Float_Cbase_pVector_pVector_Bool(AMX *amx, cell *p
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+@@ -1820,14 +1821,14 @@ cell Call_Int_pVector_pVector_Float_Cbase_pVector_pVector_Bool(AMX *amx, cell *p
+ 	void *p6 = TypeConversion.id_to_cbase(id6);
+ 
+ 	Vector v7;
+-	float *fl7=(float *)MF_GetAmxAddr(amx, params[7]);
++	CellFloats fl7(MF_GetAmxAddr(amx, params[7]));
+ 
+ 	v7.x=fl7[0];
+ 	v7.y=fl7[1];
+ 	v7.z=fl7[2];
+ 
+ 	Vector v8;
+-	float *fl8=(float *)MF_GetAmxAddr(amx, params[8]);
++	CellFloats fl8(MF_GetAmxAddr(amx, params[8]));
+ 
+ 	v8.x=fl8[0];
+ 	v8.y=fl8[1];
+@@ -1865,7 +1866,7 @@ cell Call_Int_Vector_Cbase(AMX *amx, cell *params)
+ 	SETUP(2);
+ 
+ 	Vector v3;
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+@@ -1894,7 +1895,7 @@ cell Call_Int_Vector(AMX *amx, cell *params)
+ 	Vector v3;
+ 	Vector v4;
+ 
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+@@ -1915,7 +1916,7 @@ cell Call_Int_Cbase_pVector(AMX *amx, cell *params)
+ 	void *pv1 = TypeConversion.id_to_cbase(id3);
+ 
+ 	Vector v4;
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+@@ -2034,19 +2035,19 @@ cell Call_Vector_Vector_Vector_Vector(AMX *amx, cell *params)
+ 	SETUP(4);
+ 
+ 	Vector v3;
+-	float *fl3=(float *)MF_GetAmxAddr(amx, params[3]);
++	CellFloats fl3(MF_GetAmxAddr(amx, params[3]));
+ 	v3.x=fl3[0];
+ 	v3.y=fl3[1];
+ 	v3.z=fl3[2];
+ 
+ 	Vector v4;
+-	float *fl4=(float *)MF_GetAmxAddr(amx, params[4]);
++	CellFloats fl4(MF_GetAmxAddr(amx, params[4]));
+ 	v4.x=fl4[0];
+ 	v4.y=fl4[1];
+ 	v4.z=fl4[2];
+ 
+ 	Vector v5;
+-	float *fl5=(float *)MF_GetAmxAddr(amx, params[5]);
++	CellFloats fl5(MF_GetAmxAddr(amx, params[5]));
+ 	v5.x=fl5[0];
+ 	v5.y=fl5[1];
+ 	v5.z=fl5[2];
+@@ -2057,7 +2058,7 @@ cell Call_Vector_Vector_Vector_Vector(AMX *amx, cell *params)
+ #elif defined(__linux__) || defined(__APPLE__)
+ 	Vector ret=reinterpret_cast<Vector (*)(void *, Vector, Vector, Vector)>(__func)(pv, v3, v4, v5);
+ #endif
+-	float *out=(float *)MF_GetAmxAddr(amx, params[6]);
++	CellFloats out(MF_GetAmxAddr(amx, params[6]));
+ 	out[0]=ret.x;
+ 	out[1]=ret.y;
+ 	out[2]=ret.z;
+diff --git a/modules/hamsandwich/cellfloats.h b/modules/hamsandwich/cellfloats.h
+new file mode 100644
+index 0000000..1556d5f
+--- /dev/null
++++ b/modules/hamsandwich/cellfloats.h
+@@ -0,0 +1,46 @@
++// vim: set ts=4 sw=4 tw=99 noet:
++//
++// Outpost: Pawn cells are 64-bit in the Apple Silicon build, and a Pawn float is a double in one cell. These helpers
++// convert between cells and the engine's 4-byte floats, where the module used to cast a cell array to float *.
++
++#ifndef HAM_CELLFLOATS_H
++#define HAM_CELLFLOATS_H
++
++#include "amxxmodule.h"
++
++// One float stored in a cell.
++class CellFloat
++{
++public:
++	explicit CellFloat(cell *c) : m_cell(c) {}
++	operator float() const { return static_cast<float>(amx_ctof(*m_cell)); }
++	CellFloat &operator=(float value) { *m_cell = amx_ftoc(static_cast<REAL>(value)); return *this; }
++private:
++	cell *m_cell;
++};
++
++// A Pawn float array, read and written one converted element at a time.
++class CellFloats
++{
++public:
++	explicit CellFloats(cell *c) : m_cells(c) {}
++	CellFloat operator[](size_t i) const { return CellFloat(m_cells + i); }
++	CellFloat operator*() const { return CellFloat(m_cells); }
++private:
++	cell *m_cells;
++};
++
++// A Vector as three cells, for MF_PrepareCellArrayA. The forward copies the cells when it runs, right after the
++// arguments are built, so a small ring of slots is enough even with several vectors in one call.
++inline cell *VectorCells(const Vector &v)
++{
++	static cell ring[16][3];
++	static unsigned next = 0;
++	cell *slot = ring[next++ % 16];
++	slot[0] = amx_ftoc(static_cast<REAL>(v.x));
++	slot[1] = amx_ftoc(static_cast<REAL>(v.y));
++	slot[2] = amx_ftoc(static_cast<REAL>(v.z));
++	return slot;
++}
++
++#endif // HAM_CELLFLOATS_H
+diff --git a/modules/hamsandwich/celltotype.h b/modules/hamsandwich/celltotype.h
+index e8df686..25f227f 100644
+--- a/modules/hamsandwich/celltotype.h
++++ b/modules/hamsandwich/celltotype.h
+@@ -15,6 +15,7 @@
+ #define CELLTOTYPE_H
+ 
+ #include <extdll.h>
++#include "cellfloats.h"
+ #include "sdk/amxxmodule.h"
+ 
+ #include "CVector.h"
+@@ -52,7 +53,7 @@ inline void CellToType(const AMX*& amx, const cell& in, HLBaseEntity*& out)
+ 
+ inline void CellToType(const AMX*& amx, const cell& in, Vector& out)
+ {
+-	float *v=(float *)MF_GetAmxAddr(amx, in);
++	CellFloats v(MF_GetAmxAddr(amx, in));
+ 
+ 	out.x=v[0];
+ 	out.y=v[1];
+diff --git a/modules/hamsandwich/ham_entry.h b/modules/hamsandwich/ham_entry.h
+new file mode 100644
+index 0000000..fc4eb56
+--- /dev/null
++++ b/modules/hamsandwich/ham_entry.h
+@@ -0,0 +1,70 @@
++// vim: set ts=4 sw=4 tw=99 noet:
++//
++// Outpost: compiled entry points for hooked virtual functions, in place of the x86 trampolines that upstream writes
++// at run time. A trampoline carried its Hook in its own code. An entry point is shared by every class hooked on the
++// same function, so it finds the Hook from the object's vtable and passes it on to the hook callback.
++
++#ifndef HAM_ENTRY_H
++#define HAM_ENTRY_H
++
++#include "hook.h"
++#include "ham_const.h"
++#include "offsets.h"
++
++extern ke::Vector<Hook *> hooks[HAM_LAST_ENTRY_DONT_USE_ME_LOL];
++
++inline Hook *FindHamHook(void *self, int func)
++{
++	void **vtable = *reinterpret_cast<void ***>(reinterpret_cast<char *>(self) + Offsets.GetBase());
++	ke::Vector<Hook *> &list = hooks[func];
++
++	for (size_t i = 0; i < list.length(); ++i)
++	{
++		if (list.at(i)->vtable == vtable)
++		{
++			return list.at(i);
++		}
++	}
++
++	return nullptr;
++}
++
++template <int Func, typename F, F Target>
++struct HamEntry_;
++
++// Callbacks take (Hook *, this, arguments...), as a virtual function takes (this, arguments...).
++template <int Func, typename R, typename... A, R (*Target)(Hook *, void *, A...)>
++struct HamEntry_<Func, R (*)(Hook *, void *, A...), Target>
++{
++	static R Call(void *self, A... args)
++	{
++		return Target(FindHamHook(self, Func), self, args...);
++	}
++};
++
++// Callbacks for functions that return a Vector take (Hook *, Vector *out, this, arguments...). The ARM64 ABI returns
++// a Vector in registers rather than through a hidden argument, so the entry point returns it by value.
++template <int Func, typename... A, void (*Target)(Hook *, Vector *, void *, A...)>
++struct HamEntry_<Func, void (*)(Hook *, Vector *, void *, A...), Target>
++{
++	static Vector Call(void *self, A... args)
++	{
++		Vector out;
++		Target(FindHamHook(self, Func), &out, self, args...);
++		return out;
++	}
++};
++
++// Functions the game no longer has keep a placeholder callback that takes only the Hook.
++template <int Func, void (*Target)(Hook *)>
++struct HamEntry_<Func, void (*)(Hook *), Target>
++{
++	static void Call(void *self)
++	{
++		Target(FindHamHook(self, Func));
++	}
++};
++
++#define HAM_ENTRY(index, type) reinterpret_cast<void *>(&HamEntry_<(index), decltype(&Hook_##type), &Hook_##type>::Call)
++
++#endif // HAM_ENTRY_H
+diff --git a/modules/hamsandwich/hook.h b/modules/hamsandwich/hook.h
+index 744d69b..3a7cf79 100644
+--- a/modules/hamsandwich/hook.h
++++ b/modules/hamsandwich/hook.h
+@@ -15,12 +15,18 @@
+ #define HOOK_H
+ 
+ #include "forward.h"
+-#include "Trampolines.h"
+ #include <amtl/am-vector.h>
+ #include <amtl/am-string.h>
++#if defined(__linux__) || defined(__APPLE__)
++#include <sys/mman.h>
++#include <unistd.h>
++#endif
+ 
+ #define ALIGN(ar) ((intptr_t)ar & ~(sysconf(_SC_PAGESIZE)-1))
+ 
++// Outpost: the compiled entry point for a hooklist function, in place of an x86 trampoline (ham_entries.cpp).
++void *HamEntry(int func);
++
+ // This is just a simple container for data so I only have to add 1 extra 
+ // parameter to calls that get trampolined
+ 
+@@ -39,7 +45,7 @@ public:
+ 	char			*ent;     // ent name that's being hooked
+ 	int              trampSize;
+ 
+-	Hook(void **vtable_, int entry_, void *target_, bool voidcall, bool retbuf, int paramcount, const char *name) :
++	Hook(void **vtable_, int entry_, void *target_, bool voidcall, bool retbuf, int paramcount, const char *name, int func_) :
+ 		func(NULL), vtable(vtable_), entry(entry_), target(target_), exec(0), del(0), tramp(NULL), trampSize(0)
+ 		{
+ 			// original function is vtable[entry]
+@@ -47,9 +53,8 @@ public:
+ 			int **ivtable=(int **)vtable;
+ 			func=(void *)ivtable[entry];
+ 
+-			// now install a trampoline
+-			// (int thiscall, int voidcall, int paramcount, void *extraptr)
+-			tramp = CreateGenericTrampoline(true, voidcall, retbuf, paramcount, (void*)this, target, &trampSize);
++			// The entry point finds this hook from the object's vtable, so no code is generated.
++			tramp = HamEntry(func_);
+ 
+ 			// Insert into vtable
+ #if defined(_WIN32)
+@@ -81,13 +86,6 @@ public:
+ #endif
+ 
+ 		ivtable[entry]=(int *)func;
+-#if defined(_WIN32)
+-		VirtualFree(tramp, 0, MEM_RELEASE);
+-#elif defined(__linux__)
+-		munmap(tramp, trampSize);
+-#elif defined(__APPLE__)
+-		free(tramp);
+-#endif
+ 
+ 		delete[] ent;
+ 
+diff --git a/modules/hamsandwich/hook_callbacks.cpp b/modules/hamsandwich/hook_callbacks.cpp
+index fcf0217..1e22577 100644
+--- a/modules/hamsandwich/hook_callbacks.cpp
++++ b/modules/hamsandwich/hook_callbacks.cpp
+@@ -12,6 +12,7 @@
+ //
+ 
+ #include <stdio.h>
++#include "cellfloats.h"
+ #include <stddef.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -926,7 +927,7 @@ void Hook_Void_Entvar_Float_Vector_Trace_Int(Hook *hook, void *pthis, entvars_t
+ 	P_INT(i1)
+ 
+ 	PRE_START()
+-		,iev1, f1, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false), tr1, i1
++		,iev1, f1, MF_PrepareCellArrayA(VectorCells(v1), 3, false), tr1, i1
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -936,7 +937,7 @@ void Hook_Void_Entvar_Float_Vector_Trace_Int(Hook *hook, void *pthis, entvars_t
+ #endif
+ 
+ 	POST_START()
+-		, iev1, f1, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false), tr1, i1
++		, iev1, f1, MF_PrepareCellArrayA(VectorCells(v1), 3, false), tr1, i1
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -954,7 +955,7 @@ void Hook_Void_Float_Vector_Trace_Int(Hook *hook, void *pthis, float f1, Vector
+ 	P_INT(i1)
+ 
+ 	PRE_START()
+-		, f1, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false), tr1, i1
++		, f1, MF_PrepareCellArrayA(VectorCells(v1), 3, false), tr1, i1
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -964,7 +965,7 @@ void Hook_Void_Float_Vector_Trace_Int(Hook *hook, void *pthis, float f1, Vector
+ #endif
+ 
+ 	POST_START()
+-		, f1, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false), tr1, i1
++		, f1, MF_PrepareCellArrayA(VectorCells(v1), 3, false), tr1, i1
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -1078,7 +1079,7 @@ void Hook_Vector_pVector(Hook *hook, Vector *out, void *pthis, Vector *v1)
+ 	memset(static_cast<void *>(&origret), 0x0, sizeof(Vector));
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -1088,7 +1089,7 @@ void Hook_Vector_pVector(Hook *hook, Vector *out, void *pthis, Vector *v1)
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -1107,7 +1108,7 @@ int Hook_Int_pVector(Hook *hook, void *pthis, Vector *v1)
+ 	P_PTRVECTOR(v1)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -1117,7 +1118,7 @@ int Hook_Int_pVector(Hook *hook, void *pthis, Vector *v1)
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -1137,7 +1138,7 @@ bool Hook_Bool_pVector(Hook *hook, void *pthis, Vector *v1)
+ 	P_PTRVECTOR(v1)
+ 
+ 	PRE_START()
+-	, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++	, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -1147,7 +1148,7 @@ bool Hook_Bool_pVector(Hook *hook, void *pthis, Vector *v1)
+ #endif
+ 
+ 	POST_START()
+-	, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++	, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -1779,8 +1780,8 @@ int Hook_Int_Vector_Vector_Float_Float(Hook *hook, void *pthis, Vector v1, Vecto
+ 	P_FLOAT(f2)
+ 
+ 	PRE_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
+ 		,f1, f2
+ 	PRE_END()
+ 
+@@ -1791,8 +1792,8 @@ int Hook_Int_Vector_Vector_Float_Float(Hook *hook, void *pthis, Vector v1, Vecto
+ #endif
+ 
+ 	POST_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
+ 		,f1, f2
+ 	POST_END()
+ 
+@@ -1886,7 +1887,7 @@ void Hook_Void_Vector_Entvar_Entvar_Float_Int_Int(Hook *hook, void *pthis, Vecto
+ 	P_INT(damagebits)
+ 
+ 	PRE_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&source), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(source), 3, false)
+ 		,iInflictor, iAttacker, damage, classignore, damagebits
+ 	PRE_END()
+ 
+@@ -1898,7 +1899,7 @@ void Hook_Void_Vector_Entvar_Entvar_Float_Int_Int(Hook *hook, void *pthis, Vecto
+ #endif
+ 
+ 	POST_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&source), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(source), 3, false)
+ 		,iInflictor, iAttacker, damage, classignore, damagebits
+ 	POST_END()
+ 
+@@ -2039,8 +2040,8 @@ void Hook_Void_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
+ 	P_VECTOR(v2)
+ 
+ 	PRE_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2050,8 +2051,8 @@ void Hook_Void_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
+ #endif
+ 
+ 	POST_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2323,7 +2324,7 @@ void Hook_Void_Vector(Hook *hook, void *pthis, Vector v1)
+ 	P_VECTOR(v1)
+ 
+ 	PRE_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2333,7 +2334,7 @@ void Hook_Void_Vector(Hook *hook, void *pthis, Vector v1)
+ #endif
+ 
+ 	POST_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2359,7 +2360,7 @@ int Hook_Int_Str_Vector_Str(Hook *hook, void *pthis, const char *sz1, Vector v2,
+ 	P_STR(b)
+ 
+ 	PRE_START()
+-		, a.chars(), MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false), b.chars()
++		, a.chars(), MF_PrepareCellArrayA(VectorCells(v2), 3, false), b.chars()
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2369,7 +2370,7 @@ int Hook_Int_Str_Vector_Str(Hook *hook, void *pthis, const char *sz1, Vector v2,
+ #endif
+ 
+ 	POST_START()
+-		, a.chars(), MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false), b.chars()
++		, a.chars(), MF_PrepareCellArrayA(VectorCells(v2), 3, false), b.chars()
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2493,8 +2494,8 @@ int Hook_Int_pVector_pVector_Cbase_pFloat(Hook *hook, void *pthis, Vector *v1, V
+ 	P_PTRFLOAT(fl)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 		, i3
+ 		, fl != NULL ? *fl : 0
+ 	PRE_END()
+@@ -2506,8 +2507,8 @@ int Hook_Int_pVector_pVector_Cbase_pFloat(Hook *hook, void *pthis, Vector *v1, V
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 		, i3
+ 		, fl != NULL ? *fl : 0
+ 	POST_END()
+@@ -2530,7 +2531,7 @@ void Hook_Void_Cbase_pVector_Float(Hook *hook, void *pthis, void *p1, Vector *v1
+ 	P_FLOAT(fl)
+ 
+ 	PRE_START()
+-		, iEnt, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false), fl
++		, iEnt, MF_PrepareCellArrayA(VectorCells(*v1), 3, false), fl
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2540,7 +2541,7 @@ void Hook_Void_Cbase_pVector_Float(Hook *hook, void *pthis, void *p1, Vector *v1
+ #endif
+ 
+ 	POST_START()
+-		, iEnt, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false), fl
++		, iEnt, MF_PrepareCellArrayA(VectorCells(*v1), 3, false), fl
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2564,11 +2565,11 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector(Hook *hook, void *pthis, Vector
+ 	P_PTRVECTOR(v3)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 		, fl
+ 		, i4
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v3), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v3), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2578,11 +2579,11 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector(Hook *hook, void *pthis, Vector
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 		, fl
+ 		, i4
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v3), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v3), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2670,8 +2671,8 @@ int Hook_Int_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
+ 	P_VECTOR(v2)
+ 
+ 	PRE_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2681,8 +2682,8 @@ int Hook_Int_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
+ #endif
+ 
+ 	POST_START()
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		,MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2705,8 +2706,8 @@ int Hook_Int_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
+ 	P_PTRVECTOR(v2)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2716,8 +2717,8 @@ int Hook_Int_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2740,8 +2741,8 @@ bool Hook_Bool_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
+ 	P_PTRVECTOR(v2)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -2751,8 +2752,8 @@ bool Hook_Bool_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -2936,12 +2937,12 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector_pVector_Bool(Hook *hook, void *
+ 	P_BOOL(b1)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 		, fl
+ 		, i4
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v3), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v4), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v3), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v4), 3, false)
+ 		, b1
+ 	PRE_END()
+ 
+@@ -2952,12 +2953,12 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector_pVector_Bool(Hook *hook, void *
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
+ 		, fl
+ 		, i4
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v3), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v4), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v3), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v4), 3, false)
+ 		, b1
+ 	POST_END()
+ 
+@@ -2981,7 +2982,7 @@ int Hook_Int_Vector_Cbase(Hook *hook, void *pthis, Vector v1, void* cb)
+ 	P_CBASE(cb, i4)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v1), 3, false)
+ 		, i4
+ 	PRE_END()
+ 
+@@ -2992,7 +2993,7 @@ int Hook_Int_Vector_Cbase(Hook *hook, void *pthis, Vector v1, void* cb)
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v1), 3, false)
+ 		, i4
+ 	POST_END()
+ 
+@@ -3014,7 +3015,7 @@ int Hook_Int_Vector(Hook *hook, void *pthis, Vector v1)
+ 	P_VECTOR(v1)
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v1), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -3024,7 +3025,7 @@ int Hook_Int_Vector(Hook *hook, void *pthis, Vector v1)
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v1), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -3050,7 +3051,7 @@ int Hook_Int_Cbase_pVector(Hook *hook, void *pthis, void *cb1, Vector *v1)
+ 
+ 	PRE_START()
+ 		, iOther
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	PRE_END()
+ #if defined(_WIN32)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, void *, Vector *)>(hook->func)(pthis, 0, cb1, v1);
+@@ -3060,7 +3061,7 @@ int Hook_Int_Cbase_pVector(Hook *hook, void *pthis, void *cb1, Vector *v1)
+ 
+ 	POST_START()
+ 		, iOther
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+@@ -3273,9 +3274,9 @@ void Hook_Vector_Vector_Vector_Vector(Hook *hook, Vector *out, void *pthis, Vect
+ 	memset(static_cast<void *>(&origret), 0x0, sizeof(Vector));
+ 
+ 	PRE_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v3), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v3), 3, false)
+ 	PRE_END()
+ 
+ #if defined(_WIN32)
+@@ -3285,9 +3286,9 @@ void Hook_Vector_Vector_Vector_Vector(Hook *hook, Vector *out, void *pthis, Vect
+ #endif
+ 
+ 	POST_START()
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v1), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v2), 3, false)
+-		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(&v3), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v1), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v2), 3, false)
++		, MF_PrepareCellArrayA(VectorCells(v3), 3, false)
+ 	POST_END()
+ 
+ 	KILL_VECTOR()
+diff --git a/modules/hamsandwich/hook_native.cpp b/modules/hamsandwich/hook_native.cpp
+index 2fc197b..8e721ff 100644
+--- a/modules/hamsandwich/hook_native.cpp
++++ b/modules/hamsandwich/hook_native.cpp
+@@ -28,6 +28,7 @@
+ #include "hooklist.h"
+ #include "ham_utils.h"
+ #include "hook_specialbot.h"
++#include "ham_entry.h"
+ #include <amtl/am-vector.h>
+ 
+ OffsetManager Offsets;
+@@ -37,8 +38,10 @@ bool gDoForwards=true;
+ ke::Vector<Hook *> hooks[HAM_LAST_ENTRY_DONT_USE_ME_LOL];
+ CHamSpecialBotHandler SpecialbotHandler;
+ 
+-#define V(__KEYNAME, __STUFF__) 0, 0, __KEYNAME, false, RT_##__STUFF__, RB_##__STUFF__, PC_##__STUFF__, reinterpret_cast<void *>(Hook_##__STUFF__), Create_##__STUFF__, Call_##__STUFF__
+-#define V_REMOVED(__KEYNAME) 0, 0, __KEYNAME, true, RT_Void_Void, RB_Void_Void, PC_Void_Void, nullptr, 0, 0
++// Outpost: each row also gets the entry point for its index. __COUNTER__ counts the rows, removed ones included.
++enum { kHamEntryBase = __COUNTER__ + 1 };
++#define V(__KEYNAME, __STUFF__) 0, 0, __KEYNAME, false, RT_##__STUFF__, RB_##__STUFF__, PC_##__STUFF__, reinterpret_cast<void *>(Hook_##__STUFF__), Create_##__STUFF__, Call_##__STUFF__, HAM_ENTRY(__COUNTER__ - kHamEntryBase, __STUFF__)
++#define V_REMOVED(__KEYNAME) 0, 0, __KEYNAME, true, RT_Void_Void, RB_Void_Void, PC_Void_Void, nullptr, 0, 0, (static_cast<void>(__COUNTER__), nullptr)
+ 
+ hook_t hooklist[] =
+ {
+@@ -580,6 +583,14 @@ hook_t hooklist[] =
+ 	{ V("sc_player_isobserver",		Bool_Void) },
+ };
+ 
++static_assert(__COUNTER__ - kHamEntryBase == sizeof(hooklist) / sizeof(hooklist[0]), "one entry point per hook row");
++static_assert(sizeof(hooklist) / sizeof(hooklist[0]) == HAM_LAST_ENTRY_DONT_USE_ME_LOL, "one hook row per function");
++
++void *HamEntry(int func)
++{
++	return hooklist[func].entry;
++}
++
+ 
+ void FailPlugin(AMX *amx, int id, int err, const char *reason)
+ {
+@@ -665,7 +676,8 @@ static cell AMX_NATIVE_CALL RegisterHam(AMX *amx, cell *params)
+ 
+ 	for (size_t i = 0; i < hooks[func].length(); ++i)
+ 	{
+-		if (hooks[func].at(i)->tramp == vfunction)
++		// Entry points are shared by every class, so the vtable says whose hook this is.
++		if (hooks[func].at(i)->vtable == vtable && hooks[func].at(i)->tramp == vfunction)
+ 		{
+ 			// Yes, this function is hooked
+ 			if (post)
+@@ -681,7 +693,7 @@ static cell AMX_NATIVE_CALL RegisterHam(AMX *amx, cell *params)
+ 	}
+ 
+ 	// If we got here, the function is not hooked
+-	Hook *hook = new Hook(vtable, hooklist[func].vtid, hooklist[func].targetfunc, hooklist[func].isvoid, hooklist[func].needsretbuf, hooklist[func].paramcount, classname.chars());
++	Hook *hook = new Hook(vtable, hooklist[func].vtid, hooklist[func].targetfunc, hooklist[func].isvoid, hooklist[func].needsretbuf, hooklist[func].paramcount, classname.chars(), func);
+ 	hooks[func].append(hook);
+ 
+ 	if (post)
+@@ -752,7 +764,8 @@ static cell AMX_NATIVE_CALL RegisterHamFromEntity(AMX *amx, cell *params)
+ 
+ 	for (size_t i = 0; i < hooks[func].length(); ++i)
+ 	{
+-		if (hooks[func].at(i)->tramp == vfunction)
++		// Entry points are shared by every class, so the vtable says whose hook this is.
++		if (hooks[func].at(i)->vtable == vtable && hooks[func].at(i)->tramp == vfunction)
+ 		{
+ 			// Yes, this function is hooked
+ 			if (post)
+@@ -774,7 +787,7 @@ static cell AMX_NATIVE_CALL RegisterHamFromEntity(AMX *amx, cell *params)
+ 	ke::SafeSprintf(classname, sizeof(classname), "%s", STRING(Entity->v.classname));
+ 
+ 	// If we got here, the function is not hooked
+-	Hook *hook = new Hook(vtable, hooklist[func].vtid, hooklist[func].targetfunc, hooklist[func].isvoid, hooklist[func].needsretbuf, hooklist[func].paramcount, classname);
++	Hook *hook = new Hook(vtable, hooklist[func].vtid, hooklist[func].targetfunc, hooklist[func].isvoid, hooklist[func].needsretbuf, hooklist[func].paramcount, classname, func);
+ 	hooks[func].append(hook);
+ 
+ 	if (post)
+diff --git a/modules/hamsandwich/hook_specialbot.cpp b/modules/hamsandwich/hook_specialbot.cpp
+index 9f9469e..2a0a3da 100644
+--- a/modules/hamsandwich/hook_specialbot.cpp
++++ b/modules/hamsandwich/hook_specialbot.cpp
+@@ -93,7 +93,7 @@ void CHamSpecialBotHandler::RegisterChecked(AMX *amx, int &func, const char *fun
+ 
+ 	for (size_t i = 0; i < hooks[func].length(); ++i)
+ 	{
+-		if (hooks[func].at(i)->tramp == vfunction)
++		if (hooks[func].at(i)->vtable == vtable && hooks[func].at(i)->tramp == vfunction)
+ 		{
+ 			// Yes, this function is hooked
+ 			if (post)
+@@ -111,7 +111,7 @@ void CHamSpecialBotHandler::RegisterChecked(AMX *amx, int &func, const char *fun
+ 	char classname[] = "player";
+ 
+ 	// If we got here, the function is not hooked
+-	Hook *hook = new Hook(vtable, hooklist[func].vtid, hooklist[func].targetfunc, hooklist[func].isvoid, hooklist[func].needsretbuf, hooklist[func].paramcount, classname);
++	Hook *hook = new Hook(vtable, hooklist[func].vtid, hooklist[func].targetfunc, hooklist[func].isvoid, hooklist[func].needsretbuf, hooklist[func].paramcount, classname, func);
+ 	hooks[func].append(hook);
+ 
+ 	if (post)
+diff --git a/modules/hamsandwich/hooklist.h b/modules/hamsandwich/hooklist.h
+index bc48aa0..2254bc2 100644
+--- a/modules/hamsandwich/hooklist.h
++++ b/modules/hamsandwich/hooklist.h
+@@ -26,6 +26,7 @@ typedef struct hook_s
+ 	void *targetfunc;						// the target hook
+ 	int (*makefunc)(AMX *, const char*);	// function that creates forwards
+ 	cell (*call)(AMX *, cell*);				// function to call the vcall
++	void *entry;							// Outpost: the compiled entry point that replaces the trampoline
+ } hook_t;
+ 
+ extern hook_t hooklist[];
+diff --git a/plugins/cstrike/statsx.sma b/plugins/cstrike/statsx.sma
+index 9db6159..59b734c 100755
+--- a/plugins/cstrike/statsx.sma
++++ b/plugins/cstrike/statsx.sma
+@@ -15,7 +15,6 @@
+ #include <amxmodx>
+ #include <amxmisc>
+ #include <csx>
+-#include <hamsandwich>
+ //--------------------------------
+ 
+ // Uncomment to activate log debug messages.
+@@ -47,22 +46,22 @@ public KillerChat           = 0 // displays killer hp&ap to victim console
+ public ShowAttackers        = 0 // shows attackers
+ public ShowVictims          = 0 // shows victims
+ public ShowKiller           = 0 // shows killer
+-public ShowTeamScore        = 0 // shows team score at round end
+-public ShowTotalStats       = 0 // shows round total stats
+-public ShowBestScore        = 0 // shows rounds best scored player
+-public ShowMostDisruptive   = 0 // shows rounds most disruptive player
++public ShowTeamScore        = 1 // shows team score at round end
++public ShowTotalStats       = 1 // shows round total stats
++public ShowBestScore        = 1 // shows rounds best scored player
++public ShowMostDisruptive   = 1 // shows rounds most disruptive player
+ 
+ public EndPlayer            = 0 // displays player stats at the end of map
+ public EndTop15             = 0 // displays top15 at the end of map
+ 
+-public SayHP                = 0 // displays information about user killer
+-public SayStatsMe           = 0 // displays user's stats and rank
+-public SayRankStats         = 0 // displays user's rank stats
+-public SayMe                = 0 // displays user's stats
+-public SayRank              = 0 // displays user's rank
++public SayHP                = 1 // displays information about user killer
++public SayStatsMe           = 1 // displays user's stats and rank
++public SayRankStats         = 1 // displays user's rank stats
++public SayMe                = 1 // displays user's stats
++public SayRank              = 1 // displays user's rank
+ public SayReport            = 0 // report user's weapon status to team
+-public SayScore             = 0 // displays team's map score
+-public SayTop15             = 0 // displays first 15 players
++public SayScore             = 1 // displays team's map score
++public SayTop15             = 1 // displays first 15 players
+ public SayStatsAll          = 0 // displays all players stats and rank
+ 
+ public ShowStats            = 1 // set client HUD-stats switched off by default
+@@ -163,7 +162,7 @@ public plugin_init()
+ 
+ 	// Register events.
+ 	register_event("TextMsg", "eventStartGame", "a", "2=#Game_Commencing", "2=#Game_will_restart_in")
+-	RegisterHamPlayer(Ham_Spawn, "eventSpawn", 1)
++	register_event("ResetHUD", "eventSpawn", "be")
+ 	register_event("RoundTime", "eventStartRound", "bc")
+ 	register_event("SendAudio", "eventEndRound", "a", "2=%!MRAD_terwin", "2=%!MRAD_ctwin", "2=%!MRAD_rounddraw")
+ 	register_event("TeamScore", "eventTeamScore", "a")
+@@ -218,31 +217,8 @@ public plugin_init()
+ 
+ public plugin_cfg()
+ {
+-	new addStast[] = "amx_statscfg add ^"%s^" %s"
+-
+-	server_cmd(addStast, "ST_SHOW_KILLER_CHAT", "KillerChat")
+-	server_cmd(addStast, "ST_SHOW_ATTACKERS", "ShowAttackers")
+-	server_cmd(addStast, "ST_SHOW_VICTIMS", "ShowVictims")
+-	server_cmd(addStast, "ST_SHOW_KILLER", "ShowKiller")
+-	server_cmd(addStast, "ST_SHOW_TEAM_SCORE", "ShowTeamScore")
+-	server_cmd(addStast, "ST_SHOW_TOTAL_STATS", "ShowTotalStats")
+-	server_cmd(addStast, "ST_SHOW_BEST_SCORE", "ShowBestScore")
+-	server_cmd(addStast, "ST_SHOW_MOST_DISRUPTIVE", "ShowMostDisruptive")
+-	server_cmd(addStast, "ST_SHOW_HUD_STATS_DEF", "ShowStats")
+-	server_cmd(addStast, "ST_SHOW_DIST_HS_HUD", "ShowDistHS")
+-	server_cmd(addStast, "ST_STATS_PLAYER_MAP_END", "EndPlayer")
+-	server_cmd(addStast, "ST_STATS_TOP15_MAP_END", "EndTop15")
+-	server_cmd(addStast, "ST_SAY_HP", "SayHP")
+-	server_cmd(addStast, "ST_SAY_STATSME", "SayStatsMe")
+-	server_cmd(addStast, "ST_SAY_RANKSTATS", "SayRankStats")
+-	server_cmd(addStast, "ST_SAY_ME", "SayMe")
+-	server_cmd(addStast, "ST_SAY_RANK", "SayRank")
+-	server_cmd(addStast, "ST_SAY_REPORT", "SayReport")
+-	server_cmd(addStast, "ST_SAY_SCORE", "SayScore")
+-	server_cmd(addStast, "ST_SAY_TOP15", "SayTop15")
+-	server_cmd(addStast, "ST_SAY_STATS", "SayStatsAll")
+-	server_cmd(addStast, "ST_SPEC_RANK", "SpecRankInfo")
+-
++	// Outpost supplies the defaults without a separate statscfg plugin.
++	server_print("[Outpost] StatsX ready")
+ 	// Update local configuration vars with value in cvars.
+ 	get_config_cvars()
+ }
+@@ -1332,7 +1308,7 @@ public eventStartRound()
+ public eventSpawn(id)
+ {
+ 	if (!is_user_alive(id))
+-		return HAM_IGNORED
++		return PLUGIN_CONTINUE
+ 
+ 	new args[1]
+ 	args[0] = id
+@@ -1342,7 +1318,7 @@ public eventSpawn(id)
+ 	else
+ 		delay_spawn(args)
+ 
+-	return HAM_IGNORED
++	return PLUGIN_CONTINUE
+ }
+ 
+ public delay_spawn(args[])
+@@ -1577,6 +1553,9 @@ endround_stats()
+ 		show_roundend_hudstats(id, 0.0, g_sAwardAndScore)
+ 	}
+ 
++	server_print("[StatsX] Round totals | Kills %d | Hits %d | Damage %d", g_izUserRndStats[0][STATSX_KILLS],
++		g_izUserRndStats[0][STATSX_HITS], g_izUserRndStats[0][STATSX_DAMAGE])
++
+ 	// Flag round end processed.
+ 	g_iRoundEndProcessed = 1
+ }
 diff --git a/public/memtools/CDetour/detours.h b/public/memtools/CDetour/detours.h
-index 3789c3ed..38a2f29f 100644
+index 3789c3e..38a2f29 100644
 --- a/public/memtools/CDetour/detours.h
 +++ b/public/memtools/CDetour/detours.h
 @@ -37,7 +37,7 @@
@@ -244,7 +1884,7 @@ index 3789c3ed..38a2f29f 100644
  /**
   * CDetours class for SourceMod Extensions by pRED*
 diff --git a/public/memtools/MemoryUtils.cpp b/public/memtools/MemoryUtils.cpp
-index da15bce1..cadc2bf0 100644
+index da15bce..cadc2bf 100644
 --- a/public/memtools/MemoryUtils.cpp
 +++ b/public/memtools/MemoryUtils.cpp
 @@ -69,25 +69,8 @@ MemoryUtils g_MemUtils;
@@ -293,421 +1933,44 @@ index da15bce1..cadc2bf0 100644
  #elif defined(__APPLE__)
  
  	Dl_info info;
-diff --git a/amxmodx/modules.cpp b/amxmodx/modules.cpp
---- a/amxmodx/modules.cpp
-+++ b/amxmodx/modules.cpp
-@@ -513,5 +513,7 @@
- 	}
- 
-+	extern AMX_NATIVE_INFO infectionNatives[];
-+	amx_Register(amx, infectionNatives, -1);
- 	amx_Register(amx, string_Natives, -1);
- 	amx_Register(amx, float_Natives, -1);
- 	amx_Register(amx, file_Natives, -1);
-diff --git a/amxmodx/meta_api.cpp b/amxmodx/meta_api.cpp
---- a/amxmodx/meta_api.cpp
-+++ b/amxmodx/meta_api.cpp
-@@ -709,3 +709,5 @@
- void C_ServerDeactivate()
- {
-+	extern void detachInfection();
-+	detachInfection();
- 	if (!g_activated)
-diff --git a/compiler/libpc300/sc1.c b/compiler/libpc300/sc1.c
---- a/compiler/libpc300/sc1.c
-+++ b/compiler/libpc300/sc1.c
-@@ -625,3 +625,5 @@
-   sc_parsenum=0;
--  inpfmark=pc_getpossrc(inpf_org);
-+  /* The lexer reuses pc_getpossrc's static storage for string lookahead. */
-+  fpos_t first_position = *(fpos_t *)pc_getpossrc(inpf_org);
-+  inpfmark=&first_position;
-   do {
-diff --git a/amxmodx/emsg.cpp b/amxmodx/emsg.cpp
---- a/amxmodx/emsg.cpp
-+++ b/amxmodx/emsg.cpp
-@@ -92,7 +92,16 @@
- 			auto pPlayer = GET_PLAYER_POINTER_I(index);
- 		
- 			pPlayer->team = msg;
--			g_teamsIds.registerTeam(msg, -1);
-+			// Xash CS sends the authoritative name before ScoreInfo. This port
-+			// has no engine-specific CBasePlayer offsets.
-+			int teamId = -1;
-+			if (g_bmod_cstrike) {
-+				if (!strcmp(msg, "TERRORIST")) teamId = 1;
-+				else if (!strcmp(msg, "CT")) teamId = 2;
-+				else if (!strcmp(msg, "SPECTATOR")) teamId = 3;
-+				else if (!strcmp(msg, "UNASSIGNED")) teamId = 0;
-+			}
-+			g_teamsIds.registerTeam(msg, teamId);
- 			pPlayer->teamId = g_teamsIds.findTeamId(msg);
- 						
- 			if (pPlayer->teamId == -1)
-diff --git a/amxmodx/CGameConfigs.h b/amxmodx/CGameConfigs.h
---- a/amxmodx/CGameConfigs.h
-+++ b/amxmodx/CGameConfigs.h
-@@ -191,7 +191,7 @@
- 	if (member == -1)																\
- 	{                                                                               \
- 		TypeDescription type;                                                       \
--		if (!CommonConfig->GetOffsetByClass(classname, #member, &type) || type.fieldOffset < 0)\
-+		if (!CommonConfig || !CommonConfig->GetOffsetByClass(classname, #member, &type) || type.fieldOffset < 0)\
- 		{																			\
- 			LogError(amx, AMX_ERR_NATIVE, "Invalid %s offset. Native %s is disabled", #member, __FUNCTION__);\
- 			return 0;																\
-@@ -204,7 +204,7 @@
- 	if (member == -1)                                                               \
- 	{                                                                               \
- 		TypeDescription type;                                                       \
--		if (!CommonConfig->GetOffsetByClass(classname, #member, &type) || type.fieldOffset < 0)\
-+		if (!CommonConfig || !CommonConfig->GetOffsetByClass(classname, #member, &type) || type.fieldOffset < 0)\
- 		{                                                                           \
- 			return;                                                                 \
- 		}                                                                           \
-diff --git a/plugins/cstrike/statsx.sma b/plugins/cstrike/statsx.sma
---- a/plugins/cstrike/statsx.sma
-+++ b/plugins/cstrike/statsx.sma
-@@ -15,7 +15,6 @@
- #include <amxmodx>
- #include <amxmisc>
- #include <csx>
--#include <hamsandwich>
- //--------------------------------
- 
- // Uncomment to activate log debug messages.
-@@ -47,22 +46,22 @@
- public ShowAttackers        = 0 // shows attackers
- public ShowVictims          = 0 // shows victims
- public ShowKiller           = 0 // shows killer
--public ShowTeamScore        = 0 // shows team score at round end
--public ShowTotalStats       = 0 // shows round total stats
--public ShowBestScore        = 0 // shows rounds best scored player
--public ShowMostDisruptive   = 0 // shows rounds most disruptive player
-+public ShowTeamScore        = 1 // shows team score at round end
-+public ShowTotalStats       = 1 // shows round total stats
-+public ShowBestScore        = 1 // shows rounds best scored player
-+public ShowMostDisruptive   = 1 // shows rounds most disruptive player
- 
- public EndPlayer            = 0 // displays player stats at the end of map
- public EndTop15             = 0 // displays top15 at the end of map
- 
--public SayHP                = 0 // displays information about user killer
--public SayStatsMe           = 0 // displays user's stats and rank
--public SayRankStats         = 0 // displays user's rank stats
--public SayMe                = 0 // displays user's stats
--public SayRank              = 0 // displays user's rank
-+public SayHP                = 1 // displays information about user killer
-+public SayStatsMe           = 1 // displays user's stats and rank
-+public SayRankStats         = 1 // displays user's rank stats
-+public SayMe                = 1 // displays user's stats
-+public SayRank              = 1 // displays user's rank
- public SayReport            = 0 // report user's weapon status to team
--public SayScore             = 0 // displays team's map score
--public SayTop15             = 0 // displays first 15 players
-+public SayScore             = 1 // displays team's map score
-+public SayTop15             = 1 // displays first 15 players
- public SayStatsAll          = 0 // displays all players stats and rank
- 
- public ShowStats            = 1 // set client HUD-stats switched off by default
-@@ -163,7 +162,7 @@
- 
- 	// Register events.
- 	register_event("TextMsg", "eventStartGame", "a", "2=#Game_Commencing", "2=#Game_will_restart_in")
--	RegisterHamPlayer(Ham_Spawn, "eventSpawn", 1)
-+	register_event("ResetHUD", "eventSpawn", "be")
- 	register_event("RoundTime", "eventStartRound", "bc")
- 	register_event("SendAudio", "eventEndRound", "a", "2=%!MRAD_terwin", "2=%!MRAD_ctwin", "2=%!MRAD_rounddraw")
- 	register_event("TeamScore", "eventTeamScore", "a")
-@@ -218,31 +217,8 @@
- 
- public plugin_cfg()
- {
--	new addStast[] = "amx_statscfg add ^"%s^" %s"
--
--	server_cmd(addStast, "ST_SHOW_KILLER_CHAT", "KillerChat")
--	server_cmd(addStast, "ST_SHOW_ATTACKERS", "ShowAttackers")
--	server_cmd(addStast, "ST_SHOW_VICTIMS", "ShowVictims")
--	server_cmd(addStast, "ST_SHOW_KILLER", "ShowKiller")
--	server_cmd(addStast, "ST_SHOW_TEAM_SCORE", "ShowTeamScore")
--	server_cmd(addStast, "ST_SHOW_TOTAL_STATS", "ShowTotalStats")
--	server_cmd(addStast, "ST_SHOW_BEST_SCORE", "ShowBestScore")
--	server_cmd(addStast, "ST_SHOW_MOST_DISRUPTIVE", "ShowMostDisruptive")
--	server_cmd(addStast, "ST_SHOW_HUD_STATS_DEF", "ShowStats")
--	server_cmd(addStast, "ST_SHOW_DIST_HS_HUD", "ShowDistHS")
--	server_cmd(addStast, "ST_STATS_PLAYER_MAP_END", "EndPlayer")
--	server_cmd(addStast, "ST_STATS_TOP15_MAP_END", "EndTop15")
--	server_cmd(addStast, "ST_SAY_HP", "SayHP")
--	server_cmd(addStast, "ST_SAY_STATSME", "SayStatsMe")
--	server_cmd(addStast, "ST_SAY_RANKSTATS", "SayRankStats")
--	server_cmd(addStast, "ST_SAY_ME", "SayMe")
--	server_cmd(addStast, "ST_SAY_RANK", "SayRank")
--	server_cmd(addStast, "ST_SAY_REPORT", "SayReport")
--	server_cmd(addStast, "ST_SAY_SCORE", "SayScore")
--	server_cmd(addStast, "ST_SAY_TOP15", "SayTop15")
--	server_cmd(addStast, "ST_SAY_STATS", "SayStatsAll")
--	server_cmd(addStast, "ST_SPEC_RANK", "SpecRankInfo")
--
-+	// Outpost supplies the defaults without a separate statscfg plugin.
-+	server_print("[Outpost] StatsX ready")
- 	// Update local configuration vars with value in cvars.
- 	get_config_cvars()
- }
-@@ -1332,7 +1308,7 @@
- public eventSpawn(id)
- {
- 	if (!is_user_alive(id))
--		return HAM_IGNORED
-+		return PLUGIN_CONTINUE
- 
- 	new args[1]
- 	args[0] = id
-@@ -1342,7 +1318,7 @@
- 	else
- 		delay_spawn(args)
- 
--	return HAM_IGNORED
-+	return PLUGIN_CONTINUE
- }
- 
- public delay_spawn(args[])
-@@ -1577,6 +1553,9 @@
- 		show_roundend_hudstats(id, 0.0, g_sAwardAndScore)
- 	}
- 
-+	server_print("[StatsX] Round totals | Kills %d | Hits %d | Damage %d", g_izUserRndStats[0][STATSX_KILLS],
-+		g_izUserRndStats[0][STATSX_HITS], g_izUserRndStats[0][STATSX_DAMAGE])
-+
- 	// Flag round end processed.
- 	g_iRoundEndProcessed = 1
- }
-diff --git a/amxmodx/cvars.cpp b/amxmodx/cvars.cpp
---- a/amxmodx/cvars.cpp
-+++ b/amxmodx/cvars.cpp
-@@ -182,7 +182,8 @@
- 
- 	CvarInfo* info = g_CvarManager.FindCvar(name);
- 
--	return info ? amx_ftoc(info->var->value) : 0;
-+	REAL value = info ? info->var->value : 0;
-+	return amx_ftoc(value);
- }
- 
- // get_cvar_num(const cvarname[])
-@@ -304,7 +305,8 @@
- 		return 0;
- 	}
- 
--	return amx_ftoc(ptr->value);
-+	REAL value = ptr->value;
-+	return amx_ftoc(value);
- }
- 
- // get_pcvar_num(pcvar)
-@@ -352,7 +354,7 @@
- 	}
- 
- 	bool hasBound = false;
--	float bound;
-+	REAL bound = 0;
- 
- 	switch (params[2])
- 	{
-diff --git a/modules/cstrike/csx/CMisc.cpp b/modules/cstrike/csx/CMisc.cpp
---- a/modules/cstrike/csx/CMisc.cpp
-+++ b/modules/cstrike/csx/CMisc.cpp
-@@ -111,7 +111,7 @@
- 
- void CPlayer::Connect(const char* address ){
- 	bot = IsBot();
--	strcpy(ip,address);
-+	snprintf(ip, sizeof(ip), "%s", address ? address : "");
- 	// Strip the port from the ip
- 	for (size_t i = 0; i < sizeof(ip); i++)
- 	{
-diff --git a/modules/cstrike/csx/CRank.cpp b/modules/cstrike/csx/CRank.cpp
---- a/modules/cstrike/csx/CRank.cpp
-+++ b/modules/cstrike/csx/CRank.cpp
-@@ -13,6 +13,7 @@
- 
- #include "amxxmodule.h"
- #include "CRank.h"
-+#include <cerrno>
- #include "rank.h"
- 
- // *****************************************************
-@@ -280,7 +281,8 @@
- 	
- 	if (!bfp) 
- 	{
--		MF_Log("Could not load csstats file: %s", filename);
-+		if (errno != ENOENT) // A new server has no rankings yet.
-+			MF_Log("Could not load csstats file: %s", filename);
- 		return;
- 	}
- 	
-@@ -303,9 +305,13 @@
- 
- 		while(i && !feof(bfp))
- 		{
-+			if (i < 1 || i > sizeof(name)) break;
- 			TRYREAD(name, i, sizeof(char), bfp);
-+			if (name[i - 1] != 0) break;
- 			TRYREAD(&i, 1, sizeof(short int), bfp);
-+			if (i < 1 || i > sizeof(unique)) break;
- 			TRYREAD(unique , i, sizeof(char) , bfp);
-+			if (unique[i - 1] != 0) break;
- 			TRYREAD(&d.tks, 1, sizeof(int), bfp);
- 			TRYREAD(&d.damage, 1, sizeof(int), bfp);
- 			TRYREAD(&d.deaths, 1, sizeof(int), bfp);
-diff --git a/modules/engine/amxxapi.cpp b/modules/engine/amxxapi.cpp
---- a/modules/engine/amxxapi.cpp
-+++ b/modules/engine/amxxapi.cpp
-@@ -14,10 +14,7 @@
- #include "engine.h"
- 
- BOOL CheckForPublic(const char *publicname);
--void CreateDetours();
--void DestroyDetours();
--
--CDetour *LightStyleDetour = NULL;
-+
- HLTypeConversion TypeConversion;
- 
- int AmxStringToEngine(AMX *amx, cell param, int &len)
-@@ -62,12 +59,10 @@
- 	memset(glinfo.szRealLights, 0x0, 128);
- 	glinfo.bCheckLights = false;
- 
--	CreateDetours();
- }
- 
- void OnAmxxDetach()
- {
--	DestroyDetours();
- }
- 
- void OnPluginsLoaded()
-@@ -227,25 +222,11 @@
- 	RETURN_META(MRES_IGNORED);
- }
- 
--DETOUR_DECL_STATIC2(LightStyle, void, int, style, const char *, val) // void (*pfnLightStyle) (int style, const char* val);
--{
--	DETOUR_STATIC_CALL(LightStyle)(style, val);
--
--	if (!style && strcmp(val, glinfo.szRealLights)) {
--		ke::SafeStrcpy(glinfo.szRealLights, sizeof(glinfo.szRealLights), val);
--	}
--
--	if (glinfo.bCheckLights && strcmp(val, glinfo.szLastLights))
--		g_pFunctionTable_Post->pfnStartFrame = StartFrame_Post;
--}
--
- void StartFrame_Post()
- {
- 	g_pFunctionTable_Post->pfnStartFrame = NULL;
- 
--	LightStyleDetour->DisableDetour();
- 	LIGHT_STYLE(0, glinfo.szLastLights);
--	LightStyleDetour->EnableDetour();
- 
- 	RETURN_META(MRES_IGNORED);
- }
-@@ -270,13 +251,3 @@
- 
- 	return FALSE; // no public found in any loaded script
- }
--
--void CreateDetours()
--{
--	LightStyleDetour = DETOUR_CREATE_STATIC_FIXED(LightStyle, (void*)(g_engfuncs.pfnLightStyle));
--}
--
--void DestroyDetours()
--{
--	LightStyleDetour->Destroy();
--}
-diff --git a/modules/engine/engine.cpp b/modules/engine/engine.cpp
---- a/modules/engine/engine.cpp
-+++ b/modules/engine/engine.cpp
-@@ -580,9 +580,7 @@
- 	//Reset LastLights and store custom lighting
- 	ke::SafeStrcpy(glinfo.szLastLights, sizeof(glinfo.szLastLights), szLights);
- 
--	LightStyleDetour->DisableDetour();
- 	LIGHT_STYLE(0, glinfo.szLastLights);
--	LightStyleDetour->EnableDetour();
- 
- 	// These make it so that players/weaponmodels look like whatever the lighting is
- 	// at. otherwise it would color players under the skybox to these values.
-diff --git a/modules/engine/entity.cpp b/modules/engine/entity.cpp
---- a/modules/engine/entity.cpp
-+++ b/modules/engine/entity.cpp
-@@ -1346,9 +1346,9 @@
- 	edict_t *pEnt = TypeConversion.id_to_edict(idx);
- 	cell *cAddr = MF_GetAmxAddr(amx, params[2]);
- 	float origin[3] = {
--		amx_ctof(cAddr[0]),
--		amx_ctof(cAddr[1]),
--		amx_ctof(cAddr[2])
-+		static_cast<float>(amx_ctof(cAddr[0])),
-+		static_cast<float>(amx_ctof(cAddr[1])),
-+		static_cast<float>(amx_ctof(cAddr[2]))
- 	};
- 	REAL radius = amx_ctof(params[3]);
- 
-@@ -1396,7 +1396,7 @@
- 		vecOrigin = pEntity->v.origin;
- 	} else {
- 		cell *cAddr = MF_GetAmxAddr(amx, params[6]);
--		vecOrigin = Vector(amx_ctof(cAddr[0]), amx_ctof(cAddr[1]), amx_ctof(cAddr[2]));
-+		vecOrigin = Vector(static_cast<float>(amx_ctof(cAddr[0])), static_cast<float>(amx_ctof(cAddr[1])), static_cast<float>(amx_ctof(cAddr[2])));
- 	}
- 	
- 	int entsFound = 0;
-diff --git a/amxmodx/amxmodx.cpp b/amxmodx/amxmodx.cpp
---- a/amxmodx/amxmodx.cpp
-+++ b/amxmodx/amxmodx.cpp
-@@ -1358,7 +1358,7 @@
- 			return 2;
- 		}
- 
--		if (g_bmod_cstrike)
-+		if (g_bmod_cstrike && CommonConfig)
- 		{
- 			enum JoinState { Joined = 0 };
- 			enum MenuState { Menu_OFF = 0, Menu_ChooseTeam = 1, Menu_ChooseAppearance = 3 };
-diff --git a/amxmodx/modules.cpp b/amxmodx/modules.cpp
---- a/amxmodx/modules.cpp
-+++ b/amxmodx/modules.cpp
-@@ -514,6 +514,8 @@
- 
- 	extern AMX_NATIVE_INFO infectionNatives[];
- 	amx_Register(amx, infectionNatives, -1);
-+	extern AMX_NATIVE_INFO war3Natives[];
-+	amx_Register(amx, war3Natives, -1);
- 	amx_Register(amx, string_Natives, -1);
- 	amx_Register(amx, float_Natives, -1);
- 	amx_Register(amx, file_Natives, -1);
-diff --git a/amxmodx/meta_api.cpp b/amxmodx/meta_api.cpp
---- a/amxmodx/meta_api.cpp
-+++ b/amxmodx/meta_api.cpp
-@@ -710,6 +710,8 @@
- {
- 	extern void detachInfection();
- 	detachInfection();
-+	extern void detachWar3();
-+	detachWar3();
- 	if (!g_activated)
- 		RETURN_META(MRES_IGNORED);
- 
-@@ -1516,6 +1518,8 @@
- 			pPlayer->aiming = ptr->iHitgroup;
- 
- 		pPlayer->lastTrace = ptr->vecEndPos;
-+		extern void war3Trace(edict_t *, TraceResult *);
-+		war3Trace(e, ptr);
- 	}
- 
- 	RETURN_META(MRES_IGNORED);
+diff --git a/public/sdk/amxxmodule.h b/public/sdk/amxxmodule.h
+index ea635af..9865d09 100644
+--- a/public/sdk/amxxmodule.h
++++ b/public/sdk/amxxmodule.h
+@@ -2409,6 +2409,36 @@ void MF_LogError(AMX *amx, int err, const char *fmt, ...);
+ #define MF_RaiseAmxError g_fn_RaiseAmxError
+ #define MF_RegisterForward g_fn_RegisterForward
+ #define MF_ExecuteForward g_fn_ExecuteForward
++#if defined(__cplusplus) && defined(PAWN_CELL_SIZE) && PAWN_CELL_SIZE == 64
++// Outpost: ExecuteForward is variadic and reads each FP_CELL argument as a 64-bit cell. A plain int fills only half
++// of that slot and leaves the rest undefined, so integers are widened to cells before the call.
++#include <type_traits>
++namespace outpost
++{
++	template <typename T>
++	inline typename std::enable_if<std::is_integral<T>::value || std::is_enum<T>::value, cell>::type ForwardArg(T value)
++	{
++		return static_cast<cell>(value);
++	}
++	template <typename T>
++	inline typename std::enable_if<std::is_floating_point<T>::value, double>::type ForwardArg(T value)
++	{
++		return value;
++	}
++	template <typename T>
++	inline T *ForwardArg(T *value)
++	{
++		return value;
++	}
++	template <typename... Args>
++	inline int ExecuteForward(int id, Args... args)
++	{
++		return g_fn_ExecuteForward(id, ForwardArg(args)...);
++	}
++}
++#undef MF_ExecuteForward
++#define MF_ExecuteForward outpost::ExecuteForward
++#endif
+ #define MF_PrepareCellArray g_fn_PrepareCellArray
+ #define MF_PrepareCharArray g_fn_PrepareCharArray
+ #define MF_PrepareCellArrayA g_fn_PrepareCellArrayA

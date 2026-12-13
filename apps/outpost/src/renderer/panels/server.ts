@@ -1,5 +1,6 @@
 // The Server tab: map, players, uptime and next map, with the latest console lines.
 import { $, on } from '../dom.ts'
+import { pickOrRevert } from '../forms.ts'
 import { notify } from '../notify.ts'
 import { type AppData, apply, current } from '../store.ts'
 import { duration } from '../format.ts'
@@ -13,13 +14,11 @@ export function init({ maps, settings }: AppData): void {
   select.value = settings.map
   on('#map', 'change', async () => {
     const data = current()
-    try {
-      if (isActive(data.state.status)) await api().changeMap(select.value)
-      else apply(await api().save({ ...data.settings, map: select.value }))
-    } catch (error) {
-      render(current())
-      throw error
-    }
+    // render() leaves a focused selector alone, so a failed change puts the saved map back itself.
+    await pickOrRevert(select, data.state.map || data.settings.map, async map => {
+      if (isActive(data.state.status)) await api().changeMap(map)
+      else apply(await api().save({ ...data.settings, map }))
+    })
   }, notify)
 }
 
