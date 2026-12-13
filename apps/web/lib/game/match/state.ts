@@ -55,6 +55,17 @@ export type MatchState = {
   zombie: Zombie | null;
   /** The latest deaths and infections, oldest first, for the kill feed. */
   kills: readonly Kill[];
+  /** The camera of a dead player or a spectator. */
+  spectator: Spectator;
+};
+
+export type Spectator = {
+  /** The observer mode (SPEC in engine/spectator.ts); 0 while playing. Read from the client, see `watch`. */
+  mode: number;
+  /** The player watched; 0 for none. */
+  target: number;
+  /** The health the server last reported of each player watched, by index. */
+  health: Readonly<Record<number, number>>;
 };
 
 /** Deaths kept for the feed; it shows the last few of them. */
@@ -71,6 +82,7 @@ export const initialState = (): MatchState => ({
   war3: null,
   zombie: null,
   kills: [],
+  spectator: { mode: 0, target: 0, health: {} },
 });
 
 /**
@@ -194,7 +206,24 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       }
       return state.status.values[index] === value ? state : { ...state, status: { ...state.status, values: { ...state.status.values, [index]: value } } };
     }
+    case "SpecHealth":
+      return withWatchedHealth(state, state.spectator.target, message.data.health);
+    case "SpecHealth2":
+      return withWatchedHealth(state, message.data.player, message.data.health);
   }
+}
+
+function withWatchedHealth(state: MatchState, player: number, health: number): MatchState {
+  const { spectator } = state;
+  if (player < 1 || player > 32 || spectator.health[player] === health) return state;
+  return { ...state, spectator: { ...spectator, health: { ...spectator.health, [player]: health } } };
+}
+
+/** Takes the camera as the client has it now (it sends no message when it changes, so it is read). */
+export function watch(state: MatchState, view: { mode: number; target: number }): MatchState {
+  const { spectator } = state;
+  if (spectator.mode === view.mode && spectator.target === view.target) return state;
+  return { ...state, spectator: { ...spectator, mode: view.mode, target: view.target } };
 }
 
 /** Closes the open menu (a pick was sent, Esc, or its time ran out). */

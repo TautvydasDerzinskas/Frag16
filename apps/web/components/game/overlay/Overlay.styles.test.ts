@@ -70,6 +70,14 @@ describe("in-game overlay styles", () => {
     expect(rule(".fuseUrgent")).toMatch(/--fuse:\s*var\(--bad\)/);
   });
 
+  it("labels whom the dead watch at the bottom centre, clear of the game's chat in the bottom-left corner", () => {
+    expect(rule(".watching")).toMatch(/position:\s*absolute/);
+    expect(rule(".watching")).toMatch(/inset-inline-start:\s*50%/);
+    expect(rule(".watching")).toMatch(/transform:\s*translateX\(-50%\)/);
+    expect(rule(".watching")).toMatch(/inset-block-end:\s*22px/);
+    expect(rule(".watching")).toMatch(/white-space:\s*nowrap/);
+  });
+
   it("beats the bomb clock only for players who allow motion", () => {
     const motion = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n  \}\n/)?.[1] ?? "";
     expect(motion).toMatch(/\.beat\s*\{\s*animation:\s*beat/);

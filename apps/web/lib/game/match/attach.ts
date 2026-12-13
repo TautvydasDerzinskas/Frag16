@@ -1,7 +1,9 @@
 // Connects a running engine to the in-game screens: hooks the server's HUD messages into a MatchStore, hides the
-// parts of the game's own HUD that our screens replace, and sends the player's picks back as console commands.
+// parts of the game's own HUD that our screens replace (the spectator screen among them), and sends the player's
+// picks back as console commands.
 import type { Booted, Engine } from "../engine/boot";
 import { playerSource, type PlayerSource } from "../engine/players";
+import { hideSpectatorScreen, spectatorSource, type SpectatorSource } from "../engine/spectator";
 import { hookUserMessages, type MessageHooks, type MessageListener } from "../engine/userMessages";
 import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
 import { decode, MessageReader, type MessageName } from "./messages";
@@ -18,6 +20,8 @@ const OUR_ICONS = new Set(["c4", "buyzone", "defuser"]);
 export type MatchLink = Pictures & {
   store: MatchStore;
   players: PlayerSource | undefined;
+  /** The spectator camera, as the client has it (see useCamera). */
+  spectator: SpectatorSource | undefined;
   /** Runs a console command, as if typed in the game's console. */
   command(text: string): void;
   hooked: string[];
@@ -66,10 +70,14 @@ export function attachMatch(booted: Booted): MatchLink {
 
   hooks = hookUserMessages(runtime, listeners, (error) => console.warn("[game] HUD message:", error));
   hideStock();
+  const spectator = spectatorSource(runtime);
+  // The HUD's label shows whom a dead player watches, so the client's own spectator bars go.
+  if (spectator && !hideSpectatorScreen(runtime)) console.warn("[game] The game's spectator screen stays: its Draw wasn't found.");
   const pictures = picturesFrom(async (path) => engine.em!.FS.readFile(`/rodir/${path}`) as Uint8Array, blobUrl);
   return {
     store,
     players: playerSource(runtime),
+    spectator,
     command: (text) => engine.Cmd_ExecuteString(text),
     hooked: hooks.hooked,
     image: pictures.image,

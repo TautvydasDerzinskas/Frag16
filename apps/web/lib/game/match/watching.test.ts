@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { SPEC } from "../engine/spectator";
+import { decode, MessageReader } from "./messages";
+import { apply, initialState, type MatchState, watch } from "./state";
+import { watching } from "./watching";
+
+const ME = 5;
+const NAMES: Record<number, string> = { 5: "Rook", 7: "Moss", 8: "Viper" };
+const nameOf = (index: number) => NAMES[index];
+
+/** Us (5) and Moss (7) on T, Viper (8) on CT. */
+function match(): MatchState {
+  let s = initialState();
+  for (const [player, team] of [[ME, "T"], [7, "T"], [8, "CT"]] as const) s = apply(s, { name: "TeamInfo", data: { player, team } }, 0);
+  return s;
+}
+
+describe("the label a dead player or spectator sees", () => {
+  it("reads the watched player's health as the server reports it", () => {
+    expect(decode.SpecHealth(new MessageReader(Uint8Array.of(64)))).toEqual({ health: 64 });
+    expect(decode.SpecHealth2(new MessageReader(Uint8Array.of(73, 8)))).toEqual({ health: 73, player: 8 });
+  });
+
+  it("names the player watched, in their team's colour, with their health", () => {
+    let s = watch(match(), { mode: SPEC.inEye, target: 7 });
+    // The camera moves to Moss (SpecHealth2), who then takes damage (SpecHealth, for whoever is watched).
+    s = apply(s, { name: "SpecHealth2", data: { health: 100, player: 7 } }, 0);
+    expect(watching(s, ME, nameOf)).toEqual({ kind: "player", name: "Moss", team: "T", health: 100 });
+    s = apply(s, { name: "SpecHealth", data: { health: 64 } }, 0);
+    expect(watching(s, ME, nameOf)).toEqual({ kind: "player", name: "Moss", team: "T", health: 64 });
+    // On to Viper, whose health hasn't come yet; then Viper falls.
+    s = watch(s, { mode: SPEC.chaseFree, target: 8 });
+    expect(watching(s, ME, nameOf)).toEqual({ kind: "player", name: "Viper", team: "CT", health: null });
+    s = apply(s, { name: "DeathMsg", data: { killer: 7, victim: 8, headshot: false, weapon: "ak47" } }, 0);
+    expect(watching(s, ME, nameOf)).toMatchObject({ name: "Viper", health: 0 });
+  });
+
+  it("says the camera flies free when it follows no one", () => {
+    expect(watching(watch(match(), { mode: SPEC.roaming, target: 0 }), ME, nameOf)).toEqual({ kind: "free" });
+    expect(watching(watch(match(), { mode: SPEC.mapFree, target: 7 }), ME, nameOf)).toEqual({ kind: "free" });
+  });
+
+  it("shows nothing while playing, or while picking a team", () => {
+    expect(watching(match(), ME, nameOf)).toBeNull();
+    expect(watching(watch(match(), { mode: SPEC.roaming, target: 0 }), 9, nameOf)).toBeNull();
+    const picking = apply(watch(match(), { mode: SPEC.roaming, target: 0 }), { name: "TeamInfo", data: { player: ME, team: "UNASSIGNED" } }, 0);
+    expect(watching(picking, ME, nameOf)).toBeNull();
+  });
+
+  it("changes the state only when the camera or a health changes", () => {
+    const s = watch(match(), { mode: SPEC.inEye, target: 7 });
+    expect(watch(s, { mode: SPEC.inEye, target: 7 })).toBe(s);
+    const healthy = apply(s, { name: "SpecHealth2", data: { health: 90, player: 7 } }, 0);
+    expect(apply(healthy, { name: "SpecHealth", data: { health: 90 } }, 0)).toBe(healthy);
+    // SpecHealth with no one watched has no one to belong to.
+    const nobody = watch(match(), { mode: SPEC.roaming, target: 0 });
+    expect(apply(nobody, { name: "SpecHealth", data: { health: 50 } }, 0)).toBe(nobody);
+  });
+});

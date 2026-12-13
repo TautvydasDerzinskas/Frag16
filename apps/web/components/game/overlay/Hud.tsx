@@ -13,6 +13,7 @@ import { formatStatus } from "@/lib/game/match/statusBar";
 import { RACES } from "@/lib/game/match/war3";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
+import { watching } from "@/lib/game/match/watching";
 import { BombIcon, CartIcon, DefuserIcon } from "./icons";
 import { BoltIcon, ItemIcon, RaceEmblem } from "./war3Icons";
 import { Clock } from "./Clock";
@@ -126,12 +127,28 @@ function War3Panel({ store }: { store: MatchStore }) {
   );
 }
 
+/** Whom a dead player or a spectator watches, and their health, where the game's spectator bars were. */
+function WatchLabel({ store, me, players }: { store: MatchStore; me: number | null; players: PlayerSource | undefined }) {
+  const spectator = useMatch(store, (s) => s.spectator);
+  const roster = useMatch(store, (s) => s.players);
+  const label = watching({ spectator, players: roster }, me, (index) => players?.read().find((p) => p.index === index)?.name);
+  if (!label) return null;
+  return (
+    <div className={css.watching} role="status">
+      {label.kind === "player"
+        ? <><small>Watching</small><span className={teamClass(label.team)}>{label.name}</span>{label.health !== null && <span className={css.watchHealth}>{label.health} HP</span>}</>
+        : <small>Free camera</small>}
+      <span className={css.watchKeys}><span><kbd>Click</kbd>next</span><span><kbd>Space</kbd>camera</span></span>
+    </div>
+  );
+}
+
 function Wallet({ store }: { store: MatchStore }) {
   const cash = useMatch(store, (s) => s.hud.money);
   return <div className={`${css.wallet} ${css.money}`}>{money(cash)}</div>;
 }
 
-/** Shown while we're alive on a team; spectators and the dead see the game's own spectator view. */
+/** Health, money and the rest while we're alive on a team; for spectators and the dead, whom they watch. */
 export function Hud({ store, me, players, pictures }: { store: MatchStore; me: number | null; players: PlayerSource | undefined; pictures?: Pictures }) {
   const zombie = useMatch(store, (s) => s.zombie !== null);
   const alive = useMatch(store, (s) => {
@@ -151,6 +168,7 @@ export function Hud({ store, me, players, pictures }: { store: MatchStore; me: n
         {alive && <><War3Panel store={store} /><Flags store={store} />{zombie ? <ZombieVitals store={store} /> : <Vitals store={store} />}</>}
       </div>
       {alive && (zombie ? <AmmoPacks store={store} /> : <Wallet store={store} />)}
+      {!alive && <WatchLabel store={store} me={me} players={players} />}
     </div>
   );
 }

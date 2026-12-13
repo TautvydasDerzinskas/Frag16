@@ -1,7 +1,8 @@
 // Made-up moments of a match for the HUD preview (/dev/hud): the server messages that bring the HUD to each one,
 // so the HUD can be looked at in every state without a game running. Pure, so each moment is tested.
 import type { PlayerInfo } from "../engine/players";
-import { apply, initialState, type MatchState } from "./state";
+import { SPEC } from "../engine/spectator";
+import { apply, initialState, type MatchState, watch } from "./state";
 import { SLOTS } from "./zombie";
 
 type Message = Parameters<typeof apply>[1];
@@ -17,6 +18,7 @@ export const PREVIEW_PLAYERS: PlayerInfo[] = [
 export const MOMENTS = {
   classic: "Classic round",
   bomb: "Bomb planted",
+  dead: "Dead, watching a teammate",
   countdown: "Zombie: countdown",
   human: "Zombie: human, mid-round",
   first: "Zombie: you're the first zombie",
@@ -73,6 +75,12 @@ function script(moment: Moment): [Message[], Message[]] {
   switch (moment) {
     case "classic":
       return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } }], []];
+    case "dead":
+      // Ghost got us; the camera moved to Moss, who has taken a hit since.
+      return [[...base, human], [
+        { name: "DeathMsg", data: { killer: 3, victim: PREVIEW_ME, headshot: true, weapon: "ak47" } },
+        { name: "SpecHealth2", data: { health: 100, player: 7 } }, { name: "SpecHealth", data: { health: 64 } },
+      ]];
     case "bomb":
       // Planted just now, with the fuse Outpost's rules plugin sends (mp_c4timer 45).
       return [[...base, human], [{ name: "BombDrop", data: { planted: true } }, { name: "RoundTime", data: { seconds: 45 } }]];
@@ -109,7 +117,9 @@ function script(moment: Moment): [Message[], Message[]] {
 export function previewState(moment: Moment, now: number): MatchState {
   const [past, recent] = script(moment);
   const state = past.reduce((s, m) => apply(s, m, now - 60_000), initialState());
-  return recent.reduce((s, m) => apply(s, m, now), state);
+  // The camera is read from the client, not sent: the dead watch Moss in first person.
+  const camera = moment === "dead" ? watch(state, { mode: SPEC.inEye, target: 7 }) : state;
+  return recent.reduce((s, m) => apply(s, m, now), camera);
 }
 
 export const isMoment = (value: string | undefined): value is Moment => value !== undefined && Object.hasOwn(MOMENTS, value);

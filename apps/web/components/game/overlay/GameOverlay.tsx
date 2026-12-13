@@ -7,6 +7,7 @@ import type { MatchLink } from "@/lib/game/match/attach";
 import { type BuyTeam, DEFAULT_RULES } from "@/lib/game/match/buy";
 import { type KeyContext, routeKey } from "@/lib/game/match/keys";
 import { closeMenu } from "@/lib/game/match/state";
+import { useCamera } from "@/lib/game/match/useCamera";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { zombieShop } from "@/lib/game/match/zombieShop";
 import { Hud } from "./Hud";
@@ -36,6 +37,7 @@ function useMe(link: MatchLink): number | null {
 export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
   const { store } = link;
   const me = useMe(link);
+  useCamera(link);
   const menu = useMatch(store, (s) => s.menu);
   const team = useMatch(store, (s): BuyTeam | null => {
     const t = me === null ? undefined : s.players[me]?.team;

@@ -113,6 +113,10 @@ export const decode = {
   StatusText: (r: MessageReader) => ({ line: r.byte(), text: r.string() }),
   /** A number the status bar text refers to (%i1, %p2 and so on). */
   StatusValue: (r: MessageReader) => ({ index: r.byte(), value: r.short() }),
+  /** The health of the player a dead player or spectator watches, as it changes. */
+  SpecHealth: (r: MessageReader) => ({ health: r.byte() }),
+  /** The same, for a player the camera has just moved to. */
+  SpecHealth2: (r: MessageReader) => ({ health: r.byte(), player: r.byte() }),
 } satisfies Record<string, (r: MessageReader) => unknown>;
 
 export type MessageName = keyof typeof decode;

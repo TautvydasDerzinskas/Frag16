@@ -351,6 +351,46 @@ $shadow: 0 1px 0 #000;
     }
   }
 
+  // Whom a dead player or a spectator watches (design/hud-bomb-death.html, option A), where the game's spectator bars
+  // were, which the client no longer draws (engine/spectator.ts).
+  .watching {
+    position: absolute;
+    inset-block-end: 22px;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 14px;
+    background: linear-gradient(rgb(20 22 18 / 86%), rgb(20 22 18 / 74%));
+    border-block-start: 2px solid var(--accent);
+    font: bold 14px Verdana, sans-serif;
+    white-space: nowrap;
+    text-shadow: none;
+
+    small {
+      font: bold 10px Verdana, sans-serif;
+      color: rgb(255 255 255 / 55%);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+  }
+
+  .watchHealth {
+    color: var(--good);
+  }
+
+  .watchKeys {
+    display: flex;
+    gap: 10px;
+    font: 11px var(--ui);
+    color: rgb(255 255 255 / 70%);
+
+    kbd {
+      margin-inline-end: 4px;
+    }
+  }
+
   // Above the game's own ammunition counter, which keeps the bottom-right corner.
   .wallet {
     position: absolute;
