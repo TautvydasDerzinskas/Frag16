@@ -33,6 +33,7 @@
       <span class="logo"><img src="mark.svg" width="18" height="18" alt="">Outpost</span>
       <span class="muted">Counter-Strike 1.6</span>
       <span class="sp"></span>
+      <button class="btn address" id="headerAddress" type="button" title="Copy server address" hidden><span class="mono"></span><svg><use href="#i-copy"/></svg></button>
       <button class="btn" id="hide" type="button" hidden><svg><use href="#i-tray"/></svg><span>Hide</span></button>
     </header>
 
@@ -141,7 +142,7 @@
                     <input class="field mono" id="folder" readonly aria-label="Game folder" placeholder="No folder selected">
                     <button class="btn" id="browse" type="button"><svg><use href="#i-folder"/></svg>Browse</button>
                   </div>
-                  <p class="muted hint">Choose the folder that holds both <code>cstrike</code> and <code>valve</code>.</p>
+                  <p class="muted hint" id="folderHint">Choose the folder that holds both <code>cstrike</code> and <code>valve</code>.</p>
                 </div>
               </div>
             </div>

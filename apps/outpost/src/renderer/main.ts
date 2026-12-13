@@ -28,6 +28,7 @@ function keepTime(): void {
 
 async function start(): Promise<void> {
   document.documentElement.classList.toggle('mac', api.mac)
+  document.documentElement.classList.toggle('web', api.web)
   initTabs()
   const snapshot = await api.snapshot()
   store.apply(snapshot)

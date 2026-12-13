@@ -3,9 +3,9 @@ import test from 'node:test'
 import { keyStep } from '../src/renderer/controls.ts'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
-import { botSentence, botsBlocked, botsStatus, capacityLabel, people, savingNote, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
+import { botSentence, botsBlocked, botsStatus, capacityLabel, people, savingNote, sectionStep, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
 import { defaultBots } from '../src/shared/game.ts'
-import { amxxStatus, capacity, hint, isActive, isBusy, nextMap, pluginHint, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
+import { amxxStatus, capacity, hint, isActive, isBusy, networkLabel, nextMap, pluginHint, portLabel, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
 import type { Bots, ServerState } from '../src/shared/types.ts'
 
 const online: ServerState = { status: 'Online', map: 'de_dust2', players: 3, slots: 16, since: 1_000 }
@@ -230,4 +230,24 @@ test("a stepper's arrow keys stop where its buttons do", () => {
   assert.equal(keyStep('ArrowUp', on, off), 0)
   assert.equal(keyStep('ArrowDown', on, off), -1)
   assert.equal(keyStep('Enter', on, on), undefined)
+})
+
+test('a browser page names Docker as what publishes the server, and shows only its port', () => {
+  assert.equal(networkLabel(true), 'Local network (LAN)')
+  assert.equal(networkLabel(false), 'This computer only')
+  assert.equal(networkLabel(true, true), 'Published by Docker')
+  assert.equal(portLabel(27015, true), 'UDP 27015 · LAN')
+  assert.equal(portLabel(27015, false), 'UDP 27015 · Local')
+  assert.equal(portLabel(27016, true, true), 'UDP 27016')
+})
+
+test('the arrows move through the Settings sections in a column or a row, and wrap at the ends', () => {
+  assert.equal(sectionStep('ArrowDown', 0, 3), 1)
+  assert.equal(sectionStep('ArrowRight', 0, 3), 1)
+  assert.equal(sectionStep('ArrowUp', 0, 3), 2)
+  assert.equal(sectionStep('ArrowLeft', 1, 3), 0)
+  assert.equal(sectionStep('ArrowRight', 2, 3), 0)
+  assert.equal(sectionStep('Home', 2, 3), 0)
+  assert.equal(sectionStep('End', 0, 3), 2)
+  assert.equal(sectionStep('Enter', 0, 3), undefined)
 })

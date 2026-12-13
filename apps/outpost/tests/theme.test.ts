@@ -39,3 +39,11 @@ test("Outpost's page policy allows every image its stylesheet uses", async () =>
   assert.ok(schemes.size > 0, 'the stylesheet uses images')
   for (const scheme of schemes) assert.ok(images.includes(scheme), `img-src allows ${scheme} images`)
 })
+
+test("Outpost's phone query matches the breakpoint its stylesheet uses", async () => {
+  const { phoneQuery } = await import('../src/renderer/settings-view.ts')
+  const app = fs.readFileSync(path.join(ROOT, 'apps/outpost/src/renderer/styles/app.scss'), 'utf8')
+  const narrow = /\$narrow:\s*(\d+px)/.exec(app)?.[1]
+  assert.ok(narrow, 'app.scss sets $narrow')
+  assert.equal(phoneQuery, `(max-width: ${narrow})`)
+})

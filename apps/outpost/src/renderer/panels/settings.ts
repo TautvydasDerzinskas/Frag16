@@ -12,6 +12,7 @@ import * as game from './game.ts'
 import { initSections } from './sections.ts'
 
 const api = () => window.outpost
+const code = (text: string) => Object.assign(document.createElement('code'), { textContent: text })
 const input = (id: string) => $<HTMLInputElement>('#' + id)
 const choice = (id: string) => $<HTMLSelectElement>('#' + id)
 const startup = ['mapChoice', 'maxPlayers', 'port', 'access'] as const
@@ -102,6 +103,10 @@ function guard<T>(task: () => Promise<T>): () => Promise<T | undefined> {
 
 export function init({ maps }: AppData): void {
   choice('mapChoice').replaceChildren(...maps.map(map => new Option(map, map)))
+  if (api().web) {
+    $('#folderHint').replaceChildren('The container keeps its game data here. Mount a folder that holds ',
+      code('cstrike'), ' and ', code('valve'), ' at this path.')
+  }
   initSections()
   game.init(change)
   fill()

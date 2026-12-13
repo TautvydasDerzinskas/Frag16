@@ -51,7 +51,13 @@ export function rosterEmpty(state: ServerState): string {
   return state.status === 'Online' ? 'No players connected yet.' : 'Players will appear here when the server is online.'
 }
 
-export const networkLabel = (lan: boolean): string => lan ? 'Local network (LAN)' : 'This computer only'
+/** Who can reach the server. In a container that is up to Docker's port mapping, not a setting. */
+export const networkLabel = (lan: boolean, web = false): string =>
+  web ? 'Published by Docker' : lan ? 'Local network (LAN)' : 'This computer only'
+
+/** The status bar's port. In a browser, Docker's port mapping decides who reaches the server, so only the port shows. */
+export const portLabel = (port: number, lan: boolean, web = false): string =>
+  web ? `UDP ${port}` : `UDP ${port} · ${lan ? 'LAN' : 'Local'}`
 
 /** Share of slots in use, 0 to 100. */
 export function capacity(players: number, slots: number): number {
