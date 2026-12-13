@@ -1,23 +1,12 @@
-// Map pictures for the server list's thumbnails, and the name tile a map without one gets. No pictures ship yet:
-// which pictures frag16.com may show is the owner's call (design/server-list-modes.html). One goes in
-// `public/maps/`, at 96 × 60 for the list's 48 × 30 at twice the pixels, with an entry here.
+// The server list's map thumbnails, and the name tile a map without a picture gets. Which maps have pictures is the
+// manifest in @frag16/protocol/maps, which the game's loading screen reads too; the site serves the files from
+// `public/maps/`.
+
+/** Where the site serves map pictures from. */
+export const PICTURES = "/maps";
 
 /** The thumbnail's size on the list, in CSS pixels: fixed, so a row never moves when its picture loads. */
 export const THUMB = { width: 48, height: 30 } as const;
-
-export type MapPicture = {
-  /** Under /maps/ on the site. */
-  src: string;
-};
-
-/** Map name (lower case) to its picture. */
-export const MAP_PICTURES: Readonly<Record<string, MapPicture>> = {};
-
-/** The picture for a map, if it has one. Servers report the map's file name, in any case. */
-export function mapPicture(map: string, pictures: Readonly<Record<string, MapPicture>> = MAP_PICTURES) {
-  const key = map.toLowerCase();
-  return Object.hasOwn(pictures, key) ? pictures[key] : undefined;
-}
 
 /** The map types the tile colours: bomb defusal, hostage rescue and assassination; any other prefix is "other". */
 export type MapKind = "de" | "cs" | "as" | "other";

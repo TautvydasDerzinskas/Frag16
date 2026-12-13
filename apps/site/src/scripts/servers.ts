@@ -2,7 +2,8 @@
 // the sort in the address, copies addresses, and refreshes while the page is visible. Every server field is
 // host-supplied text, so rows are built with textContent only.
 import type { ListedMode, ListedServer, ServerList } from "@frag16/protocol";
-import { mapPicture, nameTile, THUMB } from "../lib/maps";
+import { mapPicture } from "@frag16/protocol/maps";
+import { nameTile, PICTURES, THUMB } from "../lib/maps";
 import {
   ago,
   count,
@@ -83,7 +84,7 @@ function nameTileOf(map: string): HTMLSpanElement {
 
 /** The map's thumbnail: its picture, loaded when the row scrolls near, or its name tile. Always 48 × 30. */
 function thumbnail(map: string): HTMLElement {
-  const picture = mapPicture(map);
+  const picture = mapPicture(map, "thumb", PICTURES);
   if (!picture) return nameTileOf(map);
   const image = element("img", css.thumb);
   image.src = picture.src;
