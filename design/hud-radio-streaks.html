@@ -97,80 +97,51 @@ kbd{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:
 .wheel-mid{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;font:bold 12px Verdana,sans-serif;text-align:center}
 .wheel-mid small{font:10px var(--ui);color:rgb(255 255 255 / 60%)}
 
-/* ---- Part 2: announcements ---- */
+/* ---- Part 2: announcements, compact: a band under the score strip, clear of the crosshair, gone in 3 s ---- */
 .fx{position:absolute;inset:0;pointer-events:none;z-index:4}
-.fx>*{position:absolute}
-/* Today: the game's HUD text, where the plugin puts it */
+.out{position:absolute;inset:0}
+.out>*{position:absolute}
 .hm{font:bold 14px/18px Verdana,Tahoma,sans-serif;white-space:pre;text-align:center;text-shadow:0 1px 0 #000}
 .hm.streak{left:48px;top:390px;text-align:left;color:rgb(0 100 200)}
 .hm.mid{left:0;right:0;top:180px;color:rgb(200 100 0)}
-.reveal{animation:fadeout 4.4s linear forwards}
-@keyframes fadeout{0%,85%{opacity:1}100%{opacity:0}}
-
-/* A: blood and steel */
-.a-streak{left:0;right:0;top:64px;height:240px;display:grid;place-items:center}
-.a-streak svg.blood{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:visible}
-.a-words{position:relative;display:grid;justify-items:center;gap:2px}
-.who{font:bold 13px Verdana,sans-serif;letter-spacing:.2em;text-transform:uppercase;text-shadow:0 1px 0 #000,0 0 8px rgb(0 0 0 / 80%)}
+.zone{left:0;right:0;top:36px;display:grid;justify-items:center;gap:2px;clip-path:inset(0 0 -80px 0)}
+.line{font:bold 12px Verdana,sans-serif;text-shadow:0 1px 0 #000,0 0 6px rgb(0 0 0 / 80%);white-space:nowrap}
+.who{font:bold 10px Verdana,sans-serif;letter-spacing:.18em;text-transform:uppercase;text-shadow:0 1px 0 #000,0 0 6px rgb(0 0 0 / 80%)}
 .who.CT{color:var(--ct)}.who.T{color:var(--t)}
-.steel{font:400 var(--size,56px)/.92 var(--shout);letter-spacing:.03em;text-transform:uppercase;background:linear-gradient(#ffffff,#e3e3e3 44%,#8b8b8b 50%,#d6d6d6 62%,#f3f3f3);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #1a0000) drop-shadow(0 0 12px rgb(0 0 0 / 70%));white-space:nowrap}
-.steel.hot{background-image:linear-gradient(#fff2f0,#ffb4a8 44%,#9e1a12 50%,#e0483a 64%,#ffd9d2)}
-.a-hs{left:480px;top:300px;width:0;height:0}
-.a-hs svg.blood{position:absolute;left:0;top:0;transform:translate(-50%,-50%);overflow:visible}
-.a-hs .stamp{position:absolute;left:0;top:44px;transform:translateX(-50%) rotate(-4deg);display:grid;justify-items:center;white-space:nowrap}
-.a-hs .stamp b{font:400 40px/.9 var(--shout);color:#e8231a;letter-spacing:.06em;text-shadow:0 2px 0 #2a0000,0 0 14px rgb(0 0 0 / 70%)}
-.a-hs .stamp span{font:bold 12px Verdana,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 0 #000}
-.a-knife{left:0;right:0;top:120px;display:grid;justify-items:center;gap:6px}
-.a-knife .cut{position:relative}
-.a-knife svg{position:absolute;left:-20px;top:-14px;width:calc(100% + 40px);height:calc(100% + 28px);overflow:visible}
-.a-knife .line{font:bold 14px Verdana,sans-serif;text-shadow:0 1px 0 #000,0 0 8px rgb(0 0 0 / 80%)}
-.slash{fill:none;stroke:#b0110f;stroke-width:7;stroke-linecap:round;stroke-dasharray:640;stroke-dashoffset:640;filter:drop-shadow(0 0 3px rgb(80 0 0 / 80%))}
-.slash.thin{stroke:#ffd9d2;stroke-width:1.5;opacity:.8}
-.a-last{left:0;right:0;top:52px;display:grid;justify-items:center;gap:4px}
-.vs{display:flex;gap:14px;align-items:baseline;font:400 46px/1 var(--shout);text-shadow:0 2px 0 #000,0 0 12px rgb(0 0 0 / 70%)}
-.vs .T{color:var(--t)}.vs .CT{color:var(--ct)}.vs i{font-style:normal;font-size:26px;color:#e8231a}
-.a-last .line{font:bold 14px Verdana,sans-serif;text-shadow:0 1px 0 #000,0 0 8px rgb(0 0 0 / 80%)}
-.ecg{width:260px;height:30px}
-.ecg path{fill:none;stroke:#e8231a;stroke-width:2.2;stroke-linejoin:round;stroke-dasharray:420;stroke-dashoffset:420}
-.edge{inset:0;box-shadow:inset 0 0 0 0 rgb(140 0 0 / 0)}
-.duel{left:50%;top:64px;transform:translateX(-50%);display:grid;grid-template-columns:200px 70px 200px;align-items:center}
-.duel .side{display:grid;gap:2px;padding:8px 14px;background:linear-gradient(90deg,rgb(14 16 12 / 0),rgb(14 16 12 / 82%));text-align:right}
-.duel .side.r{background:linear-gradient(270deg,rgb(14 16 12 / 0),rgb(14 16 12 / 82%));text-align:left}
-.duel .side b{font:400 30px/1 var(--shout);letter-spacing:.03em;text-transform:uppercase}
-.duel .side span{font:bold 13px Verdana,sans-serif;color:var(--good)}
-.duel .mid{position:relative;display:grid;place-items:center;height:76px}
-.duel .mid svg{position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);overflow:visible}
-.duel .mid b{position:relative;font:400 38px/1 var(--shout);color:#fff;text-shadow:0 2px 0 #300,0 0 10px rgb(0 0 0 / 80%)}
 .CTc{color:var(--ct)}.Tc{color:var(--t)}
-
+.hp{color:var(--good)}
+/* A: blood and steel */
+.a-streak{position:relative;display:grid;place-items:center;min-height:62px}
+.a-streak svg.blood{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:visible}
+.a-words{position:relative;display:grid;justify-items:center}
+.steel{font:400 var(--size,30px)/.95 var(--shout);letter-spacing:.03em;text-transform:uppercase;background:linear-gradient(#ffffff,#e3e3e3 44%,#8b8b8b 50%,#d6d6d6 62%,#f3f3f3);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #1a0000) drop-shadow(0 0 6px rgb(0 0 0 / 75%));white-space:nowrap}
+.steel.hot{background-image:linear-gradient(#fff2f0,#ffb4a8 44%,#9e1a12 50%,#e0483a 64%,#ffd9d2)}
+.cut{position:relative}
+.cut svg{position:absolute;left:-10px;top:-6px;width:calc(100% + 20px);height:calc(100% + 12px);overflow:visible}
+.slash{fill:none;stroke:#b0110f;stroke-width:4;stroke-linecap:round;stroke-dasharray:640;stroke-dashoffset:640;filter:drop-shadow(0 0 2px rgb(80 0 0 / 80%))}
+.slash.thin{stroke:#ffd9d2;stroke-width:1;opacity:.8}
+.vs{display:flex;gap:8px;align-items:baseline;font:400 26px/1 var(--shout);text-shadow:0 1px 0 #000,0 0 8px rgb(0 0 0 / 70%)}
+.vs .T{color:var(--t)}.vs .CT{color:var(--ct)}.vs i{font-style:normal;font-size:15px;color:#ef2a20}
+.ecg{width:150px;height:16px}
+.ecg path{fill:none;stroke:#e8231a;stroke-width:1.8;stroke-linejoin:round;stroke-dasharray:240;stroke-dashoffset:240}
+.edge{inset:0}
+.duel{display:grid;grid-template-columns:120px 46px 120px;align-items:center}
+.duel .side{display:grid;padding:3px 10px;background:linear-gradient(90deg,rgb(14 16 12 / 0),rgb(14 16 12 / 82%));text-align:right}
+.duel .side.r{background:linear-gradient(270deg,rgb(14 16 12 / 0),rgb(14 16 12 / 82%));text-align:left}
+.duel .side b{font:400 18px/1 var(--shout);letter-spacing:.03em;text-transform:uppercase}
+.duel .side span{font:bold 10px Verdana,sans-serif;color:var(--good)}
+.duel .mid{position:relative;display:grid;place-items:center;height:40px}
+.duel .mid svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:visible}
+.duel .mid b{position:relative;font:400 22px/1 var(--shout);color:#fff;text-shadow:0 1px 0 #300,0 0 6px rgb(0 0 0 / 80%)}
 /* B: arcade announcer */
-.b-streak{left:0;right:0;top:92px;display:grid;justify-items:center;gap:2px}
-.arc{font:italic 400 var(--size,60px)/.95 var(--shout);letter-spacing:.02em;text-transform:uppercase;color:var(--tier);text-shadow:0 3px 0 rgb(0 0 0 / 70%),0 0 18px var(--tier),0 0 42px color-mix(in srgb,var(--tier) 55%,transparent);white-space:nowrap}
-.arc.shine{background:linear-gradient(100deg,var(--tier) 40%,#fff 50%,var(--tier) 60%) 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 3px 0 rgb(0 0 0 / 70%)) drop-shadow(0 0 16px var(--tier))}
-.b-hs{left:480px;top:300px;width:0;height:0}
-.b-hs svg{position:absolute;left:-34px;top:-34px;width:68px;height:68px;color:#ff5a3c}
-.b-hs .pop{position:absolute;left:0;top:40px;transform:translateX(-50%);display:grid;justify-items:center;white-space:nowrap}
-.b-hs .pop b{font:italic 400 38px/1 var(--shout);color:#ffcf3f;text-shadow:0 3px 0 rgb(0 0 0 / 70%),0 0 18px #ff8a00}
-.b-hs .pop span{font:bold 12px Verdana,sans-serif;text-shadow:0 1px 0 #000}
-.spot{inset:0;background:radial-gradient(circle at 50% 40%,transparent 120px,rgb(0 0 0 / 62%) 300px)}
-.b-duel{left:0;right:0;top:96px;display:flex;justify-content:center;align-items:center;gap:18px}
-.plate{padding:6px 16px;font:italic 400 30px/1 var(--shout);text-transform:uppercase;background:rgb(14 16 12 / 80%);border-bottom:3px solid currentColor}
-.plate small{display:block;font:bold 12px Verdana,sans-serif;font-style:normal;color:var(--good)}
-.b-duel .vsx{font:italic 400 64px/1 var(--shout);color:#ffcf3f;text-shadow:0 3px 0 #000,0 0 22px #ff8a00}
-
-/* C: broadcast ribbon */
-.ribbon{left:50%;top:40px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 16px 6px 8px;background:linear-gradient(rgb(20 22 18 / 90%),rgb(20 22 18 / 80%));border-top:2px solid var(--accent);font:bold 15px Verdana,sans-serif;white-space:nowrap;text-shadow:0 1px 0 #000}
-.ribbon.hot{border-top-color:var(--bad)}
-.ribbon .badge{display:grid;place-items:center;min-width:34px;height:26px;padding:0 6px;border-radius:4px;background:rgb(255 255 255 / 12%);font:bold 13px Verdana,sans-serif}
-.ribbon.hot .badge{background:var(--bad);color:#fff}
-.ribbon svg{width:20px;height:20px;color:var(--accent-text)}
-.ribbon.hot svg{color:var(--bad)}
-.pips{display:flex;gap:3px}
-.pips i{width:6px;height:6px;border-radius:50%;background:rgb(255 255 255 / 20%)}
-.pips i.on{background:var(--accent)}
-.ribbon.hot .pips i.on{background:var(--bad)}
-.chiphs{left:480px;top:330px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:3px 10px 3px 6px;background:rgb(14 16 12 / 80%);border-radius:5px;font:bold 12px Verdana,sans-serif;white-space:nowrap}
-.chiphs svg{width:16px;height:16px;color:var(--bad)}
+.arc{font:italic 400 var(--size,30px)/1 var(--shout);letter-spacing:.02em;text-transform:uppercase;color:var(--tier);text-shadow:0 2px 0 rgb(0 0 0 / 70%),0 0 8px var(--tier),0 0 18px color-mix(in srgb,var(--tier) 45%,transparent);white-space:nowrap}
+.arc.shine{background:linear-gradient(100deg,var(--tier) 40%,#fff 50%,var(--tier) 60%) 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 0 rgb(0 0 0 / 70%)) drop-shadow(0 0 8px var(--tier))}
+.b-hs{display:flex;gap:8px;align-items:center}
+.b-hs svg{width:22px;height:22px;color:#ffcf3f;filter:drop-shadow(0 0 6px #ff8a00)}
+.b-duel{display:flex;align-items:center;gap:10px}
+.plate{padding:3px 10px;font:italic 400 18px/1 var(--shout);text-transform:uppercase;background:rgb(14 16 12 / 80%);border-bottom:2px solid currentColor}
+.plate small{display:block;font:bold 10px Verdana,sans-serif;font-style:normal;color:var(--good)}
+.vsx{font:italic 400 30px/1 var(--shout);color:#ffcf3f;text-shadow:0 2px 0 #000,0 0 12px #ff8a00}
 
 /* Motion: only transforms, opacity and dash offsets. Without motion, each shows at once, still and complete. */
 @media(prefers-reduced-motion:no-preference){
@@ -189,8 +160,9 @@ kbd{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:
   .play .slash.thin{animation-delay:.14s}
   .play .ecg path{animation:cut 1.2s linear .1s infinite}
   .play .edge{animation:beat 1.1s ease-out infinite}
-  .play .edge.once{animation:flash 1.6s ease-out both}
-  .play .shake{animation:shake .5s linear .05s both}
+  .play .edge.once{animation:flash 1s ease-out both}
+  .play .out{animation:leave .4s ease-in 2.6s forwards}
+  .play .out.stay{animation:none}
   .play .drip line{animation:cut 1.8s cubic-bezier(.5,0,.8,.6) .25s forwards}
   .play .drip circle{animation:fade .2s linear 1.9s both}
   @keyframes slam{from{opacity:0;transform:scale(1.9);filter:blur(6px)}}
@@ -205,13 +177,13 @@ kbd{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:
   @keyframes fade{from{opacity:0}}
   @keyframes shine{from{background-position:120% 0}to{background-position:-120% 0}}
   @keyframes cut{to{stroke-dashoffset:0}}
-  @keyframes beat{0%{box-shadow:inset 0 0 90px 10px rgb(150 0 0 / 70%)}30%{box-shadow:inset 0 0 60px 0 rgb(150 0 0 / 25%)}45%{box-shadow:inset 0 0 80px 6px rgb(150 0 0 / 55%)}100%{box-shadow:inset 0 0 40px 0 rgb(150 0 0 / 10%)}}
-  @keyframes flash{0%{box-shadow:inset 0 0 120px 30px rgb(160 0 0 / 80%)}100%{box-shadow:inset 0 0 60px 0 rgb(160 0 0 / 0)}}
-  @keyframes shake{0%,100%{transform:none}10%{transform:translate(-7px,3px)}20%{transform:translate(6px,-4px)}30%{transform:translate(-5px,-2px)}40%{transform:translate(5px,3px)}50%{transform:translate(-3px,2px)}60%{transform:translate(3px,-2px)}70%{transform:translate(-2px,1px)}80%{transform:translate(1px,-1px)}}
-}
+  @keyframes beat{0%{box-shadow:inset 0 0 50px 4px rgb(150 0 0 / 40%)}30%{box-shadow:inset 0 0 36px 0 rgb(150 0 0 / 12%)}45%{box-shadow:inset 0 0 44px 2px rgb(150 0 0 / 30%)}100%{box-shadow:inset 0 0 30px 0 rgb(150 0 0 / 0)}}
+  @keyframes flash{0%{box-shadow:inset 0 0 50px 6px rgb(160 0 0 / 50%)}100%{box-shadow:inset 0 0 30px 0 rgb(160 0 0 / 0)}}
+  @keyframes leave{to{opacity:0}}
+  }
 @media(prefers-reduced-motion:reduce){
   .slash,.ecg path,.drip line{stroke-dashoffset:0}
-  .play .edge{box-shadow:inset 0 0 70px 6px rgb(150 0 0 / 45%)}
+  .play .edge{box-shadow:inset 0 0 36px 2px rgb(150 0 0 / 28%)}
 }
 </style>
 
@@ -247,7 +219,7 @@ kbd{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:
   </div></section>
 
   <section class="band"><div class="wrap">
-    <div class="head"><div><h2><span class="letter">B</span>Radio card with Z, X, C tabs<span class="rec">Recommended</span></h2><p class="pitch">One card for all three menus. The tabs show which is open and the key for each other one; pressing it switches in place. Each call gets an icon, so you find "Enemy spotted" by shape before you read it.</p></div>
+    <div class="head"><div><h2><span class="letter">B</span>Radio card with Z, X, C tabs<span class="rec">Picked</span></h2><p class="pitch">One card for all three menus. The tabs show which is open and the key for each other one; pressing it switches in place. Each call gets an icon, so you find "Enemy spotted" by shape before you read it.</p></div>
     <div class="verdict"><span class="yes"><b>+</b> Shows all three menus and how to reach them</span><span class="yes"><b>+</b> Icons make calls quick to find mid-fight</span><span class="yes"><b>+</b> Sits high on the left, clear of the chat corner</span><span class="no"><b>−</b> A screen of its own, apart from the plugin menus</span></div></div>
     <div class="stage"><div class="screen" data-radio="b"></div></div>
   </div></section>
@@ -276,7 +248,7 @@ kbd{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:
   </div></div>
 
   <section class="band"><div class="wrap">
-    <p class="lead">Ultimate Sounds announces ten kill-streak levels to everyone (Multi-Kill at 2 kills up to Holy Shit at 11), a headshot to the shooter, a knife kill to everyone, and the last player standing or a 1 vs 1. Today they are plain coloured text, the streaks bottom left where the chat now lives. Every option keeps the plugin's sounds and gives each kind its own look. Pick an announcement above to replay it.</p>
+    <p class="lead">Ultimate Sounds announces ten kill-streak levels to everyone (Multi-Kill at 2 kills up to Holy Shit at 11), a headshot to the shooter, a knife kill to everyone, and the last player standing or a 1 vs 1. Today they are plain coloured text, the streaks bottom left where the chat now lives. Every option keeps the plugin's sounds and gives each kind its own look, at about half the size of the first round, every one just under the clock, away from the crosshair, and gone within three seconds. Pick an announcement above to replay it.</p>
   </div></section>
 
   <section class="band"><div class="wrap">
@@ -286,26 +258,26 @@ kbd{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:
   </div></section>
 
   <section class="band"><div class="wrap">
-    <div class="head"><div><h2><span class="letter">A</span>Blood and steel<span class="rec">Recommended</span></h2><p class="pitch">Streaks in heavy steel letters over a blood splatter that grows with the level: drops at Multi-Kill, a splat by Monster-Kill, running drips from Rampage, and at Godlike and Holy Shit red letters, a red flash at the screen's edge and a short shake. A headshot sprays at the crosshair with a stamp. A knife kill is slashed through. The last player gets a heartbeat at the edges, a 1 vs 1 a split banner.</p></div>
-    <div class="verdict"><span class="yes"><b>+</b> Bloody, as asked, and each kind looks different at a glance</span><span class="yes"><b>+</b> The gore climbs with the streak, so big ones feel big</span><span class="no"><b>−</b> The most on screen at Godlike and Holy Shit</span><span class="note"><b>·</b> With reduced motion: no shake, drips and slashes drawn still</span></div></div>
+    <div class="head"><div><h2><span class="letter">A</span>Blood and steel, small</h2><p class="pitch">Steel letters 25 to 36 px tall over a splatter that still grows with the streak; short drips from Rampage up. No shake: Godlike and Holy Shit only flash the screen's edge. A headshot gets its own small spray; a knife kill is slashed through.</p></div>
+    <div class="verdict"><span class="yes"><b>+</b> Still bloody, and still climbs with the streak</span><span class="yes"><b>+</b> All in one band under the clock</span><span class="no"><b>−</b> Blood behind small letters reads busier than B</span></div></div>
     <div class="stage"><div class="screen" data-fx="a"></div></div>
   </div></section>
 
   <section class="band"><div class="wrap">
-    <div class="head"><div><h2><span class="letter">B</span>Arcade announcer</h2><p class="pitch">Big slanted words slam in and glow, their colour climbing with the streak from white through gold and red to violet; Godlike and Holy Shit shimmer. A headshot spins a target over the crosshair, a knife kill shines, the last player stands in a spotlight, a 1 vs 1 slides two name plates in.</p></div>
-    <div class="verdict"><span class="yes"><b>+</b> Loud and fun, like an arcade shooter</span><span class="yes"><b>+</b> The colour alone says how big the streak is</span><span class="no"><b>−</b> No blood</span><span class="no"><b>−</b> Louder than the rest of the HUD</span></div></div>
+    <div class="head"><div><h2><span class="letter">B</span>Arcade announcer, small</h2><p class="pitch">Slanted words 25 to 36 px tall, their colour climbing with the streak; Godlike and Holy Shit shimmer. A headshot spins a small target beside HEADSHOT!. The last player gets a line, not a dimmed screen.</p></div>
+    <div class="verdict"><span class="yes"><b>+</b> Cleanest at a small size: the colour says the level</span><span class="yes"><b>+</b> Nothing darkens the view</span><span class="no"><b>−</b> No blood</span></div></div>
     <div class="stage"><div class="screen" data-fx="b"></div></div>
   </div></section>
 
   <section class="band"><div class="wrap">
-    <div class="head"><div><h2><span class="letter">C</span>Broadcast ribbon</h2><p class="pitch">A ribbon drops from under the score strip, in the strip's own style. The streak shows as a level badge and ten pips, red from Rampage up. A headshot is a small chip under the crosshair.</p></div>
-    <div class="verdict"><span class="yes"><b>+</b> Calm, and of a piece with the HUD</span><span class="yes"><b>+</b> Never covers the middle of the screen</span><span class="no"><b>−</b> Little drama: Holy Shit looks like Multi-Kill with more pips</span></div></div>
+    <div class="head"><div><h2><span class="letter">C</span>Arcade words, blood on the big moments<span class="rec">Recommended</span></h2><p class="pitch">B's coloured words for every streak, with A's splatter behind them from Monster-Kill up. A's spray for headshots and slash for knife kills; B's lines for the last player and a 1 vs 1.</p></div>
+    <div class="verdict"><span class="yes"><b>+</b> Blood where it means something: big streaks, headshots, knife kills</span><span class="yes"><b>+</b> Small streaks stay clean and quick</span><span class="note"><b>·</b> Two looks in one, chosen by the kind of kill</span></div></div>
     <div class="stage"><div class="screen" data-fx="c"></div></div>
   </div></section>
 </div>
 
 <section class="band part"><div class="wrap">
-  <p class="foot">Tell me a letter for each part, for example "radio B, announcements A", or mix them (say, A's blood for streaks and headshots with C's ribbon for the last player). The plugin's chat lines ("You're on a streak of 4!") go to the new chat.</p>
+  <p class="foot">Radio card B is picked. Tell me A, B or C for the announcements. The plugin's chat lines ("You're on a streak of 4!") go to the new chat.</p>
 </div></section>
 
 <script>
@@ -402,7 +374,7 @@ const ORDER = ['multi', 'monster', 'godlike', 'holy', 'hs', 'knife', 'last', 'du
 
 // A blood splatter, the same for the same seed: a rough blob, flecks thrown outward and drips running down.
 let uid = 0;
-function blood({ seed, size, flecks, drips, w, h, cls = '' }) {
+function blood({ seed, size, flecks, drips, w, h, cls = '', dripMax = 80 }) {
   let s = seed;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const id = `b${uid++}`, cx = w / 2, cy = h / 2;
@@ -428,7 +400,7 @@ function blood({ seed, size, flecks, drips, w, h, cls = '' }) {
   }
   let runs = '';
   for (let i = 0; i < drips; i++) {
-    const x = cx + (r() - 0.5) * size * 1.2, y0 = cy + size * 0.25, len = 30 + r() * Math.min(h - y0 - 30, 80), wd = 3 + r() * 4;
+    const x = cx + (r() - 0.5) * size * 1.2, y0 = cy + size * 0.25, len = dripMax * (0.35 + r() * 0.65), wd = 3 + r() * 4;
     runs += `<g class="drip" stroke="#7a080c" fill="#7a080c"><line x1="${x.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y0 + len).toFixed(1)}" stroke-width="${wd.toFixed(1)}" stroke-dasharray="${len.toFixed(0)}" stroke-dashoffset="${len.toFixed(0)}"/><circle cx="${x.toFixed(1)}" cy="${(y0 + len).toFixed(1)}" r="${(wd * 0.8).toFixed(1)}"/></g>`;
   }
   return `<svg class="blood ${cls}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
@@ -445,47 +417,37 @@ function fxToday(e) {
   if (e.kind === 'last') return `<div class="hm mid reveal">${e.t} T vs ${e.ct} CT | It's up to ${e.who} with ${e.hp} HP</div>`;
   return `<div class="hm mid reveal">Moss (42 hp) vs. Viper (73 hp)</div>`;
 }
-function fxA(e) {
-  if (e.kind === 'streak') {
-    const t = e.tier, size = 34 + t * 9, hot = t >= 9;
-    const splat = blood({ seed: 1000 + t * 77, size, flecks: 6 + t * 3, drips: t >= 7 ? t - 4 : 0, w: 560, h: t >= 7 ? 400 : 240, cls: 'in-splat' });
-    return `${hot ? '<div class="edge once"></div>' : ''}<div class="a-streak ${t >= 9 ? 'shake' : ''}">${splat}<div class="a-words"><span class="who ${e.team} in-fade">${e.who}</span><span class="steel ${hot ? 'hot' : ''} in-slam" style="--size:${48 + t * 3}px">${STREAKS[t - 1].replace('!', '')}</span></div></div>`;
-  }
-  if (e.kind === 'hs') return `<div class="a-hs">${blood({ seed: 4242, size: 30, flecks: 26, drips: 0, w: 220, h: 160, cls: 'in-splat' })}<div class="stamp in-stamp"><b>HEADSHOT</b><span>You owned ${name(e.victim, 'T')}</span></div></div>`;
-  if (e.kind === 'knife') return `<div class="a-knife"><div class="cut"><span class="steel in-slam" style="--size:58px">Humiliation</span><svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path class="slash" d="M10 86 L390 18"/><path class="slash thin" d="M14 82 L386 22"/></svg></div><span class="line in-fade">${name(e.who, 'CT')} caught ${name(e.victim, 'T')} by surprise!</span></div>`;
-  if (e.kind === 'last') return `<div class="edge"></div><div class="a-last"><div class="vs in-slam"><span class="T">${e.t}</span><i>vs</i><span class="CT">${e.ct}</span></div><svg class="ecg" viewBox="0 0 260 30" aria-hidden="true"><path d="M0 15h90l8-12 10 24 8-18 6 6h138"/></svg><span class="line in-fade">It's up to ${name(e.who, 'CT')} · <span style="color:var(--good)">${e.hp} HP</span></span></div>`;
-  return `<div class="duel"><div class="side in-left"><b class="CTc">Moss</b><span>42 HP</span></div><div class="mid">${blood({ seed: 777, size: 26, flecks: 10, drips: 2, w: 110, h: 116, cls: 'in-splat' })}<b class="in-slam">VS</b></div><div class="side r in-right"><b class="Tc">Viper</b><span>73 HP</span></div></div>`;
-}
+const zone = (inner) => `<div class="zone">${inner}</div>`;
+const flash = (t) => (t >= 9 ? '<div class="edge once"></div>' : '');
+const size = (t) => 24 + Math.round(t * 1.2);
+const splatFor = (t) => blood({ seed: 1000 + t * 77, size: 14 + t * 2.6, flecks: 4 + Math.round(t * 1.5), drips: t >= 7 ? t - 5 : 0, w: 360, h: 90, cls: 'in-splat', dripMax: 22 });
 const TIER = ['#ffffff', '#fff0a0', '#ffd34a', '#ffab3d', '#ff7a33', '#ff4b3b', '#ff3d7a', '#d65cff', '#ffd23f', '#ffe27a'];
-function fxB(e) {
-  if (e.kind === 'streak') {
-    const t = e.tier;
-    return `<div class="b-streak"><span class="who ${e.team} in-fade">${e.who}</span><span class="arc ${t >= 9 ? 'shine' : ''} in-slam" style="--tier:${TIER[t - 1]};--size:${54 + t * 3}px">${STREAKS[t - 1]}</span></div>`;
-  }
-  if (e.kind === 'hs') return `<div class="b-hs"><span class="in-spin" style="position:absolute;left:0;top:0">${svg(ICON.crosshair)}</span><div class="pop in-pop"><b>HEADSHOT!</b><span>${name(e.victim, 'T')}</span></div></div>`;
-  if (e.kind === 'knife') return `<div class="b-streak"><span class="arc shine in-slam" style="--tier:#9fe7ff;--size:62px">Humiliation</span><span class="line in-fade" style="font:bold 14px Verdana,sans-serif;text-shadow:0 1px 0 #000">${name(e.who, 'CT')} caught ${name(e.victim, 'T')} by surprise!</span></div>`;
-  if (e.kind === 'last') return `<div class="spot in-fade"></div><div class="b-streak"><span class="arc in-slam" style="--tier:#ffffff;--size:44px">Last one standing</span><span style="font:bold 15px Verdana,sans-serif;text-shadow:0 1px 0 #000"><span class="Tc">${e.t}</span> vs <span class="CTc">${e.ct}</span> · it's up to ${name(e.who, 'CT')} · <span style="color:var(--good)">${e.hp} HP</span></span></div>`;
-  return `<div class="b-duel"><div class="plate CTc in-left">Moss<small>42 HP</small></div><span class="vsx in-pop">VS</span><div class="plate Tc in-right">Viper<small>73 HP</small></div></div>`;
-}
-function fxC(e) {
-  const rib = (hot, inner) => `<div class="ribbon ${hot ? 'hot' : ''} in-down">${inner}</div>`;
-  if (e.kind === 'streak') {
-    const t = e.tier, pips = Array.from({ length: 10 }, (_, i) => `<i class="${i < t ? 'on' : ''}"></i>`).join('');
-    return rib(t >= 7, `<span class="badge">${t + 1}</span>${name(e.who, e.team)}<span>${STREAKS[t - 1]}</span><span class="pips">${pips}</span>`);
-  }
-  if (e.kind === 'hs') return `<div class="chiphs in-fade">${svg(ICON.skull)}Headshot · ${name(e.victim, 'T')}</div>`;
-  if (e.kind === 'knife') return rib(false, `${svg(ICON.knife)}${name(e.who, 'CT')}<span style="font-weight:normal">caught</span>${name(e.victim, 'T')}<span style="font-weight:normal">by surprise</span>`);
-  if (e.kind === 'last') return rib(true, `${svg(ICON.heart)}<span><span class="Tc">${e.t}</span> vs <span class="CTc">${e.ct}</span></span><span style="font-weight:normal">It's up to</span>${name(e.who, 'CT')}<span style="color:var(--good)">${e.hp} HP</span>`);
-  return rib(false, `${name('Moss', 'CT')}<span style="color:var(--good)">42 HP</span><span class="badge">VS</span><span style="color:var(--good)">73 HP</span>${name('Viper', 'T')}`);
-}
-const FX = { today: fxToday, a: fxA, b: fxB, c: fxC };
+const steelWords = (e) => `<span class="steel ${e.tier >= 9 ? 'hot' : ''} in-slam" style="--size:${size(e.tier)}px">${STREAKS[e.tier - 1].replace('!', '')}</span>`;
+const arcWords = (e) => `<span class="arc ${e.tier >= 9 ? 'shine' : ''} in-slam" style="--tier:${TIER[e.tier - 1]};--size:${size(e.tier)}px">${STREAKS[e.tier - 1]}</span>`;
+const streak = (e, words, splat) => flash(e.tier) + zone(`<div class="a-streak">${splat ? splatFor(e.tier) : ''}<div class="a-words"><span class="who ${e.team} in-fade">${e.who}</span>${words(e)}</div></div>`);
+const hsA = (e) => zone(`<div class="a-streak">${blood({ seed: 4242, size: 22, flecks: 14, drips: 0, w: 220, h: 70, cls: 'in-splat' })}<div class="a-words"><span class="steel in-slam" style="--size:28px">Headshot</span><span class="who in-fade">You owned <span class="Tc">${e.victim}</span></span></div></div>`);
+const hsB = (e) => zone(`<div class="b-hs"><span class="in-spin">${svg(ICON.crosshair)}</span><span class="arc in-pop" style="--tier:#ffcf3f;--size:28px">Headshot!</span></div><span class="who in-fade">You owned <span class="Tc">${e.victim}</span></span>`);
+const knifeLine = (e) => `<span class="line in-fade">${name(e.who, 'CT')} caught ${name(e.victim, 'T')} by surprise!</span>`;
+const knifeA = (e) => zone(`<div class="cut"><span class="steel in-slam" style="--size:30px">Humiliation</span><svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path class="slash" d="M10 86 L390 18"/><path class="slash thin" d="M14 82 L386 22"/></svg></div>${knifeLine(e)}`);
+const knifeB = (e) => zone(`<span class="arc shine in-slam" style="--tier:#9fe7ff;--size:30px">Humiliation</span>${knifeLine(e)}`);
+const lastLine = (e) => `<span class="line in-fade">It's up to ${name(e.who, 'CT')} · <span class="hp">${e.hp} HP</span></span>`;
+const lastA = (e) => `<div class="edge"></div>` + zone(`<div class="vs in-slam"><span class="T">${e.t}</span><i>vs</i><span class="CT">${e.ct}</span></div><svg class="ecg" viewBox="0 0 150 16" aria-hidden="true"><path d="M0 8h52l5-7 6 14 5-10 4 3h78"/></svg>${lastLine(e)}`);
+const lastB = (e) => zone(`<span class="arc in-slam" style="--tier:#ffffff;--size:24px">Last one standing</span><span class="line in-fade"><span class="Tc">${e.t}</span> vs <span class="CTc">${e.ct}</span> · it's up to ${name(e.who, 'CT')} · <span class="hp">${e.hp} HP</span></span>`);
+const duelA = () => zone(`<div class="duel"><div class="side in-left"><b class="CTc">Moss</b><span>42 HP</span></div><div class="mid">${blood({ seed: 777, size: 14, flecks: 8, drips: 0, w: 70, h: 50, cls: 'in-splat' })}<b class="in-slam">VS</b></div><div class="side r in-right"><b class="Tc">Viper</b><span>73 HP</span></div></div>`);
+const duelB = () => zone(`<div class="b-duel"><div class="plate CTc in-left">Moss<small>42 HP</small></div><span class="vsx in-pop">VS</span><div class="plate Tc in-right">Viper<small>73 HP</small></div></div>`);
+const BY_KIND = {
+  a: { streak: (e) => streak(e, steelWords, true), hs: hsA, knife: knifeA, last: lastA, duel: duelA },
+  b: { streak: (e) => streak(e, arcWords, false), hs: hsB, knife: knifeB, last: lastB, duel: duelB },
+  c: { streak: (e) => streak(e, arcWords, e.tier >= 4), hs: hsA, knife: knifeA, last: lastB, duel: duelB },
+};
+const FX = { today: fxToday, a: (e) => BY_KIND.a[e.kind](e), b: (e) => BY_KIND.b[e.kind](e), c: (e) => BY_KIND.c[e.kind](e) };
 
 let pick = 'all', step = 0, timer = 0;
 function play(key) {
   const e = EVENTS[key];
   for (const s of document.querySelectorAll('[data-fx]')) {
     const hud = STRIP + '<span class="cross"></span>' + CORNER + RIGHT;
-    s.innerHTML = `<div class="world">${hud}</div><div class="fx play">${FX[s.dataset.fx](e)}</div>`;
+    s.innerHTML = `<div class="world">${hud}</div><div class="fx play"><div class="out ${s.dataset.fx === 'today' ? 'stay' : ''}">${FX[s.dataset.fx](e)}</div></div>`;
   }
 }
 function loop() {
