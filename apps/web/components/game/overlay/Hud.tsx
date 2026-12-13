@@ -5,7 +5,6 @@
 // the round clock in a strip at the top, money bottom right. Ammunition stays the game's own: the flag that hides it
 // also turns off weapon switching. Each part re-renders only when its own numbers change; the clock ticks once a
 // second on its own.
-import { useEffect, useState } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { TeamName } from "@/lib/game/match/messages";
 import { formatStatus } from "@/lib/game/match/statusBar";
@@ -14,27 +13,10 @@ import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { BombIcon, CartIcon, DefuserIcon } from "./icons";
 import { BoltIcon, ItemIcon, RaceEmblem } from "./war3Icons";
+import { Clock } from "./Clock";
 import css from "./Overlay.module.scss";
 
 const money = (n: number) => `$${n.toLocaleString("en-US")}`;
-
-export function formatClock(msLeft: number): string {
-  const s = Math.max(0, Math.ceil(msLeft / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
-function Clock({ store }: { store: MatchStore }) {
-  const endsAt = useMatch(store, (s) => s.hud.roundEndsAt);
-  const planted = useMatch(store, (s) => s.hud.bomb === "planted");
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (endsAt === null || planted) return;
-    const tick = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(tick);
-  }, [endsAt, planted]);
-  if (planted) return <span className={`${css.clock} ${css.planted}`}>BOMB</span>;
-  return <span className={css.clock}>{endsAt === null ? "–:––" : formatClock(endsAt - now)}</span>;
-}
 
 function Strip({ store }: { store: MatchStore }) {
   const teams = useMatch(store, (s) => s.teams);
