@@ -112,8 +112,10 @@ frag16.com's server list is a Cloudflare Worker (`apps/registry`) with a D1 data
 
 1. A listed server (Settings > Network > **Internet, listed publicly**, or the Docker image unless
    `FRAG16_LISTED=0`) opens a small TCP listener on its game port's number that answers
-   `GET /frag16/status?nonce=…` with its name, map, players and the nonce. Then it sends `POST /api/servers` with its
-   port. Workers can't send UDP, so this TCP reply stands in for the game's own query.
+   `GET /frag16/status?nonce=…` with its name, map, players, game mode and the nonce. Then it sends
+   `POST /api/servers` with its port. Workers can't send UDP, so this TCP reply stands in for the game's own query.
+   The mode ids (`GAME_MODES`: `classic`, `zombie`, `war3`) are what released servers send, so they're never renamed
+   and a new one is appended; a missing or unknown mode is listed as `unknown` rather than refused.
 2. The Worker takes the address from `CF-Connecting-IP` (IPv4 only, no private ranges, at most 8 servers per
    address), checks the status reply, and answers `201` with an id and a token, or `422` with what to fix, which the
    app shows under its address. The app registers again every 30 minutes and on each start.
@@ -153,7 +155,10 @@ frag16.com's pages are an Astro site (`apps/site`) in the Retro Panel theme (`de
 Home, Servers, Host a server, and Docs, whose pages are Markdown files in `apps/site/src/content/docs`. It builds to
 static files that the registry Worker serves as assets, so only `/api/*` runs the Worker and the pages cost nothing.
 The servers page loads `/api/servers` in the browser and builds its rows with `textContent`, since every field comes
-from a host.
+from a host. It filters by mode and sorts in the page (`design/server-list-modes.html`, option A), from the one cached
+list, and keeps the mode and the sort in its address (`?mode=zombie&sort=map&dir=desc`, defaults left out). Each row
+has a 48 × 30 map thumbnail: a picture listed in `src/lib/maps.ts` (served from `public/maps/`, loaded lazily), or
+the map's name tile. No pictures ship yet: pictures of Valve's maps wait on the owner's decision.
 
 `npm run dev -w @frag16/site` serves it at http://localhost:4321 with live reload, and passes `/api` to the Worker on
 port 8787 when that runs (above). The list's logic is in `src/lib/servers.ts`, tested with the rest. The type check

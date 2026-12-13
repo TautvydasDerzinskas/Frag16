@@ -1,5 +1,9 @@
-// The server browser: filters, the table, and the rows that become cards on phones.
+// The server browser (design/server-list-modes.html, A): filters, the table with its sortable headers, mode icons and
+// map thumbnails, and the rows that become cards on phones.
 @use "@frag16/theme/scss" as *;
+
+$thumb-width: 48px;
+$thumb-height: 30px;
 
 .filters {
   display: flex;
@@ -33,6 +37,37 @@
 
   @include narrow {
     height: 40px;
+  }
+}
+
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.select {
+  height: 30px;
+  padding: 0 24px 0 8px;
+  appearance: none;
+  background: var(--bg) var(--chevron) no-repeat right 6px center / 12px;
+  color: var(--text);
+  border-radius: 0;
+  cursor: pointer;
+  @include sunken;
+
+  @include narrow {
+    height: 40px;
+  }
+}
+
+// The sort drop-down stands in for the headers, which phones don't show.
+.narrowOnly {
+  display: none;
+
+  @include narrow {
+    display: inline-flex;
   }
 }
 
@@ -84,6 +119,10 @@
     font: bold 12px var(--ui);
     color: var(--muted);
     white-space: nowrap;
+
+    &[aria-sort] {
+      color: var(--bright);
+    }
   }
 
   td {
@@ -110,9 +149,9 @@
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas:
         "name name"
+        "map mode"
         "players players"
-        "map version"
-        "address address";
+        "address version";
       gap: 4px 12px;
       padding: 10px 12px;
       border-bottom: 1px solid var(--lo);
@@ -152,10 +191,59 @@
   vertical-align: 1px;
 }
 
-.mode {
-  margin-left: 8px;
-  font: normal 11.5px var(--ui);
+// A header that sorts: the whole label is the button, with the direction beside it.
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--bright);
+  }
+}
+
+.arrow {
+  font-size: 9px;
   color: var(--accent-text);
+}
+
+.mode {
+  grid-area: mode;
+  color: var(--text-2);
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  @include narrow {
+    justify-self: end;
+    align-self: center;
+  }
+}
+
+// A mode's icon in a sunken well, like the game's check boxes.
+.well {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: var(--bg);
+  @include sunken;
+
+  svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
 }
 
 .players {
@@ -189,6 +277,64 @@
 .map {
   grid-area: map;
   font: 13px var(--mono);
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+// The map's thumbnail, picture or name tile: always the same size, so rows never move as pictures load.
+.thumb {
+  display: block;
+  flex: none;
+  width: $thumb-width;
+  height: $thumb-height;
+  object-fit: cover;
+  background: var(--engine-bg);
+  @include sunken;
+}
+
+// A map without a picture: its name on a tile coloured by its type.
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--panel) 80%, var(--bright));
+
+  &[data-kind="de"] {
+    background: color-mix(in srgb, var(--accent) 45%, var(--lo));
+  }
+
+  &[data-kind="cs"] {
+    background: color-mix(in srgb, var(--team-ct) 40%, var(--lo));
+  }
+
+  &[data-kind="as"] {
+    background: color-mix(in srgb, var(--war3) 35%, var(--lo));
+  }
+
+  // Long names get smaller type, from the name's length (`--chars`), down to a size that still reads.
+  b {
+    max-width: 100%;
+    padding: 0 2px;
+    overflow: hidden;
+    font: bold clamp(6px, calc(70px / var(--chars, 6)), 10px) / 1 var(--mono);
+    color: var(--sel-text);
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+
+  small {
+    position: absolute;
+    top: 1px;
+    left: 2px;
+    font: bold 6.5px/1 var(--ui);
+    color: var(--sel-text);
+    opacity: 0.75;
+  }
 }
 
 .address {
@@ -212,6 +358,11 @@
 .version {
   grid-area: version;
   color: var(--muted);
+
+  @include narrow {
+    align-self: center;
+    justify-self: end;
+  }
 }
 
 .message {

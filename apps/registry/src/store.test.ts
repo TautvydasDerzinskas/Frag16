@@ -76,6 +76,16 @@ describe("servers table", () => {
     expect(await listVisible(db, T + 3 + STALE_AFTER + 1)).toEqual([]);
   });
 
+  it("lists the mode each check reported, and one this code doesn't know as unknown", async () => {
+    const db = memoryDb();
+    await upsert(db, registration);
+    await db.batch([recordOk(db, "aaaaaaaaaa", { ...status, mode: "zombie" }, T + 1)]);
+    expect((await listVisible(db, T + 1))[0]?.mode).toBe("zombie");
+    // A newer release stored a mode, and was rolled back.
+    await db.prepare("UPDATE servers SET mode = 'gungame'").run();
+    expect((await listVisible(db, T + 1))[0]?.mode).toBe("unknown");
+  });
+
   it("picks due checks oldest first and forgets servers silent for an hour", async () => {
     const db = memoryDb();
     await upsert(db, registration);

@@ -1,6 +1,6 @@
 // The servers table in D1. Only the part of D1's API used here is typed (`Db`), so tests run the same SQL on
 // node:sqlite.
-import { CHECK_INTERVAL, type GameMode, type ListedServer, type StatusReply } from "@frag16/protocol";
+import { CHECK_INTERVAL, type ListedServer, ReportedMode, type StatusReply } from "@frag16/protocol";
 
 export interface Statement {
   bind(...values: unknown[]): Statement;
@@ -25,7 +25,8 @@ export type Row = {
   players: number;
   bots: number;
   slots: number;
-  mode: GameMode;
+  /** A ListedMode, read back through ReportedMode: after a rollback the table can hold one this code doesn't know. */
+  mode: string;
   version: string;
   registered_at: number;
   ok_at: number;
@@ -123,7 +124,7 @@ export async function listVisible(db: Db, now: number): Promise<ListedServer[]> 
     players: row.players,
     bots: row.bots,
     slots: row.slots,
-    mode: row.mode,
+    mode: ReportedMode.parse(row.mode),
     version: row.version,
     since: row.registered_at,
     checkedAt: row.ok_at,

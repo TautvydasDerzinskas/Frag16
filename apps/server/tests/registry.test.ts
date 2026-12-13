@@ -5,13 +5,16 @@ import test from 'node:test'
 import {
   createRegistry,
   DEFAULT_REGISTRY,
+  GAME_MODES,
   listenForStatus,
+  MODE_PLUGINS,
   modeOf,
   registryUrl,
   type Status,
   statusOf,
   statusResponse
 } from '../src/main/registry.ts'
+import { catalog } from '../src/main/amxx.ts'
 import { defaults } from '../src/main/config.ts'
 import type { LogLevel } from '../src/shared/types.ts'
 
@@ -96,6 +99,19 @@ test('the status names the game mode from the plugins, and only exists while the
     statusOf({ status: 'Online', name: 'Mine', map: 'de_nuke', players: 3, bots: 1, slots: 12 }, settings, '0.1.0'),
     { name: 'Mine', map: 'de_nuke', players: 3, bots: 1, slots: 12, mode: modeOf(settings), version: '0.1.0' }
   )
+})
+
+test('every game mode plugin names the mode it reports, by an id frag16.com knows', () => {
+  const modePlugins = catalog.filter(plugin => plugin.tier === 1).map(plugin => plugin.id)
+  assert.deepEqual(Object.keys(MODE_PLUGINS).toSorted(), modePlugins.toSorted())
+  for (const id of modePlugins) {
+    const mode = modeOf({ amxx: { enabled: true, plugins: ['statsx', id] } })
+    assert.notEqual(mode, 'classic')
+    assert.ok(GAME_MODES.includes(mode), `${id} reports ${mode}`)
+  }
+  assert.equal(modeOf({ amxx: { enabled: true, plugins: ['statsx', 'welcome'] } }), 'classic')
+  // Released servers send these ids: they never change.
+  assert.deepEqual(GAME_MODES, ['classic', 'zombie', 'war3'])
 })
 
 test('the status reply answers only its own path, with the nonce it was sent', () => {
