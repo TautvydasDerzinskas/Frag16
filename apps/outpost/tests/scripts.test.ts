@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
+import { pythonCommand } from '../scripts/build-amxx.ts'
 import { isEntry } from '../scripts/entry.ts'
 import { keep, trim } from '../scripts/trim-game-data.ts'
 
@@ -28,6 +29,13 @@ test('build scripts know when Node started them, on every Node 24', () => {
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }
+})
+
+// Windows installs Python 3 as python, without a python3 command, so npm run build:amxx and predist failed there.
+test('AMX Mod X builds with the Python 3 command each system has', () => {
+  assert.equal(pythonCommand('win32'), 'python')
+  assert.equal(pythonCommand('linux'), 'python3')
+  assert.equal(pythonCommand('darwin'), 'python3')
 })
 
 test('the game data CI caches holds what a server reads, and no sounds, textures or other maps', () => {

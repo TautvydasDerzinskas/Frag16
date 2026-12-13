@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { pythonCommand } from '../scripts/build-amxx.ts'
 
 /** The lines one of native/'s patches adds to a file, without the line ending. */
 function addedTo(name: string, file: string): string[] {
@@ -86,11 +87,9 @@ const CSTRIKE_GAMEDATA = `"Games"
 /** Runs a Python script with native/ on its import path. Its arguments start at sys.argv[2]. */
 function python(script: string, args: string[] = [], input = '', env?: NodeJS.ProcessEnv): string {
   const native = fileURLToPath(new URL('../native', import.meta.url))
-  // Windows installs Python 3 as python, without a python3 command.
-  const command = process.platform === 'win32' ? 'python' : 'python3'
   const code = `import sys; sys.path.insert(0, sys.argv[1]); ${script}`
   // Python's stdout writes \r\n line ends on Windows; the file gamedata.py writes is the same text.
-  return execFileSync(command, ['-I', '-c', code, native, ...args], { input, encoding: 'utf8', env })
+  return execFileSync(pythonCommand(), ['-I', '-c', code, native, ...args], { input, encoding: 'utf8', env })
     .replaceAll('\r\n', '\n')
 }
 

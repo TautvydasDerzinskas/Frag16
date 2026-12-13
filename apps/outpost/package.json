@@ -18,7 +18,7 @@
     "icons": "node scripts/icons.ts",
     "predist": "node scripts/predist.ts && npm run build",
     "dist": "electron-builder",
-    "build:amxx": "python3 native/build.py"
+    "build:amxx": "node scripts/build-amxx.ts"
   },
   "devDependencies": {
     "@outpost/theme": "file:../../packages/theme",
