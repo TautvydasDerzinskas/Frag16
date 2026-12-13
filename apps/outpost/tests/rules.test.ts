@@ -5,6 +5,7 @@ import path from 'node:path'
 import test from 'node:test'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { defaults, validate } from '../src/main/config.ts'
+import { stdioLink } from '../src/main/console.ts'
 import { writeConfig } from '../src/main/launch.ts'
 import { changes, ruleCvars, validateRules } from '../src/main/rules.ts'
 import { Server } from '../src/main/server.ts'
@@ -89,7 +90,7 @@ test('saving rules while the server runs sends the changes to its console', () =
   const sent: string[] = []
   const child = { stdin: { write: (text: string) => sent.push(text) } } as unknown as ChildProcessWithoutNullStreams
   const settings: Settings = defaults()
-  server.run = { settings, readyPlugins: new Set(), child }
+  server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child) }
   server.configure({ ...settings, rules: { ...settings.rules, friendlyFire: true, freezeTime: 3 } })
   assert.deepEqual(sent, ['mp_friendlyfire 1\n', 'mp_freezetime 3\n'])
   sent.length = 0
@@ -104,7 +105,7 @@ test('the shield rule reaches a running server only through AMX Mod X', () => {
   for (const enabled of [true, false]) {
     const server = new Server(() => { throw Error('not started here') })
     const settings: Settings = { ...defaults(), amxx: { enabled, plugins: [] } }
-    server.run = { settings, readyPlugins: new Set(), child }
+    server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child) }
     sent.length = 0
     server.configure(shield(settings))
     assert.deepEqual(sent, enabled ? ['outpost_shield 1\n'] : [])

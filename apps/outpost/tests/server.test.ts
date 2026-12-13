@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import dgram from 'node:dgram'
 import { once } from 'node:events'
 import fs from 'node:fs'
@@ -7,6 +8,7 @@ import path from 'node:path'
 import test, { type TestContext } from 'node:test'
 import { available, catalog, gamedata, gameLibrary, gameRevision, prepare, rulesPlugin, sounds, supported, validateAmxx } from '../src/main/amxx.ts'
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
+import { stdioLink } from '../src/main/console.ts'
 import { plan, refreshConfig } from '../src/main/launch.ts'
 import { checkPort, parseInfo, parsePlayers, queryPlayers } from '../src/main/query.ts'
 import { botPath, build } from '../src/main/runtime.ts'
@@ -355,7 +357,8 @@ test('plugin lists name the first word of each line that is not a comment', () =
 test('plugin diagnostics are read-only and available only for AMX servers', () => {
   const server = new Server(() => { throw Error('Not launched in this test.') })
   const sent: string[] = []
-  const run = { settings: defaults(), child: { stdin: { write: (cmd: string) => sent.push(cmd) } } } as unknown as Run
+  const child = { stdin: { write: (cmd: string) => sent.push(cmd) } } as unknown as ChildProcessWithoutNullStreams
+  const run = { settings: defaults(), child, link: stdioLink(child) } as unknown as Run
   server.run = run
   server.update('Online')
   run.settings.amxx.enabled = false
