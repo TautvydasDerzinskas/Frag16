@@ -65,8 +65,8 @@ name under `frag16.play.name`, a picture spray under `frag16.play.spray`), read 
 - **FPS counter:** ours, a tag under the radar (`overlay/FpsCounter.tsx`; `design/hud-fps.html`, option A), not the
   engine's `cl_showfps` text, which sat over the kill feed: every join sets `cl_showfps 0`. Shift+F or F8 turns it on
   or off in game, kept with the setup. It counts the ticks of the engine's main loop (`Module.postMainLoop`) in which
-  the engine drew, which its WebGL context's `clear` tells (`engine/display.ts`, `engine/frames.ts`): a tick that comes
-  sooner than `fps_max` allows draws nothing, so counting every tick would show the screen's rate, not the game's.
+  the engine drew, which its WebGL context's `clear` tells (`engine/display.ts`, `engine/frames.ts`): should
+  `gl_vsync` ever be off, a tick that comes sooner than `fps_max` allows draws nothing (see Frame rate below).
 
 ## Targets
 
@@ -254,6 +254,25 @@ any server, because they read what the server already sends every client:
   ZP's English menus as a shop board (option B). The board's cards show the buy screen's pictures, prices in ammo
   packs, and each zombie class's model in a pose of its own, since all six share one model. Other plugin menus,
   and ZP in other languages, stay the glass list.
+
+## Frame rate
+
+What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl`) and the browser:
+
+- **The main loop follows the screen.** The game's `config.cfg` keeps `gl_vsync 1`, so SDL runs Emscripten's main
+  loop on `requestAnimationFrame` and the engine ignores `fps_max` (`Host_CalcFPS`): every tick draws, and a rate
+  under the screen's means frames take longer than a refresh. With `gl_vsync 0` the loop would run on `setTimeout`,
+  out of step with the screen, and every tick `fps_max` held back would spin for a millisecond (`sleeptime`).
+- **No GPU error checks** (`gl_check_errors 0`, at every join): the renderer calls `glGetError` around each pass of
+  every scene, ten times a frame, and in Chrome each call waits for the GPU process to finish all it was given. A
+  fight gives it more, so the waits grew with the fight.
+- **An opaque canvas** (`engine/display.ts`): the renderer asks for an alpha channel it never reads, which made the
+  canvas one the browser blends with the page in every frame. The context also asks for the faster GPU.
+- **No blur over the game while it's played:** a `backdrop-filter` over the canvas is worked out again with every
+  frame the game draws. The HUD (kill feed, notices, banners, awards, radar, FPS counter) and the full screen button
+  use a darker glass instead; the menus keep their blur.
+- **Developer mode stays on** (`-dev 1`): the loading screen waits for lines only that mode prints
+  (`client connected at`, `SKY:`), at every map change too.
 
 ## Learned the hard way (2026-12-12)
 

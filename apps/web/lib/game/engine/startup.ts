@@ -45,6 +45,9 @@ export function joinCommands({ name, address, pixelRatio = 1, adminKey, settings
     // warnings over the game as notify lines. This hides them; the log still gets them. (Its debug lines at the top
     // right, such as "delta frame is too old", aren't notify lines and still show in developer mode.)
     "con_notifytime 0",
+    // The renderer asks the GPU for errors around each pass of every frame it draws (ten times a frame). In a browser
+    // each ask waits for the GPU to finish all it was given, and a fight gives it more, so frames slowed most in fights.
+    "gl_check_errors 0",
     // The client's default (25,000 bytes a second) is less than a crowded fight sends at 60 updates a second, and
     // the server then holds updates back, so players stutter and warp.
     `rate ${RATE}`,

@@ -2,7 +2,7 @@
 // engine never fetches anything itself.
 import type { EngineModuleName } from "@frag16/protocol";
 import type { Net, Xash3D } from "xash3d-fwgs";
-import { type Display, forceAntialias, overridePixelRatio, watchDraws } from "./display";
+import { type Display, forceContext, overridePixelRatio, watchDraws } from "./display";
 import { captureRuntime, type EngineRuntime } from "./runtime";
 import { catchPointerLockRefusals } from "./pointerLock";
 import { frameCounter, type FrameCounter } from "./frames";
@@ -74,7 +74,7 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal, displa
   const loading = runDependencies();
   const frames = frameCounter();
   catchPointerLockRefusals(canvas);
-  if (display?.antialias !== undefined) forceAntialias(canvas, display.antialias);
+  forceContext(canvas, display?.antialias);
   watchDraws(canvas, frames.drew);
   const engine = new Xash3D({
     canvas,

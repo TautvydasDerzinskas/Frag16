@@ -126,6 +126,16 @@ describe("in-game overlay styles", () => {
     expect(rule(".radarBomb[data-planted]")).not.toMatch(/animation/);
   });
 
+  it("puts no blur behind the HUD that shows while the game is played", () => {
+    // The kill feed and the notices show in fights, where a blur worked out again for every frame cost the most.
+    for (const selector of [".feed li", ".noticePill", ".banner", ".award", ".fps"]) {
+      expect(rule(selector), selector).toMatch(/background:/);
+      expect(rule(selector), selector).not.toMatch(/backdrop-filter/);
+    }
+    // The menus keep their glass.
+    expect(rule(".glass")).toMatch(/backdrop-filter:\s*blur/);
+  });
+
   it("beats the bomb clock only for players who allow motion", () => {
     const motion = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n  \}\n/)?.[1] ?? "";
     expect(motion).toMatch(/\.beat\s*\{\s*animation:\s*beat/);

@@ -1,7 +1,7 @@
 // The engine's frame rate, for the HUD's FPS counter. Emscripten calls back after each tick of the engine's main loop
-// (Module.postMainLoop, see boot.ts), but a tick that comes sooner than fps_max allows draws nothing, so a tick counts
-// as a frame only if the engine drew in it (its WebGL context cleared, see display.ts). Pure, so it is tested with
-// made-up times.
+// (Module.postMainLoop, see boot.ts), but with gl_vsync off a tick that comes sooner than fps_max allows draws nothing,
+// so a tick counts as a frame only if the engine drew in it (its WebGL context cleared, see display.ts). Pure, so it
+// is tested with made-up times.
 
 /** Frames are counted over this long: long enough to read steadily, short enough to show a dip as it happens. */
 export const FPS_WINDOW_MS = 1000;

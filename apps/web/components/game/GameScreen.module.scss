@@ -170,8 +170,8 @@
   padding: 0 10px 0 8px;
   border: 0;
   border-radius: 6px;
-  background: rgb(14 16 12 / 55%);
-  backdrop-filter: blur(6px);
+  // No blur behind: the browser would work it out again with every frame the game draws.
+  background: rgb(14 16 12 / 72%);
   box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
   color: #f2f4ee;
   cursor: pointer;

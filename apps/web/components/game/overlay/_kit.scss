@@ -2,14 +2,23 @@
 // Each screen's module uses it: Overlay.module.scss, AdminBar.module.scss.
 
 $glass-bg: rgb(14 16 12 / 74%);
+// The HUD's glass over the game while it's played: darker, with no blur behind. The browser works a blur out again
+// with every frame the game draws, which cost frames in fights, where the kill feed and notices show.
+$hud-bg: rgb(14 16 12 / 82%);
 $glass-line: rgb(255 255 255 / 8%);
 $shadow: 0 1px 0 #000;
 // War3FT's item gold, and a level gained.
 $gold: #e9d58a;
 
-@mixin glass {
-  background: $glass-bg;
-  backdrop-filter: blur(6px);
+// The menus' glass, blurred; `$blur: false` for the HUD's, over the game while it's played.
+@mixin glass($blur: true) {
+  @if $blur {
+    background: $glass-bg;
+    backdrop-filter: blur(6px);
+  } @else {
+    background: $hud-bg;
+  }
+
   border-radius: 8px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 40%);
   color: #f2f4ee;

@@ -1,7 +1,8 @@
-// How big the engine draws, whether it smooths edges, and when it draws, set as it starts. Its SDL window sizes the canvas to the
-// canvas's CSS size times the device pixel ratio it asks Emscripten for (emscripten_get_device_pixel_ratio, an import
-// of the engine's WebAssembly), so answering that import with another ratio draws at another resolution, which the
-// browser stretches to the canvas. The WebGL renderer ignores the engine's own vid_scale.
+// How big the engine draws, the WebGL context it draws into, and when it draws, set as it starts. Its SDL window sizes
+// the canvas to the canvas's CSS size times the device pixel ratio it asks Emscripten for
+// (emscripten_get_device_pixel_ratio, an import of the engine's WebAssembly), so answering that import with another
+// ratio draws at another resolution, which the browser stretches to the canvas. The WebGL renderer ignores the engine's
+// own vid_scale.
 
 export type Display = {
   /** Device pixels per CSS pixel to draw at; asked again whenever the window changes size. */
@@ -28,11 +29,20 @@ export function overridePixelRatio(imports: WebAssembly.Imports, ratio: () => nu
 
 type ContextCanvas = { getContext: (type: string, attributes?: object) => unknown };
 
-/** Makes every WebGL context `canvas` gives out multisampled or not, whatever its creator asks. */
-export function forceAntialias(canvas: ContextCanvas, antialias: boolean): void {
+/**
+ * Sets these on every WebGL context `canvas` gives out, whatever its creator asks: opaque, because the engine asks for
+ * an alpha channel it never reads, and the browser would blend the whole canvas with the page behind it in every
+ * frame; the faster GPU, on a computer with two; and multisampled edges or not, when `antialias` is given.
+ */
+export function forceContext(canvas: ContextCanvas, antialias?: boolean): void {
+  const forced = {
+    alpha: false,
+    powerPreference: "high-performance",
+    ...(antialias === undefined ? {} : { antialias }),
+  };
   const original = canvas.getContext.bind(canvas);
   canvas.getContext = (type: string, attributes?: object) =>
-    original(type, /webgl/.test(type) ? { ...attributes, antialias } : attributes);
+    original(type, /webgl/.test(type) ? { ...attributes, ...forced } : attributes);
 }
 
 type Clearing = { clear: (mask: number) => void };
