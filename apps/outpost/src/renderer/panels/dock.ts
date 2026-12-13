@@ -1,0 +1,46 @@
+// The dock on the right: status lamp, name, address, Start/Stop, capacity and network.
+import { $, on } from '../dom.ts'
+import { notify } from '../notify.ts'
+import { type AppData, current, needsSetup } from '../store.ts'
+import { select } from '../tabs.ts'
+import { capacity, networkLabel, toggle } from '../view.ts'
+
+const api = () => window.outpost
+
+export function init(data: AppData): void {
+  const hide = $<HTMLButtonElement>('#hide')
+  hide.hidden = !data.hasTray
+  hide.title = api().mac ? 'Hide to the menu bar' : 'Hide to the system tray'
+  on('#hide', 'click', () => api().hide(), notify)
+  on('#address', 'click', async () => { await api().copy('address'); notify('Server address copied') }, notify)
+  on('#toggle', 'click', async () => {
+    const { action } = toggle(current().state.status, needsSetup(current()))
+    if (action === 'stop') await api().stop()
+    else if (action === 'setup') select('settings', true)
+    else await api().start()
+  }, notify)
+}
+
+export function render(data: AppData): void {
+  const { state, settings } = data
+  const status = $('#status')
+  status.textContent = state.status
+  status.dataset.status = state.status
+  const name = $('#name')
+  name.textContent = state.name || settings.name
+  name.title = name.textContent
+  $('#address span').textContent = data.address
+  const view = toggle(state.status, needsSetup(data))
+  const button = $<HTMLButtonElement>('#toggle')
+  button.disabled = state.status === 'Stopping'
+  button.dataset.action = view.action
+  $('#toggle use').setAttribute('href', '#' + view.icon)
+  $('#toggle span').textContent = view.label
+  const players = state.players ?? 0
+  const slots = state.slots || settings.slots
+  $('#capacityText').textContent = `${players} / ${slots}`
+  const bar = $('#capacity')
+  bar.classList.toggle('full', players >= slots)
+  $('#capacity i').style.width = capacity(players, slots) + '%'
+  $('#networkType').textContent = networkLabel(settings.lan)
+}

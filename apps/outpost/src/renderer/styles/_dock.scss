@@ -1,0 +1,108 @@
+// The dock: the server's identity card and controls.
+@use "@outpost/theme/scss" as theme;
+
+.dock {
+  gap: 8px;
+  overflow: visible;
+
+  .card {
+    display: grid;
+    gap: 8px;
+    padding: 10px;
+    background: var(--row);
+  }
+
+  h1 {
+    margin: 0;
+    font: bold 14px/1.25 var(--title);
+    color: var(--bright);
+    overflow-wrap: anywhere;
+  }
+
+  .address {
+    justify-content: space-between;
+    min-width: 0;
+
+    span {
+      @include theme.ellipsis;
+    }
+  }
+
+  #toggle {
+    height: 30px;
+    font-size: 13px;
+
+    &[data-action="stop"] {
+      color: var(--bad-text);
+    }
+  }
+
+  .network {
+    flex-direction: row;
+    align-items: center;
+    color: var(--text-2);
+  }
+}
+
+// The status lamp: green online, amber between states, red on failure.
+.lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: bold;
+  color: var(--good);
+
+  &::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--lo);
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+  }
+
+  &[data-status="Offline"] {
+    color: var(--muted);
+
+    &::before {
+      background: var(--dim);
+      box-shadow: none;
+    }
+  }
+
+  &[data-status="Starting"],
+  &[data-status="Stopping"],
+  &[data-status="No response"] {
+    color: var(--warn);
+  }
+
+  &[data-status="Failed"] {
+    color: var(--bad);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &::before {
+      transition: background-color 0.2s, box-shadow 0.2s;
+    }
+
+    &[data-status="Starting"]::before,
+    &[data-status="Stopping"]::before {
+      animation: blink 1s steps(2, jump-none) infinite;
+    }
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.bar {
+  flex: none;
+  height: 12px;
+
+  i {
+    transition: width 0.3s;
+  }
+}

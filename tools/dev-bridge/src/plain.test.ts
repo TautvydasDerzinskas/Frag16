@@ -1,12 +1,9 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { writeConfig } from "../../../apps/outpost/src/main/launch.ts";
 import { plainLaunch } from "./plain.js";
-
-const outpost = createRequire(resolve(import.meta.dirname, "../../../apps/outpost/package.json"));
-const { writeConfig } = outpost("./src/launch.js") as { writeConfig: (root: string, name: string) => void };
 
 let engine: string;
 afterEach(() => rmSync(engine, { recursive: true, force: true }));

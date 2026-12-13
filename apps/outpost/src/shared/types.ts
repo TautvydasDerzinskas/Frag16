@@ -1,0 +1,74 @@
+// Types shared by the main process, the preload bridge and the renderer.
+
+export type AmxxSettings = { enabled: boolean; plugins: string[] };
+
+export type PoolEntry = { map: string; minutes: number };
+
+export type Settings = {
+  name: string;
+  map: string;
+  slots: number;
+  port: number;
+  lan: boolean;
+  folder: string;
+  rotate: boolean;
+  pool: PoolEntry[];
+  amxx: AmxxSettings;
+};
+
+export type Plugin = { id: string; name: string; description: string; required?: boolean; tier?: number };
+
+export type LogLevel = "info" | "error" | "success" | "output" | "input";
+
+export type LogEntry = { time: number; level: LogLevel; message: string };
+
+export type Player = { name: string; score: number; seconds: number };
+
+export type ServerStatus = "Offline" | "Starting" | "Online" | "No response" | "Stopping" | "Failed";
+
+export type ServerInfo = { name: string; map: string; players: number; slots: number };
+
+export type ServerState = Partial<ServerInfo> & {
+  status: ServerStatus;
+  error?: string;
+  roster?: Player[];
+  amxxLoaded?: boolean;
+  unconfirmed?: string[];
+  since?: number;
+  next?: string;
+  until?: number;
+};
+
+export type Snapshot = {
+  settings: Settings;
+  maps: string[];
+  catalog: Plugin[];
+  amxxAvailable: boolean;
+  installed: boolean;
+  address: string;
+  state: ServerState;
+  logs: LogEntry[];
+  hasTray: boolean;
+};
+
+/** What the preload script exposes to the renderer as `window.outpost`. */
+export type OutpostApi = {
+  mac: boolean;
+  snapshot(): Promise<Snapshot>;
+  browse(): Promise<string | undefined>;
+  save(settings: Settings): Promise<Snapshot>;
+  install(): Promise<Snapshot>;
+  start(): Promise<void>;
+  stop(): Promise<void>;
+  command(text: string): Promise<void>;
+  changeMap(map: string): Promise<void>;
+  clear(): Promise<void>;
+  copy(kind: "address" | "logs"): Promise<void>;
+  hide(): Promise<unknown>;
+  onState(callback: (state: ServerState) => void): void;
+  onLog(callback: (entry: LogEntry) => void): void;
+  onRefresh(callback: (snapshot: Snapshot) => void): void;
+};
+
+/** IPC channels the renderer may invoke; each maps to an `OutpostApi` method of the same name. */
+export const channels = ["snapshot", "browse", "save", "install", "start", "stop", "command", "changeMap", "clear", "copy"] as const;

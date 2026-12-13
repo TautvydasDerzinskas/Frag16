@@ -1,0 +1,49 @@
+// Renderer entry: loads the snapshot, wires each panel to the store, and keeps the clocks running.
+import { errorMessage } from './dom.ts'
+import { notify } from './notify.ts'
+import * as terminal from './panels/console.ts'
+import * as dock from './panels/dock.ts'
+import * as players from './panels/players.ts'
+import * as plugins from './panels/plugins.ts'
+import * as rotation from './panels/rotation.ts'
+import * as server from './panels/server.ts'
+import * as settings from './panels/settings.ts'
+import * as statusbar from './panels/statusbar.ts'
+import * as store from './store.ts'
+import { initTabs } from './tabs.ts'
+
+const api = window.outpost
+
+function keepTime(): void {
+  let clock: ReturnType<typeof setInterval> | undefined
+  const update = () => {
+    clearInterval(clock)
+    if (document.hidden) return
+    server.tick()
+    clock = setInterval(() => server.tick(), 1000)
+  }
+  document.addEventListener('visibilitychange', update)
+  update()
+}
+
+async function start(): Promise<void> {
+  document.documentElement.classList.toggle('mac', api.mac)
+  initTabs()
+  const snapshot = await api.snapshot()
+  store.apply(snapshot)
+  const data = store.current()
+  for (const panel of [dock, server, rotation, plugins, settings]) panel.init(data)
+  terminal.init(snapshot.logs)
+  for (const panel of [dock, server, players, rotation, plugins, settings, statusbar]) store.subscribe(panel.render)
+  store.subscribe(({ state }) => { if (state.error) notify(state.error) })
+  store.apply(snapshot)
+  api.onLog(terminal.append)
+  api.onState(store.setState)
+  api.onRefresh(next => {
+    store.apply(next)
+    terminal.reset(next.logs)
+  })
+  keepTime()
+}
+
+start().catch(error => notify(errorMessage(error)))

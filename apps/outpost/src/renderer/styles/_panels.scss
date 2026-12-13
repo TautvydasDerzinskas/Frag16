@@ -1,0 +1,385 @@
+// The tabs' content: stat cards, console, tables, rotation, plugins and settings.
+@use "@outpost/theme/scss" as theme;
+
+// Server tab
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  flex: none;
+
+  @container main (width < 600px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stat {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-height: 54px;
+  padding: 8px;
+  background: var(--row);
+  @include theme.sunken;
+
+  em {
+    font-style: normal;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  strong {
+    font: bold 15px var(--title);
+    color: var(--bright);
+    @include theme.ellipsis;
+  }
+
+  #uptime {
+    font-variant-numeric: tabular-nums;
+  }
+
+  select {
+    width: 100%;
+    font-size: 13px;
+  }
+}
+
+// Console (Server and Console tabs)
+.log-box,
+.table-box,
+.plugin-list,
+.settings-box {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: var(--panel);
+}
+
+.tools {
+  display: flex;
+  gap: 4px;
+}
+
+.log {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 8px;
+  background: var(--console);
+  color: var(--console-text);
+  font: 11.5px/1.5 var(--mono);
+
+  > div {
+    display: grid;
+    grid-template-columns: auto 44px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  time {
+    color: var(--dim);
+  }
+
+  em {
+    font-style: normal;
+    font-weight: bold;
+    color: var(--muted);
+  }
+
+  span {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .info em {
+    color: var(--accent-text);
+  }
+
+  .success em,
+  .success span {
+    color: var(--good);
+  }
+
+  .error em,
+  .error span {
+    color: var(--bad-text);
+  }
+
+  .input span {
+    color: var(--bright);
+  }
+}
+
+.command {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--panel);
+  border-top: 1px solid var(--lo);
+
+  .prompt {
+    padding-inline: 4px;
+    color: var(--accent-text);
+    font: bold 14px var(--mono);
+  }
+
+  input {
+    flex: 1;
+    font-family: var(--mono);
+  }
+}
+
+// Players tab
+.table-box {
+  overflow: auto;
+
+  > .empty {
+    margin: 0;
+    padding: 14px;
+  }
+}
+
+table.grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+
+  th {
+    position: sticky;
+    top: 0;
+    height: 21px;
+    padding: 0 8px;
+    background: var(--panel-2);
+    color: var(--text-2);
+    font-weight: normal;
+    text-align: start;
+    border-inline-end: 1px solid var(--lo);
+  }
+
+  td {
+    height: 24px;
+    padding: 0 8px;
+    border-top: 1px solid var(--row);
+    @include theme.ellipsis;
+  }
+
+  tr:hover td {
+    background: var(--row-hover);
+  }
+
+  .num {
+    width: 110px;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Maps tab
+#pool {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: map;
+
+  li {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) 64px auto auto auto auto;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border-top: 1px solid var(--row);
+    counter-increment: map;
+
+    &::before {
+      content: counter(map);
+      color: var(--muted);
+      text-align: end;
+    }
+
+    &:first-child {
+      border-top: 0;
+
+      .btn[title="Move up"] {
+        visibility: hidden;
+      }
+    }
+
+    &:last-child .btn[title="Move down"] {
+      visibility: hidden;
+    }
+  }
+}
+
+// Plugins tab
+.plugin-list {
+  overflow: auto;
+}
+
+.plugin-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: center;
+  padding: 7px 8px;
+  border-top: 1px solid var(--row);
+  cursor: pointer;
+
+  &:first-child {
+    border-top: 0;
+  }
+
+  &:has(input:disabled) {
+    cursor: default;
+  }
+
+  &:hover:has(input:enabled) {
+    background: var(--row-hover);
+  }
+
+  input {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    background: var(--bg);
+    cursor: inherit;
+    @include theme.sunken;
+
+    &:checked::after {
+      content: "✓";
+      color: var(--accent-text);
+      font: bold 11px/1 var(--ui);
+    }
+
+    &:disabled:checked::after {
+      color: var(--muted);
+    }
+  }
+
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--bright);
+    font-weight: bold;
+  }
+
+  .detail {
+    grid-column: 2;
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  &.unconfirmed .title {
+    color: var(--warn);
+  }
+}
+
+#amxxStatus {
+  margin-inline-start: 6px;
+  font-weight: normal;
+  color: var(--muted);
+
+  &.loaded {
+    color: var(--good);
+  }
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: normal;
+  color: var(--muted);
+  border: 1px solid var(--dim);
+
+  svg {
+    width: 9px;
+    height: 9px;
+  }
+
+  &.mode {
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+}
+
+// Settings tab
+.settings-box {
+  overflow: auto;
+
+  > .note {
+    margin: 0 12px 12px;
+  }
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding: 12px;
+
+  > label,
+  > div {
+    display: grid;
+    gap: 4px;
+    color: var(--text-2);
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  .field {
+    width: 100%;
+    height: 24px;
+  }
+
+  .note {
+    margin: 0;
+
+    &.warn {
+      color: var(--warn);
+      border-color: var(--warn);
+    }
+  }
+
+  .hint {
+    margin: 0;
+    font-size: 11px;
+  }
+
+  code {
+    font-family: var(--mono);
+    color: var(--text);
+  }
+}
+
+.engine {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 8px;
+  background: var(--row);
+
+  > span {
+    display: grid;
+    gap: 2px;
+  }
+
+  b {
+    color: var(--bright);
+  }
+}
+
+.location {
+  display: flex;
+  gap: 6px;
+}

@@ -3,28 +3,36 @@
   "productName": "Outpost",
   "version": "0.5.0",
   "private": true,
+  "type": "module",
   "description": "Local Counter-Strike 1.6 dedicated server manager",
   "author": "Outpost contributors",
-  "main": "src/main.js",
+  "main": "dist/main.cjs",
   "scripts": {
-    "start": "electron .",
-    "test": "node --test tests/*.test.js",
-    "test:desktop": "node tests/desktop.js",
+    "build": "node scripts/build.ts",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc -p .",
+    "test": "node --test tests/*.test.ts",
+    "test:desktop": "npm run build && node tests/desktop.ts",
+    "icons": "node scripts/icons.ts",
+    "predist": "node scripts/predist.ts && npm run build",
     "dist": "electron-builder",
-    "icons": "node scripts/icons.js",
-    "predist": "node scripts/predist.js",
     "build:amxx": "python3 native/build.py"
   },
   "devDependencies": {
+    "@outpost/theme": "file:../../packages/theme",
     "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "26.6.11",
     "electron": "45.7.0",
     "electron-builder": "26.18.0",
-    "playwright-core": "1.66.0"
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0",
+    "sass": "1.108.2",
+    "typescript": "6.0.3"
   },
   "build": {
     "appId": "app.outpost.cs16",
     "files": [
-      "src/**/*"
+      "dist/**/*"
     ],
     "directories": {
       "output": "release"

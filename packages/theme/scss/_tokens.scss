@@ -1,0 +1,66 @@
+// Retro Panel design tokens: olive bevelled panels, Tahoma, segmented bars. Dark only by design.
+// Colours live here once and reach the page as CSS custom properties (see `custom-properties`).
+@use "sass:map";
+@use "sass:string";
+
+$colors: (
+  bg: #3e4637,
+  panel: #4c5844,
+  panel-2: #56624e,
+  row: #46503f,
+  row-hover: #52604a,
+  hi: #8c9a80,
+  lo: #292e24,
+  inner-hi: #6b7a60,
+  text: #e2e8db,
+  bright: #fff,
+  text-2: #cbd3c1,
+  muted: #a3ad99,
+  dim: #7f8877,
+  accent: #c4b550,
+  accent-text: #d2c35c,
+  on-accent: #1e2119,
+  sel: #958831,
+  sel-text: #f6f0cc,
+  good: #a9c76c,
+  good-bg: #46553a,
+  good-text: #e6f3cf,
+  warn: #dca44c,
+  bad: #d4623f,
+  bad-bg: #5a3a2c,
+  bad-text: #ffd9cc,
+  console: #20251c,
+  console-text: #c9d2bf,
+  // Behind the game engine's canvas, as the game itself draws it.
+  engine-bg: #000,
+);
+
+/// Widest viewport that gets the phone and narrow-window layout. Outpost, a desktop window with its
+/// own minimum width, configures it lower: `@use "@outpost/theme/scss/tokens" with ($narrow: ...)`.
+$narrow: 899px !default;
+
+/// The select box's chevron, drawn in `$color`, as an SVG data URL (a URL can't read a custom property).
+@function chevron($color) {
+  $hex: string.slice(string.unquote("#{$color}"), 2);
+  @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23#{$hex}' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/// Writes every token as a custom property on `$selector`.
+@mixin custom-properties($selector: ":root") {
+  #{$selector} {
+    @each $name, $value in $colors {
+      --#{$name}: #{$value};
+    }
+    --ui: Tahoma, Verdana, "DejaVu Sans", "Segoe UI", sans-serif;
+    --title: Verdana, Tahoma, sans-serif;
+    // Courier New first so map names look the same on Windows, macOS and iOS; Courier Prime
+    // (self-hosted by next/font where the app loads it) stands in on Android and Linux.
+    --mono: "Courier New", var(--font-courier-prime, Courier), monospace;
+    --chevron: #{chevron(map.get($colors, muted))};
+    --bar: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 8px);
+    --bar-full: repeating-linear-gradient(90deg, var(--warn) 0 6px, transparent 6px 8px);
+    --drop: 3px 3px 0 rgb(0 0 0 / 30%);
+    --drop-soft: 3px 3px 0 rgb(0 0 0 / 25%);
+    color-scheme: dark;
+  }
+}

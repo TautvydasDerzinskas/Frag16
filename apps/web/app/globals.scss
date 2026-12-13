@@ -1,0 +1,22 @@
+// Global styles: the shared Retro Panel theme in cascade layers. Component styles live in CSS Modules next to
+// their components and are unlayered, so they override these without specificity fights.
+@use "sass:meta";
+@use "@outpost/theme/scss" as theme;
+
+@layer tokens, base, components, shell;
+
+@layer tokens {
+  @include theme.custom-properties;
+}
+
+@layer base {
+  @include meta.load-css("@outpost/theme/scss/base");
+}
+
+@layer components {
+  @include meta.load-css("@outpost/theme/scss/components");
+}
+
+@layer shell {
+  @include meta.load-css("@outpost/theme/scss/shell");
+}

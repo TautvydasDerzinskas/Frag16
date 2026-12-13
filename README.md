@@ -19,7 +19,7 @@ and lets people join them from the browser. Theme: Retro Panel. Layout: launcher
 | `packages/db` | Drizzle schema, migrations, Postgres and Redis clients, Redis key names. |
 | `tools/host-sim` | Simulated Outpost hosts for development and load tests. |
 | `tools/dev-content`, `tools/dev-bridge` | Development-only file server, game server launcher and WebSocket-to-UDP bridge for the web client. |
-| `scripts/setup.mjs` | `npm run setup`: everything a fresh clone needs. |
+| `scripts/setup.ts` | `npm run setup`: everything a fresh clone needs. |
 | `design/` | Theme and layout option pages. |
 
 ## Clone and run
@@ -59,7 +59,7 @@ Postgres, so keep load runs short on a small disk.
 ### Outpost (desktop server app)
 
 ```sh
-npm run outpost               # opens the app; first run: Settings > Install engine, then pick apps/outpost/server-data
+npm run outpost               # builds and opens the app; first run: Settings tab > Install engine, then pick apps/outpost/server-data
 npm run test:outpost
 npm run build:amxx --prefix apps/outpost   # rebuild AMX Mod X after changing apps/outpost/native
 ```
@@ -75,7 +75,7 @@ npm run dev:bridge            # ws://127.0.0.1:4101  WebSocket to UDP, stands in
 ```
 
 Then open http://localhost:3000/dev/engine?connect=1 to join that server in the browser.
-`AMXX_PLUGINS=war3ft npm run dev:server` adds plugins (catalog IDs from `apps/outpost/src/amxx.js`), and `MAP`
+`AMXX_PLUGINS=war3ft npm run dev:server` adds plugins (catalog IDs from `apps/outpost/src/main/amxx.ts`), and `MAP`
 and `SERVER_PORT` change the map and port. AMX Mod X is built only for Apple Silicon; on other machines the dev
 server starts without plugins. The dev server uses Outpost's own launch code: it copies the engine
 from an installed Outpost or downloads it, keeps it in `.cache/dev-server`, and reads game data through `-rodir`.

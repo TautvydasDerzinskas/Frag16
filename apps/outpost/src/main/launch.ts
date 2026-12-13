@@ -1,0 +1,52 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import type { SpawnOptions } from 'node:child_process'
+import type { Settings } from '../shared/types.ts'
+import { prepare } from './amxx.ts'
+import { validate } from './config.ts'
+import { build, installed } from './runtime.ts'
+
+export type Launch = { file: string; args: string[]; options: SpawnOptions & { cwd: string; env: NodeJS.ProcessEnv } }
+
+export function checkData(folder: string, map: string): void {
+  if (!folder) throw Error('Choose a game folder in Settings.')
+  for (const required of ['valve/gfx.wad', 'cstrike/liblist.gam', 'cstrike/maps/' + map + '.bsp']) {
+    if (!fs.statSync(path.join(folder, required), { throwIfNoEntry: false })?.isFile()) {
+      throw Error(`Missing ${required}. Choose the parent folder of valve and cstrike.`)
+    }
+  }
+}
+
+export function writeConfig(root: string, name: string): void {
+  // Xash executes server.cfg after command-line cvars. Shadow the stock file
+  // in our writable overlay so a map change also keeps these settings.
+  fs.writeFileSync(path.join(root, 'cstrike', 'server.cfg'),
+    [`hostname "${name}"`, 'sv_lan 1', 'public 0', 'sv_cheats 0', 'sv_aim 0',
+      'sv_query_rate_limit 4', 'mp_timelimit 0', ''].join('\n'))
+}
+
+export function checkMaps({ folder, map, rotate, pool }: Settings): void {
+  checkData(folder, map)
+  if (rotate) for (const entry of pool) checkData(folder, entry.map)
+}
+
+/** Validates settings, prepares the engine folder and returns the command that starts the server. */
+export function plan(data: unknown, root: string, bundle: string | null = null): Launch {
+  const settings = validate(data)
+  const { port, map, name, slots, lan, folder } = settings
+  checkMaps(settings)
+  if (!build || !installed(root)) throw Error('Install Xash3D in Settings first.')
+  writeConfig(root, name)
+  const args = [...prepare(root, bundle, settings.amxx), '-dedicated', '-nowriteconfig', '-noip6', '-ip', lan ? '0.0.0.0' : '127.0.0.1',
+    '-port', String(port), '-rodir', folder, '-game', 'cstrike',
+    '+sv_lan', '1', '+public', '0', '+maxplayers', String(slots), '+map', map]
+  const env = { ...process.env }
+  if (process.platform === 'darwin') {
+    env.DYLD_LIBRARY_PATH = root
+    env.DYLD_FRAMEWORK_PATH = root
+  } else if (process.platform === 'linux') {
+    env.LD_LIBRARY_PATH = root
+  }
+  return { file: path.join(root, build[2]), args, options: { cwd: root, env } }
+}
+

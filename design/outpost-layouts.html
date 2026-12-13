@@ -1,0 +1,264 @@
+<title>Outpost layout options</title>
+<meta name="claude:search" content="Four layout options for the Outpost desktop server manager restyled in the Retro Panel theme of the Counter-Strike 1.6 web platform. Each option is a clickable mockup of the app window with console, players, map rotation, plugins and settings panels, plus an online and offline switch and a comparison table. Resembles a classic game server control panel.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: a product decision, shown as four real app windows
+   IDEA the CS 1.6 era control panel: bevelled olive panels, Tahoma, segmented bars, one yellow accent
+   PICTURE each option is the Outpost window itself, live, at true size (scaled to fit)
+   COLOUR Retro Panel tokens from apps/web: olive ground #3e4637, panel #4c5844, accent #c4b550
+   TYPE Verdana bold titles, Tahoma 12px UI, Courier New for console and map names
+   LAYOUT stacked option bands: name and pitch left, verdict right, window below; phone stacks and scales the window */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--sel:#958831;--sel-text:#f6f0cc;--good:#a9c76c;--warn:#dca44c;--bad:#d4623f;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--mono:"Courier New",Courier,monospace;--bar:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 Verdana,Tahoma,sans-serif;letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 Verdana,Tahoma,sans-serif;color:#fff;margin:0}
+p{margin:0}
+.lead{max-width:68ch;color:var(--text-2)}
+.controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:18px}
+.seg{display:inline-flex;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg)}
+.seg button{font:13px var(--ui);color:var(--text-2);background:none;border:0;padding:8px 14px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+.seg button:focus-visible,.screen button:focus-visible{outline:1px dotted var(--accent-text);outline-offset:-3px}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:12px 32px;align-items:start;margin-bottom:16px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:#1e2119;font:bold 17px Verdana,sans-serif;vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:62ch}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.rec{display:inline-block;margin-left:10px;padding:1px 7px;font:bold 11px var(--ui);color:#1e2119;background:var(--good);vertical-align:5px}
+.stage{position:relative;overflow:hidden;background:#2f3529;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.screen{position:absolute;left:0;top:0;width:960px;height:600px;transform-origin:0 0;font:12px/1.35 var(--ui);color:var(--text);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.screen svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.screen button{font:inherit;color:inherit}
+.r{border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.s{border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:22px;padding:0 10px;background:var(--panel-2);color:#fff;white-space:nowrap;cursor:pointer;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.btn.pri{color:var(--accent-text);font-weight:bold}
+.btn.go{height:30px;padding:0 16px;font-size:13px}
+.btn.stop{color:#ffcfbf}
+.field{height:22px;padding:0 6px;background:var(--bg);display:flex;align-items:center;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);white-space:nowrap;overflow:hidden}
+.mono{font-family:var(--mono);font-size:11.5px}
+.mut{color:var(--muted)}
+.lamp{display:inline-flex;align-items:center;gap:6px;font-weight:bold}
+.lamp i{width:9px;height:9px;border:1px solid var(--lo);background:var(--good);box-shadow:0 0 6px var(--good)}
+.off .lamp i{background:var(--dim);box-shadow:none}
+.off .lamp{color:var(--muted)}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:6px;height:22px;padding:0 8px;background:var(--panel-2);color:#fff;font-weight:bold;border-bottom:1px solid var(--lo);flex:none}
+.tabs{display:flex;gap:2px;padding:0 10px;height:30px;align-items:flex-end;flex:none}
+.tab{height:25px;padding:0 13px;display:flex;align-items:center;gap:6px;background:var(--row);color:var(--text-2);border:1px solid;border-color:var(--hi) var(--lo) transparent var(--hi);cursor:pointer}
+.tab[aria-current=true]{height:30px;background:var(--panel);color:var(--accent-text);font-weight:bold;margin-bottom:-1px;border-bottom-color:var(--panel)}
+.bar{display:block;height:10px;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.bar i{display:block;height:100%;background:var(--bar)}
+.log{flex:1;min-height:0;overflow:hidden;background:#20251c;padding:6px 8px;font:11.5px/1.5 var(--mono);color:#c9d2bf}
+.log b{color:var(--accent-text);font-weight:normal}
+.log .ok{color:var(--good)}
+.log .t{color:var(--dim)}
+.cmd{display:flex;gap:4px;padding:4px;background:var(--panel);flex:none}
+.cmd .field{flex:1;color:var(--muted);font-family:var(--mono)}
+table{font:inherit;color:inherit}
+table.t{width:100%;border-collapse:collapse;table-layout:fixed}
+.t th{height:21px;padding:0 8px;background:var(--panel-2);color:var(--text-2);font-weight:normal;text-align:left;border-right:1px solid var(--lo)}
+.t td{height:24px;padding:0 8px;border-top:1px solid var(--row);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t tr:nth-child(3) td{background:var(--sel);color:#fff}
+.web{font-size:10px;color:var(--accent-text);border:1px solid var(--accent);padding:0 3px;margin-left:5px}
+.ct{color:#9fc0e6}.tt{color:#e6b48a}
+.plug{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:7px 8px;border-top:1px solid var(--row)}
+.plug small{grid-column:2;color:var(--muted);font-size:11px}
+.box{width:13px;height:13px;background:var(--bg);display:grid;place-items:center;font:bold 10px var(--ui);color:var(--accent-text);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.badge{font-size:10px;padding:0 4px;border:1px solid var(--dim);color:var(--muted)}
+.badge.mode{border-color:var(--accent);color:var(--accent-text)}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:7px 12px;align-items:center}
+.kv>span{color:var(--muted)}
+.stat{display:grid;gap:3px;padding:8px;background:var(--row)}
+.stat em{font-style:normal;color:var(--muted);font-size:11px}
+.stat strong{font:bold 15px Verdana,sans-serif;color:#fff}
+.listing{display:flex;align-items:center;gap:8px;padding:7px 8px;background:#46553a;border:1px solid var(--good);color:#e6f3cf}
+.off .listing{background:var(--row);border-color:var(--lo);color:var(--muted)}
+.cmp-wrap{overflow-x:auto}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel)}
+.cmp th,.cmp td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--row);vertical-align:top}
+.cmp thead th{background:var(--panel-2);color:#fff}
+.cmp td:first-child{font-weight:bold;color:var(--accent-text);white-space:nowrap}
+.foot{color:var(--muted);font-size:13px}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp{font-size:13px}.cmp th,.cmp td{padding:7px 6px}}
+@media(prefers-reduced-motion:no-preference){.lamp i{transition:background .2s}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>Outpost layout options</h1>
+  <p class="lead">Outpost restyled in the website's Retro Panel theme: the same olive panels, bevels, Tahoma and yellow accent, so a host who plays on the site recognises the app. Each layout below is a working mockup. Click its tabs, and switch the server on and off here.</p>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Server state">
+      <button type="button" id="st-on" aria-pressed="true">Server online</button>
+      <button type="button" id="st-off" aria-pressed="false">Server offline</button>
+    </div>
+    <span class="foot">Names, players and addresses are sample data.</span>
+  </div>
+</div></section>
+
+<div id="options"></div>
+
+<section class="band opt"><div class="wrap">
+  <h2 style="margin-bottom:14px">Side by side</h2>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th>Option</th><th>Feels like</th><th>Console</th><th>Settings</th><th>Small window</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>A Launcher tabs</td><td>The website itself</td><td>Its own tab; last lines on Server</td><td>A tab, no dialog</td><td>Dock folds under, like the site</td><td>Medium</td></tr>
+      <tr><td>B Create Server</td><td>CS 1.6's own dialog</td><td>Its own tab</td><td>The Server tab</td><td>Fixed size window</td><td>Low</td></tr>
+      <tr><td>C Control room</td><td>A server admin tool</td><td>Always visible at the bottom</td><td>Sidebar page</td><td>Sidebar shrinks to icons</td><td>Medium</td></tr>
+      <tr><td>D Status strip</td><td>Today's Outpost, reskinned</td><td>Main tab</td><td>Dialog, as now</td><td>Metrics wrap to two rows</td><td>Low</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot" style="margin-top:12px">My pick is A: it reuses the website's shell and components, so both apps share one SCSS theme and look like one product. C is the better choice if hosts mostly sit watching the console.</p>
+</div></section>
+
+<script>
+{
+const S = {on:true};
+const icon = {
+  play:'<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg>',
+  stop:'<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" fill="currentColor"/></svg>',
+  copy:'<svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13"/><path d="M15 5V3H3v12h2"/></svg>',
+  globe:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+  term:'<svg viewBox="0 0 24 24"><path d="M4 5l7 7-7 7M13 19h8"/></svg>',
+  ppl:'<svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 3a4 4 0 0 1 0 8M22 21v-2a5 5 0 0 0-3-4.6"/></svg>',
+  map:'<svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>',
+  plug:'<svg viewBox="0 0 24 24"><path d="M8 3v5M16 3v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></svg>',
+  gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>',
+  home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9v12h14V9"/></svg>',
+  tray:'<svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 14v6h16v-6"/></svg>'
+};
+const mark = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;color:var(--accent)"><path d="M12 2l9 5v10l-9 5-9-5V7z" fill="currentColor" stroke="none"/><path d="M12 7v10M7 12h10" stroke="#1e2119"/></svg>';
+const players = [
+  ['N0va','ct',31,9,24,'41:02',false],['Guest4821','ct',22,11,61,'18:40',true],['kebab','tt',19,14,33,'37:15',false],
+  ['Ruta','tt',17,12,29,'52:48',false],['pixel','ct',12,15,72,'09:55',true],['sniperwolf','tt',11,10,45,'22:31',false],
+  ['M4rius','ct',8,16,38,'31:07',false],['Guest1093','tt',5,13,90,'04:12',true],['lynx','ct',3,6,27,'02:20',false]
+];
+const log = [
+  ['20:41:07','<b>[Outpost]</b> AMX Mod X core loaded (64-bit Pawn, Apple Silicon).'],
+  ['20:41:07','Dll loaded for game "Counter-Strike"'],
+  ['20:41:07','<b>[Outpost]</b> <span class="ok">War3FT ready</span>'],
+  ['20:41:07','<b>[Outpost]</b> <span class="ok">StatsX ready</span>'],
+  ['20:41:08','16 player server started'],
+  ['20:42:31','Guest4821 connected from the web client'],
+  ['20:43:02','N0va killed kebab with m4a1 (headshot)'],
+  ['20:44:10','[StatsX] Round totals | Kills 7 | Hits 41 | Damage 2,310'],
+  ['20:44:10','Round 4 over: Counter-Terrorists win'],
+  ['20:44:12','<b>[Outpost]</b> Round report sent to the server list'],
+  ['20:45:40','pixel connected from the web client'],
+  ['20:47:19','Ruta planted the bomb at B']
+];
+const maps = [['de_dust2',20,true],['de_inferno',20,false],['de_nuke',25,false],['cs_office',15,false],['de_train',20,false],['de_aztec',20,false]];
+const plugins = [
+  ['Ultimate Sounds','Kill streak announcer',true,'Required'],['StatsX','Round stats and /rank',true,'Required'],
+  ['Welcome message','Greets players on join',true,''],['Server info','/info shows the rules',false,''],
+  ['War3FT','Races, skills and items. /war3menu',true,'Game mode'],['Zombie Plague','Infection rounds',false,'Game mode']
+];
+
+const lines = n => (S.on ? log : log.slice(0,1).concat([['20:52:03','<b>[Outpost]</b> Server stopped']])).slice(-n)
+  .map(([t,m]) => `<div><span class="t">${t}</span> ${m}</div>`).join('');
+const consoleView = (n=14) => `<div class="log s">${lines(n)}</div><div class="cmd"><span class="field">› type a command, or help</span><button class="btn">Send</button></div>`;
+const count = () => S.on ? players.length : 0;
+const playersView = (rows=9) => S.on ? `<table class="t"><colgroup><col><col style="width:64px"><col style="width:64px"><col style="width:56px"><col style="width:70px"></colgroup>
+  <thead><tr><th>Player</th><th>Kills</th><th>Deaths</th><th>Ping</th><th>Time</th></tr></thead><tbody>${players.slice(0,rows).map(([n,t,k,d,p,tm,w]) =>
+  `<tr><td><span class="${t}">●</span> ${n}${w?'<span class="web">WEB</span>':''}</td><td>${k}</td><td>${d}</td><td>${p}</td><td>${tm}</td></tr>`).join('')}</tbody></table>`
+  : `<p class="mut" style="padding:14px">No players. Start the server to see who joins.</p>`;
+const mapsView = () => `<table class="t"><colgroup><col style="width:30px"><col><col style="width:110px"><col style="width:90px"></colgroup>
+  <thead><tr><th></th><th>Map</th><th>Time limit</th><th></th></tr></thead><tbody>${maps.map(([m,t,c],i) =>
+  `<tr><td>${i+1}</td><td class="mono">${m}</td><td>${t} min</td><td>${c&&S.on?'<span class="badge mode">Now</span>':''}</td></tr>`).join('')}</tbody></table>
+  <div style="display:flex;gap:6px;justify-content:flex-end;padding:8px"><button class="btn">+ Add map</button><button class="btn pri">Save rotation</button></div>`;
+const pluginsView = () => `<div>${plugins.map(([n,d,on,b]) => `<div class="plug"><span class="box">${on?'✓':''}</span><span>${n} ${b?`<span class="badge ${b==='Game mode'?'mode':''}">${b}</span>`:''}</span><span></span><small>${d}</small></div>`).join('')}
+  <p class="mut" style="padding:8px;font-size:11px">One game mode at a time. Changes apply on the next start.</p></div>`;
+const settingsView = () => `<div class="kv" style="padding:12px">
+  <span>Server name</span><span class="field">Dust Bunnies #1</span>
+  <span>Starting map</span><span class="field mono">de_dust2</span>
+  <span>Max players</span><span class="field" style="width:70px">16</span>
+  <span>Network</span><span class="field">Internet, listed on the server list</span>
+  <span>UDP port</span><span class="field" style="width:90px">27015</span>
+  <span>Engine</span><span>Xash3D FWGS installed <button class="btn" style="margin-left:6px">Reinstall</button></span>
+  <span>Game data</span><span class="field mono">~/Games/Half-Life</span>
+  <span>Web account</span><span>Signed in, servers appear under your clan</span></div>`;
+const listing = () => `<div class="listing">${icon.globe}<span>${S.on?'Listed on the server list · 3 playing from the web':'Not listed while offline'}</span></div>`;
+const startBtn = (cls='go') => S.on ? `<button class="btn ${cls} stop">${icon.stop}Stop server</button>` : `<button class="btn ${cls} pri">${icon.play}Start server</button>`;
+const lamp = () => `<span class="lamp"><i></i>${S.on?'Online':'Offline'}</span>`;
+const playerBar = () => `<span class="bar" style="flex:1"><i style="width:${count()/16*100}%"></i></span>`;
+const panels = {console:consoleView, players:playersView, maps:mapsView, plugins:pluginsView, settings:settingsView};
+
+const layouts = [
+ {key:'A', name:'Launcher tabs', rec:true, pitch:'The website\'s own shell: title bar, tabs, a framed main area and a dock on the right. The Server tab is the dashboard; Settings becomes a tab instead of a dialog.',
+  good:'Same components and SCSS as the site', bad:'Console is one click away, not always on screen',
+  tabs:[['server','Server',icon.home],['console','Console',icon.term],['players','Players',icon.ppl],['maps','Maps',icon.map],['plugins','Plugins',icon.plug],['settings','Settings',icon.gear]],
+  render(p){ const main = p==='server' ? `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+      <div class="stat"><em>Map</em><strong class="mono">${S.on?'de_dust2':'—'}</strong></div><div class="stat"><em>Players</em><strong>${count()} / 16</strong></div>
+      <div class="stat"><em>Uptime</em><strong>${S.on?'02:14:37':'—'}</strong></div><div class="stat"><em>Round</em><strong>${S.on?'5 · CT 3–1':'—'}</strong></div></div>
+      <div class="hdr">Console <span class="mut" style="font-weight:normal">last lines</span></div><div style="display:flex;flex-direction:column;flex:1;min-height:0">${consoleView(9)}</div>` :
+      `<div class="s" style="flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel)">${panels[p]()}</div>`;
+    return `<div style="height:38px;display:flex;align-items:center;gap:10px;padding:0 12px;flex:none"><span style="display:flex;align-items:center;gap:7px;font:bold 15px Verdana,sans-serif;color:#fff">${mark}Outpost</span><span class="mut">Counter-Strike 1.6</span><span style="flex:1"></span><span class="mut">Signed in as <b style="color:#fff">host</b></span><button class="btn">${icon.tray}Hide</button></div>
+    <div class="tabs">${this.tabs.map(([k,l,i]) => `<button class="tab" data-p="${k}" aria-current="${k===p}">${i}${l}</button>`).join('')}</div>
+    <div class="r" style="flex:1;min-height:0;margin:0 10px;padding:10px;background:var(--panel);display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:10px">
+      <div style="display:flex;flex-direction:column;gap:8px;min-height:0">${main}</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="s" style="background:var(--row);padding:10px;display:grid;gap:8px">${lamp()}<div style="font:bold 14px Verdana,sans-serif;color:#fff">Dust Bunnies #1</div>
+          <button class="btn" style="justify-content:space-between"><span class="mono">203.0.113.24:27015</span>${icon.copy}</button>${startBtn()}</div>
+        <div class="hdr">Players <span class="mut" style="font-weight:normal">${count()} / 16</span></div><div style="display:flex;gap:6px;align-items:center;padding:0 2px">${playerBar()}</div>
+        ${listing()}</div></div>
+    <div style="height:26px;display:flex;gap:3px;padding:3px 10px;flex:none">${['Port 27015 · UDP','AMX Mod X 1.10 · 6 plugins',S.on?'Map changes in 11:20':'Stopped'].map(t=>`<span class="s" style="padding:0 8px;display:flex;align-items:center;color:var(--text-2);font-size:11px">${t}</span>`).join('')}</div>`; }},
+ {key:'B', name:'Create Server', pitch:'One fixed window in the style of Counter-Strike 1.6\'s own Create Server dialog: property tabs on top, Start and Stop at the bottom right. The most nostalgic and the smallest change in code.',
+  good:'Instantly familiar to CS players', bad:'Cramped for long logs and big player lists',
+  tabs:[['console','Console',icon.term],['players','Players',icon.ppl],['maps','Maps',icon.map],['plugins','Plugins',icon.plug],['settings','Server',icon.gear]],
+  render(p){ return `<div style="flex:1;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#3a4234 0 3px,#3e4637 3px 6px)">
+    <div class="r" style="width:700px;height:520px;background:var(--panel);display:flex;flex-direction:column;box-shadow:4px 4px 0 rgba(0,0,0,.3)">
+      <div style="height:24px;display:flex;align-items:center;gap:7px;padding:0 8px;background:var(--accent);color:#1e2119;font-weight:bold;flex:none">Outpost · Dust Bunnies #1<span style="flex:1"></span><span>${S.on?'● Online':'○ Offline'}</span><span style="margin-left:8px">✕</span></div>
+      <div class="tabs" style="padding-top:8px;height:38px">${this.tabs.map(([k,l]) => `<button class="tab" data-p="${k}" aria-current="${k===p}">${l}</button>`).join('')}</div>
+      <div class="r" style="flex:1;min-height:0;margin:0 10px;background:var(--panel);display:flex;flex-direction:column;padding:8px">
+        <div class="s" style="flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel)">${panels[p](11)}</div></div>
+      <div style="display:flex;align-items:center;gap:8px;padding:10px;flex:none"><span class="mono mut">203.0.113.24:27015</span><button class="btn">${icon.copy}Copy</button><span style="flex:1"></span><span class="mut">${count()} / 16 players</span>${startBtn('')}</div>
+    </div></div>`; }},
+ {key:'C', name:'Control room', pitch:'A sidebar with the server\'s status and navigation, and the console docked across the bottom on every page. Built for hosts who keep the window open and watch what happens.',
+  good:'Console always visible while managing players or maps', bad:'Least like the website\'s layout',
+  tabs:[['players','Players',icon.ppl],['maps','Maps',icon.map],['plugins','Plugins',icon.plug],['settings','Settings',icon.gear]],
+  render(p){ return `<div style="flex:1;min-height:0;display:grid;grid-template-columns:206px minmax(0,1fr)">
+    <div style="background:var(--panel);border-right:1px solid var(--lo);display:flex;flex-direction:column;gap:10px;padding:10px">
+      <span style="display:flex;align-items:center;gap:7px;font:bold 15px Verdana,sans-serif;color:#fff">${mark}Outpost</span>
+      <div class="s" style="background:var(--row);padding:9px;display:grid;gap:7px">${lamp()}<b style="color:#fff">Dust Bunnies #1</b><span class="mono mut">203.0.113.24:27015</span>${startBtn()}</div>
+      <nav style="display:grid;gap:2px">${this.tabs.map(([k,l,i]) => `<button data-p="${k}" class="${k===p?'btn pri':'btn'}" style="justify-content:flex-start;height:26px;${k===p?'background:var(--sel);color:#fff':''}">${i}${l}</button>`).join('')}</nav>
+      <span style="flex:1"></span><div style="display:grid;gap:4px"><span class="mut" style="font-size:11px">Players ${count()} / 16</span>${playerBar()}</div>${listing()}</div>
+    <div style="display:grid;grid-template-rows:minmax(0,1fr) 6px 210px;min-height:0">
+      <div style="padding:10px;display:flex;flex-direction:column;min-height:0"><div class="hdr">${this.tabs.find(t=>t[0]===p)[1]}</div><div class="s" style="flex:1;min-height:0;overflow:hidden;background:var(--panel)">${panels[p](6)}</div></div>
+      <div style="background:var(--panel-2);border-block:1px solid var(--lo);cursor:row-resize"></div>
+      <div style="display:flex;flex-direction:column;min-height:0;padding:0 10px 10px"><div class="hdr" style="margin-top:6px">${icon.term} Console</div>${consoleView(7)}</div></div></div>`; }},
+ {key:'D', name:'Status strip', pitch:'Today\'s Outpost layout kept as it is: header, a banner with the server\'s name and Start button, a row of metrics, then tabs. Only the styling changes to Retro Panel.',
+  good:'Smallest change for current hosts', bad:'Settings stays a separate dialog',
+  tabs:[['console','Console',icon.term],['players','Players',icon.ppl],['maps','Map rotation',icon.map],['plugins','Plugins',icon.plug]],
+  render(p){ return `<div style="height:40px;display:flex;align-items:center;gap:10px;padding:0 12px;flex:none;background:var(--panel);border-bottom:1px solid var(--lo)"><span style="display:flex;align-items:center;gap:7px;font:bold 15px Verdana,sans-serif;color:#fff">${mark}Outpost</span><span class="mut">Counter-Strike 1.6</span><span style="flex:1"></span><button class="btn">${icon.gear}Settings</button></div>
+    <div style="padding:12px 12px 0;display:grid;gap:8px;flex:none">
+      <div class="r" style="background:var(--panel);padding:12px;display:flex;align-items:center;gap:14px">${lamp()}<span style="font:bold 18px Verdana,sans-serif;color:#fff">Dust Bunnies #1</span><button class="btn"><span class="mono">203.0.113.24:27015</span>${icon.copy}</button><span style="flex:1"></span>${startBtn()}</div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px"><div class="stat s"><em>Map</em><strong class="mono">${S.on?'de_dust2':'—'}</strong></div><div class="stat s"><em>Players</em><strong>${count()} / 16</strong></div><div class="stat s"><em>Uptime</em><strong>${S.on?'02:14:37':'—'}</strong></div><div class="stat s"><em>Network</em><strong>${S.on?'Listed':'—'}</strong></div></div></div>
+    <div class="tabs" style="margin-top:8px">${this.tabs.map(([k,l,i]) => `<button class="tab" data-p="${k}" aria-current="${k===p}">${i}${l}</button>`).join('')}</div>
+    <div class="r" style="flex:1;min-height:0;margin:0 12px 12px;padding:8px;background:var(--panel);display:flex;flex-direction:column"><div class="s" style="flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel)">${panels[p](10)}</div></div>`; }}
+];
+const state = {A:'server', B:'console', C:'players', D:'console'};
+
+const host = document.getElementById('options');
+host.innerHTML = layouts.map(o => `<section class="band opt"><div class="wrap">
+  <div class="head"><div><h2><span class="letter">${o.key}</span>${o.name}${o.rec?'<span class="rec">My pick</span>':''}</h2><p class="pitch">${o.pitch}</p></div>
+  <div class="verdict"><span><b>+</b> ${o.good}</span><span class="no"><b>−</b> ${o.bad}</span></div></div>
+  <div class="stage" data-k="${o.key}"><div class="screen" role="img" aria-label="Option ${o.key} mockup"></div></div></div></section>`).join('');
+
+const draw = k => { const o = layouts.find(l => l.key === k); const el = host.querySelector(`[data-k="${k}"] .screen`); el.classList.toggle('off', !S.on); el.innerHTML = o.render(state[k]); };
+const drawAll = () => layouts.forEach(o => draw(o.key));
+host.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; const k = b.closest('.stage').dataset.k; state[k] = b.dataset.p; draw(k); });
+const fit = new ResizeObserver(entries => { for (const en of entries) { const st = en.target; const sc = Math.min(1.3, st.clientWidth / 960); st.firstElementChild.style.transform = `scale(${sc})`; st.style.height = (600 * sc) + 'px'; } });
+host.querySelectorAll('.stage').forEach(st => fit.observe(st));
+const setState = on => { S.on = on; document.getElementById('st-on').setAttribute('aria-pressed', on); document.getElementById('st-off').setAttribute('aria-pressed', !on); drawAll(); };
+document.getElementById('st-on').addEventListener('click', () => setState(true));
+document.getElementById('st-off').addEventListener('click', () => setState(false));
+drawAll();
+}
+</script>

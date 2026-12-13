@@ -1,1 +1,8 @@
-{ "extends": "../../tsconfig.base.json", "include": ["src"] }
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The dev server imports Outpost's TypeScript sources (apps/outpost/src/main) directly.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src"]
+}

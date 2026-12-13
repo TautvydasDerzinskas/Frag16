@@ -1,0 +1,210 @@
+import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process'
+import { EventEmitter } from 'node:events'
+import { createInterface } from 'node:readline'
+import { stripVTControlCharacters } from 'node:util'
+import type { LogEntry, LogLevel, ServerState, ServerStatus, Settings } from '../shared/types.ts'
+import { maps } from './config.ts'
+import { checkData, type Launch } from './launch.ts'
+import { checkPort, query, queryPlayers } from './query.ts'
+
+export type Run = {
+  settings: Settings
+  readyPlugins: Set<string>
+  child?: ChildProcessWithoutNullStreams
+  closed?: Promise<void>
+  timer?: NodeJS.Timeout
+  fallback?: NodeJS.Timeout
+  deadline?: number
+  stopping?: boolean
+  failure?: string
+  amxxLoaded?: boolean
+  map?: string
+  mapSince?: number
+  since?: number
+}
+
+const pluginReady = new Map([
+  ['[Outpost] Ultimate Sounds 1.7 ready', 'ultimate_sounds'],
+  ['[Outpost] StatsX ready', 'statsx'],
+  ['[Outpost] War3FT ready', 'war3ft'],
+  ['[Outpost] Zombie Plague Infection ready', 'zombie_plague']
+])
+
+export function schedule({ rotate, pool }: Pick<Settings, 'rotate' | 'pool'>, current: string, started: number): { next?: string; until?: number } {
+  if (!rotate) return {}
+  const index = pool.findIndex(item => item.map === current)
+  // A manually selected guest map runs for 20 minutes, then rejoins the pool.
+  const minutes = pool[index]?.minutes ?? 20
+  return { next: pool[(index + 1) % pool.length]?.map, until: started + minutes * 60000 }
+}
+
+export class Server extends EventEmitter {
+  state: ServerState = { status: 'Offline' }
+  logs: LogEntry[] = []
+  run: Run | null = null
+  private readonly launcher: (settings: Settings) => Launch
+
+  constructor(launcher: (settings: Settings) => Launch) {
+    super()
+    this.launcher = launcher
+  }
+
+  update(status: ServerStatus, details: Partial<ServerState> = {}): void {
+    this.state = { status, ...details }
+    this.emit('state', this.state)
+  }
+
+  log(message: string, level: LogLevel = 'info'): void {
+    const line: LogEntry = { time: Date.now(), level, message: message.slice(0, 2048) }
+    this.logs.push(line)
+    if (this.logs.length > 500) this.logs.shift()
+    this.emit('log', line)
+  }
+
+  async start(settings: Settings): Promise<void> {
+    if (this.run) throw Error('A server is already active.')
+    const run: Run = { settings, readyPlugins: new Set() }
+    this.run = run
+    this.update('Starting')
+    try {
+      const launch = this.launcher(settings)
+      await checkPort(settings.port, settings.lan)
+      if (this.run !== run) return
+      this.log(`Starting ${settings.map} on UDP port ${settings.port}.`)
+      const child = spawn(launch.file, launch.args, { windowsHide: true, ...launch.options, stdio: 'pipe' }) as ChildProcessWithoutNullStreams
+      run.child = child
+      child.stdin.on('error', () => {}) // The child can exit while quit is in flight.
+      for (const stream of [child.stdout, child.stderr]) {
+        createInterface({ input: stream }).on('line', text => {
+          text = stripVTControlCharacters(text).replace(/^\[\d\d:\d\d:\d\d\] /, '')
+          if (text.startsWith('[Outpost] AMX Mod X core loaded')) run.amxxLoaded = true
+          if (text.includes('-------- Mapchange to ')) run.readyPlugins.clear()
+          const plugin = pluginReady.get(text)
+          if (plugin) run.readyPlugins.add(plugin)
+          if (text.trim()) this.log(text, 'output')
+        })
+      }
+      child.once('error', e => {
+        run.failure = e.message
+      })
+      run.closed = new Promise<void>(resolve => {
+        child.once('close', (code, signal) => {
+          clearInterval(run.timer)
+          clearTimeout(run.fallback)
+          this.run = null
+          if (run.stopping) {
+            this.log('Server stopped.')
+            this.update('Offline')
+          } else {
+            this.fail(run.failure || 'Server exited (' + (signal || code) + '). See the console for details.')
+          }
+          resolve()
+        })
+      })
+      run.deadline = Date.now() + 30000
+      run.timer = setInterval(() => this.poll(run, settings.port), 2000)
+    } catch (error) {
+      if (this.run === run) {
+        this.run = null
+        this.fail(error instanceof Error ? error.message : String(error))
+      }
+    }
+  }
+
+  fail(message: string): void {
+    this.log(message, 'error')
+    this.update('Failed', { error: message })
+  }
+
+  configure(settings: Settings): void {
+    const run = this.run
+    if (!run?.child) return
+    if (run.settings.name !== settings.name) {
+      run.child.stdin.write(`hostname "${settings.name}"\n`)
+    }
+    if (JSON.stringify(run.settings.pool) !== JSON.stringify(settings.pool) ||
+        run.settings.rotate !== settings.rotate) run.mapSince = Date.now()
+    run.settings = settings
+  }
+
+  changeMap(map: string): void {
+    if (this.state.status !== 'Online') throw Error('The server must be online to change maps.')
+    const run = this.run
+    if (!run?.child || !maps.includes(map)) throw Error('Choose a supported map.')
+    checkData(run.settings.folder, map)
+    this.log('Changing map to ' + map + '…')
+    run.mapSince = Date.now()
+    run.child.stdin.write('changelevel ' + map + '\n')
+  }
+
+  command(value: unknown): void {
+    if (typeof value !== 'string') throw Error('Expected a command.')
+    const text = value.trim()
+    const diagnostics = this.run?.settings.amxx?.enabled ? ['meta list', 'amxx version', 'amxx plugins', 'amxx modules'] : []
+    if (text === 'help') {
+      this.log('Commands: status, users, say <message>, changelevel <map>, clear, help' + diagnostics.map(cmd => ', ' + cmd).join(''))
+      return
+    }
+    if (this.state.status !== 'Online') throw Error('Start the server before sending a command.')
+    if (text.startsWith('changelevel ')) return this.changeMap(text.slice(12))
+    const allowed = ['status', 'users', ...diagnostics].includes(text) ||
+      /^say [\p{L}\p{N} .,!?_-]{1,120}$/u.test(text)
+    if (!allowed) throw Error('Unknown command or invalid arguments. Type help for commands.')
+    this.log('> ' + text, 'input')
+    this.run?.child?.stdin.write(text + '\n')
+  }
+
+  async poll(run: Run, port: number): Promise<void> {
+    const info = await query(port)
+    const roster = info?.players ? await queryPlayers(port) : []
+    if (this.run !== run || run.stopping) return
+    if (info) {
+      if (this.state.status !== 'Online') this.log('Server is responding. Ready for players.', 'success')
+      run.since ||= Date.now()
+      run.deadline = Date.now() + 10000
+      if (run.map !== info.map) {
+        if (run.settings.amxx?.enabled) {
+          if (run.amxxLoaded) run.child?.stdin.write('amxx plugins\n')
+          else this.log('AMX Mod X did not confirm startup. Check the console output.', 'error')
+        }
+        run.map = info.map
+        run.mapSince = Date.now()
+      }
+      const rotation = schedule(run.settings, info.map, run.mapSince ?? Date.now())
+      const unconfirmed = [...pluginReady.values()].filter(id =>
+        run.settings.amxx?.plugins.includes(id) && !run.readyPlugins.has(id))
+      this.update('Online', { ...info, roster, amxxLoaded: !!run.amxxLoaded, unconfirmed, since: run.since, ...rotation })
+      if (rotation.next && rotation.until && Date.now() >= rotation.until) {
+        try {
+          this.changeMap(rotation.next)
+        } catch (e) {
+          this.log(e instanceof Error ? e.message : String(e), 'error')
+          run.mapSince = Date.now()
+        }
+      }
+    } else if (Date.now() > (run.deadline ?? 0) && this.state.status !== 'No response') {
+      this.log('No reply from Xash3D. Check server output and UDP port forwarding.', 'error')
+      this.update('No response')
+    }
+  }
+
+  async stop(): Promise<void> {
+    const run = this.run
+    if (!run) return
+    if (!run.child) {
+      this.run = null
+      this.update('Offline')
+      return
+    }
+    if (run.stopping) return run.closed
+    run.stopping = true
+    clearInterval(run.timer)
+    this.update('Stopping')
+    run.child.stdin.end('quit\n')
+    run.fallback = setTimeout(() => {
+      run.child?.kill('SIGKILL')
+    }, 2000)
+    return run.closed
+  }
+}
+

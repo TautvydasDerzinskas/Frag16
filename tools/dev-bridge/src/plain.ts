@@ -1,8 +1,8 @@
 // The launch used where AMX Mod X isn't built: a plain dedicated server, configured as Outpost's own plan
 // configures it, so settings such as the server name still apply.
 import { join } from "node:path";
+import type { Launch } from "../../../apps/outpost/src/main/launch.ts";
 
-export type Launch = { file: string; args: string[]; options: { cwd: string; env: NodeJS.ProcessEnv } };
 export type PlainServer = { engine: string; gameDir: string; port: number; map: string; name: string };
 
 /** `writeConfig` is Outpost's own (launch.writeConfig): it writes server.cfg, which sets the hostname. */

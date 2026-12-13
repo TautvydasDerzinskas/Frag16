@@ -1,0 +1,52 @@
+# Project CStrike: rules for coding agents
+
+Read this before changing anything. `apps/web/AGENTS.md` adds Next.js-specific rules for the web app.
+
+## Code
+
+- **Modular, well-structured code with clear separations.** One responsibility per module. Keep UI, state,
+  data access, protocol and platform code in separate layers. Shared contracts live in `packages/protocol`, database
+  code in `packages/db`. Prefer small pure functions that can be tested without the network, a database or Electron.
+- **TypeScript first.** Write `.ts`/`.tsx`, never new `.js`/`.mjs`/`.cjs`. When you touch a JavaScript file, convert
+  it or leave it no worse; whole-module conversions get their own commit. The exceptions are build output, and config
+  files a tool can only read as JavaScript. Scripts that must run before `npm install` (like `scripts/setup.ts`) use
+  Node 24's built-in type stripping (`node file.ts`), so they may use only erasable syntax and Node's standard
+  library, and import with `.ts` extensions.
+- **Strict types.** No `any` unless a boundary truly has no type, and then narrow it straight away (Zod at
+  network/storage boundaries). Export types from the module that owns them.
+- **Styles are authored in SCSS; `.css` is only build output.** Use Dart Sass modules (`@use`/`@forward`, never
+  `@import`). Theme values are CSS custom properties defined once in the token layer and redefined for dark mode.
+  SCSS supplies structure: partials, mixins, maps and functions. Components use CSS Modules (`*.module.scss`).
+  Use modern CSS where it fits: cascade layers, container queries, logical properties, `color-mix()`, `:has()`,
+  `clamp()`, and `prefers-reduced-motion`/`prefers-color-scheme`.
+- **Tests come with the change.** Every fix gets a test that fails without it. Every feature gets tests for its
+  logic. Run `npm run typecheck`, `npm test` and `npm run test:outpost` before pushing.
+- **Never commit Valve's game data** (`apps/outpost/server-data`, `valve/`, `cstrike/` assets) or secrets (`.env`).
+
+## UX and UI
+
+- **UX/UI is a top priority.** Every screen should feel polished, fast and consistent with the chosen theme
+  (Retro Panel), at desktop and phone sizes, in light and dark modes, with keyboard access and visible focus.
+- **Options before big UI decisions.** Before building a new screen, a layout, navigation, or a major component or
+  interaction, make a page of visual options under `design/` (mockups the user can compare) and let the user pick.
+  Small follow-ups inside an agreed design don't need options.
+
+## Git
+
+- Conventional Commits (`feat|fix|refactor|docs|style|test|chore|perf|build|ci|revert(scope): subject`), with no
+  AI attribution lines. The owner's git hooks reject commits that break either rule. Never use `--no-verify`.
+- Related work can share a pull request; keep each commit to one concern. Chain PRs (base one on another) only
+  when the later one needs the earlier one's code.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `apps/web` | Next.js site: server list, accounts, clans, chat, game client page |
+| `apps/gateway` | Fastify host API and WebSockets (Outpost registration, heartbeats, round reports) |
+| `apps/worker` | Stats pipeline: Redis stream to Postgres in batches |
+| `apps/outpost` | Electron desktop server manager (Xash3D, ReGameDLL, Metamod-P, AMX Mod X); its own lockfile |
+| `packages/*` | Shared protocol types, database schema |
+| `tools/*` | Development tools: host simulator, content server, dev bridge and dev game server |
+| `docs/` | Design notes (`docs/game-client.md` for the browser client) |
+| `design/` | UI option pages and chosen designs |

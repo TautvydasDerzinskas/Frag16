@@ -1,0 +1,81 @@
+// Element defaults and scrollbars. Load inside a cascade layer: `@layer base { @include meta.load-css(...) }`.
+@use "mixins" as *;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 12px/1.35 var(--ui);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+
+  @include narrow {
+    font-size: 13.5px;
+  }
+}
+
+a {
+  color: var(--accent-text);
+}
+
+svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 1px dotted var(--accent-text);
+  outline-offset: -3px;
+}
+
+// Retro scrollbars in Chromium and Safari; Firefox gets matching colours.
+::-webkit-scrollbar {
+  width: 15px;
+  height: 15px;
+}
+
+::-webkit-scrollbar-track {
+  background: repeating-linear-gradient(45deg, var(--row) 0 2px, var(--bg) 2px 4px);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--panel-2);
+  @include raised;
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--panel);
+}
+
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-color: var(--panel-2) var(--row);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
