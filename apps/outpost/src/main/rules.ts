@@ -53,8 +53,8 @@ export function ruleCvars(rules: Rules): string[] {
     'sv_alltalk ' + flag(rules.allTalk),
     'mp_flashlight ' + flag(rules.flashlight),
     'mp_footsteps ' + flag(rules.footsteps),
+    // Kicks after three team kills. The game's other penalty, sitting out a round (mp_tkpunish), stays off as it ships.
     'mp_autokick ' + flag(rules.kickTeamKillers),
-    'mp_tkpunish ' + flag(rules.kickTeamKillers),
     'mp_forcecamera ' + team,
     'mp_forcechasecam ' + team,
     'mp_roundtime ' + rules.roundTime,
