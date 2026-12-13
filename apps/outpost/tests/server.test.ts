@@ -95,6 +95,8 @@ test('a launch loads YaPB after AMX Mod X when it is installed', { skip: !build 
     fs.writeFileSync(path.join(folder, file), '')
   }
   fakeGame(root)
+  // This platform's game library, which on Apple Silicon is also the one AMX Mod X reads.
+  fs.writeFileSync(path.join(root, 'cstrike/dlls', build[3]), '')
   fs.writeFileSync(path.join(root, build[2]), '')
   fs.writeFileSync(path.join(root, 'cstrike', botPath), '')
   const launch = plan({ ...defaults(), folder }, root, fakeBundle(t))
