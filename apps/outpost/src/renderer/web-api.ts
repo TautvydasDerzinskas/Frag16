@@ -1,6 +1,7 @@
 // Outpost's API in a browser: the calls the desktop app makes over IPC, sent to the Docker image's web server instead.
 // Paths are relative, so the page also works behind a reverse proxy under a sub-path.
 import { channels, type LogEntry, type OutpostApi, type Progress, type ServerState, type Snapshot } from '../shared/types.ts'
+import { pageAddress } from './view.ts'
 
 async function call(name: string, arg?: unknown): Promise<unknown> {
   const response = await fetch('api/' + name, {
@@ -54,7 +55,10 @@ export const webApi = {
   mac: false,
   web: true,
   ...Object.fromEntries(channels.map(name => [name, (arg?: unknown) => call(name, arg)])),
-  copy: async (kind: 'address' | 'logs') => copyText(String(await call('copy', kind))),
+  copy: async (kind: 'address' | 'logs') => {
+    const text = String(await call('copy', kind))
+    await copyText(kind === 'address' ? pageAddress(text, location.hostname) : text)
+  },
   hide: async () => undefined,
   onState: (callback: (state: ServerState) => void) => { listeners.state.push(callback); listen() },
   onLog: (callback: (entry: LogEntry) => void) => { listeners.log.push(callback); listen() },

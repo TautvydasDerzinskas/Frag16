@@ -4,7 +4,7 @@ import { notify } from '../notify.ts'
 import { capacityLabel } from '../settings-view.ts'
 import { type AppData, current, needsSetup } from '../store.ts'
 import { select } from '../tabs.ts'
-import { capacity, networkLabel, toggle } from '../view.ts'
+import { capacity, networkLabel, pageAddress, toggle } from '../view.ts'
 
 const api = () => window.outpost
 
@@ -34,8 +34,9 @@ export function render(data: AppData): void {
   const name = $('#name')
   name.textContent = state.name || settings.name
   name.title = name.textContent
-  $('#address span').textContent = data.address
-  $('#headerAddress span').textContent = data.address
+  const address = api().web ? pageAddress(data.address, location.hostname) : data.address
+  $('#address span').textContent = address
+  $('#headerAddress span').textContent = address
   const view = toggle(state.status, needsSetup(data))
   const button = $<HTMLButtonElement>('#toggle')
   button.disabled = state.status === 'Stopping'

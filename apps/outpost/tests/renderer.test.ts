@@ -5,7 +5,7 @@ import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
 import { botSentence, botsBlocked, botsStatus, capacityLabel, people, savingNote, sectionStep, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
 import { defaultBots } from '../src/shared/game.ts'
-import { amxxStatus, capacity, downloadLabel, downloadShare, hint, isActive, isBusy, networkLabel, nextMap, pluginHint, portLabel, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
+import { amxxStatus, capacity, downloadLabel, downloadShare, hint, isActive, isBusy, networkLabel, nextMap, pageAddress, pluginHint, portLabel, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
 import { setupView, showSetup } from '../src/renderer/setup-view.ts'
 import { needsSetup } from '../src/renderer/store.ts'
 import type { Bots, ServerState } from '../src/shared/types.ts'
@@ -289,4 +289,11 @@ test('the server needs setting up until the engine, a folder and the game data i
   assert.equal(needsSetup(ready), false)
   assert.equal(needsSetup({ ...ready, gameData: { ...ready.gameData, found: false } }), true)
   assert.equal(needsSetup({ ...ready, installed: false }), true)
+})
+
+test("a browser page shows the server at the host name it was reached at, not the container's own address", () => {
+  assert.equal(pageAddress('172.17.0.2:27015', 'games.example.org'), 'games.example.org:27015')
+  assert.equal(pageAddress('172.17.0.2:27016', '192.168.1.20'), '192.168.1.20:27016')
+  assert.equal(pageAddress('172.17.0.2:27015', '[::1]'), '[::1]:27015')
+  assert.equal(pageAddress('127.0.0.1:27015', ''), '127.0.0.1:27015')
 })

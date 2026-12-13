@@ -84,3 +84,12 @@ export function downloadLabel({ stage, done, total }: Progress): string {
 
 /** A download's progress as a share, 0 to 100. */
 export const downloadShare = ({ done, total }: Progress): number => total > 0 ? Math.min(100, Math.max(0, (done / total) * 100)) : 0
+
+/**
+ * The address players use, as a browser page shows it: inside a container the server only knows its own network's
+ * address, so the host name the page was reached at goes in its place, with the server's port.
+ */
+export function pageAddress(address: string, hostname: string): string {
+  const port = address.slice(address.lastIndexOf(':') + 1)
+  return hostname ? `${hostname}:${port}` : address
+}
