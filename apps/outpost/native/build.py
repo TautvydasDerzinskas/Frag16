@@ -27,6 +27,7 @@ class Target(NamedTuple):
     shared: List[str]  # Link flags for a shared library.
     posix: bool = True
     executable: str = ''  # Extension of a program.
+    program: List[str] = ['-lm']  # Link flags for a program: the Pawn compiler.
 
 
 TARGETS = {
@@ -45,7 +46,8 @@ TARGETS = {
                                  ['-fms-runtime-lib=static', '-D_CRT_SECURE_NO_WARNINGS', '-D_CRT_SECURE_NO_DEPRECATE',
                                   '-D_CRT_NONSTDC_NO_DEPRECATE', '-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH'],
                                  ['-shared', '-fms-runtime-lib=static', '-luser32', '-ladvapi32'], posix=False,
-                                 executable='.exe'),
+                                 # The compiler tells a window it was started from when it is done, and upstream links user32 everywhere.
+                                 executable='.exe', program=['-fms-runtime-lib=static', '-luser32']),
 }
 TARGET = TARGETS.get((platform.system(), platform.machine()))
 HERE = Path(__file__).resolve().parent
@@ -167,8 +169,7 @@ def compile_native():
         build(module + TARGET.module, files, sdk + pawn + ['-I' + base], shared)
     compiler = [f for f in sources('amxx/compiler/libpc300')
                 if f.name not in ('pawncc.c', 'libpawnc.c', 'prefix.c')]
-    build('pawncc' + TARGET.executable, compiler, pawn + ['-Iamxx/compiler/libpc300'],
-          ['-lm'] if TARGET.posix else ['-fms-runtime-lib=static'])
+    build('pawncc' + TARGET.executable, compiler, pawn + ['-Iamxx/compiler/libpc300'], TARGET.program)
 
 
 def compile_plugin(source, includes=()):

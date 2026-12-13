@@ -189,6 +189,13 @@ test("gamedata measures with the definitions ReGameDLL's own build uses on each 
   assert.ok(linux.includes('_LINUX') && linux.includes('_stricmp=strcasecmp'))
 })
 
+// The Pawn compiler posts a message to the window that started it, if any, when it is done. Without user32 the
+// Windows program failed to link, after every library had built.
+test('the Windows Pawn compiler links the Windows library it calls', () => {
+  const link = python('import build; print(" ".join(build.TARGETS[("Windows", "AMD64")].program), end="")').split(' ')
+  assert.ok(link.includes('-luser32'))
+})
+
 // The build works in a temporary folder of the cache. A failed build stayed in it, and Windows can't delete the folder
 // a program is in, so each failure left a copy of every source tree behind.
 test('the build leaves its temporary folder when it fails', () => {
