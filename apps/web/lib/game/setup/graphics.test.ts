@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { CUSTOM_START, drawSize, fewerPixels, graphicsCommands, pixelRatioFor, profileOf, PROFILES } from "./graphics";
+import {
+  CUSTOM_START,
+  drawSize,
+  fewerPixels,
+  Graphics,
+  graphicsCommands,
+  pixelRatioFor,
+  profileOf,
+  PROFILES,
+} from "./graphics";
 
 describe("the resolution the engine draws at", () => {
   it("draws the chosen height, never more pixels than the screen has", () => {
@@ -59,6 +68,11 @@ describe("graphics settings", () => {
 
   it("draws Best at every pixel without multisampling, which cost a third of a fight's frames on a sharp screen", () => {
     expect(PROFILES.best).toMatchObject({ resolution: "native", antialias: false });
+  });
+
+  it("can keep no bullet holes or blood at all", () => {
+    expect(Graphics.parse({ ...PROFILES.best, decals: 0 }).decals).toBe(0);
+    expect(graphicsCommands({ ...PROFILES.best, decals: 0 })).toContain("r_decals 0");
   });
 
   it("names the profile a mix of settings is", () => {

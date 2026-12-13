@@ -26,7 +26,7 @@ const PROFILE_TEXT: Record<Profile, { name: string; text: string }> = {
 
 const RESOLUTION_NAMES: Record<Resolution, string> = { 720: "720p", 1080: "1080p", 1440: "1440p", native: "Native" };
 const ANISOTROPY_NAMES = { 1: "Off", 4: "4×", 16: "16×" } as const;
-const DECAL_NAMES = { 50: "Few", 300: "Some", 4096: "All" } as const;
+const DECAL_NAMES = { 0: "None", 50: "Few", 300: "Some", 4096: "All" } as const;
 const BODY_NAMES = { 10: "10 s", 60: "1 min", 600: "Round" } as const;
 
 const options = <T extends string | number>(values: readonly T[], names: Record<T, string>) =>
@@ -190,7 +190,12 @@ export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChan
         <Row label="Rain and snow" hint="On maps that have weather" cost="CPU" changed={lit("weather")}>
           <Switch label="Rain and snow" on={g.weather} onChange={(v) => set("weather", v)} />
         </Row>
-        <Row label="Bullet holes and blood" cost="GPU" changed={lit("decals")}>
+        <Row
+          label="Bullet holes and blood"
+          hint="None also hides the marks the map has painted on"
+          cost="GPU"
+          changed={lit("decals")}
+        >
           <Pick
             label="Bullet holes and blood"
             options={options(DECALS, DECAL_NAMES)}

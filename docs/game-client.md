@@ -70,7 +70,8 @@ in the player profile, read back with Zod part by part.
   renderer, and `r_scene_scale` is newer than our build. Anti-aliasing is the WebGL context's `antialias`.
 - **Effects:** console commands before connecting: `gl_msaa`, `gl_anisotropy`, `r_dynamic` (shots re-light the
   lightmaps near them), `cl_shadows` (traces the ground under every player each frame), `cl_weapon_sparks`,
-  `cl_weapon_wallpuff`, `cl_gunsmoke`, `cl_weather`, `r_decals` and `cl_corpsestay`.
+  `cl_weapon_wallpuff`, `cl_gunsmoke`, `cl_weather`, `r_decals` and `cl_corpsestay`. `r_decals 0` keeps no decals
+  at all, the map's own included. Bodies can't go sooner: cs16-client keeps one about 9 s past `cl_corpsestay`.
 - **Network:** every join sets `rate 100000`; the default 25000 chokes in a crowded fight, which looks like stutter.
 - **Spray:** the page writes a PNG to `cstrike/logos/remapped.png` and sets `cl_logoext png`; the engine sends it to
   the server as the player's decal and keeps its detail up to `cl_logomaxdim` (96 units across). Frag16's own sprays
