@@ -30,7 +30,9 @@
     "outpost": "npm start --prefix apps/outpost",
     "test:outpost": "npm test --prefix apps/outpost",
     "lint": "oxlint --deny-warnings",
-    "lint:fix": "oxlint --fix"
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
   },
   "devDependencies": {
     "@semantic-release/commit-analyzer": "13.0.1",
