@@ -1,5 +1,5 @@
 # Typechecks and tests the repo, and runs Outpost on Linux and Windows: its unit and desktop tests, then a real
-# server with bots on each. On Linux it also builds AMX Mod X and runs its checks in a server. Apple Silicon is
+# server with bots on each. On both it also builds AMX Mod X and runs its checks in a server. Apple Silicon is
 # tested locally.
 name: CI
 
@@ -41,7 +41,7 @@ jobs:
 
   outpost:
     name: Outpost on ${{ matrix.os }}
-    # On Linux, Outpost runs AMX Mod X on every launch, as on Apple Silicon, so the desktop test needs its build.
+    # Outpost runs AMX Mod X on every launch, as on Apple Silicon, so the desktop test needs its build.
     needs: amxx
     strategy:
       fail-fast: false
@@ -49,6 +49,9 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    env:
+      # The AMX Mod X bundle the runner's system runs, as native/build.py names it.
+      AMXX_TARGET: ${{ matrix.os == 'windows-latest' && 'win32-x64' || 'linux-x64' }}
     defaults:
       run:
         working-directory: apps/outpost
@@ -59,11 +62,10 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: apps/outpost/package-lock.json
-      - if: runner.os == 'Linux'
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8
         with:
-          name: amxx-linux-x64
-          path: apps/outpost/build/amxx-linux-x64
+          name: amxx-${{ env.AMXX_TARGET }}
+          path: apps/outpost/build/amxx-${{ env.AMXX_TARGET }}
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -164,6 +166,8 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    env:
+      AMXX_TARGET: ${{ matrix.os == 'windows-latest' && 'win32-x64' || 'linux-x64' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -175,18 +179,16 @@ jobs:
           key: ${{ env.GAME_DATA_KEY }}
           enableCrossOsArchive: true
           fail-on-cache-miss: true
-      - if: runner.os == 'Linux'
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8
         with:
-          name: amxx-linux-x64
-          path: apps/outpost/build/amxx-linux-x64
+          name: amxx-${{ env.AMXX_TARGET }}
+          path: apps/outpost/build/amxx-${{ env.AMXX_TARGET }}
       # The engine, CS server module and YaPB from FWGS's releases.
       - name: Install the engine
         shell: bash
         run: |
           node --input-type=module -e "const { install } = await import('./apps/outpost/src/main/runtime.ts'); await install(process.argv[1], console.log)" "$RUNNER_TEMP/engine"
       - name: AMX Mod X checks
-        if: runner.os == 'Linux'
         run: node apps/outpost/tests/amxx-runtime.ts
         env:
           OUTPOST_ENGINE: ${{ runner.temp }}/engine
@@ -197,9 +199,9 @@ jobs:
         env:
           OUTPOST_ENGINE: ${{ runner.temp }}/engine
           GAME_DATA_DIR: ${{ github.workspace }}/.cache/game-data
-      - if: failure() && runner.os == 'Linux'
+      - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: amxx-checks-log
+          name: amxx-checks-log-${{ runner.os }}
           path: ${{ runner.temp }}/checks.log*
           if-no-files-found: ignore
