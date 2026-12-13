@@ -10,5 +10,7 @@ describe("join commands", () => {
     const before = commands.slice(0, -1);
     expect(before).toContain("cl_allowdownload 1");
     expect(before).toContain("con_notifytime 0");
+    // Plugins that know our HUD (Outpost's Zombie Plague) leave their own notices out for us.
+    expect(before).toContain("setinfo _hud web");
   });
 });

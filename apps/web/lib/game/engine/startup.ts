@@ -11,6 +11,9 @@ export function joinCommands(name: string, address: string): string[] {
     // right, such as "delta frame is too old", aren't notify lines and still show in developer mode.)
     "con_notifytime 0",
     `name "${name}"`,
+    // Tells server plugins that our HUD draws their notices, so they can leave theirs out for us (Outpost's Zombie
+    // Plague does). Keys starting with "_" stay on the server; other players never see them.
+    "setinfo _hud web",
     `connect ${address}`,
   ];
 }
