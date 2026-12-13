@@ -190,6 +190,13 @@ test("gamedata measures with the definitions ReGameDLL's own build uses on each 
   assert.ok(linux.includes('_LINUX') && linux.includes('_stricmp=strcasecmp'))
 })
 
+// Visual Studio's C++ library stops the build with a static_assert when clang is older than the one it ships with, as
+// the Windows runner's LLVM is. Every library includes it, so nothing built there.
+test('the Windows build takes any clang with C++14 for the Visual Studio C++ library', () => {
+  const flags = python('import build; print(" ".join(build.TARGETS[("Windows", "AMD64")].flags), end="")').split(' ')
+  assert.ok(flags.includes('-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH'))
+})
+
 // Metamod's POSIX code (dlopen, paths, the module handle) was switched from Linux to Apple for the Mac build. It must
 // cover both, with each one's plugins.ini platform name and library extension.
 test('Metamod keeps its POSIX code for Linux as well as Apple', () => {

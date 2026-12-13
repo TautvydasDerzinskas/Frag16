@@ -39,9 +39,10 @@ TARGETS = {
                                 ['-shared', '-static-libstdc++', '-static-libgcc', '-Wl,--exclude-libs,ALL',
                                  '-Wl,--no-undefined', '-ldl', '-lm']),
     # FWGS builds the Windows game library with MSVC. clang targets the same ABI there, with the C runtime linked in.
+    # Visual Studio's C++ library refuses a clang older than the one it ships with; this C++14 code needs nothing new.
     ('Windows', 'AMD64'): Target('win32-x64', '.dll', '_amxx.dll', 'windows', ['-DWIN32', '-D_WINDOWS'],
                                  ['-fms-runtime-lib=static', '-D_CRT_SECURE_NO_WARNINGS', '-D_CRT_SECURE_NO_DEPRECATE',
-                                  '-D_CRT_NONSTDC_NO_DEPRECATE'],
+                                  '-D_CRT_NONSTDC_NO_DEPRECATE', '-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH'],
                                  ['-shared', '-fms-runtime-lib=static', '-luser32', '-ladvapi32'], posix=False,
                                  executable='.exe'),
 }
