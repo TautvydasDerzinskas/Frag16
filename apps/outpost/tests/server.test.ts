@@ -1,17 +1,21 @@
 import assert from 'node:assert/strict'
+import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import dgram from 'node:dgram'
 import { once } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { available, catalog, gamedata, gameLibrary, gameRevision, prepare, sounds, supported, validateAmxx } from '../src/main/amxx.ts'
+import { available, catalog, gamedata, gamedataMismatch, gameLibrary, gameRevision, prepare, rulesPlugin, sounds, supported,
+  validateAmxx } from '../src/main/amxx.ts'
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
-import { plan } from '../src/main/launch.ts'
+import { stdioLink } from '../src/main/console.ts'
+import { plan, refreshConfig, saveAndRefresh } from '../src/main/launch.ts'
 import { checkPort, parseInfo, parsePlayers, queryPlayers } from '../src/main/query.ts'
-import { build } from '../src/main/runtime.ts'
+import { botPath, build } from '../src/main/runtime.ts'
 import { type Run, schedule, Server } from '../src/main/server.ts'
 import * as zombie from '../src/main/zombie.ts'
+import { defaultRules } from '../src/shared/game.ts'
 
 const REVISION = '29594522d2426af66cf18f9e5a0f4b3aee21bd95'
 
@@ -30,7 +34,7 @@ function fakeBundle(t: TestContext): string {
   const list = path.join(bundle, zombie.folder, zombie.list)
   fs.mkdirSync(path.dirname(list), { recursive: true })
   fs.writeFileSync(list, ZOMBIE_LIST)
-  for (const file of ['metamod.dylib', 'amxmodx.dylib', ...catalog.map(p => p.id + '.amxx'),
+  for (const file of ['metamod.dylib', 'amxmodx.dylib', rulesPlugin, ...catalog.map(p => p.id + '.amxx'),
     'csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', ...gamedata,
     'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file),
     ...zombie.required(bundle).filter(file => !file.endsWith(zombie.list))]) {
@@ -82,6 +86,30 @@ test('Xash launch binds locally, writes only its own config and checks every map
   assert.match(fs.readFileSync(path.join(root, 'cstrike/server.cfg'), 'utf8'), /hostname "My CS 1.6 Server"/)
   assert.throws(() => plan({ ...settings, rotate:true }, root), /de_inferno/)
   assert.ok(plan({ ...settings, lan:true }, root, bundle).args.includes('0.0.0.0'))
+  assert.equal(launch.bots, false)
+})
+
+test('a launch loads YaPB after AMX Mod X when it is installed', { skip: !build || !botPath }, t => {
+  assert.ok(build && botPath)
+  const root = temp(t)
+  const folder = temp(t)
+  for (const file of ['valve/gfx.wad', 'cstrike/liblist.gam', 'cstrike/maps/de_dust2.bsp']) {
+    fs.mkdirSync(path.join(folder, path.dirname(file)), { recursive: true })
+    fs.writeFileSync(path.join(folder, file), '')
+  }
+  fakeGame(root)
+  // This platform's game library, which on Apple Silicon is also the one AMX Mod X reads.
+  fs.writeFileSync(path.join(root, 'cstrike/dlls', build[3]), '')
+  fs.writeFileSync(path.join(root, build[2]), '')
+  fs.writeFileSync(path.join(root, 'cstrike', botPath), '')
+  const launch = plan({ ...defaults(), folder }, root, fakeBundle(t))
+  assert.equal(launch.bots, true)
+  if (supported) {
+    const plugins = fs.readFileSync(path.join(root, 'cstrike/addons/metamod/plugins.ini'), 'utf8').trim().split('\n')
+    assert.deepEqual(plugins.map(line => line.split(' ')[1]), ['addons/amxmodx/dlls/amxmodx.dylib', botPath])
+  } else {
+    assert.deepEqual(launch.args.slice(0, 2), ['-dll', botPath])
+  }
 })
 
 test('rotation uses the current map time, wraps and supports manual maps', () => {
@@ -101,6 +129,8 @@ test('server info identifies CS and ignores incomplete packets', () => {
     Buffer.from('Server\0de_dust2\0cstrike\0Counter-Strike\0'), Buffer.from([0,0,3,16])])
   assert.deepEqual(parseInfo(packet), { name:'Server', map:'de_dust2', players:3, slots:16 })
   for (let i=0; i < packet.length; i++) assert.equal(parseInfo(packet.subarray(0,i)), undefined)
+  // Xash3D goes on with how many of the players are bots.
+  assert.equal(parseInfo(Buffer.concat([packet, Buffer.from([2, 0x64, 0x6d])]))?.bots, 2)
 })
 
 test('UDP challenge, player details, negative scores and bot times', async t => {
@@ -174,8 +204,8 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX and their res
   const list = (root: string) => fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/plugins.ini'), 'utf8').trim()
   assert.deepEqual(prepare(first, bundle, settings), ['-dll', 'addons/metamod/dlls/metamod.dylib'])
   prepare(second, bundle, { ...settings, plugins: ['zombie_plague'] })
-  assert.equal(list(first), 'ultimate_sounds.amxx\nstatsx.amxx\nwelcome.amxx')
-  assert.equal(list(second), 'ultimate_sounds.amxx\nstatsx.amxx')
+  assert.equal(list(first), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nwelcome.amxx')
+  assert.equal(list(second), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx')
   const amx = path.join(first, 'cstrike/addons/amxmodx')
   for (const file of ['modules/csx_amxx.dylib', 'data/lang/statsx.txt', 'data/csstats.amxx', 'plugins/statsx.amxx',
     ...gamedata.map(file => 'data/' + file)]) {
@@ -190,7 +220,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX and their res
   assert.ok(fs.existsSync(path.join(amx, 'data', rules)))
   assert.ok(!fs.existsSync(path.join(amx, 'data/gamedata/common.games/stale.txt')))
   fs.rmSync(path.join(bundle, 'gamedata/common.games/gamerules.games'), { recursive: true })
-  assert.equal(fs.readFileSync(path.join(amx, 'configs/modules.ini'), 'utf8').trim(), 'csx')
+  assert.equal(fs.readFileSync(path.join(amx, 'configs/modules.ini'), 'utf8').trim(), 'csx\ncstrike')
   assert.match(fs.readFileSync(path.join(amx, 'configs/amxx.cfg'), 'utf8'), /^csstats_rank 0$/m)
   const ranks = path.join(amx, 'data/csstats.dat')
   fs.writeFileSync(ranks, 'existing rankings')
@@ -201,16 +231,55 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX and their res
     assert.throws(() => prepare(first, bundle, settings), /missing/)
     fs.writeFileSync(path.join(bundle, file), 'test')
   }
-  assert.equal(list(first), 'ultimate_sounds.amxx\nstatsx.amxx')
+  assert.equal(list(first), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx')
   assert.deepEqual(fs.readdirSync(path.join(first, 'cstrike/sound/outpost')).sort(), [...sounds].sort())
   assert.ok(fs.existsSync(path.join(first, 'cstrike/addons/amxmodx/data/lang/ultimate_sounds.txt')))
   fs.unlinkSync(path.join(bundle, 'source/sounds/prepare.wav'))
   assert.throws(() => prepare(first, bundle, settings), /missing/)
   fs.writeFileSync(path.join(bundle, 'source/sounds/prepare.wav'), 'test')
-  assert.equal(list(second), 'ultimate_sounds.amxx\nstatsx.amxx')
+  assert.equal(list(second), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx')
   const external = temp(t)
   fs.mkdirSync(path.join(external, 'cstrike/addons'), { recursive: true })
   assert.throws(() => prepare(external, bundle, settings), /unmanaged/)
+})
+
+test("every AMX Mod X server runs Outpost's rules plugin, which reads the shield rule from amxx.cfg", t => {
+  const bundle = fakeBundle(t)
+  const root = temp(t)
+  fakeGame(root)
+  const amx = path.join(root, 'cstrike/addons/amxmodx')
+  const config = () => fs.readFileSync(path.join(amx, 'configs/amxx.cfg'), 'utf8').split('\n')
+  const none = { enabled: true, plugins: [] }
+  prepare(root, bundle, none)
+  assert.ok(config().includes('outpost_shield 0'), 'the shield is off by default')
+  assert.ok(config().includes('csstats_rank 0'))
+  assert.ok(fs.existsSync(path.join(amx, 'plugins', rulesPlugin)))
+  assert.ok(fs.existsSync(path.join(amx, 'modules/cstrike_amxx.dylib')))
+  prepare(root, bundle, none, { ...defaultRules(), shield: true })
+  assert.ok(config().includes('outpost_shield 1'))
+  // A save while the server runs rewrites it, so the next map keeps the new rule.
+  refreshConfig(root, { ...defaults(), amxx: none, rules: { ...defaultRules(), shield: false } })
+  assert.ok(config().includes('outpost_shield 0'))
+  fs.unlinkSync(path.join(bundle, rulesPlugin))
+  assert.throws(() => prepare(root, bundle, none), /missing/)
+})
+
+// The save handler rewrote the running server's config before it saved the settings. When the save failed, the next
+// map read the rules the failed save had rejected.
+test("a failed save leaves a running server's config as it was", t => {
+  const root = temp(t)
+  fs.mkdirSync(path.join(root, 'cstrike/addons/amxmodx/configs'), { recursive: true })
+  const serverCfg = path.join(root, 'cstrike/server.cfg')
+  fs.writeFileSync(serverCfg, 'hostname "Before"\n')
+  const next = validate({ ...defaults(), name: 'After' })
+  assert.throws(() => saveAndRefresh(path.join(root, 'missing', 'server.json'), root, next, true))
+  assert.equal(fs.readFileSync(serverCfg, 'utf8'), 'hostname "Before"\n')
+  // A save that succeeds rewrites it, and only while the server runs.
+  const file = path.join(root, 'server.json')
+  assert.equal(saveAndRefresh(file, root, next, false).name, 'After')
+  assert.equal(fs.readFileSync(serverCfg, 'utf8'), 'hostname "Before"\n')
+  saveAndRefresh(file, root, next, true)
+  assert.match(fs.readFileSync(serverCfg, 'utf8'), /hostname "After"/)
 })
 
 test('gamedata is installed only for the game library it was measured for', t => {
@@ -218,17 +287,22 @@ test('gamedata is installed only for the game library it was measured for', t =>
   const root = temp(t)
   const settings = { enabled: true, plugins: [] }
   const installed = () => fs.existsSync(path.join(root, 'cstrike/addons/amxmodx/data/gamedata'))
+  assert.equal(gamedataMismatch(root, bundle), false, 'no game library to compare yet')
   fakeGame(root)
   assert.equal(gameRevision(path.join(root, gameLibrary)), REVISION.slice(0, 7))
   prepare(root, bundle, settings)
   assert.equal(installed(), true)
+  assert.equal(gamedataMismatch(root, bundle), false)
   // A newer game library from the unpinned FWGS release: the offsets no longer fit, so they are removed.
   fakeGame(root, '1234abc')
   prepare(root, bundle, settings)
   assert.equal(installed(), false)
+  assert.equal(gamedataMismatch(root, bundle), true)
+  assert.equal(gamedataMismatch(root, null), false, 'no bundle to compare')
   fs.unlinkSync(path.join(root, gameLibrary))
   prepare(root, bundle, settings)
   assert.equal(installed(), false)
+  assert.equal(gamedataMismatch(root, bundle), false)
   fakeGame(root)
   fs.unlinkSync(path.join(bundle, 'regamedll.txt'))
   assert.throws(() => prepare(root, bundle, settings), /missing/)
@@ -255,8 +329,8 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   prepare(root, bundle, settings)
   const amx = path.join(root, 'cstrike/addons/amxmodx')
   const read = (file: string) => fs.readFileSync(path.join(amx, file), 'utf8').trim()
-  assert.equal(read('configs/modules.ini'), 'csx\nengine\nfun')
-  assert.equal(read('configs/plugins.ini'), 'ultimate_sounds.amxx\nstatsx.amxx\nwar3ft.amxx')
+  assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nengine\nfun')
+  assert.equal(read('configs/plugins.ini'), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nwar3ft.amxx')
   for (const file of ['modules/engine_amxx.dylib', 'modules/fun_amxx.dylib', 'data/lang/war3FT.txt',
     'plugins/war3ft.amxx', 'configs/war3ft/war3FT.cfg', 'configs/war3ft/disable/item_gloves.cfg',
     'configs/war3ft/disable/skill_orc_nade.cfg']) {
@@ -265,7 +339,7 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   assert.ok(fs.existsSync(path.join(root, 'cstrike/wc3.css')))
   // Switching to another mode leaves no War3FT modules behind in the module list.
   prepare(root, bundle, { enabled: true, plugins: ['zombie_plague'] })
-  assert.equal(read('configs/modules.ini'), 'csx\nfun\nfakemeta\nhamsandwich\ncstrike')
+  assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfun\nfakemeta\nhamsandwich')
   assert.throws(() => validateAmxx({ enabled: true, plugins: ['zombie_plague', 'war3ft'] }), /one gameplay mode/)
 })
 
@@ -277,9 +351,9 @@ test('Zombie Plague installs its own plugin list, modules, configs and media', t
   const read = (file: string) => fs.readFileSync(path.join(amx, file), 'utf8').trim()
   prepare(root, bundle, { enabled: true, plugins: ['zombie_plague'] })
   // AMX Mod X loads the release's own list after plugins.ini.
-  assert.equal(read('configs/plugins.ini'), 'ultimate_sounds.amxx\nstatsx.amxx')
+  assert.equal(read('configs/plugins.ini'), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx')
   assert.equal(fs.readFileSync(path.join(amx, 'configs/plugins-zombie_plague.ini'), 'utf8'), ZOMBIE_LIST)
-  assert.equal(read('configs/modules.ini'), 'csx\nfun\nfakemeta\nhamsandwich\ncstrike')
+  assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfun\nfakemeta\nhamsandwich')
   for (const file of ['plugins/zp50_core.amxx', 'plugins/zp50_class_zombie.amxx', 'configs/zombieplague.cfg',
     'configs/zombieplague.ini', 'data/lang/zombie_plague.txt', 'data/lang/zombie_plague50.txt',
     ...zombie.modules.map(name => `modules/${name}_amxx.dylib`)]) {
@@ -289,7 +363,7 @@ test('Zombie Plague installs its own plugin list, modules, configs and media', t
   // Turning it off removes its list, so none of its plugins load.
   prepare(root, bundle, { enabled: true, plugins: [] })
   assert.ok(!fs.existsSync(path.join(amx, 'configs/plugins-zombie_plague.ini')))
-  assert.equal(read('configs/modules.ini'), 'csx')
+  assert.equal(read('configs/modules.ini'), 'csx\ncstrike')
   // A bundle missing a plugin the list enables cannot run it. One the list turns off is not needed.
   assert.ok(!zombie.required(bundle).some(file => file.includes('zp50_rewards_money')))
   fs.unlinkSync(path.join(bundle, zombie.folder, 'amxmodx/plugins/zp50_class_zombie.amxx'))
@@ -307,7 +381,8 @@ test('plugin lists name the first word of each line that is not a comment', () =
 test('plugin diagnostics are read-only and available only for AMX servers', () => {
   const server = new Server(() => { throw Error('Not launched in this test.') })
   const sent: string[] = []
-  const run = { settings: defaults(), child: { stdin: { write: (cmd: string) => sent.push(cmd) } } } as unknown as Run
+  const child = { stdin: { write: (cmd: string) => sent.push(cmd) } } as unknown as ChildProcessWithoutNullStreams
+  const run = { settings: defaults(), child, link: stdioLink(child) } as unknown as Run
   server.run = run
   server.update('Online')
   run.settings.amxx.enabled = false

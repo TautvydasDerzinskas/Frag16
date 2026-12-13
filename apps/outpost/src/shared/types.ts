@@ -4,6 +4,45 @@ export type AmxxSettings = { enabled: boolean; plugins: string[] };
 
 export type PoolEntry = { map: string; minutes: number };
 
+/** Game rules a host can change, saved with the server and applied as console variables. */
+export type Rules = {
+  friendlyFire: boolean;
+  /** Counter-terrorists may buy the tactical shield. Needs AMX Mod X: the game has no setting for it. */
+  shield: boolean;
+  /** Moves players to even out the teams, which may differ by two at most. */
+  teamBalance: boolean;
+  /** Both teams, and the dead, hear everyone. */
+  allTalk: boolean;
+  flashlight: boolean;
+  footsteps: boolean;
+  /** Kicks players who kill teammates or hostages, and makes them sit out the next round. */
+  kickTeamKillers: boolean;
+  /** Whom dead players may watch. */
+  deadView: "team" | "any";
+  /** Minutes, in quarter minutes. */
+  roundTime: number;
+  /** Seconds. */
+  freezeTime: number;
+  /** Minutes, in quarter minutes. */
+  buyTime: number;
+  startMoney: number;
+};
+
+/** Which team YaPB's bots join. */
+export type BotTeam = "any" | "T" | "CT";
+
+/** YaPB bots, saved with the server. */
+export type Bots = {
+  enabled: boolean;
+  /** Bots join until the server has this many players, and one leaves each time a person joins. */
+  fill: number;
+  /** 0 to 4, Newbie to Godlike. */
+  skill: number;
+  /** No bots on an empty server: they come when a person joins and leave with the last one. */
+  waitForPlayer: boolean;
+  team: BotTeam;
+};
+
 export type Settings = {
   name: string;
   map: string;
@@ -14,6 +53,8 @@ export type Settings = {
   rotate: boolean;
   pool: PoolEntry[];
   amxx: AmxxSettings;
+  rules: Rules;
+  bots: Bots;
 };
 
 export type Plugin = {
@@ -34,7 +75,8 @@ export type Player = { name: string; score: number; seconds: number };
 
 export type ServerStatus = "Offline" | "Starting" | "Online" | "No response" | "Stopping" | "Failed";
 
-export type ServerInfo = { name: string; map: string; players: number; slots: number };
+/** What a server says about itself. `players` counts bots too. */
+export type ServerInfo = { name: string; map: string; players: number; slots: number; bots?: number };
 
 export type ServerState = Partial<ServerInfo> & {
   status: ServerStatus;
@@ -52,7 +94,11 @@ export type Snapshot = {
   maps: string[];
   catalog: Plugin[];
   amxxAvailable: boolean;
+  /** The installed game library doesn't fit the AMX Mod X build's gamedata, so its plugins can't read player data. */
+  gamedataMismatch: boolean;
   installed: boolean;
+  /** YaPB is in the engine folder. Engines installed before Outpost shipped bots lack it until installBots runs. */
+  botsInstalled: boolean;
   address: string;
   state: ServerState;
   logs: LogEntry[];
@@ -66,6 +112,7 @@ export type OutpostApi = {
   browse(): Promise<string | undefined>;
   save(settings: Settings): Promise<Snapshot>;
   install(): Promise<Snapshot>;
+  installBots(): Promise<Snapshot>;
   start(): Promise<void>;
   stop(): Promise<void>;
   command(text: string): Promise<void>;
@@ -79,4 +126,4 @@ export type OutpostApi = {
 };
 
 /** IPC channels the renderer may invoke; each maps to an `OutpostApi` method of the same name. */
-export const channels = ["snapshot", "browse", "save", "install", "start", "stop", "command", "changeMap", "clear", "copy"] as const;
+export const channels = ["snapshot", "browse", "save", "install", "installBots", "start", "stop", "command", "changeMap", "clear", "copy"] as const;

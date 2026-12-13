@@ -1,6 +1,9 @@
 // The tab strip: an ARIA tablist with arrow-key movement and Cmd/Ctrl+1–6 shortcuts.
 import { $, $$ } from './dom.ts'
 
+// The window's own tabs, not the Settings tab's sections, which are a tablist of their own.
+const strip = '.tabs[role="tablist"]'
+
 export const panels = ['server', 'terminal', 'roster', 'rotation', 'plugins', 'settings'] as const
 export type Panel = (typeof panels)[number]
 
@@ -16,7 +19,7 @@ export function onSelect(listener: (panel: Panel) => void): void {
 
 export function select(panel: Panel, focus = false): void {
   selected = panel
-  for (const tab of $$<HTMLButtonElement>('[role="tab"]')) {
+  for (const tab of $$<HTMLButtonElement>(strip + ' [role="tab"]')) {
     const active = tab.dataset.panel === panel
     tab.setAttribute('aria-selected', String(active))
     tab.tabIndex = active ? 0 : -1
@@ -27,11 +30,11 @@ export function select(panel: Panel, focus = false): void {
 }
 
 export function initTabs(): void {
-  const tabs = $$<HTMLButtonElement>('[role="tab"]')
+  const tabs = $$<HTMLButtonElement>(strip + ' [role="tab"]')
   for (const tab of tabs) {
     tab.addEventListener('click', () => { if (isPanel(tab.dataset.panel)) select(tab.dataset.panel) })
   }
-  $('[role="tablist"]').addEventListener('keydown', event => {
+  $(strip).addEventListener('keydown', event => {
     const index = tabs.findIndex(tab => tab === document.activeElement)
     if (index < 0) return
     const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key]

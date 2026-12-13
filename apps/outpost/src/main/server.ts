@@ -1,16 +1,25 @@
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process'
 import { EventEmitter } from 'node:events'
-import { createInterface } from 'node:readline'
+import fs from 'node:fs'
+import path from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import type { LogEntry, LogLevel, ServerState, ServerStatus, Settings } from '../shared/types.ts'
+import { pluginCvars } from './amxx.ts'
+import { botCvars } from './bots.ts'
+import { type ConsoleLink, freePort, logFile, readLines, stdioLink, tailLines, xrconArgs, xrconLink } from './console.ts'
 import { maps } from './config.ts'
 import { checkData, type Launch } from './launch.ts'
+import { changes, ruleCvars } from './rules.ts'
 import { checkPort, query, queryPlayers } from './query.ts'
 
 export type Run = {
   settings: Settings
   readyPlugins: Set<string>
   child?: ChildProcessWithoutNullStreams
+  /** The server's console: commands go in through it. */
+  link?: ConsoleLink
+  /** On Windows, the engine's log file being followed for its output. */
+  tail?: { stop(): Promise<void> }
   closed?: Promise<void>
   timer?: NodeJS.Timeout
   fallback?: NodeJS.Timeout
@@ -18,6 +27,8 @@ export type Run = {
   stopping?: boolean
   failure?: string
   amxxLoaded?: boolean
+  /** YaPB loaded with the server, so bot settings reach it live. */
+  bots?: boolean
   map?: string
   mapSince?: number
   since?: number
@@ -68,29 +79,49 @@ export class Server extends EventEmitter {
     this.update('Starting')
     try {
       const launch = this.launcher(settings)
+      run.bots = !!launch.bots
       await checkPort(settings.port, settings.lan)
+      const xrcon = launch.console === 'xrcon' ? await freePort() : 0
       if (this.run !== run) return
+      let args = launch.args
+      const log = path.join(launch.options.cwd, logFile)
+      if (xrcon) {
+        args = [...args, ...xrconArgs(xrcon)]
+        // The engine truncates its log when it opens it; a stale one must not be read as this run's output.
+        fs.rmSync(log, { force: true })
+      }
       this.log(`Starting ${settings.map} on UDP port ${settings.port}.`)
-      const child = spawn(launch.file, launch.args, { windowsHide: true, ...launch.options, stdio: 'pipe' }) as ChildProcessWithoutNullStreams
+      const child = spawn(launch.file, args, { windowsHide: true, ...launch.options, stdio: 'pipe' }) as ChildProcessWithoutNullStreams
       run.child = child
       child.stdin.on('error', () => {}) // The child can exit while quit is in flight.
-      for (const stream of [child.stdout, child.stderr]) {
-        createInterface({ input: stream }).on('line', text => {
-          text = stripVTControlCharacters(text).replace(/^\[\d\d:\d\d:\d\d\] /, '')
-          if (text.startsWith('[Outpost] AMX Mod X core loaded')) run.amxxLoaded = true
-          if (text.includes('-------- Mapchange to ')) run.readyPlugins.clear()
-          const plugin = pluginReady.get(text)
-          if (plugin) run.readyPlugins.add(plugin)
-          if (text.trim()) this.log(text, 'output')
-        })
+      const output = (text: string) => {
+        text = stripVTControlCharacters(text).replace(/^\[\d\d:\d\d:\d\d\] /, '')
+        if (text.startsWith('[Outpost] AMX Mod X core loaded')) run.amxxLoaded = true
+        if (text.includes('-------- Mapchange to ')) run.readyPlugins.clear()
+        const plugin = pluginReady.get(text)
+        if (plugin) run.readyPlugins.add(plugin)
+        if (text.trim()) this.log(text, 'output')
+      }
+      if (xrcon) {
+        // The log has every line; anything on the pipes would repeat it. They are still drained, so they never fill.
+        child.stdout.resume()
+        child.stderr.resume()
+        run.tail = tailLines(log, output)
+        run.link = xrconLink(xrcon, message => this.log(message, 'error'))
+      } else {
+        readLines(child, output)
+        run.link = stdioLink(child)
       }
       child.once('error', e => {
         run.failure = e.message
       })
       run.closed = new Promise<void>(resolve => {
-        child.once('close', (code, signal) => {
+        child.once('close', async (code, signal) => {
           clearInterval(run.timer)
           clearTimeout(run.fallback)
+          run.link?.close()
+          // The last lines the engine logged come before the stop or failure they explain.
+          await run.tail?.stop()
           this.run = null
           if (run.stopping) {
             this.log('Server stopped.')
@@ -120,8 +151,12 @@ export class Server extends EventEmitter {
     const run = this.run
     if (!run?.child) return
     if (run.settings.name !== settings.name) {
-      run.child.stdin.write(`hostname "${settings.name}"\n`)
+      run.link?.send(`hostname "${settings.name}"`)
     }
+    // Each rule reaches the game when it next reads its variable: some at once, others at the next round.
+    const cvars = ({ rules, amxx, bots }: Settings) =>
+      [...ruleCvars(rules), ...amxx.enabled ? pluginCvars(rules) : [], ...run.bots ? botCvars(bots) : []]
+    for (const line of changes(cvars(run.settings), cvars(settings))) run.link?.send(line)
     if (JSON.stringify(run.settings.pool) !== JSON.stringify(settings.pool) ||
         run.settings.rotate !== settings.rotate) run.mapSince = Date.now()
     run.settings = settings
@@ -134,7 +169,7 @@ export class Server extends EventEmitter {
     checkData(run.settings.folder, map)
     this.log('Changing map to ' + map + '…')
     run.mapSince = Date.now()
-    run.child.stdin.write('changelevel ' + map + '\n')
+    run.link?.send('changelevel ' + map)
   }
 
   command(value: unknown): void {
@@ -151,7 +186,7 @@ export class Server extends EventEmitter {
       /^say [\p{L}\p{N} .,!?_-]{1,120}$/u.test(text)
     if (!allowed) throw Error('Unknown command or invalid arguments. Type help for commands.')
     this.log('> ' + text, 'input')
-    this.run?.child?.stdin.write(text + '\n')
+    this.run?.link?.send(text)
   }
 
   async poll(run: Run, port: number): Promise<void> {
@@ -164,7 +199,7 @@ export class Server extends EventEmitter {
       run.deadline = Date.now() + 10000
       if (run.map !== info.map) {
         if (run.settings.amxx?.enabled) {
-          if (run.amxxLoaded) run.child?.stdin.write('amxx plugins\n')
+          if (run.amxxLoaded) run.link?.send('amxx plugins')
           else this.log('AMX Mod X did not confirm startup. Check the console output.', 'error')
         }
         run.map = info.map
@@ -200,7 +235,7 @@ export class Server extends EventEmitter {
     run.stopping = true
     clearInterval(run.timer)
     this.update('Stopping')
-    run.child.stdin.end('quit\n')
+    run.link?.close('quit')
     run.fallback = setTimeout(() => {
       run.child?.kill('SIGKILL')
     }, 2000)

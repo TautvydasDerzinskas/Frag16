@@ -23,6 +23,21 @@ export function installed(root: string): boolean {
     fs.existsSync(path.join(root, 'cstrike', 'dlls', build[3]))
 }
 
+/** YaPB, which FWGS ships beside each game library in the CS module download: yapb_arm64.dylib, yapb_amd64.so… */
+export const botLibrary = (gameLibrary: string): string => gameLibrary.replace(/^(cs|mp)_/, 'yapb_')
+
+/** Where YaPB is in an engine folder, relative to the game folder, or undefined on a platform without a build. */
+export const botPath: string | undefined = build && 'dlls/' + botLibrary(build[3])
+
+export function botsInstalled(root: string): boolean {
+  return !!botPath && fs.existsSync(path.join(root, 'cstrike', botPath))
+}
+
+/** The files the engine needs from the CS module download. */
+export function clientFiles(gameLibrary: string): string[] {
+  return ['cstrike/dlls/' + gameLibrary, 'cstrike/cl_dlls/' + gameLibrary.replace(/^(cs|mp)/, 'client')]
+}
+
 async function download(repo: string, file: string, signal?: AbortSignal): Promise<Buffer> {
   const base = 'https://github.com/FWGS/' + repo + '/releases/download/continuous/'
   const metadata = await fetch('https://api.github.com/repos/FWGS/' + repo + '/releases/tags/continuous', { signal })
@@ -39,25 +54,65 @@ async function download(repo: string, file: string, signal?: AbortSignal): Promi
   return data
 }
 
-export async function install(root: string, log: (message: string, level?: LogLevel) => void, signal?: AbortSignal): Promise<void> {
+type Log = (message: string, level?: LogLevel) => void
+
+const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : '/usr/bin/tar'
+
+/** Downloads one FWGS release file into `temp` and extracts `members` of it (all of it when empty) into `target`. */
+async function fetchAndExtract(repo: string, name: string, temp: string, target: string, members: string[], log: Log,
+  signal?: AbortSignal): Promise<void> {
+  log('Downloading and verifying FWGS/' + repo + '…')
+  const file = path.join(temp, name)
+  await fs.promises.writeFile(file, await download(repo, name, signal))
+  await execFile(tar, ['-xf', file, '-C', target, ...members], { signal, windowsHide: true })
+}
+
+/**
+ * Extracts YaPB on its own, so a download without it still installs the engine, with bots unavailable. A failed
+ * extraction (a full disk, say) leaves no part of the library, which would count as installed.
+ */
+export async function extractBots(file: string, target: string, log: Log, signal?: AbortSignal): Promise<void> {
+  if (!build || !botPath) return
+  try {
+    await execFile(tar, ['-xf', file, '-C', target, 'cstrike/' + botPath], { signal, windowsHide: true })
+  } catch (error) {
+    await fs.promises.rm(path.join(target, 'cstrike', botPath), { force: true })
+    if (signal?.aborted) throw error
+    log('This CS module download has no YaPB, so bots are unavailable.', 'error')
+  }
+}
+
+export async function install(root: string, log: Log, signal?: AbortSignal): Promise<void> {
   if (!build) throw Error('This OS or CPU is not supported yet.')
   const temp = await fs.promises.mkdtemp(root + '-install-')
   const target = path.join(temp, 'files')
-  const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : '/usr/bin/tar'
   try {
     await fs.promises.mkdir(target)
-    for (const [index, repo] of (['xash3d-fwgs', 'cs16-client'] as const).entries()) {
-      log('Downloading and verifying FWGS/' + repo + '…')
-      const name = build[index === 0 ? 0 : 1]
-      const file = path.join(temp, name)
-      await fs.promises.writeFile(file, await download(repo, name, signal))
-      const extra = index === 1 ? ['cstrike/dlls/' + build[3], 'cstrike/cl_dlls/' + build[3].replace(/^(cs|mp)/, 'client')] :
-        process.platform === 'linux' ? ['--strip-components=1'] : []
-      await execFile(tar, ['-xf', file, '-C', target, ...extra], { signal, windowsHide: true })
-    }
+    await fetchAndExtract('xash3d-fwgs', build[0], temp, target, process.platform === 'linux' ? ['--strip-components=1'] : [],
+      log, signal)
+    await fetchAndExtract('cs16-client', build[1], temp, target, clientFiles(build[3]), log, signal)
+    await extractBots(path.join(temp, build[1]), target, log, signal)
     if (!installed(target)) throw Error('Missing engine files after extraction.')
     await fs.promises.rename(target, root)
-    log('Xash3D and CS server module installed.', 'success')
+    log(botsInstalled(root) ? 'Xash3D, the CS server module and YaPB bots installed.' : 'Xash3D and CS server module installed.',
+      'success')
+  } finally {
+    await fs.promises.rm(temp, { recursive: true, force: true })
+  }
+}
+
+/** Adds YaPB to an engine installed before Outpost shipped bots, from the same CS module download. */
+export async function installBots(root: string, log: Log, signal?: AbortSignal): Promise<void> {
+  if (!build || !botPath) throw Error('This OS or CPU is not supported yet.')
+  if (!installed(root)) throw Error('Install the engine first.')
+  const temp = await fs.promises.mkdtemp(root + '-bots-')
+  try {
+    log('Downloading and verifying FWGS/cs16-client…')
+    const file = path.join(temp, build[1])
+    await fs.promises.writeFile(file, await download('cs16-client', build[1], signal))
+    await execFile(tar, ['-xf', file, '-C', temp, 'cstrike/' + botPath], { signal, windowsHide: true })
+    await fs.promises.rename(path.join(temp, 'cstrike', botPath), path.join(root, 'cstrike', botPath))
+    log('YaPB bots installed.', 'success')
   } finally {
     await fs.promises.rm(temp, { recursive: true, force: true })
   }

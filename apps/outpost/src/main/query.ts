@@ -18,7 +18,11 @@ export function parseInfo(packet: Buffer): ServerInfo | undefined {
   }
   if (!legacy) offset += 2 // Steam app ID
   if (fields.at(-2) !== 'cstrike' || packet.length < offset + 2) return
-  return { name: fields.at(-4) ?? '', map: fields.at(-3) ?? '', players: packet[offset] ?? 0, slots: packet[offset + 1] ?? 0 }
+  const info: ServerInfo = { name: fields.at(-4) ?? '', map: fields.at(-3) ?? '', players: packet[offset] ?? 0, slots: packet[offset + 1] ?? 0 }
+  // Of the players, how many are bots: next in Source-style replies, as Xash3D sends. Legacy GoldSrc replies put it
+  // at their end, after mod details.
+  if (!legacy && packet.length > offset + 2) info.bots = packet[offset + 2]
+  return info
 }
 
 export function parsePlayers(packet: Buffer): Player[] | undefined {

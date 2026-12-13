@@ -2,11 +2,21 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { SpawnOptions } from 'node:child_process'
 import type { Settings } from '../shared/types.ts'
-import { prepare } from './amxx.ts'
-import { validate } from './config.ts'
-import { build, installed } from './runtime.ts'
+import { prepare, writeAmxxConfig } from './amxx.ts'
+import { prepareBots, writeBotConfig } from './bots.ts'
+import { saveSettings, validate } from './config.ts'
+import { type ConsoleKind, consoleKind } from './console.ts'
+import { ruleCvars } from './rules.ts'
+import { build, botsInstalled, installed } from './runtime.ts'
 
-export type Launch = { file: string; args: string[]; options: SpawnOptions & { cwd: string; env: NodeJS.ProcessEnv } }
+/**
+ * How to start the server; `bots` says YaPB loads with it, so bot settings can change while it runs, and `console`
+ * how its console is reached (standard streams unless given).
+ */
+export type Launch = {
+  file: string; args: string[]; options: SpawnOptions & { cwd: string; env: NodeJS.ProcessEnv }; bots?: boolean
+  console?: ConsoleKind
+}
 
 export function checkData(folder: string, map: string): void {
   if (!folder) throw Error('Choose a game folder in Settings.')
@@ -17,12 +27,29 @@ export function checkData(folder: string, map: string): void {
   }
 }
 
-export function writeConfig(root: string, name: string): void {
+export function writeConfig(root: string, { name, rules }: Pick<Settings, 'name' | 'rules'>): void {
   // Xash executes server.cfg after command-line cvars. Shadow the stock file
   // in our writable overlay so a map change also keeps these settings.
   fs.writeFileSync(path.join(root, 'cstrike', 'server.cfg'),
     [`hostname "${name}"`, 'sv_lan 1', 'public 0', 'sv_cheats 0', 'sv_aim 0',
-      'sv_query_rate_limit 4', 'mp_timelimit 0', ''].join('\n'))
+      'sv_query_rate_limit 4', 'mp_timelimit 0', ...ruleCvars(rules), ''].join('\n'))
+}
+
+/** Rewrites the files a running server reads again on each new map, after a save. */
+export function refreshConfig(root: string, settings: Settings): void {
+  writeConfig(root, settings)
+  if (settings.amxx.enabled) writeAmxxConfig(root, settings.rules)
+  if (botsInstalled(root)) writeBotConfig(root, settings.bots)
+}
+
+/**
+ * Saves settings to `file`, then, while a server runs from `root`, the files it reads on the next map. Those change only
+ * once the save succeeds, so a save that fails leaves the server on the settings it had.
+ */
+export function saveAndRefresh(file: string, root: string, next: Settings, running: boolean): Settings {
+  const saved = saveSettings(file, next)
+  if (running) refreshConfig(root, saved)
+  return saved
 }
 
 export function checkMaps({ folder, map, rotate, pool }: Settings): void {
@@ -33,11 +60,13 @@ export function checkMaps({ folder, map, rotate, pool }: Settings): void {
 /** Validates settings, prepares the engine folder and returns the command that starts the server. */
 export function plan(data: unknown, root: string, bundle: string | null = null): Launch {
   const settings = validate(data)
-  const { port, map, name, slots, lan, folder } = settings
+  const { port, map, slots, lan, folder } = settings
   checkMaps(settings)
   if (!build || !installed(root)) throw Error('Install Xash3D in Settings first.')
-  writeConfig(root, name)
-  const args = [...prepare(root, bundle, settings.amxx), '-dedicated', '-nowriteconfig', '-noip6', '-ip', lan ? '0.0.0.0' : '127.0.0.1',
+  writeConfig(root, settings)
+  const metamod = prepare(root, bundle, settings.amxx, settings.rules)
+  const bots = prepareBots(root, settings, metamod.length > 0)
+  const args = [...metamod, ...bots, '-dedicated', '-nowriteconfig', '-noip6', '-ip', lan ? '0.0.0.0' : '127.0.0.1',
     '-port', String(port), '-rodir', folder, '-game', 'cstrike',
     '+sv_lan', '1', '+public', '0', '+maxplayers', String(slots), '+map', map]
   const env = { ...process.env }
@@ -47,6 +76,6 @@ export function plan(data: unknown, root: string, bundle: string | null = null):
   } else if (process.platform === 'linux') {
     env.LD_LIBRARY_PATH = root
   }
-  return { file: path.join(root, build[2]), args, options: { cwd: root, env } }
+  return { file: path.join(root, build[2]), args, options: { cwd: root, env }, bots: botsInstalled(root), console: consoleKind }
 }
 

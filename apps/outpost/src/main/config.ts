@@ -2,7 +2,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { PoolEntry, Settings } from '../shared/types.ts'
+import { defaultBots, defaultRules } from '../shared/game.ts'
 import { validateAmxx } from './amxx.ts'
+import { validateBots } from './bots.ts'
+import { validateRules } from './rules.ts'
 
 export const maps = ['de_dust2', 'de_inferno', 'de_nuke', 'de_dust', 'de_train', 'de_aztec',
   'de_cbble', 'cs_office', 'cs_italy', 'cs_assault', 'cs_militia', 'as_oilrig', 'cs_747',
@@ -12,7 +15,8 @@ export const maps = ['de_dust2', 'de_inferno', 'de_nuke', 'de_dust', 'de_train',
 export function defaults(): Settings {
   return {
     name: 'My CS 1.6 Server', map: maps[0] ?? 'de_dust2', slots: 16, port: 27015,
-    lan: false, folder: '', rotate: false, amxx: validateAmxx(),
+    lan: false, folder: '', rotate: false, amxx: validateAmxx(), rules: defaultRules(),
+    bots: defaultBots(),
     pool: maps.slice(0, 3).map(map => ({ map, minutes: 20 }))
   }
 }
@@ -42,7 +46,8 @@ export function validate(input: unknown): Settings {
     }
     return { map: entry.map, minutes: entry.minutes }
   })
-  return { name: name.trim(), map, slots, port, lan, folder, rotate, pool: rotation, amxx: validateAmxx(data.amxx) }
+  return { name: name.trim(), map, slots, port, lan, folder, rotate, pool: rotation, amxx: validateAmxx(data.amxx),
+    rules: validateRules(data.rules), bots: validateBots(data.bots, slots) }
 }
 
 export function saveSettings(file: string, data: unknown): Settings {

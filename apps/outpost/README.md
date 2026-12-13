@@ -26,7 +26,7 @@ The macOS build was tested on Apple Silicon. It is ad-hoc signed for local use a
 
 ## Hosting and joining
 
-- **Settings** changes the server name live. Stop hosting to change player capacity, startup map, network, UDP port or game folder.
+- **Settings** has three sections: **General**, **Game rules** and **Bots**. General changes the server name live. Stop hosting to change player capacity, startup map, network, UDP port or game folder.
 - **Map** selects a startup map while offline. While online it switches maps immediately for everyone, leaving the startup setting intact.
 - **Players** shows names, scores and connected times returned by the engine. Refreshes run every two seconds. A server may withhold the detailed roster.
 - **Map rotation** lets you add, remove and reorder maps. Pick different maps, set 1–180 minutes per entry, enable **Auto-rotate** and save. Changes restart the current timer. Rotation uses elapsed time even on an empty server and can interrupt a round. A map outside the pool runs for 20 minutes before the first entry. The final entry loops to the first.
@@ -34,6 +34,16 @@ The macOS build was tested on Apple Silicon. It is ad-hoc signed for local use a
 - **Local only** binds IPv4 loopback. For LAN hosting, choose **Local network (LAN)** in Settings before starting. This binds all IPv4 interfaces with LAN mode enabled and public listing off. Use a trusted network. On multi-interface hosts verify the displayed private IP is on the players' subnet.
 
 Players need their own compatible game content and [Xash3D FWGS with CS16Client](https://github.com/FWGS/cs16-client#installation). In the client console, enter `connect 127.0.0.1:27015` on this computer or substitute the host's LAN address and selected port. There is no Steam login in the server workflow. Compatibility with arbitrary GoldSrc clients is unverified.
+
+## Game rules and bots
+
+**Game rules** holds friendly fire, the tactical shield, team balance, all talk, flashlight, footsteps, kicking team killers and what dead players may watch, plus round time (1–9 minutes), freeze time (0–15 seconds), buy time (15 seconds to 5 minutes) and start money ($800–$16,000). New servers use Counter-Strike 1.6's defaults, except for rounds of 2 minutes 30 seconds and no shield. The rules go into `server.cfg`, so every map keeps them. Saving while the server runs sends only the changed settings to its console, and nothing restarts. Each row's tag says when a change takes effect: **now**, **next round**, or for start money **new players**, since players already in a team keep their own money.
+
+The shield rule needs AMX Mod X, because Outpost's own `outpost_rules` plugin blocks the purchase. Zombie Plague sets flashlight and buy time itself, so those rows are locked while it is on.
+
+**Bots** runs [YaPB](https://github.com/yapb/yapb), which FWGS ships beside the CS server module. Bots fill the server: with **Fill to 6** and 3 people online, 3 bots play, and one leaves each time a person joins. One slot always stays free for the next person. With **Wait for a person** on, an empty server has no bots. Skill runs from Newbie to Godlike. **Bots' team** applies to bots that join after the change. The other settings apply at once. The dock counts people and bots apart (`3 + 3 bots / 16`).
+
+Engines installed before Outpost had bots lack YaPB. Choose **Download YaPB** under **Bots**: it downloads the CS server module again, checks its digest and adds only YaPB. Where AMX Mod X runs, YaPB loads as a Metamod plugin. Elsewhere it loads in front of the game library. For a map without a navigation graph, YaPB downloads one from its graph database on GitHub, checking TLS against the root certificates that ship with Outpost. Nothing is uploaded. Outpost writes YaPB's settings and its own list of bot names to `engine-v1/cstrike/addons/yapb/conf/` on each start.
 
 ## AMX Mod X on Apple Silicon
 

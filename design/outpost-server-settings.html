@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outpost server settings: game rules and bots</title>
+<meta name="claude:search" content="Three layout options for game rules and YaPB bot settings in the Outpost desktop server manager, as working mockups in the Retro Panel theme.">
+<style>
+/* VOICE a product decision, shown as three working Outpost windows
+   IDEA game rules and bots where a host expects them, with what each change does to a running server
+   PICTURE each option is the Outpost window (layout A, launcher tabs) at true size, scaled to fit
+   COLOUR Retro Panel tokens: olive ground #3e4637, panel #4c5844, accent #c4b550, players green, bots yellow
+   TYPE Verdana bold titles, Tahoma 12px UI
+   LAYOUT stacked option bands: name and pitch left, verdict right, window below; a settings table and comparison at the end */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--sel:#958831;--sel-text:#f6f0cc;--good:#a9c76c;--warn:#dca44c;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--mono:"Courier New",Courier,monospace;--bar:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 Verdana,Tahoma,sans-serif;letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 Verdana,Tahoma,sans-serif;color:#fff;margin:0}
+p{margin:0}
+.lead{max-width:72ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.lead b{color:var(--text)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+.controls label{font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg)}
+.seg button{font:13px var(--ui);color:var(--text-2);background:none;border:0;padding:8px 13px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+button:focus-visible{outline:1px dotted var(--accent-text);outline-offset:-3px}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:12px 32px;align-items:start;margin-bottom:16px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:#1e2119;font:bold 17px Verdana,sans-serif;vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:62ch}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.rec{display:inline-block;margin-left:10px;padding:1px 7px;font:bold 11px var(--ui);color:#1e2119;background:var(--good);vertical-align:5px}
+.stage{position:relative;overflow:hidden;background:#2f3529;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+
+/* The Outpost window */
+.screen{position:absolute;left:0;top:0;width:960px;height:600px;transform-origin:0 0;font:12px/1.35 var(--ui);color:var(--text);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.screen svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.screen button{font:inherit;color:inherit}
+.r{border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.s{border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:22px;padding:0 10px;background:var(--panel-2);color:#fff;white-space:nowrap;cursor:pointer;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.btn.pri{color:var(--accent-text);font-weight:bold}
+.btn.go{height:30px;padding:0 16px;font-size:13px}
+.btn.stop{color:#ffcfbf}
+.mono{font-family:var(--mono);font-size:11.5px}
+.mut{color:var(--muted)}
+.lamp{display:inline-flex;align-items:center;gap:6px;font-weight:bold}
+.lamp i{width:9px;height:9px;border:1px solid var(--lo);background:var(--good);box-shadow:0 0 6px var(--good)}
+.off .lamp i{background:var(--dim);box-shadow:none}
+.off .lamp{color:var(--muted)}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:6px;height:22px;padding:0 8px;background:var(--panel-2);color:#fff;font-weight:bold;border-bottom:1px solid var(--lo);flex:none}
+.hdr small{font-weight:normal;color:var(--muted)}
+.tabs{display:flex;gap:2px;padding:0 10px;height:30px;align-items:flex-end;flex:none}
+.tab{height:25px;padding:0 12px;display:flex;align-items:center;gap:6px;background:var(--row);color:var(--text-2);border:1px solid;border-color:var(--hi) var(--lo) transparent var(--hi);cursor:pointer}
+.tab[aria-current=true]{height:30px;background:var(--panel);color:var(--accent-text);font-weight:bold;margin-bottom:-1px;border-bottom-color:var(--panel)}
+.tab .new{font-size:9px;font-weight:bold;color:#1e2119;background:var(--accent);padding:0 3px}
+.placeholder{flex:1;display:grid;place-items:center;color:var(--muted);text-align:center;padding:20px}
+
+/* Settings pieces */
+.grp{background:var(--row);display:flex;flex-direction:column;min-height:0}
+.rows{padding:3px 8px 6px;display:grid}
+.set{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:27px;padding:2px 0;border-top:1px solid var(--bg)}
+.set:first-child{border-top:0}
+.set .lbl{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.set small{display:block;width:100%;color:var(--muted);font-size:10.5px;line-height:1.25}
+.when{font-size:9.5px;color:var(--dim);border:1px solid var(--lo);padding:0 3px;line-height:13px}
+.sw{position:relative;width:34px;height:17px;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);cursor:pointer;padding:0}
+.sw i{position:absolute;top:1px;left:1px;width:15px;height:13px;background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.sw[aria-checked=true]{background:var(--sel)}
+.sw[aria-checked=true] i{left:16px;background:var(--accent)}
+.step{display:inline-flex;align-items:stretch;height:22px}
+.step button{width:20px;background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer;color:#fff;padding:0;font-weight:bold}
+.step output{min-width:58px;display:grid;place-items:center;background:var(--bg);border-block:1px solid var(--lo);font-weight:bold;color:#fff;padding:0 4px}
+.pick{display:inline-flex;gap:1px}
+.pick button{height:22px;padding:0 6px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);color:var(--text-2);cursor:pointer;font-size:11px}
+.pick button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+.slots{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px}
+.slots i{height:13px;background:var(--bg);border:1px solid var(--lo)}
+.slots i.h{background:var(--good);border-color:#46553a}
+.slots i.b{background:var(--accent);border-color:#6e6630}
+.key{display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--muted)}
+.key span{display:inline-flex;align-items:center;gap:4px}
+.key i{width:9px;height:9px;display:inline-block;border:1px solid var(--lo)}
+.say{padding:6px 8px;background:var(--bg);color:var(--text-2);font-size:11.5px;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.say b{color:#fff}
+.dim .set:not(.master){opacity:.45}
+.actions{display:flex;align-items:center;gap:6px;flex:none}
+.actions .sp{flex:1}
+.preset{display:grid;gap:3px;padding:7px 8px;text-align:left;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer;align-content:start}
+.preset b{color:#fff;font-size:12.5px}
+.preset small{color:var(--muted);font-size:10.5px;line-height:1.3}
+.preset[aria-pressed=true]{background:var(--sel);border-color:var(--accent)}
+.preset[aria-pressed=true] small{color:var(--sel-text)}
+.subnav{display:grid;gap:2px;align-content:start}
+.subnav button{height:26px;display:flex;align-items:center;gap:6px;padding:0 8px;text-align:left;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer;color:var(--text-2)}
+.subnav button[aria-current=true]{background:var(--sel);color:#fff;font-weight:bold}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:7px 12px;align-items:center}
+.kv>span{color:var(--muted)}
+.field{height:22px;padding:0 6px;background:var(--bg);display:flex;align-items:center;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);white-space:nowrap;overflow:hidden}
+
+/* Tables below the options */
+.cmp-wrap{overflow-x:auto}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel)}
+.cmp th,.cmp td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--row);vertical-align:top}
+.cmp thead th{background:var(--panel-2);color:#fff}
+.cmp td:first-child{font-weight:bold;color:var(--accent-text);white-space:nowrap}
+.cmp code{font:12.5px var(--mono);color:var(--text-2)}
+.cmp tr.sub td{background:var(--row);color:#fff;font-weight:bold}
+.foot{color:var(--muted);font-size:13px}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp{font-size:13px}.cmp th,.cmp td{padding:7px 6px}}
+@media(prefers-reduced-motion:no-preference){.sw i{transition:left .12s}}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+  <h1>Outpost: game rules and bots</h1>
+  <p class="lead">Each option below is the Outpost window (layout A, the tabs you picked) with friendly fire, the tactical shield, other common rules and <b>YaPB bots</b>. Bots <b>fill</b> the server: with "fill to 6" and 3 players online, 3 bots play, and one leaves each time a player joins.</p>
+  <p class="lead">Every switch, stepper and tab works. The small tags say when a change reaches a running server: <b>now</b>, at the <b>next round</b>, or at the <b>next map</b>. Nothing needs a restart.</p>
+  <div class="controls">
+    <label>Server</label>
+    <div class="seg" role="group" aria-label="Server state"><button type="button" data-on="1" aria-pressed="true">Online</button><button type="button" data-on="0" aria-pressed="false">Offline</button></div>
+    <label>Players online</label>
+    <div class="seg" role="group" aria-label="Players online" id="humans"></div>
+  </div>
+</div></section>
+
+<div id="options"></div>
+
+<section class="band opt"><div class="wrap">
+  <h2 style="margin-bottom:6px">The settings, in all three</h2>
+  <p class="lead" style="margin-bottom:14px">Defaults follow Counter-Strike 1.6's own unless noted. Zombie Plague and War3FT set some of these themselves; Outpost will grey out what a mode controls and say so.</p>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th>Setting</th><th>Choices</th><th>Default</th><th>Reaches a running server</th><th>Under the hood</th></tr></thead>
+    <tbody>
+      <tr class="sub"><td colspan="5">Rules</td></tr>
+      <tr><td>Friendly fire</td><td>Off, on</td><td>Off</td><td>Now</td><td><code>mp_friendlyfire</code></td></tr>
+      <tr><td>Tactical shield</td><td>Off, on</td><td>Off</td><td>Now</td><td>AMX Mod X weapon restriction (the game has no setting for it); the web buy screen follows it</td></tr>
+      <tr><td>Team balance</td><td>Off, on</td><td>On</td><td>Next round</td><td><code>mp_autoteambalance</code>, <code>mp_limitteams 2</code></td></tr>
+      <tr><td>All talk</td><td>Off, on</td><td>Off</td><td>Now</td><td><code>sv_alltalk</code>: both teams and the dead hear everyone</td></tr>
+      <tr><td>Flashlight</td><td>Off, on</td><td>On</td><td>Now</td><td><code>mp_flashlight</code></td></tr>
+      <tr><td>Footsteps</td><td>Off, on</td><td>On</td><td>Now</td><td><code>mp_footsteps</code></td></tr>
+      <tr><td>Kick team killers</td><td>Off, on</td><td>On</td><td>Now</td><td><code>mp_autokick</code>, <code>mp_tkpunish</code></td></tr>
+      <tr><td>Dead players watch</td><td>Own team, anyone</td><td>Own team</td><td>Now</td><td><code>mp_forcecamera</code></td></tr>
+      <tr class="sub"><td colspan="5">Rounds</td></tr>
+      <tr><td>Round time</td><td>1 to 9 minutes</td><td>2.5 min (Outpost)</td><td>Next round</td><td><code>mp_roundtime</code></td></tr>
+      <tr><td>Freeze time</td><td>0 to 15 seconds</td><td>6 s</td><td>Next round</td><td><code>mp_freezetime</code></td></tr>
+      <tr><td>Buy time</td><td>15 s to 5 minutes</td><td>1.5 min</td><td>Next round</td><td><code>mp_buytime</code></td></tr>
+      <tr><td>Start money</td><td>$800 to $16,000</td><td>$800</td><td>Next round</td><td><code>mp_startmoney</code></td></tr>
+      <tr class="sub"><td colspan="5">Bots (YaPB)</td></tr>
+      <tr><td>Bots</td><td>Off, on</td><td>Off</td><td>Now</td><td>YaPB, from the engine download Outpost already uses</td></tr>
+      <tr><td>Fill to</td><td>1 to max players</td><td>6</td><td>Now</td><td><code>yb_quota_mode fill</code>, <code>yb_quota</code></td></tr>
+      <tr><td>Skill</td><td>Newbie, Average, Normal, Pro, Godlike</td><td>Normal</td><td>Now, bots in play too</td><td><code>yb_difficulty</code> 0 to 4</td></tr>
+      <tr><td>Wait for a player</td><td>Off, on</td><td>On</td><td>Now</td><td><code>yb_join_after_player</code>: an empty server stays empty</td></tr>
+      <tr><td>Bots' team</td><td>Both, T, CT</td><td>Both</td><td>Now</td><td><code>yb_join_team</code></td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2 style="margin-bottom:14px">Side by side</h2>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th>Option</th><th>Where</th><th>First look</th><th>Bots</th><th>Room to grow</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>A Game tab</td><td>A new tab between Plugins and Settings</td><td>Every rule and the bots on one screen</td><td>A column of their own, with the slot strip</td><td>Columns get long past ~12 rules</td><td>Low</td></tr>
+      <tr><td>B Presets first</td><td>The same new tab</td><td>Four presets, then the switches under them</td><td>A strip across the bottom</td><td>Presets absorb new rules</td><td>Medium</td></tr>
+      <tr><td>C Settings sections</td><td>Settings, split into General, Game rules, Bots</td><td>Today's Settings tab, with a side list</td><td>A page of their own</td><td>Add a section per topic</td><td>Medium</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot" style="margin-top:12px">My pick is A: hosts change rules and bots often, so they get a tab of their own and everything is one click away. B's presets can be added on top of A later. C suits more settings than we have today.</p>
+</div></section>
+
+<script>
+{
+const S = { on: true, humans: 3, ff: false, shield: false, balance: true, alltalk: false, flashlight: true, footsteps: true, autokick: true,
+  camera: 'team', round: 2.5, freeze: 6, buy: 1.5, money: 800, bots: true, fill: 6, skill: 2, wait: true, team: 'any', preset: 'classic', section: 'rules' };
+const SLOTS = 16;
+const SKILLS = ['Newbie', 'Average', 'Normal', 'Pro', 'Godlike'];
+const PRESETS = {
+  casual: { name: 'Casual', text: 'No friendly fire, all talk, long rounds and more money.', set: { ff: false, alltalk: true, round: 4, buy: 2, money: 4000, shield: true } },
+  classic: { name: 'Classic', text: 'Counter-Strike 1.6 as it ships.', set: { ff: false, alltalk: false, round: 2.5, buy: 1.5, money: 800, shield: false } },
+  competitive: { name: 'Competitive', text: 'Friendly fire on, short rounds, no shield.', set: { ff: true, alltalk: false, round: 1.75, buy: 0.25, money: 800, shield: false } },
+};
+const icon = {
+  play: '<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg>',
+  stop: '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" fill="currentColor"/></svg>',
+  copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13"/><path d="M15 5V3H3v12h2"/></svg>',
+  term: '<svg viewBox="0 0 24 24"><path d="M4 5l7 7-7 7M13 19h8"/></svg>',
+  ppl: '<svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 3a4 4 0 0 1 0 8M22 21v-2a5 5 0 0 0-3-4.6"/></svg>',
+  map: '<svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>',
+  plug: '<svg viewBox="0 0 24 24"><path d="M8 3v5M16 3v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>',
+  home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9v12h14V9"/></svg>',
+  tray: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 14v6h16v-6"/></svg>',
+  rules: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg>',
+  bot: '<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12"/><path d="M12 8V4M9 13v2M15 13v2M2 13v3M22 13v3"/></svg>',
+};
+const mark = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;color:var(--accent)"><path d="M12 2l9 5v10l-9 5-9-5V7z" fill="currentColor" stroke="none"/><path d="M12 7v10M7 12h10" stroke="#1e2119"/></svg>';
+
+// YaPB in fill mode: bots make up the difference to "fill to", within the free slots; with "wait", none on an empty server.
+const botCount = () => (!S.on || !S.bots || (S.wait && S.humans === 0)) ? 0 : Math.max(0, Math.min(S.fill - S.humans, SLOTS - S.humans));
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const minutes = (m) => m < 1 ? `${Math.round(m * 60)} s` : `${m} min`;
+
+const sw = (key, label) => `<button type="button" class="sw" role="switch" aria-checked="${!!S[key]}" aria-label="${label}" data-toggle="${key}"><i></i></button>`;
+const when = (w) => `<span class="when">${S.on ? w : 'at start'}</span>`;
+const row = (label, control, w, hint = '', cls = '') => `<div class="set ${cls}"><span class="lbl">${label}${when(w)}${hint ? `<small>${hint}</small>` : ''}</span>${control}</div>`;
+const stepper = (key, text) => `<span class="step"><button type="button" data-step="${key}:-1" aria-label="Less">−</button><output>${text}</output><button type="button" data-step="${key}:1" aria-label="More">+</button></span>`;
+const pick = (key, items) => `<span class="pick" role="group">${items.map(([v, l]) => `<button type="button" data-pick="${key}:${v}" aria-pressed="${String(S[key]) === String(v)}">${l}</button>`).join('')}</span>`;
+
+const rules = () => [
+  row('Friendly fire', sw('ff', 'Friendly fire'), 'now'),
+  row('Tactical shield', sw('shield', 'Tactical shield'), 'now', 'CTs can buy it; the web buy screen lists it'),
+  row('Team balance', sw('balance', 'Team balance'), 'next round'),
+  row('All talk', sw('alltalk', 'All talk'), 'now', 'Both teams and the dead hear everyone'),
+  row('Flashlight', sw('flashlight', 'Flashlight'), 'now'),
+  row('Footsteps', sw('footsteps', 'Footsteps'), 'now'),
+  row('Kick team killers', sw('autokick', 'Kick team killers'), 'now'),
+  row('Dead players watch', pick('camera', [['team', 'Own team'], ['any', 'Anyone']]), 'now'),
+].join('');
+const rounds = () => [
+  row('Round time', stepper('round', minutes(S.round)), 'next round'),
+  row('Freeze time', stepper('freeze', `${S.freeze} s`), 'next round'),
+  row('Buy time', stepper('buy', minutes(S.buy)), 'next round'),
+  row('Start money', stepper('money', `$${S.money.toLocaleString('en-US')}`), 'next round'),
+].join('');
+const slotStrip = () => {
+  const bots = botCount();
+  const cells = Array.from({ length: SLOTS }, (_, i) => `<i class="${i < (S.on ? S.humans : 0) ? 'h' : i < (S.on ? S.humans : 0) + bots ? 'b' : ''}"></i>`).join('');
+  return `<div class="slots" aria-hidden="true">${cells}</div>
+    <div class="key"><span><i style="background:var(--good)"></i>Players</span><span><i style="background:var(--accent)"></i>Bots</span><span><i style="background:var(--bg)"></i>Free</span></div>`;
+};
+const botSentence = () => {
+  if (!S.bots) return 'Bots are off.';
+  if (!S.on) return `When it starts, bots keep the server at <b>${S.fill} players</b>${S.wait ? ' once someone joins' : ''}.`;
+  if (S.wait && S.humans === 0) return 'No bots until someone joins.';
+  const bots = botCount();
+  return `<b>${plural(S.humans, 'player', 'players')}</b> online, so <b>${plural(bots, 'bot', 'bots')}</b> ${bots === 1 ? 'plays' : 'play'}. ${bots ? 'One leaves each time a player joins.' : 'Players fill every place, so no bots.'}`;
+};
+const botRows = (wide) => `${row('Bots', sw('bots', 'Bots'), 'now', '', 'master')}
+  ${row('Fill to', stepper('fill', plural(S.fill, 'player', 'players')), 'now', wide ? 'Bots make up the rest and leave as players join' : '')}
+  ${row('Skill', pick('skill', SKILLS.map((l, i) => [i, l])), 'now')}
+  ${row('Wait for a player', sw('wait', 'Wait for a player'), 'now', 'An empty server stays empty')}
+  ${row("Bots' team", pick('team', [['any', 'Both'], ['t', 'T'], ['ct', 'CT']]), 'now')}`;
+const botPanel = (wide = true) => `<div class="grp r ${S.bots ? '' : 'dim'}"><div class="hdr">${icon.bot}<span style="flex:1">Bots</span><small>YaPB 4.8</small></div>
+  <div class="rows">${botRows(wide)}</div>
+  <div style="display:grid;gap:5px;padding:0 8px 8px">${slotStrip()}<div class="say">${botSentence()}</div></div></div>`;
+const saveBar = (text) => `<div class="actions"><span class="mut">${S.on ? 'Saving applies each change as tagged. Nothing restarts.' : 'Applied when the server starts.'}</span><span class="sp"></span><button class="btn" type="button">Revert</button><button class="btn pri" type="button">${text}</button></div>`;
+
+// The shell every option shares: title bar, tabs, framed main area, dock and status bar.
+const lamp = () => `<span class="lamp"><i></i>${S.on ? 'Online' : 'Offline'}</span>`;
+const dock = () => {
+  const bots = botCount(), people = S.on ? S.humans : 0;
+  return `<div style="display:flex;flex-direction:column;gap:8px">
+    <div class="s" style="background:var(--row);padding:10px;display:grid;gap:8px">${lamp()}<div style="font:bold 14px Verdana,sans-serif;color:#fff">Dust Bunnies #1</div>
+      <button class="btn" type="button" style="justify-content:space-between"><span class="mono">203.0.113.24:27015</span>${icon.copy}</button>
+      <button class="btn go ${S.on ? 'stop' : 'pri'}" type="button" data-power>${S.on ? icon.stop + 'Stop server' : icon.play + 'Start server'}</button></div>
+    <div class="hdr">Players <small>${people}${bots ? ` + ${plural(bots, 'bot', 'bots')}` : ''} / ${SLOTS}</small></div>
+    <div style="padding:0 2px">${slotStrip()}</div></div>`;
+};
+const statusbar = () => `<div style="height:26px;display:flex;gap:3px;padding:3px 10px;flex:none">${['Port 27015 · UDP', 'AMX Mod X 1.10 · 2 plugins', S.bots ? `YaPB · fill to ${S.fill}` : 'Bots off', S.on ? 'Map changes in 11:20' : 'Stopped']
+  .map((t) => `<span class="s" style="padding:0 8px;display:flex;align-items:center;color:var(--text-2);font-size:11px">${t}</span>`).join('')}</div>`;
+const shell = (tabs, current, main) => `<div style="height:38px;display:flex;align-items:center;gap:10px;padding:0 12px;flex:none"><span style="display:flex;align-items:center;gap:7px;font:bold 15px Verdana,sans-serif;color:#fff">${mark}Outpost</span><span class="mut">Counter-Strike 1.6</span><span style="flex:1"></span><button class="btn" type="button">${icon.tray}Hide</button></div>
+  <div class="tabs">${tabs.map(([k, l, i, fresh]) => `<button type="button" class="tab" data-p="${k}" aria-current="${k === current}">${i}${l}${fresh ? '<span class="new">NEW</span>' : ''}</button>`).join('')}</div>
+  <div class="r" style="flex:1;min-height:0;margin:0 10px;padding:10px;background:var(--panel);display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:10px">
+    <div style="display:flex;flex-direction:column;gap:8px;min-height:0">${main}</div>${dock()}</div>${statusbar()}`;
+const same = (name) => `<div class="s placeholder" style="background:var(--row)">${name} stays as it is today.<br>Switch back to the option's own tab to compare.</div>`;
+const BASE_TABS = [['server', 'Server', icon.home], ['console', 'Console', icon.term], ['players', 'Players', icon.ppl], ['maps', 'Maps', icon.map], ['plugins', 'Plugins', icon.plug]];
+const tabName = (tabs, p) => tabs.find((t) => t[0] === p)[1];
+
+const options = [
+  { key: 'A', name: 'Game tab', rec: true, home: 'game',
+    pitch: 'A new Game tab between Plugins and Settings: rules and rounds in one column, bots in the other with the slot strip that shows who fills the server. Settings keeps the name, port and folder.',
+    good: 'Everything a host tweaks is on one screen', bad: 'One more tab; long if many rules are added later',
+    tabs: [...BASE_TABS, ['game', 'Game', icon.rules, true], ['settings', 'Settings', icon.gear]],
+    render(p) {
+      const main = p !== 'game' ? same(tabName(this.tabs, p)) : `<div style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
+        <div style="display:grid;gap:8px;align-content:start"><div class="grp r"><div class="hdr">Rules</div><div class="rows">${rules()}</div></div>
+          <div class="grp r"><div class="hdr">Rounds</div><div class="rows">${rounds()}</div></div></div>
+        <div style="display:grid;align-content:start">${botPanel()}</div></div>${saveBar('Save game settings')}`;
+      return shell(this.tabs, p, main);
+    } },
+  { key: 'B', name: 'Presets first', home: 'game',
+    pitch: 'The same Game tab, opening on four presets. Picking one sets the switches below it; changing any switch makes it Custom. Bots sit in a strip along the bottom.',
+    good: 'A new host is one click from a sensible server', bad: 'Presets need care so they stay true as rules are added',
+    tabs: [...BASE_TABS, ['game', 'Game', icon.rules, true], ['settings', 'Settings', icon.gear]],
+    render(p) {
+      const presets = [...Object.entries(PRESETS).map(([k, v]) => [k, v.name, v.text]), ['custom', 'Custom', 'Your own mix. Change any switch below.']];
+      const compact = (k, l) => `<div class="set"><span class="lbl">${l}</span>${sw(k, l)}</div>`;
+      const main = p !== 'game' ? same(tabName(this.tabs, p)) : `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${presets.map(([k, n, t]) => `<button type="button" class="preset" data-preset="${k}" aria-pressed="${S.preset === k}"><b>${n}</b><small>${t}</small></button>`).join('')}</div>
+        <div class="grp r"><div class="hdr">In this preset <small>${S.on ? 'rules now, rounds next round' : 'applied at start'}</small></div>
+          <div class="rows" style="grid-template-columns:repeat(3,minmax(0,1fr));column-gap:14px">${[['ff', 'Friendly fire'], ['shield', 'Tactical shield'], ['balance', 'Team balance'], ['alltalk', 'All talk'], ['flashlight', 'Flashlight'], ['footsteps', 'Footsteps']].map(([k, l]) => compact(k, l)).join('')}
+            <div class="set"><span class="lbl">Round</span>${stepper('round', minutes(S.round))}</div><div class="set"><span class="lbl">Buy time</span>${stepper('buy', minutes(S.buy))}</div><div class="set"><span class="lbl">Money</span>${stepper('money', `$${S.money.toLocaleString('en-US')}`)}</div></div></div>
+        <div class="grp r ${S.bots ? '' : 'dim'}"><div class="hdr">${icon.bot}<span style="flex:1">Bots</span><small>YaPB 4.8</small></div>
+          <div style="display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:8px 16px;align-items:center;padding:8px">
+            <span class="lbl" style="display:flex;gap:6px;align-items:center">${sw('bots', 'Bots')}On</span>
+            <span style="display:flex;gap:6px;align-items:center"><span class="mut">Fill to</span>${stepper('fill', plural(S.fill, 'player', 'players'))}</span>
+            <span style="display:flex;gap:6px;align-items:center"><span class="mut">Skill</span>${pick('skill', SKILLS.map((l, i) => [i, l]))}</span><span></span>
+            <div style="grid-column:1/-1;display:grid;gap:5px">${slotStrip()}<div class="say">${botSentence()}</div></div></div></div>
+        ${saveBar('Save game settings')}`;
+      return shell(this.tabs, p, main);
+    } },
+  { key: 'C', name: 'Settings sections', home: 'settings',
+    pitch: 'No new tab: Settings gains a short list on its left, with General (today\'s fields), Game rules and Bots, each a page of its own.',
+    good: 'Room for many more settings later', bad: 'Bots are two clicks away, and a host may not look in Settings',
+    tabs: [...BASE_TABS, ['settings', 'Settings', icon.gear]],
+    render(p) {
+      const sections = [['general', 'General', icon.gear], ['rules', 'Game rules', icon.rules], ['bots', 'Bots', icon.bot]];
+      const page = S.section === 'general' ? `<div class="grp r"><div class="hdr">General</div><div class="kv" style="padding:10px"><span>Server name</span><span class="field">Dust Bunnies #1</span><span>Starting map</span><span class="field mono">de_dust2</span><span>Max players</span><span class="field">${SLOTS}</span><span>Network</span><span class="field">Local network (LAN)</span><span>UDP port</span><span class="field">27015</span></div></div>`
+        : S.section === 'rules' ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start"><div class="grp r"><div class="hdr">Rules</div><div class="rows">${rules()}</div></div><div class="grp r"><div class="hdr">Rounds</div><div class="rows">${rounds()}</div></div></div>`
+        : `<div style="max-width:420px">${botPanel()}</div>`;
+      const main = p !== 'settings' ? same(tabName(this.tabs, p)) : `<div style="flex:1;min-height:0;display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px"><nav class="subnav" aria-label="Settings sections">${sections.map(([k, l, i]) => `<button type="button" data-section="${k}" aria-current="${S.section === k}">${i}${l}</button>`).join('')}</nav><div style="display:grid;align-content:start;gap:8px;min-height:0">${page}</div></div>${saveBar('Save settings')}`;
+      return shell(this.tabs, p, main);
+    } },
+];
+
+const host = document.getElementById('options');
+const view = Object.fromEntries(options.map((o) => [o.key, o.home]));
+host.innerHTML = options.map((o) => `<section class="band opt"><div class="wrap">
+  <div class="head"><div><h2><span class="letter">${o.key}</span>${o.name}${o.rec ? '<span class="rec">My pick</span>' : ''}</h2><p class="pitch">${o.pitch}</p></div>
+    <div class="verdict"><span><b>Good:</b> ${o.good}</span><span class="no"><b>Watch:</b> ${o.bad}</span></div></div>
+  <div class="stage" data-k="${o.key}"><div class="screen"></div></div></div></section>`).join('');
+
+const draw = () => {
+  for (const o of options) {
+    const el = host.querySelector(`[data-k="${o.key}"] .screen`);
+    el.classList.toggle('off', !S.on);
+    el.innerHTML = o.render(view[o.key]);
+  }
+  document.getElementById('humans').innerHTML = [0, 1, 3, 5, 8].map((n) => `<button type="button" data-humans="${n}" aria-pressed="${S.humans === n}">${n}</button>`).join('');
+  for (const b of document.querySelectorAll('[data-on]')) b.setAttribute('aria-pressed', String((b.dataset.on === '1') === S.on));
+};
+
+const STEPS = { round: [0.25, 1, 9], freeze: [1, 0, 15], buy: [0.25, 0.25, 5], money: [800, 800, 16000], fill: [1, 1, SLOTS] };
+const custom = () => { S.preset = 'custom'; };
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.on) S.on = d.on === '1';
+  else if (d.humans) S.humans = Number(d.humans);
+  else if ('power' in d) S.on = !S.on;
+  else if (d.p) view[b.closest('.stage').dataset.k] = d.p;
+  else if (d.section) S.section = d.section;
+  else if (d.toggle) { S[d.toggle] = !S[d.toggle]; if (d.toggle !== 'bots' && d.toggle !== 'wait') custom(); }
+  else if (d.step) {
+    const [k, dir] = d.step.split(':'); const [by, lo, hi] = STEPS[k];
+    S[k] = Math.min(hi, Math.max(lo, Math.round((S[k] + by * Number(dir)) * 100) / 100));
+    if (k !== 'fill') custom();
+  }
+  else if (d.pick) { const [k, v] = d.pick.split(':'); S[k] = k === 'skill' ? Number(v) : v; }
+  else if (d.preset) { S.preset = d.preset; Object.assign(S, PRESETS[d.preset]?.set ?? {}); }
+  else return;
+  draw();
+});
+
+const fit = new ResizeObserver((entries) => { for (const en of entries) { const st = en.target; const sc = Math.min(1.3, st.clientWidth / 960); st.firstElementChild.style.transform = `scale(${sc})`; st.style.height = (600 * sc) + 'px'; } });
+for (const st of host.querySelectorAll('.stage')) fit.observe(st);
+draw();
+}
+</script>
+</body>
+</html>

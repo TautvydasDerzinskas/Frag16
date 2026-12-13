@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { keyStep, setStepper, type Stepper } from '../src/renderer/controls.ts'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
+import { type AmxxState, botSentence, botsBlocked, botsStatus, capacityLabel, fillLimit, modeLock, people, savingNote, shieldBlocked, slotCells,
+  whenLabel } from '../src/renderer/settings-view.ts'
+import { defaultBots } from '../src/shared/game.ts'
 import { amxxStatus, capacity, hint, isActive, isBusy, nextMap, pluginHint, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
-import type { ServerState } from '../src/shared/types.ts'
+import type { Bots, ServerState } from '../src/shared/types.ts'
 
 const online: ServerState = { status: 'Online', map: 'de_dust2', players: 3, slots: 16, since: 1_000 }
 
@@ -148,4 +152,132 @@ test('settings saved late do not refill over edits made while saving', async () 
   wait.resolve('late')
   assert.equal(await saving, false)
   assert.deepEqual(filled, ['saved'])
+})
+
+const fillTo6: Bots = { ...defaultBots(), enabled: true, fill: 6 }
+const plain = (parts: { text: string }[]) => parts.map(part => part.text).join('')
+
+test('a setting is tagged with when a saved change applies: at start while stopped, as it applies while running', () => {
+  assert.equal(whenLabel('next round', false), 'at start')
+  assert.equal(whenLabel('next round', true), 'next round')
+  assert.equal(whenLabel('now', true), 'now')
+  assert.match(savingNote(true), /Nothing restarts/)
+  assert.match(savingNote(false), /when the server starts/)
+})
+
+test('people are the players less the bots, and none while the server is stopped', () => {
+  assert.equal(people({ status: 'Online', players: 6, bots: 3 }), 3)
+  assert.equal(people({ status: 'Online', players: 2 }), 2)
+  assert.equal(people({ status: 'Offline', players: 6, bots: 3 }), 0)
+})
+
+test('the bot sentence says how many bots play beside the people online', () => {
+  const running = (players: number, bots: number): ServerState => ({ status: 'Online', players: players + bots, bots })
+  assert.equal(plain(botSentence(fillTo6, running(3, 3), 16)), '3 people online, so 3 bots play. One leaves each time someone joins.')
+  assert.equal(plain(botSentence(fillTo6, running(1, 5), 16)), '1 person online, so 5 bots play. One leaves each time someone joins.')
+  assert.equal(plain(botSentence(fillTo6, running(5, 1), 16)), '5 people online, so 1 bot plays. One leaves each time someone joins.')
+  assert.equal(plain(botSentence(fillTo6, running(8, 0), 16)), '8 people online, so no bots are needed.')
+  assert.equal(plain(botSentence(fillTo6, running(0, 0), 16)), 'No bots until someone joins.')
+  assert.equal(plain(botSentence({ ...fillTo6, waitForPlayer: false }, running(0, 6), 16)), 'No one online, so 6 bots play. One leaves each time someone joins.')
+  assert.equal(plain(botSentence({ ...fillTo6, enabled: false }, running(3, 0), 16)), 'Bots are off.')
+  assert.equal(plain(botSentence(fillTo6, { status: 'Offline' }, 16)), 'When the server runs, bots keep it at 6 players once someone joins.')
+  // Bots leave a slot free, so a fill as large as the server stops one short of it.
+  assert.equal(plain(botSentence({ ...fillTo6, fill: 4 }, { status: 'Offline' }, 4)), 'When the server runs, bots keep it at 3 players once someone joins.')
+  // The counts are bold, the rest plain.
+  assert.deepEqual(botSentence(fillTo6, running(3, 3), 16).filter(part => part.strong).map(part => part.text), ['3 people', '3 bots'])
+})
+
+test('the slot strip puts people first, then bots, and always leaves a slot free', () => {
+  const state: ServerState = { status: 'Online', players: 5, bots: 3 }
+  assert.deepEqual(slotCells(fillTo6, state, 8), ['person', 'person', 'bot', 'bot', 'bot', 'bot', 'free', 'free'])
+  // Filling to every slot still keeps one free for the next person, as YaPB does.
+  assert.deepEqual(slotCells({ ...fillTo6, fill: 4 }, { status: 'Online', players: 1 }, 4), ['person', 'bot', 'bot', 'free'])
+  assert.deepEqual(slotCells(fillTo6, { status: 'Offline' }, 4), ['free', 'free', 'free', 'free'])
+})
+
+test('the Bots section explains why it is blocked: no engine, or an engine from before bots', () => {
+  assert.match(botsBlocked({ installed: false, botsInstalled: false }) ?? '', /Install the engine/)
+  assert.match(botsBlocked({ installed: true, botsInstalled: false }) ?? '', /Download YaPB/)
+  assert.equal(botsBlocked({ installed: true, botsInstalled: true }), undefined)
+})
+
+const amxxOn: AmxxState = { available: true, enabled: true, gamedataMismatch: false, plugins: [] }
+
+test('the shield rule can change only with AMX Mod X on', () => {
+  assert.equal(shieldBlocked(amxxOn), undefined)
+  assert.match(shieldBlocked({ ...amxxOn, enabled: false }) ?? '', /AMX Mod X/)
+  assert.match(shieldBlocked({ ...amxxOn, available: false, enabled: false }) ?? '', /AMX Mod X/)
+})
+
+// Without gamedata for the installed game library, AMX Mod X sees no buys, so a shield the rule refuses could be bought.
+test('the shield rule shows as unenforced when the game library does not fit AMX Mod X', () => {
+  assert.match(shieldBlocked({ ...amxxOn, gamedataMismatch: true }) ?? '', /can't enforce this/)
+})
+
+// Zombie Plague sets these rules only when it runs, which takes AMX Mod X.
+test('a game mode locks the rules it sets only while AMX Mod X runs it', () => {
+  const zombie = { ...amxxOn, plugins: ['zombie_plague'] }
+  assert.equal(modeLock('flashlight', zombie), 'Zombie Plague sets this itself.')
+  assert.equal(modeLock('buyTime', zombie), 'Zombie Plague sets this itself.')
+  assert.equal(modeLock('roundTime', zombie), undefined)
+  assert.equal(modeLock('flashlight', { ...zombie, enabled: false }), undefined)
+  assert.equal(modeLock('flashlight', { ...zombie, available: false }), undefined)
+})
+
+// Bots leave a slot free, so Fill to stops one below the server's slots, where the server stops them.
+test('Fill to goes no higher than bots can fill', () => {
+  assert.equal(fillLimit(4), 3)
+  assert.equal(fillLimit(32), 31)
+  assert.equal(fillLimit(2), 1)
+})
+
+test('the status bar and dock count bots apart from people', () => {
+  assert.equal(botsStatus(fillTo6, true, 16), 'YaPB · fill to 6')
+  assert.equal(botsStatus({ ...fillTo6, enabled: false }, true, 16), 'Bots off')
+  assert.equal(botsStatus(fillTo6, false, 16), 'Bots unavailable')
+  // A fill saved before Max players went down shows what the server fills to, as the Bots section does.
+  assert.equal(botsStatus(fillTo6, true, 4), 'YaPB · fill to 3')
+  assert.equal(capacityLabel({ status: 'Online', players: 6, bots: 3 }, 16), '3 + 3 bots / 16')
+  assert.equal(capacityLabel({ status: 'Online', players: 2, bots: 1 }, 16), '1 + 1 bot / 16')
+  assert.equal(capacityLabel({ status: 'Online', players: 2 }, 16), '2 / 16')
+  assert.equal(capacityLabel({ status: 'Offline' }, 12), '0 / 12')
+})
+
+// The buttons are disabled at either end, but the arrow keys called the step all the same, so "Fill to" could go to 0
+// bots or past the server's slots.
+test("a stepper's arrow keys stop where its buttons do", () => {
+  const on = { disabled: false }
+  const off = { disabled: true }
+  assert.equal(keyStep('ArrowUp', on, on), 1)
+  assert.equal(keyStep('ArrowRight', on, on), 1)
+  assert.equal(keyStep('ArrowDown', on, on), -1)
+  assert.equal(keyStep('ArrowLeft', on, on), -1)
+  assert.equal(keyStep('ArrowDown', off, on), 0)
+  assert.equal(keyStep('ArrowLeft', off, on), 0)
+  assert.equal(keyStep('ArrowUp', on, off), 0)
+  assert.equal(keyStep('ArrowDown', on, off), -1)
+  assert.equal(keyStep('Enter', on, on), undefined)
+})
+
+// A keyboard user who steps Freeze time down to 0 s with Less focused disables that button. The page then drops focus
+// from it, so the next arrow key no longer reached the stepper.
+test("a stepper keeps keyboard focus when the focused button reaches its end", () => {
+  const document = { activeElement: undefined as unknown }
+  const focus = (node: { disabled: boolean }) => () => { document.activeElement = node }
+  const less = { disabled: false, ownerDocument: document, focus: () => {} }
+  const more = { disabled: false, ownerDocument: document, focus: () => {} }
+  less.focus = focus(less)
+  more.focus = focus(more)
+  const stepper = { less, more, value: { textContent: '' } } as unknown as Stepper
+  document.activeElement = less
+  setStepper(stepper, '0 s', { min: true, max: false }, false)
+  assert.equal(document.activeElement, more, 'Less reached the minimum, so More takes focus')
+  setStepper(stepper, '9 s', { min: false, max: true }, false)
+  assert.equal(document.activeElement, less, 'More reached the maximum, so Less takes focus')
+  // A locked stepper has no button to take focus, and an update elsewhere leaves focus where it is.
+  setStepper(stepper, '9 s', { min: false, max: true }, true)
+  assert.equal(document.activeElement, less)
+  document.activeElement = 'elsewhere'
+  setStepper(stepper, '0 s', { min: true, max: false }, false)
+  assert.equal(document.activeElement, 'elsewhere')
 })

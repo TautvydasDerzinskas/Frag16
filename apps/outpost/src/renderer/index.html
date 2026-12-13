@@ -23,6 +23,8 @@
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
     <symbol id="i-tray" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 14v6h16v-6"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2 20V4h7l3 3h10v13zM2 10h20"/></symbol>
+    <symbol id="i-rules" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12"/><path d="M12 8V4M9 13v2m6-2v2M2 13v3m20-3v3"/></symbol>
     <symbol id="i-net" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6"/><rect x="2" y="16" width="7" height="6"/><rect x="15" y="16" width="7" height="6"/><path d="M12 8v4M5.5 16v-4h13v4"/></symbol>
   </svg>
 
@@ -112,32 +114,68 @@
         </section>
 
         <form class="panel" id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-          <div class="sunken settings-box">
-            <div class="hdr"><span>Server settings</span></div>
-            <div class="fields">
-              <label class="wide">Server name<input class="field" id="serverName" required maxlength="48"></label>
-              <p class="note wide" id="live" hidden>The server is running. You can rename it here or switch maps on the Server tab. Stop it to change startup settings.</p>
-              <label>Starting map<select class="field mono" id="mapChoice"></select></label>
-              <label>Max players<input class="field" id="maxPlayers" type="number" min="2" max="32" required></label>
-              <label>Network<select class="field" id="access"><option value="local">This computer only</option><option value="lan">Local network (LAN)</option></select></label>
-              <label>UDP port<input class="field" id="port" type="number" min="1024" max="65535" required></label>
-              <p class="note wide warn" id="warning" hidden>LAN opens the port on all IPv4 interfaces. Use it only on a network you trust.</p>
-              <div class="wide engine">
-                <span><b>Xash3D FWGS</b><span class="muted" id="engineState"></span></span>
-                <button class="btn" id="install" type="button">Install engine</button>
-              </div>
-              <div class="wide">
-                <span>Game data</span>
-                <div class="location">
-                  <input class="field mono" id="folder" readonly aria-label="Game folder" placeholder="No folder selected">
-                  <button class="btn" id="browse" type="button"><svg><use href="#i-folder"/></svg>Browse</button>
+          <div class="settings-layout">
+            <div class="sections" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+              <button class="section" type="button" role="tab" id="section-general" data-section="general" aria-controls="general"><svg><use href="#i-gear"/></svg>General</button>
+              <button class="section" type="button" role="tab" id="section-rules" data-section="rules" aria-controls="rules"><svg><use href="#i-rules"/></svg>Game rules</button>
+              <button class="section" type="button" role="tab" id="section-bots" data-section="bots" aria-controls="bots"><svg><use href="#i-bot"/></svg>Bots</button>
+            </div>
+
+            <div class="sunken settings-box" id="general" role="tabpanel" aria-labelledby="section-general">
+              <div class="hdr"><span>General</span></div>
+              <div class="fields">
+                <label class="wide">Server name<input class="field" id="serverName" required maxlength="48"></label>
+                <p class="note wide" id="live" hidden>The server is running. You can rename it here or switch maps on the Server tab. Stop it to change startup settings.</p>
+                <label>Starting map<select class="field mono" id="mapChoice"></select></label>
+                <label>Max players<input class="field" id="maxPlayers" type="number" min="2" max="32" required></label>
+                <label>Network<select class="field" id="access"><option value="local">This computer only</option><option value="lan">Local network (LAN)</option></select></label>
+                <label>UDP port<input class="field" id="port" type="number" min="1024" max="65535" required></label>
+                <p class="note wide warn" id="warning" hidden>LAN opens the port on all IPv4 interfaces. Use it only on a network you trust.</p>
+                <div class="wide engine">
+                  <span><b>Xash3D FWGS</b><span class="muted" id="engineState"></span></span>
+                  <button class="btn" id="install" type="button">Install engine</button>
                 </div>
-                <p class="muted hint">Choose the folder that holds both <code>cstrike</code> and <code>valve</code>.</p>
+                <div class="wide">
+                  <span>Game data</span>
+                  <div class="location">
+                    <input class="field mono" id="folder" readonly aria-label="Game folder" placeholder="No folder selected">
+                    <button class="btn" id="browse" type="button"><svg><use href="#i-folder"/></svg>Browse</button>
+                  </div>
+                  <p class="muted hint">Choose the folder that holds both <code>cstrike</code> and <code>valve</code>.</p>
+                </div>
               </div>
             </div>
-            <p class="note err" id="error" role="alert" hidden></p>
+
+            <div class="game-page" id="rules" role="tabpanel" aria-labelledby="section-rules" hidden>
+              <section class="group raised" aria-labelledby="rules-title">
+                <div class="hdr"><span id="rules-title">Rules</span></div>
+                <div class="rows" id="ruleRows"></div>
+              </section>
+              <section class="group raised" aria-labelledby="rounds-title">
+                <div class="hdr"><span id="rounds-title">Rounds</span></div>
+                <div class="rows" id="roundRows"></div>
+              </section>
+            </div>
+
+            <div class="game-page" id="bots" role="tabpanel" aria-labelledby="section-bots" hidden>
+              <section class="group raised" id="botGroup" aria-labelledby="bots-title">
+                <div class="hdr"><span id="bots-title"><svg><use href="#i-bot"/></svg>Bots</span><span class="lbl">YaPB</span></div>
+                <div class="blocked" id="botsBlocked" hidden>
+                  <p id="botsBlockedText"></p>
+                  <button class="btn" id="installBots" type="button" hidden>Download YaPB</button>
+                </div>
+                <div class="rows" id="botRows"></div>
+                <div class="crowd">
+                  <div class="slots" id="botSlots" aria-hidden="true"></div>
+                  <div class="key" aria-hidden="true"><span><i class="person"></i>People</span><span><i class="bot"></i>Bots</span><span><i></i>Free</span></div>
+                  <p class="say" id="botSentence" role="status"></p>
+                </div>
+              </section>
+            </div>
           </div>
+          <p class="note err" id="error" role="alert" hidden></p>
           <div class="actions">
+            <span class="muted" id="savingNote"></span>
             <span class="sp"></span>
             <button class="btn" id="revert" type="button">Revert</button>
             <button class="btn primary" id="save">Save settings</button>
@@ -162,6 +200,7 @@
     <footer class="statusbar">
       <span class="sunken" id="portInfo"></span>
       <span class="sunken" id="amxxInfo"></span>
+      <span class="sunken" id="botsInfo"></span>
       <span class="sunken grow" id="hint"></span>
     </footer>
   </div>

@@ -1,6 +1,7 @@
 // The dock on the right: status lamp, name, address, Start/Stop, capacity and network.
 import { $, on } from '../dom.ts'
 import { notify } from '../notify.ts'
+import { capacityLabel } from '../settings-view.ts'
 import { type AppData, current, needsSetup } from '../store.ts'
 import { select } from '../tabs.ts'
 import { capacity, networkLabel, toggle } from '../view.ts'
@@ -38,7 +39,7 @@ export function render(data: AppData): void {
   $('#toggle span').textContent = view.label
   const players = state.players ?? 0
   const slots = state.slots || settings.slots
-  $('#capacityText').textContent = `${players} / ${slots}`
+  $('#capacityText').textContent = capacityLabel(state, slots)
   const bar = $('#capacity')
   bar.classList.toggle('full', players >= slots)
   $('#capacity i').style.width = capacity(players, slots) + '%'

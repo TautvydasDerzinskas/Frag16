@@ -1,17 +1,21 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
-const patch = fs.readFileSync(new URL('../native/zp508.patch', import.meta.url), 'utf8')
-
-/** The lines zp508.patch adds to one file of the release, keyed by its name. */
-function added(file: string): string[] {
-  const start = patch.indexOf(`diff --git a/scripting/zp50/${file} `)
-  assert.notEqual(start, -1, `zp508.patch changes ${file}`)
+/** The lines one of native/'s patches adds to a file, without the line ending. */
+function addedTo(name: string, file: string): string[] {
+  const patch = fs.readFileSync(new URL(`../native/${name}`, import.meta.url), 'utf8')
+  const start = patch.indexOf(`diff --git a/${file} `)
+  assert.notEqual(start, -1, `${name} changes ${file}`)
   const end = patch.indexOf('\ndiff --git ', start + 1)
   return patch.slice(start, end === -1 ? undefined : end).split('\n')
-    .filter(line => line.startsWith('+') && !line.startsWith('+++')).map(line => line.slice(1))
+    .filter(line => line.startsWith('+') && !line.startsWith('+++')).map(line => line.slice(1).replace(/\r$/, ''))
 }
+
+/** The lines zp508.patch adds to one file of the release, keyed by its name. */
+const added = (file: string): string[] => addedTo('zp508.patch', `scripting/zp50/${file}`)
 
 // Each ZP notice the web HUD draws in its place, by the release file that shows it.
 const NOTICES: Record<string, string[]> = {
@@ -41,4 +45,52 @@ test("Zombie Plague's notices skip players whose HUD the web client draws", () =
   const info = added('zp50_hud_info.sma')
   assert.ok(info.includes('#include <outpost_hud>'))
   assert.ok(info.includes('\telse if (!outpost_web_hud(ID_SHOWHUD))'), 'zp50_hud_info skips web players')
+})
+
+// A plugin's cvar can carry Xash3D's "extended cvar" marker in its next field (YaPB's do). Metamod registers its own
+// short copy with the engine, so copying that field made the engine write past the copy: YaPB's cvars came back
+// missing, or the server crashed while starting.
+test("Metamod never passes a plugin cvar's link on to the engine", () => {
+  const lines = addedTo('metamod-p.patch', 'metamod/mreg.cpp')
+  assert.ok(lines.includes('\tdata->next = NULL;'), 'MRegCvar::set clears next')
+  assert.ok(!lines.some(line => /data->next\s*=\s*src->next/.test(line)), 'MRegCvar::set does not copy next')
+})
+
+// Upstream's modules.games/game.cstrike.txt, cut down: x86 signatures, then the item data the buy forwards need.
+const CSTRIKE_GAMEDATA = `"Games"
+{
+	"#default"
+	{
+		"Signatures"
+		{
+			"CanPlayerBuy" { "windows" "\\x55\\x8B" }
+		}
+	}
+	"#default"
+	{
+		"ItemInfos"
+		{
+			"BuyAliases"
+			{
+				"shield" { "itemid" "35" } // CSI_SHIELD
+			}
+		}
+	}
+}
+`
+
+// Without the buy aliases the cstrike module can't tell what a typed buy command buys, so CS_OnBuyAttempt and
+// CS_OnBuy never fire for one, and Outpost's shield rule could not block it.
+test("the cstrike module's gamedata keeps upstream's buy aliases and leaves out its x86 signatures", () => {
+  const native = fileURLToPath(new URL('../native', import.meta.url))
+  const script = 'import sys; sys.path.insert(0, sys.argv[1]); import gamedata; print(gamedata.items_only(sys.stdin.read()), end="")'
+  // Windows installs Python 3 as python, without a python3 command.
+  const python = process.platform === 'win32' ? 'python' : 'python3'
+  // Python's stdout writes \r\n line ends on Windows; the file gamedata.py writes is the same text.
+  const kept = execFileSync(python, ['-I', '-c', script, native], { input: CSTRIKE_GAMEDATA, encoding: 'utf8' })
+    .replaceAll('\r\n', '\n')
+  assert.match(kept, /"shield" \{ "itemid" "35" \}/)
+  assert.doesNotMatch(kept, /Signatures|CanPlayerBuy/)
+  assert.equal(kept.split('{').length, kept.split('}').length, 'its braces balance')
+  assert.match(kept, /^"Games"\n\{\n\t"#default"/)
 })
