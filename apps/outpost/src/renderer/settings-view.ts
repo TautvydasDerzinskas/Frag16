@@ -23,8 +23,7 @@ export type Emphasis = { text: string; strong?: boolean }[]
 export function botSentence(bots: Bots, state: ServerState, slots: number): Emphasis {
   if (!bots.enabled) return [{ text: 'Bots are off.' }]
   if (!isActive(state.status)) {
-    // Bots always leave one slot free for a person to join (botCount).
-    const total = Math.min(bots.fill, slots - 1)
+    const total = Math.min(bots.fill, fillLimit(slots))
     return [{ text: 'When the server runs, bots keep it at ' }, { text: plural(total, 'player', 'players'), strong: true },
       { text: bots.waitForPlayer ? ' once someone joins.' : '.' }]
   }
@@ -52,6 +51,9 @@ export function botsBlocked({ installed, botsInstalled }: { installed: boolean; 
   if (!botsInstalled) return 'This engine was installed before Outpost had bots. Download YaPB to add them.'
   return undefined
 }
+
+/** The most players bots fill a server to: they always leave one slot free for a person to join (botCount). */
+export const fillLimit = (slots: number): number => slots - 1
 
 /** Why the shield rule can't be changed here, if it can't: only Outpost's AMX Mod X plugin can block it. */
 export function shieldBlocked(amxx: { available: boolean; enabled: boolean }): string | undefined {

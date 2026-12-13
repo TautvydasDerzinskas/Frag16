@@ -4,7 +4,7 @@ import { botApplies, formatMinutes, formatMoney, ruleApplies, setByMode, skills,
 import type { Bots, Rules } from '../../shared/types.ts'
 import { choice, type Row, setChoice, setRow, setStepper, setSwitch, settingRow, stepper, toggleSwitch } from '../controls.ts'
 import { $, element } from '../dom.ts'
-import { botSentence, botsBlocked, shieldBlocked, slotCells, whenLabel } from '../settings-view.ts'
+import { botSentence, botsBlocked, fillLimit, shieldBlocked, slotCells, whenLabel } from '../settings-view.ts'
 import type { AppData } from '../store.ts'
 import { isActive } from '../view.ts'
 
@@ -70,8 +70,9 @@ function botRows(change: (patch: Change) => void): void {
   const fillTo = stepper('Fill to', direction => bots({ fill: fill + direction }))
   const fillRow = settingRow('Fill to', fillTo.root)
   add('#botRows', fillRow, view => {
-    fill = Math.min(view.draft.bots.fill, view.draft.slots)
-    setStepper(fillTo, `${fill} ${fill === 1 ? 'player' : 'players'}`, { min: fill <= 1, max: fill >= view.draft.slots }, blocked(view))
+    const most = fillLimit(view.draft.slots)
+    fill = Math.min(view.draft.bots.fill, most)
+    setStepper(fillTo, `${fill} ${fill === 1 ? 'player' : 'players'}`, { min: fill <= 1, max: fill >= most }, blocked(view))
     setRow(fillRow, tag('fill', view), 'Bots make up the rest and leave as people join.')
   })
 

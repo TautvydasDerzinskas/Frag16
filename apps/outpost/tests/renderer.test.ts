@@ -3,7 +3,7 @@ import test from 'node:test'
 import { keyStep } from '../src/renderer/controls.ts'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
-import { botSentence, botsBlocked, botsStatus, capacityLabel, people, savingNote, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
+import { botSentence, botsBlocked, botsStatus, capacityLabel, fillLimit, people, savingNote, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
 import { defaultBots } from '../src/shared/game.ts'
 import { amxxStatus, capacity, hint, isActive, isBusy, nextMap, pluginHint, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
 import type { Bots, ServerState } from '../src/shared/types.ts'
@@ -204,6 +204,13 @@ test('the shield rule can change only with AMX Mod X on', () => {
   assert.equal(shieldBlocked({ available: true, enabled: true }), undefined)
   assert.match(shieldBlocked({ available: true, enabled: false }) ?? '', /AMX Mod X/)
   assert.match(shieldBlocked({ available: false, enabled: false }) ?? '', /AMX Mod X/)
+})
+
+// Bots leave a slot free, so Fill to stops one below the server's slots, where the server stops them.
+test('Fill to goes no higher than bots can fill', () => {
+  assert.equal(fillLimit(4), 3)
+  assert.equal(fillLimit(32), 31)
+  assert.equal(fillLimit(2), 1)
 })
 
 test('the status bar and dock count bots apart from people', () => {
