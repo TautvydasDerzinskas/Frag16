@@ -71,6 +71,7 @@ allowed (`LICENSE`, section 2) and needs no code changes.
 | Path | What |
 |---|---|
 | `apps/web` | Next.js site: server list, accounts, clans, chat, game client page |
+| `apps/play` | The play page Outpost's Docker image serves at `/play/`: the web app's game screen and its server side |
 | `apps/gateway` | Fastify host API and WebSockets (Outpost registration, heartbeats, round reports) |
 | `apps/worker` | Stats pipeline: Redis stream to Postgres in batches |
 | `apps/outpost` | Electron desktop server manager (Xash3D, ReGameDLL, Metamod-P, AMX Mod X); its own lockfile |

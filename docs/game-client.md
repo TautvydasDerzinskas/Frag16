@@ -18,6 +18,25 @@ side panel) from `design/game-screen.html`.
 The loader asks for a file by fingerprint and tries, in order: the device cache, the host being
 joined, and an optional central mirror (off unless we turn it on).
 
+## Outpost's play page (`apps/play`)
+
+Outpost's Docker image also serves the game itself at `/play/`, so whoever runs it can play on their own server from
+a browser, without the site. **Play** in the image's page header opens it while the server is online.
+
+- **Page:** the web app's game screen (`components/game`, `lib/game`) bundled with esbuild, with `next/link` as a
+  plain link. It reads the server's name and map from `/play/server.json` and leaves to Outpost's page.
+- **Content:** the same protocol as the dev content server (`manifest.json`, `engine/`, `files/`, `custom/`), from
+  `@outpost/content/node`'s content host, which `tools/dev-content` uses too: game files from the image's game data,
+  custom files from the server's own `cstrike` folder, and the engine and client builds that ship in the image.
+- **Bridge:** a bridge target of kind `outpost`, a WebSocket at `/play/socket` with one message per datagram, as the
+  dev bridge. Only the page's own origin may open it. Each browser gets a UDP socket on the container's loopback that
+  passes back only the server's datagrams.
+- **Plain HTTP:** a page on another address than `localhost` without HTTPS has no Web Crypto and no Cache Storage. The
+  SHA-256 check falls back to `@noble/hashes`, and the files stay in memory, so they download again on each join.
+
+The image ships the engine and client WebAssembly, so the GPL source offer for our build applies to it as it does to
+the site.
+
 ## Targets
 
 | Moment | Target | How |
