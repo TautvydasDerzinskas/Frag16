@@ -11,7 +11,11 @@ const limits = { logs: 500, recent: 40 }
 
 function row(entry: LogEntry): HTMLDivElement {
   const line = element('div', undefined, entry.level)
-  line.append(element('time', timeOfDay(entry.time)), element('em', logLabels[entry.level]), element('span', entry.message))
+  line.append(
+    element('time', timeOfDay(entry.time)),
+    element('em', logLabels[entry.level]),
+    element('span', entry.message)
+  )
   return line
 }
 
@@ -42,19 +46,34 @@ async function clear(): Promise<void> {
 export function init(entries: LogEntry[]): void {
   reset(entries)
   on('#clear', 'click', clear, notify)
-  on('#copyLogs', 'click', async () => { await api().copy('logs'); notify('Logs copied') }, notify)
-  on('#command', 'submit', async () => {
-    const input = $<HTMLInputElement>('#command input')
-    const text = input.value.trim()
-    if (!text) return
-    if (text === 'clear') {
-      input.value = ''
-      await clear()
-    } else {
-      await sendLine(input, async line => { await api().command(line) })
-    }
-    $('#logs').scrollTop = $('#logs').scrollHeight
-  }, notify)
+  on(
+    '#copyLogs',
+    'click',
+    async () => {
+      await api().copy('logs')
+      notify('Logs copied')
+    },
+    notify
+  )
+  on(
+    '#command',
+    'submit',
+    async () => {
+      const input = $<HTMLInputElement>('#command input')
+      const text = input.value.trim()
+      if (!text) return
+      if (text === 'clear') {
+        input.value = ''
+        await clear()
+      } else {
+        await sendLine(input, async line => {
+          await api().command(line)
+        })
+      }
+      $('#logs').scrollTop = $('#logs').scrollHeight
+    },
+    notify
+  )
   onSelect(panel => {
     if (panel !== 'terminal') return
     $('#logs').scrollTop = $('#logs').scrollHeight

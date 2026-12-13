@@ -1,7 +1,15 @@
 // WAD3 texture archives: read the directory and write a copy with only the textures a map uses.
 
 /** `name` is lower case for matching; `entry` is where the lump's directory entry starts (its original name bytes). */
-export type WadLump = { name: string; entry: number; offset: number; diskSize: number; size: number; type: number; compression: number };
+export type WadLump = {
+  name: string;
+  entry: number;
+  offset: number;
+  diskSize: number;
+  size: number;
+  type: number;
+  compression: number;
+};
 
 const HEADER = 12;
 const ENTRY = 32;
@@ -23,9 +31,13 @@ export function readWad(buf: Uint8Array): WadLump[] {
       size: view.getInt32(at + 8, true),
       type: view.getUint8(at + 12),
       compression: view.getUint8(at + 13),
-      name: latin1.decode(buf.subarray(at + 16, at + 32)).replace(/\0.*$/s, "").toLowerCase(),
+      name: latin1
+        .decode(buf.subarray(at + 16, at + 32))
+        .replace(/\0.*$/s, "")
+        .toLowerCase(),
     };
-    if (lumpData.offset < 0 || lumpData.diskSize < 0 || lumpData.offset + lumpData.diskSize > buf.length) throw new Error(`WAD lump ${lumpData.name} out of range`);
+    if (lumpData.offset < 0 || lumpData.diskSize < 0 || lumpData.offset + lumpData.diskSize > buf.length)
+      throw new Error(`WAD lump ${lumpData.name} out of range`);
     lumps.push(lumpData);
   }
   return lumps;

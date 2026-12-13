@@ -20,12 +20,19 @@ async function serve(handlers: Partial<Backend['handlers']> = {}) {
   const server = createWebServer(backend, ui)
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-  const close = () => { server.close(); server.closeAllConnections() }
+  const close = () => {
+    server.close()
+    server.closeAllConnections()
+  }
   return { base, backend, server, close }
 }
 
 const post = (url: string, arg: unknown, headers: Record<string, string> = {}) =>
-  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ arg }) })
+  fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify({ arg })
+  })
 
 test('the web server serves the page with headers that keep other sites from framing it', async () => {
   const { base, close } = await serve()
@@ -55,9 +62,13 @@ test('the page files are only those in its own folder', () => {
 test('a call runs the handler of that name and returns its result or its error', async () => {
   const seen: unknown[] = []
   const { base, close } = await serve({
-    changeMap: arg => { seen.push(arg) },
+    changeMap: arg => {
+      seen.push(arg)
+    },
     snapshot: () => ({ maps: ['de_dust2'] }),
-    start: () => { throw Error('Install the engine first.') }
+    start: () => {
+      throw Error('Install the engine first.')
+    }
   })
   try {
     assert.deepEqual(await (await post(base + '/api/snapshot', undefined)).json(), { result: { maps: ['de_dust2'] } })
@@ -66,7 +77,11 @@ test('a call runs the handler of that name and returns its result or its error',
     assert.deepEqual(await (await post(base + '/api/start', undefined)).json(), { error: 'Install the engine first.' })
     assert.equal((await post(base + '/api/hide', undefined)).status, 404, 'only the renderer channels')
     assert.equal((await fetch(base + '/api/snapshot')).status, 405)
-    const text = await fetch(base + '/api/snapshot', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{}' })
+    const text = await fetch(base + '/api/snapshot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: '{}'
+    })
     assert.equal(text.status, 415, 'a form or plain text post from another site is refused')
   } finally {
     close()
@@ -76,7 +91,11 @@ test('a call runs the handler of that name and returns its result or its error',
 // With no sign-in, a page on another site must not be able to drive the server through a visitor's browser.
 test("another site's page can't call the server", async () => {
   let calls = 0
-  const { base, close } = await serve({ stop: () => { calls++ } })
+  const { base, close } = await serve({
+    stop: () => {
+      calls++
+    }
+  })
   try {
     assert.equal((await post(base + '/api/stop', undefined, { 'Sec-Fetch-Site': 'cross-site' })).status, 403)
     assert.equal((await post(base + '/api/stop', undefined, { Origin: 'https://evil.example' })).status, 403)
@@ -93,7 +112,10 @@ test('a request from this server or a program counts as its own', () => {
   assert.equal(sameOrigin({ 'sec-fetch-site': 'same-origin' }), true)
   assert.equal(sameOrigin({ 'sec-fetch-site': 'same-site' }), false)
   assert.equal(sameOrigin({ origin: 'http://10.0.0.5:8080', host: '10.0.0.5:8080' }), true)
-  assert.equal(sameOrigin({ origin: 'https://cs.example', host: '127.0.0.1:8080', 'x-forwarded-host': 'cs.example' }), true)
+  assert.equal(
+    sameOrigin({ origin: 'https://cs.example', host: '127.0.0.1:8080', 'x-forwarded-host': 'cs.example' }),
+    true
+  )
   assert.equal(sameOrigin({ origin: 'https://evil.example', host: '10.0.0.5:8080' }), false)
   assert.equal(sameOrigin({ origin: 'null', host: '10.0.0.5:8080' }), false)
 })
@@ -127,7 +149,8 @@ test("the server's state, log lines, download progress and new snapshots reach t
 })
 
 test('the web page may connect to the server it came from, and has a tab icon', () => {
-  const html = '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; connect-src \'none\'; object-src \'none\'">' +
+  const html =
+    "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; connect-src 'none'; object-src 'none'\">" +
     '<title>Outpost</title>'
   assert.match(webPage(html), /connect-src 'self'; object-src 'none'/)
   assert.match(webPage(html), /<link rel="icon" href="mark.svg" type="image\/svg\+xml">\n  <title>/)
@@ -149,6 +172,10 @@ test("the image's engine is copied into the volume once, and again when the imag
   fs.writeFileSync(path.join(seed, STAMP), 'build 2')
   assert.equal(seedEngine(seed, root), true)
   assert.equal(fs.readFileSync(path.join(root, 'xash'), 'utf8'), 'engine 2')
-  assert.equal(fs.readFileSync(path.join(root, 'cstrike', 'server.cfg'), 'utf8'), 'hostname mine', "Outpost's own files stay")
+  assert.equal(
+    fs.readFileSync(path.join(root, 'cstrike', 'server.cfg'), 'utf8'),
+    'hostname mine',
+    "Outpost's own files stay"
+  )
   assert.equal(fs.readFileSync(path.join(root, STAMP), 'utf8'), 'build 2')
 })

@@ -4,7 +4,18 @@ import { EngineSpike } from "@/components/EngineSpike";
 
 export const metadata: Metadata = { title: "Engine spike", robots: { index: false, follow: false } };
 
-export default async function EngineSpikePage({ searchParams }: { searchParams: Promise<{ map?: string; files?: string; trace?: string; nomap?: string; delay?: string; connect?: string }> }) {
+export default async function EngineSpikePage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    map?: string;
+    files?: string;
+    trace?: string;
+    nomap?: string;
+    delay?: string;
+    connect?: string;
+  }>;
+}) {
   if (process.env.NODE_ENV === "production") notFound();
   const { map, files, trace, nomap, delay, connect } = await searchParams;
   const safeMap = map && /^[a-z0-9_]{1,32}$/i.test(map) ? map : "de_dust2";

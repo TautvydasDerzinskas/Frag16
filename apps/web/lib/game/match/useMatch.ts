@@ -6,5 +6,9 @@ import type { MatchState } from "./state";
 import type { MatchStore } from "./store";
 
 export function useMatch<T>(store: MatchStore, select: (state: MatchState) => T): T {
-  return useSyncExternalStore(store.subscribe, () => select(store.get()), () => select(store.get()));
+  return useSyncExternalStore(
+    store.subscribe,
+    () => select(store.get()),
+    () => select(store.get()),
+  );
 }

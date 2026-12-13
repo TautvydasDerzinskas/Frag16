@@ -30,7 +30,9 @@ export function refresh({ state, settings, installed, installing }: TrayView, ac
   const name = state.name || settings.name
   const summary = online
     ? `Online · ${state.map} · ${state.players}/${state.slots} players`
-    : installing ? 'Installing engine…' : state.status
+    : installing
+      ? 'Installing engine…'
+      : state.status
   const key = JSON.stringify([name, summary, ready])
   if (previous === key) return
   previous = key
@@ -57,4 +59,3 @@ export function destroy(): void {
   tray?.destroy()
   tray = menu = previous = undefined
 }
-

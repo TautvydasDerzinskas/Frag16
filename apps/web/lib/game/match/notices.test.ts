@@ -4,12 +4,31 @@ import { apply, initialState, withNotice } from "./state";
 
 describe("centre notices", () => {
   it("puts each notice beside what it's about: buying by the money, the weapon by its ammunition, the rest in the centre", () => {
-    expect(centreNotice("#Not_Enough_Money")).toEqual({ spot: "money", tone: "refused", icon: "coin", text: "Not enough money", broke: true });
-    expect(centreNotice("#Already_Have_Kevlar_Helmet")).toMatchObject({ spot: "money", tone: "refused", text: "You already have armour and a helmet" });
-    expect(centreNotice("#Switch_To_BurstFire")).toEqual({ spot: "weapon", tone: "mode", text: "Burst fire", fire: "burst" });
+    expect(centreNotice("#Not_Enough_Money")).toEqual({
+      spot: "money",
+      tone: "refused",
+      icon: "coin",
+      text: "Not enough money",
+      broke: true,
+    });
+    expect(centreNotice("#Already_Have_Kevlar_Helmet")).toMatchObject({
+      spot: "money",
+      tone: "refused",
+      text: "You already have armour and a helmet",
+    });
+    expect(centreNotice("#Switch_To_BurstFire")).toEqual({
+      spot: "weapon",
+      tone: "mode",
+      text: "Burst fire",
+      fire: "burst",
+    });
     expect(centreNotice("#Weapon_Cannot_Be_Dropped")).toMatchObject({ spot: "weapon", tone: "refused" });
     expect(centreNotice("#C4_Plant_At_Bomb_Spot")).toMatchObject({ spot: "centre", tone: "bomb", icon: "pin" });
-    expect(centreNotice("#Defusing_Bomb_With_Defuse_Kit")).toMatchObject({ spot: "centre", tone: "info", icon: "defuser" });
+    expect(centreNotice("#Defusing_Bomb_With_Defuse_Kit")).toMatchObject({
+      spot: "centre",
+      tone: "info",
+      icon: "defuser",
+    });
   });
 
   it("reads the game's tokens in any case, as the game's own lookup does", () => {

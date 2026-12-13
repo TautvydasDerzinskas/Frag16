@@ -3,10 +3,23 @@ import { picturesFrom } from "./pictures";
 import { parseHudList, parseSprite, SPRITE_FORMAT, spriteMask } from "./sprite";
 
 /** A Half-Life sprite as the game's tools write it: the header, a palette, and one single frame of indexes. */
-function sprite(format: number, width: number, height: number, pixels: number[], palette: number[][] = [[0, 0, 0], [255, 255, 255], [128, 64, 32]]): Uint8Array {
+function sprite(
+  format: number,
+  width: number,
+  height: number,
+  pixels: number[],
+  palette: number[][] = [
+    [0, 0, 0],
+    [255, 255, 255],
+    [128, 64, 32],
+  ],
+): Uint8Array {
   const bytes = new Uint8Array(42 + palette.length * 3 + 20 + pixels.length);
   const view = new DataView(bytes.buffer);
-  bytes.set([..."IDSP"].map((c) => c.charCodeAt(0)), 0);
+  bytes.set(
+    [..."IDSP"].map((c) => c.charCodeAt(0)),
+    0,
+  );
   view.setInt32(4, 2, true);
   view.setInt32(12, format, true);
   view.setInt32(20, width, true);
@@ -32,7 +45,9 @@ describe("the game's sprites", () => {
 
   it("turns down anything that isn't a whole sprite", () => {
     const good = sprite(SPRITE_FORMAT.additive, 2, 2, [0, 1, 1, 0]);
-    expect(() => parseSprite(new TextEncoder().encode("IDPO not a sprite at all, but long enough to read"))).toThrow(/Not a Half-Life sprite/);
+    expect(() => parseSprite(new TextEncoder().encode("IDPO not a sprite at all, but long enough to read"))).toThrow(
+      /Not a Half-Life sprite/,
+    );
     expect(() => parseSprite(good.subarray(0, good.length - 1))).toThrow(/past the end/);
     expect(() => parseSprite(good.subarray(0, 50))).toThrow(/ends in its palette/);
     const group = good.slice();
@@ -51,34 +66,50 @@ describe("the game's sprites", () => {
 
   it("takes alpha from the index, or makes index 255 a hole, for the other formats", () => {
     const pixels = [0, 200, 255];
-    const alpha = (format: number) => [...spriteMask(parseSprite(sprite(format, 3, 1, pixels)), { x: 0, y: 0, width: 3, height: 1 }).data].filter((_, i) => i % 4 === 3);
+    const alpha = (format: number) =>
+      [...spriteMask(parseSprite(sprite(format, 3, 1, pixels)), { x: 0, y: 0, width: 3, height: 1 }).data].filter(
+        (_, i) => i % 4 === 3,
+      );
     expect(alpha(SPRITE_FORMAT.indexAlpha)).toEqual([0, 200, 255]);
     expect(alpha(SPRITE_FORMAT.alphaTest)).toEqual([255, 255, 0]);
   });
 
   it("reads the game's HUD list for one screen size, as sprites/hud.txt writes it", () => {
-    const list = parseHudList([
-      "215",
-      "d_knife \t      \t\t320 640hud1\t192\t0\t48\t16",
-      "d_knife \t      \t\t640 640hud1\t192\t0\t48\t16",
-      "d_deagle\t\t\t640 640hud1\t224  \t16\t32\t16",
-      "d_mac10\t\t\t\t640 640hud1\t109\t240\t34\t16\t",
-      "d_bad\t640 ../escape 0 0 8 8",
-      "d_short\t640 640hud1 0 0 8",
-      "d_empty\t640 640hud1 0 0 0 16",
-    ].join("\r\n"));
+    const list = parseHudList(
+      [
+        "215",
+        "d_knife \t      \t\t320 640hud1\t192\t0\t48\t16",
+        "d_knife \t      \t\t640 640hud1\t192\t0\t48\t16",
+        "d_deagle\t\t\t640 640hud1\t224  \t16\t32\t16",
+        "d_mac10\t\t\t\t640 640hud1\t109\t240\t34\t16\t",
+        "d_bad\t640 ../escape 0 0 8 8",
+        "d_short\t640 640hud1 0 0 8",
+        "d_empty\t640 640hud1 0 0 0 16",
+      ].join("\r\n"),
+    );
     expect([...list.keys()]).toEqual(["d_knife", "d_deagle", "d_mac10"]);
     expect(list.get("d_deagle")).toEqual({ sprite: "640hud1", x: 224, y: 16, width: 32, height: 16 });
-    expect(parseHudList("d_knife 320 320hud1 1 2 3 4", 320).get("d_knife")).toEqual({ sprite: "320hud1", x: 1, y: 2, width: 3, height: 4 });
+    expect(parseHudList("d_knife 320 320hud1 1 2 3 4", 320).get("d_knife")).toEqual({
+      sprite: "320hud1",
+      x: 1,
+      y: 2,
+      width: 3,
+      height: 4,
+    });
   });
 
   it("draws a HUD picture by its name, reading the list and each sprite once", async () => {
     const files: Record<string, Uint8Array> = {
-      "cstrike/sprites/hud.txt": new TextEncoder().encode("2\nd_knife 640 640hud1 0 0 2 1\nd_ak47 640 640hud1 1 1 2 1\nd_gone 640 640hud9 0 0 1 1\n"),
+      "cstrike/sprites/hud.txt": new TextEncoder().encode(
+        "2\nd_knife 640 640hud1 0 0 2 1\nd_ak47 640 640hud1 1 1 2 1\nd_gone 640 640hud9 0 0 1 1\n",
+      ),
       "cstrike/sprites/640hud1.spr": sprite(SPRITE_FORMAT.additive, 3, 2, [1, 1, 0, 0, 2, 2]),
     };
     const reads: string[] = [];
-    const pictures = picturesFrom(async (path) => (reads.push(path), files[path]), async (p) => `${p.width}x${p.height}:${[...p.data].filter((_, i) => i % 4 === 3)}`);
+    const pictures = picturesFrom(
+      async (path) => (reads.push(path), files[path]),
+      async (p) => `${p.width}x${p.height}:${[...p.data].filter((_, i) => i % 4 === 3)}`,
+    );
     expect(await pictures.hud("d_knife")).toBe("2x1:255,255");
     expect(await pictures.hud("d_ak47")).toBe("2x1:128,128");
     expect(await pictures.hud("d_knife")).toBe("2x1:255,255");

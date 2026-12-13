@@ -16,7 +16,10 @@ export const ServerRegistration = z.object({
   slots: z.int().min(1).max(64),
   /** Free-text hint shown in the list, for example "Frankfurt". The web may override it from geo-IP. */
   region: z.string().trim().max(32).optional(),
-  tags: z.array(z.string().regex(/^[A-Za-z0-9 _+-]{1,12}$/)).max(6).default([]),
+  tags: z
+    .array(z.string().regex(/^[A-Za-z0-9 _+-]{1,12}$/))
+    .max(6)
+    .default([]),
   password: z.boolean().default(false),
   outpostVersion: z.string().max(32).optional(),
 });

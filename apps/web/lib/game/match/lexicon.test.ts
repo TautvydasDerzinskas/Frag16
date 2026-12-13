@@ -16,7 +16,7 @@ const TITLES = [
   "{",
   "\\yFirst line\\w",
   "",
-  "1. \"Second\"",
+  '1. "Second"',
   "}",
 ].join("\r\n");
 
@@ -29,7 +29,7 @@ const RESOURCE = [
   '"Hello_There"\t\t"Not this one"',
   '"Say_All"\t\t\t"\u0002%s1 :  %s2"',
   '"Quoted"\t\t"She said \\"hi\\"\\nThen left"',
-  "// \"Commented\" \"out\"",
+  '// "Commented" "out"',
   "}",
   "}",
 ].join("\r\n");

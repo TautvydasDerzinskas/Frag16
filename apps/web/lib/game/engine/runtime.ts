@@ -69,4 +69,5 @@ export function withCString<T>(rt: EngineRuntime, text: string, run: (ptr: numbe
  * Finds a global symbol of the engine or of a library it loaded at start (the client module): the address of data,
  * or the table index of a function. 0 when there is no such symbol.
  */
-export const symbol = (rt: EngineRuntime, name: string): number => withCString(rt, name, (ptr) => rt.exports.dlsym(0, ptr));
+export const symbol = (rt: EngineRuntime, name: string): number =>
+  withCString(rt, name, (ptr) => rt.exports.dlsym(0, ptr));

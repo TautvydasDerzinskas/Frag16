@@ -2,29 +2,90 @@ import { describe, expect, it } from "vitest";
 import type { PlayerInfo } from "../engine/players";
 import type { Admin, Role } from "./admin";
 import {
-  type Bar, barKey, type BarKey, barView, type BarView, choose, CLOSED_BAR, itemsOf, levelOf, matchOf, openBar, playedText, titleOf, withQuery,
+  type Bar,
+  barKey,
+  type BarKey,
+  barView,
+  type BarView,
+  choose,
+  CLOSED_BAR,
+  itemsOf,
+  levelOf,
+  matchOf,
+  openBar,
+  playedText,
+  titleOf,
+  withQuery,
 } from "./adminBar";
 import { isConsoleKey, type KeyContext, routeKey } from "./keys";
 import { DEFAULT_RULES } from "./buy";
 import type { Player } from "./state";
 
-const info = (index: number, name: string, me = false): PlayerInfo => ({ index, name, ping: 30, loss: 0, me, spectator: false, model: "" });
-const score = (team: Player["team"], frags = 0, dead = false): Player => ({ team, frags, deaths: 0, dead, bomb: false, vip: false });
+const info = (index: number, name: string, me = false): PlayerInfo => ({
+  index,
+  name,
+  ping: 30,
+  loss: 0,
+  me,
+  spectator: false,
+  model: "",
+});
+const score = (team: Player["team"], frags = 0, dead = false): Player => ({
+  team,
+  frags,
+  deaths: 0,
+  dead,
+  bomb: false,
+  vip: false,
+});
 
-const ROSTER = [info(1, "Rook", true), info(2, "viper"), info(3, "Moss"), info(4, "[POD]Monk"), info(5, "Ghost"), info(6, "Newbie")];
-const SCORES: Record<number, Player> = { 1: score("CT"), 2: score("T", 3), 3: score("CT", 12), 4: score("T", 1), 5: score("SPECTATOR"), 6: score("UNASSIGNED") };
+const ROSTER = [
+  info(1, "Rook", true),
+  info(2, "viper"),
+  info(3, "Moss"),
+  info(4, "[POD]Monk"),
+  info(5, "Ghost"),
+  info(6, "Newbie"),
+];
+const SCORES: Record<number, Player> = {
+  1: score("CT"),
+  2: score("T", 3),
+  3: score("CT", 12),
+  4: score("T", 1),
+  5: score("SPECTATOR"),
+  6: score("UNASSIGNED"),
+};
 const admin = (role: Role, bots = true): Admin => ({
   role,
   lists: {
-    bots, map: "de_dust2",
+    bots,
+    map: "de_dust2",
     // Newbie (6) joined after the list: no user ID yet.
-    players: { 1: { userid: 11, role, bot: false }, 2: { userid: 12, role: "none", bot: false }, 3: { userid: 13, role: "none", bot: false }, 4: { userid: 14, role: "none", bot: true }, 5: { userid: 15, role: "admin", bot: false } },
-    maps: [{ name: "de_dust2", minutes: 0 }, { name: "cs_office", minutes: null }, { name: "de_dust", minutes: 1500 }, { name: "de_aztec", minutes: 45 }, { name: "awp_dust", minutes: 200 }],
+    players: {
+      1: { userid: 11, role, bot: false },
+      2: { userid: 12, role: "none", bot: false },
+      3: { userid: 13, role: "none", bot: false },
+      4: { userid: 14, role: "none", bot: true },
+      5: { userid: 15, role: "admin", bot: false },
+    },
+    maps: [
+      { name: "de_dust2", minutes: 0 },
+      { name: "cs_office", minutes: null },
+      { name: "de_dust", minutes: 1500 },
+      { name: "de_aztec", minutes: 45 },
+      { name: "awp_dust", minutes: 200 },
+    ],
   },
 });
 const viewFor = (role: Role, bots = true, scores = SCORES): BarView => barView(admin(role, bots), ROSTER, scores);
 
-const key = (code: string, over: Partial<BarKey> = {}): BarKey => ({ code, key: code.startsWith("Key") ? code.slice(3).toLowerCase() : code, shift: false, caretAtEnd: true, ...over });
+const key = (code: string, over: Partial<BarKey> = {}): BarKey => ({
+  code,
+  key: code.startsWith("Key") ? code.slice(3).toLowerCase() : code,
+  shift: false,
+  caretAtEnd: true,
+  ...over,
+});
 /** Presses keys in turn, collecting the commands they send. */
 function press(bar: Bar, view: BarView, ...codes: (string | BarKey)[]) {
   const commands: string[] = [];
@@ -51,17 +112,37 @@ describe("admin bar: what it shows", () => {
   it("lists everyone but us by name, with user IDs and roles from the plugin and teams from the scoreboard", () => {
     const view = viewFor("admin");
     expect(view.players.map((p) => p.name)).toEqual(["[POD]Monk", "Ghost", "Moss", "Newbie", "viper"]);
-    expect(view.players.find((p) => p.name === "Moss")).toEqual({ index: 3, name: "Moss", team: "CT", frags: 12, dead: false, userid: 13, role: "none", bot: false });
+    expect(view.players.find((p) => p.name === "Moss")).toEqual({
+      index: 3,
+      name: "Moss",
+      team: "CT",
+      frags: 12,
+      dead: false,
+      userid: 13,
+      role: "none",
+      bot: false,
+    });
     expect(view.players.find((p) => p.name === "Newbie")?.userid).toBeNull();
     expect(view.maps.map((m) => m.name)).toEqual(["awp_dust", "cs_office", "de_aztec", "de_dust", "de_dust2"]);
-    expect(barView(null, ROSTER, SCORES)).toMatchObject({ role: "none", loaded: false, players: expect.any(Array), maps: [] });
+    expect(barView(null, ROSTER, SCORES)).toMatchObject({
+      role: "none",
+      loaded: false,
+      players: expect.any(Array),
+      maps: [],
+    });
   });
 
   it("shows a new admin everything they can do before they type: commands, players, then maps", () => {
     const view = viewFor("admin");
     const items = itemsOf(open(view), view);
     expect([...new Set(items.map((i) => i.group))]).toEqual(["commands", "players", "maps"]);
-    expect(items.filter((i) => i.group === "commands").map((i) => i.label)).toEqual(["Restart the round", "Start a map vote", "Add a bot", "Remove a bot", "Remove every bot"]);
+    expect(items.filter((i) => i.group === "commands").map((i) => i.label)).toEqual([
+      "Restart the round",
+      "Start a map vote",
+      "Add a bot",
+      "Remove a bot",
+      "Remove every bot",
+    ]);
     expect(items.find((i) => i.id === "bot-add")?.detail).toBe("1 bot now");
     expect(items.find((i) => i.label === "Moss")?.detail).toBe("CT · 12 kills");
     expect(items.find((i) => i.label === "[POD]Monk")?.detail).toBe("T · 1 kill · bot");
@@ -76,7 +157,14 @@ describe("admin bar: what it shows", () => {
     expect(labels(open(noBots), noBots).filter((l) => l.includes("bot"))).toEqual([]);
     // With no bot in now, there's none to remove.
     const lists = admin("admin").lists!;
-    const noneLeft = barView({ role: "admin", lists: { ...lists, players: { ...lists.players, 4: { userid: 14, role: "none", bot: false } } } }, ROSTER, SCORES);
+    const noneLeft = barView(
+      {
+        role: "admin",
+        lists: { ...lists, players: { ...lists.players, 4: { userid: 14, role: "none", bot: false } } },
+      },
+      ROSTER,
+      SCORES,
+    );
     expect(labels(open(noneLeft), noneLeft).filter((l) => l.includes("bot"))).toEqual(["Add a bot"]);
   });
 
@@ -96,7 +184,15 @@ describe("admin bar: what it shows", () => {
   });
 
   it("says how long ago a map ran", () => {
-    expect([0, null, 5, 61, 1440, 2 * 1440, 20 * 1440].map(playedText)).toEqual(["playing now", "never played", "5 min ago", "1 h ago", "yesterday", "2 days ago", "2 weeks ago"]);
+    expect([0, null, 5, 61, 1440, 2 * 1440, 20 * 1440].map(playedText)).toEqual([
+      "playing now",
+      "never played",
+      "5 min ago",
+      "1 h ago",
+      "yesterday",
+      "2 days ago",
+      "2 weeks ago",
+    ]);
   });
 });
 
@@ -105,7 +201,15 @@ describe("admin bar: a player's actions", () => {
     const view = viewFor("admin");
     const bar = onPlayer(view, "Moss");
     expect(titleOf(bar, view)).toEqual({ label: "Moss", detail: "CT · 12 kills", team: "CT" });
-    expect(keys(bar, view)).toEqual(["S Slap", "Y Slay", "T Move to the terrorists", "P Move to the spectators", "K Kick", "B Ban…", "A Make a moderator"]);
+    expect(keys(bar, view)).toEqual([
+      "S Slap",
+      "Y Slay",
+      "T Move to the terrorists",
+      "P Move to the spectators",
+      "K Kick",
+      "B Ban…",
+      "A Make a moderator",
+    ]);
     expect(press(bar, view, "KeyK").commands).toEqual(["oa_kick 13"]);
     expect(press(bar, view, "KeyT").commands).toEqual(["oa_team 13 T"]);
     expect(press(bar, view, "KeyA").commands).toEqual(["oa_grant 13 moderator"]);
@@ -113,8 +217,19 @@ describe("admin bar: a player's actions", () => {
 
   it("leaves the dead unslapped, bots unkicked and unbanned, and gives the owner a choice of roles", () => {
     const view = viewFor("owner", true, { ...SCORES, 2: score("T", 3, true) });
-    expect(keys(onPlayer(view, "viper"), view)).toEqual(["C Move to the counter-terrorists", "P Move to the spectators", "K Kick", "B Ban…", "A Make an admin…"]);
-    expect(keys(onPlayer(view, "[POD]Monk"), view)).toEqual(["S Slap", "Y Slay", "C Move to the counter-terrorists", "P Move to the spectators"]);
+    expect(keys(onPlayer(view, "viper"), view)).toEqual([
+      "C Move to the counter-terrorists",
+      "P Move to the spectators",
+      "K Kick",
+      "B Ban…",
+      "A Make an admin…",
+    ]);
+    expect(keys(onPlayer(view, "[POD]Monk"), view)).toEqual([
+      "S Slap",
+      "Y Slay",
+      "C Move to the counter-terrorists",
+      "P Move to the spectators",
+    ]);
     const roles = press(onPlayer(view, "viper"), view, "KeyA").bar;
     expect(titleOf(roles, view)?.label).toBe("Make viper…");
     expect(keys(roles, view)).toEqual(["1 Moderator", "2 Admin"]);
@@ -123,7 +238,9 @@ describe("admin bar: a player's actions", () => {
 
   it("doesn't act on another admin, except the owner taking the role away", () => {
     const admins = viewFor("admin");
-    expect(itemsOf(onPlayer(admins, "Ghost"), admins)).toEqual([expect.objectContaining({ label: "Ghost is an admin: admins don't act on each other.", does: { kind: "none" } })]);
+    expect(itemsOf(onPlayer(admins, "Ghost"), admins)).toEqual([
+      expect.objectContaining({ label: "Ghost is an admin: admins don't act on each other.", does: { kind: "none" } }),
+    ]);
     const owner = viewFor("owner");
     expect(keys(onPlayer(owner, "Ghost"), owner)).toEqual(["R Take their admin role away"]);
     expect(press(onPlayer(owner, "Ghost"), owner, "KeyR").commands).toEqual(["oa_revoke 15"]);
@@ -143,7 +260,11 @@ describe("admin bar: a player's actions", () => {
     const view = viewFor("admin");
     const bar = onPlayer(view, "Newbie");
     expect(itemsOf(bar, view).map((i) => i.does.kind)).toEqual(["none"]);
-    const left = barView(admin("admin"), ROSTER.filter((p) => p.name !== "Moss"), SCORES);
+    const left = barView(
+      admin("admin"),
+      ROSTER.filter((p) => p.name !== "Moss"),
+      SCORES,
+    );
     expect(labels(onPlayer(view, "Moss"), left)).toEqual(["They've left the server."]);
   });
 
@@ -165,7 +286,9 @@ describe("admin bar: maps and the vote", () => {
     expect(press(dust, view, "KeyC").commands).toEqual(["oa_map de_dust"]);
     expect(keys(press(open(view, "de_dust2"), view, "Enter").bar, view)).toEqual(["V Put it on the next vote"]);
     const moderator = viewFor("moderator");
-    expect(keys(press(open(moderator, "de_dust"), moderator, "Enter").bar, moderator)).toEqual(["V Put it on the next vote"]);
+    expect(keys(press(open(moderator, "de_dust"), moderator, "Enter").bar, moderator)).toEqual([
+      "V Put it on the next vote",
+    ]);
   });
 
   it("picks maps for the next vote, keeps them while closed, and starts the vote with them", () => {
@@ -190,7 +313,10 @@ describe("admin bar: maps and the vote", () => {
   it("holds five maps", () => {
     const view = viewFor("admin");
     const full = { ...open(view, "dust"), picked: ["a", "b", "c", "d", "e"] };
-    expect(labels(press(full, view, "Enter").bar, view)).toEqual(["Change to awp_dust now", "The next vote has its 5 maps."]);
+    expect(labels(press(full, view, "Enter").bar, view)).toEqual([
+      "Change to awp_dust now",
+      "The next vote has its 5 maps.",
+    ]);
     expect(itemsOf(withQuery(full, "vote"), view)[0]?.detail).toBe("a, b, c, d, e");
   });
 });
@@ -261,17 +387,33 @@ describe("admin bar: an invite code", () => {
     expect(levelOf(bar)).toEqual({ kind: "code" });
     expect(itemsOf(bar, view).map((i) => i.does.kind)).toEqual(["none"]);
     expect(press(bar, view, "Enter").commands).toEqual([]);
-    expect(press(withQuery(bar, "7k2-qx9"), view, "Enter")).toMatchObject({ commands: ["admin 7k2-qx9"], bar: { open: false } });
+    expect(press(withQuery(bar, "7k2-qx9"), view, "Enter")).toMatchObject({
+      commands: ["admin 7k2-qx9"],
+      bar: { open: false },
+    });
     expect(itemsOf(withQuery(bar, '"; "'), view).map((i) => i.does.kind)).toEqual(["none"]);
   });
 
   const ctx = (over: Partial<KeyContext>): KeyContext => ({
-    menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: true, typing: false, preview: 0, grenade: null, voteKick: false, admin: "admin", ...over,
+    menu: null,
+    buy: { open: false, first: null },
+    team: "T",
+    rules: DEFAULT_RULES,
+    buyZone: true,
+    typing: false,
+    preview: 0,
+    grenade: null,
+    voteKick: false,
+    admin: "admin",
+    ...over,
   });
 
   it("opens with F2 on a server with Outpost's admins, over the buy screen, but not while typing", () => {
     expect(routeKey("F2", true, ctx({}))).toEqual({ take: true, admin: true, buy: undefined });
-    expect(routeKey("F2", true, ctx({ buy: { open: true, first: 2 } }))).toMatchObject({ admin: true, buy: { open: false, first: null } });
+    expect(routeKey("F2", true, ctx({ buy: { open: true, first: 2 } }))).toMatchObject({
+      admin: true,
+      buy: { open: false, first: null },
+    });
     expect(routeKey("F2", false, ctx({}))).toEqual({ take: true });
     expect(routeKey("F2", true, ctx({ admin: null }))).toEqual({ take: false });
     expect(routeKey("F2", true, ctx({ typing: true })).take).toBe(false);
@@ -285,12 +427,22 @@ describe("admin bar: an invite code", () => {
     for (const admin of ["moderator", "admin", "owner"] as const) {
       expect(routeKey("Backquote", true, ctx({ admin }))).toEqual({ take: true, admin: true, buy: undefined });
     }
-    expect(routeKey("Backquote", true, ctx({ buy: { open: true, first: 1 } }))).toMatchObject({ admin: true, buy: { open: false, first: null } });
-    for (const admin of [null, "none"] as const) expect(routeKey("Backquote", true, ctx({ admin }))).toEqual({ take: true });
+    expect(routeKey("Backquote", true, ctx({ buy: { open: true, first: 1 } }))).toMatchObject({
+      admin: true,
+      buy: { open: false, first: null },
+    });
+    for (const admin of [null, "none"] as const)
+      expect(routeKey("Backquote", true, ctx({ admin }))).toEqual({ take: true });
     expect(routeKey("Backquote", false, ctx({}))).toEqual({ take: true });
     // While typing in the chat it neither opens the console nor the bar, and the line stays open.
     expect(routeKey("Backquote", true, ctx({ typing: true }))).toEqual({ take: true });
-    expect(routeKey("Backquote", true, ctx({ admin: "none", menu: { kind: "game", screen: "team", keys: 3, source: "vgui" } }))).toEqual({ take: true });
+    expect(
+      routeKey(
+        "Backquote",
+        true,
+        ctx({ admin: "none", menu: { kind: "game", screen: "team", keys: 3, source: "vgui" } }),
+      ),
+    ).toEqual({ take: true });
     // The key left of 1, or whichever types ` or ~ in the player's layout.
     expect(isConsoleKey("Backquote", "§")).toBe(true);
     expect(isConsoleKey("IntlBackslash", "`")).toBe(true);

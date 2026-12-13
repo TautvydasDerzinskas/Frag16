@@ -61,7 +61,17 @@ const DEFS: [name: string, tags: string[], region: string, map: string, slots: n
   ["Survivor Squad", [], "Tallinn", "de_survivor", 16, 0],
   ["Airstrip Duel", ["1v1"], "Athens", "de_airstrip", 2, 0],
 ];
-const MAPS = ["de_dust2", "de_inferno", "de_nuke", "de_train", "de_aztec", "cs_office", "cs_italy", "de_cbble", "de_dust"];
+const MAPS = [
+  "de_dust2",
+  "de_inferno",
+  "de_nuke",
+  "de_train",
+  "de_aztec",
+  "cs_office",
+  "cs_italy",
+  "de_cbble",
+  "de_dust",
+];
 
 type Sim = {
   profileId: string;
@@ -110,7 +120,18 @@ async function register(world: { hosts: SimHost[] }, count: number): Promise<Sim
     const res = await api(host, "PUT", `/host/v1/servers/${profileId}`, reg);
     if (!res.ok) throw new Error(`register ${profileId}: ${res.status} ${await res.text()}`);
     const { serverId } = (await res.json()) as { serverId: string };
-    sims.push({ profileId, host, reg, serverId, sessionId: newId("ses"), seq: 0, map: d[3], base: i < DEFS.length ? d[5] : rand(d[4]), players: [], amxx: i % 3 !== 1 });
+    sims.push({
+      profileId,
+      host,
+      reg,
+      serverId,
+      sessionId: newId("ses"),
+      seq: 0,
+      map: d[3],
+      base: i < DEFS.length ? d[5] : rand(d[4]),
+      players: [],
+      amxx: i % 3 !== 1,
+    });
   }
   return sims;
 }
@@ -159,7 +180,9 @@ async function live(sims: Sim[], accounts: string[], roundEverySec: number) {
           amxx: { enabled: s.amxx, plugins: s.amxx ? ["outpost_link", "outpost_stats", "welcome"] : [] },
         }),
       );
-    ws.on("open", () => ws.send(JSON.stringify({ type: "hello", serverId: s.serverId, outpost: "sim", bridgePort: s.reg.bridgePort })));
+    ws.on("open", () =>
+      ws.send(JSON.stringify({ type: "hello", serverId: s.serverId, outpost: "sim", bridgePort: s.reg.bridgePort })),
+    );
     ws.on("message", (raw) => {
       const m = JSON.parse(String(raw)) as WebToHost;
       if (m.type === "welcome") {
@@ -167,7 +190,13 @@ async function live(sims: Sim[], accounts: string[], roundEverySec: number) {
         timer = setInterval(() => {
           // drift a little around the server's usual population
           const drift = rand(3) - 1;
-          const target = Math.max(0, Math.min(s.reg.slots, s.players.length + drift + (s.players.length < s.base ? 1 : s.players.length > s.base + 2 ? -1 : 0)));
+          const target = Math.max(
+            0,
+            Math.min(
+              s.reg.slots,
+              s.players.length + drift + (s.players.length < s.base ? 1 : s.players.length > s.base + 2 ? -1 : 0),
+            ),
+          );
           setRoster(s, target, accounts, taken);
           sendState();
         }, m.heartbeatMs);
@@ -188,10 +217,11 @@ async function live(sims: Sim[], accounts: string[], roundEverySec: number) {
       if (s.players.length >= 2) {
         const report = playRound({ ...s, seq: s.seq++ });
         const res = await api(s.host, "POST", "/host/v1/rounds", report, true).catch((e: Error) => e);
-        if (res instanceof Error || res.status !== 202) console.warn(`[${s.reg.name}] round post failed`, res instanceof Error ? res.message : res.status);
+        if (res instanceof Error || res.status !== 202)
+          console.warn(`[${s.reg.name}] round post failed`, res instanceof Error ? res.message : res.status);
         if (s.seq % 25 === 0) s.map = MAPS[rand(MAPS.length)]!;
       }
-      setTimeout(loop, (roundEverySec * (0.6 + Math.random() * 0.8)) * 1000);
+      setTimeout(loop, roundEverySec * (0.6 + Math.random() * 0.8) * 1000);
     };
     setTimeout(loop, rand(roundEverySec * 1000));
   }
@@ -202,7 +232,11 @@ async function live(sims: Sim[], accounts: string[], roundEverySec: number) {
 
 /* ── load mode ──────────────────────────────────────────────────────────── */
 
-async function load(sims: Sim[], accounts: string[], o: { durationSec: number; concurrency: number; batch: number; gzip: boolean }) {
+async function load(
+  sims: Sim[],
+  accounts: string[],
+  o: { durationSec: number; concurrency: number; batch: number; gzip: boolean },
+) {
   const pool = createPool(undefined, 2);
   const totals = async () =>
     (
@@ -303,8 +337,14 @@ async function load(sims: Sim[], accounts: string[], o: { durationSec: number; c
     after = await totals();
   }
   const e2eSec = (Date.now() - t0) / 1000;
-  const got = { unique: after.keys - before.keys, rounds: after.rounds - before.rounds, kills: after.kills - before.kills };
-  console.log(`drained ${got.unique}/${expected.unique} unique rounds; end to end ${e2eSec.toFixed(1)}s = ${Math.round(got.unique / e2eSec)} rounds/s applied`);
+  const got = {
+    unique: after.keys - before.keys,
+    rounds: after.rounds - before.rounds,
+    kills: after.kills - before.kills,
+  };
+  console.log(
+    `drained ${got.unique}/${expected.unique} unique rounds; end to end ${e2eSec.toFixed(1)}s = ${Math.round(got.unique / e2eSec)} rounds/s applied`,
+  );
   const ok = got.unique === expected.unique && got.rounds === expected.rounds && got.kills === expected.kills;
   console.log(
     `${ok ? "PASS" : "FAIL"}: player-rounds +${got.rounds} (expected +${expected.rounds}), kills +${got.kills} (expected +${expected.kills})`,

@@ -6,12 +6,25 @@ import type { ContentStore } from "./store";
 const bytes = (text: string) => new TextEncoder().encode(text);
 
 async function item(path: string, data: Uint8Array, overrides: Partial<Item> = {}): Promise<Item> {
-  return { target: { kind: "file", path }, stage: "files", sha256: await sha256Hex(data), size: data.length, url: `f/${path}`, cached: false, ...overrides };
+  return {
+    target: { kind: "file", path },
+    stage: "files",
+    sha256: await sha256Hex(data),
+    size: data.length,
+    url: `f/${path}`,
+    cached: false,
+    ...overrides,
+  };
 }
 
 function memoryStore(seed: Record<string, Uint8Array> = {}): ContentStore & { saved: Map<string, Uint8Array> } {
   const saved = new Map(Object.entries(seed));
-  return { saved, hashes: async () => new Set(saved.keys()), get: async (h) => saved.get(h), put: async (h, d) => void saved.set(h, d) };
+  return {
+    saved,
+    hashes: async () => new Set(saved.keys()),
+    get: async (h) => saved.get(h),
+    put: async (h, d) => void saved.set(h, d),
+  };
 }
 
 /** Serves `files` by URL, split into two chunks so the streaming path is exercised. */
@@ -72,7 +85,9 @@ describe("content download", () => {
     const data = bytes("twelve bytes");
     serve({ "http://content/f/short": data.slice(0, 5), "http://content/f/long": bytes("twelve bytes and more") });
     await expect(run([await item("short", data, { url: "f/short" })], memoryStore())).rejects.toThrow(/incomplete/);
-    await expect(run([await item("long", data, { url: "f/long" })], memoryStore())).rejects.toThrow(/larger than expected/);
+    await expect(run([await item("long", data, { url: "f/long" })], memoryStore())).rejects.toThrow(
+      /larger than expected/,
+    );
   });
 
   it("fails with the HTTP status when the server doesn't have a file", async () => {

@@ -14,6 +14,9 @@ mkdirSync(out, { recursive: true });
 const schemas = { "server-registration": ServerRegistration, "host-message": HostMessage, "round-report": RoundReport };
 for (const [name, schema] of Object.entries(schemas)) {
   const json = z.toJSONSchema(schema, { io: "input", unrepresentable: "any" });
-  writeFileSync(join(out, `${name}.json`), `${JSON.stringify({ $id: `https://outpost.invalid/schema/${name}.json`, ...json }, null, 2)}\n`);
+  writeFileSync(
+    join(out, `${name}.json`),
+    `${JSON.stringify({ $id: `https://outpost.invalid/schema/${name}.json`, ...json }, null, 2)}\n`,
+  );
   console.log(`wrote json-schema/${name}.json`);
 }

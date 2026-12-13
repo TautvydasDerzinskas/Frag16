@@ -3,7 +3,12 @@
 import type { Lexicon } from "./lexicon";
 import type { ShowMenu } from "./messages";
 
-export type MenuItem = { key: number; label: string; disabled: boolean; /** A heading shown above this item. */ section?: string };
+export type MenuItem = {
+  key: number;
+  label: string;
+  disabled: boolean;
+  /** A heading shown above this item. */ section?: string;
+};
 export type TextMenu = { title: string; items: MenuItem[]; notes: string[] };
 
 /** Which of our screens replaces a game menu, by its token; undefined for plugin menus. */
@@ -22,7 +27,10 @@ export function gameMenu(text: string): GameMenu | undefined {
 export type RadioMenu = "A" | "B" | "C";
 
 export function radioMenu(text: string): RadioMenu | undefined {
-  return text.trim().match(/^#Radio([ABC])$/i)?.[1]!.toUpperCase() as RadioMenu | undefined;
+  return text
+    .trim()
+    .match(/^#Radio([ABC])$/i)?.[1]!
+    .toUpperCase() as RadioMenu | undefined;
 }
 
 /**

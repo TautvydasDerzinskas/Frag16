@@ -6,8 +6,23 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import {
-  adminsFile, applyOffline, consoleCommand, dataDir, type Entry, fields, formatEntries, inviteCode, normalCode, parseEntries,
-  parsePlayers, readEntries, sha256, validateAction, view, withRoles, writeEntries
+  adminsFile,
+  applyOffline,
+  consoleCommand,
+  dataDir,
+  type Entry,
+  fields,
+  formatEntries,
+  inviteCode,
+  normalCode,
+  parseEntries,
+  parsePlayers,
+  readEntries,
+  sha256,
+  validateAction,
+  view,
+  withRoles,
+  writeEntries
 } from '../src/main/admins.ts'
 import { defaults } from '../src/main/config.ts'
 import { changeOf, createController } from '../src/main/controller.ts'
@@ -29,12 +44,24 @@ const file = `; Outpost's admins, invite codes and bans
 "admin" "8" "owner" "key"
 `
 
-test("the admins file is read as the plugin reads it: quoted fields, comments skipped, the expired and broken left out", () => {
+test('the admins file is read as the plugin reads it: quoted fields, comments skipped, the expired and broken left out', () => {
   assert.deepEqual(fields('"a" "b c" d ""'), ['a', 'b c', 'd', ''])
   const entries = parseEntries(file, now)
-  assert.deepEqual(entries.map(entry => entry.id), [1, 2, 3, 5, 6])
-  assert.deepEqual(entries[1], { type: 'admin', id: 2, role: 'moderator', match: 'password', value: 'lan dude',
-    secret: hash('hunter2'), until: 0, name: 'Lan Dude', by: 'Outpost' })
+  assert.deepEqual(
+    entries.map(entry => entry.id),
+    [1, 2, 3, 5, 6]
+  )
+  assert.deepEqual(entries[1], {
+    type: 'admin',
+    id: 2,
+    role: 'moderator',
+    match: 'password',
+    value: 'lan dude',
+    secret: hash('hunter2'),
+    until: 0,
+    name: 'Lan Dude',
+    by: 'Outpost'
+  })
   // Written back, it reads the same.
   assert.deepEqual(parseEntries(formatEntries(entries), now), entries)
   assert.match(formatEntries(entries), /^; /)
@@ -44,11 +71,13 @@ test('Settings › Admins lists admins by role, invites and bans, without the ha
   const list = view(parseEntries(file, now))
   assert.deepEqual(list.admins, [
     { id: 1, role: 'owner', name: 'Host', via: 'key', by: 'Outpost' },
-    { id: 2, role: 'moderator', name: 'Lan Dude', via: 'password', by: 'Outpost' }])
+    { id: 2, role: 'moderator', name: 'Lan Dude', via: 'password', by: 'Outpost' }
+  ])
   assert.deepEqual(list.invites, [{ id: 3, role: 'admin', until: (seconds + 300) * 1000 }])
   assert.deepEqual(list.bans, [
     { id: 5, name: 'Griefer42', until: (seconds + 3120) * 1000, by: 'Moss' },
-    { id: 6, name: 'Guest5944', until: 0, by: 'The host' }])
+    { id: 6, name: 'Guest5944', until: 0, by: 'The host' }
+  ])
   assert.ok(!JSON.stringify(list).includes(hash('hunter2')))
 })
 
@@ -64,15 +93,28 @@ test('invite codes are easy to read out, and kept as the plugin keeps them', () 
 
 test('actions from the page are checked before anything reaches the server', () => {
   assert.deepEqual(validateAction({ kind: 'ban', userid: 12, minutes: 0 }), { kind: 'ban', userid: 12, minutes: 0 })
-  assert.deepEqual(validateAction({ kind: 'grant', userid: 3, role: 'admin', extra: 1 }), { kind: 'grant', userid: 3, role: 'admin' })
-  for (const bad of [null, {}, { kind: 'quit' }, { kind: 'kick', userid: '12; quit' }, { kind: 'kick', userid: 0 },
-    { kind: 'kick', userid: 1.5 }, { kind: 'grant', userid: 3, role: 'god' }, { kind: 'team', userid: 3, team: 'X' },
-    { kind: 'ban', userid: 3, minutes: -1 }, { kind: 'ban', userid: 3, minutes: 600_000 },
+  assert.deepEqual(validateAction({ kind: 'grant', userid: 3, role: 'admin', extra: 1 }), {
+    kind: 'grant',
+    userid: 3,
+    role: 'admin'
+  })
+  for (const bad of [
+    null,
+    {},
+    { kind: 'quit' },
+    { kind: 'kick', userid: '12; quit' },
+    { kind: 'kick', userid: 0 },
+    { kind: 'kick', userid: 1.5 },
+    { kind: 'grant', userid: 3, role: 'god' },
+    { kind: 'team', userid: 3, team: 'X' },
+    { kind: 'ban', userid: 3, minutes: -1 },
+    { kind: 'ban', userid: 3, minutes: 600_000 },
     { kind: 'password', name: 'Bad"name', password: 'secret', role: 'admin' },
     { kind: 'password', name: 'Viper', password: 'a\\b"c', role: 'admin' },
     { kind: 'password', name: 'Viper', password: 'abc', role: 'admin' },
     { kind: 'password', name: 'Line\nbreak', password: 'secret', role: 'admin' },
-    { kind: 'remove', id: -2 }]) {
+    { kind: 'remove', id: -2 }
+  ]) {
     assert.throws(() => validateAction(bad), Error, JSON.stringify(bad))
   }
 })
@@ -85,34 +127,65 @@ test('while the server runs, each action is one of the plugin console commands',
   assert.equal(consoleCommand({ kind: 'revoke', userid: 4 }), 'oa_revoke 4')
   assert.equal(consoleCommand({ kind: 'invite', role: 'owner' }, '7k2-qx9'), 'oa_invite 7K2QX9 owner 10')
   // The password goes as its hash, never itself.
-  assert.equal(consoleCommand({ kind: 'password', name: 'Lan Dude', password: 'hunter2', role: 'admin' }),
-    `oa_password "Lan Dude" ${hash('hunter2')} admin`)
+  assert.equal(
+    consoleCommand({ kind: 'password', name: 'Lan Dude', password: 'hunter2', role: 'admin' }),
+    `oa_password "Lan Dude" ${hash('hunter2')} admin`
+  )
   assert.equal(consoleCommand({ kind: 'remove', id: 9 }), 'oa_remove 9')
 })
 
 test('while the server is stopped, Outpost edits the file as the plugin would', () => {
   const entries = parseEntries(file, now)
   const invited = applyOffline(entries, { kind: 'invite', role: 'admin' }, '7k2-qx9', now)
-  assert.deepEqual(invited.at(-1), { type: 'invite', id: 7, role: 'admin', match: 'code', value: hash('7K2QX9'), secret: '',
-    until: seconds + 600, name: '', by: 'Outpost' })
+  assert.deepEqual(invited.at(-1), {
+    type: 'invite',
+    id: 7,
+    role: 'admin',
+    match: 'code',
+    value: hash('7K2QX9'),
+    secret: '',
+    until: seconds + 600,
+    name: '',
+    by: 'Outpost'
+  })
   // A name keeps one password: a new one replaces it.
-  const renamed = applyOffline(entries, { kind: 'password', name: 'LAN Dude', password: 'new pass', role: 'admin' }, '', now)
-  assert.deepEqual(renamed.filter(entry => entry.match === 'password').map(({ id, value, secret, role }) => ({ id, value, secret, role })),
-    [{ id: 7, value: 'lan dude', secret: hash('new pass'), role: 'admin' }])
-  assert.deepEqual(applyOffline(entries, { kind: 'remove', id: 5 }).map(entry => entry.id), [1, 2, 3, 6])
+  const renamed = applyOffline(
+    entries,
+    { kind: 'password', name: 'LAN Dude', password: 'new pass', role: 'admin' },
+    '',
+    now
+  )
+  assert.deepEqual(
+    renamed
+      .filter(entry => entry.match === 'password')
+      .map(({ id, value, secret, role }) => ({ id, value, secret, role })),
+    [{ id: 7, value: 'lan dude', secret: hash('new pass'), role: 'admin' }]
+  )
+  assert.deepEqual(
+    applyOffline(entries, { kind: 'remove', id: 5 }).map(entry => entry.id),
+    [1, 2, 3, 6]
+  )
   assert.throws(() => applyOffline(entries, { kind: 'kick', userid: 3 }), /Start the server/)
 })
 
 test('the Players tab gets each player user ID, role and bot flag from the plugin, by name', () => {
   const players = parsePlayers('"12" "2" "0" "Viper"\n"13" "0" "1" "Sable"\n"14" "0" "0" "It\'s me"\nbroken\n')
   assert.deepEqual([...players.keys()], ['Viper', 'Sable', "It's me"])
-  const roster = withRoles([{ name: 'Viper', score: 3, seconds: 60 }, { name: 'Sable', score: 1, seconds: -1 },
-    { name: 'It"s me', score: 0, seconds: 5 }, { name: 'New', score: 0, seconds: 1 }], players)
+  const roster = withRoles(
+    [
+      { name: 'Viper', score: 3, seconds: 60 },
+      { name: 'Sable', score: 1, seconds: -1 },
+      { name: 'It"s me', score: 0, seconds: 5 },
+      { name: 'New', score: 0, seconds: 1 }
+    ],
+    players
+  )
   assert.deepEqual(roster, [
     { name: 'Viper', score: 3, seconds: 60, userid: 12, role: 'admin', bot: false },
     { name: 'Sable', score: 1, seconds: -1, userid: 13, bot: true },
     { name: 'It"s me', score: 0, seconds: 5, userid: 14, bot: false },
-    { name: 'New', score: 0, seconds: 1 }])
+    { name: 'New', score: 0, seconds: 1 }
+  ])
 })
 
 function engine(): string {
@@ -139,7 +212,10 @@ test('the controller edits the file while stopped, and sends the plugin its comm
   const root = path.join(folder, 'engine')
   fs.mkdirSync(path.join(root, 'cstrike'), { recursive: true })
   const controller = createController({ root, file: path.join(folder, 'server.json'), bundle: null, hasTray: false })
-  const result = await controller.handlers.adminAction({ kind: 'invite', role: 'moderator' }) as { code: string, invites: unknown[] }
+  const result = (await controller.handlers.adminAction({ kind: 'invite', role: 'moderator' })) as {
+    code: string
+    invites: unknown[]
+  }
   assert.match(result.code, /^[A-Z2-9]{3}-[A-Z2-9]{3}$/)
   assert.equal(result.invites.length, 1)
   const saved = fs.readFileSync(path.join(dataDir(root), adminsFile), 'utf8')
@@ -150,13 +226,29 @@ test('the controller edits the file while stopped, and sends the plugin its comm
   // Online: the line goes to the console, and the answer waits for the plugin to write its file.
   const sent: string[] = []
   const entries: Entry[] = readEntries(root)
-  controller.server.run = { settings: { ...controller.settings(), amxx: { enabled: true, plugins: [] } }, readyPlugins: new Set(),
-    amxxLoaded: true, link: { send: (line: string) => {
-      sent.push(line)
-      setTimeout(() => writeEntries(root, entries.filter(entry => !line.endsWith(' ' + entry.id))), 100)
-    }, close: () => {} } } as never
+  controller.server.run = {
+    settings: { ...controller.settings(), amxx: { enabled: true, plugins: [] } },
+    readyPlugins: new Set(),
+    amxxLoaded: true,
+    link: {
+      send: (line: string) => {
+        sent.push(line)
+        setTimeout(
+          () =>
+            writeEntries(
+              root,
+              entries.filter(entry => !line.endsWith(' ' + entry.id))
+            ),
+          100
+        )
+      },
+      close: () => {}
+    }
+  } as never
   controller.server.update('Online')
-  const removed = await controller.handlers.adminAction({ kind: 'remove', id: entries[0]?.id }) as { invites: unknown[] }
+  const removed = (await controller.handlers.adminAction({ kind: 'remove', id: entries[0]?.id })) as {
+    invites: unknown[]
+  }
   assert.deepEqual(sent, [`oa_remove ${entries[0]?.id}`])
   assert.equal(removed.invites.length, 0)
   controller.server.update('Starting')
@@ -166,7 +258,9 @@ test('the controller edits the file while stopped, and sends the plugin its comm
 
 test('a wait for the plugin gives up after its limit', async () => {
   let value = 1
-  setTimeout(() => { value = 2 }, 60)
+  setTimeout(() => {
+    value = 2
+  }, 60)
   assert.equal(await changeOf(() => value, 1, 500), true)
   assert.equal(await changeOf(() => value, 2, 120), false)
 })
@@ -183,29 +277,49 @@ test("while the server runs, the Players tab's roster carries each player's role
     data.writeFloatLE(time, 4)
     return Buffer.concat([Buffer.from([id]), Buffer.from(name + '\0'), data])
   }
-  const info = Buffer.concat([Buffer.from('ffffffff4931', 'hex'), Buffer.from('Server\0de_dust2\0cstrike\0Counter-Strike\0'), Buffer.from([0, 0, 2, 16])])
-  const players = Buffer.concat([Buffer.from('ffffffff4402', 'hex'), player(0, 'Viper', 3, 60), player(1, 'Sable', 1, -1)])
+  const info = Buffer.concat([
+    Buffer.from('ffffffff4931', 'hex'),
+    Buffer.from('Server\0de_dust2\0cstrike\0Counter-Strike\0'),
+    Buffer.from([0, 0, 2, 16])
+  ])
+  const players = Buffer.concat([
+    Buffer.from('ffffffff4402', 'hex'),
+    player(0, 'Viper', 3, 60),
+    player(1, 'Sable', 1, -1)
+  ])
   socket.on('message', (message, peer) => {
     const hex = message.toString('hex')
-    const reply = hex === 'ffffffff55ffffffff' ? Buffer.from('ffffffff4101020304', 'hex') : hex.startsWith('ffffffff55') ? players : info
+    const reply =
+      hex === 'ffffffff55ffffffff'
+        ? Buffer.from('ffffffff4101020304', 'hex')
+        : hex.startsWith('ffffffff55')
+          ? players
+          : info
     socket.send(reply, peer.port, peer.address)
   })
   const root = engine()
   writeEntries(root, parseEntries(file, now))
   fs.writeFileSync(path.join(dataDir(root), 'outpost_players.ini'), '"12" "2" "0" "Viper"\n"13" "0" "1" "Sable"\n')
-  const server = new Server(() => { throw Error('not started') })
+  const server = new Server(() => {
+    throw Error('not started')
+  })
   const settings = { ...defaults(), amxx: { enabled: true, plugins: [] } }
   const run: Run = { settings, readyPlugins: new Set(), root, amxxLoaded: true, map: 'de_dust2' }
   server.run = run
   await server.poll(run, socket.address().port)
-  assert.deepEqual(server.state.roster, [{ name: 'Viper', score: 3, seconds: 60, userid: 12, role: 'admin', bot: false },
-    { name: 'Sable', score: 1, seconds: -1, userid: 13, bot: true }])
+  assert.deepEqual(server.state.roster, [
+    { name: 'Viper', score: 3, seconds: 60, userid: 12, role: 'admin', bot: false },
+    { name: 'Sable', score: 1, seconds: -1, userid: 13, bot: true }
+  ])
   assert.equal(server.state.adminsChanged, fs.statSync(path.join(dataDir(root), adminsFile)).mtimeMs)
   // Without AMX Mod X there is no plugin to ask.
   const plain: Run = { ...run, settings: { ...settings, amxx: { enabled: false, plugins: [] } } }
   server.run = plain
   await server.poll(plain, socket.address().port)
-  assert.deepEqual(server.state.roster, [{ name: 'Viper', score: 3, seconds: 60 }, { name: 'Sable', score: 1, seconds: -1 }])
+  assert.deepEqual(server.state.roster, [
+    { name: 'Viper', score: 3, seconds: 60 },
+    { name: 'Sable', score: 1, seconds: -1 }
+  ])
   assert.equal(server.state.adminsChanged, undefined)
   server.run = null
 })

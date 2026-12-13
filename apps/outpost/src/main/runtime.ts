@@ -19,8 +19,9 @@ const builds: Record<string, Build> = {
 export const build: Build | undefined = builds[process.platform + '-' + process.arch]
 
 export function installed(root: string): boolean {
-  return !!build && fs.existsSync(path.join(root, build[2])) &&
-    fs.existsSync(path.join(root, 'cstrike', 'dlls', build[3]))
+  return (
+    !!build && fs.existsSync(path.join(root, build[2])) && fs.existsSync(path.join(root, 'cstrike', 'dlls', build[3]))
+  )
 }
 
 /** YaPB, which FWGS ships beside each game library in the CS module download: yapb_arm64.dylib, yapb_amd64.so… */
@@ -44,8 +45,10 @@ export function clientFiles(gameLibrary: string): string[] {
  * does. The token goes to GitHub's API alone, never with the download itself.
  */
 async function releaseDigest(repo: string, file: string, signal?: AbortSignal, token?: string): Promise<string> {
-  const metadata = await fetch('https://api.github.com/repos/FWGS/' + repo + '/releases/tags/continuous',
-    { signal, ...token ? { headers: { authorization: 'Bearer ' + token } } : {} })
+  const metadata = await fetch('https://api.github.com/repos/FWGS/' + repo + '/releases/tags/continuous', {
+    signal,
+    ...(token ? { headers: { authorization: 'Bearer ' + token } } : {})
+  })
   if (!metadata.ok) throw Error(`Cannot read FWGS releases (HTTP ${metadata.status}).`)
   const release = (await metadata.json()) as { assets: { name: string; digest?: string; size: number }[] }
   const asset = release.assets.find(item => item.name === file)
@@ -67,16 +70,30 @@ async function download(repo: string, file: string, signal?: AbortSignal, token?
 /** The digests of the engine and CS module downloads `install` would verify now: what it would install. */
 export async function releaseDigests(token?: string, signal?: AbortSignal): Promise<[engine: string, client: string]> {
   if (!build) throw Error('This OS or CPU is not supported yet.')
-  return Promise.all([releaseDigest('xash3d-fwgs', build[0], signal, token), releaseDigest('cs16-client', build[1], signal, token)])
+  return Promise.all([
+    releaseDigest('xash3d-fwgs', build[0], signal, token),
+    releaseDigest('cs16-client', build[1], signal, token)
+  ])
 }
 
 type Log = (message: string, level?: LogLevel) => void
 
-const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : '/usr/bin/tar'
+const tar =
+  process.platform === 'win32'
+    ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+    : '/usr/bin/tar'
 
 /** Downloads one FWGS release file into `temp` and extracts `members` of it (all of it when empty) into `target`. */
-async function fetchAndExtract(repo: string, name: string, temp: string, target: string, members: string[], log: Log,
-  signal?: AbortSignal, token?: string): Promise<void> {
+async function fetchAndExtract(
+  repo: string,
+  name: string,
+  temp: string,
+  target: string,
+  members: string[],
+  log: Log,
+  signal?: AbortSignal,
+  token?: string
+): Promise<void> {
   log('Downloading and verifying FWGS/' + repo + '…')
   const file = path.join(temp, name)
   await fs.promises.writeFile(file, await download(repo, name, signal, token))
@@ -105,14 +122,26 @@ export async function install(root: string, log: Log, signal?: AbortSignal, toke
   const target = path.join(temp, 'files')
   try {
     await fs.promises.mkdir(target)
-    await fetchAndExtract('xash3d-fwgs', build[0], temp, target, process.platform === 'linux' ? ['--strip-components=1'] : [],
-      log, signal, token)
+    await fetchAndExtract(
+      'xash3d-fwgs',
+      build[0],
+      temp,
+      target,
+      process.platform === 'linux' ? ['--strip-components=1'] : [],
+      log,
+      signal,
+      token
+    )
     await fetchAndExtract('cs16-client', build[1], temp, target, clientFiles(build[3]), log, signal, token)
     await extractBots(path.join(temp, build[1]), target, log, signal)
     if (!installed(target)) throw Error('Missing engine files after extraction.')
     await fs.promises.rename(target, root)
-    log(botsInstalled(root) ? 'Xash3D, the CS server module and YaPB bots installed.' : 'Xash3D and CS server module installed.',
-      'success')
+    log(
+      botsInstalled(root)
+        ? 'Xash3D, the CS server module and YaPB bots installed.'
+        : 'Xash3D and CS server module installed.',
+      'success'
+    )
   } finally {
     await fs.promises.rm(temp, { recursive: true, force: true })
   }
@@ -134,4 +163,3 @@ export async function installBots(root: string, log: Log, signal?: AbortSignal):
     await fs.promises.rm(temp, { recursive: true, force: true })
   }
 }
-

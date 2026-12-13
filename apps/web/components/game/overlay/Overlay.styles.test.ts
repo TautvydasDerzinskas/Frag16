@@ -11,8 +11,12 @@ describe("in-game overlay styles", () => {
   const css = compile(join(import.meta.dirname, "Overlay.module.scss"), {
     loadPaths: [join(root, "node_modules"), join(root, "packages/theme/scss")],
   }).css;
-  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector!.trim(), body: body! }));
-  const rule = (selector: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s?.trim() === selector)?.[2] ?? "";
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+    selector: selector!.trim(),
+    body: body!,
+  }));
+  const rule = (selector: string) =>
+    [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s?.trim() === selector)?.[2] ?? "";
 
   it("keeps the money above the game's own ammunition counter", () => {
     // The stock counter keeps the bottom-right corner (hiding it would also stop weapon switching), so ours sits
@@ -37,7 +41,8 @@ describe("in-game overlay styles", () => {
     const feed = narrow.match(/\.feed\s*\{([^}]*)\}/)?.[1] ?? "";
     // The banner: its top, 10px of padding each side, a 22px title and a 17px line.
     expect(top(feed), ".feed in a narrow game").toBeGreaterThanOrEqual(top(rule(".banner")) + 66);
-    for (const part of [".zombieVitals", ".tag", ".healthBar"]) expect(rule(part), part).not.toMatch(/position:\s*absolute/);
+    for (const part of [".zombieVitals", ".tag", ".healthBar"])
+      expect(rule(part), part).not.toMatch(/position:\s*absolute/);
   });
 
   it("defines each selector once outside media and container queries", () => {
@@ -52,7 +57,9 @@ describe("in-game overlay styles", () => {
       }
       flat = flat.slice(0, at) + flat.slice(end + 1);
     }
-    const selectors = [...flat.matchAll(/([^{}]+)\{[^{}]*\}/g)].map(([, s]) => s!.trim()).filter((s) => !s.startsWith("@") && !/^(from|to|\d+%)$/.test(s));
+    const selectors = [...flat.matchAll(/([^{}]+)\{[^{}]*\}/g)]
+      .map(([, s]) => s!.trim())
+      .filter((s) => !s.startsWith("@") && !/^(from|to|\d+%)$/.test(s));
     const twice = selectors.filter((s, i) => selectors.indexOf(s) !== i);
     expect(twice).toEqual([]);
   });
@@ -60,7 +67,8 @@ describe("in-game overlay styles", () => {
   it("stacks the bottom-left HUD so the status line, flags and health can't overlap", () => {
     // War3FT's race and XP line sat under our health when each part had its own fixed spot.
     expect(rule(".corner")).toMatch(/flex-direction:\s*column/);
-    for (const part of [".status", ".war3", ".flags", ".vitals"]) expect(rule(part), part).not.toMatch(/position:\s*absolute/);
+    for (const part of [".status", ".war3", ".flags", ".vitals"])
+      expect(rule(part), part).not.toMatch(/position:\s*absolute/);
   });
 
   it("burns the bomb's fuse across the whole top edge from both ends, moving only a transform", () => {
@@ -140,7 +148,9 @@ describe("in-game overlay styles", () => {
     expect(top + Number(clip![1])).toBeGreaterThanOrEqual(30);
     // The splatter is centred on its stack: clear where the clip starts, so no ruled line shows across it.
     const middle = px(rule(".announceStack"), "min-block-size") / 2;
-    const fade = rule(".splat").match(/mask-image:\s*linear-gradient\(to bottom, transparent calc\(50% - (\d+)px\), #000 calc\(50% - (\d+)px\)\)/);
+    const fade = rule(".splat").match(
+      /mask-image:\s*linear-gradient\(to bottom, transparent calc\(50% - (\d+)px\), #000 calc\(50% - (\d+)px\)\)/,
+    );
     expect(fade, ".splat mask-image").not.toBeNull();
     expect(Number(fade![1])).toBe(middle - Number(clip![1]));
     expect(Number(fade![2])).toBeLessThan(Number(fade![1]));
@@ -167,10 +177,10 @@ describe("in-game overlay styles", () => {
     const out = motion.match(/\.roundEnd\s*\{[^}]*announce-out\s+([\d.]+)s\s+ease-in\s+([\d.]+)s/);
     expect(out, ".roundEnd announce-out in the motion block").not.toBeNull();
     expect((Number(out![1]) + Number(out![2])) * 1000).toBeCloseTo(ROUND_END_MS);
-    for (const part of [".roundEnd", ".roundWon", ".awards", ".bombPlantedIcon"]) expect(rule(part), part).not.toMatch(/animation/);
+    for (const part of [".roundEnd", ".roundWon", ".awards", ".bombPlantedIcon"])
+      expect(rule(part), part).not.toMatch(/animation/);
     // The award icons' SVGs are sized here: the theme's svg rule would shrink them to the text's size.
     expect(rule(".awardGlyph")).toMatch(/inline-size:\s*22px/);
     expect(rule(".bombPlantedIcon svg")).toMatch(/inline-size:\s*26px/);
   });
 });
-

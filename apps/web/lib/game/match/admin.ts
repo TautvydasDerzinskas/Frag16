@@ -63,7 +63,10 @@ export function readListLine(draft: ListDraft | null, line: string): ListRead | 
   switch (kind) {
     case "begin": {
       const [role, bots, map] = words;
-      return { draft: { role: roleOf(count(role) ?? 0), bots: bots === "1", map: map ?? "", players: {}, maps: [] }, done: null };
+      return {
+        draft: { role: roleOf(count(role) ?? 0), bots: bots === "1", map: map ?? "", players: {}, maps: [] },
+        done: null,
+      };
     }
     case "p": {
       if (!draft) return { draft, done: null };
@@ -97,10 +100,30 @@ export function readListLine(draft: ListDraft | null, line: string): ListRead | 
 }
 
 /** What an admin can do, each with the least role that may (oa_needs). */
-export type AdminAction = "slap" | "slay" | "team" | "kick" | "ban" | "vote" | "map" | "restart" | "bots" | "grant" | "revoke";
+export type AdminAction =
+  | "slap"
+  | "slay"
+  | "team"
+  | "kick"
+  | "ban"
+  | "vote"
+  | "map"
+  | "restart"
+  | "bots"
+  | "grant"
+  | "revoke";
 const NEEDS: Record<AdminAction, Role> = {
-  slap: "moderator", slay: "moderator", team: "moderator", kick: "moderator", ban: "moderator", vote: "moderator",
-  map: "admin", restart: "admin", bots: "admin", grant: "admin", revoke: "owner",
+  slap: "moderator",
+  slay: "moderator",
+  team: "moderator",
+  kick: "moderator",
+  ban: "moderator",
+  vote: "moderator",
+  map: "admin",
+  restart: "admin",
+  bots: "admin",
+  grant: "admin",
+  revoke: "owner",
 };
 
 /**

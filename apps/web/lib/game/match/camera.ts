@@ -36,7 +36,15 @@ export type CameraPlan = {
 };
 
 export const idleCamera = (): CameraPlan => ({
-  mode: SPEC.none, target: 0, watchedTeammate: false, teammates: 0, armed: false, want: null, sent: "", sentAt: 0, tries: 0,
+  mode: SPEC.none,
+  target: 0,
+  watchedTeammate: false,
+  teammates: 0,
+  armed: false,
+  want: null,
+  sent: "",
+  sentAt: 0,
+  tries: 0,
 });
 
 /** Modes whose camera follows a player; the free camera and the free map overview don't. */
@@ -46,7 +54,13 @@ type World = Pick<MatchState, "spectator" | "players">;
 export type CameraStep = { plan: CameraPlan; command?: string };
 
 /** The next step for the camera: the plan to keep, and a console command to run if one is due. */
-export function steerCamera(plan: CameraPlan, world: World, me: number | null, nameOf: (index: number) => string | undefined, now: number): CameraStep {
+export function steerCamera(
+  plan: CameraPlan,
+  world: World,
+  me: number | null,
+  nameOf: (index: number) => string | undefined,
+  now: number,
+): CameraStep {
   const { mode, target } = world.spectator;
   const team = me === null ? undefined : world.players[me]?.team;
   // Spectators and players picking a team watch as they like. Counted as playing, so joining a team starts afresh.
@@ -63,7 +77,10 @@ export function steerCamera(plan: CameraPlan, world: World, me: number | null, n
   if (mode === SPEC.none) {
     // Playing. The server starts the next death's camera in the mode it last had, so tell it first person now.
     if (plan.armed && plan.mode === SPEC.none) return { plan: { ...plan, ...seen, want: null } };
-    return { plan: { ...plan, ...seen, armed: true, want: null, sent: "", tries: 0 }, command: `spec_mode ${SPEC.inEye}` };
+    return {
+      plan: { ...plan, ...seen, armed: true, want: null, sent: "", tries: 0 },
+      command: `spec_mode ${SPEC.inEye}`,
+    };
   }
 
   // A new goal starts its requests afresh.

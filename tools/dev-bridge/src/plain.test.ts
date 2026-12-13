@@ -16,14 +16,19 @@ describe("plainLaunch", () => {
     mkdirSync(join(engine, "cstrike"));
     const rules = { ...defaultRules(), friendlyFire: true };
     const bots = defaultBots();
-    const launch = plainLaunch({ engine, gameDir: "/games/hl", port: 27116, map: "de_inferno", name: "Local test", rules, bots }, writeConfig,
-      () => []);
+    const launch = plainLaunch(
+      { engine, gameDir: "/games/hl", port: 27116, map: "de_inferno", name: "Local test", rules, bots },
+      writeConfig,
+      () => [],
+    );
     const config = readFileSync(join(engine, "cstrike", "server.cfg"), "utf8");
     expect(config).toContain('hostname "Local test"');
     expect(config).toContain("mp_friendlyfire 1");
     expect(config).toMatch(/^sv_lan 1$/m);
     expect(config).toMatch(/^public 0$/m);
-    expect(launch.args).toEqual(expect.arrayContaining(["-port", "27116", "-rodir", "/games/hl", "+map", "de_inferno"]));
+    expect(launch.args).toEqual(
+      expect.arrayContaining(["-port", "27116", "-rodir", "/games/hl", "+map", "de_inferno"]),
+    );
     // The engine's program on this system (xash on Linux), which finds its libraries in the engine folder.
     expect(launch.file).toBe(join(engine, build?.[2] ?? ""));
     // oxlint-disable-next-line vitest/no-conditional-expect -- only Linux finds libraries through LD_LIBRARY_PATH
@@ -36,11 +41,14 @@ describe("plainLaunch", () => {
     mkdirSync(join(engine, "cstrike"));
     const bots = { ...defaultBots(), enabled: true, fill: 6 };
     const calls: [string, unknown, boolean][] = [];
-    const launch = plainLaunch({ engine, gameDir: "/games/hl", port: 27116, map: "de_inferno", name: "Local test", rules: defaultRules(), bots },
-      writeConfig, (root, settings, metamod) => {
+    const launch = plainLaunch(
+      { engine, gameDir: "/games/hl", port: 27116, map: "de_inferno", name: "Local test", rules: defaultRules(), bots },
+      writeConfig,
+      (root, settings, metamod) => {
         calls.push([root, settings.bots, metamod]);
         return ["-dll", "dlls/yapb.so"];
-      });
+      },
+    );
     expect(calls).toEqual([[engine, bots, false]]);
     expect(launch.args.slice(0, 3)).toEqual(["-dll", "dlls/yapb.so", "-dedicated"]);
   });

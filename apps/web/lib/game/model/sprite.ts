@@ -5,7 +5,11 @@ import type { Picture } from "./picture";
 /** How a sprite's palette indexes become colour: by brightness (normal, additive), as alpha, or 255 as a hole. */
 export const SPRITE_FORMAT = { normal: 0, additive: 1, indexAlpha: 2, alphaTest: 3 } as const;
 
-export type Sprite = { format: number; palette: Uint8Array; frame: { width: number; height: number; pixels: Uint8Array } };
+export type Sprite = {
+  format: number;
+  palette: Uint8Array;
+  frame: { width: number; height: number; pixels: Uint8Array };
+};
 
 /** Where a HUD picture is: which sprite (by name, without .spr) and the rectangle of its first frame. */
 export type HudRect = { sprite: string; x: number; y: number; width: number; height: number };
@@ -17,14 +21,16 @@ export function parseSprite(bytes: Uint8Array): Sprite {
     throw new Error("Not a Half-Life sprite.");
   }
   const colours = view.getInt16(40, true);
-  if (view.getInt32(28, true) < 1 || colours < 1 || colours > 256) throw new Error("A sprite without frames or colours.");
+  if (view.getInt32(28, true) < 1 || colours < 1 || colours > 256)
+    throw new Error("A sprite without frames or colours.");
   const frameAt = 42 + colours * 3;
   if (frameAt + 20 > bytes.length) throw new Error("A sprite that ends in its palette.");
   if (view.getInt32(frameAt, true) !== 0) throw new Error("A sprite whose first frame is a group.");
   const width = view.getInt32(frameAt + 12, true);
   const height = view.getInt32(frameAt + 16, true);
   const pixelsAt = frameAt + 20;
-  if (width < 1 || height < 1 || pixelsAt + width * height > bytes.length) throw new Error("A sprite frame past the end of its file.");
+  if (width < 1 || height < 1 || pixelsAt + width * height > bytes.length)
+    throw new Error("A sprite frame past the end of its file.");
   return {
     format: view.getInt32(12, true),
     palette: bytes.subarray(42, frameAt),
@@ -51,14 +57,20 @@ export function parseHudList(text: string, resolution = 640): ReadonlyMap<string
  */
 export function spriteMask(sprite: Sprite, rect: Omit<HudRect, "sprite">): Picture {
   const { frame, palette, format } = sprite;
-  if (rect.x + rect.width > frame.width || rect.y + rect.height > frame.height) throw new Error("A HUD picture past its sprite's edge.");
+  if (rect.x + rect.width > frame.width || rect.y + rect.height > frame.height)
+    throw new Error("A HUD picture past its sprite's edge.");
   const data = new Uint8ClampedArray(rect.width * rect.height * 4);
   for (let y = 0; y < rect.height; y++) {
     for (let x = 0; x < rect.width; x++) {
       const index = frame.pixels[(rect.y + y) * frame.width + rect.x + x]!;
-      const alpha = format === SPRITE_FORMAT.indexAlpha ? index
-        : format === SPRITE_FORMAT.alphaTest ? (index === 255 ? 0 : 255)
-        : Math.max(palette[index * 3] ?? 0, palette[index * 3 + 1] ?? 0, palette[index * 3 + 2] ?? 0);
+      const alpha =
+        format === SPRITE_FORMAT.indexAlpha
+          ? index
+          : format === SPRITE_FORMAT.alphaTest
+            ? index === 255
+              ? 0
+              : 255
+            : Math.max(palette[index * 3] ?? 0, palette[index * 3 + 1] ?? 0, palette[index * 3 + 2] ?? 0);
       data.set([255, 255, 255, alpha], (y * rect.width + x) * 4);
     }
   }

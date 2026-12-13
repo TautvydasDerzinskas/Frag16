@@ -18,10 +18,18 @@ test("a player's menu: roles, a team, a kick and a ban, a level at a time; bots 
   assert.deepEqual(labels(viper, 'role'), ['Owner', 'Admin', 'Moderator'])
   assert.deepEqual(labels({ ...viper, role: 'admin' }, 'role'), ['Owner', 'Admin (now)', 'Moderator', 'No role'])
   assert.deepEqual(playerMenu({ ...viper, role: 'admin' }, 'role').items.at(-1)?.action, { kind: 'revoke', userid: 5 })
-  assert.deepEqual(playerMenu(viper, 'team').items.map(item => item.action), [
-    { kind: 'team', userid: 5, team: 'T' }, { kind: 'team', userid: 5, team: 'CT' }, { kind: 'team', userid: 5, team: 'SPEC' }])
-  assert.deepEqual(playerMenu(viper, 'ban').items.map(item => item.action), [30, 1440, 10080, 0]
-    .map(minutes => ({ kind: 'ban', userid: 5, minutes })))
+  assert.deepEqual(
+    playerMenu(viper, 'team').items.map(item => item.action),
+    [
+      { kind: 'team', userid: 5, team: 'T' },
+      { kind: 'team', userid: 5, team: 'CT' },
+      { kind: 'team', userid: 5, team: 'SPEC' }
+    ]
+  )
+  assert.deepEqual(
+    playerMenu(viper, 'ban').items.map(item => item.action),
+    [30, 1440, 10080, 0].map(minutes => ({ kind: 'ban', userid: 5, minutes }))
+  )
   assert.ok(playerMenu(viper, 'ban').back)
 })
 
@@ -31,7 +39,7 @@ test('Esc goes back up a level, and closes the menu from the top', () => {
   assert.equal(menuBack('root'), undefined)
 })
 
-test("only players the admin plugin has listed get a menu", () => {
+test('only players the admin plugin has listed get a menu', () => {
   assert.equal(canAct(viper), true)
   assert.equal(canAct({ name: 'New', score: 0, seconds: 1 }), false)
 })

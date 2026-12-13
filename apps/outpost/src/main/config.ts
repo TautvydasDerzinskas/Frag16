@@ -7,15 +7,46 @@ import { validateAmxx } from './amxx.ts'
 import { validateBots } from './bots.ts'
 import { validateRules } from './rules.ts'
 
-export const maps = ['de_dust2', 'de_inferno', 'de_nuke', 'de_dust', 'de_train', 'de_aztec',
-  'de_cbble', 'cs_office', 'cs_italy', 'cs_assault', 'cs_militia', 'as_oilrig', 'cs_747',
-  'cs_backalley', 'cs_estate', 'cs_havana', 'cs_siege', 'de_airstrip', 'de_chateau',
-  'de_piranesi', 'de_prodigy', 'de_storm', 'de_survivor', 'de_torn', 'de_vertigo']
+export const maps = [
+  'de_dust2',
+  'de_inferno',
+  'de_nuke',
+  'de_dust',
+  'de_train',
+  'de_aztec',
+  'de_cbble',
+  'cs_office',
+  'cs_italy',
+  'cs_assault',
+  'cs_militia',
+  'as_oilrig',
+  'cs_747',
+  'cs_backalley',
+  'cs_estate',
+  'cs_havana',
+  'cs_siege',
+  'de_airstrip',
+  'de_chateau',
+  'de_piranesi',
+  'de_prodigy',
+  'de_storm',
+  'de_survivor',
+  'de_torn',
+  'de_vertigo'
+]
 
 export function defaults(): Settings {
   return {
-    name: 'My CS 1.6 Server', map: maps[0] ?? 'de_dust2', slots: 16, port: 27015,
-    lan: false, listed: false, folder: '', rotate: false, amxx: validateAmxx(), rules: defaultRules(),
+    name: 'My CS 1.6 Server',
+    map: maps[0] ?? 'de_dust2',
+    slots: 16,
+    port: 27015,
+    lan: false,
+    listed: false,
+    folder: '',
+    rotate: false,
+    amxx: validateAmxx(),
+    rules: defaultRules(),
     bots: defaultBots(),
     pool: maps.slice(0, 3).map(map => ({ map, minutes: 20 }))
   }
@@ -26,31 +57,56 @@ export function validate(input: unknown): Settings {
   const data = (input ?? {}) as Record<string, unknown>
   const { name, map, slots, port, lan, folder, rotate, pool } = data
   // GoldSrc interprets command separators even when spawn() bypasses the shell.
-  if (typeof name !== 'string' || !/^[\p{L}\p{N}][\p{L}\p{N} ._()![\]-]{0,47}$/u.test(name.trim())
-    || name.includes('--') || name.includes(' -') || Buffer.byteLength(name) > 63) {
+  if (
+    typeof name !== 'string' ||
+    !/^[\p{L}\p{N}][\p{L}\p{N} ._()![\]-]{0,47}$/u.test(name.trim()) ||
+    name.includes('--') ||
+    name.includes(' -') ||
+    Buffer.byteLength(name) > 63
+  ) {
     throw Error('Use a short name starting with a letter or number. Avoid command punctuation.')
   }
   if (typeof map !== 'string' || !maps.includes(map)) throw Error('Select a supported map.')
-  if (typeof slots !== 'number' || !Number.isInteger(slots) || slots < 2 || slots > 32) throw Error('Choose 2 to 32 players.')
-  if (typeof port !== 'number' || !Number.isInteger(port) || port < 1024 || port > 65535) throw Error('Choose a UDP port from 1024 to 65535.')
+  if (typeof slots !== 'number' || !Number.isInteger(slots) || slots < 2 || slots > 32)
+    throw Error('Choose 2 to 32 players.')
+  if (typeof port !== 'number' || !Number.isInteger(port) || port < 1024 || port > 65535)
+    throw Error('Choose a UDP port from 1024 to 65535.')
   if (typeof lan !== 'boolean') throw Error('Invalid network setting.')
   // Profiles saved before listing existed aren't listed.
   const listed = data.listed ?? false
   if (typeof listed !== 'boolean' || (listed && !lan)) throw Error('Invalid network setting.')
   if (typeof folder !== 'string' || (folder && !path.isAbsolute(folder))) throw Error('Invalid game folder.')
-  if (typeof rotate !== 'boolean' || !Array.isArray(pool) || pool.length > maps.length ||
-    (rotate && pool.length < 2)) throw Error('Add at least two maps for automatic rotation.')
+  if (typeof rotate !== 'boolean' || !Array.isArray(pool) || pool.length > maps.length || (rotate && pool.length < 2))
+    throw Error('Add at least two maps for automatic rotation.')
   const seen = new Set()
   const rotation = (pool as Partial<PoolEntry>[]).map(entry => {
-    if (typeof entry?.map !== 'string' || !maps.includes(entry.map) || seen.has(entry.map)) throw Error('Choose a unique map for each row.')
+    if (typeof entry?.map !== 'string' || !maps.includes(entry.map) || seen.has(entry.map))
+      throw Error('Choose a unique map for each row.')
     seen.add(entry.map)
-    if (typeof entry.minutes !== 'number' || !Number.isInteger(entry.minutes) || entry.minutes < 1 || entry.minutes > 180) {
+    if (
+      typeof entry.minutes !== 'number' ||
+      !Number.isInteger(entry.minutes) ||
+      entry.minutes < 1 ||
+      entry.minutes > 180
+    ) {
       throw Error('Map times must be 1 to 180 minutes.')
     }
     return { map: entry.map, minutes: entry.minutes }
   })
-  return { name: name.trim(), map, slots, port, lan, listed, folder, rotate, pool: rotation, amxx: validateAmxx(data.amxx),
-    rules: validateRules(data.rules), bots: validateBots(data.bots, slots) }
+  return {
+    name: name.trim(),
+    map,
+    slots,
+    port,
+    lan,
+    listed,
+    folder,
+    rotate,
+    pool: rotation,
+    amxx: validateAmxx(data.amxx),
+    rules: validateRules(data.rules),
+    bots: validateBots(data.bots, slots)
+  }
 }
 
 export function saveSettings(file: string, data: unknown): Settings {
@@ -61,8 +117,10 @@ export function saveSettings(file: string, data: unknown): Settings {
 }
 
 export function lanAddress(): string | undefined {
-  return Object.values(os.networkInterfaces()).flat().find(item =>
-    item?.family === 'IPv4' && !item.internal &&
-    /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(item.address))?.address
+  return Object.values(os.networkInterfaces())
+    .flat()
+    .find(
+      item =>
+        item?.family === 'IPv4' && !item.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(item.address)
+    )?.address
 }
-

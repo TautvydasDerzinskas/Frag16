@@ -20,21 +20,31 @@ function close(): void {
 
 export function init(data: AppData): void {
   open = showSetup(api().web, data.gameData)
-  on('#setupDownload', 'click', async () => {
-    downloading = true
-    render(current())
-    try {
-      apply(await api().downloadGame())
-    } finally {
-      downloading = false
+  on(
+    '#setupDownload',
+    'click',
+    async () => {
+      downloading = true
       render(current())
-    }
-  }, notify)
+      try {
+        apply(await api().downloadGame())
+      } finally {
+        downloading = false
+        render(current())
+      }
+    },
+    notify
+  )
   on('#setupOpen', 'click', close, notify)
-  on('#setupSkip', 'click', () => {
-    close()
-    select('settings', true)
-  }, notify)
+  on(
+    '#setupSkip',
+    'click',
+    () => {
+      close()
+      select('settings', true)
+    },
+    notify
+  )
 }
 
 export function render(data: AppData): void {

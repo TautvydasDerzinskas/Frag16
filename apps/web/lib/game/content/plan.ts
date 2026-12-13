@@ -1,6 +1,12 @@
 // Pure planning for a join: which files each loading stage needs, which are already on this device,
 // and how far along the whole load is. No browser APIs, so it is unit tested.
-import { type ContentFile, type ContentManifest, contentUrl, type EngineModuleName, engineModules } from "@outpost/protocol";
+import {
+  type ContentFile,
+  type ContentManifest,
+  contentUrl,
+  type EngineModuleName,
+  engineModules,
+} from "@outpost/protocol";
 
 /** The loading stages shown on the loading screen, in order. */
 export const stages = ["engine", "files", "map", "connect"] as const;
@@ -22,17 +28,34 @@ export type Plan = { items: Item[]; bytes: Record<Exclude<Stage, "connect">, { t
 /** Files that differ per map: the map itself, its sky, overview, and its trimmed texture WADs. */
 export function isMapFile(path: string): boolean {
   const rel = path.slice(path.indexOf("/") + 1).toLowerCase();
-  return rel.startsWith("maps/") || rel.startsWith("gfx/env/") || rel.startsWith("overviews/") || (rel.endsWith(".wad") && !rel.includes("/"));
+  return (
+    rel.startsWith("maps/") ||
+    rel.startsWith("gfx/env/") ||
+    rel.startsWith("overviews/") ||
+    (rel.endsWith(".wad") && !rel.includes("/"))
+  );
 }
 
 export function planJoin(manifest: ContentManifest, cachedHashes: ReadonlySet<string>): Plan {
   const items: Item[] = [];
   for (const name of engineModules) {
     const m = manifest.engine[name];
-    items.push({ target: { kind: "module", name }, stage: "engine", sha256: m.sha256, size: m.size, url: contentUrl.engine(name, m.sha256), cached: cachedHashes.has(m.sha256) });
+    items.push({
+      target: { kind: "module", name },
+      stage: "engine",
+      sha256: m.sha256,
+      size: m.size,
+      url: contentUrl.engine(name, m.sha256),
+      cached: cachedHashes.has(m.sha256),
+    });
   }
   const file = (f: ContentFile, stage: Item["stage"], url: string): Item => ({
-    target: { kind: "file", path: f.path }, stage, sha256: f.sha256, size: f.size, url, cached: cachedHashes.has(f.sha256),
+    target: { kind: "file", path: f.path },
+    stage,
+    sha256: f.sha256,
+    size: f.size,
+    url,
+    cached: cachedHashes.has(f.sha256),
   });
   for (const f of manifest.files) items.push(file(f, isMapFile(f.path) ? "map" : "files", contentUrl.file(f)));
   // The server's own files come with the map: they change with the server, not with the game.
@@ -44,7 +67,10 @@ export function planJoin(manifest: ContentManifest, cachedHashes: ReadonlySet<st
     if (!item.cached) bytes[item.stage].toFetch += item.size;
   }
   // Within a stage, start the biggest downloads first so one large file doesn't finish last on its own.
-  items.sort((a, b) => stages.indexOf(a.stage) - stages.indexOf(b.stage) || Number(a.cached) - Number(b.cached) || b.size - a.size);
+  items.sort(
+    (a, b) =>
+      stages.indexOf(a.stage) - stages.indexOf(b.stage) || Number(a.cached) - Number(b.cached) || b.size - a.size,
+  );
   return { items, bytes };
 }
 

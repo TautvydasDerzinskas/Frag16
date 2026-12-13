@@ -7,7 +7,14 @@ import { DEFAULT_RULES } from "./buy";
 import { previewState } from "./preview";
 import { apply, initialState, playing, type MatchState } from "./state";
 import { MatchStore } from "./store";
-import { applyVoteKickSlot, isVoteKickSlot, VOTE_KICK_COMMAND, VOTE_KICK_SLOTS, type VoteKick, voteKickButton } from "./voteKick";
+import {
+  applyVoteKickSlot,
+  isVoteKickSlot,
+  VOTE_KICK_COMMAND,
+  VOTE_KICK_SLOTS,
+  type VoteKick,
+  voteKickButton,
+} from "./voteKick";
 
 const plugins = join(import.meta.dirname, "../../../../outpost/native/plugins");
 const rules = readFileSync(join(plugins, "votekick.inc"), "utf8");
@@ -20,7 +27,16 @@ const send = (s: MatchState, state: number, v: number, now: number) =>
   apply(apply(s, value(VOTE_KICK_SLOTS.value, v), now), value(VOTE_KICK_SLOTS.state, state), now);
 const at = (state: VoteKick["state"], v = 0, when = 0): VoteKick => ({ state, value: v, at: when });
 const ctx = (voteKick: boolean): KeyContext => ({
-  menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: false, typing: false, preview: 0, grenade: null, voteKick, admin: null,
+  menu: null,
+  buy: { open: false, first: null },
+  team: "T",
+  rules: DEFAULT_RULES,
+  buyZone: false,
+  typing: false,
+  preview: 0,
+  grenade: null,
+  voteKick,
+  admin: null,
 });
 
 describe("vote kick", () => {
@@ -80,7 +96,11 @@ describe("vote kick", () => {
   });
 
   it("is in the HUD preview: ready, waiting, needing kills, and the team's vote", () => {
-    for (const [moment, state] of [["dead", "ready"], ["deadWait", "wait"], ["deadWar3", "kills"]] as const) {
+    for (const [moment, state] of [
+      ["dead", "ready"],
+      ["deadWait", "wait"],
+      ["deadWar3", "kills"],
+    ] as const) {
       const s = previewState(moment, 100_000);
       expect(s.voteKick?.state).toBe(state);
       expect(playing(s, 5)).toBe(false);

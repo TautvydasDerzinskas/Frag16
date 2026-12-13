@@ -32,13 +32,20 @@ export function RadioCard({ radio, menu, keys, pick, run }: Props) {
             className={`${css.radioTab} ${t.menu === radio ? css.radioTabOn : ""}`}
             onClick={() => t.menu !== radio && run(t.command)}
           >
-            <kbd>{t.key}</kbd>{t.label}
+            <kbd>{t.key}</kbd>
+            {t.label}
           </button>
         ))}
       </div>
       <div className={css.radioCalls} role="tabpanel">
         {calls.map((call) => (
-          <button key={call.key} type="button" className={`${css.radioCall} ${call.urgent ? css.radioUrgent : ""}`} disabled={call.disabled} onClick={() => pick(call.key)}>
+          <button
+            key={call.key}
+            type="button"
+            className={`${css.radioCall} ${call.urgent ? css.radioUrgent : ""}`}
+            disabled={call.disabled}
+            onClick={() => pick(call.key)}
+          >
             <kbd>{call.key}</kbd>
             {call.icon ? <RadioIcon name={call.icon} /> : <span />}
             <span>{call.label}</span>
@@ -46,7 +53,9 @@ export function RadioCard({ radio, menu, keys, pick, run }: Props) {
         ))}
       </div>
       <div className={css.radioFoot}>
-        <button type="button" className={css.radioClose} onClick={() => pick(10)}><kbd>0</kbd>Close</button>
+        <button type="button" className={css.radioClose} onClick={() => pick(10)}>
+          <kbd>0</kbd>Close
+        </button>
         <span>Calls go to your team</span>
       </div>
     </section>

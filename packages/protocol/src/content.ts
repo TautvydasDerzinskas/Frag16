@@ -13,7 +13,14 @@ export const GamePath = z
 
 export const Sha256 = z.string().regex(/^[0-9a-f]{64}$/);
 
-export const ContentFile = z.object({ path: GamePath, size: z.int().min(0).max(512 * 1024 * 1024), sha256: Sha256 });
+export const ContentFile = z.object({
+  path: GamePath,
+  size: z
+    .int()
+    .min(0)
+    .max(512 * 1024 * 1024),
+  sha256: Sha256,
+});
 export type ContentFile = z.infer<typeof ContentFile>;
 
 /** An engine or client WebAssembly module from our own builds (not Valve's data). */
@@ -33,7 +40,12 @@ export const ContentManifest = z.object({
   version: z.literal(1),
   map: MapName,
   /** The engine and Counter-Strike client modules. */
-  engine: z.object(Object.fromEntries(engineModules.map((name) => [name, EngineModule])) as Record<EngineModuleName, typeof EngineModule>),
+  engine: z.object(
+    Object.fromEntries(engineModules.map((name) => [name, EngineModule])) as Record<
+      EngineModuleName,
+      typeof EngineModule
+    >,
+  ),
   /** Base game files for this map, from the shared game data (textures trimmed to what the map uses). */
   files: z.array(ContentFile).max(8000),
   /**
@@ -57,8 +69,44 @@ export const contentUrl = {
  * files, so a manifest lists them with the other game files, for every map.
  */
 export const screenImages = [
-  "glock18", "usp45", "p228", "deserteagle", "elites", "fiveseven", "m3", "xm1014", "mac10", "tmp", "mp5", "ump45", "p90",
-  "galil", "famas", "scout", "ak47", "m4a1", "sg552", "aug", "awp", "g3sg1", "sg550", "m249", "kevlar", "kevlar_helmet",
-  "flashbang", "hegrenade", "smokegrenade", "nightvision", "defuser", "shield", "terror", "leet", "arctic", "guerilla", "urban",
-  "gsg9", "sas", "gign",
+  "glock18",
+  "usp45",
+  "p228",
+  "deserteagle",
+  "elites",
+  "fiveseven",
+  "m3",
+  "xm1014",
+  "mac10",
+  "tmp",
+  "mp5",
+  "ump45",
+  "p90",
+  "galil",
+  "famas",
+  "scout",
+  "ak47",
+  "m4a1",
+  "sg552",
+  "aug",
+  "awp",
+  "g3sg1",
+  "sg550",
+  "m249",
+  "kevlar",
+  "kevlar_helmet",
+  "flashbang",
+  "hegrenade",
+  "smokegrenade",
+  "nightvision",
+  "defuser",
+  "shield",
+  "terror",
+  "leet",
+  "arctic",
+  "guerilla",
+  "urban",
+  "gsg9",
+  "sas",
+  "gign",
 ].map((name) => `cstrike/gfx/vgui/${name}.tga`);

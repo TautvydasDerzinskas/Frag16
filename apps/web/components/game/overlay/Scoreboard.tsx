@@ -14,12 +14,26 @@ function TeamTable({ rows, team, showBomb }: { rows: Row[]; team: "T" | "CT"; sh
   return (
     <table className={css.table} aria-label={team === "T" ? "Terrorists" : "Counter-Terrorists"}>
       <thead>
-        <tr><th className={css.mark} /><th>Name</th><th className={css.num}>Score</th><th className={css.num}>Deaths</th><th className={css.num}>Ping</th></tr>
+        <tr>
+          <th className={css.mark} />
+          <th>Name</th>
+          <th className={css.num}>Score</th>
+          <th className={css.num}>Deaths</th>
+          <th className={css.num}>Ping</th>
+        </tr>
       </thead>
       <tbody>
         {rows.map((r) => (
           <tr key={r.index} className={`${r.me ? css.me : ""} ${r.dead ? css.dead : ""}`}>
-            <td className={css.mark}>{r.dead ? <SkullIcon /> : showBomb && r.bomb ? <span className={css.bomb}><BombIcon /></span> : null}</td>
+            <td className={css.mark}>
+              {r.dead ? (
+                <SkullIcon />
+              ) : showBomb && r.bomb ? (
+                <span className={css.bomb}>
+                  <BombIcon />
+                </span>
+              ) : null}
+            </td>
             <td className={team === "T" ? css.t : css.ct}>{r.name}</td>
             <td className={css.num}>{r.frags}</td>
             <td className={css.num}>{r.deaths}</td>
@@ -31,7 +45,17 @@ function TeamTable({ rows, team, showBomb }: { rows: Row[]; team: "T" | "CT"; sh
   );
 }
 
-export function Scoreboard({ store, players, serverName, map }: { store: MatchStore; players: PlayerSource | undefined; serverName: string; map: string }) {
+export function Scoreboard({
+  store,
+  players,
+  serverName,
+  map,
+}: {
+  store: MatchStore;
+  players: PlayerSource | undefined;
+  serverName: string;
+  map: string;
+}) {
   const teams = useMatch(store, (s) => s.teams);
   const state = useMatch(store, (s) => s.players);
   const [info, setInfo] = useState<PlayerInfo[]>(() => players?.read() ?? []);
@@ -47,15 +71,22 @@ export function Scoreboard({ store, players, serverName, map }: { store: MatchSt
     <section className={`${css.glass} ${css.centered} ${css.scoreboard}`} aria-label="Scoreboard">
       <div className={css.score}>
         <span className={css.t}>Terrorists</span>
-        <b><span className={css.t}>{teams.T}</span> <span style={{ opacity: 0.4 }}>:</span> <span className={css.ct}>{teams.CT}</span></b>
+        <b>
+          <span className={css.t}>{teams.T}</span> <span style={{ opacity: 0.4 }}>:</span>{" "}
+          <span className={css.ct}>{teams.CT}</span>
+        </b>
         <span className={css.ct}>Counter-Terrorists</span>
       </div>
-      <p className={css.sub}>{serverName} · {map} · {info.length} players</p>
+      <p className={css.sub}>
+        {serverName} · {map} · {info.length} players
+      </p>
       <div className={css.teams}>
         <TeamTable rows={rows.T} team="T" showBomb={myTeam === "T"} />
         <TeamTable rows={rows.CT} team="CT" showBomb={false} />
       </div>
-      {rows.spectators.length > 0 && <p className={css.spectators}>Spectating: {rows.spectators.map((r) => r.name).join(", ")}</p>}
+      {rows.spectators.length > 0 && (
+        <p className={css.spectators}>Spectating: {rows.spectators.map((r) => r.name).join(", ")}</p>
+      )}
     </section>
   );
 }

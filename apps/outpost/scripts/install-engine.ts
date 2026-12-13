@@ -12,12 +12,18 @@ import { isEntry } from './entry.ts'
 /** A digest of every file under `root`, by path and contents, so the stamp changes whenever the engine does. */
 export function engineDigest(root: string): string {
   const hash = createHash('sha256')
-  const files = fs.readdirSync(root, { recursive: true, withFileTypes: true })
+  const files = fs
+    .readdirSync(root, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
     .map(entry => path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
     .filter(file => file !== STAMP)
     .sort()
-  for (const file of files) hash.update(file).update('\0').update(fs.readFileSync(path.join(root, file))).update('\0')
+  for (const file of files)
+    hash
+      .update(file)
+      .update('\0')
+      .update(fs.readFileSync(path.join(root, file)))
+      .update('\0')
   return hash.digest('hex')
 }
 

@@ -2,8 +2,23 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  ADMIN_SLOT, adminCommand, type AdminAction, applyAdminSlot, BAN_LENGTHS, banLengths, consoleText, isAdminSlot, LIST_COMMAND, type ListDraft,
-  may, mayGrant, MODERATOR_BAN, readListLine, type Role, ROLES, VOTE_MAPS,
+  ADMIN_SLOT,
+  adminCommand,
+  type AdminAction,
+  applyAdminSlot,
+  BAN_LENGTHS,
+  banLengths,
+  consoleText,
+  isAdminSlot,
+  LIST_COMMAND,
+  type ListDraft,
+  may,
+  mayGrant,
+  MODERATOR_BAN,
+  readListLine,
+  type Role,
+  ROLES,
+  VOTE_MAPS,
 } from "./admin";
 import { adminListListener, replacedByUs } from "./attach";
 import { PRINT, type TextMsg } from "./chat";
@@ -36,16 +51,29 @@ describe("admins: the plugin's numbers and commands", () => {
     expect(define("OA_SLOT")).toBe(ADMIN_SLOT);
     expect(define("OA_VOTE_MAPS")).toBe(VOTE_MAPS);
     expect(define("OA_MODERATOR_BAN")).toBe(MODERATOR_BAN);
-    const names = /OA_ROLE_NAMES\[\]\[\] = \{ ([^}]*) \}/.exec(rules)?.[1]?.split(",").map((s) => s.trim().replace(/"/g, ""));
+    const names = /OA_ROLE_NAMES\[\]\[\] = \{ ([^}]*) \}/
+      .exec(rules)?.[1]
+      ?.split(",")
+      .map((s) => s.trim().replace(/"/g, ""));
     expect(names).toEqual(["", ...ROLES.slice(1)]);
     expect(["OA_NONE", "OA_MODERATOR", "OA_ADMIN", "OA_OWNER"].map(define)).toEqual([0, 1, 2, 3]);
   });
 
   it("asks only for what the plugin registers", () => {
     const sent = [
-      LIST_COMMAND, adminCommand.slap(1), adminCommand.slay(1), adminCommand.team(1, "CT"), adminCommand.kick(1), adminCommand.ban(1, 30),
-      adminCommand.grant(1, "moderator"), adminCommand.revoke(1), adminCommand.map("de_dust"), adminCommand.vote([]), adminCommand.restart(),
-      adminCommand.bots("add"), adminCommand.redeem("7K2-QX9"),
+      LIST_COMMAND,
+      adminCommand.slap(1),
+      adminCommand.slay(1),
+      adminCommand.team(1, "CT"),
+      adminCommand.kick(1),
+      adminCommand.ban(1, 30),
+      adminCommand.grant(1, "moderator"),
+      adminCommand.revoke(1),
+      adminCommand.map("de_dust"),
+      adminCommand.vote([]),
+      adminCommand.restart(),
+      adminCommand.bots("add"),
+      adminCommand.redeem("7K2-QX9"),
     ];
     for (const command of sent) expect(plugin, command).toContain(`register_concmd("${command.split(" ")[0]}"`);
     expect(plugin).toContain('"[oa] begin %d %d %s"');
@@ -55,7 +83,8 @@ describe("admins: the plugin's numbers and commands", () => {
     // `case OA_SLAP, OA_SLAY: return OA_MODERATOR` in oa_needs.
     const needs = new Map<AdminAction, Role>();
     for (const [, cases, role] of rules.matchAll(/case ([A-Z_, ]+): return OA_(\w+)/g)) {
-      for (const action of cases!.split(",").map((c) => c.trim().replace(/^OA_/, "").toLowerCase())) needs.set(action as AdminAction, role!.toLowerCase() as Role);
+      for (const action of cases!.split(",").map((c) => c.trim().replace(/^OA_/, "").toLowerCase()))
+        needs.set(action as AdminAction, role!.toLowerCase() as Role);
     }
     needs.delete("list" as AdminAction);
     expect(needs.size).toBe(11);
@@ -79,8 +108,16 @@ describe("admins: the plugin's numbers and commands", () => {
   });
 
   it("gives roles as oa_may_grant does, and bans for as long as oa_ban_allowed does", () => {
-    expect([mayGrant("owner", "admin"), mayGrant("owner", "moderator"), mayGrant("owner", "owner")]).toEqual([true, true, false]);
-    expect([mayGrant("admin", "moderator"), mayGrant("admin", "admin"), mayGrant("moderator", "moderator")]).toEqual([true, false, false]);
+    expect([mayGrant("owner", "admin"), mayGrant("owner", "moderator"), mayGrant("owner", "owner")]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    expect([mayGrant("admin", "moderator"), mayGrant("admin", "admin"), mayGrant("moderator", "moderator")]).toEqual([
+      true,
+      false,
+      false,
+    ]);
     expect(banLengths("moderator").map((b) => b.minutes)).toEqual([30, 1440]);
     expect(banLengths("admin")).toEqual(BAN_LENGTHS);
     expect(BAN_LENGTHS.map((b) => b.minutes)).toEqual([30, 1440, 10080, 0]);
@@ -117,7 +154,7 @@ describe("admins: the role", () => {
 });
 
 describe("admins: the lists", () => {
-  it("reads the console line from AMX Mod X's \"%s\" message, or a plain one", () => {
+  it('reads the console line from AMX Mod X\'s "%s" message, or a plain one', () => {
     expect(consoleText(printed("[oa] end"))).toBe("[oa] end");
     expect(consoleText({ dest: PRINT.console, text: "[oa] end\n", args: [] })).toBe("[oa] end");
     expect(consoleText({ dest: PRINT.talk, text: "%s", args: ["[oa] end"] })).toBeNull();
@@ -133,12 +170,20 @@ describe("admins: the lists", () => {
       "[oa] end",
     ]);
     expect(lists).toEqual({
-      role: "admin", bots: true, map: "de_dust2",
+      role: "admin",
+      bots: true,
+      map: "de_dust2",
       players: {
-        1: { userid: 12, role: "none", bot: false }, 3: { userid: 14, role: "moderator", bot: false },
-        4: { userid: 15, role: "none", bot: true }, 9: { userid: 20, role: "owner", bot: false },
+        1: { userid: 12, role: "none", bot: false },
+        3: { userid: 14, role: "moderator", bot: false },
+        4: { userid: 15, role: "none", bot: true },
+        9: { userid: 20, role: "owner", bot: false },
       },
-      maps: [{ name: "de_dust2", minutes: 0 }, { name: "de_aztec", minutes: 90 }, { name: "cs_office", minutes: null }],
+      maps: [
+        { name: "de_dust2", minutes: 0 },
+        { name: "de_aztec", minutes: 90 },
+        { name: "cs_office", minutes: null },
+      ],
     });
   });
 
@@ -164,7 +209,10 @@ describe("admins: the lists", () => {
     // Nothing is stored before the end: a half list would lose players.
     expect(store.get().admin).toBeNull();
     expect(listen(printed("[oa] end"))).toBe(false);
-    expect(store.get().admin).toEqual({ role: "owner", lists: { bots: false, map: "de_inferno", players: { 2: { userid: 8, role: "none", bot: false } }, maps: [] } });
+    expect(store.get().admin).toEqual({
+      role: "owner",
+      lists: { bots: false, map: "de_inferno", players: { 2: { userid: 8, role: "none", bot: false } }, maps: [] },
+    });
     expect(listen(printed("To stay an admin on this server, put this line in your game's config"))).toBe(true);
     expect(listen({ dest: PRINT.talk, text: "[oa] end", args: [] })).toBe(true);
   });

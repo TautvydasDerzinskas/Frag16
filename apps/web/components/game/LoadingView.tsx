@@ -19,9 +19,10 @@ type Props = { server: GameServerInfo; status: JoinStatus; name: string; guest: 
 export function LoadingView({ server, status, name, guest, loginHref }: Props) {
   const tip = tips[server.map.length % tips.length];
   const current = status.stage === "playing" ? "connect" : status.stage;
-  const detail = status.toDownload > 0 && status.downloaded < status.toDownload
-    ? `${status.detail}: ${megabytes(status.downloaded)} of ${megabytes(status.toDownload)} MB`
-    : status.detail;
+  const detail =
+    status.toDownload > 0 && status.downloaded < status.toDownload
+      ? `${status.detail}: ${megabytes(status.downloaded)} of ${megabytes(status.toDownload)} MB`
+      : status.detail;
   return (
     <div className={css.loading} role="status" aria-live="polite" aria-label={`Joining ${server.name}`}>
       <div className={css.bigmap}>
@@ -31,21 +32,37 @@ export function LoadingView({ server, status, name, guest, loginHref }: Props) {
       <div className={css.strip}>
         <div className={css.srv}>
           <b>{server.name}</b>
-          <small>{[server.region, server.slots ? `${server.players}/${server.slots} players` : null, server.amxx ? "AMX Mod X" : null].filter(Boolean).join(" · ")}</small>
+          <small>
+            {[
+              server.region,
+              server.slots ? `${server.players}/${server.slots} players` : null,
+              server.amxx ? "AMX Mod X" : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
         </div>
         <div>
-          <div className={css.segs} style={{ gridTemplateColumns: stages.map((s) => `${stageWeights[s]}fr`).join(" ") }}>
+          <div
+            className={css.segs}
+            style={{ gridTemplateColumns: stages.map((s) => `${stageWeights[s]}fr`).join(" ") }}
+          >
             {stages.map((s) => (
               <span key={s} className={`bar${status.progress[s] >= 1 ? " " + css.done : ""}`}>
                 <i style={{ width: `${Math.round(status.progress[s] * 100)}%` }} />
               </span>
             ))}
           </div>
-          <div className={css.seglab} style={{ gridTemplateColumns: stages.map((s) => `${stageWeights[s]}fr`).join(" ") }}>
+          <div
+            className={css.seglab}
+            style={{ gridTemplateColumns: stages.map((s) => `${stageWeights[s]}fr`).join(" ") }}
+          >
             {stages.map((s) => (
               <span key={s} className={s === current ? css.on : undefined}>
                 {labels[s]}
-                {s === current && status.progress[s] > 0 && status.progress[s] < 1 ? ` ${Math.floor(status.progress[s] * 100)}%` : ""}
+                {s === current && status.progress[s] > 0 && status.progress[s] < 1
+                  ? ` ${Math.floor(status.progress[s] * 100)}%`
+                  : ""}
               </span>
             ))}
           </div>
@@ -54,8 +71,14 @@ export function LoadingView({ server, status, name, guest, loginHref }: Props) {
         <div className={css.who}>
           <small>You join as</small>
           <b>{name}</b>
-          {guest && <a className="btn" href={loginHref}>Log in</a>}
-          <Link className="btn" href="/">Cancel</Link>
+          {guest && (
+            <a className="btn" href={loginHref}>
+              Log in
+            </a>
+          )}
+          <Link className="btn" href="/">
+            Cancel
+          </Link>
         </div>
       </div>
     </div>

@@ -33,7 +33,10 @@ export const DefuserIcon = () => (
 
 export const SkullIcon = () => (
   <svg {...svg}>
-    <path d="M12 3a8 8 0 0 0-8 8c0 2.6 1.3 4.4 3 5.5V20h10v-3.5c1.7-1.1 3-2.9 3-5.5a8 8 0 0 0-8-8z" fill="currentColor" />
+    <path
+      d="M12 3a8 8 0 0 0-8 8c0 2.6 1.3 4.4 3 5.5V20h10v-3.5c1.7-1.1 3-2.9 3-5.5a8 8 0 0 0-8-8z"
+      fill="currentColor"
+    />
     <circle cx="9" cy="11.5" r="2" fill="#1e2119" />
     <circle cx="15" cy="11.5" r="2" fill="#1e2119" />
   </svg>
@@ -52,7 +55,14 @@ export const KickIcon = () => (
 export const ShieldIcon = () => (
   <svg {...svg}>
     <path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor" />
-    <path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <path
+      d="m8.4 12 2.5 2.5 4.8-5"
+      fill="none"
+      stroke="#14160f"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 
@@ -74,7 +84,14 @@ export const BloodyHeadIcon = () => (
 );
 
 // The game's centre notices (design/hud-feed-notices.html, option B), drawn in strokes.
-const line = { ...svg, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const line = {
+  ...svg,
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const;
 
 /** Not enough money: a coin, struck out. */
 export const BrokeIcon = () => (

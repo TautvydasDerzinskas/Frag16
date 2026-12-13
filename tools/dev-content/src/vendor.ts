@@ -10,9 +10,21 @@ import { CS16_VERSION, VENDOR_DIR } from "./paths.js";
 type Pinned = { path: string; size: number; sha256: string };
 
 export const CS16_FILES: Pinned[] = [
-  { path: "cl_dlls/client_emscripten_wasm32.wasm", size: 489444, sha256: "3a8b26a14ce562ab3bcfbf2a8f57c2822ae04c2a134caedbb03355003ea5ecf7" },
-  { path: "cl_dlls/menu_emscripten_wasm32.wasm", size: 494161, sha256: "d5802742d32b9295efa7479114798c832248c758ee4474af0dafaa2773d7d086" },
-  { path: "dlls/cs_emscripten_wasm32.wasm", size: 1323625, sha256: "9c838823ddec4f65986a0f8e715d7b22f01e2e9dc9de59fe03752bcdebdc0b97" },
+  {
+    path: "cl_dlls/client_emscripten_wasm32.wasm",
+    size: 489444,
+    sha256: "3a8b26a14ce562ab3bcfbf2a8f57c2822ae04c2a134caedbb03355003ea5ecf7",
+  },
+  {
+    path: "cl_dlls/menu_emscripten_wasm32.wasm",
+    size: 494161,
+    sha256: "d5802742d32b9295efa7479114798c832248c758ee4474af0dafaa2773d7d086",
+  },
+  {
+    path: "dlls/cs_emscripten_wasm32.wasm",
+    size: 1323625,
+    sha256: "9c838823ddec4f65986a0f8e715d7b22f01e2e9dc9de59fe03752bcdebdc0b97",
+  },
   { path: "extras.pk3", size: 25111596, sha256: "49d5e00ce50ed01aace3a1c2035a2959c3f7e4457ca2b6c31d01e4cd2a7a5d69" },
 ];
 

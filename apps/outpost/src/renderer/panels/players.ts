@@ -14,7 +14,8 @@ const menu = () => $('#playerMenu')
 /** The player whose menu is open, at which level. Rows are rebuilt with every update, so it's kept by user ID. */
 let open: { player: Player & { userid: number }; level: MenuLevel } | undefined
 
-const trigger = (userid: number) => document.querySelector<HTMLButtonElement>(`#roster button.more[data-userid="${userid}"]`)
+const trigger = (userid: number) =>
+  document.querySelector<HTMLButtonElement>(`#roster button.more[data-userid="${userid}"]`)
 
 function close(focus = true): void {
   const userid = open?.player.userid
@@ -119,7 +120,10 @@ export function init(): void {
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault()
       list[event.key === 'Home' ? 0 : list.length - 1]?.focus()
-    } else if ((event.key === 'ArrowRight' && list[index]?.getAttribute('aria-haspopup')) || (event.key === 'ArrowLeft' && open?.level !== 'root')) {
+    } else if (
+      (event.key === 'ArrowRight' && list[index]?.getAttribute('aria-haspopup')) ||
+      (event.key === 'ArrowLeft' && open?.level !== 'root')
+    ) {
       event.preventDefault()
       if (event.key === 'ArrowLeft') go('root')
       else list[index]?.click()
@@ -129,10 +133,15 @@ export function init(): void {
   })
   // A press anywhere else closes it, as does the window moving under it.
   document.addEventListener('pointerdown', event => {
-    if (open && !node.contains(event.target as Node) && !(event.target as Element).closest?.('#roster button.more')) close(false)
+    if (open && !node.contains(event.target as Node) && !(event.target as Element).closest?.('#roster button.more'))
+      close(false)
   })
-  addEventListener('resize', () => { if (open) close(false) })
-  onSelect(panel => { if (panel !== 'roster' && open) close(false) })
+  addEventListener('resize', () => {
+    if (open) close(false)
+  })
+  onSelect(panel => {
+    if (panel !== 'roster' && open) close(false)
+  })
 }
 
 function row(player: Player, online: boolean): HTMLTableRowElement {
@@ -152,8 +161,13 @@ function row(player: Player, online: boolean): HTMLTableRowElement {
     more.addEventListener('click', () => toggle(player))
     actions.append(more)
   }
-  node.append(element('td', player.name), role, element('td', player.score, 'num'),
-    element('td', player.seconds < 0 ? 'Bot' : duration(player.seconds), 'num'), actions)
+  node.append(
+    element('td', player.name),
+    role,
+    element('td', player.score, 'num'),
+    element('td', player.seconds < 0 ? 'Bot' : duration(player.seconds), 'num'),
+    actions
+  )
   return node
 }
 

@@ -6,7 +6,17 @@
 // a 1 vs 1 in plain lines. The plugin's sounds play as before. The game's own "bomb planted" shows here too.
 import type { CSSProperties, ReactNode } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
-import { type Announcement, ANNOUNCE_MS, BLOOD_TIER, HEADSHOT_SPLAT, markLine, SHINE_TIER, STREAK_COLOURS, STREAKS, streakSplat } from "@/lib/game/match/announce";
+import {
+  type Announcement,
+  ANNOUNCE_MS,
+  BLOOD_TIER,
+  HEADSHOT_SPLAT,
+  markLine,
+  SHINE_TIER,
+  STREAK_COLOURS,
+  STREAKS,
+  streakSplat,
+} from "@/lib/game/match/announce";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { BloodSplat } from "./BloodSplat";
@@ -21,7 +31,9 @@ function Line({ text, names, teamOf }: { text: string; names: string[]; teamOf: 
   return (
     <span className={css.announceLine}>
       {markLine(text, names).map((part, i) => (
-        <span key={i} className={part.name ? teamClass(teamOf(part.name)) : part.hp ? css.announceHp : undefined}>{part.text}</span>
+        <span key={i} className={part.name ? teamClass(teamOf(part.name)) : part.hp ? css.announceHp : undefined}>
+          {part.text}
+        </span>
       ))}
     </span>
   );
@@ -35,7 +47,10 @@ function Shout({ shout, teamOf }: { shout: Announcement; teamOf: TeamOf }): Reac
         <div className={css.announceStack}>
           {tier >= BLOOD_TIER && <BloodSplat className={css.splat} spec={streakSplat(tier)} />}
           <span className={`${css.announceWho} ${teamClass(teamOf(who)) ?? ""}`}>{who}</span>
-          <span className={`${css.announceWord} ${tier >= SHINE_TIER ? css.announceShine : ""}`} style={vars({ "--tier": STREAK_COLOURS[tier - 1]!, "--size": `${24 + Math.round(tier * 1.2)}px` })}>
+          <span
+            className={`${css.announceWord} ${tier >= SHINE_TIER ? css.announceShine : ""}`}
+            style={vars({ "--tier": STREAK_COLOURS[tier - 1]!, "--size": `${24 + Math.round(tier * 1.2)}px` })}
+          >
             {STREAKS[tier - 1]}
           </span>
         </div>
@@ -46,14 +61,18 @@ function Shout({ shout, teamOf }: { shout: Announcement; teamOf: TeamOf }): Reac
         <div className={css.announceStack}>
           <BloodSplat className={css.splat} spec={HEADSHOT_SPLAT} />
           <span className={css.announceSteel}>Headshot</span>
-          <span className={css.announceWho}>You owned <span className={teamClass(teamOf(shout.victim))}>{shout.victim}</span></span>
+          <span className={css.announceWho}>
+            You owned <span className={teamClass(teamOf(shout.victim))}>{shout.victim}</span>
+          </span>
         </div>
       );
     case "knife":
       return (
         <>
           <span className={css.announceCut}>
-            <span className={css.announceSteel} style={vars({ "--size": "30px" })}>Humiliation</span>
+            <span className={css.announceSteel} style={vars({ "--size": "30px" })}>
+              Humiliation
+            </span>
             <svg className={css.slash} viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden focusable={false}>
               <path className={css.slashCut} d="M10 86 L390 18" pathLength={1} />
               <path className={css.slashShine} d="M14 82 L386 22" pathLength={1} />
@@ -65,7 +84,9 @@ function Shout({ shout, teamOf }: { shout: Announcement; teamOf: TeamOf }): Reac
     case "last":
       return (
         <>
-          <span className={css.announceWord} style={vars({ "--tier": "#ffffff", "--size": "24px" })}>Last one standing</span>
+          <span className={css.announceWord} style={vars({ "--tier": "#ffffff", "--size": "24px" })}>
+            Last one standing
+          </span>
           <span className={css.announceLine}>
             <span className={css.t}>{shout.t}</span> vs <span className={css.ct}>{shout.ct}</span>
             {" · "}
@@ -76,16 +97,26 @@ function Shout({ shout, teamOf }: { shout: Announcement; teamOf: TeamOf }): Reac
     case "duel":
       return (
         <div className={css.duel}>
-          <span className={`${css.plate} ${css.ct}`}>{shout.ct}{shout.ctHp !== null && <small>{shout.ctHp} HP</small>}</span>
+          <span className={`${css.plate} ${css.ct}`}>
+            {shout.ct}
+            {shout.ctHp !== null && <small>{shout.ctHp} HP</small>}
+          </span>
           <span className={css.vs}>VS</span>
-          <span className={`${css.plate} ${css.t}`}>{shout.t}{shout.tHp !== null && <small>{shout.tHp} HP</small>}</span>
+          <span className={`${css.plate} ${css.t}`}>
+            {shout.t}
+            {shout.tHp !== null && <small>{shout.tHp} HP</small>}
+          </span>
         </div>
       );
     case "bomb":
       return (
         <span className={css.bombPlanted}>
-          <span className={css.bombPlantedIcon}><BombIcon /></span>
-          <span className={css.announceWord} style={vars({ "--tier": "#ff4b3b", "--size": "26px" })}>Bomb planted</span>
+          <span className={css.bombPlantedIcon}>
+            <BombIcon />
+          </span>
+          <span className={css.announceWord} style={vars({ "--tier": "#ff4b3b", "--size": "26px" })}>
+            Bomb planted
+          </span>
         </span>
       );
   }

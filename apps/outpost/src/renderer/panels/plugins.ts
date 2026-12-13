@@ -60,7 +60,11 @@ export function init({ catalog }: AppData): void {
   $('#pluginOptions').addEventListener('change', change)
   $('#inspectPlugins').addEventListener('click', async () => {
     select('terminal')
-    try { await api().command('amxx plugins') } catch (error) { notify(errorMessage(error)) }
+    try {
+      await api().command('amxx plugins')
+    } catch (error) {
+      notify(errorMessage(error))
+    }
   })
 }
 

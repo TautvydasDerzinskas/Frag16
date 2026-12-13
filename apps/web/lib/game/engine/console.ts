@@ -14,11 +14,16 @@ export type EngineEvent =
   | { kind: "downloaded"; name: string };
 
 /** Drops colour codes (^1) and the timestamp the engine puts in front of most lines ("[21:58:24] "). */
-const strip = (line: string) => line.replace(/\^\d/g, "").replace(/^\[\d{1,2}:\d{2}:\d{2}\]\s*/, "").trim();
+const strip = (line: string) =>
+  line
+    .replace(/\^\d/g, "")
+    .replace(/^\[\d{1,2}:\d{2}:\d{2}\]\s*/, "")
+    .trim();
 
 export function classify(raw: string): EngineEvent | undefined {
   const line = strip(raw);
-  if (/^(Host_Error|Fatal Error|Sys_Error)\b/i.test(line)) return { kind: "error", message: line.replace(/^\w+:\s*/, "") };
+  if (/^(Host_Error|Fatal Error|Sys_Error)\b/i.test(line))
+    return { kind: "error", message: line.replace(/^\w+:\s*/, "") };
   const sound = /^Error: Could not load sound (\S+)$/.exec(line);
   if (sound?.[1]) return { kind: "missing", name: sound[1].startsWith("sound/") ? sound[1] : `sound/${sound[1]}` };
   const model = /^Error: Could not load model (\S+) from disk$/.exec(line);

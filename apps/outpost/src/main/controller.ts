@@ -33,7 +33,7 @@ export type Host = {
 export type Channel = (typeof channels)[number]
 export type Controller = ReturnType<typeof createController>
 
-const message = (error: unknown) => error instanceof Error ? error.message : String(error)
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /** Waits until `read` gives something other than `before`, checking every 50 ms for up to `limit` ms. */
 export async function changeOf(read: () => number, before: number, limit = 1500): Promise<boolean> {
@@ -54,13 +54,28 @@ export function createController(host: Host) {
   let gameDownload = false
   let closing = false
 
-  const changed = () => { if (!closing) host.changed?.() }
+  const changed = () => {
+    if (!closing) host.changed?.()
+  }
   const address = () => ((settings.lan && lanAddress()) || '127.0.0.1') + ':' + settings.port
-  const snapshot = (): Snapshot => ({ settings, maps, catalog: amxx.catalog, amxxAvailable: amxx.available(bundle),
-    gamedataMismatch: amxx.gamedataMismatch(root, bundle), installed: installed(root), botsInstalled: botsInstalled(root), address: address(), state: server.state, logs: server.logs,
-    hasTray: host.hasTray, gameData: { found: hasGameData(settings.folder), steam: !!host.steam, downloading: gameDownload } })
+  const snapshot = (): Snapshot => ({
+    settings,
+    maps,
+    catalog: amxx.catalog,
+    amxxAvailable: amxx.available(bundle),
+    gamedataMismatch: amxx.gamedataMismatch(root, bundle),
+    installed: installed(root),
+    botsInstalled: botsInstalled(root),
+    address: address(),
+    state: server.state,
+    logs: server.logs,
+    hasTray: host.hasTray,
+    gameData: { found: hasGameData(settings.folder), steam: !!host.steam, downloading: gameDownload }
+  })
   // Downloads report their progress as the server's `progress` event, which the hosts pass on with its others.
-  const progress = (value: Progress | null) => { server.emit('progress', value) }
+  const progress = (value: Progress | null) => {
+    server.emit('progress', value)
+  }
 
   function requireIdle() {
     if (server.run || installation || closing) throw Error('Wait for the current operation to finish.')
@@ -102,7 +117,9 @@ export function createController(host: Host) {
   }
 
   /** Runs a download while nothing else runs, and logs a failure as well as returning it. */
-  async function download(task: (root: string, log: Parameters<typeof install>[1], signal: AbortSignal) => Promise<void>): Promise<Snapshot> {
+  async function download(
+    task: (root: string, log: Parameters<typeof install>[1], signal: AbortSignal) => Promise<void>
+  ): Promise<Snapshot> {
     requireIdle()
     abort = new AbortController()
     installation = task(root, server.log.bind(server), abort.signal)
@@ -135,14 +152,18 @@ export function createController(host: Host) {
       if (amxx.supported && (!data.amxx?.enabled || amxx.required.some(id => !data.amxx?.plugins.includes(id)))) {
         throw Error('AMX Mod X and all locked plugins are required on this server.')
       }
-      if (server.run && ((['folder', 'port', 'lan', 'listed', 'slots', 'map'] as const).some(key => settings[key] !== next[key]) ||
-          JSON.stringify(settings.amxx) !== JSON.stringify(next.amxx))) {
+      if (
+        server.run &&
+        ((['folder', 'port', 'lan', 'listed', 'slots', 'map'] as const).some(key => settings[key] !== next[key]) ||
+          JSON.stringify(settings.amxx) !== JSON.stringify(next.amxx))
+      ) {
         throw Error('Stop the server to change startup settings.')
       }
       if (next.amxx.enabled && !amxx.available(bundle)) throw Error('AMX Mod X is unavailable in this build.')
       const missing = next.amxx.enabled ? amxx.unavailable(bundle, next.amxx.plugins) : undefined
       if (missing) throw Error(`${missing.name} is not in this build yet.`)
-      if (next.folder !== settings.folder && next.folder !== selectedFolder) throw Error('Use Browse to choose game data.')
+      if (next.folder !== settings.folder && next.folder !== selectedFolder)
+        throw Error('Use Browse to choose game data.')
       if (next.folder) checkMaps(next)
       if (next.bots.enabled && !botsInstalled(root)) throw Error('Download YaPB to add bots.')
       settings = saveAndRefresh(file, root, next, !!server.run)
@@ -152,8 +173,8 @@ export function createController(host: Host) {
       changed()
       return snapshot()
     },
-    install: () => installed(root) ? snapshot() : download(install),
-    installBots: () => botsInstalled(root) ? snapshot() : download(installBots),
+    install: () => (installed(root) ? snapshot() : download(install)),
+    installBots: () => (botsInstalled(root) ? snapshot() : download(installBots)),
     downloadGame: async () => {
       const steam = host.steam
       if (!steam) throw Error('This Outpost cannot download game data. Choose a folder that holds valve and cstrike.')
@@ -161,7 +182,9 @@ export function createController(host: Host) {
       requireIdle()
       gameDownload = true
       try {
-        const result = await download((_root, log, signal) => downloadGame(steam, settings.folder, log, signal, progress))
+        const result = await download((_root, log, signal) =>
+          downloadGame(steam, settings.folder, log, signal, progress)
+        )
         if (installed(root)) server.log('Ready to start your server.')
         return { ...result, gameData: { ...result.gameData, downloading: false } }
       } finally {
@@ -183,13 +206,17 @@ export function createController(host: Host) {
       } else {
         admins.writeEntries(root, admins.applyOffline(admins.readEntries(root), action, code))
       }
-      return { ...admins.view(admins.readEntries(root)), ...code ? { code } : {} }
+      return { ...admins.view(admins.readEntries(root)), ...(code ? { code } : {}) }
     },
     command: text => server.command(text),
-    clear: () => { server.logs = [] },
+    clear: () => {
+      server.logs = []
+    },
     /** The text to copy: the host puts it on its clipboard. */
-    copy: kind => kind === 'address' ? address() :
-      server.logs.map(entry => new Date(entry.time).toLocaleTimeString() + '  ' + entry.message).join('\n')
+    copy: kind =>
+      kind === 'address'
+        ? address()
+        : server.logs.map(entry => new Date(entry.time).toLocaleTimeString() + '  ' + entry.message).join('\n')
   }
 
   load()
@@ -205,7 +232,9 @@ export function createController(host: Host) {
     /** A download or the game server is running. */
     active: () => !!(server.run || installation),
     /** Starts the server unless something else runs; for menus outside the window. */
-    startIfIdle: () => { if (!server.run && !installation && !closing) void start() },
+    startIfIdle: () => {
+      if (!server.run && !installation && !closing) void start()
+    },
     /** Refuses new work, stops a download and the server, and resolves once both have ended. */
     close: async () => {
       closing = true

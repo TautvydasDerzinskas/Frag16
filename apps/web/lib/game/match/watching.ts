@@ -12,7 +12,11 @@ export type Watching =
 const FOLLOWS: ReadonlySet<number> = new Set([SPEC.chaseLocked, SPEC.chaseFree, SPEC.inEye, SPEC.mapChase]);
 
 /** The label for the camera now, or null when there is none to show (playing, or picking a team). */
-export function watching(state: Pick<MatchState, "spectator" | "players">, me: number | null, nameOf: (index: number) => string | undefined): Watching | null {
+export function watching(
+  state: Pick<MatchState, "spectator" | "players">,
+  me: number | null,
+  nameOf: (index: number) => string | undefined,
+): Watching | null {
   const { mode, target, health } = state.spectator;
   if (mode === SPEC.none) return null;
   // Someone picking a team watches the map behind the team screen.
@@ -20,5 +24,10 @@ export function watching(state: Pick<MatchState, "spectator" | "players">, me: n
   if (team === undefined || team === "UNASSIGNED") return null;
   if (!FOLLOWS.has(mode) || target === 0) return { kind: "free" };
   const player = state.players[target];
-  return { kind: "player", name: nameOf(target) ?? "", team: player?.team, health: player?.dead ? 0 : (health[target] ?? null) };
+  return {
+    kind: "player",
+    name: nameOf(target) ?? "",
+    team: player?.team,
+    health: player?.dead ? 0 : (health[target] ?? null),
+  };
 }

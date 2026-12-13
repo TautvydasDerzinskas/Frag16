@@ -29,7 +29,11 @@ const BUNDLE = supported ? path.join(OUTPOST, 'build', bundleName) : null
 const CONSOLE = process.env.LIVE_CONSOLE as ConsoleKind | undefined
 
 /** Waits until `check` returns something, polling each second, or fails saying what it waited for. */
-async function until<T>(what: string, seconds: number, check: () => Promise<T | false | undefined> | T | false | undefined): Promise<T> {
+async function until<T>(
+  what: string,
+  seconds: number,
+  check: () => Promise<T | false | undefined> | T | false | undefined
+): Promise<T> {
   for (const end = Date.now() + seconds * 1000; Date.now() < end; await delay(1000)) {
     const value = await check()
     if (value !== undefined && value !== false) return value
@@ -40,7 +44,7 @@ async function until<T>(what: string, seconds: number, check: () => Promise<T | 
 async function main(): Promise<void> {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-live-'))
   const root = path.join(temp, 'engine-v1')
-  const server = new Server(settings => ({ ...plan(settings, root, BUNDLE), ...CONSOLE ? { console: CONSOLE } : {} }))
+  const server = new Server(settings => ({ ...plan(settings, root, BUNDLE), ...(CONSOLE ? { console: CONSOLE } : {}) }))
   server.on('log', ({ level, message }) => console.log(`[${level}] ${message}`))
   try {
     const log = (message: string, level = 'info') => console.log(`[install ${level}] ${message}`)
@@ -55,12 +59,19 @@ async function main(): Promise<void> {
     assert.ok(botsInstalled(root), 'YaPB is installed')
 
     const settings: Settings = validate({
-      ...defaults(), name: 'Outpost Live', folder: GAME, port: PORT,
+      ...defaults(),
+      name: 'Outpost Live',
+      folder: GAME,
+      port: PORT,
       bots: { enabled: true, fill: 4, skill: 1, waitForPlayer: false, team: 'any' }
     })
     await server.start(settings)
     assert.equal(server.state.error, undefined)
-    const online = await until('the server to answer queries', 90, () => server.state.status === 'Online' && query(PORT))
+    const online = await until(
+      'the server to answer queries',
+      90,
+      () => server.state.status === 'Online' && query(PORT)
+    )
     console.log('Online:', online)
     if (BUNDLE) {
       await until('AMX Mod X to load', 30, () => server.state.amxxLoaded)
@@ -78,11 +89,19 @@ async function main(): Promise<void> {
     await until('2 bots after lowering the fill', 90, async () => (await query(PORT))?.bots === 2)
     console.log('Live changes reached the server.')
 
-    assert.ok(server.logs.some(entry => entry.level === 'output'), 'the console shows the server output')
+    assert.ok(
+      server.logs.some(entry => entry.level === 'output'),
+      'the console shows the server output'
+    )
     // Stop kills the engine if quit hasn't ended it in 2 s, and still reports Offline: only the process shows which.
     const engine = server.run?.child
     assert.ok(engine, 'the server runs the engine')
-    await Promise.race([server.stop(), delay(15000).then(() => { throw Error('The server did not stop in 15 s.') })])
+    await Promise.race([
+      server.stop(),
+      delay(15000).then(() => {
+        throw Error('The server did not stop in 15 s.')
+      })
+    ])
     assert.equal(engine.signalCode, null, 'the engine quit when told to, without being killed')
     assert.equal(server.state.status, 'Offline')
     assert.equal(await query(PORT), undefined)

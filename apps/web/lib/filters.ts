@@ -1,9 +1,25 @@
 import type { ServerListing } from "@outpost/protocol";
 
 export type SortKey = "players" | "players-asc" | "name" | "map";
-export type Filters = { q: string; map: string; min: number; max: number; notEmpty: boolean; notFull: boolean; sort: SortKey };
+export type Filters = {
+  q: string;
+  map: string;
+  min: number;
+  max: number;
+  notEmpty: boolean;
+  notFull: boolean;
+  sort: SortKey;
+};
 
-export const DEFAULT_FILTERS: Filters = { q: "", map: "", min: 0, max: 64, notEmpty: false, notFull: false, sort: "players" };
+export const DEFAULT_FILTERS: Filters = {
+  q: "",
+  map: "",
+  min: 0,
+  max: 64,
+  notEmpty: false,
+  notFull: false,
+  sort: "players",
+};
 const SORTS: SortKey[] = ["players", "players-asc", "name", "map"];
 
 type Params = Record<string, string | string[] | undefined>;

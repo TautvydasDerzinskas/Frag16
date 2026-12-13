@@ -50,8 +50,14 @@ function Vitals({ store }: { store: MatchStore }) {
   const armor = useMatch(store, (s) => s.hud.armor);
   return (
     <div className={css.vitals}>
-      <span className={`${css.big} ${health <= 25 ? css.low : ""}`}>{health}<small> HP</small></span>
-      <span className={css.big} style={{ opacity: 0.85 }}>{armor}<small> AR</small></span>
+      <span className={`${css.big} ${health <= 25 ? css.low : ""}`}>
+        {health}
+        <small> HP</small>
+      </span>
+      <span className={css.big} style={{ opacity: 0.85 }}>
+        {armor}
+        <small> AR</small>
+      </span>
     </div>
   );
 }
@@ -65,13 +71,20 @@ function Flags({ store }: { store: MatchStore }) {
     <div className={css.flags}>
       {buyZone && (
         <span className={`${css.flag} ${css.buyFlag} ${buyClosed ? css.buyClosed : ""}`}>
-          <CartIcon />{buyClosed ? <s aria-label="Buy time is over">BUY</s> : "BUY"}
+          <CartIcon />
+          {buyClosed ? <s aria-label="Buy time is over">BUY</s> : "BUY"}
         </span>
       )}
-      {defuser && <span className={`${css.flag} ${css.defuseFlag}`}><DefuserIcon />KIT</span>}
+      {defuser && (
+        <span className={`${css.flag} ${css.defuseFlag}`}>
+          <DefuserIcon />
+          KIT
+        </span>
+      )}
       {(bomb === "carrying" || bomb === "in-zone") && (
         <span className={`${css.flag} ${bomb === "in-zone" ? css.bombZone : css.bomb} ${css.pulse}`}>
-          <BombIcon />{bomb === "in-zone" ? "PLANT HERE" : "BOMB"}
+          <BombIcon />
+          {bomb === "in-zone" ? "PLANT HERE" : "BOMB"}
         </span>
       )}
     </div>
@@ -86,7 +99,9 @@ function StatusLine({ store, players }: { store: MatchStore; players: PlayerSour
   const roster = useMatch(store, (s) => s.players);
   let info: ReturnType<PlayerSource["read"]> | undefined;
   const nameOf = (index: number) => (info ??= players?.read() ?? []).find((p) => p.index === index)?.name;
-  const lines = Object.keys(status.lines).map(Number).sort((a, b) => a - b)
+  const lines = Object.keys(status.lines)
+    .map(Number)
+    .sort((a, b) => a - b)
     .map((n) => formatStatus(status.lines[n] ?? "", status.values, nameOf))
     .filter((segments) => segments.length > 0);
   if (lines.length === 0) return null;
@@ -94,7 +109,11 @@ function StatusLine({ store, players }: { store: MatchStore; players: PlayerSour
     <div className={css.status}>
       {lines.map((segments, n) => (
         <p key={n}>
-          {segments.map((s, i) => <span key={i} className={s.player === undefined ? undefined : teamClass(roster[s.player]?.team)}>{s.text}</span>)}
+          {segments.map((s, i) => (
+            <span key={i} className={s.player === undefined ? undefined : teamClass(roster[s.player]?.team)}>
+              {s.text}
+            </span>
+          ))}
         </p>
       ))}
     </div>
@@ -111,26 +130,59 @@ const count = (n: number) => n.toLocaleString("en-US");
  * count running up, the ring filling, and what it was for beside the count, which keeps the panel's height so the chat
  * above doesn't jump. A level gained glows gold and pops the level badge.
  */
-function War3Panel({ war3, ultimate, gain = null }: { war3: War3Status | null; ultimate: boolean; gain?: XpGain | null }) {
+function War3Panel({
+  war3,
+  ultimate,
+  gain = null,
+}: {
+  war3: War3Status | null;
+  ultimate: boolean;
+  gain?: XpGain | null;
+}) {
   const shownXp = useCountUp(war3?.xp ?? 0);
   if (!war3) return null;
   const race = RACES[war3.race] ?? RACES[0]!;
   const progress = war3.next === null ? 1 : war3.next > 0 ? Math.min(1, shownXp / war3.next) : 0;
-  const xp = war3.race === 0 ? "Choose a race" : war3.next === null ? `${count(shownXp)} XP · top level` : `${count(shownXp)} / ${count(war3.next)} XP`;
+  const xp =
+    war3.race === 0
+      ? "Choose a race"
+      : war3.next === null
+        ? `${count(shownXp)} XP · top level`
+        : `${count(shownXp)} / ${count(war3.next)} XP`;
   const note = gain && war3.race > 0 ? xpNote(gain, war3.level) : null;
   const level = note?.tone === "level";
   return (
     <div className={`${css.war3} ${css[`race${war3.race}`] ?? ""}`}>
-      {note && <span key={gain!.id} className={`${css.war3Glow} ${level ? css.war3GlowLevel : ""}`} aria-hidden="true" />}
+      {note && (
+        <span key={gain!.id} className={`${css.war3Glow} ${level ? css.war3GlowLevel : ""}`} aria-hidden="true" />
+      )}
       <span className={css.ring}>
         <svg className={css.ringTrack} viewBox="0 0 62 62" aria-hidden="true" focusable="false">
           <circle className={css.ringBase} cx="31" cy="31" r={RING} />
           {/* A new level starts the ring afresh rather than winding it back. */}
-          {progress > 0 && <circle key={war3.level} className={css.ringFill} cx="31" cy="31" r={RING} pathLength={1} strokeDasharray={`${progress} 1`} />}
+          {progress > 0 && (
+            <circle
+              key={war3.level}
+              className={css.ringFill}
+              cx="31"
+              cy="31"
+              r={RING}
+              pathLength={1}
+              strokeDasharray={`${progress} 1`}
+            />
+          )}
         </svg>
-        <span className={css.emblem}><RaceEmblem race={war3.race} /></span>
+        <span className={css.emblem}>
+          <RaceEmblem race={war3.race} />
+        </span>
         {war3.race > 0 && (
-          <span key={level ? gain!.id : "level"} className={`${css.levelBadge} ${level ? css.levelUp : ""}`} aria-label={`Level ${war3.level}`}>{war3.level}</span>
+          <span
+            key={level ? gain!.id : "level"}
+            className={`${css.levelBadge} ${level ? css.levelUp : ""}`}
+            aria-label={`Level ${war3.level}`}
+          >
+            {war3.level}
+          </span>
         )}
       </span>
       <span className={css.war3Info}>
@@ -138,9 +190,22 @@ function War3Panel({ war3, ultimate, gain = null }: { war3: War3Status | null; u
         <span className={css.xpLine}>
           <span className={css.xpText}>{xp}</span>
           {note && (
-            <span key={gain!.id} className={`${css.xpNote} ${note.tone === "lost" ? css.xpNoteLost : level ? css.xpNoteLevel : ""}`} role="status">
+            <span
+              key={gain!.id}
+              className={`${css.xpNote} ${note.tone === "lost" ? css.xpNoteLost : level ? css.xpNoteLevel : ""}`}
+              role="status"
+            >
               {level ? <LevelUpIcon /> : <XpIcon />}
-              {note.parts.map((part, i) => <Fragment key={i}>{i > 0 && <span className={css.xpDot} aria-hidden="true">·</span>}{part}</Fragment>)}
+              {note.parts.map((part, i) => (
+                <Fragment key={i}>
+                  {i > 0 && (
+                    <span className={css.xpDot} aria-hidden="true">
+                      ·
+                    </span>
+                  )}
+                  {part}
+                </Fragment>
+              ))}
             </span>
           )}
         </span>
@@ -148,10 +213,17 @@ function War3Panel({ war3, ultimate, gain = null }: { war3: War3Status | null; u
           <span className={css.war3Items}>
             {war3.items.map((item) => (
               <span key={item.key} className={css.war3Item} title={item.name}>
-                <ItemIcon item={item.key} />{item.short}{item.charges !== undefined && <small> ×{item.charges}</small>}
+                <ItemIcon item={item.key} />
+                {item.short}
+                {item.charges !== undefined && <small> ×{item.charges}</small>}
               </span>
             ))}
-            {ultimate && <span className={`${css.ultimate} ${css.pulse}`}><BoltIcon />Ultimate ready</span>}
+            {ultimate && (
+              <span className={`${css.ultimate} ${css.pulse}`}>
+                <BoltIcon />
+                Ultimate ready
+              </span>
+            )}
           </span>
         )}
       </span>
@@ -191,10 +263,16 @@ function VoteKick({ store, command }: { store: MatchStore; command: (text: strin
   const button = voteKickButton(voteKick, Math.max(now, voteKick?.at ?? 0));
   if (!button) return null;
   return (
-    <button type="button" className={`${css.voteKick} ${button.ready ? css.voteKickReady : ""}`} disabled={!button.ready}
-      onClick={() => command(VOTE_KICK_COMMAND)} aria-keyshortcuts="K"
-      title={button.ready ? "Ask your team to vote a teammate off (K)" : `Vote kick: ${button.reason}`}>
-      <KickIcon />Vote kick{button.ready ? <kbd>K</kbd> : <small>{button.reason}</small>}
+    <button
+      type="button"
+      className={`${css.voteKick} ${button.ready ? css.voteKickReady : ""}`}
+      disabled={!button.ready}
+      onClick={() => command(VOTE_KICK_COMMAND)}
+      aria-keyshortcuts="K"
+      title={button.ready ? "Ask your team to vote a teammate off (K)" : `Vote kick: ${button.reason}`}
+    >
+      <KickIcon />
+      Vote kick{button.ready ? <kbd>K</kbd> : <small>{button.reason}</small>}
     </button>
   );
 }
@@ -205,27 +283,52 @@ function AdminKey({ store, onAdmin }: { store: MatchStore; onAdmin: (() => void)
   if (!admin || !onAdmin) return null;
   return (
     <button type="button" className={css.adminKey} onClick={onAdmin} aria-keyshortcuts="F2" title="Admin menu (F2)">
-      <ShieldIcon /><kbd>F2</kbd>admin
+      <ShieldIcon />
+      <kbd>F2</kbd>admin
     </button>
   );
 }
 
-type WatchProps = { store: MatchStore; me: number | null; players: PlayerSource | undefined; command: (text: string) => void; onAdmin: (() => void) | undefined };
+type WatchProps = {
+  store: MatchStore;
+  me: number | null;
+  players: PlayerSource | undefined;
+  command: (text: string) => void;
+  onAdmin: (() => void) | undefined;
+};
 
 /** Whom a dead player or a spectator watches, and their health, where the game's spectator bars were. */
 function WatchLabel({ store, me, players, command, onAdmin }: WatchProps) {
   const spectator = useMatch(store, (s) => s.spectator);
   const roster = useMatch(store, (s) => s.players);
-  const label = watching({ spectator, players: roster }, me, (index) => players?.read().find((p) => p.index === index)?.name);
+  const label = watching(
+    { spectator, players: roster },
+    me,
+    (index) => players?.read().find((p) => p.index === index)?.name,
+  );
   if (!label) return null;
   return (
     <div className={css.watching}>
       <span className={css.watchLabel} role="status">
-        {label.kind === "player"
-          ? <><small>Watching</small><span className={teamClass(label.team)}>{label.name}</span>{label.health !== null && <span className={css.watchHealth}>{label.health} HP</span>}</>
-          : <small>Free camera</small>}
+        {label.kind === "player" ? (
+          <>
+            <small>Watching</small>
+            <span className={teamClass(label.team)}>{label.name}</span>
+            {label.health !== null && <span className={css.watchHealth}>{label.health} HP</span>}
+          </>
+        ) : (
+          <small>Free camera</small>
+        )}
       </span>
-      <span className={css.watchKeys}><span><kbd>Click</kbd>next</span><span><kbd>Space</kbd>camera</span><AdminKey store={store} onAdmin={onAdmin} /></span>
+      <span className={css.watchKeys}>
+        <span>
+          <kbd>Click</kbd>next
+        </span>
+        <span>
+          <kbd>Space</kbd>camera
+        </span>
+        <AdminKey store={store} onAdmin={onAdmin} />
+      </span>
       <VoteKick store={store} command={command} />
     </div>
   );
@@ -237,7 +340,11 @@ function Wallet({ store }: { store: MatchStore }) {
   const notice = useNotice(store);
   const broke = notice?.notice.broke ? notice.id : null;
   // Keyed by the notice, so each try at buying shakes it afresh.
-  return <div key={broke ?? "money"} className={`${css.wallet} ${css.money} ${broke ? css.broke : ""}`}>{money(cash)}</div>;
+  return (
+    <div key={broke ?? "money"} className={`${css.wallet} ${css.money} ${broke ? css.broke : ""}`}>
+      {money(cash)}
+    </div>
+  );
 }
 
 type HudProps = {
@@ -271,7 +378,15 @@ export function Hud({ store, me, players, pictures, command, onAdmin }: HudProps
       <div className={css.corner}>
         <Chat store={store} />
         <StatusLine store={store} players={players} />
-        {alive ? <><MyWar3 store={store} /><Flags store={store} />{zombie ? <ZombieVitals store={store} /> : <Vitals store={store} />}</> : <WatchedWar3 store={store} />}
+        {alive ? (
+          <>
+            <MyWar3 store={store} />
+            <Flags store={store} />
+            {zombie ? <ZombieVitals store={store} /> : <Vitals store={store} />}
+          </>
+        ) : (
+          <WatchedWar3 store={store} />
+        )}
       </div>
       {alive && (zombie ? <AmmoPacks store={store} /> : <Wallet store={store} />)}
       <Notice store={store} alive={alive} />

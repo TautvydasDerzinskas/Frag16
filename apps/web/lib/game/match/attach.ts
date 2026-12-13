@@ -7,14 +7,33 @@ import { hudTextReader } from "../engine/hudText";
 import { hideSpectatorScreen, spectatorSource, type SpectatorSource } from "../engine/spectator";
 import { hookUserMessages, type MessageHooks, type MessageListener } from "../engine/userMessages";
 import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
-import { type ChatContext, type ChatDraft, PRINT, printedText, readSayText, readTextMsg, sayTextLine, type TextMsg, textMsgLine } from "./chat";
+import {
+  type ChatContext,
+  type ChatDraft,
+  PRINT,
+  printedText,
+  readSayText,
+  readTextMsg,
+  sayTextLine,
+  type TextMsg,
+  textMsgLine,
+} from "./chat";
 import { gameWords, type Lexicon } from "./lexicon";
 import { decode, MessageReader, type MessageName, type ShowMenu } from "./messages";
 import { withMenuWords } from "./menu";
 import { MatchStore } from "./store";
 import { parseAnnouncement } from "./announce";
 import { parseRoundStats, roundResult } from "./roundEnd";
-import { watchedWar3, withAdminLists, withAnnouncement, withChat, withNotice, withRoundEnd, withWar3Xp, withXpGain } from "./state";
+import {
+  watchedWar3,
+  withAdminLists,
+  withAnnouncement,
+  withChat,
+  withNotice,
+  withRoundEnd,
+  withWar3Xp,
+  withXpGain,
+} from "./state";
 import { centreNotice } from "./notices";
 import { isWar3LevelUp, parseWar3Award, parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
 import { isVoteKickSlot } from "./voteKick";
@@ -65,7 +84,11 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
  * Players' chat, radio calls and plugins' chat lines go to our chat (chat.ts), so the game's own chat, which would sit
  * under the HUD's bottom-left stack, stays empty. Anything else these messages carry stays the game's.
  */
-export function chatListeners(store: MatchStore, context: ChatContext, now: () => number = Date.now): Record<"SayText" | "TextMsg", MessageListener> {
+export function chatListeners(
+  store: MatchStore,
+  context: ChatContext,
+  now: () => number = Date.now,
+): Record<"SayText" | "TextMsg", MessageListener> {
   const take = (draft: ChatDraft | null) => {
     if (!draft) return true;
     store.update((s) => withChat(s, draft, now()));
@@ -187,7 +210,9 @@ export function attachMatch(booted: Booted): MatchLink {
         return true;
       }
       const data = decode[name](new MessageReader(bytes));
-      store.dispatch({ name, data: name === "ShowMenu" ? withMenuWords(data as ShowMenu, words) : data } as Parameters<MatchStore["dispatch"]>[0]);
+      store.dispatch({ name, data: name === "ShowMenu" ? withMenuWords(data as ShowMenu, words) : data } as Parameters<
+        MatchStore["dispatch"]
+      >[0]);
       return !replacedByUs(store, name, bytes);
     };
   }
@@ -211,13 +236,16 @@ export function attachMatch(booted: Booted): MatchLink {
   const adminLists = adminListListener(store);
   listeners.TextMsg = (bytes) => {
     const message = readTextMsg(bytes);
-    return adminLists(message) && takeCentreText(store, message) && takeWar3Award(store, message) && chat.TextMsg(bytes);
+    return (
+      adminLists(message) && takeCentreText(store, message) && takeWar3Award(store, message) && chat.TextMsg(bytes)
+    );
   };
 
   hooks = hookUserMessages(runtime, listeners, (error) => console.warn("[game] HUD message:", error));
   hideStock();
   // The HUD's label shows whom a dead player watches, so the client's own spectator bars go.
-  if (spectator && !hideSpectatorScreen(runtime)) console.warn("[game] The game's spectator screen stays: its Draw wasn't found.");
+  if (spectator && !hideSpectatorScreen(runtime))
+    console.warn("[game] The game's spectator screen stays: its Draw wasn't found.");
   const pictures = picturesFrom(async (path) => readGameFile(path), blobUrl);
   return {
     store,

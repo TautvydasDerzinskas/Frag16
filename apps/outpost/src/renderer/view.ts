@@ -56,7 +56,13 @@ export type Network = Pick<Settings, 'lan' | 'listed'>
 
 /** Who can reach the server. In a browser an unlisted server is still reachable where Docker publishes its port. */
 export const networkLabel = ({ lan, listed }: Network, web = false): string =>
-  listed ? 'Internet, listed publicly' : web ? 'Published by Docker, unlisted' : lan ? 'Local network (LAN)' : 'This computer only'
+  listed
+    ? 'Internet, listed publicly'
+    : web
+      ? 'Published by Docker, unlisted'
+      : lan
+        ? 'Local network (LAN)'
+        : 'This computer only'
 
 /** The status bar's port. In a browser, Docker's port mapping decides who reaches the server. */
 export const portLabel = (port: number, { lan, listed }: Network, web = false): string =>
@@ -64,15 +70,20 @@ export const portLabel = (port: number, { lan, listed }: Network, web = false): 
 
 /** The Network choice in Settings for these settings, and back. */
 export type Access = 'local' | 'lan' | 'internet'
-export const accessOf = ({ lan, listed }: Network): Access => listed ? 'internet' : lan ? 'lan' : 'local'
-export const networkOf = (access: string): Network => ({ lan: access === 'lan' || access === 'internet', listed: access === 'internet' })
+export const accessOf = ({ lan, listed }: Network): Access => (listed ? 'internet' : lan ? 'lan' : 'local')
+export const networkOf = (access: string): Network => ({
+  lan: access === 'lan' || access === 'internet',
+  listed: access === 'internet'
+})
 
 /** The note under the Network choice: what opening the server up means. */
 export function accessNote(access: string, port: number): string | undefined {
   if (access === 'lan') return 'LAN opens the port on all IPv4 interfaces. Use it only on a network you trust.'
   if (access === 'internet') {
-    return `Lists the server on Xash3D's master servers and lets anyone join. Players on the internet reach it when ` +
+    return (
+      `Lists the server on Xash3D's master servers and lets anyone join. Players on the internet reach it when ` +
       `UDP port ${port} is forwarded to this computer.`
+    )
   }
   return undefined
 }
@@ -85,7 +96,8 @@ export function capacity(players: number, slots: number): number {
 /** The status bar's hint: what the host should do next, or what the server is doing. */
 export function hint(state: ServerState, setup: { installed: boolean; folder: string }): string {
   if (state.status === 'Failed') return state.error ?? 'The server stopped unexpectedly. Check the console.'
-  if (isActive(state.status)) return state.status === 'Online' ? `Online on ${state.map ?? 'its map'}` : `${state.status}…`
+  if (isActive(state.status))
+    return state.status === 'Online' ? `Online on ${state.map ?? 'its map'}` : `${state.status}…`
   if (!setup.installed) return 'Install the engine in Settings to get started.'
   if (!setup.folder) return 'Choose the game data folder in Settings.'
   return 'Ready to start.'
@@ -101,7 +113,8 @@ export function downloadLabel({ stage, done, total }: Progress): string {
 }
 
 /** A download's progress as a share, 0 to 100. */
-export const downloadShare = ({ done, total }: Progress): number => total > 0 ? Math.min(100, Math.max(0, (done / total) * 100)) : 0
+export const downloadShare = ({ done, total }: Progress): number =>
+  total > 0 ? Math.min(100, Math.max(0, (done / total) * 100)) : 0
 
 /**
  * The address players use, as a browser page shows it: inside a container the server only knows its own network's

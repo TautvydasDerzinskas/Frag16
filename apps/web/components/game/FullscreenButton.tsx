@@ -18,11 +18,16 @@ export const isFullscreenShortcut = (e: Keys): boolean =>
 /** The shortcut as the keyboard labels it. */
 export const fullscreenShortcutLabel = (mac: boolean): string => (mac ? "⌥ Return" : "Alt+Enter");
 
-const isMac = () => /mac/i.test((navigator as Navigator & { userAgentData?: { platform: string } }).userAgentData?.platform ?? navigator.platform);
+const isMac = () =>
+  /mac/i.test(
+    (navigator as Navigator & { userAgentData?: { platform: string } }).userAgentData?.platform ?? navigator.platform,
+  );
 
 /** Enters full screen, or leaves it. The browser allows it only from a click or a key press. */
 export function toggleFullscreen(): Promise<void> {
-  return (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+  return (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(
+    () => {},
+  );
 }
 
 const subscribe = (changed: () => void) => {
@@ -52,8 +57,14 @@ export function FullscreenButton({ onEnter }: { onEnter?: () => void }) {
   const shortcut = fullscreenShortcutLabel(isMac());
   const enter = () => void toggleFullscreen().then(() => document.fullscreenElement && onEnter?.());
   return (
-    <button type="button" className={css.fullscreen} onClick={enter} aria-label="Full screen" aria-keyshortcuts="Alt+Enter"
-      title={`Full screen (${shortcut})`}>
+    <button
+      type="button"
+      className={css.fullscreen}
+      onClick={enter}
+      aria-label="Full screen"
+      aria-keyshortcuts="Alt+Enter"
+      title={`Full screen (${shortcut})`}
+    >
       <FullscreenIcon />
       <kbd>{shortcut}</kbd>
     </button>

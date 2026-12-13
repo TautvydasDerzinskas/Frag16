@@ -6,8 +6,22 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { available, bundleName, catalog, gamedata, gamedataMismatch, gameLibrary, gameRevision, mapList, prepare, rulesPlugin, sounds,
-  supported, validateAmxx, war3Config } from '../src/main/amxx.ts'
+import {
+  available,
+  bundleName,
+  catalog,
+  gamedata,
+  gamedataMismatch,
+  gameLibrary,
+  gameRevision,
+  mapList,
+  prepare,
+  rulesPlugin,
+  sounds,
+  supported,
+  validateAmxx,
+  war3Config
+} from '../src/main/amxx.ts'
 import { defaults, maps, saveSettings, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
 import { library, metamodPlatform, moduleFile } from '../src/main/libraries.ts'
@@ -23,7 +37,10 @@ const REVISION = '29594522d2426af66cf18f9e5a0f4b3aee21bd95'
 /** A game library that names the ReGameDLL commit it was built from, as the CS16Client build does. */
 function fakeGame(root: string, revision = REVISION.slice(0, 7)): void {
   fs.mkdirSync(path.join(root, path.dirname(gameLibrary)), { recursive: true })
-  fs.writeFileSync(path.join(root, gameLibrary), `\0\0Build from: https://github.com/Vladislav4KZ/ReGameDLL_CS/commit/${revision}\0\0`)
+  fs.writeFileSync(
+    path.join(root, gameLibrary),
+    `\0\0Build from: https://github.com/Vladislav4KZ/ReGameDLL_CS/commit/${revision}\0\0`
+  )
 }
 
 // Zombie Plague's plugin list as the release writes it: sections, comments and plugins turned off.
@@ -35,10 +52,19 @@ function fakeBundle(t: TestContext): string {
   const list = path.join(bundle, zombie.folder, zombie.list)
   fs.mkdirSync(path.dirname(list), { recursive: true })
   fs.writeFileSync(list, ZOMBIE_LIST)
-  for (const file of [library('metamod'), library('amxmodx'), rulesPlugin, ...catalog.map(p => p.id + '.amxx'),
-    moduleFile('csx'), 'csstats.amxx', 'statsx.txt', ...gamedata,
-    'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file),
-    ...zombie.required(bundle).filter(file => !file.endsWith(zombie.list))]) {
+  for (const file of [
+    library('metamod'),
+    library('amxmodx'),
+    rulesPlugin,
+    ...catalog.map(p => p.id + '.amxx'),
+    moduleFile('csx'),
+    'csstats.amxx',
+    'statsx.txt',
+    ...gamedata,
+    'source/ultimate_sounds.txt',
+    ...sounds.map(file => 'source/sounds/' + file),
+    ...zombie.required(bundle).filter(file => !file.endsWith(zombie.list))
+  ]) {
     fs.mkdirSync(path.join(bundle, path.dirname(file)), { recursive: true })
     fs.writeFileSync(path.join(bundle, file), 'test')
   }
@@ -56,9 +82,18 @@ test('settings round-trip and reject command injection and malformed rotations',
   const settings = { ...defaults(), name: 'Žaidimų serveris', rotate: true }
   saveSettings(file, settings)
   assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), settings)
-  for (const bad of [{ slots:33 }, { port:0 }, { port:27100.5 }, { lan:1 }, { name:'x;quit' },
-    { name:'x"\nquit' }, { map:'../custom' }, { pool:[] }, { pool:[settings.pool[0], settings.pool[0]] },
-    { pool:[settings.pool[0], { map:'cs_office', minutes:181 }] }]) {
+  for (const bad of [
+    { slots: 33 },
+    { port: 0 },
+    { port: 27100.5 },
+    { lan: 1 },
+    { name: 'x;quit' },
+    { name: 'x"\nquit' },
+    { map: '../custom' },
+    { pool: [] },
+    { pool: [settings.pool[0], settings.pool[0]] },
+    { pool: [settings.pool[0], { map: 'cs_office', minutes: 181 }] }
+  ]) {
     assert.throws(() => saveSettings(file, { ...settings, ...bad }))
   }
   assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), settings)
@@ -71,10 +106,10 @@ test('Xash launch binds locally, writes only its own config and checks every map
   const settings = { ...defaults(), folder }
   assert.throws(() => plan(settings, root), /Missing/)
   for (const file of ['valve/gfx.wad', 'cstrike/liblist.gam', 'cstrike/maps/de_dust2.bsp']) {
-    fs.mkdirSync(path.join(folder, path.dirname(file)), {recursive:true})
+    fs.mkdirSync(path.join(folder, path.dirname(file)), { recursive: true })
     fs.writeFileSync(path.join(folder, file), '')
   }
-  fs.mkdirSync(path.join(root, 'cstrike/dlls'), {recursive:true})
+  fs.mkdirSync(path.join(root, 'cstrike/dlls'), { recursive: true })
   fs.writeFileSync(path.join(root, build[2]), '')
   fs.writeFileSync(path.join(root, 'cstrike/dlls', build[3]), '')
   const bundle = fakeBundle(t)
@@ -82,7 +117,10 @@ test('Xash launch binds locally, writes only its own config and checks every map
   assert.equal(launch.args.includes('-dll'), supported)
   if (supported) {
     // The admin plugin's map list: the maps Outpost can run, after a comment.
-    const list = fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/data', mapList), 'utf8').trim().split('\n')
+    const list = fs
+      .readFileSync(path.join(root, 'cstrike/addons/amxmodx/data', mapList), 'utf8')
+      .trim()
+      .split('\n')
     assert.deepEqual(list.slice(1), maps)
     assert.match(list[0] ?? '', /^;/)
   }
@@ -91,8 +129,8 @@ test('Xash launch binds locally, writes only its own config and checks every map
   assert.ok(launch.args.includes('-dedicated'))
   assert.ok(!fs.existsSync(path.join(folder, 'cstrike/server.cfg')))
   assert.match(fs.readFileSync(path.join(root, 'cstrike/server.cfg'), 'utf8'), /hostname "My CS 1.6 Server"/)
-  assert.throws(() => plan({ ...settings, rotate:true }, root), /de_inferno/)
-  assert.ok(plan({ ...settings, lan:true }, root, bundle).args.includes('0.0.0.0'))
+  assert.throws(() => plan({ ...settings, rotate: true }, root), /de_inferno/)
+  assert.ok(plan({ ...settings, lan: true }, root, bundle).args.includes('0.0.0.0'))
   // Unlisted, the engine keeps to private networks; listed, it joins the master servers and takes anyone.
   const cvars = (args: string[]) => ['+sv_lan', '+public'].map(name => args[args.indexOf(name) + 1])
   assert.deepEqual(cvars(launch.args), ['1', '0'])
@@ -125,7 +163,10 @@ test('a launch loads YaPB after AMX Mod X when it is installed', { skip: !build 
   assert.equal(launch.bots, true)
   if (supported) {
     const plugins = fs.readFileSync(path.join(root, 'cstrike/addons/metamod/plugins.ini'), 'utf8').trim().split('\n')
-    assert.deepEqual(plugins, [`${metamodPlatform()} addons/amxmodx/dlls/${library('amxmodx')}`, `${metamodPlatform()} ${botPath}`])
+    assert.deepEqual(plugins, [
+      `${metamodPlatform()} addons/amxmodx/dlls/${library('amxmodx')}`,
+      `${metamodPlatform()} ${botPath}`
+    ])
   } else {
     assert.deepEqual(launch.args.slice(0, 2), ['-dll', botPath])
   }
@@ -138,16 +179,19 @@ test('rotation uses the current map time, wraps and supports manual maps', () =>
   const [first] = settings.pool
   assert.ok(first)
   first.minutes = 1
-  assert.deepEqual(schedule(settings, 'de_dust2', 4000), { next:'de_inferno', until:64000 })
-  assert.deepEqual(schedule(settings, 'de_nuke', 2000), { next:'de_dust2', until:1202000 })
+  assert.deepEqual(schedule(settings, 'de_dust2', 4000), { next: 'de_inferno', until: 64000 })
+  assert.deepEqual(schedule(settings, 'de_nuke', 2000), { next: 'de_dust2', until: 1202000 })
   assert.equal(schedule(settings, 'cs_office', 0).next, 'de_dust2')
 })
 
 test('server info identifies CS and ignores incomplete packets', () => {
-  const packet = Buffer.concat([Buffer.from('ffffffff4931', 'hex'),
-    Buffer.from('Server\0de_dust2\0cstrike\0Counter-Strike\0'), Buffer.from([0,0,3,16])])
-  assert.deepEqual(parseInfo(packet), { name:'Server', map:'de_dust2', players:3, slots:16 })
-  for (let i=0; i < packet.length; i++) assert.equal(parseInfo(packet.subarray(0,i)), undefined)
+  const packet = Buffer.concat([
+    Buffer.from('ffffffff4931', 'hex'),
+    Buffer.from('Server\0de_dust2\0cstrike\0Counter-Strike\0'),
+    Buffer.from([0, 0, 3, 16])
+  ])
+  assert.deepEqual(parseInfo(packet), { name: 'Server', map: 'de_dust2', players: 3, slots: 16 })
+  for (let i = 0; i < packet.length; i++) assert.equal(parseInfo(packet.subarray(0, i)), undefined)
   // Xash3D goes on with how many of the players are bots.
   assert.equal(parseInfo(Buffer.concat([packet, Buffer.from([2, 0x64, 0x6d])]))?.bots, 2)
 })
@@ -162,29 +206,33 @@ test('UDP challenge, player details, negative scores and bot times', async t => 
   function player(id: number, name: string, score: number, time: number): Buffer {
     const data = Buffer.alloc(8)
     data.writeInt32LE(score)
-    data.writeFloatLE(time,4)
-    return Buffer.concat([Buffer.from([id]),Buffer.from(name + '\0'),data])
+    data.writeFloatLE(time, 4)
+    return Buffer.concat([Buffer.from([id]), Buffer.from(name + '\0'), data])
   }
-  const response = Buffer.concat([Buffer.from('ffffffff4402','hex'),
-    player(0,'Test Player',-2,125.9), player(1,'Bot',3,-1)])
-  assert.equal(parsePlayers(response.subarray(0,-1)), undefined)
+  const response = Buffer.concat([
+    Buffer.from('ffffffff4402', 'hex'),
+    player(0, 'Test Player', -2, 125.9),
+    player(1, 'Bot', 3, -1)
+  ])
+  assert.equal(parsePlayers(response.subarray(0, -1)), undefined)
   socket.on('message', (message, peer) => {
-    const next = message.toString('hex') === 'ffffffff55ffffffff'
-      ? Buffer.from('ffffffff4101020304','hex') : response
-    socket.send(next,peer.port,peer.address)
+    const next = message.toString('hex') === 'ffffffff55ffffffff' ? Buffer.from('ffffffff4101020304', 'hex') : response
+    socket.send(next, peer.port, peer.address)
   })
   assert.deepEqual(await queryPlayers(port), [
-    { name:'Test Player', score:-2, seconds:125 }, { name:'Bot', score:3, seconds:-1 }
+    { name: 'Test Player', score: -2, seconds: 125 },
+    { name: 'Bot', score: 3, seconds: -1 }
   ])
 })
 
 test('server rejects arbitrary commands and duplicate starts, and cleans up on stop', async t => {
   const server = new Server(() => ({
-    file:process.execPath, args:['-e', 'process.stdin.once("data", () => process.exit())'],
+    file: process.execPath,
+    args: ['-e', 'process.stdin.once("data", () => process.exit())'],
     options: { cwd: os.tmpdir(), env: process.env }
   }))
   t.after(() => server.stop())
-  await server.start({ ...defaults(),port:0 })
+  await server.start({ ...defaults(), port: 0 })
   await assert.rejects(server.start(defaults()), /already/)
   server.update('Online')
   assert.throws(() => server.command('say hi;quit'))
@@ -200,14 +248,26 @@ test('new and existing profiles enforce required plugins and only known plugin I
   assert.deepEqual(amxx, { enabled: supported, plugins: expected })
   assert.deepEqual(validate(old).amxx, amxx)
   assert.deepEqual(validate({ ...old, amxx: { enabled: false, plugins: [] } }).amxx, amxx)
-  assert.deepEqual(validate({ ...old, amxx: { enabled: true, plugins: ['zombie_plague'] } }).amxx.plugins,
-    ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'outpost_admin', 'zombie_plague'])
-  assert.deepEqual(validate({ ...old, amxx: { enabled: true, plugins: ['ultimate_sounds', 'welcome'] } }).amxx.plugins,
-    ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'outpost_admin', 'welcome'])
-  for (const invalid of [null, {}, { enabled: 1, plugins: [] },
+  assert.deepEqual(validate({ ...old, amxx: { enabled: true, plugins: ['zombie_plague'] } }).amxx.plugins, [
+    'ultimate_sounds',
+    'statsx',
+    'votekick',
+    'nadedrop',
+    'outpost_admin',
+    'zombie_plague'
+  ])
+  assert.deepEqual(
+    validate({ ...old, amxx: { enabled: true, plugins: ['ultimate_sounds', 'welcome'] } }).amxx.plugins,
+    ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'outpost_admin', 'welcome']
+  )
+  for (const invalid of [
+    null,
+    {},
+    { enabled: 1, plugins: [] },
     { enabled: true, plugins: ['welcome', 'welcome'] },
     { enabled: true, plugins: ['../other'] },
-    { enabled: true, plugins: ['welcome\nother'] }]) {
+    { enabled: true, plugins: ['welcome\nother'] }
+  ]) {
     assert.throws(() => validate({ ...old, amxx: invalid }), /AMX/)
   }
   assert.deepEqual(validate({ ...old, amxx: { ...amxx, plugins: ['welcome'] } }).amxx.plugins, [...expected, 'welcome'])
@@ -231,15 +291,30 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   for (const root of [first, second]) fakeGame(root)
   const settings = { enabled: true, plugins: ['welcome'] }
   assert.throws(() => prepare(first, null, settings), /missing/)
-  const list = (root: string) => fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/plugins.ini'), 'utf8').trim()
+  const list = (root: string) =>
+    fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/plugins.ini'), 'utf8').trim()
   assert.deepEqual(prepare(first, bundle, settings), ['-dll', 'addons/metamod/dlls/' + library('metamod')])
   prepare(second, bundle, { ...settings, plugins: ['zombie_plague'] })
-  assert.equal(list(first), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx\nwelcome.amxx')
-  assert.equal(list(second), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx')
+  assert.equal(
+    list(first),
+    'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx\nwelcome.amxx'
+  )
+  assert.equal(
+    list(second),
+    'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx'
+  )
   const amx = path.join(first, 'cstrike/addons/amxmodx')
-  for (const file of ['modules/' + moduleFile('csx'), 'data/lang/statsx.txt', 'data/csstats.amxx', 'plugins/statsx.amxx', 'plugins/votekick.amxx', 'plugins/nadedrop.amxx', 'plugins/outpost_admin.amxx',
+  for (const file of [
+    'modules/' + moduleFile('csx'),
+    'data/lang/statsx.txt',
+    'data/csstats.amxx',
+    'plugins/statsx.amxx',
+    'plugins/votekick.amxx',
+    'plugins/nadedrop.amxx',
+    'plugins/outpost_admin.amxx',
     'modules/' + moduleFile('hamsandwich'),
-    ...gamedata.map(file => 'data/' + file)]) {
+    ...gamedata.map(file => 'data/' + file)
+  ]) {
     assert.ok(fs.existsSync(path.join(amx, file)), file)
   }
   // The whole gamedata folder is installed, and a file the bundle no longer has is removed.
@@ -251,25 +326,43 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   assert.ok(fs.existsSync(path.join(amx, 'data', rules)))
   assert.ok(!fs.existsSync(path.join(amx, 'data/gamedata/common.games/stale.txt')))
   fs.rmSync(path.join(bundle, 'gamedata/common.games/gamerules.games'), { recursive: true })
-  assert.equal(fs.readFileSync(path.join(amx, 'configs/modules.ini'), 'utf8').trim(), 'csx\ncstrike\nfakemeta\nhamsandwich')
+  assert.equal(
+    fs.readFileSync(path.join(amx, 'configs/modules.ini'), 'utf8').trim(),
+    'csx\ncstrike\nfakemeta\nhamsandwich'
+  )
   assert.match(fs.readFileSync(path.join(amx, 'configs/amxx.cfg'), 'utf8'), /^csstats_rank 0$/m)
   const ranks = path.join(amx, 'data/csstats.dat')
   fs.writeFileSync(ranks, 'existing rankings')
   prepare(first, bundle, { ...settings, plugins: [] })
   assert.equal(fs.readFileSync(ranks, 'utf8'), 'existing rankings')
-  for (const file of [moduleFile('csx'), 'csstats.amxx', 'statsx.txt', 'statsx.amxx', 'votekick.amxx', 'nadedrop.amxx', 'outpost_admin.amxx',
-    moduleFile('hamsandwich'), ...gamedata]) {
+  for (const file of [
+    moduleFile('csx'),
+    'csstats.amxx',
+    'statsx.txt',
+    'statsx.amxx',
+    'votekick.amxx',
+    'nadedrop.amxx',
+    'outpost_admin.amxx',
+    moduleFile('hamsandwich'),
+    ...gamedata
+  ]) {
     fs.unlinkSync(path.join(bundle, file))
     assert.throws(() => prepare(first, bundle, settings), /missing/)
     fs.writeFileSync(path.join(bundle, file), 'test')
   }
-  assert.equal(list(first), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx')
+  assert.equal(
+    list(first),
+    'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx'
+  )
   assert.deepEqual(fs.readdirSync(path.join(first, 'cstrike/sound/outpost')).sort(), [...sounds].sort())
   assert.ok(fs.existsSync(path.join(first, 'cstrike/addons/amxmodx/data/lang/ultimate_sounds.txt')))
   fs.unlinkSync(path.join(bundle, 'source/sounds/prepare.wav'))
   assert.throws(() => prepare(first, bundle, settings), /missing/)
   fs.writeFileSync(path.join(bundle, 'source/sounds/prepare.wav'), 'test')
-  assert.equal(list(second), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx')
+  assert.equal(
+    list(second),
+    'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx'
+  )
   const external = temp(t)
   fs.mkdirSync(path.join(external, 'cstrike/addons'), { recursive: true })
   assert.throws(() => prepare(external, bundle, settings), /unmanaged/)
@@ -352,8 +445,16 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   fs.mkdirSync(path.join(root, 'cstrike'))
   const settings = { enabled: true, plugins: ['war3ft'] }
   assert.throws(() => prepare(root, bundle, settings), /Warcraft 3 Frozen Throne is not in this build/)
-  const war3 = ['war3ft.amxx', 'war3FT.txt', 'wc3.css', moduleFile('engine'), moduleFile('fun'),
-    'war3ft/war3FT.cfg', 'war3ft/disable/item_gloves.cfg', 'war3ft/disable/skill_orc_nade.cfg']
+  const war3 = [
+    'war3ft.amxx',
+    'war3FT.txt',
+    'wc3.css',
+    moduleFile('engine'),
+    moduleFile('fun'),
+    'war3ft/war3FT.cfg',
+    'war3ft/disable/item_gloves.cfg',
+    'war3ft/disable/skill_orc_nade.cfg'
+  ]
   for (const file of war3) {
     fs.mkdirSync(path.join(bundle, path.dirname(file)), { recursive: true })
     fs.writeFileSync(path.join(bundle, file), 'test')
@@ -364,10 +465,19 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   const amx = path.join(root, 'cstrike/addons/amxmodx')
   const read = (file: string) => fs.readFileSync(path.join(amx, file), 'utf8').trim()
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nengine\nfun')
-  assert.equal(read('configs/plugins.ini'), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx\nwar3ft.amxx')
-  for (const file of ['modules/' + moduleFile('engine'), 'modules/' + moduleFile('fun'), 'data/lang/war3FT.txt',
-    'plugins/war3ft.amxx', 'configs/war3ft/war3FT.cfg', 'configs/war3ft/disable/item_gloves.cfg',
-    'configs/war3ft/disable/skill_orc_nade.cfg']) {
+  assert.equal(
+    read('configs/plugins.ini'),
+    'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx\nwar3ft.amxx'
+  )
+  for (const file of [
+    'modules/' + moduleFile('engine'),
+    'modules/' + moduleFile('fun'),
+    'data/lang/war3FT.txt',
+    'plugins/war3ft.amxx',
+    'configs/war3ft/war3FT.cfg',
+    'configs/war3ft/disable/item_gloves.cfg',
+    'configs/war3ft/disable/skill_orc_nade.cfg'
+  ]) {
     assert.ok(fs.existsSync(path.join(amx, file)), file)
   }
   assert.ok(fs.existsSync(path.join(root, 'cstrike/wc3.css')))
@@ -394,12 +504,18 @@ test("War3FT's config tells players the XP kills earn and sets only settings War
     ''
   ]
   assert.deepEqual(war3Config(shipped.join('\r\n')).split('\r\n'), [
-    ...shipped.slice(0, 3), shipped[4], shipped[5],
-    'wc3_show_kill_obj\t1\t\t// Shows how much XP you gain for killing someone (each kill, default is 0)', ''
+    ...shipped.slice(0, 3),
+    shipped[4],
+    shipped[5],
+    'wc3_show_kill_obj\t1\t\t// Shows how much XP you gain for killing someone (each kill, default is 0)',
+    ''
   ])
   assert.equal(war3Config('wc3_show_kill_obj "0"\n'), 'wc3_show_kill_obj 1\n')
   // Comments that name the settings stay.
-  assert.equal(war3Config('// wc3_xp_radius 750\n// wc3_show_kill_obj 0'), '// wc3_xp_radius 750\n// wc3_show_kill_obj 0')
+  assert.equal(
+    war3Config('// wc3_xp_radius 750\n// wc3_show_kill_obj 0'),
+    '// wc3_xp_radius 750\n// wc3_show_kill_obj 0'
+  )
 })
 
 test('Zombie Plague installs its own plugin list, modules, configs and media', t => {
@@ -410,12 +526,21 @@ test('Zombie Plague installs its own plugin list, modules, configs and media', t
   const read = (file: string) => fs.readFileSync(path.join(amx, file), 'utf8').trim()
   prepare(root, bundle, { enabled: true, plugins: ['zombie_plague'] })
   // AMX Mod X loads the release's own list after plugins.ini.
-  assert.equal(read('configs/plugins.ini'), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx')
+  assert.equal(
+    read('configs/plugins.ini'),
+    'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx'
+  )
   assert.equal(fs.readFileSync(path.join(amx, 'configs/plugins-zombie_plague.ini'), 'utf8'), ZOMBIE_LIST)
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nfun')
-  for (const file of ['plugins/zp50_core.amxx', 'plugins/zp50_class_zombie.amxx', 'configs/zombieplague.cfg',
-    'configs/zombieplague.ini', 'data/lang/zombie_plague.txt', 'data/lang/zombie_plague50.txt',
-    ...zombie.modules.map(name => 'modules/' + moduleFile(name))]) {
+  for (const file of [
+    'plugins/zp50_core.amxx',
+    'plugins/zp50_class_zombie.amxx',
+    'configs/zombieplague.cfg',
+    'configs/zombieplague.ini',
+    'data/lang/zombie_plague.txt',
+    'data/lang/zombie_plague50.txt',
+    ...zombie.modules.map(name => 'modules/' + moduleFile(name))
+  ]) {
     assert.ok(fs.existsSync(path.join(amx, file)), file)
   }
   assert.ok(fs.existsSync(path.join(root, 'cstrike/models/player/zombie_source/zombie_source.mdl')))
@@ -428,8 +553,10 @@ test('Zombie Plague installs its own plugin list, modules, configs and media', t
   fs.unlinkSync(path.join(bundle, zombie.folder, 'amxmodx/plugins/zp50_class_zombie.amxx'))
   assert.equal(available(bundle), true)
   assert.equal(available(bundle, ['zombie_plague']), false)
-  assert.throws(() => prepare(root, bundle, { enabled: true, plugins: ['zombie_plague'] }),
-    /Zombie Plague 5.0.8 is not in this build/)
+  assert.throws(
+    () => prepare(root, bundle, { enabled: true, plugins: ['zombie_plague'] }),
+    /Zombie Plague 5.0.8 is not in this build/
+  )
 })
 
 test('plugin lists name the first word of each line that is not a comment', () => {
@@ -438,7 +565,9 @@ test('plugin lists name the first word of each line that is not a comment', () =
 })
 
 test('plugin diagnostics are read-only and available only for AMX servers', () => {
-  const server = new Server(() => { throw Error('Not launched in this test.') })
+  const server = new Server(() => {
+    throw Error('Not launched in this test.')
+  })
   const sent: string[] = []
   const child = { stdin: { write: (cmd: string) => sent.push(cmd) } } as unknown as ChildProcessWithoutNullStreams
   const run = { settings: defaults(), child, link: stdioLink(child) } as unknown as Run
@@ -455,33 +584,51 @@ test('plugin diagnostics are read-only and available only for AMX servers', () =
 
 test('War3FT lists every stock sound its patch uses, so browser players get them with the map', () => {
   const patch = fs.readFileSync(path.join(import.meta.dirname, '../native/war3ft.patch'), 'utf8')
-  const used = Array.from(patch.matchAll(/copy\(g_szSounds\[\w+\], 63, "([^"]+\.wav)"\)/g), match => `sound/${match[1]}`)
+  const used = Array.from(
+    patch.matchAll(/copy\(g_szSounds\[\w+\], 63, "([^"]+\.wav)"\)/g),
+    match => `sound/${match[1]}`
+  )
   assert.ok(used.length >= 10)
   const war3 = catalog.find(p => p.id === 'war3ft')
-  assert.deepEqual(used.filter(file => !war3?.precache?.includes(file)), [])
+  assert.deepEqual(
+    used.filter(file => !war3?.precache?.includes(file)),
+    []
+  )
   for (const file of war3?.precache ?? []) assert.match(file, /^[a-z0-9_]+(\/[a-z0-9_]+)*\.[a-z0-9]+$/)
 })
 
 const BUNDLE = path.join(import.meta.dirname, '../build', bundleName)
 
-test('Zombie Plague lists its whole media pack, so browser players get it with the map',
-  { skip: fs.existsSync(path.join(BUNDLE, zombie.folder)) ? false : 'needs npm run build:amxx' }, () => {
-  const media = path.join(BUNDLE, zombie.folder, 'cstrike')
-  const files = fs.readdirSync(media, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile())
-    .map(entry => path.relative(media, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
-  assert.equal(files.length, 46)
-  const zp = catalog.find(p => p.id === 'zombie_plague')
-  assert.deepEqual(files.filter(file => !zp?.precache?.includes(file)), [])
-  for (const file of zp?.precache ?? []) assert.match(file, /^[a-z0-9_]+(\/[a-z0-9_-]+)*\.[a-z0-9]+$/)
-})
+test(
+  'Zombie Plague lists its whole media pack, so browser players get it with the map',
+  { skip: fs.existsSync(path.join(BUNDLE, zombie.folder)) ? false : 'needs npm run build:amxx' },
+  () => {
+    const media = path.join(BUNDLE, zombie.folder, 'cstrike')
+    const files = fs
+      .readdirSync(media, { recursive: true, withFileTypes: true })
+      .filter(entry => entry.isFile())
+      .map(entry => path.relative(media, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+    assert.equal(files.length, 46)
+    const zp = catalog.find(p => p.id === 'zombie_plague')
+    assert.deepEqual(
+      files.filter(file => !zp?.precache?.includes(file)),
+      []
+    )
+    for (const file of zp?.precache ?? []) assert.match(file, /^[a-z0-9_]+(\/[a-z0-9_-]+)*\.[a-z0-9]+$/)
+  }
+)
 
 test('Zombie Plague lists the stock files its code precaches, not only those its configs name', () => {
   // Missing from the list, the browser's engine fetches them through its own downloader, a minute each.
   const zp = catalog.find(p => p.id === 'zombie_plague')
   // zp50_class_zombie's default model, and the hidden hostage of zp50_objective_remover (its model, its textures and
   // the smoke sprite the game library precaches with it).
-  for (const file of ['models/player/zombie/zombie.mdl', 'models/scientist.mdl', 'models/scientistt.mdl',
-    'sprites/smoke.spr']) {
+  for (const file of [
+    'models/player/zombie/zombie.mdl',
+    'models/scientist.mdl',
+    'models/scientistt.mdl',
+    'sprites/smoke.spr'
+  ]) {
     assert.ok(zp?.precache?.includes(file), file)
   }
 })

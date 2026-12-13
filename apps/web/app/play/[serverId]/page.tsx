@@ -11,7 +11,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { serverId } = await params;
   const s = (await getSnapshot()).servers.find((x) => x.id === serverId);
   return s
-    ? { title: `${s.name} (${s.map})`, description: `Play Counter-Strike 1.6 on ${s.name} in your browser. ${s.players}/${s.slots} players on ${s.map}.` }
+    ? {
+        title: `${s.name} (${s.map})`,
+        description: `Play Counter-Strike 1.6 on ${s.name} in your browser. ${s.players}/${s.slots} players on ${s.map}.`,
+      }
     : { title: "Server offline", robots: { index: false } };
 }
 

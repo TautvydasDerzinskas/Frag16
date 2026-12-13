@@ -21,7 +21,9 @@ function engine(t: TestContext, withBots = true): string {
   return root
 }
 
-const on = (bots: Partial<Bots> = {}): Pick<Settings, 'bots'> => ({ bots: { ...defaultBots(), enabled: true, ...bots } })
+const on = (bots: Partial<Bots> = {}): Pick<Settings, 'bots'> => ({
+  bots: { ...defaultBots(), enabled: true, ...bots }
+})
 
 test('a profile saved before bots existed has them off, and bots never fill past the player slots', () => {
   const { bots, ...old } = defaults()
@@ -34,8 +36,21 @@ test('a profile saved before bots existed has them off, and bots never fill past
 })
 
 test('bot settings of the wrong kind or out of range are refused', () => {
-  for (const bad of [null, [], 'on', { enabled: 'yes' }, { fill: 0 }, { fill: 33 }, { fill: 2.5 }, { skill: -1 },
-    { skill: 5 }, { skill: 1.5 }, { waitForPlayer: 1 }, { team: 'ct' }, { team: 'spectator' }]) {
+  for (const bad of [
+    null,
+    [],
+    'on',
+    { enabled: 'yes' },
+    { fill: 0 },
+    { fill: 33 },
+    { fill: 2.5 },
+    { skill: -1 },
+    { skill: 5 },
+    { skill: 1.5 },
+    { waitForPlayer: 1 },
+    { team: 'ct' },
+    { team: 'spectator' }
+  ]) {
     assert.throws(() => validateBots(bad, 32), /bot|Bots/, JSON.stringify(bad))
   }
 })
@@ -52,12 +67,22 @@ test('bots fill the server up to their number, wait for a person and leave a slo
 })
 
 test("YaPB's variables follow the bot settings", () => {
-  assert.deepEqual(botCvars(on({ fill: 8, skill: 4, waitForPlayer: false, team: 'CT' }).bots),
-    ['yb_quota 8', 'yb_difficulty 4', 'yb_join_after_player 0', 'yb_join_team CT'])
+  assert.deepEqual(botCvars(on({ fill: 8, skill: 4, waitForPlayer: false, team: 'CT' }).bots), [
+    'yb_quota 8',
+    'yb_difficulty 4',
+    'yb_join_after_player 0',
+    'yb_join_team CT'
+  ])
   // Turned off, the quota drops to nothing and YaPB kicks its bots.
   assert.equal(botCvars(defaultBots())[0], 'yb_quota 0')
   const config = yapbConfig(on().bots).split('\n')
-  for (const line of ['yb_quota_mode fill', 'yb_quota 6', 'yb_radio_mode 1', 'yb_graph_url_upload ""', 'yb_graph_auto_collect_db 0']) {
+  for (const line of [
+    'yb_quota_mode fill',
+    'yb_quota 6',
+    'yb_radio_mode 1',
+    'yb_graph_url_upload ""',
+    'yb_graph_auto_collect_db 0'
+  ]) {
     assert.ok(config.includes(line), line)
   }
 })
@@ -77,10 +102,21 @@ test('YaPB is set up as a Metamod plugin with its config, names and certificates
   assert.match(conf('yapb.cfg'), /^yb_quota 5$/m)
   assert.match(conf('custom.cfg'), /ZMDetectCvar = zp_gamemode_delay/)
   assert.match(conf('custom.cfg'), /CheckConnectivityHost = raw\.githubusercontent\.com:443/)
-  assert.deepEqual(conf('names.cfg').trim().split('\n').slice(1, -1).map(line => line.trim()), names)
+  assert.deepEqual(
+    conf('names.cfg')
+      .trim()
+      .split('\n')
+      .slice(1, -1)
+      .map(line => line.trim()),
+    names
+  )
   assert.match(conf('extra/cacert.pem'), /^-----BEGIN CERTIFICATE-----/)
   // A save while the server runs rewrites yapb.cfg for the next map.
-  refreshConfig(root, { ...defaults(), amxx: { enabled: false, plugins: [] }, bots: { ...defaultBots(), enabled: true, fill: 9 } })
+  refreshConfig(root, {
+    ...defaults(),
+    amxx: { enabled: false, plugins: [] },
+    bots: { ...defaultBots(), enabled: true, fill: 9 }
+  })
   assert.match(conf('yapb.cfg'), /^yb_quota 9$/m)
 })
 
@@ -104,7 +140,9 @@ test('bot changes reach a running server only when YaPB loaded with it', () => {
   const sent: string[] = []
   const child = { stdin: { write: (text: string) => sent.push(text) } } as unknown as ChildProcessWithoutNullStreams
   for (const bots of [true, false]) {
-    const server = new Server(() => { throw Error('not started here') })
+    const server = new Server(() => {
+      throw Error('not started here')
+    })
     const settings: Settings = { ...defaults(), amxx: { enabled: false, plugins: [] } }
     server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child), bots }
     sent.length = 0

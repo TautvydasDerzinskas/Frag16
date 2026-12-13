@@ -3,12 +3,22 @@ import type { RoundReport } from "@outpost/protocol";
 type Team = "T" | "CT";
 export type SimPlayer = { uid: number; accountId: string | null; team: Team };
 const WEAPONS = ["ak47", "m4a1", "awp", "deagle", "usp", "glock18", "famas", "galil", "mp5navy", "hegrenade"];
-const REASONS: Record<string, string[]> = { T: ["target_bombed", "terrorists_win"], CT: ["bomb_defused", "cts_win", "target_saved"] };
+const REASONS: Record<string, string[]> = {
+  T: ["target_bombed", "terrorists_win"],
+  CT: ["bomb_defused", "cts_win", "target_saved"],
+};
 
 const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)]!;
 
 /** Plausible round: every kill removes a living enemy, so kills, deaths and alive flags agree. */
-export function playRound(o: { serverId: string; sessionId: string; seq: number; map: string; players: SimPlayer[]; at?: number }): RoundReport {
+export function playRound(o: {
+  serverId: string;
+  sessionId: string;
+  seq: number;
+  map: string;
+  players: SimPlayer[];
+  at?: number;
+}): RoundReport {
   const stats = new Map(o.players.map((p) => [p.uid, { k: 0, d: 0, hs: 0, dmg: 0, plant: 0, defuse: 0, alive: true }]));
   const alive = (t: Team) => o.players.filter((p) => p.team === t && stats.get(p.uid)!.alive);
   const kills: RoundReport["kills"] = [];
@@ -47,7 +57,13 @@ export function playRound(o: { serverId: string; sessionId: string; seq: number;
     endedAt: new Date(end).toISOString(),
     winner,
     reason: pick(REASONS[winner]!),
-    players: o.players.map((p) => ({ uid: p.uid, connId: null, accountId: p.accountId, team: p.team, ...stats.get(p.uid)! })),
+    players: o.players.map((p) => ({
+      uid: p.uid,
+      connId: null,
+      accountId: p.accountId,
+      team: p.team,
+      ...stats.get(p.uid)!,
+    })),
     kills,
   };
 }

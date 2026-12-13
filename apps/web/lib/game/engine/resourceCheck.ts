@@ -33,7 +33,9 @@ export class ResourceCheck {
     const list = names.slice(0, 3).join(", ") + (names.length > 3 ? ` and ${names.length - 3} more` : "");
     return {
       kind: "stop",
-      reason: names.length ? `The server uses files the game couldn't get: ${list}.` : "The game kept checking the server's files and never finished.",
+      reason: names.length
+        ? `The server uses files the game couldn't get: ${list}.`
+        : "The game kept checking the server's files and never finished.",
     };
   }
 }

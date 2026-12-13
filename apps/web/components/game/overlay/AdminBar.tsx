@@ -6,7 +6,20 @@
 import { type FocusEvent as ReactFocusEvent, useEffect, useId, useRef } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import {
-  type Bar, type BarItem, type BarStep, barView, type BarView, choose, GROUP_NAMES, itemsOf, levelOf, selectedOf, titleOf, typing, up, withQuery,
+  type Bar,
+  type BarItem,
+  type BarStep,
+  barView,
+  type BarView,
+  choose,
+  GROUP_NAMES,
+  itemsOf,
+  levelOf,
+  selectedOf,
+  titleOf,
+  typing,
+  up,
+  withQuery,
 } from "@/lib/game/match/adminBar";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
@@ -25,7 +38,13 @@ export function useBarView(store: MatchStore, players: PlayerSource | undefined)
 function Found({ item }: { item: BarItem }) {
   if (!item.match) return <>{item.label}</>;
   const [from, to] = item.match;
-  return <>{item.label.slice(0, from)}<b>{item.label.slice(from, to)}</b>{item.label.slice(to)}</>;
+  return (
+    <>
+      {item.label.slice(0, from)}
+      <b>{item.label.slice(from, to)}</b>
+      {item.label.slice(to)}
+    </>
+  );
 }
 
 type Section = { name: string | null; items: { item: BarItem; index: number }[] };
@@ -44,23 +63,54 @@ function sections(items: readonly BarItem[]): Section[] {
 
 function Keys({ bar, groups }: { bar: Bar; groups: number }) {
   const level = levelOf(bar);
-  if (level.kind === "code") return <div className={css.keys}><span><kbd>Enter</kbd>send</span><span><kbd>Esc</kbd>close</span></div>;
+  if (level.kind === "code")
+    return (
+      <div className={css.keys}>
+        <span>
+          <kbd>Enter</kbd>send
+        </span>
+        <span>
+          <kbd>Esc</kbd>close
+        </span>
+      </div>
+    );
   if (level.kind === "search") {
     return (
       <div className={css.keys}>
-        <span><kbd>↑</kbd><kbd>↓</kbd>choose</span>
-        <span><kbd>Enter</kbd>open</span>
-        {groups > 1 && <span><kbd>Tab</kbd>next group</span>}
-        <span className={css.end}><kbd>Esc</kbd>{bar.query ? "clear" : "close"}</span>
-        <span><kbd>F2</kbd>close</span>
+        <span>
+          <kbd>↑</kbd>
+          <kbd>↓</kbd>choose
+        </span>
+        <span>
+          <kbd>Enter</kbd>open
+        </span>
+        {groups > 1 && (
+          <span>
+            <kbd>Tab</kbd>next group
+          </span>
+        )}
+        <span className={css.end}>
+          <kbd>Esc</kbd>
+          {bar.query ? "clear" : "close"}
+        </span>
+        <span>
+          <kbd>F2</kbd>close
+        </span>
       </div>
     );
   }
   return (
     <div className={css.keys}>
-      <span>Press a key, or <kbd>↑</kbd><kbd>↓</kbd> and <kbd>Enter</kbd></span>
-      <span className={css.end}><kbd>Esc</kbd>back</span>
-      <span><kbd>F2</kbd>close</span>
+      <span>
+        Press a key, or <kbd>↑</kbd>
+        <kbd>↓</kbd> and <kbd>Enter</kbd>
+      </span>
+      <span className={css.end}>
+        <kbd>Esc</kbd>back
+      </span>
+      <span>
+        <kbd>F2</kbd>close
+      </span>
     </div>
   );
 }
@@ -92,7 +142,10 @@ export function AdminBar({ store, players, bar, onStep }: Props) {
   const refocus = () => (box ? input.current : panel.current)?.focus({ preventScroll: true });
   useEffect(refocus, [box, levelKey]);
   const keepFocus = (e: ReactFocusEvent) => {
-    if (!panel.current?.contains(e.relatedTarget as Node | null)) requestAnimationFrame(() => { if (panel.current) refocus(); });
+    if (!panel.current?.contains(e.relatedTarget as Node | null))
+      requestAnimationFrame(() => {
+        if (panel.current) refocus();
+      });
   };
   // The item chosen stays in sight as the arrows move through a long list.
   useEffect(() => {
@@ -100,14 +153,27 @@ export function AdminBar({ store, players, bar, onStep }: Props) {
   }, [selected, levelKey]);
 
   const optionId = (index: number) => `${id}-option-${index}`;
-  const found = level.kind === "search" && bar.query.trim()
-    ? `${items.length} found`
-    : level.kind === "search" ? (view.loaded ? `${view.players.length} ${view.players.length === 1 ? "player" : "players"} · ${view.maps.length} maps` : "Loading…") : "";
+  const found =
+    level.kind === "search" && bar.query.trim()
+      ? `${items.length} found`
+      : level.kind === "search"
+        ? view.loaded
+          ? `${view.players.length} ${view.players.length === 1 ? "player" : "players"} · ${view.maps.length} maps`
+          : "Loading…"
+        : "";
 
   return (
     // The bar keeps focus while it's open (keepFocus); its keys come from the game's overlay, not from this element.
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-    <div ref={panel} className={css.bar} role="dialog" aria-label={level.kind === "code" ? "Join the admins" : "Admin menu"} tabIndex={-1} onBlur={keepFocus} data-admin-bar>
+    <div
+      ref={panel}
+      className={css.bar}
+      role="dialog"
+      aria-label={level.kind === "code" ? "Join the admins" : "Admin menu"}
+      tabIndex={-1}
+      onBlur={keepFocus}
+      data-admin-bar
+    >
       {title === null ? (
         <label className={css.box}>
           <ShieldIcon />
@@ -131,8 +197,16 @@ export function AdminBar({ store, players, bar, onStep }: Props) {
         </label>
       ) : (
         <div className={css.head}>
-          <button type="button" className={css.back} aria-label="Back" onPointerDown={(e) => e.preventDefault()} onClick={() => onStep({ bar: up(bar, view), take: true })}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" /></svg>
+          <button
+            type="button"
+            className={css.back}
+            aria-label="Back"
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => onStep({ bar: up(bar, view), take: true })}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m14.5 6-6 6 6 6" />
+            </svg>
           </button>
           <span className={css.title}>
             <b className={teamClass(title.team)}>{title.label}</b>
@@ -143,13 +217,21 @@ export function AdminBar({ store, players, bar, onStep }: Props) {
       {level.kind === "search" && bar.picked.length > 0 && (
         <div className={css.tray}>
           <small>Next vote</small>
-          {bar.picked.map((map) => <span key={map} className={css.picked}>{map}</span>)}
+          {bar.picked.map((map) => (
+            <span key={map} className={css.picked}>
+              {map}
+            </span>
+          ))}
         </div>
       )}
       <div ref={list} id={`${id}-list`} className={css.items} role="listbox" aria-label={title?.label ?? "Results"}>
         {groups.map((section, n) => (
           <div key={section.name ?? n} role="group" aria-label={section.name ?? undefined}>
-            {section.name && <div className={css.group} aria-hidden="true">{section.name}</div>}
+            {section.name && (
+              <div className={css.group} aria-hidden="true">
+                {section.name}
+              </div>
+            )}
             {section.items.map(({ item, index }) => {
               const note = item.does.kind === "none";
               return (
@@ -164,11 +246,17 @@ export function AdminBar({ store, players, bar, onStep }: Props) {
                   aria-disabled={note || undefined}
                   className={`${css.item} ${note ? css.note : ""} ${item.harsh ? css.harsh : ""}`}
                   onPointerDown={(e) => e.preventDefault()}
-                  onPointerMove={() => { if (index !== selected) onStep({ bar: { ...bar, selected: index }, take: true }); }}
+                  onPointerMove={() => {
+                    if (index !== selected) onStep({ bar: { ...bar, selected: index }, take: true });
+                  }}
                   onClick={() => onStep(choose(bar, item, view))}
                 >
                   {item.key && <kbd>{item.key}</kbd>}
-                  <span className={`${css.label} ${item.group === "maps" ? css.map : ""} ${teamClass(item.team) ?? ""}`}><Found item={item} /></span>
+                  <span
+                    className={`${css.label} ${item.group === "maps" ? css.map : ""} ${teamClass(item.team) ?? ""}`}
+                  >
+                    <Found item={item} />
+                  </span>
                   {item.detail && <small className={css.detail}>{item.detail}</small>}
                   {index === selected && !note && !item.key && <kbd className={css.enter}>Enter</kbd>}
                 </div>
@@ -176,7 +264,9 @@ export function AdminBar({ store, players, bar, onStep }: Props) {
             })}
           </div>
         ))}
-        {!items.length && <div className={css.empty}>{view.loaded ? `Nothing matches “${bar.query.trim()}”.` : "Loading…"}</div>}
+        {!items.length && (
+          <div className={css.empty}>{view.loaded ? `Nothing matches “${bar.query.trim()}”.` : "Loading…"}</div>
+        )}
       </div>
       <Keys bar={bar} groups={groups.filter((s) => s.name).length} />
     </div>

@@ -37,7 +37,9 @@ const controller = createController({
 for (const { message } of controller.server.logs) console.log(message)
 controller.server.on('log', ({ message }: { message: string }) => console.log(message))
 const server = createWebServer(controller, path.join(__dirname, 'web'))
-server.listen(port, () => console.log(`Outpost: the control page is at http://localhost:${port}/ (port ${port} in the container).`))
+server.listen(port, () =>
+  console.log(`Outpost: the control page is at http://localhost:${port}/ (port ${port} in the container).`)
+)
 if (process.env.OUTPOST_GAME_DATA === 'steam' && !controller.snapshot().gameData.found) {
   // A failed download is in the log already; the page offers it again.
   void Promise.resolve(controller.handlers.downloadGame(undefined)).catch(() => {})

@@ -33,7 +33,10 @@ const ESCAPE: Record<string, string> = { n: "\n", t: "\t", '"': '"', "\\": "\\" 
 export function parseResource(text: string): Map<string, string> {
   const words = new Map<string, string>();
   for (const m of text.matchAll(/^[ \t]*"([^"\r\n]+)"[ \t]+"((?:[^"\\\r\n]|\\.)*)"/gm)) {
-    words.set(m[1]!.toLowerCase(), m[2]!.replace(/\\(.)/g, (all, c: string) => ESCAPE[c] ?? all));
+    words.set(
+      m[1]!.toLowerCase(),
+      m[2]!.replace(/\\(.)/g, (all, c: string) => ESCAPE[c] ?? all),
+    );
   }
   return words;
 }
@@ -62,7 +65,8 @@ export function lexicon(...tables: ReadonlyMap<string, string>[]): Lexicon {
 export const NO_WORDS: Lexicon = { word: () => undefined };
 
 /** A token's words, or the text itself when it isn't a token the game files know. */
-export const localise = (words: Lexicon, text: string): string => (text.startsWith("#") ? (words.word(text) ?? text) : text);
+export const localise = (words: Lexicon, text: string): string =>
+  text.startsWith("#") ? (words.word(text) ?? text) : text;
 
 /**
  * Puts arguments into a game template: "%s1" to "%s4" by number (the resource files), then each plain "%s" in turn
@@ -71,7 +75,10 @@ export const localise = (words: Lexicon, text: string): string => (text.startsWi
 export function fill(words: Lexicon, template: string, args: readonly string[]): string {
   const values = args.map((a) => localise(words, a));
   let next = 0;
-  return template.replace(/%s([1-4])?/g, (_, n: string | undefined) => (n ? values[Number(n) - 1] : values[next++]) ?? "");
+  return template.replace(
+    /%s([1-4])?/g,
+    (_, n: string | undefined) => (n ? values[Number(n) - 1] : values[next++]) ?? "",
+  );
 }
 
 /** The game files the words come from, under the game root. */

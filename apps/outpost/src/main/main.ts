@@ -50,19 +50,30 @@ function showWindow() {
 
 function refreshTray() {
   if (!hasTray || quitting) return
-  tray.refresh({ state: controller.server.state, settings: controller.settings(), installed: controller.installed(),
-    installing: controller.installing() }, {
-    show: showWindow,
-    start: controller.startIfIdle,
-    stop: () => controller.server.stop(),
-    copy: () => clipboard.writeText(controller.address())
-  })
+  tray.refresh(
+    {
+      state: controller.server.state,
+      settings: controller.settings(),
+      installed: controller.installed(),
+      installing: controller.installing()
+    },
+    {
+      show: showWindow,
+      start: controller.startIfIdle,
+      stop: () => controller.server.stop(),
+      copy: () => clipboard.writeText(controller.address())
+    }
+  )
 }
 
 function handle(channel: string, action: (arg: unknown) => unknown): void {
   ipcMain.handle(channel, async (event: IpcMainInvokeEvent, arg: unknown) => {
-    if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame ||
-        event.senderFrame.url !== pathToFileURL(page).href) throw Error('Invalid sender.')
+    if (
+      event.sender !== win.webContents ||
+      event.senderFrame !== win.webContents.mainFrame ||
+      event.senderFrame.url !== pathToFileURL(page).href
+    )
+      throw Error('Invalid sender.')
     try {
       return { result: await action(arg) }
     } catch (error) {
@@ -80,7 +91,8 @@ function configure() {
     defaultFolder: app.isPackaged ? undefined : path.join(app.getAppPath(), 'server-data'),
     pick: async () => {
       const { filePaths } = await dialog.showOpenDialog(win, {
-        title: 'Choose the folder containing cstrike and valve', properties: ['openDirectory']
+        title: 'Choose the folder containing cstrike and valve',
+        properties: ['openDirectory']
       })
       return filePaths[0]
     },
@@ -96,10 +108,20 @@ function configure() {
 async function open() {
   configure()
   win = new BrowserWindow({
-    title: 'Outpost', width: 1060, height: 800, minWidth: 760, minHeight: 640,
-    backgroundColor: '#3e4637', autoHideMenuBar: true,
+    title: 'Outpost',
+    width: 1060,
+    height: 800,
+    minWidth: 760,
+    minHeight: 640,
+    backgroundColor: '#3e4637',
+    autoHideMenuBar: true,
     ...(mac && { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 13 } }),
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false }
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
   })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', event => event.preventDefault())

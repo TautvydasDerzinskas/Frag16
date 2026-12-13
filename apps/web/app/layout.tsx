@@ -12,7 +12,8 @@ import "./globals.scss";
 
 export const metadata: Metadata = {
   title: { default: "Outpost: play Counter-Strike 1.6 in your browser", template: "%s · Outpost" },
-  description: "Browse community Counter-Strike 1.6 servers and join them from your browser. No download. Clans, friends, chat and leaderboards.",
+  description:
+    "Browse community Counter-Strike 1.6 servers and join them from your browser. No download. Clans, friends, chat and leaderboards.",
 };
 
 export const viewport: Viewport = { themeColor: "#3e4637", width: "device-width", initialScale: 1 };

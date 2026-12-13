@@ -30,20 +30,28 @@ const ENGINE = join(ROOT, ".cache", "dev-server", "engine");
 const BUNDLE = amxx.supported ? join(OUTPOST, "build", amxx.bundleName) : null;
 const PORT = Number(process.env.SERVER_PORT ?? 27115);
 const MAP = process.env.MAP ?? "de_dust2";
-const PLUGINS = (process.env.AMXX_PLUGINS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+const PLUGINS = (process.env.AMXX_PLUGINS ?? "")
+  .split(",")
+  .map((id) => id.trim())
+  .filter(Boolean);
 const BOTS = Number(process.env.BOTS ?? 0);
 
 /** Where the desktop app keeps its engine, so a machine that already ran Outpost needn't download it again. */
 function desktopEngine(): string {
   if (process.env.OUTPOST_ENGINE) return resolve(process.env.OUTPOST_ENGINE);
-  const data = process.platform === "darwin" ? join(homedir(), "Library", "Application Support")
-    : process.platform === "win32" ? (process.env.APPDATA ?? join(homedir(), "AppData", "Roaming"))
-    : (process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"));
+  const data =
+    process.platform === "darwin"
+      ? join(homedir(), "Library", "Application Support")
+      : process.platform === "win32"
+        ? (process.env.APPDATA ?? join(homedir(), "AppData", "Roaming"))
+        : (process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"));
   return join(data, "Outpost", "engine-v1");
 }
 
 if (!existsSync(join(GAME_DIR, "cstrike", "liblist.gam"))) {
-  throw new Error(`No game data at ${GAME_DIR}. Run \`npm run setup\` or set GAME_DATA_DIR to the folder holding valve/ and cstrike/.`);
+  throw new Error(
+    `No game data at ${GAME_DIR}. Run \`npm run setup\` or set GAME_DATA_DIR to the folder holding valve/ and cstrike/.`,
+  );
 }
 if (!runtime.installed(ENGINE)) {
   mkdirSync(dirname(ENGINE), { recursive: true });
@@ -70,7 +78,8 @@ const data = {
   amxx: amxxSettings(BUNDLE, PLUGINS),
   bots: { ...defaultBots(), enabled: BOTS > 0, fill: BOTS > 0 ? BOTS : defaultBots().fill },
 };
-if (!BUNDLE && PLUGINS.length) console.warn(`Outpost has no AMX Mod X build for this system. Starting without ${PLUGINS.join(", ")}.`);
+if (!BUNDLE && PLUGINS.length)
+  console.warn(`Outpost has no AMX Mod X build for this system. Starting without ${PLUGINS.join(", ")}.`);
 
 let launch: Launch;
 if (!BUNDLE || amxx.available(BUNDLE, PLUGINS)) {
@@ -78,12 +87,20 @@ if (!BUNDLE || amxx.available(BUNDLE, PLUGINS)) {
 } else {
   // Where it is built for, Outpost always runs AMX Mod X, from `npm run build:amxx`. Without that build, start a plain
   // server so the web client can still be tested.
-  console.warn(`AMX Mod X isn't built${PLUGINS.length ? ` with ${PLUGINS.join(", ")}` : ""}: run \`npm run build:amxx --prefix apps/outpost\`. Starting without plugins.`);
+  console.warn(
+    `AMX Mod X isn't built${PLUGINS.length ? ` with ${PLUGINS.join(", ")}` : ""}: run \`npm run build:amxx --prefix apps/outpost\`. Starting without plugins.`,
+  );
   const { name, rules, bots } = config.validate(data);
-  launch = plainLaunch({ engine: ENGINE, gameDir: GAME_DIR, port: PORT, map: MAP, name, rules, bots }, launcher.writeConfig, prepareBots);
+  launch = plainLaunch(
+    { engine: ENGINE, gameDir: GAME_DIR, port: PORT, map: MAP, name, rules, bots },
+    launcher.writeConfig,
+    prepareBots,
+  );
 }
 
-console.log(`Starting ${MAP} on 127.0.0.1:${PORT}${BUNDLE && amxx.available(BUNDLE, PLUGINS) ? " with AMX Mod X" : ""}`);
+console.log(
+  `Starting ${MAP} on 127.0.0.1:${PORT}${BUNDLE && amxx.available(BUNDLE, PLUGINS) ? " with AMX Mod X" : ""}`,
+);
 const child = spawn(launch.file, launch.args, { ...launch.options, stdio: "inherit" });
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => child.kill(signal));
 child.on("exit", (code) => process.exit(code ?? 0));

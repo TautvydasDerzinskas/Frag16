@@ -4,7 +4,18 @@
 import type { SplatSpec } from "./blood";
 
 /** The ten streak levels, at 2 to 11 kills in a row, as the plugin words them. */
-export const STREAKS = ["Multi-Kill!", "Mega-Kill!", "Ultra-Kill!", "Monster-Kill!", "Killing Spree!", "Wicked Sick!", "Rampage!", "Ludacriss-Kill", "Godlike!", "Holy Shit!"] as const;
+export const STREAKS = [
+  "Multi-Kill!",
+  "Mega-Kill!",
+  "Ultra-Kill!",
+  "Monster-Kill!",
+  "Killing Spree!",
+  "Wicked Sick!",
+  "Rampage!",
+  "Ludacriss-Kill",
+  "Godlike!",
+  "Holy Shit!",
+] as const;
 
 export type Announcement =
   /** `tier` 1–10, as STREAKS. */
@@ -19,7 +30,18 @@ export type Announcement =
   | { kind: "bomb" };
 
 /** Each streak level's colour, climbing from white through gold and red to violet; the top two shimmer gold. */
-export const STREAK_COLOURS = ["#ffffff", "#fff0a0", "#ffd34a", "#ffab3d", "#ff7a33", "#ff4b3b", "#ff3d7a", "#d65cff", "#ffd23f", "#ffe27a"] as const;
+export const STREAK_COLOURS = [
+  "#ffffff",
+  "#fff0a0",
+  "#ffd34a",
+  "#ffab3d",
+  "#ff7a33",
+  "#ff4b3b",
+  "#ff3d7a",
+  "#d65cff",
+  "#ffd23f",
+  "#ffe27a",
+] as const;
 /** From this level up a streak lands on blood; from SHINE_TIER it shimmers and the screen's edge flashes red. */
 export const BLOOD_TIER = 4;
 export const SHINE_TIER = 9;
@@ -32,12 +54,32 @@ export const ANNOUNCE_MS = 3000;
  * holds every fleck, since the HUD fades the blood with a mask and a mask clips whatever lies outside the box.
  */
 export const streakSplat = (tier: number): SplatSpec => ({
-  seed: 1000 + tier * 77, size: 18 + tier * 3.2, flecks: 6 + Math.round(tier * 1.6), drips: tier >= 7 ? tier - 5 : 0, dripMax: 22, width: 400, height: 200,
+  seed: 1000 + tier * 77,
+  size: 18 + tier * 3.2,
+  flecks: 6 + Math.round(tier * 1.6),
+  drips: tier >= 7 ? tier - 5 : 0,
+  dripMax: 22,
+  width: 400,
+  height: 200,
 });
-export const HEADSHOT_SPLAT: SplatSpec = { seed: 4242, size: 34, flecks: 18, drips: 0, dripMax: 0, width: 220, height: 120 };
+export const HEADSHOT_SPLAT: SplatSpec = {
+  seed: 4242,
+  size: 34,
+  flecks: 18,
+  drips: 0,
+  dripMax: 0,
+  width: 220,
+  height: 120,
+};
 
 /** Its knife lines (ultimate_sounds.txt KNIFE_MSG_1–5): killer, then victim. */
-const KNIFE = [/^(.+) caught (.+) by surprise!$/, /^(.+) got the drop on (.+)!$/, /^(.+) outplayed (.+)!$/, /^(.+) slipped past (.+)!$/, /^(.+) beat (.+) up close!$/];
+const KNIFE = [
+  /^(.+) caught (.+) by surprise!$/,
+  /^(.+) got the drop on (.+)!$/,
+  /^(.+) outplayed (.+)!$/,
+  /^(.+) slipped past (.+)!$/,
+  /^(.+) beat (.+) up close!$/,
+];
 
 /** Its last-player lines (HP_MSG_1–5, NOHP_MSG_1–5), after "3 T vs 1 CT | ": the name, and the health if sent. */
 const LAST = [
@@ -74,7 +116,8 @@ export function parseAnnouncement(raw: string): Announcement | null {
     return null;
   }
   // The last two: the Counter-Terrorist first, with health when the server sends it.
-  const duel = text.match(/^([^\n]+?) \((\d+) hp\) vs\. ([^\n]+?) \((\d+) hp\)$/) ?? text.match(/^([^\n]+?) vs\. ([^\n]+)$/);
+  const duel =
+    text.match(/^([^\n]+?) \((\d+) hp\) vs\. ([^\n]+?) \((\d+) hp\)$/) ?? text.match(/^([^\n]+?) vs\. ([^\n]+)$/);
   if (duel) {
     return duel.length === 5
       ? { kind: "duel", ct: duel[1]!, ctHp: Number(duel[2]), t: duel[3]!, tHp: Number(duel[4]) }
@@ -88,11 +131,17 @@ export type LinePart = { text: string; name?: string; hp?: boolean };
 
 /** Marks the players' names and any "42 HP" in a line, longest names first so one inside another isn't split. */
 export function markLine(text: string, names: readonly string[]): LinePart[] {
-  const escaped = [...new Set(names)].filter(Boolean).sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const escaped = [...new Set(names)]
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const pattern = new RegExp(`(${[...escaped, "\\d+ HP"].join("|")})`, "g");
-  return text.split(pattern).filter((part) => part !== "").map((part) => {
-    if (names.includes(part)) return { text: part, name: part };
-    if (/^\d+ HP$/.test(part)) return { text: part, hp: true };
-    return { text: part };
-  });
+  return text
+    .split(pattern)
+    .filter((part) => part !== "")
+    .map((part) => {
+      if (names.includes(part)) return { text: part, name: part };
+      if (/^\d+ HP$/.test(part)) return { text: part, hp: true };
+      return { text: part };
+    });
 }

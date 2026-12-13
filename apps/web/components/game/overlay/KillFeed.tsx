@@ -15,7 +15,13 @@ import { useWake } from "./useWake";
 import { VirusIcon } from "./zombieIcons";
 import css from "./Overlay.module.scss";
 
-const TONES: Record<FeedTone, string | undefined> = { T: css.t, CT: css.ct, zombie: css.z, human: css.h, teamKill: css.teamKill };
+const TONES: Record<FeedTone, string | undefined> = {
+  T: css.t,
+  CT: css.ct,
+  zombie: css.z,
+  human: css.h,
+  teamKill: css.teamKill,
+};
 
 /** The game's picture of the weapon, or the skull when it has none for it; the weapon's name until either loads. */
 function Weapon({ weapon, pictures }: { weapon: string; pictures: Pictures | undefined }) {
@@ -31,10 +37,24 @@ function Weapon({ weapon, pictures }: { weapon: string; pictures: Pictures | und
     };
   }, [pictures, weapon]);
   const name = weaponName(weapon);
-  return url ? <img className={css.feedPicture} src={url} alt={name} title={name} /> : <span className={css.feedWeapon}>{name}</span>;
+  return url ? (
+    <img className={css.feedPicture} src={url} alt={name} title={name} />
+  ) : (
+    <span className={css.feedWeapon}>{name}</span>
+  );
 }
 
-export function KillFeed({ store, me, players, pictures }: { store: MatchStore; me: number | null; players: PlayerSource | undefined; pictures: Pictures | undefined }) {
+export function KillFeed({
+  store,
+  me,
+  players,
+  pictures,
+}: {
+  store: MatchStore;
+  me: number | null;
+  players: PlayerSource | undefined;
+  pictures: Pictures | undefined;
+}) {
   const kills = useMatch(store, (s) => s.kills);
   const roster = useMatch(store, (s) => s.players);
   const zombie = useMatch(store, (s) => s.zombie !== null);
@@ -51,13 +71,21 @@ export function KillFeed({ store, me, players, pictures }: { store: MatchStore; 
         const row = feedRow(kill, me, (index) => roster[index]?.team, zombie);
         return (
           <li key={row.key} className={row.mine === "kill" ? css.mine : row.mine === "death" ? css.died : undefined}>
-            {row.killer && <span className={row.killer.tone ? TONES[row.killer.tone] : undefined}>{name(row.killer.index)}</span>}
+            {row.killer && (
+              <span className={row.killer.tone ? TONES[row.killer.tone] : undefined}>{name(row.killer.index)}</span>
+            )}
             {row.infection ? (
-              <span className={css.virus} title="infected"><VirusIcon /></span>
+              <span className={css.virus} title="infected">
+                <VirusIcon />
+              </span>
             ) : (
               <Weapon weapon={row.weapon} pictures={pictures} />
             )}
-            {row.headshot && <span className={css.headshot} title="Headshot"><BloodyHeadIcon /></span>}
+            {row.headshot && (
+              <span className={css.headshot} title="Headshot">
+                <BloodyHeadIcon />
+              </span>
+            )}
             <span className={row.victim.tone ? TONES[row.victim.tone] : undefined}>{name(row.victim.index)}</span>
           </li>
         );

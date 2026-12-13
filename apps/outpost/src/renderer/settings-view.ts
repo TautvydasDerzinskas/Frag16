@@ -20,15 +20,15 @@ export function sectionStep(key: string, index: number, count: number): number |
 }
 
 /** The tag beside a setting: when a saved change reaches the server. */
-export const whenLabel = (applies: Applies, running: boolean): string => running ? applies : 'at start'
+export const whenLabel = (applies: Applies, running: boolean): string => (running ? applies : 'at start')
 
 /** The note beside the Save button. */
 export const savingNote = (running: boolean): string =>
   running ? 'Saving applies each change as tagged. Nothing restarts.' : 'Saved settings apply when the server starts.'
 
 /** People on the server: its players, less its bots. */
-export const people = (state: ServerState): number => isActive(state.status) ? Math.max(0, (state.players ?? 0) - (state.bots ?? 0)) : 0
-
+export const people = (state: ServerState): number =>
+  isActive(state.status) ? Math.max(0, (state.players ?? 0) - (state.bots ?? 0)) : 0
 
 /** Text with some of it in bold, as alternating plain and bold parts, so it can be drawn without HTML. */
 export type Emphasis = { text: string; strong?: boolean }[]
@@ -41,23 +41,35 @@ export function botSentence(bots: Bots, state: ServerState, slots: number, saved
   const sentence = describeBots(bots, state, slots)
   const [first, ...rest] = sentence
   if (saved || !first || !isActive(state.status)) return sentence
-  return [{ text: 'Once you save: ' }, { ...first, text: first.text.charAt(0).toLowerCase() + first.text.slice(1) }, ...rest]
+  return [
+    { text: 'Once you save: ' },
+    { ...first, text: first.text.charAt(0).toLowerCase() + first.text.slice(1) },
+    ...rest
+  ]
 }
 
 function describeBots(bots: Bots, state: ServerState, slots: number): Emphasis {
   if (!bots.enabled) return [{ text: 'Bots are off.' }]
   if (!isActive(state.status)) {
     const total = Math.min(bots.fill, fillLimit(slots))
-    return [{ text: 'When the server runs, bots keep it at ' }, { text: plural(total, 'player', 'players'), strong: true },
-      { text: bots.waitForPlayer ? ' once someone joins.' : '.' }]
+    return [
+      { text: 'When the server runs, bots keep it at ' },
+      { text: plural(total, 'player', 'players'), strong: true },
+      { text: bots.waitForPlayer ? ' once someone joins.' : '.' }
+    ]
   }
   const online = people(state)
   if (bots.waitForPlayer && online === 0) return [{ text: 'No bots until someone joins.' }]
   const count = botCount(bots, online, slots)
   const who = { text: online ? plural(online, 'person', 'people') : 'No one', strong: true }
   if (!count) return [who, { text: ' online, so no bots are needed.' }]
-  return [who, { text: ' online, so ' }, { text: plural(count, 'bot', 'bots'), strong: true },
-    { text: count === 1 ? ' plays. ' : ' play. ' }, { text: 'One leaves each time someone joins.' }]
+  return [
+    who,
+    { text: ' online, so ' },
+    { text: plural(count, 'bot', 'bots'), strong: true },
+    { text: count === 1 ? ' plays. ' : ' play. ' },
+    { text: 'One leaves each time someone joins.' }
+  ]
 }
 
 export type Slot = 'person' | 'bot' | 'free'
@@ -66,11 +78,19 @@ export type Slot = 'person' | 'bot' | 'free'
 export function slotCells(bots: Bots, state: ServerState, slots: number): Slot[] {
   const online = Math.min(people(state), slots)
   const count = botCount(bots, online, slots)
-  return Array.from({ length: slots }, (_, index) => index < online ? 'person' : index < online + count ? 'bot' : 'free')
+  return Array.from({ length: slots }, (_, index) =>
+    index < online ? 'person' : index < online + count ? 'bot' : 'free'
+  )
 }
 
 /** Why the Bots section can't be used yet, if it can't. */
-export function botsBlocked({ installed, botsInstalled }: { installed: boolean; botsInstalled: boolean }): string | undefined {
+export function botsBlocked({
+  installed,
+  botsInstalled
+}: {
+  installed: boolean
+  botsInstalled: boolean
+}): string | undefined {
   if (!installed) return 'Install the engine under General first. Bots come with it.'
   if (!botsInstalled) return 'This engine was installed before Outpost had bots. Download YaPB to add them.'
   return undefined
@@ -91,7 +111,8 @@ export function amxxBlocked(amxx: AmxxState): string | undefined {
 export function shieldBlocked(amxx: AmxxState): string | undefined {
   if (amxxBlocked(amxx)) return amxxBlocked(amxx)
   // Without gamedata the CStrike module reports no buys, so the plugin can't refuse a shield.
-  if (amxx.gamedataMismatch) return "AMX Mod X can't enforce this: the installed game library isn't the one it was built for."
+  if (amxx.gamedataMismatch)
+    return "AMX Mod X can't enforce this: the installed game library isn't the one it was built for."
   return undefined
 }
 
@@ -110,6 +131,6 @@ export function botsStatus(bots: Bots, installed: boolean, slots: number): strin
 
 /** The dock's player count: people, then bots when there are any, of the slots. */
 export function capacityLabel(state: ServerState, slots: number): string {
-  const bots = isActive(state.status) ? state.bots ?? 0 : 0
+  const bots = isActive(state.status) ? (state.bots ?? 0) : 0
   return `${people(state)}${bots ? ` + ${plural(bots, 'bot', 'bots')}` : ''} / ${slots}`
 }

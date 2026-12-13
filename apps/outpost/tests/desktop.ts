@@ -18,7 +18,7 @@ type TrayScope = { outpostTray: typeof Tray }
 
 async function trayClick(app: ElectronApplication, id: string): Promise<void> {
   await app.evaluate((_electron, action) => {
-    (globalThis as unknown as TrayScope).outpostTray.current()?.getMenuItemById(action)?.click()
+    ;(globalThis as unknown as TrayScope).outpostTray.current()?.getMenuItemById(action)?.click()
   }, id)
 }
 
@@ -26,8 +26,12 @@ async function checkWindow(app: ElectronApplication, visible: boolean): Promise<
   for (let attempt = 0; attempt < 50; attempt++) {
     const ok = await app.evaluate(({ app, BrowserWindow }, expected) => {
       const windows = BrowserWindow.getAllWindows()
-      return windows.length === 1 && windows[0]?.isVisible() === expected &&
-        (!expected || !windows[0]?.isMinimized()) && (!app.dock || app.dock.isVisible() === expected)
+      return (
+        windows.length === 1 &&
+        windows[0]?.isVisible() === expected &&
+        (!expected || !windows[0]?.isMinimized()) &&
+        (!app.dock || app.dock.isVisible() === expected)
+      )
     }, visible)
     if (ok) return
     await delay(100)
@@ -48,7 +52,8 @@ async function test(): Promise<void> {
   let app: ElectronApplication | undefined
   try {
     app = await _electron.launch({
-      executablePath: electron, args: ['--user-data-dir=' + temp, '.'],
+      executablePath: electron,
+      args: ['--user-data-dir=' + temp, '.'],
       env: { ...process.env, OUTPOST_TEST: '1' }
     })
     const page = await app.firstWindow()
@@ -67,7 +72,9 @@ async function test(): Promise<void> {
       await checkWindow(app, true)
       await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
       await checkWindow(app, false)
-      await app.evaluate(({ app }) => { app.emit('second-instance') })
+      await app.evaluate(({ app }) => {
+        app.emit('second-instance')
+      })
       await checkWindow(app, true)
     }
     // Layout A: the Server tab opens first; tabs answer arrow keys and Cmd/Ctrl+number.
@@ -84,7 +91,9 @@ async function test(): Promise<void> {
     await page.selectOption('#mapChoice', 'de_dust2')
     if (process.env.LIVE && !process.env.ENGINE) {
       await page.click('#install')
-      await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('#install')?.disabled, null, {timeout: 120000})
+      await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('#install')?.disabled, null, {
+        timeout: 120000
+      })
       assert.equal(await page.innerText('#error'), '')
     }
     await page.click('#save')
@@ -139,8 +148,14 @@ async function test(): Promise<void> {
     // Exercise roster rendering without requiring a second game installation.
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.webContents.send('state', {
-        status:'Online', players:2, slots:16, map:'de_dust2',
-        roster:[{name:'<tester>', score:4, seconds:75}, {name:'Bot', score:-1, seconds:-1}]
+        status: 'Online',
+        players: 2,
+        slots: 16,
+        map: 'de_dust2',
+        roster: [
+          { name: '<tester>', score: 4, seconds: 75 },
+          { name: 'Bot', score: -1, seconds: -1 }
+        ]
       })
     })
     await page.waitForSelector('#roster tbody tr')
@@ -149,8 +164,11 @@ async function test(): Promise<void> {
     // With the admin plugin, a player has a role and a menu of actions; Esc goes up a level, then closes it.
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.webContents.send('state', {
-        status:'Online', players:1, slots:16, map:'de_dust2',
-        roster:[{name:'Moss', score:2, seconds:30, userid:7, role:'admin', bot:false}]
+        status: 'Online',
+        players: 1,
+        slots: 16,
+        map: 'de_dust2',
+        roster: [{ name: 'Moss', score: 2, seconds: 30, userid: 7, role: 'admin', bot: false }]
       })
     })
     await page.waitForSelector('#roster button[aria-label="Actions for Moss"]')
@@ -167,7 +185,7 @@ async function test(): Promise<void> {
     assert.equal(await page.evaluate(() => document.querySelector('#playerMenu')?.matches(':popover-open')), false)
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Actions for Moss')
     await app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0]?.webContents.send('state', { status:'Offline' })
+      BrowserWindow.getAllWindows()[0]?.webContents.send('state', { status: 'Offline' })
     })
     // Settings › Admins applies at once, so the form's Save goes away there; without AMX Mod X it says why it can't work.
     await page.click('[data-panel="settings"]')
@@ -180,7 +198,9 @@ async function test(): Promise<void> {
       assert.equal(await page.isVisible('#adminsBlocked'), true)
     } else {
       await page.click('#invite')
-      await page.waitForFunction(() => /Invite code|Install the engine/.test(document.querySelector('#toast')?.textContent ?? ''))
+      await page.waitForFunction(() =>
+        /Invite code|Install the engine/.test(document.querySelector('#toast')?.textContent ?? '')
+      )
     }
     await page.click('#section-general')
     assert.equal(await page.isVisible('#settings > .actions'), true)
@@ -200,17 +220,26 @@ async function test(): Promise<void> {
         assert.ok(await input.isDisabled())
       }
       assert.equal(await page.isChecked('input[value="zombie_plague"]'), false)
-      assert.equal(await page.evaluate(async () => {
-        const { settings } = await window.outpost.snapshot()
-        settings.amxx.plugins = ['ultimate_sounds']
-        return window.outpost.save(settings).then(() => false, () => true)
-      }), true)
+      assert.equal(
+        await page.evaluate(async () => {
+          const { settings } = await window.outpost.snapshot()
+          settings.amxx.plugins = ['ultimate_sounds']
+          return window.outpost.save(settings).then(
+            () => false,
+            () => true
+          )
+        }),
+        true
+      )
       for (const id of ['welcome', 'serverinfo', 'zombie_plague']) {
         await page.check('input[value="' + id + '"]')
         await page.waitForSelector('input[value="welcome"]:enabled')
       }
       // Game modes exclude each other: turning on War3FT turns off Zombie Plague and back.
-      for (const [on, off] of [['war3ft', 'zombie_plague'], ['zombie_plague', 'war3ft']] as const) {
+      for (const [on, off] of [
+        ['war3ft', 'zombie_plague'],
+        ['zombie_plague', 'war3ft']
+      ] as const) {
         await page.check('input[value="' + on + '"]')
         await page.waitForSelector('input[value="welcome"]:enabled')
         assert.equal(await page.isChecked('input[value="' + off + '"]'), false)
@@ -245,7 +274,10 @@ async function test(): Promise<void> {
         const rejected = await page.evaluate(async () => {
           const { settings } = await window.outpost.snapshot()
           settings.amxx.plugins = ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'outpost_admin']
-          return window.outpost.save(settings).then(() => false, () => true)
+          return window.outpost.save(settings).then(
+            () => false,
+            () => true
+          )
         })
         assert.equal(rejected, true)
         await page.click('#inspectPlugins')
@@ -278,7 +310,9 @@ async function test(): Promise<void> {
         const expected = process.env.ROTATE ? /Online.*de_inferno/ : /Online.*de_dust2/
         let summary = ''
         for (let attempt = 0; attempt < 20; attempt++) {
-          summary = await app.evaluate(() => (globalThis as unknown as TrayScope).outpostTray.current()?.items[1]?.label ?? '')
+          summary = await app.evaluate(
+            () => (globalThis as unknown as TrayScope).outpostTray.current()?.items[1]?.label ?? ''
+          )
           if (expected.test(summary)) break
           await delay(250)
         }
@@ -308,7 +342,9 @@ async function test(): Promise<void> {
         await page.click('#clear')
         await page.click('#toggle')
         await page.waitForSelector('#status[data-status="Online"]')
-        await page.waitForFunction(() => /Server info.*running/.test(document.querySelector('#logs')?.textContent ?? ''))
+        await page.waitForFunction(() =>
+          /Server info.*running/.test(document.querySelector('#logs')?.textContent ?? '')
+        )
         assert.doesNotMatch(await logText(), /Welcome plugin ready/)
         await page.click('#toggle')
         await page.waitForSelector('#status[data-status="Offline"]')
@@ -335,7 +371,10 @@ async function test(): Promise<void> {
     console.log('Desktop checks passed')
   } finally {
     if (app) await app.close()
-    fs.rmSync(temp, {recursive:true,force:true})
+    fs.rmSync(temp, { recursive: true, force: true })
   }
 }
-test().catch(error => { console.error(error); process.exitCode = 1 })
+test().catch(error => {
+  console.error(error)
+  process.exitCode = 1
+})

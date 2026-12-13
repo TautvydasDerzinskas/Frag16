@@ -22,8 +22,14 @@ export async function buildApp(): Promise<void> {
   await Promise.all([
     build({ ...node, entryPoints: [from('src/main/main.ts')], outfile: path.join(dist, 'main.cjs') }),
     build({ ...node, entryPoints: [from('src/preload/preload.ts')], outfile: path.join(dist, 'preload.cjs') }),
-    build({ ...common, platform: 'browser', format: 'iife', target: 'chrome140',
-      entryPoints: [from('src/renderer/main.ts')], outfile: path.join(ui, 'app.js') })
+    build({
+      ...common,
+      platform: 'browser',
+      format: 'iife',
+      target: 'chrome140',
+      entryPoints: [from('src/renderer/main.ts')],
+      outfile: path.join(ui, 'app.js')
+    })
   ])
   fs.writeFileSync(path.join(ui, 'app.css'), stylesheet())
   for (const [source, target] of [
@@ -32,12 +38,15 @@ export async function buildApp(): Promise<void> {
     ['src/assets/tray.png', 'tray.png'],
     ['src/assets/trayTemplate.png', 'trayTemplate.png'],
     ['src/assets/trayTemplate@2x.png', 'trayTemplate@2x.png']
-  ] as const) fs.copyFileSync(from(source), path.join(dist, target))
+  ] as const)
+    fs.copyFileSync(from(source), path.join(dist, target))
 }
 
 function stylesheet(): string {
   return sass.compile(from('src/renderer/styles/app.scss'), {
-    loadPaths: [from('node_modules')], style: 'compressed', sourceMap: false
+    loadPaths: [from('node_modules')],
+    style: 'compressed',
+    sourceMap: false
   }).css
 }
 
@@ -56,10 +65,22 @@ export async function buildWeb(): Promise<void> {
   fs.rmSync(out, { recursive: true, force: true })
   fs.mkdirSync(page, { recursive: true })
   await Promise.all([
-    build({ ...common, platform: 'node', format: 'cjs', target: 'node24', entryPoints: [from('src/web/main.ts')],
-      outfile: path.join(out, 'web.cjs') }),
-    build({ ...common, platform: 'browser', format: 'iife', target: ['chrome120', 'firefox120', 'safari17'],
-      entryPoints: [from('src/renderer/web.ts')], outfile: path.join(page, 'app.js') })
+    build({
+      ...common,
+      platform: 'node',
+      format: 'cjs',
+      target: 'node24',
+      entryPoints: [from('src/web/main.ts')],
+      outfile: path.join(out, 'web.cjs')
+    }),
+    build({
+      ...common,
+      platform: 'browser',
+      format: 'iife',
+      target: ['chrome120', 'firefox120', 'safari17'],
+      entryPoints: [from('src/renderer/web.ts')],
+      outfile: path.join(page, 'app.js')
+    })
   ])
   fs.writeFileSync(path.join(page, 'app.css'), stylesheet())
   fs.writeFileSync(path.join(page, 'index.html'), webPage(fs.readFileSync(from('src/renderer/index.html'), 'utf8')))

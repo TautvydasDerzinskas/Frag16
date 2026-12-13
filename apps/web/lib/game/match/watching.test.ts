@@ -11,7 +11,12 @@ const nameOf = (index: number) => NAMES[index];
 /** Us (5) and Moss (7) on T, Viper (8) on CT. */
 function match(): MatchState {
   let s = initialState();
-  for (const [player, team] of [[ME, "T"], [7, "T"], [8, "CT"]] as const) s = apply(s, { name: "TeamInfo", data: { player, team } }, 0);
+  for (const [player, team] of [
+    [ME, "T"],
+    [7, "T"],
+    [8, "CT"],
+  ] as const)
+    s = apply(s, { name: "TeamInfo", data: { player, team } }, 0);
   return s;
 }
 
@@ -43,7 +48,11 @@ describe("the label a dead player or spectator sees", () => {
   it("shows nothing while playing, or while picking a team", () => {
     expect(watching(match(), ME, nameOf)).toBeNull();
     expect(watching(watch(match(), { mode: SPEC.roaming, target: 0 }), 9, nameOf)).toBeNull();
-    const picking = apply(watch(match(), { mode: SPEC.roaming, target: 0 }), { name: "TeamInfo", data: { player: ME, team: "UNASSIGNED" } }, 0);
+    const picking = apply(
+      watch(match(), { mode: SPEC.roaming, target: 0 }),
+      { name: "TeamInfo", data: { player: ME, team: "UNASSIGNED" } },
+      0,
+    );
     expect(watching(picking, ME, nameOf)).toBeNull();
   });
 

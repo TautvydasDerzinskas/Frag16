@@ -91,7 +91,13 @@ export function parseWar3(text: string): War3Status | null {
     const race = byName(levelled[1]!, "short");
     const items = parseItems(levelled[5]!.trim());
     if (race !== null && items) {
-      return { race, level: Number(levelled[2]), xp: Number(levelled[3]), next: levelled[4] === undefined ? null : Number(levelled[4]), items };
+      return {
+        race,
+        level: Number(levelled[2]),
+        xp: Number(levelled[3]),
+        next: levelled[4] === undefined ? null : Number(levelled[4]),
+        items,
+      };
     }
   }
   // Level 0 uses the full race name.
@@ -114,7 +120,11 @@ export type War3Xp = Pick<War3Status, "level" | "xp" | "next">;
 export function parseWar3Xp(text: string): War3Xp | null {
   const m = text.trim().match(/^(?:Level: (\d+) {3})?XP: (\d+)(?:\/(\d+))?$/);
   if (!m) return null;
-  return { level: m[1] === undefined ? 0 : Number(m[1]), xp: Number(m[2]), next: m[3] === undefined ? null : Number(m[3]) };
+  return {
+    level: m[1] === undefined ? 0 : Number(m[1]),
+    xp: Number(m[2]),
+    next: m[3] === undefined ? null : Number(m[3]),
+  };
 }
 
 /**
@@ -140,7 +150,13 @@ export function parseWar3Spec(text: string): War3Status | null {
     } else if (!/^(Current Health|Armor): \d+$/.test(line)) return null;
   }
   return levelled
-    ? { race, level: Number(levelled[2]), xp: Number(levelled[3]), next: levelled[4] === undefined ? null : Number(levelled[4]), items }
+    ? {
+        race,
+        level: Number(levelled[2]),
+        xp: Number(levelled[3]),
+        next: levelled[4] === undefined ? null : Number(levelled[4]),
+        items,
+      }
     : { race, level: 0, xp: Number(fresh![2]), next: Number(fresh![3]), items };
 }
 

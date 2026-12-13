@@ -20,14 +20,24 @@ const manifest = {
 describe("join plan", () => {
   it("puts engine modules first, then shared files, then the map and the server's own files", () => {
     const plan = planJoin(manifest, new Set());
-    expect(plan.items.map((i) => i.stage)).toEqual([...Array(6).fill("engine"), "files", "files", "map", "map", "map", "map"]);
+    expect(plan.items.map((i) => i.stage)).toEqual([
+      ...Array(6).fill("engine"),
+      "files",
+      "files",
+      "map",
+      "map",
+      "map",
+      "map",
+    ]);
     expect(plan.items.filter((i) => i.stage === "map").map((i) => i.target)).toEqual([
       { kind: "file", path: "cstrike/maps/de_dust2.bsp" },
       { kind: "file", path: "cstrike/sound/outpost/headshot9.wav" },
       { kind: "file", path: "valve/halflife.wad" },
       { kind: "file", path: "cstrike/gfx/env/desup.tga" },
     ]);
-    expect(plan.items.find((i) => i.sha256 === h("f"))?.url).toBe(`custom/cstrike/sound/outpost/headshot9.wav?h=${h("f")}`);
+    expect(plan.items.find((i) => i.sha256 === h("f"))?.url).toBe(
+      `custom/cstrike/sound/outpost/headshot9.wav?h=${h("f")}`,
+    );
   });
 
   it("counts only uncached bytes as downloads and orders cached files after the rest of their stage", () => {

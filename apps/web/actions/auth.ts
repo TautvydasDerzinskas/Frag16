@@ -37,7 +37,9 @@ export async function register(_prev: FormState, form: FormData): Promise<FormSt
 
   const id = newId("usr");
   try {
-    await infra().db.insert(schema.accounts).values({ id, email, nick: nick.nick, passwordHash: await hashPassword(password) });
+    await infra()
+      .db.insert(schema.accounts)
+      .values({ id, email, nick: nick.nick, passwordHash: await hashPassword(password) });
   } catch (e) {
     const hit = uniqueViolation(e);
     if (hit === "accounts_email_lower") return { error: "That email already has an account. Log in instead.", values };
@@ -85,7 +87,8 @@ export async function setNick(_prev: FormState, form: FormData): Promise<FormSta
       .set({ nick: nick.nick, nickChangedAt: new Date() })
       .where(eq(schema.accounts.id, session.account.id));
   } catch (e) {
-    if (uniqueViolation(e) === "accounts_nick_lower") return { error: "That in-game name is taken.", values: { nick: nick.nick } };
+    if (uniqueViolation(e) === "accounts_nick_lower")
+      return { error: "That in-game name is taken.", values: { nick: nick.nick } };
     throw e;
   }
   revalidatePath("/", "layout");

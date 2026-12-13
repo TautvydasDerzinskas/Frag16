@@ -4,7 +4,15 @@ import { ContentManifest, type EngineModuleName, engineModules } from "@outpost/
 import { download } from "./content/download";
 import { type Item, planJoin, type Stage, stages } from "./content/plan";
 import { keepOnDevice, openStore } from "./content/store";
-import { bootEngine, type Booted, describe, type Engine, type EngineFS, stopEngine, writeGameFile } from "./engine/boot";
+import {
+  bootEngine,
+  type Booted,
+  describe,
+  type Engine,
+  type EngineFS,
+  stopEngine,
+  writeGameFile,
+} from "./engine/boot";
 import { classify } from "./engine/console";
 import { JoinWatch, type JoinStep } from "./engine/joinWatch";
 import { ResourceCheck } from "./engine/resourceCheck";
@@ -49,14 +57,23 @@ const SERVER = { ip: [10, 0, 0, 1] as [number, number, number, number], port: 27
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
-  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej; });
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
   promise.catch(() => {});
   return { promise, resolve, reject };
 }
 
 export async function joinServer(opts: JoinOptions): Promise<Engine> {
   const { signal } = opts;
-  const status: JoinStatus = { stage: "engine", progress: { engine: 0, files: 0, map: 0, connect: 0 }, downloaded: 0, toDownload: 0, detail: "Checking game files" };
+  const status: JoinStatus = {
+    stage: "engine",
+    progress: { engine: 0, files: 0, map: 0, connect: 0 },
+    downloaded: 0,
+    toDownload: 0,
+    detail: "Checking game files",
+  };
   const emit = () => {
     status.stage = stages.find((s) => status.progress[s] < 1) ?? "playing";
     opts.onStatus({ ...status, progress: { ...status.progress } });
@@ -113,7 +130,13 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   // The engine reports some errors with alert(), which would block the page.
   const alert = window.alert;
   window.alert = (message?: unknown) => fail(String(message ?? "The game engine stopped."));
-  signal.addEventListener("abort", () => { window.alert = alert; }, { once: true });
+  signal.addEventListener(
+    "abort",
+    () => {
+      window.alert = alert;
+    },
+    { once: true },
+  );
 
   const connect = { connected: deferred<void>(), ingame: deferred<void>() };
   const onLine = (line: string) => {
@@ -124,9 +147,10 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     else if (event.kind === "disconnected") {
       if (status.stage === "playing") opts.onEnd(event.reason);
       else fail(event.reason);
-    }
-    else if (event.kind === "connected") { progressed("connected", 0.35, "Connected, loading the map"); connect.connected.resolve(); }
-    else if (event.kind === "loading") progressed("loading", 0.6);
+    } else if (event.kind === "connected") {
+      progressed("connected", 0.35, "Connected, loading the map");
+      connect.connected.resolve();
+    } else if (event.kind === "loading") progressed("loading", 0.6);
     else if (event.kind === "ingame") connect.ingame.resolve();
     else if (event.kind === "missing") resources.missingFile(event.name);
     else if (event.kind === "downloaded") progressed("downloaded", 0.5, `Getting ${event.name} from the server`);
@@ -140,7 +164,9 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   };
 
   // The engine takes its network layer when it starts, so packets are wired up before the boot.
-  const net = new GameNet({ sendto: ({ data }) => opts.transport.send(new Uint8Array(data.buffer, data.byteOffset, data.byteLength)) });
+  const net = new GameNet({
+    sendto: ({ data }) => opts.transport.send(new Uint8Array(data.buffer, data.byteOffset, data.byteLength)),
+  });
   opts.transport.onDatagram((d) => net.deliver(d, SERVER));
   opts.transport.onClose((reason) => (status.stage === "playing" ? opts.onEnd(reason) : fail(reason)));
 
@@ -148,7 +174,13 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   const fsReady = deferred<EngineFS>();
   let booting: Promise<Booted> | undefined;
   const boot = () => {
-    booting = bootEngine({ canvas: opts.canvas, modules: modules as Record<EngineModuleName, Uint8Array>, net, onLine, onFatal: (message) => fail(loopReason ?? message) });
+    booting = bootEngine({
+      canvas: opts.canvas,
+      modules: modules as Record<EngineModuleName, Uint8Array>,
+      net,
+      onLine,
+      onFatal: (message) => fail(loopReason ?? message),
+    });
     booting.then(({ engine }) => {
       running = engine;
       status.progress.engine = 1;
@@ -159,7 +191,10 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
 
   await Promise.race([
     download(plan.items, {
-      base, store, signal, onBytes,
+      base,
+      store,
+      signal,
+      onBytes,
       onItem: async (item, data) => {
         if (item.target.kind === "module") {
           modules[item.target.name] = data;
@@ -188,7 +223,13 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     // The in-game screens are extras: without them the engine's own HUD still works.
     console.warn("[game] in-game screens are off:", error);
   }
-  for (const command of joinCommands(opts.name, `${SERVER.ip.join(".")}:${SERVER.port}`, window.devicePixelRatio, opts.adminKey)) engine.Cmd_ExecuteString(command);
+  for (const command of joinCommands(
+    opts.name,
+    `${SERVER.ip.join(".")}:${SERVER.port}`,
+    window.devicePixelRatio,
+    opts.adminKey,
+  ))
+    engine.Cmd_ExecuteString(command);
   progressed("connect", 0.1);
 
   let watch: ReturnType<typeof setInterval> | undefined;

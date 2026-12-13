@@ -12,14 +12,19 @@ export function init({ maps, settings }: AppData): void {
   const select = $<HTMLSelectElement>('#map')
   select.replaceChildren(...maps.map(map => new Option(map, map)))
   select.value = settings.map
-  on('#map', 'change', async () => {
-    const data = current()
-    // render() leaves a focused selector alone, so a failed change puts the saved map back itself.
-    await pickOrRevert(select, data.state.map || data.settings.map, async map => {
-      if (isActive(data.state.status)) await api().changeMap(map)
-      else apply(await api().save({ ...data.settings, map }))
-    })
-  }, notify)
+  on(
+    '#map',
+    'change',
+    async () => {
+      const data = current()
+      // render() leaves a focused selector alone, so a failed change puts the saved map back itself.
+      await pickOrRevert(select, data.state.map || data.settings.map, async map => {
+        if (isActive(data.state.status)) await api().changeMap(map)
+        else apply(await api().save({ ...data.settings, map }))
+      })
+    },
+    notify
+  )
 }
 
 export function render({ state, settings }: AppData): void {

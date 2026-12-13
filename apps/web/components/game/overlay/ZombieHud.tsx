@@ -11,7 +11,13 @@ import { type ModelLook, type Pictures, playerModelPath } from "@/lib/game/model
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import {
-  type Banner, isZombie, ROLE_NAMES, roleTone, type Tone, type ZombieRole, zombieBanner,
+  type Banner,
+  isZombie,
+  ROLE_NAMES,
+  roleTone,
+  type Tone,
+  type ZombieRole,
+  zombieBanner,
 } from "@/lib/game/match/zombie";
 import { Clock } from "./Clock";
 import { useWake } from "./useWake";
@@ -28,13 +34,22 @@ export function ZombieMeter({ store }: { store: MatchStore }) {
   const teams = useMatch(store, (s) => s.teams);
   const share = zombies + humans > 0 ? (zombies / (zombies + humans)) * 100 : 0;
   return (
-    <div className={css.meter} aria-label={`${zombies} zombies and ${humans} humans alive. Rounds: zombies ${teams.T}, humans ${teams.CT}`}>
-      <span className={`${css.meterSide} ${css.z}`}><ZombieIcon />{zombies}</span>
+    <div
+      className={css.meter}
+      aria-label={`${zombies} zombies and ${humans} humans alive. Rounds: zombies ${teams.T}, humans ${teams.CT}`}
+    >
+      <span className={`${css.meterSide} ${css.z}`}>
+        <ZombieIcon />
+        {zombies}
+      </span>
       <span className={css.tug} aria-hidden="true">
         {share > 0 && <i className={css.tugZombies} style={{ inlineSize: `${share}%` }} />}
         {share < 100 && <i className={css.tugHumans} />}
       </span>
-      <span className={`${css.meterSide} ${css.h}`}>{humans}<HumanIcon /></span>
+      <span className={`${css.meterSide} ${css.h}`}>
+        {humans}
+        <HumanIcon />
+      </span>
       <span className={css.meterScore}>
         <small className={css.z}>ZOMBIES</small>
         <b>{teams.T}</b>
@@ -48,7 +63,13 @@ export function ZombieMeter({ store }: { store: MatchStore }) {
   );
 }
 
-const TONES: Record<Tone, string | undefined> = { z: css.toneZ, h: css.toneH, nemesis: css.toneNemesis, survivor: css.toneSurvivor, warn: css.toneWarn };
+const TONES: Record<Tone, string | undefined> = {
+  z: css.toneZ,
+  h: css.toneH,
+  nemesis: css.toneNemesis,
+  survivor: css.toneSurvivor,
+  warn: css.toneWarn,
+};
 
 /** The game's own player models: what humans wear. */
 const HUMAN_MODELS = new Set(["arctic", "gign", "gsg9", "guerilla", "leet", "sas", "terror", "urban", "vip"]);
@@ -65,23 +86,52 @@ const PORTRAITS: Partial<Record<Tone, { model: (worn: string) => string; look: O
   },
   survivor: {
     model: (worn) => (HUMAN_MODELS.has(worn) ? worn : "sas"),
-    look: { width: 58, height: 58, crop: "bust", sequence: "ref_aim_m249", blend: 4, held: "cstrike/models/p_m249.mdl" },
+    look: {
+      width: 58,
+      height: 58,
+      crop: "bust",
+      sequence: "ref_aim_m249",
+      blend: 4,
+      held: "cstrike/models/p_m249.mdl",
+    },
   },
 };
 
 /** The banner's picture: the picked player's model once it's drawn, else the banner's icon. */
-function BannerPicture({ banner, players, pictures }: { banner: Banner; players: PlayerSource | undefined; pictures: Pictures | undefined }) {
+function BannerPicture({
+  banner,
+  players,
+  pictures,
+}: {
+  banner: Banner;
+  players: PlayerSource | undefined;
+  pictures: Pictures | undefined;
+}) {
   const icon = banner.icon && <ZombiePicture icon={banner.icon} />;
   const portrait = PORTRAITS[banner.tone];
   if (banner.portrait === undefined || !portrait || !pictures) return icon;
   const worn = players?.read().find((p) => p.index === banner.portrait)?.model ?? "";
   const path = playerModelPath(portrait.model(worn));
   if (!path) return icon;
-  return <span className={css.portrait}><ModelImage pictures={pictures} look={{ path, ...portrait.look }} alt="" fallback={icon} /></span>;
+  return (
+    <span className={css.portrait}>
+      <ModelImage pictures={pictures} look={{ path, ...portrait.look }} alt="" fallback={icon} />
+    </span>
+  );
 }
 
 /** The round's announcements under the meter: countdown, the mode and who it picked, our infection, the winner. */
-export function ZombieBanner({ store, me, players, pictures }: { store: MatchStore; me: number | null; players: PlayerSource | undefined; pictures?: Pictures }) {
+export function ZombieBanner({
+  store,
+  me,
+  players,
+  pictures,
+}: {
+  store: MatchStore;
+  me: number | null;
+  players: PlayerSource | undefined;
+  pictures?: Pictures;
+}) {
   const zombie = useMatch(store, (s) => s.zombie);
   const kills = useMatch(store, (s) => s.kills);
   const [now, setNow] = useState(() => Date.now());
@@ -91,8 +141,14 @@ export function ZombieBanner({ store, me, players, pictures }: { store: MatchSto
   // The countdown changes every second; only the announcements are read out.
   const live = banner.big === undefined;
   return (
-    <div key={live ? banner.title : "countdown"} className={`${css.banner} ${TONES[banner.tone]}`} role={live ? "status" : undefined}>
-      <span className={css.bannerBig}>{banner.big ?? <BannerPicture banner={banner} players={players} pictures={pictures} />}</span>
+    <div
+      key={live ? banner.title : "countdown"}
+      className={`${css.banner} ${TONES[banner.tone]}`}
+      role={live ? "status" : undefined}
+    >
+      <span className={css.bannerBig}>
+        {banner.big ?? <BannerPicture banner={banner} players={players} pictures={pictures} />}
+      </span>
       <span className={css.bannerTitle}>{banner.title}</span>
       <span className={css.bannerSub}>{banner.sub}</span>
     </div>
@@ -115,13 +171,26 @@ export function ZombieVitals({ store }: { store: MatchStore }) {
   const share = full > 0 ? Math.min(100, (health / full) * 100) : 0;
   return (
     <div className={`${css.zombieVitals} ${TONES[roleTone(role)]}`}>
-      <span className={css.tag}><RoleIcon role={role} />{ROLE_NAMES[role].toUpperCase()}</span>
+      <span className={css.tag}>
+        <RoleIcon role={role} />
+        {ROLE_NAMES[role].toUpperCase()}
+      </span>
       <div className={css.vitals}>
-        <span className={`${css.big} ${css.roleHealth} ${!zombie && health <= 25 ? css.low : ""}`}>{count(health)}<small> HP</small></span>
+        <span className={`${css.big} ${css.roleHealth} ${!zombie && health <= 25 ? css.low : ""}`}>
+          {count(health)}
+          <small> HP</small>
+        </span>
         {/* Zombies have no armour. */}
-        {!zombie && <span className={css.big} style={{ opacity: 0.85 }}>{armor}<small> AR</small></span>}
+        {!zombie && (
+          <span className={css.big} style={{ opacity: 0.85 }}>
+            {armor}
+            <small> AR</small>
+          </span>
+        )}
       </div>
-      <span className={css.healthBar} aria-hidden="true"><b style={{ inlineSize: `${share}%` }} /></span>
+      <span className={css.healthBar} aria-hidden="true">
+        <b style={{ inlineSize: `${share}%` }} />
+      </span>
     </div>
   );
 }
@@ -129,11 +198,18 @@ export function ZombieVitals({ store }: { store: MatchStore }) {
 /** ZP's currency, where the money is on other servers. */
 export function AmmoPacks({ store }: { store: MatchStore }) {
   const packs = useMatch(store, (s) => s.zombie?.ammoPacks ?? 0);
-  return <div className={`${css.wallet} ${css.packs}`}>{count(packs)}<small> AMMO PACKS</small></div>;
+  return (
+    <div className={`${css.wallet} ${css.packs}`}>
+      {count(packs)}
+      <small> AMMO PACKS</small>
+    </div>
+  );
 }
 
 /** A faint edge on the screen while we're a zombie and the round is on: green, or red for the nemesis. */
 export function ZombieVignette({ store }: { store: MatchStore }) {
-  const role = useMatch(store, (s) => (s.zombie && isZombie(s.zombie.role) && s.zombie.winner === null ? s.zombie.role : null));
+  const role = useMatch(store, (s) =>
+    s.zombie && isZombie(s.zombie.role) && s.zombie.winner === null ? s.zombie.role : null,
+  );
   return role ? <div className={`${css.vignette} ${TONES[roleTone(role)]}`} aria-hidden="true" /> : null;
 }

@@ -3,10 +3,43 @@ import test from 'node:test'
 import { keyStep, setStepper, type Stepper } from '../src/renderer/controls.ts'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
-import { type AmxxState, amxxBlocked, botSentence, botsBlocked, botsStatus, capacityLabel, fillLimit, modeLock, people,
-  savingNote, sectionStep, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
+import {
+  type AmxxState,
+  amxxBlocked,
+  botSentence,
+  botsBlocked,
+  botsStatus,
+  capacityLabel,
+  fillLimit,
+  modeLock,
+  people,
+  savingNote,
+  sectionStep,
+  shieldBlocked,
+  slotCells,
+  whenLabel
+} from '../src/renderer/settings-view.ts'
 import { defaultBots } from '../src/shared/game.ts'
-import { accessNote, accessOf, amxxStatus, capacity, downloadLabel, downloadShare, hint, isActive, isBusy, networkLabel, networkOf, nextMap, pageAddress, pluginHint, portLabel, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
+import {
+  accessNote,
+  accessOf,
+  amxxStatus,
+  capacity,
+  downloadLabel,
+  downloadShare,
+  hint,
+  isActive,
+  isBusy,
+  networkLabel,
+  networkOf,
+  nextMap,
+  pageAddress,
+  pluginHint,
+  portLabel,
+  rosterEmpty,
+  toggle,
+  uptime
+} from '../src/renderer/view.ts'
 import { setupView, showSetup } from '../src/renderer/setup-view.ts'
 import { needsSetup } from '../src/renderer/store.ts'
 import type { Bots, ServerState } from '../src/shared/types.ts'
@@ -62,7 +95,10 @@ test('roster, capacity and the status bar hint', () => {
   assert.equal(capacity(20, 16), 100)
   assert.equal(capacity(1, 0), 0)
   const ready = { installed: true, folder: '/games/hl' }
-  assert.equal(hint({ status: 'Offline' }, { installed: false, folder: '' }), 'Install the engine in Settings to get started.')
+  assert.equal(
+    hint({ status: 'Offline' }, { installed: false, folder: '' }),
+    'Install the engine in Settings to get started.'
+  )
   assert.equal(hint({ status: 'Offline' }, { installed: true, folder: '' }), 'Choose the game data folder in Settings.')
   assert.equal(hint({ status: 'Offline' }, ready), 'Ready to start.')
   assert.equal(hint(online, ready), 'Online on de_dust2')
@@ -73,7 +109,10 @@ test('roster, capacity and the status bar hint', () => {
 function pending<T = void>() {
   let resolve!: (value: T) => void
   let reject!: (error: Error) => void
-  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej })
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
   return { promise, resolve, reject }
 }
 
@@ -81,7 +120,10 @@ test('a console line typed while the last one is sent stays in the field', async
   const field = { value: 'status' }
   const sent: string[] = []
   const wait = pending()
-  const sending = sendLine(field, async line => { sent.push(line); await wait.promise })
+  const sending = sendLine(field, async line => {
+    sent.push(line)
+    await wait.promise
+  })
   assert.equal(field.value, '')
   field.value = 'users'
   wait.resolve()
@@ -91,7 +133,11 @@ test('a console line typed while the last one is sent stays in the field', async
 
   // A failed line comes back into an empty field, and never over a newer one.
   const empty = { value: 'map de_nuke' }
-  await assert.rejects(sendLine(empty, async () => { throw new Error('offline') }))
+  await assert.rejects(
+    sendLine(empty, async () => {
+      throw new Error('offline')
+    })
+  )
   assert.equal(empty.value, 'map de_nuke')
   const typed = { value: 'map de_nuke' }
   const failing = pending()
@@ -105,10 +151,17 @@ test('a console line typed while the last one is sent stays in the field', async
 test('a map change that fails puts the selector back on the saved map', async () => {
   const picker = { value: 'de_nuke' }
   const changed: string[] = []
-  await pickOrRevert(picker, 'de_dust2', async map => { changed.push(map) })
+  await pickOrRevert(picker, 'de_dust2', async map => {
+    changed.push(map)
+  })
   assert.deepEqual(changed, ['de_nuke'])
   assert.equal(picker.value, 'de_nuke')
-  await assert.rejects(pickOrRevert(picker, 'de_dust2', async () => { throw new Error('save failed') }), /save failed/)
+  await assert.rejects(
+    pickOrRevert(picker, 'de_dust2', async () => {
+      throw new Error('save failed')
+    }),
+    /save failed/
+  )
   assert.equal(picker.value, 'de_dust2')
 })
 
@@ -127,29 +180,55 @@ test('a pick that fails late does not undo a newer pick', async () => {
 test('saving the settings form keeps settings the host did not edit', () => {
   const saved = { name: 'Old name', map: 'de_inferno', slots: 16 }
   const form = { name: 'New name', map: 'de_dust2', slots: 16 }
-  assert.deepEqual(withEdits(saved, form, new Set(['name'] as const)), { name: 'New name', map: 'de_inferno', slots: 16 })
+  assert.deepEqual(withEdits(saved, form, new Set(['name'] as const)), {
+    name: 'New name',
+    map: 'de_inferno',
+    slots: 16
+  })
   assert.deepEqual(withEdits(saved, form, new Set()), saved)
 })
 
 test('a save forgets the edits it stored but keeps edits made while it ran', () => {
-  const edited = new Map<string, number>([['map', 1], ['name', 2]])
+  const edited = new Map<string, number>([
+    ['map', 1],
+    ['name', 2]
+  ])
   const submitted = new Map(edited)
   // The name is edited again while the save runs, and the port for the first time.
   edited.set('name', 3)
   edited.set('port', 4)
   settle(edited, submitted)
-  assert.deepEqual([...edited], [['name', 3], ['port', 4]])
-  assert.deepEqual(withEdits({ map: 'a', name: 'b' }, { map: 'c', name: 'd' }, new Map<'map' | 'name', number>([['name', 1]]).keys()),
-    { map: 'a', name: 'd' })
+  assert.deepEqual(
+    [...edited],
+    [
+      ['name', 3],
+      ['port', 4]
+    ]
+  )
+  assert.deepEqual(
+    withEdits({ map: 'a', name: 'b' }, { map: 'c', name: 'd' }, new Map<'map' | 'name', number>([['name', 1]]).keys()),
+    { map: 'a', name: 'd' }
+  )
 })
 
 test('settings saved late do not refill over edits made while saving', async () => {
   let edits = 0
   const filled: string[] = []
-  assert.equal(await saveForm(async () => 'saved', () => edits, saved => filled.push(saved)), true)
+  assert.equal(
+    await saveForm(
+      async () => 'saved',
+      () => edits,
+      saved => filled.push(saved)
+    ),
+    true
+  )
   assert.deepEqual(filled, ['saved'])
   const wait = pending<string>()
-  const saving = saveForm(() => wait.promise, () => edits, saved => filled.push(saved))
+  const saving = saveForm(
+    () => wait.promise,
+    () => edits,
+    saved => filled.push(saved)
+  )
   edits++
   wait.resolve('late')
   assert.equal(await saving, false)
@@ -175,34 +254,71 @@ test('people are the players less the bots, and none while the server is stopped
 
 test('the bot sentence says how many bots play beside the people online', () => {
   const running = (players: number, bots: number): ServerState => ({ status: 'Online', players: players + bots, bots })
-  assert.equal(plain(botSentence(fillTo6, running(3, 3), 16)), '3 people online, so 3 bots play. One leaves each time someone joins.')
-  assert.equal(plain(botSentence(fillTo6, running(1, 5), 16)), '1 person online, so 5 bots play. One leaves each time someone joins.')
-  assert.equal(plain(botSentence(fillTo6, running(5, 1), 16)), '5 people online, so 1 bot plays. One leaves each time someone joins.')
+  assert.equal(
+    plain(botSentence(fillTo6, running(3, 3), 16)),
+    '3 people online, so 3 bots play. One leaves each time someone joins.'
+  )
+  assert.equal(
+    plain(botSentence(fillTo6, running(1, 5), 16)),
+    '1 person online, so 5 bots play. One leaves each time someone joins.'
+  )
+  assert.equal(
+    plain(botSentence(fillTo6, running(5, 1), 16)),
+    '5 people online, so 1 bot plays. One leaves each time someone joins.'
+  )
   assert.equal(plain(botSentence(fillTo6, running(8, 0), 16)), '8 people online, so no bots are needed.')
   assert.equal(plain(botSentence(fillTo6, running(0, 0), 16)), 'No bots until someone joins.')
-  assert.equal(plain(botSentence({ ...fillTo6, waitForPlayer: false }, running(0, 6), 16)), 'No one online, so 6 bots play. One leaves each time someone joins.')
+  assert.equal(
+    plain(botSentence({ ...fillTo6, waitForPlayer: false }, running(0, 6), 16)),
+    'No one online, so 6 bots play. One leaves each time someone joins.'
+  )
   assert.equal(plain(botSentence({ ...fillTo6, enabled: false }, running(3, 0), 16)), 'Bots are off.')
-  assert.equal(plain(botSentence(fillTo6, { status: 'Offline' }, 16)), 'When the server runs, bots keep it at 6 players once someone joins.')
+  assert.equal(
+    plain(botSentence(fillTo6, { status: 'Offline' }, 16)),
+    'When the server runs, bots keep it at 6 players once someone joins.'
+  )
   // Bots leave a slot free, so a fill as large as the server stops one short of it.
-  assert.equal(plain(botSentence({ ...fillTo6, fill: 4 }, { status: 'Offline' }, 4)), 'When the server runs, bots keep it at 3 players once someone joins.')
+  assert.equal(
+    plain(botSentence({ ...fillTo6, fill: 4 }, { status: 'Offline' }, 4)),
+    'When the server runs, bots keep it at 3 players once someone joins.'
+  )
   // The counts are bold, the rest plain.
-  assert.deepEqual(botSentence(fillTo6, running(3, 3), 16).filter(part => part.strong).map(part => part.text), ['3 people', '3 bots'])
+  assert.deepEqual(
+    botSentence(fillTo6, running(3, 3), 16)
+      .filter(part => part.strong)
+      .map(part => part.text),
+    ['3 people', '3 bots']
+  )
 })
 
 // Bots turned on in the form but not saved read "5 bots play" while none did.
 test('the bot sentence says unsaved changes apply once saved, while the server runs', () => {
   const running = (players: number): ServerState => ({ status: 'Online', players, bots: 0 })
-  assert.equal(plain(botSentence(fillTo6, running(1), 16, false)), 'Once you save: 1 person online, so 5 bots play. One leaves each time someone joins.')
-  assert.equal(plain(botSentence({ ...fillTo6, enabled: false }, running(1), 16, false)), 'Once you save: bots are off.')
+  assert.equal(
+    plain(botSentence(fillTo6, running(1), 16, false)),
+    'Once you save: 1 person online, so 5 bots play. One leaves each time someone joins.'
+  )
+  assert.equal(
+    plain(botSentence({ ...fillTo6, enabled: false }, running(1), 16, false)),
+    'Once you save: bots are off.'
+  )
   assert.equal(plain(botSentence(fillTo6, running(0), 16, false)), 'Once you save: no bots until someone joins.')
-  assert.equal(plain(botSentence(fillTo6, { status: 'Offline' }, 16, false)), 'When the server runs, bots keep it at 6 players once someone joins.')
+  assert.equal(
+    plain(botSentence(fillTo6, { status: 'Offline' }, 16, false)),
+    'When the server runs, bots keep it at 6 players once someone joins.'
+  )
 })
 
 test('the slot strip puts people first, then bots, and always leaves a slot free', () => {
   const state: ServerState = { status: 'Online', players: 5, bots: 3 }
   assert.deepEqual(slotCells(fillTo6, state, 8), ['person', 'person', 'bot', 'bot', 'bot', 'bot', 'free', 'free'])
   // Filling to every slot still keeps one free for the next person, as YaPB does.
-  assert.deepEqual(slotCells({ ...fillTo6, fill: 4 }, { status: 'Online', players: 1 }, 4), ['person', 'bot', 'bot', 'free'])
+  assert.deepEqual(slotCells({ ...fillTo6, fill: 4 }, { status: 'Online', players: 1 }, 4), [
+    'person',
+    'bot',
+    'bot',
+    'free'
+  ])
   assert.deepEqual(slotCells(fillTo6, { status: 'Offline' }, 4), ['free', 'free', 'free', 'free'])
 })
 
@@ -303,9 +419,15 @@ test('the arrows move through the Settings sections in a column or a row, and wr
 })
 
 test('a download shows its megabytes, or a share while it checks files', () => {
-  assert.equal(downloadLabel({ stage: 'downloading', done: 252_400_000, total: 597_565_441 }), 'Downloading… 252 of 598 MB')
+  assert.equal(
+    downloadLabel({ stage: 'downloading', done: 252_400_000, total: 597_565_441 }),
+    'Downloading… 252 of 598 MB'
+  )
   assert.equal(downloadLabel({ stage: 'verifying update', done: 30, total: 120 }), 'Verifying update… 25%')
-  assert.equal(downloadLabel({ stage: 'updating SteamCMD', done: 4_096_000, total: 40_960_000 }), 'Updating SteamCMD… 10%')
+  assert.equal(
+    downloadLabel({ stage: 'updating SteamCMD', done: 4_096_000, total: 40_960_000 }),
+    'Updating SteamCMD… 10%'
+  )
   assert.equal(downloadShare({ stage: 'downloading', done: 150, total: 600 }), 25)
   assert.equal(downloadShare({ stage: 'downloading', done: 1, total: 0 }), 0)
 })
@@ -321,18 +443,29 @@ test('the first-run plate shows in a browser until the game data is in place, an
   assert.equal(idle.canOpen, false)
   assert.equal(idle.note, 'Or mount a folder that holds valve and cstrike at /data/game and reload.')
   assert.equal(setupView(true, missing, '/data/game', null, true).note, 'Starting Steam…')
-  assert.equal(setupView(true, { ...missing, downloading: true }, '/data/game', null).download, false, 'after a reload mid-download')
+  assert.equal(
+    setupView(true, { ...missing, downloading: true }, '/data/game', null).download,
+    false,
+    'after a reload mid-download'
+  )
   const running = setupView(true, missing, '/data/game', { stage: 'downloading', done: 300e6, total: 600e6 })
   assert.equal(running.download, false)
   assert.match(running.note, /^Downloading… 300 of 600 MB · or mount/)
   const done = setupView(true, { ...missing, found: true }, '/data/game', null)
   assert.deepEqual([done.gameDone, done.canOpen, done.download, done.note], [true, true, false, 'Found in /data/game.'])
-  assert.match(setupView(true, { ...missing, steam: false }, '/data/game', null).note, /^This image can't download it: mount/)
+  assert.match(
+    setupView(true, { ...missing, steam: false }, '/data/game', null).note,
+    /^This image can't download it: mount/
+  )
   assert.equal(setupView(false, missing, '/data/game', null).engineDone, false)
 })
 
 test('the server needs setting up until the engine, a folder and the game data in it are all there', () => {
-  const data = { installed: true, settings: { folder: '/data/game' }, gameData: { found: true, steam: false, downloading: false } }
+  const data = {
+    installed: true,
+    settings: { folder: '/data/game' },
+    gameData: { found: true, steam: false, downloading: false }
+  }
   const ready = data as unknown as Parameters<typeof needsSetup>[0]
   assert.equal(needsSetup(ready), false)
   assert.equal(needsSetup({ ...ready, gameData: { ...ready.gameData, found: false } }), true)
@@ -348,9 +481,11 @@ test("a browser page shows the server at the host name it was reached at, not th
 
 // A keyboard user who steps Freeze time down to 0 s with Less focused disables that button. The page then drops focus
 // from it, so the next arrow key no longer reached the stepper.
-test("a stepper keeps keyboard focus when the focused button reaches its end", () => {
+test('a stepper keeps keyboard focus when the focused button reaches its end', () => {
   const document = { activeElement: undefined as unknown }
-  const focus = (node: { disabled: boolean }) => () => { document.activeElement = node }
+  const focus = (node: { disabled: boolean }) => () => {
+    document.activeElement = node
+  }
   const less = { disabled: false, ownerDocument: document, focus: () => {} }
   const more = { disabled: false, ownerDocument: document, focus: () => {} }
   less.focus = focus(less)

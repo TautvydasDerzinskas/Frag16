@@ -3,7 +3,8 @@ import { emptyDelta, pointsFor, type RoundReport, type StatDelta } from "@outpos
 export type Incoming = { streamId: string; report: RoundReport; receivedAt: number };
 export type StatRow = StatDelta & { id: string; period: string };
 
-export const roundKey = (r: Pick<RoundReport, "serverId" | "sessionId" | "seq">) => `${r.serverId}|${r.sessionId}|${r.seq}`;
+export const roundKey = (r: Pick<RoundReport, "serverId" | "sessionId" | "seq">) =>
+  `${r.serverId}|${r.sessionId}|${r.seq}`;
 
 /** UTC month a round counts toward: when it ended, never later than when it arrived. */
 export function periodOf(r: Incoming): string {
@@ -55,7 +56,10 @@ function accountDeltas(report: RoundReport): Map<string, StatDelta> {
  *
  * @param clanOf account id → clan id (or null), only for accounts that exist.
  */
-export function aggregate(rounds: Incoming[], clanOf: Map<string, string | null>): { players: StatRow[]; clans: StatRow[] } {
+export function aggregate(
+  rounds: Incoming[],
+  clanOf: Map<string, string | null>,
+): { players: StatRow[]; clans: StatRow[] } {
   const players = new Map<string, StatRow>();
   const clans = new Map<string, StatRow>();
   for (const r of rounds) {
@@ -70,6 +74,8 @@ export function aggregate(rounds: Incoming[], clanOf: Map<string, string | null>
     }
   }
   const sorted = (m: Map<string, StatRow>) =>
-    [...m.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : a.period < b.period ? -1 : a.period > b.period ? 1 : 0));
+    [...m.values()].sort((a, b) =>
+      a.id < b.id ? -1 : a.id > b.id ? 1 : a.period < b.period ? -1 : a.period > b.period ? 1 : 0,
+    );
   return { players: sorted(players), clans: sorted(clans) };
 }
