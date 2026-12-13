@@ -3,6 +3,7 @@
   "productName": "Outpost",
   "version": "0.5.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Local Counter-Strike 1.6 dedicated server manager",
   "author": "Outpost contributors",
@@ -41,6 +42,12 @@
     "directories": {
       "output": "release"
     },
+    "extraResources": [
+      {
+        "from": "../../LICENSE",
+        "to": "LICENSE.txt"
+      }
+    ],
     "mac": {
       "target": "dmg",
       "extraResources": [
