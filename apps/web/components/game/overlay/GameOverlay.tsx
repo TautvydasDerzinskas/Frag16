@@ -37,7 +37,7 @@ function useMe(link: MatchLink): number | null {
 export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
   const { store } = link;
   const me = useMe(link);
-  useCamera(link);
+  useCamera(link, me);
   const menu = useMatch(store, (s) => s.menu);
   const team = useMatch(store, (s): BuyTeam | null => {
     const t = me === null ? undefined : s.players[me]?.team;
