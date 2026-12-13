@@ -226,6 +226,13 @@ test('the Windows libraries are built with debug symbols for crash reports', () 
   assert.ok(target.shared.includes('-g'), 'the linker writes a PDB')
 })
 
+// Modules share the core's AMX structure through the module SDK, which declared usertags as longs where the core has
+// pointers. On 64-bit Windows a long is 4 bytes, so the fields after it moved, and loading a plugin from a module (CSX's
+// csstats.amxx) cleared memory past the module's copy and crashed the server.
+test("the module SDK's AMX structure matches the core's on 64-bit Windows", () => {
+  assert.ok(addedTo('amxx.patch', 'public/sdk/amxxmodule.h').includes('  void _FAR *usertags[AMX_USERNUM] PACKED;'))
+})
+
 // The build works in a temporary folder of the cache. A failed build stayed in it, and Windows can't delete the folder
 // a program is in, so each failure left a copy of every source tree behind.
 test('the build leaves its temporary folder when it fails', () => {

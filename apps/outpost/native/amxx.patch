@@ -4366,10 +4366,21 @@ index da15bce..161e2f9 100644
  
  	Dl_info info;
 diff --git a/public/sdk/amxxmodule.h b/public/sdk/amxxmodule.h
-index ea635af..9865d09 100644
+index ea635af..9357eb9 100644
 --- a/public/sdk/amxxmodule.h
 +++ b/public/sdk/amxxmodule.h
-@@ -2409,6 +2409,36 @@ void MF_LogError(AMX *amx, int err, const char *fmt, ...);
+@@ -360,7 +360,9 @@ typedef struct tagAMX {
+   cell stp              PACKED; /* top of the stack: relative to base + amxhdr->dat */
+   int flags             PACKED; /* current status, see amx_Flags() */
+   /* user data */
+-  long usertags[AMX_USERNUM] PACKED;
++  // A pointer, as in the core's amx.h. A long is 4 bytes on 64-bit Windows, so every later field was in another
++  // place for modules than for the core, which also cleared 16 bytes past a module's AMX.
++  void _FAR *usertags[AMX_USERNUM] PACKED;
+   //okay userdata[3] in AMX Mod X is for the CPlugin * pointer
+   //we're also gonna set userdata[2] to a special debug structure
+   void _FAR *userdata[AMX_USERNUM] PACKED;
+@@ -2409,6 +2411,36 @@ void MF_LogError(AMX *amx, int err, const char *fmt, ...);
  #define MF_RaiseAmxError g_fn_RaiseAmxError
  #define MF_RegisterForward g_fn_RegisterForward
  #define MF_ExecuteForward g_fn_ExecuteForward
