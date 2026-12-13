@@ -1,7 +1,7 @@
 // The match as the in-game screens show it, built from the server's HUD messages by a pure reducer. Each part of
 // the state is replaced only when it changes, so a screen re-renders only for its own part.
 import { type Decoded, type MessageName, type TeamName } from "./messages";
-import { type GameMenu, gameMenu, parseTextMenu, type TextMenu } from "./menu";
+import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type TextMenu } from "./menu";
 import { parseWar3, ULTIMATE_ICONS, type War3Status } from "./war3";
 import { applySlot, isInfection, isZombieSlot, type Kill, type Zombie } from "./zombie";
 
@@ -146,6 +146,8 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       if (!text.trim() || message.data.keys === 0) return { ...base, menu: null };
       const screen = gameMenu(text);
       if (screen) return { ...base, menu: { kind: "game", screen, keys: message.data.keys, source: "text" } };
+      // One we have no screen for replaces ours in the game too, which draws it.
+      if (nativeMenu(text)) return { ...base, menu: null };
       const closesAt = message.data.time > 0 ? now + message.data.time * 1000 : null;
       return { ...base, menu: { kind: "text", menu: parseTextMenu(text), text, keys: message.data.keys, closesAt } };
     }

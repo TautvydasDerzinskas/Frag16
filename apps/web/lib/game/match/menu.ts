@@ -16,6 +16,15 @@ export function gameMenu(text: string): GameMenu | undefined {
   return undefined;
 }
 
+/**
+ * A menu the game draws itself: a lone localisation token we have no screen for, such as the radio menus (#RadioA,
+ * #RadioB, #RadioC on Z, X and C). The game's own menu shows it, as on any client.
+ */
+export function nativeMenu(text: string): boolean {
+  const token = text.trim();
+  return /^#\S+$/.test(token) && gameMenu(token) === undefined;
+}
+
 /** AMX Mod X colour codes: \y yellow, \r red, \w white, \d grey (disabled), \R right-aligns the rest. */
 const COLOUR = /\\[yrwdR]/g;
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buyMenu, DEFAULT_RULES, findItem, SCREEN_IMAGES } from "./buy";
 import { screenImages } from "@outpost/protocol";
 import { digitOf, type KeyContext, routeKey } from "./keys";
-import { gameMenu, keyAllowed, parseTextMenu } from "./menu";
+import { gameMenu, keyAllowed, nativeMenu, parseTextMenu } from "./menu";
 import { decode, MessageReader } from "./messages";
 import { scoreRows } from "./scoreboard";
 import { formatStatus } from "./statusBar";
@@ -62,6 +62,13 @@ describe("text menus", () => {
     expect(gameMenu("#Terrorist_Select")).toBe("skin");
     expect(gameMenu("#Buy")).toBe("buy");
     expect(gameMenu("\\yWar3FT menu")).toBeUndefined();
+    // The radio menus (Z, X, C) and other tokens without a screen of ours stay the game's.
+    expect(nativeMenu("#RadioA")).toBe(true);
+    expect(nativeMenu("#RadioC ")).toBe(true);
+    expect(nativeMenu("#Team_Select")).toBe(false);
+    expect(nativeMenu("#Buy")).toBe(false);
+    expect(nativeMenu("\\yWar3FT menu\n1. Race")).toBe(false);
+    expect(nativeMenu("#Title\n1. Item")).toBe(false);
     expect(keyAllowed(0b1000000000, 10)).toBe(true);
     expect(keyAllowed(0b1, 2)).toBe(false);
   });
@@ -110,6 +117,18 @@ describe("match state", () => {
     expect(step(s, "ShowMenu", msg(["s", 0], ["b", 0], ["b", 0], ["str", ""])).menu).toBeNull();
     expect(step(s, "VGUIMenu", msg(["b", 2], ["s", 51])).menu).toEqual({ kind: "game", screen: "team", keys: 51, source: "vgui", menu: 2 });
     expect(closeMenu(closeMenu(s))).toEqual({ ...s, menu: null });
+  });
+
+  it("leaves the radio menus to the game, closing a menu of ours they replace", () => {
+    const radio = msg(["s", 0x3ff], ["b", 255], ["b", 0], ["str", "#RadioA"]);
+    expect(step(initialState(), "ShowMenu", radio).menu).toBeNull();
+    const plugin = step(initialState(), "ShowMenu", msg(["s", 3], ["b", 0], ["b", 0], ["str", "\\yPick\n1. A"]));
+    expect(plugin.menu).not.toBeNull();
+    expect(step(plugin, "ShowMenu", radio).menu).toBeNull();
+    // With no menu of ours open, the game draws its own.
+    const store = new MatchStore();
+    store.dispatch({ name: "ShowMenu", data: decode.ShowMenu(read(radio)) });
+    expect(replacedByUs(store, "ShowMenu", radio)).toBe(false);
   });
 });
 
