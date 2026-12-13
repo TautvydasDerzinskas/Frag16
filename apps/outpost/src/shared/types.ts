@@ -70,6 +70,8 @@ export type Plugin = {
    * never falls back to its own slow downloader. Measured from a browser join with the plugin on.
    */
   precache?: readonly string[]
+  /** AMX Mod X modules it needs beyond the ones every server loads (csx, cstrike), loaded only where it runs. */
+  modules?: readonly string[]
 };
 
 export type LogLevel = "info" | "error" | "success" | "output" | "input";

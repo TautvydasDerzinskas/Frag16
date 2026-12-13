@@ -159,7 +159,7 @@ async function test(): Promise<void> {
     await page.waitForSelector('#toast')
     if (amxx) {
       await page.click('[data-panel="plugins"]')
-      for (const id of ['ultimate_sounds', 'statsx', 'votekick']) {
+      for (const id of ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop']) {
         const input = page.locator('input[value="' + id + '"]')
         assert.ok(await input.isChecked())
         assert.ok(await input.isDisabled())
@@ -209,13 +209,13 @@ async function test(): Promise<void> {
         assert.ok(fits, 'All plugin rows should fit the default desktop window')
         const rejected = await page.evaluate(async () => {
           const { settings } = await window.outpost.snapshot()
-          settings.amxx.plugins = ['ultimate_sounds', 'statsx', 'votekick']
+          settings.amxx.plugins = ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop']
           return window.outpost.save(settings).then(() => false, () => true)
         })
         assert.equal(rejected, true)
         await page.click('#inspectPlugins')
         // Zombie Plague brings 70 plugins of its own and pauses the game modes it is not running.
-        await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('75 plugins'))
+        await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('76 plugins'))
         assert.doesNotMatch(await logText(), /bad load|stopped/)
       }
       await page.click('[data-panel="settings"]')
@@ -284,9 +284,10 @@ async function test(): Promise<void> {
         await page.click('#clear')
         await page.click('#toggle')
         await page.waitForSelector('#status[data-status="Online"]')
-        await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('4 plugins, 4 running'))
+        await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('5 plugins, 5 running'))
         assert.match(await logText(), /StatsX.*statsx\.amxx +running/)
         assert.match(await logText(), /Vote kick.*votekick\.amxx +running/)
+        assert.match(await logText(), /Grenade drops.*nadedrop\.amxx +running/)
         assert.match(await logText(), /Ultimate Sounds 1.7 ready/)
         assert.doesNotMatch(await logText(), /Zombie Plague 5.0.8 ready/)
         await page.click('#toggle')

@@ -21,6 +21,8 @@ export const catalog: Plugin[] = [
     description: 'Round totals and team scores. Try /rank or /top15.' },
   { id: 'votekick', name: 'Vote kick', required: true,
     description: 'A dead player with 5 kills can ask their team to vote a teammate off, once in 5 minutes.' },
+  { id: 'nadedrop', name: 'Grenade drops', required: true, modules: ['fakemeta', 'hamsandwich'],
+    description: 'Drop a grenade with G for someone else to pick up, one at a time. The dead drop all of theirs.' },
   { id: 'zombie_plague', name: 'Zombie Plague 5.0.8', tier: 1,
     description: 'Zombies infect humans in seven game modes, with classes, ammo packs and extra items. Press M for the menu.',
     // Its media pack, the stock sounds and models its plugins and configs name, and the sky it switches to. Also
@@ -47,7 +49,7 @@ export const catalog: Plugin[] = [
           ...[1, 2, 3, 4, 5].map(n => `zombie_pain${n}`)].map(name => `zombie_plague/${name}`)
       ].map(name => `sound/${name}.wav`)
     ] },
-  { id: 'war3ft', name: 'Warcraft 3 Frozen Throne', tier: 1,
+  { id: 'war3ft', name: 'Warcraft 3 Frozen Throne', tier: 1, modules: ['engine', 'fun'],
     description: 'Choose a race, earn XP and unlock skills. Type /war3menu in chat.',
     precache: [
       'wc3.css', 'models/rpgrocket.mdl',
@@ -63,7 +65,6 @@ export const catalog: Plugin[] = [
 const modes = catalog.filter(plugin => plugin.tier === 1).map(plugin => plugin.id)
 // Game modes installed from their own folder with their own plugin list, not as one plugin file.
 const packs = new Set(['zombie_plague'])
-const war3Modules = ['engine', 'fun']
 const war3Configs = ['war3FT.cfg', 'disable/item_gloves.cfg', 'disable/skill_orc_nade.cfg']
 export const required = catalog.filter(plugin => plugin.required).map(plugin => plugin.id)
 // Outpost's own plugin for the rules the game has no setting for (native/plugins/outpost_rules.sma). Every AMX Mod X
@@ -104,11 +105,12 @@ export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): 
 // without them still runs every other plugin.
 export function available(bundle: string | null, plugins: readonly string[] = []): boolean {
   const war3 = plugins.includes('war3ft')
+  const checked = catalog.filter(p => !packs.has(p.id) && (p.id !== 'war3ft' || war3))
   return !!bundle && [library('metamod'), library('amxmodx'), rulesPlugin, moduleFile('cstrike'),
-    ...catalog.filter(p => !packs.has(p.id) && (p.id !== 'war3ft' || war3)).map(p => p.id + '.amxx'),
+    ...checked.map(p => p.id + '.amxx'), ...checked.flatMap(p => (p.modules ?? []).map(moduleFile)),
     ...(plugins.includes('zombie_plague') ? zombie.required(bundle) : []),
     moduleFile('csx'), 'csstats.amxx', 'statsx.txt', ...gamedata, 'regamedll.txt',
-    ...(war3 ? ['war3FT.txt', 'wc3.css', ...war3Modules.map(moduleFile),
+    ...(war3 ? ['war3FT.txt', 'wc3.css',
       ...war3Configs.map(file => 'war3ft/' + file)] : []),
     'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file)]
     .every(file => fs.statSync(path.join(bundle, file), { throwIfNoEntry: false })?.isFile())
@@ -189,9 +191,13 @@ export function prepare(root: string, bundle: string | null, settings: unknown, 
     'csstats addons/amxmodx/data/csstats.dat',
     'csstats_score addons/amxmodx/data/csstats.amxx'].join('\n'))
   const modules = [...coreModules]
+  for (const plugin of catalog.filter(p => plugins.includes(p.id))) {
+    for (const name of plugin.modules ?? []) {
+      modules.push(name)
+      copy(moduleFile(name), 'amxmodx/modules')
+    }
+  }
   if (plugins.includes('war3ft')) {
-    modules.push(...war3Modules)
-    for (const name of war3Modules) copy(moduleFile(name), 'amxmodx/modules')
     copy('war3FT.txt', 'amxmodx/data/lang')
     fs.copyFileSync(path.join(bundle, 'wc3.css'), path.join(root, 'cstrike/wc3.css'))
     const target = path.join(addons, 'amxmodx/configs/war3ft')
