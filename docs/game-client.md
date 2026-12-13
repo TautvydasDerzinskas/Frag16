@@ -180,7 +180,10 @@ server; Frag16 Server will serve the same over the bridge (index-todo D7, D9).
 6. The join gives up after 30 s without progress, not after a fixed time, so a slow but moving join finishes.
 
 Still to build: `navigator.storage.persist()` after the first game, a storage estimate before large downloads,
-and the Account page's view of stored files.
+and the Account page's view of stored files. Waiting out a full server (design/join-full-server.html, option to be
+picked): the engine stays up, the page reads `server.json`'s count every 4 s and connects again once a slot is free,
+backing off after a refused try (`lib/game/slotWait.ts`). A refusal is acted on nowhere yet, so a full server still
+ends in the 30 s stall.
 
 ## In-game screens (`apps/web/lib/game/match`, `components/game/overlay`)
 
