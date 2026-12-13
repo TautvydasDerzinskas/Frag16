@@ -3,6 +3,7 @@
 // body, and a status bar along the bottom. A page fills the status bar's live slot when it has live numbers.
 import "../styles/global.scss";
 import Logo from "../components/Logo.astro";
+import festiveScript from "virtual:inline-script/festive";
 import share from "../../../../docs/assets/readme/play.jpg";
 import { REPO, SPONSOR, TABS, type Section } from "../lib/site";
 import css from "../styles/site.module.scss";
@@ -41,9 +42,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <header class={css.top}>
       <div class={css.bar}>
         <a class={css.brand} href="/" aria-label="Frag16 home">
-          <Logo size={30} />
+          <span class="festive-host" id="brand-mark"><Logo size={30} /></span>
           <span>FRAG<em>16</em></span>
         </a>
+        <script is:inline set:html={festiveScript}></script>
         <nav class={css.tabs} aria-label="Sections">
           {
             TABS.map((tab) => (

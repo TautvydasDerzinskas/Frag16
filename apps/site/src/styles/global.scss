@@ -16,6 +16,7 @@
 
 @layer components {
   @include meta.load-css("@frag16/theme/scss/components");
+  @include meta.load-css("@frag16/theme/scss/festive");
 }
 
 @layer site {
