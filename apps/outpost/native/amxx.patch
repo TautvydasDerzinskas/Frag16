@@ -167,7 +167,7 @@ index 7d66761..baed6ce 100755
  
  		if (g_FileSystem->IsDirectory(path))
 diff --git a/amxmodx/meta_api.cpp b/amxmodx/meta_api.cpp
-index 3fa3267..fc723bd 100755
+index 3fa3267..1426a3b 100755
 --- a/amxmodx/meta_api.cpp
 +++ b/amxmodx/meta_api.cpp
 @@ -708,6 +708,8 @@ void C_ServerActivate_Post(edict_t *pEdictList, int edictCount, int clientMax)
@@ -235,8 +235,8 @@ index 3fa3267..fc723bd 100755
 -	g_CvarManager.CreateCvarHook();
 -
 -	GET_IFACE<IFileSystem>("filesystem_stdio", g_FileSystem, FILESYSTEM_INTERFACE_VERSION);
-+	// Xash3D on Apple Silicon exposes neither the x86 detours nor Valve's filesystem.
-+	print_srvconsole("[Outpost] AMX Mod X core loaded (64-bit Pawn, Apple Silicon).\n");
++	// 64-bit Xash3D exposes neither the x86 detours nor Valve's filesystem.
++	print_srvconsole("[Outpost] AMX Mod X core loaded (64-bit Pawn).\n");
  
  	return (TRUE);
  }
@@ -430,15 +430,17 @@ index f8d4061..c595d33 100755
      /* reset "defined" flag of all functions and global variables */
      reduce_referrers(&glbtab);
 diff --git a/gamedata/common.games/virtual.games/cstrike/offsets-common.txt b/gamedata/common.games/virtual.games/cstrike/offsets-common.txt
-index c9a3c4f..4b63842 100644
+index c9a3c4f..1918297 100644
 --- a/gamedata/common.games/virtual.games/cstrike/offsets-common.txt
 +++ b/gamedata/common.games/virtual.games/cstrike/offsets-common.txt
-@@ -19,7 +19,8 @@
+@@ -18,8 +18,9 @@
+             "pev"
              {
                  "windows"  "4"
-                 "linux"    "4"
+-                "linux"    "4"
 -                "mac"      "4"
-+                // Outpost: CBaseEntity::pev follows an 8-byte vtable pointer on Apple Silicon.
++                // Outpost: CBaseEntity::pev follows an 8-byte vtable pointer in 64-bit builds.
++                "linux"    "8"
 +                "mac"      "8"
              }
  
@@ -985,13 +987,13 @@ index d3ed798..db1b466 100644
  	out[2]=ret.z;
 diff --git a/modules/hamsandwich/cellfloats.h b/modules/hamsandwich/cellfloats.h
 new file mode 100644
-index 0000000..1556d5f
+index 0000000..dc5b829
 --- /dev/null
 +++ b/modules/hamsandwich/cellfloats.h
 @@ -0,0 +1,46 @@
 +// vim: set ts=4 sw=4 tw=99 noet:
 +//
-+// Outpost: Pawn cells are 64-bit in the Apple Silicon build, and a Pawn float is a double in one cell. These helpers
++// Outpost: Pawn cells are 64-bit here, and a Pawn float is a double in one cell. These helpers
 +// convert between cells and the engine's 4-byte floats, where the module used to cast a cell array to float *.
 +
 +#ifndef HAM_CELLFLOATS_H
@@ -1058,7 +1060,7 @@ index e8df686..25f227f 100644
  	out.y=v[1];
 diff --git a/modules/hamsandwich/ham_entry.h b/modules/hamsandwich/ham_entry.h
 new file mode 100644
-index 0000000..fc4eb56
+index 0000000..f334a22
 --- /dev/null
 +++ b/modules/hamsandwich/ham_entry.h
 @@ -0,0 +1,70 @@
@@ -1106,8 +1108,8 @@ index 0000000..fc4eb56
 +	}
 +};
 +
-+// Callbacks for functions that return a Vector take (Hook *, Vector *out, this, arguments...). The ARM64 ABI returns
-+// a Vector in registers rather than through a hidden argument, so the entry point returns it by value.
++// Callbacks for functions that return a Vector take (Hook *, Vector *out, this, arguments...). The entry point returns
++// the Vector by value, so the compiler returns it as this platform's ABI says, the way the game's own function does.
 +template <int Func, typename... A, void (*Target)(Hook *, Vector *, void *, A...)>
 +struct HamEntry_<Func, void (*)(Hook *, Vector *, void *, A...), Target>
 +{
@@ -1884,7 +1886,7 @@ index 3789c3e..38a2f29 100644
  /**
   * CDetours class for SourceMod Extensions by pRED*
 diff --git a/public/memtools/MemoryUtils.cpp b/public/memtools/MemoryUtils.cpp
-index da15bce..cadc2bf 100644
+index da15bce..161e2f9 100644
 --- a/public/memtools/MemoryUtils.cpp
 +++ b/public/memtools/MemoryUtils.cpp
 @@ -69,25 +69,8 @@ MemoryUtils g_MemUtils;
@@ -1915,7 +1917,18 @@ index da15bce..cadc2bf 100644
  #endif
  }
  
-@@ -299,6 +282,8 @@ void *MemoryUtils::ResolveSymbol(void *handle, const char *symbol)
+@@ -158,6 +141,10 @@ void *MemoryUtils::ResolveSymbol(void *handle, const char *symbol)
+ 
+ 	return GetProcAddress((HMODULE)handle, symbol);
+ 	
++#elif defined(__linux__) && defined(__LP64__)
++	// Outpost: the ELF reader below reads only 32-bit libraries. Exported symbols are enough here.
++	return dlsym(handle, symbol);
++
+ #elif defined(__linux__)
+ 
+ 	void *addr = dlsym(handle, symbol);
+@@ -299,6 +286,8 @@ void *MemoryUtils::ResolveSymbol(void *handle, const char *symbol)
  	munmap(file_hdr, dlstat.st_size);
  	return symbol_entry ? symbol_entry->address : NULL;
  
@@ -1924,7 +1937,18 @@ index da15bce..cadc2bf 100644
  #elif defined(__APPLE__)
  	
  	uintptr_t dlbase, linkedit_addr;
-@@ -571,6 +556,8 @@ bool MemoryUtils::GetLibraryInfo(const void *libPtr, DynLibInfo &lib)
+@@ -502,6 +491,10 @@ bool MemoryUtils::GetLibraryInfo(const void *libPtr, DynLibInfo &lib)
+ 	/* Finally, we can do this */
+ 	lib.memorySize = opt->SizeOfImage;
+ 
++#elif defined(__linux__) && defined(__LP64__)
++	// Outpost: as above, only 32-bit libraries are read.
++	return false;
++
+ #elif defined(__linux__)
+ 
+ 	Dl_info info;
+@@ -571,6 +564,8 @@ bool MemoryUtils::GetLibraryInfo(const void *libPtr, DynLibInfo &lib)
  		}
  	}
  

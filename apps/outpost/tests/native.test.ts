@@ -81,16 +81,84 @@ const CSTRIKE_GAMEDATA = `"Games"
 
 // Without the buy aliases the cstrike module can't tell what a typed buy command buys, so CS_OnBuyAttempt and
 // CS_OnBuy never fire for one, and Outpost's shield rule could not block it.
-test("the cstrike module's gamedata keeps upstream's buy aliases and leaves out its x86 signatures", () => {
+/** Runs a Python expression with native/gamedata.py imported as gamedata and the input text as `text`. */
+function gamedata(expression: string, input: string): string {
   const native = fileURLToPath(new URL('../native', import.meta.url))
-  const script = 'import sys; sys.path.insert(0, sys.argv[1]); import gamedata; print(gamedata.items_only(sys.stdin.read()), end="")'
+  const script = `import sys; sys.path.insert(0, sys.argv[1]); import gamedata; text = sys.stdin.read(); print(${expression}, end="")`
   // Windows installs Python 3 as python, without a python3 command.
   const python = process.platform === 'win32' ? 'python' : 'python3'
   // Python's stdout writes \r\n line ends on Windows; the file gamedata.py writes is the same text.
-  const kept = execFileSync(python, ['-I', '-c', script, native], { input: CSTRIKE_GAMEDATA, encoding: 'utf8' })
-    .replaceAll('\r\n', '\n')
+  return execFileSync(python, ['-I', '-c', script, native], { input, encoding: 'utf8' }).replaceAll('\r\n', '\n')
+}
+
+test("the cstrike module's gamedata keeps upstream's buy aliases and leaves out its x86 signatures", () => {
+  const kept = gamedata('gamedata.items_only(text)', CSTRIKE_GAMEDATA)
   assert.match(kept, /"shield" \{ "itemid" "35" \}/)
   assert.doesNotMatch(kept, /Signatures|CanPlayerBuy/)
   assert.equal(kept.split('{').length, kept.split('}').length, 'its braces balance')
   assert.match(kept, /^"Games"\n\{\n\t"#default"/)
+})
+
+// Upstream's member offsets, one per platform, as in entities.games/cstrike/offsets-cbaseplayer.txt.
+const MEMBER_GAMEDATA = `"Games"
+{
+	"#default"
+	{
+		"Classes"
+		{
+			"CBasePlayer"
+			{
+				"Offsets"
+				{
+					"m_iAccount"  // int
+					{
+						"type"      "integer"
+
+						"windows"   "460"
+						"linux"     "480"
+						"mac"       "480"
+					}
+				}
+			}
+		}
+	}
+}
+`
+
+// AMX Mod X reads the offset under its own platform's name, so a Linux build with only "mac" offsets would find none.
+test('gamedata gives each member the offset measured here, under the platform name AMX Mod X reads', () => {
+  for (const key of ['mac', 'linux']) {
+    const text = gamedata(`gamedata.rewrite(text, {("CBasePlayer", "m_iAccount"): 1184}, "${key}")`, MEMBER_GAMEDATA)
+    const offsets = [...text.matchAll(/^\t*"(windows|linux|mac)"\s+"(\d+)"$/gm)].map(([, name, value]) => [name, value])
+    assert.deepEqual(offsets, [[key, '1184']], key)
+    assert.match(text, /"type"\s+"integer"/)
+  }
+})
+
+// Metamod's POSIX code (dlopen, paths, the module handle) was switched from Linux to Apple for the Mac build. It must
+// cover both, with each one's plugins.ini platform name and library extension.
+test('Metamod keeps its POSIX code for Linux as well as Apple', () => {
+  const posix = '#if defined(__linux__) || defined(__APPLE__)'
+  for (const file of ['metamod/h_export.cpp', 'metamod/mreg.cpp', 'metamod/osdep.cpp', 'metamod/osdep_p.cpp', 'metamod/osdep.h']) {
+    const lines = addedTo('metamod-p.patch', file)
+    assert.ok(lines.includes(posix), `${file} keeps its POSIX code for Linux`)
+    assert.ok(!lines.includes('#ifdef __APPLE__'), `${file} has no Apple-only POSIX code`)
+  }
+  const platform = addedTo('metamod-p.patch', 'metamod/osdep.h').join('\n')
+  assert.match(platform, /# {2}if defined\(__APPLE__\)\n\t#define PLATFORM\t"mac"\n\t#define PLATFORM_DLEXT\t"\.dylib"\n# {2}else\n/)
+  assert.match(platform, /\t#define PLATFORM_DLEXT\t"\.so"/)
+})
+
+// CBaseEntity::pev follows the 8-byte vtable pointer in every 64-bit build. Ham Sandwich reads entities through it.
+test('the virtual gamedata puts pev after an 8-byte vtable pointer on Linux and macOS', () => {
+  const lines = addedTo('amxx.patch', 'gamedata/common.games/virtual.games/cstrike/offsets-common.txt')
+  assert.ok(lines.some(line => /^\s+"linux"\s+"8"$/.test(line)), 'linux')
+  assert.ok(lines.some(line => /^\s+"mac"\s+"8"$/.test(line)), 'mac')
+})
+
+// Upstream reads a Linux library's symbols with a 32-bit ELF parser, which misreads a 64-bit one.
+test('AMX Mod X looks up symbols with dlsym in a 64-bit Linux build', () => {
+  const lines = addedTo('amxx.patch', 'public/memtools/MemoryUtils.cpp')
+  assert.deepEqual(lines.filter(line => line === '#elif defined(__linux__) && defined(__LP64__)').length, 2)
+  assert.ok(lines.includes('\treturn dlsym(handle, symbol);'))
 })

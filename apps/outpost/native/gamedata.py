@@ -1,4 +1,4 @@
-"""Write the AMX Mod X gamedata Outpost ships for the Apple Silicon game library.
+"""Write the AMX Mod X gamedata Outpost ships for this platform's 64-bit game library.
 
 Upstream gamedata holds x86 offsets. This module keeps upstream's CS files and member names, but measures every
 member offset again by compiling ReGameDLL's own headers, at the revision the game library was built from, for this
@@ -7,6 +7,7 @@ wrong field.
 """
 import os
 from pathlib import Path
+import platform
 import re
 import subprocess
 import tempfile
@@ -26,7 +27,8 @@ SIZES = {'boolean': 1, 'character': 1, 'short': 2, 'integer': 4, 'float': 4, 'st
 INCLUDES = ['', 'engine', 'common', 'dlls', 'game_shared', 'pm_shared', 'regamedll', 'public', 'public/regamedll']
 MASTER_HEADER = '''/**
  * Outpost: the gamedata this runtime ships, written by native/gamedata.py. Member offsets are measured from
- * ReGameDLL's headers for the Apple Silicon game library. Upstream's x86 signatures and engine offsets are left out.
+ * ReGameDLL's headers for this platform's 64-bit game library. Upstream's x86 signatures and engine offsets are
+ * left out.
  */
 
 "Game Master"
@@ -47,12 +49,17 @@ def members(text):
 
 def measure(pairs, regamedll):
     """Compiles a program that prints each member's offset and size. Returns {(class, member): (offset, size)}."""
-    sdk = subprocess.check_output(['xcrun', '--show-sdk-path'], text=True).strip()
+    # On macOS the C++ headers are in the SDK. Elsewhere clang++ finds its own.
+    if platform.system() == 'Darwin':
+        sdk = subprocess.check_output(['xcrun', '--show-sdk-path'], text=True).strip()
+        system = ['-isystem', sdk + '/usr/include/c++/v1']
+    else:
+        system = []
     with tempfile.TemporaryDirectory() as work:
         work = Path(work)
         (work / 'version').mkdir()
         (work / 'version/appversion.h').write_text('#pragma once\n#define APP_VERSION "outpost-gamedata"\n')
-        flags = ['clang++', '-std=c++14', '-isystem', sdk + '/usr/include/c++/v1', '-w', '-Wno-invalid-offsetof',
+        flags = ['clang++', '-std=c++14', *system, '-w', '-Wno-invalid-offsetof',
                  '-ferror-limit=0', '-I' + str(work), *('-I' + str(regamedll / d) for d in INCLUDES),
                  *('-D' + d for d in DEFINES)]
         wanted = list(pairs)
@@ -75,8 +82,11 @@ def measure(pairs, regamedll):
     return {pair: (int(values[2 * i]), int(values[2 * i + 1])) for i, pair in enumerate(wanted)}
 
 
-def rewrite(text, offsets):
-    """Gives each member one "mac" offset in place of upstream's per-platform values, and removes the rest."""
+def rewrite(text, offsets, key='mac'):
+    """Gives each member one offset for the platform key in place of upstream's per-platform values, and removes the
+    rest."""
+    quoted = f'"{key}"'
+
     def section(match):
         name, body = match.group(1), match.group(2)
 
@@ -85,7 +95,7 @@ def rewrite(text, offsets):
             if offset is None:
                 return ''
             inner = re.sub(r'\n\t*"(windows|linux|mac)"\s+"[^"]*"', '', block.group(4)).rstrip()
-            return f'{block.group(1)}{inner}\n\t\t\t\t\t\t"mac"       "{offset}"\n\t\t\t\t\t}}\n'
+            return f'{block.group(1)}{inner}\n\t\t\t\t\t\t{quoted:<12}"{offset}"\n\t\t\t\t\t}}\n'
 
         body = re.sub(r'(^\t\t\t\t\t"(\w+)"[^\n]*\n(\t\t\t\t\t\{))(.*?)\n\t\t\t\t\t\}\n', member, body, flags=re.M | re.S)
         return f'\t\t\t"{name}"\n\t\t\t{{{body}\n\t\t\t}}'
@@ -108,8 +118,9 @@ def items_only(text):
     raise ValueError('game.cstrike.txt has an unclosed ItemInfos block')
 
 
-def write(upstream, regamedll, root):
-    """Writes the gamedata folder at root from upstream (AMX Mod X gamedata/common.games, patched) and ReGameDLL."""
+def write(upstream, regamedll, root, key='mac'):
+    """Writes the gamedata folder at root from upstream (AMX Mod X gamedata/common.games, patched) and ReGameDLL, with
+    offsets under the platform key AMX Mod X reads here: mac or linux."""
     upstream, output = Path(upstream), Path(root) / 'common.games'
     files = sorted(p.relative_to(upstream) for folder in MEMBER_FOLDERS for p in (upstream / folder).glob('*.txt')
                    if p.name.startswith('offsets-'))
@@ -127,7 +138,7 @@ def write(upstream, regamedll, root):
         if not any(pair in offsets for pair, _ in members(text)):
             continue
         (output / file).parent.mkdir(parents=True, exist_ok=True)
-        (output / file).write_text(rewrite(text, offsets))
+        (output / file).write_text(rewrite(text, offsets, key))
         shipped.append(str(file))
     master(output, shipped)
     # fakemeta's get/set_gamerules_* natives read their own master file, with paths from that folder.
@@ -149,4 +160,4 @@ def write(upstream, regamedll, root):
 
 if __name__ == '__main__':
     import sys
-    write(*sys.argv[1:4])
+    write(*sys.argv[1:5])

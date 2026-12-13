@@ -1,4 +1,4 @@
-"""Build the experimental Apple Silicon AMX Mod X runtime and bundled Pawn plugins."""
+"""Build the 64-bit AMX Mod X runtime and bundled Pawn plugins for this machine: Apple Silicon or Linux x64."""
 import concurrent.futures
 import os
 from pathlib import Path
@@ -8,14 +8,36 @@ import shutil
 import struct
 import subprocess
 import tempfile
+from typing import List, NamedTuple
 import zlib
 
 import gamedata
 import zombie
 
+
+class Target(NamedTuple):
+    name: str
+    library: str  # Extension of a shared library.
+    module: str  # What follows a module's name: AMX Mod X looks for <name>_amxx_amd64.so on 64-bit Linux.
+    platform: str  # The gamedata platform key AMX Mod X reads.
+    defines: List[str]  # AMX Mod X's own platform definitions.
+    flags: List[str]  # Compiler flags for every library.
+    shared: List[str]  # Link flags for a shared library.
+
+
+TARGETS = {
+    ('Darwin', 'arm64'): Target('darwin-arm64', '.dylib', '_amxx.dylib', 'mac', ['-DOSX', '-D_OSX'], [], ['-dynamiclib']),
+    # As upstream builds for Linux: hidden symbols, so one library's globals never bind to another's. The C++ runtime
+    # is linked in and kept private, so the libraries run on older systems than the one that built them.
+    ('Linux', 'x86_64'): Target('linux-x64', '.so', '_amxx_amd64.so', 'linux',
+                                ['-DLINUX', '-D_LINUX'], ['-fvisibility=hidden', '-fvisibility-inlines-hidden'],
+                                ['-shared', '-static-libstdc++', '-static-libgcc', '-Wl,--exclude-libs,ALL',
+                                 '-Wl,--no-undefined', '-ldl', '-lm']),
+}
+TARGET = TARGETS.get((platform.system(), platform.machine()))
 HERE = Path(__file__).resolve().parent
 CACHE = HERE.parent / '.runtime/amxx-cache'
-OUTPUT = HERE.parent / 'build/amxx-darwin-arm64'
+OUTPUT = HERE.parent / 'build' / ('amxx-' + (TARGET.name if TARGET else 'unsupported'))
 # AMTL is the public/amtl gitlink at the pinned AMX Mod X revision.
 REPOS = {
     'war3ft': ('wc3mods/war3ft', '31aaf3e434aba9c2a869ef89da5c2885f47efbcb'),
@@ -61,14 +83,22 @@ def sources(directory):
     return [base / f for f in re.findall(r"'([^']+?\.c(?:pp)?)'", (base / 'AMBuilder').read_text())]
 
 
+def cxx_includes():
+    """The C++ headers clang++ needs on macOS, where they are in the SDK. Elsewhere it finds its own."""
+    if platform.system() != 'Darwin':
+        return []
+    sdk = subprocess.check_output(['xcrun', '--show-sdk-path'], text=True).strip()
+    return ['-isystem', sdk + '/usr/include/c++/v1']
+
+
 def build(name, files, flags, link):
     print('Building', name, flush=True)
-    sdk = subprocess.check_output(['xcrun', '--show-sdk-path'], text=True).strip()
+    includes = cxx_includes()
 
     def compile_one(item):
         index, source = item
         obj = f'{name}-{index}.o'
-        cpp = ['clang++', '-std=c++14', '-isystem', sdk + '/usr/include/c++/v1']
+        cpp = ['clang++', '-std=c++14', *includes]
         compiler = cpp if source.suffix == '.cpp' else ['clang', '-std=gnu11']
         run(*compiler, '-w', '-O1', '-DNDEBUG', '-fPIC', '-fno-strict-aliasing',
             *flags, '-c', source, '-o', obj)
@@ -85,29 +115,29 @@ def compile_native():
     sdk += ['-I' + str(mm), '-Imetamod-p/hlsdk/common']
     # Select Metamod's POSIX implementations, patched for Darwin and the matching SDK.
     mm_files = [mm / f for f in re.findall(r'\b\w+\.cpp', (mm / 'CMakeLists.txt').read_text())]
-    build('metamod.dylib', mm_files, sdk + ['-Dlinux', '-DXASH_DLSYM_META',
-          '-D__METAMOD_BUILD__', '-DOPT_TYPE="native"'], ['-dynamiclib'])
+    lib, shared = TARGET.library, TARGET.shared
+    build('metamod' + lib, mm_files, sdk + TARGET.flags + ['-Dlinux', '-DXASH_DLSYM_META',
+          '-D__METAMOD_BUILD__', '-DOPT_TYPE="native"'], shared)
     includes = ['public', 'public/sdk', 'public/amtl', 'public/amtl/amtl', 'public/memtools',
                 'third_party', 'third_party/hashing', 'third_party/utf8rewind']
-    pawn = ['-Iamxx/' + d for d in includes] + [
-        '-DPAWN_CELL_SIZE=64', '-DHAVE_STDINT_H', '-DHAVE_I64', '-DOSX', '-D_OSX',
-        '-DPOSIX', '-DAMX_NOPROPLIST', '-DNO_ASM']
+    pawn = ['-Iamxx/' + d for d in includes] + TARGET.defines + TARGET.flags + [
+        '-DPAWN_CELL_SIZE=64', '-DHAVE_STDINT_H', '-DHAVE_I64', '-DPOSIX', '-DAMX_NOPROPLIST', '-DNO_ASM']
     core = sources('amxx/amxmodx') + sources('amxx/third_party/hashing') + sources('amxx/third_party/utf8rewind')
-    build('amxmodx.dylib', core + [HERE / 'war3.cpp'], sdk + pawn + ['-DAMXMODX_BUILD', '-DUTF8REWINDS_EXPORTS',
-          '-Iamxx/amxmodx'], ['-dynamiclib', '-lz'])
+    build('amxmodx' + lib, core + [HERE / 'war3.cpp'], sdk + pawn + ['-DAMXMODX_BUILD', '-DUTF8REWINDS_EXPORTS',
+          '-Iamxx/amxmodx'], shared + ['-lz'])
     csx = 'amxx/modules/cstrike/csx'
-    build('csx_amxx.dylib', sources(csx), sdk + pawn + ['-I' + csx], ['-dynamiclib'])
+    build('csx' + TARGET.module, sources(csx), sdk + pawn + ['-I' + csx], shared)
     # The CStrike module reaches the game through the ReGameDLL API. Its x86 detours build but never run.
     cstrike = 'amxx/modules/cstrike/cstrike'
-    build('cstrike_amxx.dylib', sources(cstrike), sdk + pawn + ['-I' + cstrike], ['-dynamiclib'])
+    build('cstrike' + TARGET.module, sources(cstrike), sdk + pawn + ['-I' + cstrike], shared)
     for module in ['engine', 'fun', 'fakemeta', 'hamsandwich']:
         base = 'amxx/modules/' + module
-        # The x86 LightStyle detour is not used by the ARM64 server.
+        # The x86 LightStyle detour is not used by a 64-bit server.
         files = [f for f in sources(base) if 'CDetour' not in f.parts]
-        build(module + '_amxx.dylib', files, sdk + pawn + ['-I' + base], ['-dynamiclib'])
+        build(module + TARGET.module, files, sdk + pawn + ['-I' + base], shared)
     compiler = [f for f in sources('amxx/compiler/libpc300')
                 if f.name not in ('pawncc.c', 'libpawnc.c', 'prefix.c')]
-    build('pawncc', compiler, pawn + ['-Iamxx/compiler/libpc300'], [])
+    build('pawncc', compiler, pawn + ['-Iamxx/compiler/libpc300'], ['-lm'])
 
 
 def compile_plugin(source, includes=()):
@@ -128,8 +158,8 @@ def compile_plugin(source, includes=()):
 
 
 def main():
-    if platform.system() != 'Darwin' or platform.machine() != 'arm64':
-        raise SystemExit('This AMX Mod X port requires Apple Silicon macOS.')
+    if not TARGET:
+        raise SystemExit('This AMX Mod X port builds on Apple Silicon macOS and on Linux x64.')
     CACHE.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=CACHE) as work:
         os.chdir(work)
@@ -146,13 +176,13 @@ def main():
         shutil.copy('war3ft/data/lang/war3FT.txt', OUTPUT)
         shutil.copy('war3ft/wc3.css', OUTPUT)
         shutil.copytree('war3ft/configs/war3ft', OUTPUT / 'war3ft', dirs_exist_ok=True)
-        # The core and its modules read gamedata, measured here for the Apple Silicon game library.
+        # The core and its modules read gamedata, measured here for this platform's game library.
         shutil.rmtree(OUTPUT / 'gamedata', ignore_errors=True)
-        gamedata.write('amxx/gamedata/common.games', 'regamedll/regamedll', OUTPUT / 'gamedata')
+        gamedata.write('amxx/gamedata/common.games', 'regamedll/regamedll', OUTPUT / 'gamedata', TARGET.platform)
         # Outpost installs the gamedata only for a game library built from this revision.
         (OUTPUT / 'regamedll.txt').write_text(REPOS['regamedll'][1] + '\n')
         zombie.build(CACHE, HERE / 'zp508.patch', HERE / 'zombie_plague', compile_plugin, OUTPUT / 'zombie_plague')
-        for pattern in ['*.dylib', '*.amxx']:
+        for pattern in ['*' + TARGET.library, '*.amxx']:
             for file in Path.cwd().glob(pattern):
                 shutil.copy2(file, OUTPUT)
         # Runtime checks for tests/amxx-runtime.ts, kept apart from the plugins Outpost installs.
