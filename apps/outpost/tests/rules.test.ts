@@ -51,6 +51,8 @@ test('each rule sets its console variables', () => {
   }
   // Every rule says when it reaches a running server.
   assert.deepEqual(Object.keys(ruleApplies).sort(), Object.keys(defaultRules()).sort())
+  // Not at the next round: players already in a team keep their own money.
+  assert.equal(ruleApplies.startMoney, 'new players')
 })
 
 test('a live change sends only the variables that changed', () => {

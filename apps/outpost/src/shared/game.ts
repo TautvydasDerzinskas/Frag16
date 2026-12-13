@@ -3,12 +3,13 @@
 import type { Bots, Rules } from './types.ts'
 
 /** When a change saved while the server runs takes effect. */
-export type Applies = 'now' | 'next round' | 'new bots'
+export type Applies = 'now' | 'next round' | 'new players' | 'new bots'
 
 export const ruleApplies: Record<keyof Rules, Applies> = {
   friendlyFire: 'now', shield: 'now', teamBalance: 'next round', allTalk: 'now', flashlight: 'now', footsteps: 'now',
   kickTeamKillers: 'now', deadView: 'now', roundTime: 'next round', freezeTime: 'next round', buyTime: 'next round',
-  startMoney: 'next round'
+  // The game gives start money to a player who joins a team. Players already in a team keep their own.
+  startMoney: 'new players'
 }
 
 /** Values from `from` to `to`, `by` apart. */
