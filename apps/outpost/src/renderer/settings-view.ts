@@ -23,7 +23,9 @@ export type Emphasis = { text: string; strong?: boolean }[]
 export function botSentence(bots: Bots, state: ServerState, slots: number): Emphasis {
   if (!bots.enabled) return [{ text: 'Bots are off.' }]
   if (!isActive(state.status)) {
-    return [{ text: 'When the server runs, bots keep it at ' }, { text: plural(bots.fill, 'player', 'players'), strong: true },
+    // Bots always leave one slot free for a person to join (botCount).
+    const total = Math.min(bots.fill, slots - 1)
+    return [{ text: 'When the server runs, bots keep it at ' }, { text: plural(total, 'player', 'players'), strong: true },
       { text: bots.waitForPlayer ? ' once someone joins.' : '.' }]
   }
   const online = people(state)

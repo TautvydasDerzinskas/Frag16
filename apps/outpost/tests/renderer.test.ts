@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { keyStep } from '../src/renderer/controls.ts'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
 import { botSentence, botsBlocked, botsStatus, capacityLabel, people, savingNote, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
@@ -179,6 +180,8 @@ test('the bot sentence says how many bots play beside the people online', () => 
   assert.equal(plain(botSentence({ ...fillTo6, waitForPlayer: false }, running(0, 6), 16)), 'No one online, so 6 bots play. One leaves each time someone joins.')
   assert.equal(plain(botSentence({ ...fillTo6, enabled: false }, running(3, 0), 16)), 'Bots are off.')
   assert.equal(plain(botSentence(fillTo6, { status: 'Offline' }, 16)), 'When the server runs, bots keep it at 6 players once someone joins.')
+  // Bots leave a slot free, so a fill as large as the server stops one short of it.
+  assert.equal(plain(botSentence({ ...fillTo6, fill: 4 }, { status: 'Offline' }, 4)), 'When the server runs, bots keep it at 3 players once someone joins.')
   // The counts are bold, the rest plain.
   assert.deepEqual(botSentence(fillTo6, running(3, 3), 16).filter(part => part.strong).map(part => part.text), ['3 people', '3 bots'])
 })
@@ -211,4 +214,20 @@ test('the status bar and dock count bots apart from people', () => {
   assert.equal(capacityLabel({ status: 'Online', players: 2, bots: 1 }, 16), '1 + 1 bot / 16')
   assert.equal(capacityLabel({ status: 'Online', players: 2 }, 16), '2 / 16')
   assert.equal(capacityLabel({ status: 'Offline' }, 12), '0 / 12')
+})
+
+// The buttons are disabled at either end, but the arrow keys called the step all the same, so "Fill to" could go to 0
+// bots or past the server's slots.
+test("a stepper's arrow keys stop where its buttons do", () => {
+  const on = { disabled: false }
+  const off = { disabled: true }
+  assert.equal(keyStep('ArrowUp', on, on), 1)
+  assert.equal(keyStep('ArrowRight', on, on), 1)
+  assert.equal(keyStep('ArrowDown', on, on), -1)
+  assert.equal(keyStep('ArrowLeft', on, on), -1)
+  assert.equal(keyStep('ArrowDown', off, on), 0)
+  assert.equal(keyStep('ArrowLeft', off, on), 0)
+  assert.equal(keyStep('ArrowUp', on, off), 0)
+  assert.equal(keyStep('ArrowDown', on, off), -1)
+  assert.equal(keyStep('Enter', on, on), undefined)
 })

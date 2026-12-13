@@ -104,7 +104,7 @@ export function init(change: (patch: Change) => void): void {
   ruleSwitch(change, 'allTalk', 'All talk', 'Both teams and the dead hear everyone.')
   ruleSwitch(change, 'flashlight', 'Flashlight')
   ruleSwitch(change, 'footsteps', 'Footsteps')
-  ruleSwitch(change, 'kickTeamKillers', 'Kick team killers', 'They also sit out the next round.')
+  ruleSwitch(change, 'kickTeamKillers', 'Kick team killers', 'After three team kills.')
   const view = choice('Dead players watch', [['team', 'Own team'], ['any', 'Anyone']] as const,
     value => change({ rules: { deadView: value } }))
   const viewRow = settingRow('Dead players watch', view)

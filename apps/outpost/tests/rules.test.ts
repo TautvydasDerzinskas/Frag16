@@ -32,17 +32,27 @@ test('game rules of the wrong kind or out of range are refused', () => {
   assert.equal(validateRules({ roundTime: 9, buyTime: 0.25, freezeTime: 0 }).roundTime, 9)
 })
 
+// The game library's own defaults (ReGameDLL's dlls/game.cpp, voice_gamemgr.cpp; the engine's mp_footsteps), apart from
+// a 2.5-minute round. A profile from before the rules existed ran with these, so a new one must not change them.
+const STOCK = ['mp_friendlyfire 0', 'mp_autoteambalance 1', 'mp_limitteams 2', 'sv_alltalk 0', 'mp_flashlight 0',
+  'mp_footsteps 1', 'mp_autokick 1', 'mp_forcecamera 0', 'mp_forcechasecam 0', 'mp_roundtime 2.5', 'mp_freezetime 6',
+  'mp_buytime 1.5', 'mp_startmoney 800']
+
+test("new servers keep the game's own rules, apart from the round time", () => {
+  assert.deepEqual(ruleCvars(defaultRules()), STOCK)
+  assert.deepEqual(ruleCvars(validateRules(undefined)), STOCK)
+})
+
 test('each rule sets its console variables', () => {
-  const lines = ruleCvars(defaultRules())
-  assert.deepEqual(lines, ['mp_friendlyfire 0', 'mp_autoteambalance 1', 'mp_limitteams 2', 'sv_alltalk 0', 'mp_flashlight 1',
-    'mp_footsteps 1', 'mp_autokick 1', 'mp_tkpunish 1', 'mp_forcecamera 1', 'mp_forcechasecam 1', 'mp_roundtime 2.5',
-    'mp_freezetime 6', 'mp_buytime 1.5', 'mp_startmoney 800'])
-  const open = ruleCvars({ ...defaultRules(), teamBalance: false, deadView: 'any', kickTeamKillers: false })
-  for (const line of ['mp_autoteambalance 0', 'mp_limitteams 0', 'mp_forcecamera 0', 'mp_forcechasecam 0', 'mp_autokick 0', 'mp_tkpunish 0']) {
+  const open = ruleCvars({ ...defaultRules(), teamBalance: false, deadView: 'team', kickTeamKillers: false, flashlight: true })
+  for (const line of ['mp_autoteambalance 0', 'mp_limitteams 0', 'mp_forcecamera 1', 'mp_forcechasecam 1', 'mp_autokick 0',
+    'mp_flashlight 1']) {
     assert.ok(open.includes(line), line)
   }
   // Every rule says when it reaches a running server.
   assert.deepEqual(Object.keys(ruleApplies).sort(), Object.keys(defaultRules()).sort())
+  // Not at the next round: players already in a team keep their own money.
+  assert.equal(ruleApplies.startMoney, 'new players')
 })
 
 test('a live change sends only the variables that changed', () => {

@@ -37,7 +37,7 @@ Players need their own compatible game content and [Xash3D FWGS with CS16Client]
 
 ## Game rules and bots
 
-**Game rules** holds friendly fire, the tactical shield, team balance, all talk, flashlight, footsteps, kicking team killers and what dead players may watch, plus round time (1–9 minutes), freeze time (0–15 seconds), buy time (15 seconds to 5 minutes) and start money ($800–$16,000). New servers use Counter-Strike 1.6's defaults, except for rounds of 2 minutes 30 seconds and no shield. The rules go into `server.cfg`, so every map keeps them. Saving while the server runs sends only the changed settings to its console, and nothing restarts. Each row's tag says when a change takes effect: **now** or **next round**.
+**Game rules** holds friendly fire, the tactical shield, team balance, all talk, flashlight, footsteps, kicking team killers and what dead players may watch, plus round time (1–9 minutes), freeze time (0–15 seconds), buy time (15 seconds to 5 minutes) and start money ($800–$16,000). New servers use Counter-Strike 1.6's defaults, except for rounds of 2 minutes 30 seconds and no shield. The rules go into `server.cfg`, so every map keeps them. Saving while the server runs sends only the changed settings to its console, and nothing restarts. Each row's tag says when a change takes effect: **now**, **next round**, or for start money **new players**, since players already in a team keep their own money.
 
 The shield rule needs AMX Mod X, because Outpost's own `outpost_rules` plugin blocks the purchase. Zombie Plague sets flashlight and buy time itself, so those rows are locked while it is on.
 
