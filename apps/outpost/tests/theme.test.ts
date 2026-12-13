@@ -47,3 +47,15 @@ test("Outpost's phone query matches the breakpoint its stylesheet uses", async (
   assert.ok(narrow, 'app.scss sets $narrow')
   assert.equal(phoneQuery, `(max-width: ${narrow})`)
 })
+
+test('a disabled primary button looks disabled, as every other button does', async () => {
+  const sass = await import('sass')
+  const css = sass.compile(path.join(ROOT, 'apps/outpost/src/renderer/styles/app.scss'), {
+    loadPaths: [path.join(ROOT, 'apps/outpost/node_modules')], style: 'expanded'
+  }).css
+  // The accent colour must not reach a disabled button, or it would win over the theme's muted disabled colour.
+  const colours = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selectors, body]) => /(^|;)\s*color:/.test(body ?? '') && selectors?.split(',').some(one => /\.btn\.primary\s*$/.test(one)))
+    .map(([rule]) => rule.trim())
+  assert.deepEqual(colours, [])
+})

@@ -66,9 +66,13 @@ h1.h {
     cursor: default;
   }
 
+  // The accent leaves a disabled button, which takes the muted colour above like any other.
   &.primary {
-    color: var(--accent-text);
     font-weight: bold;
+
+    &:not(:disabled, [aria-disabled="true"]) {
+      color: var(--accent-text);
+    }
   }
 
   &.sm {
