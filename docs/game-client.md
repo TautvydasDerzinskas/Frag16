@@ -139,6 +139,20 @@ any server, because they read what the server already sends every client:
   slots 42 and 43. While dead, a button above the spectator bar runs `votekick` (or K) once the server says it's
   ready, and otherwise says why not: kills still needed, a wait counting down, a vote already on, a team too small.
   The vote itself is the plugin's menu, 1 yes or 2 no.
+- **Admin command bar** (`match/admin.ts`, `match/adminBar.ts`, `overlay/AdminBar.tsx`; `design/admin-menu.html`,
+  option C): on servers with Outpost's admin plugin, F2 opens one search box at the top of the screen; the pause bar's
+  Admin menu button and an F2 key in the spectator bar open it too. With nothing typed it lists what the admin may
+  do: commands (restart the round, a map vote, bots), players, then maps, each map with when it last ran. Typing
+  finds any of them; Enter or → opens a player or a map, whose actions sit on letter keys (S slap, Y slay, T/C/P
+  move, K kick, B ban, A make a moderator), with a ban's length or a role on digits one level further. V puts maps
+  on the next vote, which fills up with the maps played least lately. Esc clears the search, then goes up a level,
+  then closes; F2 closes from anywhere; Tab jumps between groups. While it's open it has the keyboard: key ups still
+  reach the game, so a key held as it opened is let go. The plugin sends each player's role as StatusValue slot 44,
+  and the bar asks for its lists with `oa_list`, whose answer comes back as console lines starting `[oa] ` (each
+  under AMX Mod X's 125-byte console limit) that never reach the console. The bar offers only what the role allows,
+  by the rules in `outpost_admin.inc`, and the plugin still decides. A player without a role gets a box for an
+  invite code instead (`admin CODE`). The server knows an admin again by a secret this browser keeps per server
+  (`lib/game/adminKey.ts`) and sends as userinfo `_oa` when joining; the plugin keeps only its hash.
 - **War3FT's XP** (`match/war3.ts` parseWar3Award): its chat lines about XP gained or lost ("You have been awarded
   25 XP for killing the enemy") and its "You gained a Level" become a pop-up beside the War3FT panel for 3.2 seconds,
   parts that come within 1.5 seconds added up ("+35 XP, Kill · Headshot"). While dead the panel shows the player

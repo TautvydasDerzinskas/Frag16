@@ -1,5 +1,6 @@
 // The match as the in-game screens show it, built from the server's HUD messages by a pure reducer. Each part of
 // the state is replaced only when it changes, so a screen re-renders only for its own part.
+import { type Admin, type AdminLists, applyAdminSlot, isAdminSlot } from "./admin";
 import type { Announcement } from "./announce";
 import { ROUND_END_JOIN_MS, type RoundResult, type RoundStats } from "./roundEnd";
 import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
@@ -61,6 +62,8 @@ export type MatchState = {
   zombie: Zombie | null;
   /** Whether we may start a vote kick, from Outpost's vote kick plugin (see voteKick.ts); null on servers without it. */
   voteKick: VoteKick | null;
+  /** Our role and the admin command bar's lists, from Outpost's admin plugin (see admin.ts); null on servers without it. */
+  admin: Admin | null;
   /** The latest deaths and infections, oldest first, for the kill feed. */
   kills: readonly Kill[];
   /** The camera of a dead player or a spectator. */
@@ -111,6 +114,7 @@ export const initialState = (): MatchState => ({
   xpGain: null,
   zombie: null,
   voteKick: null,
+  admin: null,
   kills: [],
   spectator: { mode: 0, target: 0, health: {}, war3: {} },
   chat: [],
@@ -266,6 +270,10 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
         const voteKick = applyVoteKickSlot(state.voteKick, index, value, now);
         return voteKick === state.voteKick ? state : { ...state, voteKick };
       }
+      if (isAdminSlot(index)) {
+        const admin = applyAdminSlot(state.admin, value);
+        return admin === state.admin ? state : { ...state, admin };
+      }
       return state.status.values[index] === value ? state : { ...state, status: { ...state.status, values: { ...state.status.values, [index]: value } } };
     }
     case "SpecHealth":
@@ -338,6 +346,12 @@ export function watch(state: MatchState, view: { mode: number; target: number })
   const { spectator } = state;
   if (spectator.mode === view.mode && spectator.target === view.target) return state;
   return { ...state, spectator: { ...spectator, mode: view.mode, target: view.target } };
+}
+
+/** Takes the admin plugin's lists (readListLine), with the role they came with. */
+export function withAdminLists(state: MatchState, lists: AdminLists & { role: Admin["role"] }): MatchState {
+  const { role, ...rest } = lists;
+  return { ...state, admin: { role, lists: role === "none" ? null : rest } };
 }
 
 /** Closes the open menu (a pick was sent, Esc, or its time ran out). */

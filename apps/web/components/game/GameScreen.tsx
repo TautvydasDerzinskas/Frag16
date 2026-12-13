@@ -4,8 +4,11 @@
 // Esc opens a small pause bar instead of the engine's own menu.
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { adminKey } from "@/lib/game/adminKey";
 import { type Engine, stopEngine } from "@/lib/game/engine/boot";
 import { attachMatch, type MatchLink } from "@/lib/game/match/attach";
+import type { MatchStore } from "@/lib/game/match/store";
+import { useMatch } from "@/lib/game/match/useMatch";
 import { describe, joinServer, type JoinStatus } from "@/lib/game/session";
 import { openTransport, type BridgeTarget } from "@/lib/game/transport/open";
 import { LogoIcon } from "../Icons";
@@ -14,7 +17,8 @@ import { LoadingView } from "./LoadingView";
 import { GameOverlay } from "./overlay/GameOverlay";
 import css from "./GameScreen.module.scss";
 
-export type GameServerInfo = { name: string; map: string; players: number; slots: number; region: string | null; amxx: boolean };
+/** `id` is the server's stable ID from the server list: the browser's admin secret is kept per server by it. */
+export type GameServerInfo = { id: string; name: string; map: string; players: number; slots: number; region: string | null; amxx: boolean };
 
 type Props = {
   server: GameServerInfo;
@@ -32,6 +36,22 @@ const initial: JoinStatus = { stage: "engine", progress: { engine: 0, files: 0, 
 // The engine can start only once per page load, and React runs effects twice in development.
 let started = false;
 
+/** The page's storage, or null where the browser refuses it (some private windows throw on access). */
+function pageStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** The pause bar's way into the admin command bar, for admins (Outpost's admin plugin). */
+function AdminMenuButton({ store, onOpen }: { store: MatchStore; onOpen: () => void }) {
+  const admin = useMatch(store, (s) => s.admin !== null && s.admin.role !== "none");
+  if (!admin) return null;
+  return <button type="button" className="btn" onClick={onOpen} aria-keyshortcuts="F2" title="F2">Admin menu</button>;
+}
+
 export function GameScreen({ server, name, guest, loginHref, contentBase, bridge }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | undefined>(undefined);
@@ -39,6 +59,8 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [status, setStatus] = useState(initial);
   const [paused, setPaused] = useState(false);
+  // Each press of the pause bar's Admin menu button, for the overlay to open its admin bar.
+  const [adminAsk, setAdminAsk] = useState(0);
   const pending = useRef<JoinStatus | undefined>(undefined);
   const frame = useRef(0);
 
@@ -58,7 +80,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
     const abort = new AbortController();
     const link = openTransport(bridge);
     joinServer({
-      canvas: canvas.current, contentBase, map: server.map, transport: link, name, signal: abort.signal, onStatus,
+      canvas: canvas.current, contentBase, map: server.map, transport: link, name, adminKey: adminKey(pageStorage(), server.id), signal: abort.signal, onStatus,
       onEnd: (message) => setPhase({ kind: "ended", message }),
       onLine: process.env.NODE_ENV === "development" ? (line) => console.debug("[engine]", line) : undefined,
       onStarted: (booted) => {
@@ -78,7 +100,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
       link.close();
       setPhase({ kind: "failed", message: describe(error) });
     });
-  }, [bridge, contentBase, name, onStatus, server.map]);
+  }, [bridge, contentBase, name, onStatus, server.id, server.map]);
 
   // Esc pauses (the browser releases the mouse on its own); the engine never sees it. With our in-game screens on,
   // their key handler does this, since Esc first closes a screen of ours.
@@ -104,12 +126,22 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
     window.location.assign("/");
   };
   const focusGame = useCallback(() => canvas.current?.focus(), []);
+  // The admin bar closed: the game gets the keyboard back, and the mouse where the browser allows it (a key or a click
+  // closed the bar; after Esc, the next click on the game takes it).
+  const backToGame = useCallback(() => {
+    canvas.current?.focus();
+    void canvas.current?.requestPointerLock?.();
+  }, []);
+  const openAdmin = () => {
+    setPaused(false);
+    setAdminAsk((n) => n + 1);
+  };
 
   return (
     <div className={css.game} data-phase={phase.kind}>
       <canvas ref={canvas} id="canvas" tabIndex={0} aria-label={`Counter-Strike on ${server.name}`} onContextMenu={(e) => e.preventDefault()} />
       {phase.kind === "playing" && match && (
-        <GameOverlay link={match} serverName={server.name} map={server.map} paused={paused} onPause={() => setPaused((p) => !p)} />
+        <GameOverlay link={match} serverName={server.name} map={server.map} paused={paused} onPause={() => setPaused((p) => !p)} adminAsk={adminAsk} onResume={backToGame} />
       )}
       {phase.kind === "loading" && <LoadingView server={server} status={status} name={name} guest={guest} loginHref={loginHref} />}
       {phase.kind === "playing" && paused && (
@@ -117,6 +149,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
           <span className="logo"><LogoIcon />Outpost</span>
           <span className={css.where}><b>{server.name}</b> <span className="mono">{server.map}</span></span>
           <button type="button" className="btn primary" onClick={resume} autoFocus>Resume</button>
+          {match && <AdminMenuButton store={match.store} onOpen={openAdmin} />}
           <button type="button" className="btn" onClick={() => void toggleFullscreen()} aria-keyshortcuts="Alt+Enter" title="Alt+Enter">Full screen</button>
           <button type="button" className="btn" onClick={leave}>Leave server</button>
         </div>

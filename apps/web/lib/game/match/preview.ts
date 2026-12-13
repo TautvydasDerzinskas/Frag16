@@ -3,9 +3,11 @@
 import type { PlayerInfo } from "../engine/players";
 import { SPEC } from "../engine/spectator";
 import { parseAnnouncement } from "./announce";
+import { ADMIN_SLOT, type AdminLists, type Role } from "./admin";
+import { type Bar, CLOSED_BAR, openBar, withQuery } from "./adminBar";
 import { type ChatDraft } from "./chat";
 import { parseRoundStats, roundResult } from "./roundEnd";
-import { apply, initialState, type MatchState, watch, watchedWar3, withAnnouncement, withChat, withRoundEnd, withXpGain } from "./state";
+import { apply, initialState, type MatchState, watch, watchedWar3, withAdminLists, withAnnouncement, withChat, withRoundEnd, withXpGain } from "./state";
 import { parseWar3Spec, type War3Award } from "./war3";
 import { VOTE_KICK_SLOTS } from "./voteKick";
 import { SLOTS } from "./zombie";
@@ -55,6 +57,12 @@ export const MOMENTS = {
   shopItems: "Zombie: extra items",
   shopClasses: "Zombie: zombie class",
   shopWeapons: "Zombie: free weapons",
+  adminBar: "Admin: command bar (F2)",
+  adminFind: "Admin: finding a map",
+  adminPlayer: "Admin: a player's actions",
+  adminBan: "Admin: how long a ban",
+  adminDead: "Admin: dead, F2 in the spectator bar",
+  adminCode: "Admin: an invite code",
 } as const;
 export type Moment = keyof typeof MOMENTS;
 
@@ -89,9 +97,48 @@ const showMenu = (text: string): Message => ({ name: "ShowMenu", data: { keys: 0
 const RADIO_C = "\\yRadio Responses/Reports\\w\n\n1. \"Affirmative\"\n2. \"Enemy spotted\"\n3. \"Need backup\"\n4. \"Sector clear\"\n" +
   "5. \"In position\"\n6. \"Reporting in\"\n7. \"She's gonna blow!\"\n8. \"Negative\"\n9. \"Enemy down\"\n\n0. Exit";
 
+const ROLE_NUMBER: Record<Role, number> = { none: 0, moderator: 1, admin: 2, owner: 3 };
+const ADMIN_SCORES: Message[] = [
+  { name: "ScoreInfo", data: { player: 3, frags: 7, deaths: 4, teamId: 1 } }, { name: "ScoreInfo", data: { player: 7, frags: 12, deaths: 3, teamId: 2 } },
+  { name: "ScoreInfo", data: { player: 8, frags: 3, deaths: 6, teamId: 2 } },
+];
+
 /** The vote kick's state and value in each dead moment, as the plugin numbers them (votekick.inc). */
 const VOTE_KICK_STATES = { dead: [1, 0], deadWait: [3, 192], deadWar3: [2, 2] } as const;
 const voteKick = ([state, value]: readonly [number, number]): Message[] => [slot(VOTE_KICK_SLOTS.value, value), slot(VOTE_KICK_SLOTS.state, state)];
+
+/** The admin moments: our role, and what the plugin's lists say (Viper is a bot, Ghost a moderator). */
+const ADMIN_MOMENTS: Partial<Record<Moment, Role>> = { adminBar: "admin", adminFind: "admin", adminPlayer: "admin", adminBan: "owner", adminDead: "admin", adminCode: "none" };
+const PREVIEW_MAPS = [
+  "de_dust2", "de_inferno", "de_nuke", "de_train", "de_aztec", "de_cbble", "de_chateau", "de_dust", "de_prodigy", "de_storm", "de_survivor",
+  "de_vertigo", "de_piranesi", "de_torn", "cs_office", "cs_italy", "cs_assault", "cs_militia", "cs_backalley", "cs_estate", "cs_havana",
+  "as_oilrig", "awp_dust", "fy_iceworld", "aim_map", "zm_dust_world",
+];
+const PREVIEW_LISTS: AdminLists = {
+  bots: true,
+  map: "de_dust2",
+  players: { 3: { userid: 31, role: "moderator", bot: false }, [PREVIEW_ME]: { userid: 35, role: "admin", bot: false }, 7: { userid: 37, role: "none", bot: false }, 8: { userid: 38, role: "none", bot: true } },
+  maps: PREVIEW_MAPS.map((name, i) => ({ name, minutes: i === 0 ? 0 : i % 7 === 3 ? null : i * 173 })),
+};
+
+/** The command bar each admin moment shows; null where it's closed. */
+export function previewBar(moment: Moment): Bar | null {
+  const role = ADMIN_MOMENTS[moment];
+  if (role === undefined || moment === "adminDead") return null;
+  const bar = { ...openBar(CLOSED_BAR, role), picked: moment === "adminBar" ? ["de_nuke"] : [] };
+  switch (moment) {
+    case "adminFind":
+      return withQuery(bar, "dust");
+    case "adminPlayer":
+      return { ...bar, stack: [...bar.stack, { kind: "player", index: 7 }] };
+    case "adminBan":
+      return { ...bar, stack: [...bar.stack, { kind: "player", index: 7 }, { kind: "ban", index: 7 }], selected: 1 };
+    case "adminCode":
+      return withQuery(bar, "7K2-");
+    default:
+      return bar;
+  }
+}
 
 /** Each moment as [messages long past, messages just now]: the mode started a while ago, or just now. */
 function script(moment: Moment): [Message[], Message[]] {
@@ -118,6 +165,17 @@ function script(moment: Moment): [Message[], Message[]] {
     case "roundDefused":
       // Ghost (T) and Moss (CT) mid-round; the announcement itself comes from SHOUTS, the round's end from ROUND_ENDS.
       return [[...base, human], []];
+    case "adminBar":
+    case "adminFind":
+    case "adminPlayer":
+    case "adminBan":
+    case "adminCode":
+      return [[...base, human, ...ADMIN_SCORES, slot(ADMIN_SLOT, ROLE_NUMBER[ADMIN_MOMENTS[moment]!])], []];
+    case "adminDead":
+      return [[...base, human, ...ADMIN_SCORES, slot(ADMIN_SLOT, 2)], [
+        { name: "DeathMsg", data: { killer: 3, victim: PREVIEW_ME, headshot: true, weapon: "ak47" } },
+        { name: "SpecHealth2", data: { health: 100, player: 7 } }, { name: "SpecHealth", data: { health: 64 } }, ...voteKick([1, 0]),
+      ]];
     case "dead":
     case "deadWait":
     case "deadWar3":
@@ -218,11 +276,12 @@ export function previewState(moment: Moment, now: number): MatchState {
   const [past, recent] = script(moment);
   const state = past.reduce((s, m) => apply(s, m, now - 60_000), initialState());
   // The camera is read from the client, not sent: the dead watch Moss in first person; War3FT notes his race.
-  const dead = moment === "dead" || moment === "deadWait" || moment === "deadWar3";
+  const dead = moment === "dead" || moment === "deadWait" || moment === "deadWar3" || moment === "adminDead";
   const camera = dead ? watch(state, { mode: SPEC.inEye, target: 7 }) : state;
   const note = parseWar3Spec("Night Elf Level: 6   XP: 1840/2400\nItem: Claw and Ring x2\nCurrent Health: 64\nArmor: 100");
   const noted = moment === "deadWar3" && note ? watchedWar3(camera, 7, note) : camera;
-  const played = recent.reduce((s, m) => apply(s, m, now), noted);
+  const listed = ADMIN_MOMENTS[moment] && ADMIN_MOMENTS[moment] !== "none" ? withAdminLists(noted, { ...PREVIEW_LISTS, role: ADMIN_MOMENTS[moment]! }) : noted;
+  const played = recent.reduce((s, m) => apply(s, m, now), listed);
   const shout = SHOUTS[moment] && parseAnnouncement(SHOUTS[moment]);
   const shouted = shout ? withAnnouncement(played, shout, now) : moment === "bomb" ? withAnnouncement(played, { kind: "bomb" }, now) : played;
   const [token, statsText] = ROUND_ENDS[moment] ?? [];

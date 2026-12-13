@@ -209,7 +209,7 @@ describe("match state", () => {
   });
 });
 
-const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({ menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: true, typing: false, preview: 0, grenade: null, voteKick: false, ...over });
+const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({ menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: true, typing: false, preview: 0, grenade: null, voteKick: false, admin: false, ...over });
 
 describe("in-game keys", () => {
   it("buys with B and two digits, numbered per team", () => {

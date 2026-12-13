@@ -33,4 +33,13 @@ describe("join commands", () => {
     expect(hudScale(0)).toBe(1);
     expect(hudScale(Number.NaN)).toBe(1);
   });
+
+  it("tells the server's admin plugin this browser's secret, before connecting", () => {
+    const commands = joinCommands("Guest42", "10.0.0.1:27015", 1, "Ab3_-xY9Ab3_-xY9Ab3_-x");
+    expect(commands.indexOf('setinfo _oa "Ab3_-xY9Ab3_-xY9Ab3_-x"')).toBeGreaterThanOrEqual(0);
+    expect(commands.indexOf('setinfo _oa "Ab3_-xY9Ab3_-xY9Ab3_-x"')).toBeLessThan(commands.length - 1);
+    // Without one, or with one that could end the command, nothing is set.
+    expect(joinCommands("Guest42", "10.0.0.1:27015").some((c) => c.startsWith("setinfo _oa"))).toBe(false);
+    expect(joinCommands("Guest42", "10.0.0.1:27015", 1, 'x";quit').some((c) => c.startsWith("setinfo _oa"))).toBe(false);
+  });
 });

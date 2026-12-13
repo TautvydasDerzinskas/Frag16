@@ -20,7 +20,7 @@ const send = (s: MatchState, state: number, v: number, now: number) =>
   apply(apply(s, value(VOTE_KICK_SLOTS.value, v), now), value(VOTE_KICK_SLOTS.state, state), now);
 const at = (state: VoteKick["state"], v = 0, when = 0): VoteKick => ({ state, value: v, at: when });
 const ctx = (voteKick: boolean): KeyContext => ({
-  menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: false, typing: false, preview: 0, grenade: null, voteKick,
+  menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: false, typing: false, preview: 0, grenade: null, voteKick, admin: false,
 });
 
 describe("vote kick", () => {
@@ -50,7 +50,8 @@ describe("vote kick", () => {
     expect(isVoteKickSlot(VOTE_KICK_SLOTS.state) && isVoteKickSlot(VOTE_KICK_SLOTS.value)).toBe(true);
     expect(replacedByUs(store, "StatusValue", Uint8Array.of(VOTE_KICK_SLOTS.state, 1, 0))).toBe(true);
     expect(replacedByUs(store, "StatusValue", Uint8Array.of(VOTE_KICK_SLOTS.value, 44, 1))).toBe(true);
-    expect(replacedByUs(store, "StatusValue", Uint8Array.of(44, 1, 0))).toBe(false);
+    // 44 is the admins' (admin.ts); the next is no one's.
+    expect(replacedByUs(store, "StatusValue", Uint8Array.of(45, 1, 0))).toBe(false);
   });
 
   it("shows the button while the server allows a vote, and says why not otherwise", () => {

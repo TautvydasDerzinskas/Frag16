@@ -571,6 +571,37 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
     }
   }
 
+  // An admin's way into the command bar (F2), in the spectator bar's keys, with Outpost's shield.
+  .adminKey {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    padding: 0 6px 0 4px;
+    border: 0;
+    border-radius: 4px;
+    background: color-mix(in srgb, $gold 16%, transparent);
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+
+    svg {
+      inline-size: 15px;
+      block-size: 15px;
+      margin-inline-end: 4px;
+      color: $gold;
+    }
+
+    &:hover {
+      background: color-mix(in srgb, $gold 28%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+  }
+
   // Above the game's own ammunition counter, which keeps the bottom-right corner.
   .wallet {
     position: absolute;

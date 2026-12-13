@@ -14,9 +14,10 @@ import { withMenuWords } from "./menu";
 import { MatchStore } from "./store";
 import { parseAnnouncement } from "./announce";
 import { parseRoundStats, roundResult } from "./roundEnd";
-import { watchedWar3, withAnnouncement, withChat, withRoundEnd, withWar3Xp, withXpGain } from "./state";
+import { watchedWar3, withAdminLists, withAnnouncement, withChat, withRoundEnd, withWar3Xp, withXpGain } from "./state";
 import { isWar3LevelUp, parseWar3Award, parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
 import { isVoteKickSlot } from "./voteKick";
+import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
 import { isZombieSlot } from "./zombie";
 
 /** HideWeapon bits the game's HUD obeys: health and armour (8), round timer (16), money (32). */
@@ -47,10 +48,10 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
   // The game opens its scoreboard whenever its health is 0 (cs16-client 0.1.2 predates cl_show_scoreboard_on_death).
   // A death's 0 stays ours: the game keeps the health it had, which only draws its own health number, hidden here.
   if (name === "Health") return decode.Health(new MessageReader(bytes)).health === 0;
-  // Zombie Plague's and the vote kick's numbers are for our HUD only.
+  // Zombie Plague's, the vote kick's and the admins' numbers are for our HUD only.
   if (name === "StatusValue") {
     const { index } = decode.StatusValue(new MessageReader(bytes));
-    return isZombieSlot(index) || isVoteKickSlot(index);
+    return isZombieSlot(index) || isVoteKickSlot(index) || isAdminSlot(index);
   }
   // On a Zombie Plague server the HUD's feed shows every death, with infections among them, in the game's corner.
   if (name === "DeathMsg") return store.get().zombie !== null;
@@ -138,6 +139,25 @@ export function takeWar3Award(store: MatchStore, message: TextMsg, now: number =
   return false;
 }
 
+/**
+ * The admin plugin's answers to oa_list, console lines that start "[oa] ": read into the store once the last comes,
+ * and kept out of the console. The listener returns false for the lines it took.
+ */
+export function adminListListener(store: MatchStore): (message: TextMsg) => boolean {
+  let draft: ListDraft | null = null;
+  return (message) => {
+    const text = consoleText(message);
+    const read = text === null ? null : readListLine(draft, text);
+    if (!read) return true;
+    draft = read.draft;
+    if (read.done) {
+      const lists = read.done;
+      store.update((s) => withAdminLists(s, lists));
+    }
+    return false;
+  };
+}
+
 export function attachMatch(booted: Booted): MatchLink {
   const { runtime, engine } = booted;
   if (!runtime) throw new Error("The engine started without its runtime.");
@@ -181,9 +201,10 @@ export function attachMatch(booted: Booted): MatchLink {
     teamOf: (index) => store.get().players[index]?.team,
   });
   listeners.SayText = chat.SayText;
+  const adminLists = adminListListener(store);
   listeners.TextMsg = (bytes) => {
     const message = readTextMsg(bytes);
-    return takeCentreText(store, message) && takeWar3Award(store, message) && chat.TextMsg(bytes);
+    return adminLists(message) && takeCentreText(store, message) && takeWar3Award(store, message) && chat.TextMsg(bytes);
   };
 
   hooks = hookUserMessages(runtime, listeners, (error) => console.warn("[game] HUD message:", error));

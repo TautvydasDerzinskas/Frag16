@@ -17,7 +17,7 @@ import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { VOTE_KICK_COMMAND, voteKickButton } from "@/lib/game/match/voteKick";
 import { watching } from "@/lib/game/match/watching";
-import { BombIcon, CartIcon, DefuserIcon, KickIcon } from "./icons";
+import { BombIcon, CartIcon, DefuserIcon, KickIcon, ShieldIcon } from "./icons";
 import { BoltIcon, ItemIcon, LevelUpIcon, RaceEmblem, XpIcon } from "./war3Icons";
 import { AnnounceFlash, Announcer } from "./Announcer";
 import { Chat } from "./Chat";
@@ -188,8 +188,21 @@ function VoteKick({ store, command }: { store: MatchStore; command: (text: strin
   );
 }
 
+/** An admin's way into the command bar while dead or watching, with the key that opens it anywhere. */
+function AdminKey({ store, onAdmin }: { store: MatchStore; onAdmin: (() => void) | undefined }) {
+  const admin = useMatch(store, (s) => s.admin !== null && s.admin.role !== "none");
+  if (!admin || !onAdmin) return null;
+  return (
+    <button type="button" className={css.adminKey} onClick={onAdmin} aria-keyshortcuts="F2" title="Admin menu (F2)">
+      <ShieldIcon /><kbd>F2</kbd>admin
+    </button>
+  );
+}
+
+type WatchProps = { store: MatchStore; me: number | null; players: PlayerSource | undefined; command: (text: string) => void; onAdmin: (() => void) | undefined };
+
 /** Whom a dead player or a spectator watches, and their health, where the game's spectator bars were. */
-function WatchLabel({ store, me, players, command }: { store: MatchStore; me: number | null; players: PlayerSource | undefined; command: (text: string) => void }) {
+function WatchLabel({ store, me, players, command, onAdmin }: WatchProps) {
   const spectator = useMatch(store, (s) => s.spectator);
   const roster = useMatch(store, (s) => s.players);
   const label = watching({ spectator, players: roster }, me, (index) => players?.read().find((p) => p.index === index)?.name);
@@ -201,7 +214,7 @@ function WatchLabel({ store, me, players, command }: { store: MatchStore; me: nu
           ? <><small>Watching</small><span className={teamClass(label.team)}>{label.name}</span>{label.health !== null && <span className={css.watchHealth}>{label.health} HP</span>}</>
           : <small>Free camera</small>}
       </span>
-      <span className={css.watchKeys}><span><kbd>Click</kbd>next</span><span><kbd>Space</kbd>camera</span></span>
+      <span className={css.watchKeys}><span><kbd>Click</kbd>next</span><span><kbd>Space</kbd>camera</span><AdminKey store={store} onAdmin={onAdmin} /></span>
       <VoteKick store={store} command={command} />
     </div>
   );
@@ -219,10 +232,12 @@ type HudProps = {
   pictures?: Pictures;
   /** Runs a console command, for the HUD's own buttons. */
   command: (text: string) => void;
+  /** Opens the admin command bar, for an admin's key in the spectator bar. */
+  onAdmin?: () => void;
 };
 
 /** Health, money and the rest while we're alive on a team; for spectators and the dead, whom they watch. */
-export function Hud({ store, me, players, pictures, command }: HudProps) {
+export function Hud({ store, me, players, pictures, command, onAdmin }: HudProps) {
   const zombie = useMatch(store, (s) => s.zombie !== null);
   const alive = useMatch(store, (s) => playing(s, me));
   return (
@@ -243,7 +258,7 @@ export function Hud({ store, me, players, pictures, command }: HudProps) {
         {alive ? <><MyWar3 store={store} /><Flags store={store} />{zombie ? <ZombieVitals store={store} /> : <Vitals store={store} />}</> : <WatchedWar3 store={store} />}
       </div>
       {alive && (zombie ? <AmmoPacks store={store} /> : <Wallet store={store} />)}
-      {!alive && <WatchLabel store={store} me={me} players={players} command={command} />}
+      {!alive && <WatchLabel store={store} me={me} players={players} command={command} onAdmin={onAdmin} />}
     </div>
   );
 }
