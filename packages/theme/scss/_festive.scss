@@ -1,0 +1,141 @@
+// Frag16's mark on festive days (src/festive/dress.ts, design/festive-logo.html option B): the dressed mark, the card
+// that names the day, April Fools' turn and the flames' flicker. Load it with `meta.load-css`.
+@use "mixins" as *;
+
+.festive-host {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  // A press and hold opens the card, not the browser's menu for the link around it.
+  -webkit-touch-callout: none;
+  user-select: none;
+
+  &:focus-visible {
+    outline: 1px dotted var(--accent-text);
+    outline-offset: 3px;
+  }
+}
+
+// What a festive drawing puts past the mark's box stays in view; the box keeps the plain mark's size.
+.festive-mark {
+  display: block;
+  overflow: visible;
+}
+
+// April Fools': upside down all day, so the 16 reads 91.
+.festive-mark--turned {
+  transform: rotate(180deg);
+}
+
+.festive-card {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: -8px;
+  z-index: 20;
+  display: none;
+  gap: 10px;
+  width: min(300px, calc(100vw - 16px));
+  padding: 10px;
+  background: var(--panel);
+  @include raised;
+  box-shadow:
+    var(--drop),
+    inset 1px 1px 0 var(--inner-hi);
+  color: var(--text-2);
+  // Whatever the mark sits in (a bold wordmark, a link), the card reads as itself.
+  font: normal 12px/1.4 var(--ui);
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  white-space: normal;
+  cursor: default;
+}
+
+.festive-host:hover > .festive-card,
+.festive-host:focus-visible > .festive-card,
+:focus-visible > .festive-host > .festive-card,
+.festive-host[data-open] > .festive-card {
+  display: flex;
+}
+
+// Escape put it away; pointing at the mark or focusing it again brings it back.
+.festive-host[data-dismissed] > .festive-card {
+  display: none;
+}
+
+.festive-card__picture {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  background: var(--bg);
+  @include sunken;
+}
+
+.festive-card__text {
+  min-width: 0;
+
+  strong {
+    display: block;
+    margin-bottom: 2px;
+    font: bold 13px/1.25 var(--title);
+    color: var(--bright);
+  }
+}
+
+.festive-card__when {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: bold;
+  color: var(--accent-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  // Now and then it wobbles, as if it noticed.
+  .festive-mark--turned {
+    animation: festive-turned 5s ease-in-out infinite;
+  }
+
+  .festive-flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: festive-flicker 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes festive-turned {
+  0%,
+  70%,
+  100% {
+    transform: rotate(180deg);
+  }
+
+  76% {
+    transform: rotate(168deg);
+  }
+
+  82% {
+    transform: rotate(191deg);
+  }
+
+  88% {
+    transform: rotate(176deg);
+  }
+
+  94% {
+    transform: rotate(183deg);
+  }
+}
+
+@keyframes festive-flicker {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(0.88, 1.08);
+  }
+}

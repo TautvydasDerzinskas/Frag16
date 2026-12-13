@@ -2,8 +2,13 @@
   "name": "@frag16/theme",
   "version": "0.1.0",
   "private": true,
-  "description": "Retro Panel theme in SCSS: tokens, mixins, primitives and the app shell, shared by the website and Frag16 Server.",
+  "type": "module",
+  "description": "Retro Panel theme in SCSS (tokens, mixins, primitives and the app shell), and the festive days the logo dresses up for, shared by the website and Frag16 Server.",
   "files": [
-    "scss"
-  ]
+    "scss",
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
 }

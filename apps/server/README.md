@@ -140,7 +140,7 @@ The app is TypeScript and SCSS. `npm run build` (`scripts/build.ts`) bundles it 
 |---|---|
 | `src/main/` | Main process: settings, launch plan, engine install, server process, UDP queries, tray, the frag16.com listing (`registry.ts`). `controller.ts` holds what the window asks for, shared by Electron and the web server |
 | `src/preload/` | Sandboxed preload exposing the typed `window.frag16` API |
-| `src/renderer/` | The window (layout A, "launcher tabs"): one module per tab, pure view logic in `view.ts` and `format.ts` |
+| `src/renderer/` | The window (layout A, "launcher tabs"): one module per tab, pure view logic in `view.ts` and `format.ts`. `festive.ts` is built on its own to `festive.js`, which runs right after the title bar so on a festive day its mark is dressed before the first paint |
 | `src/renderer/styles/` | SCSS on the shared Retro Panel theme (`packages/theme`), loaded in cascade layers |
 | `src/web/` | The Docker image's web server: the controller's channels as `POST /api/<channel>`, its events over server-sent events, and the play page (`play.ts` loads `apps/play`'s server side and says what it may use) |
 | `src/shared/` | Types shared by all of them |
@@ -148,6 +148,8 @@ The app is TypeScript and SCSS. `npm run build` (`scripts/build.ts`) bundles it 
 The desktop test runs Electron with a temporary profile. After `npm run build:amxx`, set `AMXX=1` to include plugin controls and persistence. In live mode this also tests switching off a single plugin, then disabling Infection and verifying Ultimate Sounds, StatsX, Vote kick, Grenade drops and Admins remain running. Set `ENGINE` to an existing trusted engine directory to copy it for the test and skip downloading. Set `LIVE=1` to install the runtime into that profile and exercise a real server with local `server-data/` on UDP 27057. Set `ROTATE=1` as well to test a one-minute transition with the macOS dashboard minimized. The default tests use synthetic player replies and require loopback socket access.
 
 Run `npm run icons` after editing `src/assets/mark.svg` or `build/tray.svg`. Packaging regenerates the PNGs automatically.
+
+On festive days the title bar's mark and the Docker page's tab icon dress up for the day, in the desktop window and on the Docker page alike (`design/festive-logo.html`, option B). Pointing at the mark or tabbing to it opens a card that names the day; on a phone, press and hold it. The days, the drawings and the card live in `packages/theme/src/festive` and `packages/theme/scss/_festive.scss`, shared with frag16.com; the day is the computer's own, checked again after each midnight. The app icon, Dock and tray stay plain.
 
 The main process owns configuration, downloads, process control and UDP queries. A sandboxed renderer calls a small preload API. Settings are persisted in `server.json` in Electron's user-data directory, alongside `engine-v1/`. The writable engine directory contains an app-managed `cstrike/server.cfg` regenerated on start. On macOS these paths are under `~/Library/Application Support/Frag16 Self-hosted Server/`; on first start the app moves `engine-v1/` and `server.json` over from an older `Outpost` folder.
 

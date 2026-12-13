@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Festive logo: Frag16's reticle on festive days</title>
+<meta name="claude:search" content="Three options for dressing up Frag16's Reticle 16 logo on festive days, on Thingport's 23 days and rules: A dressed up with props, B the ring itself takes the day's colours and shape, C a day badge on the mark's corner. Each shown in Frag16 Self-hosted Server's header (desktop window and Docker page on a phone), frag16.com's header at desktop and phone widths, browser tab icons on light and dark tab strips, a card naming the day, and every day's mark.">
+<style>
+/* VOICE a brand decision, small and joyful, shown where the mark actually lives (24 to 30 px, and 16 px as a tab icon)
+   IDEA the reticle stays Frag16's; on festive days it dresses up, and a card says which day and what it is
+   PICTURE each option in Frag16 Server's title bar, its Docker page on a phone, frag16.com at both widths, the tab icon,
+           then all 23 days side by side
+   COLOUR Retro Panel tokens (olive #3e4637, panel #4c5844, accent #c4b550); festive colours flat, a dark outline on props
+   TYPE Verdana bold titles, Tahoma UI, Courier New for addresses
+   LAYOUT stacked option bands: name and pitch left, verdict right, mockups below, every day's mark last; placement and
+          a comparison at the end */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--on-accent:#1e2119;--sel:#958831;--sel-text:#f6f0cc;--good:#a9c76c;--warn:#dca44c;--console:#20251c;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--title:Verdana,Tahoma,sans-serif;--mono:"Courier New",Courier,monospace;--drop:3px 3px 0 rgb(0 0 0/30%)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 var(--title);letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 var(--title);color:#fff;margin:0}
+h3{font:bold 16px/1.2 var(--title);color:#fff;margin:0 0 6px}
+p{margin:0}
+.lead{max-width:78ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.lead b{color:var(--text)}
+code{font:13px var(--mono);color:var(--text)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px;font-size:13px;color:var(--muted)}
+.controls label{display:inline-flex;align-items:center;gap:8px}
+select{font:13px var(--ui);color:#fff;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);padding:7px 8px;min-height:36px;max-width:100%}
+.seg{display:inline-flex;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg)}
+.seg button{font:13px var(--ui);color:var(--text-2);background:none;border:0;padding:8px 13px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:1px dotted var(--accent-text);outline-offset:2px}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:12px 32px;align-items:start;margin-bottom:18px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:var(--on-accent);font:bold 17px var(--title);vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:66ch}
+.pitch+.pitch{margin-top:6px}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.rec{display:inline-block;margin-left:10px;padding:1px 7px;font:bold 11px var(--ui);color:var(--on-accent);background:var(--good);vertical-align:5px}
+.findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:16px}
+.find{padding:12px 14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font-size:14px;color:var(--text-2)}
+.find b{color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);padding:12px;display:grid;gap:10px;align-content:start}
+.card>h4{margin:0;font:bold 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.card>h4 span{letter-spacing:0;text-transform:none;font-weight:normal}
+.full{grid-column:1/-1}
+.note{font-size:12.5px;color:var(--muted)}
+
+/* A mockup at its true width, scaled to fit (see fit()). */
+.stage{position:relative;overflow:hidden;max-width:100%;box-sizing:content-box;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg)}
+.stage>.screen{position:absolute;left:0;top:0;transform-origin:0 0;font:12px/1.35 var(--ui);color:var(--text)}
+
+/* The mark and the card that names the day */
+.mk{display:block;overflow:visible;flex:none}
+.fool{transform:rotate(180deg)}
+@media (prefers-reduced-motion:no-preference){
+  .fool{animation:fool 5s ease-in-out infinite}
+  @keyframes fool{0%,70%,100%{transform:rotate(180deg)}76%{transform:rotate(168deg)}82%{transform:rotate(191deg)}88%{transform:rotate(176deg)}94%{transform:rotate(183deg)}}
+  .flick{animation:flick 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+  @keyframes flick{0%,100%{transform:scale(1)}50%{transform:scale(.88,1.08)}}
+}
+.dressed{position:relative;display:inline-flex;cursor:default}
+.dressed:focus-visible{outline:1px dotted var(--accent-text);outline-offset:3px}
+.tip{position:absolute;top:calc(100% + 8px);left:-8px;z-index:5;width:300px;display:none;gap:10px;padding:10px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:var(--drop),inset 1px 1px 0 var(--inner-hi);font:12px/1.4 var(--ui);color:var(--text-2);text-align:left;letter-spacing:0;text-transform:none;white-space:normal}
+.dressed:hover .tip,.dressed:focus-visible .tip,.cards-open .tip{display:flex}
+.tip .pic{flex:none;width:54px;height:54px;display:grid;place-items:center;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.tip strong{display:block;margin-bottom:2px;font:bold 13px/1.25 var(--title);color:#fff}
+.tip .when{display:block;margin-top:6px;font-size:11px;font-weight:bold;color:var(--accent-text)}
+.ph .tip{width:358px}
+
+/* Frag16 Server's window */
+.win{width:1040px;background:var(--bg);border:1px solid #1f241b}
+.tb{display:flex;align-items:center;gap:16px;height:40px;padding:0 12px 0 84px;position:relative}
+.lights{position:absolute;left:14px;top:14px;display:flex;gap:8px}
+.lights i{width:12px;height:12px;border-radius:50%;background:#e0605a}.lights i+i{background:#e2b742}.lights i+i+i{background:#5fbf4f}
+.logo{display:flex;align-items:center;gap:7px;font:bold 15px var(--title);color:#fff;letter-spacing:.02em}
+.logo b{color:var(--accent-text)}
+.brand{display:grid;gap:2px;line-height:1}
+.logo small{font:9px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 10px;background:var(--panel-2);color:#fff;white-space:nowrap;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font:12px var(--ui)}
+.btn.mono{font:bold 12px var(--mono)}
+.btn.primary{background:var(--accent);color:var(--on-accent);font-weight:bold}
+.tabr{display:flex;gap:2px;padding:0 8px}
+.tabr span{padding:5px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) transparent var(--hi);color:var(--text-2)}
+.tabr .on{background:var(--panel-2);color:var(--accent-text);font-weight:bold}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:8px;height:170px;padding:8px;background:var(--panel-2);border-top:1px solid var(--hi)}
+.sunk{background:var(--row);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px}
+.stat{padding:6px 8px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.stat em{display:block;font-style:normal;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.stat strong{color:#fff}
+.lamp{display:inline-flex;align-items:center;gap:6px;font-weight:bold}
+.lamp i{width:9px;height:9px;border:1px solid var(--lo);background:var(--good);box-shadow:0 0 6px var(--good)}
+.dockc{padding:10px;display:grid;gap:6px;align-content:start}
+.dockc h5{margin:0;font:bold 14px var(--title);color:#fff}
+
+/* The same page on a phone, from the Docker image */
+.ph{width:390px;height:330px;background:var(--bg);position:relative;overflow:hidden}
+.ph .tb{height:48px;padding:0 10px;gap:10px}
+.ph .fr{display:block;height:auto;padding:8px}
+.ph .bottom{position:absolute;inset:auto 0 0;height:56px;display:grid;grid-template-columns:repeat(6,1fr);background:var(--panel-2);border-top:1px solid var(--hi);font-size:10px;color:var(--text-2)}
+.ph .bottom span{display:grid;place-items:center;align-content:center;gap:3px}
+.ph .bottom span::before{content:"";width:16px;height:16px;border:2px solid currentColor;opacity:.6}
+.ph .bottom .on{color:var(--accent-text);box-shadow:inset 0 2px 0 var(--accent)}
+
+/* frag16.com */
+.site{width:1040px;background:var(--bg)}
+.sbar{display:flex;align-items:center;gap:0 18px;padding:10px 16px 0}
+.sbrand{display:flex;align-items:center;gap:9px;padding-bottom:8px;font:bold 19px/1 var(--title);letter-spacing:.02em;color:#fff}
+.sbrand em{font-style:normal;color:var(--accent-text)}
+.stabs{display:flex;gap:2px;align-self:flex-end;margin-left:8px}
+.stab{padding:7px 14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) transparent var(--hi);color:var(--text-2);font-size:13px;white-space:nowrap}
+.stab.on{position:relative;top:1px;margin-top:-2px;padding-top:9px;background:var(--panel-2);color:var(--accent-text);font-weight:bold}
+.sright{display:flex;gap:8px;margin-left:auto;padding-bottom:8px}
+.sbody{height:190px;padding:22px 16px;background:var(--panel-2);border-top:1px solid var(--hi)}
+.sbody h6{margin:0 0 6px;font:bold 30px/1.1 var(--title);color:#fff}
+.sbody p{color:var(--text-2);font-size:14px;max-width:52ch}
+.site.ph{width:390px;height:330px}
+.site.ph .sbar{flex-wrap:wrap;gap:6px 12px}
+.site.ph .stabs{order:3;width:100%;margin-left:0;overflow:hidden}
+.site.ph .stab{padding:9px 14px}
+.site.ph .sbody h6{font-size:24px}
+
+/* Browser tabs, light and dark */
+.strips{display:grid;gap:8px}
+.tabbar{display:flex;align-items:flex-end;height:38px;padding:0 8px;gap:4px;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.tabbar.dark{background:#1f2420}
+.tabbar.lite{background:#dfe1e5}
+.btab{display:flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:8px 8px 0 0;font:12px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;white-space:nowrap;overflow:hidden;max-width:230px}
+.dark .btab{background:#353b36;color:#e8eae6}
+.lite .btab{background:#fff;color:#202124}
+.btab.other{background:none!important}
+.dark .btab.other{color:#9aa096}.lite .btab.other{color:#5f6368}
+.btab span{overflow:hidden;text-overflow:ellipsis}
+.btab svg{flex:none;width:16px;height:16px;display:block}
+.btab i{flex:none;width:16px;height:16px;border-radius:50%;background:currentColor;opacity:.35}
+.zoom{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;padding:10px;background:var(--console)}
+.zoom figure{margin:0;display:grid;gap:6px;justify-items:center;font:11px var(--mono);color:var(--dim)}
+.zoom canvas{width:64px;height:64px;image-rendering:pixelated;display:block}
+.zoom .lt{background:#fff}
+
+/* Every day */
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.day{display:grid;justify-items:center;align-content:start;gap:4px;padding:22px 6px 8px;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);color:var(--text);font:12px/1.3 var(--ui);cursor:pointer;text-align:center}
+.day[aria-pressed=true]{background:var(--sel);border-color:var(--accent);color:#fff}
+.day .big{height:84px;display:grid;place-items:center}
+.day .small{display:flex;gap:10px;align-items:center;height:30px;margin-top:2px}
+.day b{font-weight:bold}
+.day small{color:var(--muted);font-size:11px}
+.day[aria-pressed=true] small{color:var(--sel-text)}
+
+/* Tables */
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--lo);vertical-align:top}
+thead th{font:bold 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:var(--panel-2)}
+tbody th{font-weight:bold;color:var(--text)}
+td b{color:var(--accent-text)}
+.yes{color:var(--good);font-weight:bold}
+.no{color:var(--warn);font-weight:bold}
+@media (max-width:760px){.head{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:7px 6px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Festive logo: the reticle dresses up</h1>
+    <p class="lead"><b>Chosen: B, the festive ring</b> (2026-12-13), with the card, the tab icon and all 23 days, built
+    in <code>packages/theme/src/festive</code> (<code>marks.ts</code> and <code>dress.ts</code>, styled by
+    <code>scss/_festive.scss</code>) for Frag16 Server's title bar (<code>src/renderer/festive.ts</code>) and
+    frag16.com's header (<code>src/scripts/festive.ts</code>). The built drawings reach a little less far past the ring
+    than these, so the tab icon shows each one whole.</p>
+    <p class="lead">On festive days Frag16's <b>Reticle 16</b> mark dresses up, in <b>Frag16 Self-hosted Server</b>
+    (its desktop window and the page its Docker image serves) and on <b>frag16.com</b>. The days and their rules are
+    Thingport's: <b>23 days</b>, among them Easter, the lunar ones from their tables, and the equinoxes and solstices
+    on the reader's own calendar day. Where two fall together, a holiday beats a minor one, then the shorter wins.</p>
+    <p class="lead">As in Thingport, pointing at the dressed mark (or tabbing to it) opens a <b>card</b> naming the day,
+    saying what it is and when it runs. April Fools' turns the mark over, so the <b>16 reads 91</b>, with a wobble now
+    and then. Three ways to draw the rest follow. Pick a day here, or click one in any option's list of every day.</p>
+    <p class="lead"><b>My pick: B, the festive ring</b>, with the card, in both headers and as the tab icon. Frag16's
+    mark lives at 16 to 30 pixels, where A's props and C's badge come down to a few pixels each. B redraws the ring, the
+    biggest shape the mark has, so the day reads even in a browser tab. The 16 never moves, and flat recolours suit Retro
+    Panel. Pick A if keeping the reticle itself untouched matters more than reading at small sizes.</p>
+    <div class="controls">
+      <label>Day <select id="day" aria-label="Festive day to show"></select></label>
+      <span id="card-label">Card</span>
+      <div class="seg" role="group" aria-labelledby="card-label" id="cards">
+        <button type="button" data-open="1" aria-pressed="true">Shown open</button>
+        <button type="button" data-open="0" aria-pressed="false">On hover or focus</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band opt" aria-labelledby="found">
+  <div class="wrap">
+    <h2 id="found">What I found</h2>
+    <div class="findings">
+      <div class="find"><b>One renderer for both apps.</b> The desktop window and the Docker page are the same
+      <code>src/renderer</code>: one <code>index.html</code>, one stylesheet, and <code>web.ts</code> starts the same
+      <code>main.ts</code>. Dressing the header once dresses both. The Docker page's tab icon is
+      <code>mark.svg</code>.</div>
+      <div class="find"><b>frag16.com is static.</b> Astro builds the pages ahead of time, so a small script in the page
+      picks the day from the visitor's own clock and time zone, then swaps the header's mark and the tab icon. Run as an
+      inline script right after the header, it does this before the first paint, with no flash of the plain mark.</div>
+      <div class="find"><b>The days are shared code.</b> They live in <code>packages/theme/src/festive</code>, which both
+      apps already link (Frag16 Server through its own lockfile, which links only <code>@frag16/theme</code>). Easter,
+      the equinoxes and solstices are worked out; the lunar days are looked up until 2030 to 2035.</div>
+      <div class="find"><b>Dark only.</b> Retro Panel is dark by design, and so are the app and the site. The one place
+      a light ground matters is the browser's tab strip, so every tab icon is shown on a light one and a dark one.</div>
+      <div class="find"><b>Its own birthday.</b> Thingport's birthday is its first commit. For Frag16 I used
+      <b>13 December</b>, the day it got its name, its reticle and its first release (0.0.1). That is today, so the
+      page opens on it.</div>
+    </div>
+  </div>
+</section>
+
+<main id="options"></main>
+
+<section class="band opt" aria-labelledby="where">
+  <div class="wrap">
+    <h2 id="where" style="margin-bottom:6px">Where it shows</h2>
+    <p class="lead" style="margin-bottom:14px">The same for every option, but the tab icon goes festive only where the
+    mark still reads at 16 px.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th scope="col">Place</th><th scope="col">What happens</th><th scope="col">Recommended</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Frag16 Server's title bar</th><td>The 24 px mark dresses up, with the card on hover or focus. One change covers the desktop window and the Docker page. It checks again just after midnight and when the window is shown, as the app stays open for days.</td><td class="yes">Yes</td></tr>
+          <tr><th scope="row">frag16.com's header</th><td>The header's mark dresses up, with the card. The mark is the home link, so on a phone the card opens on a press and hold, as Thingport's does; a tap still goes home.</td><td class="yes">Yes</td></tr>
+          <tr><th scope="row">Tab icon (frag16.com and the Docker page)</th><td>The page swaps its <code>&lt;link rel="icon"&gt;</code> for the dressed mark. Chrome, Edge and Firefox show it; Safari may keep the plain one.</td><td class="yes">Yes with B</td></tr>
+          <tr><th scope="row">The first-run plate in Frag16 Server</th><td>The 28 px mark on "Before the first start". Seen once, so left plain.</td><td class="no">No</td></tr>
+          <tr><th scope="row">Desktop app icon, Dock and tray</th><td>Built into the app at release. Electron could swap them at run time, but menu bar icons are one colour, and a dressed Dock icon is more than a header detail.</td><td class="no">Not now</td></tr>
+          <tr><th scope="row">Share image, README, store pages</th><td>Static pictures, made once.</td><td class="no">No</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band opt" aria-labelledby="compare">
+  <div class="wrap">
+    <h2 id="compare" style="margin-bottom:14px">Side by side</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th scope="col">Option</th><th scope="col">The logo</th><th scope="col">At 24 to 30 px (headers)</th><th scope="col">At 16 px (tab icon)</th><th scope="col">Like Thingport</th><th scope="col">Drawing</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:12px">Every option keeps the card, the April Fools' turn, the shared calendar and
+    reduced motion (no wobble or flicker when the system asks for less motion). The festive colours are flat, with a dark
+    outline on props so they stand off the olive ground.</p>
+  </div>
+</section>
+
+<section class="band opt" aria-labelledby="next">
+  <div class="wrap">
+    <h2 id="next">How it was built</h2>
+    <div class="findings">
+      <div class="find"><b>The days:</b> the calendar (<code>festive/days.ts</code>: which day a date falls on, its
+      span, Easter and the turning points), each day's name and words (<code>about.ts</code>) and a watch for the next
+      midnight (<code>watch.ts</code>), with tests. This page's dates come from it.</div>
+      <div class="find"><b>The marks:</b> B's 23 drawings as SVG text (<code>marks.ts</code>), so the app and the site
+      draw the same ones, and <code>dress.ts</code>, which swaps one in at the plain mark's drawn size, adds the card and
+      the tab icon, and checks again at midnight. A test checks every day has its own drawing.</div>
+      <div class="find"><b>Frag16 Server:</b> a small script right after the title bar (<code>festive.js</code>) dresses
+      the mark before the first paint, in the desktop window and on the Docker page. Its page policy allows
+      <code>data:</code> images, but it would block an inline SVG's own styles, so the motion is in the theme's
+      stylesheet.</div>
+      <div class="find"><b>frag16.com:</b> the same, bundled into an inline script right after the header's mark when
+      the site builds, as the pages are static and the day is the visitor's own. Without JavaScript, the plain mark
+      shows.</div>
+    </div>
+  </div>
+</section>
+
+<script>
+const DAYS = [{"key":"newYear","name":"New Year","about":"A fresh year, a fresh scoreboard. Happy New Year!","when":"1 – 2 January 2027"},{"key":"lunarNewYear","name":"Lunar New Year","about":"The new year of the lunar calendar, welcomed with red lanterns.","when":"6 – 7 February 2027"},{"key":"valentines","name":"Valentine's Day","about":"For the ones you love, and the teammates who cover you.","when":"14 February 2027"},{"key":"holi","name":"Holi","about":"The Hindu festival of colours, welcoming spring.","when":"21 – 22 March 2027"},{"key":"womensDay","name":"International Women's Day","about":"Celebrating women everywhere, players included.","when":"8 March 2027"},{"key":"stPatricks","name":"St. Patrick's Day","about":"Ireland's day: shamrocks and everything green.","when":"17 March 2027"},{"key":"marchEquinox","name":"March equinox","about":"Day and night nearly the same length the world over: spring begins in the north, autumn in the south.","when":"20 March 2027"},{"key":"ramadan","name":"Ramadan and Eid al-Fitr","about":"The month of fasting, and Eid, the feast that ends it.","when":"8 February 2027"},{"key":"aprilFools","name":"April Fools' Day","about":"Something's not quite right today…","when":"1 April 2027"},{"key":"easter","name":"Easter","about":"Good Friday to Easter Monday: eggs, bunnies and spring.","when":"26 – 29 March 2027"},{"key":"saltibarsciai","name":"Šaltibarščių diena","about":"Vilnius's day of šaltibarščiai, the cold pink beetroot soup.","when":"10 June 2027"},{"key":"juneSolstice","name":"June solstice","about":"The longest day north of the equator, and the shortest south of it.","when":"21 June 2027"},{"key":"jonines","name":"Joninės","about":"Lithuanian midsummer: bonfires and the hunt for the fern flower.","when":"23 – 24 June 2027"},{"key":"programmersDay","name":"International Programmers' Day","about":"The 256th day of the year, 2⁸, for the people who write code.","when":"13 September 2027"},{"key":"septemberEquinox","name":"September equinox","about":"Day and night nearly the same length the world over: autumn begins in the north, spring in the south.","when":"23 September 2027"},{"key":"coffee","name":"International Coffee Day","about":"Fuel for late-night matches and one more round.","when":"1 October 2027"},{"key":"diwali","name":"Diwali","about":"The festival of lights: lamps lit for light over darkness.","when":"29 October 2027"},{"key":"halloween","name":"Halloween","about":"Pumpkins, costumes and something in the dark corner of the map.","when":"29 – 31 October 2027"},{"key":"muertos","name":"Día de los Muertos","about":"Mexico's Day of the Dead, remembering loved ones with marigolds.","when":"1 – 2 November 2027"},{"key":"hanukkah","name":"Hanukkah","about":"The Jewish festival of lights: one more candle on each of eight nights.","when":"24 – 31 December 2027"},{"key":"birthday","name":"Frag16's birthday","about":"Frag16 got its name, its reticle and its first release on 13 December 2026.","when":"13 December 2026"},{"key":"decemberSolstice","name":"December solstice","about":"The longest night north of the equator, and the shortest south of it.","when":"21 December 2026"},{"key":"christmas","name":"Christmas","about":"Merry Christmas and happy holidays!","when":"18 – 31 December 2026 (24 – 26 December at its height)"}]
+const BY_KEY = Object.fromEntries(DAYS.map(d => [d.key, d]))
+
+/* Colours: Retro Panel's own, and the festive ones, kept flat. */
+const P = {
+  accent: '#c4b550', cream: '#f4f0dc', out: '#1e2119', panel2: '#56624e', hi: '#8c9a80', lo: '#292e24',
+  red: '#dd4b3c', redDk: '#9e2f27', green: '#5aa344', greenDk: '#2f6b28', leaf: '#8fcf5f', gold: '#f0c24a',
+  orange: '#ec8a2c', orangeDk: '#a9561a', pink: '#f07fac', purple: '#a586e0', blue: '#6fa8e8', blueDk: '#3d6fb0',
+  icy: '#c6e6fa', night: '#6b7fd0', brown: '#6b4226', brownLt: '#9a6436', beet: '#e7609d', term: '#a9c76c',
+  pastel: '#8fc6ec', terra: '#c9602c', marigold: '#f39a1e', magenta: '#d9509a', witch: '#4a3768'
+}
+let uid = 0
+const f = n => +n.toFixed(2)
+const pt = (deg, r = 46) => [f(64 + r * Math.cos(deg * Math.PI / 180)), f(64 + r * Math.sin(deg * Math.PI / 180))]
+const at = (x, y, body, s = 1, rot = 0) => `<g transform="translate(${x} ${y})${rot ? ` rotate(${rot})` : ''}${s !== 1 ? ` scale(${s})` : ''}">${body}</g>`
+
+/* ---- The mark, in its 128 box (design/frag16-logo.html, option A) ---- */
+const ONE = 'M46 42H57V86H46V54H39V49Z'
+const SIX = 'M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z'
+const TICK = { t: 'M64 4v24', b: 'M64 100v24', l: 'M4 64h24', r: 'M100 64h24' }
+const sixteen = (fill = P.cream, outline = '') => `<g fill="${fill}"${outline ? ` stroke="${outline}" stroke-width="4" paint-order="stroke" stroke-linejoin="round"` : ''}><path d="${ONE}"/><path fill-rule="evenodd" d="${SIX}"/></g>`
+const ring = (stroke = P.accent, w = 8) => `<circle cx="64" cy="64" r="46" fill="none" stroke="${stroke}" stroke-width="${w}"/>`
+const ticks = (stroke = P.accent, which = 'tblr') => `<path d="${[...which].map(k => TICK[k]).join('')}" stroke="${stroke}" stroke-width="8" fill="none"/>`
+const plain = () => ring() + ticks() + sixteen()
+const arc = (a0, a1, color, r = 46, w = 8) => {
+  const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r)
+  return `<path d="M${x0} ${y0}A${r} ${r} 0 ${(a1 - a0 + 360) % 360 > 180 ? 1 : 0} 1 ${x1} ${y1}" stroke="${color}" stroke-width="${w}" fill="none"/>`
+}
+const starPts = (cx, cy, R, r, n = 5, rot = -90) => Array.from({ length: n * 2 }, (_, i) => {
+  const a = (rot + i * 180 / n) * Math.PI / 180, rr = i % 2 ? r : R
+  return `${f(cx + rr * Math.cos(a))},${f(cy + rr * Math.sin(a))}`
+}).join(' ')
+const flame = (x, y, s = 1) => at(x, y, `<g class="flick"><path d="M0 -14 Q6 -6 0 0 Q-6 -6 0 -14Z" fill="${P.gold}" stroke="${P.orange}" stroke-width="1.6"/></g>`, s)
+
+/* ---- Icons: each day's prop, drawn around 0,0 within about ±20 ---- */
+const burst = (c1, c2) => {
+  let s = ''
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, b = a + Math.PI / 8
+    s += `<line x1="${f(6 * Math.cos(a))}" y1="${f(6 * Math.sin(a))}" x2="${f(18 * Math.cos(a))}" y2="${f(18 * Math.sin(a))}" stroke="${c1}" stroke-width="4" stroke-linecap="round"/>`
+    s += `<circle cx="${f(14 * Math.cos(b))}" cy="${f(14 * Math.sin(b))}" r="2.2" fill="${c2}"/>`
+  }
+  return s + `<circle r="4" fill="${c2}"/>`
+}
+const heart = (fill = P.red) => `<path d="M0 15 C-14 5 -19 -3 -17 -9 C-15 -17 -4 -18 0 -9 C4 -18 15 -17 17 -9 C19 -3 14 5 0 15Z" fill="${fill}" stroke="${P.out}" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="-8" cy="-8" rx="3.5" ry="2.2" fill="#fff" opacity=".55" transform="rotate(-30 -8 -8)"/>`
+const splat = fill => `<g fill="${fill}"><circle r="11"/><circle cx="12" cy="-7" r="4.5"/><circle cx="-12" cy="8" r="5"/><circle cx="-6" cy="-13" r="3"/><circle cx="10" cy="11" r="3.2"/><circle cx="17" cy="3" r="2"/><circle cx="-17" cy="-3" r="2"/></g>`
+const tulip = (fill = P.pink) => `<path d="M0 19V-1" stroke="${P.greenDk}" stroke-width="3"/><path d="M0 14 C-9 10 -12 2 -10 -3 C-6 3 -3 7 0 11Z" fill="${P.green}" stroke="${P.out}" stroke-width="1.5"/><path d="M-9 -1 C-11 -10 -9 -16 -7 -18 L-3.5 -12 L0 -19 L3.5 -12 L7 -18 C9 -16 11 -10 9 -1 Q0 5 -9 -1Z" fill="${fill}" stroke="${P.out}" stroke-width="2" stroke-linejoin="round"/>`
+const shamrock = () => {
+  const leaf = r => `<path d="M0 0 C-9 -4 -12 -14 -5 -16 C-2 -17 0 -14 0 -12 C0 -14 2 -17 5 -16 C12 -14 9 -4 0 0Z" transform="rotate(${r})"/>`
+  return `<path d="M1 2 Q4 12 10 18" stroke="${P.greenDk}" stroke-width="3.5" fill="none" stroke-linecap="round"/><g fill="${P.green}" stroke="${P.out}" stroke-width="2" stroke-linejoin="round">${leaf(0)}${leaf(120)}${leaf(240)}</g>`
+}
+const sprout = () => `<path d="M0 18 Q1 6 0 -2" stroke="${P.greenDk}" stroke-width="3.5" fill="none" stroke-linecap="round"/><g fill="${P.leaf}" stroke="${P.out}" stroke-width="2" stroke-linejoin="round"><path d="M0 -1 C-4 -13 -15 -15 -19 -9 C-13 -2 -6 1 0 -1Z"/><path d="M0 -3 C4 -16 16 -19 20 -13 C15 -5 7 -1 0 -3Z"/></g>`
+const crescent = () => {
+  const id = 'cr' + uid++
+  return `<mask id="${id}"><rect x="-30" y="-30" width="60" height="60" fill="#fff"/><circle cx="6" cy="-5" r="13" fill="#000"/></mask><circle cx="-3" cy="1" r="15" fill="${P.gold}" stroke="${P.out}" stroke-width="2" mask="url(#${id})"/><polygon points="${starPts(11, -9, 7, 3)}" fill="${P.gold}" stroke="${P.out}" stroke-width="1.5" stroke-linejoin="round"/>`
+}
+const lantern = () => `<line x1="0" y1="-22" x2="0" y2="-15" stroke="${P.gold}" stroke-width="2"/><rect x="-7" y="-16" width="14" height="4" fill="${P.gold}" stroke="${P.out}" stroke-width="1.5"/><ellipse rx="14" ry="12" fill="${P.red}" stroke="${P.out}" stroke-width="2"/><path d="M-6 -11 Q-10 0 -6 11 M6 -11 Q10 0 6 11 M0 -12 V12" stroke="${P.redDk}" stroke-width="1.6" fill="none"/><rect x="-7" y="11" width="14" height="4" fill="${P.gold}" stroke="${P.out}" stroke-width="1.5"/><path d="M-3 15 V21 M0 15 V22 M3 15 V21" stroke="${P.gold}" stroke-width="1.6"/>`
+const egg = () => `<ellipse rx="13" ry="17" fill="${P.pastel}" stroke="${P.out}" stroke-width="2.5"/><path d="M-12.6 0 l4.2 -5 l4.2 5 l4.2 -5 l4.2 5 l4.2 -5 l4.2 5" stroke="${P.pink}" stroke-width="2.6" fill="none" stroke-linejoin="round"/><circle cx="-4" cy="-9" r="1.8" fill="${P.gold}"/><circle cx="4" cy="-10" r="1.8" fill="${P.gold}"/><circle cx="0" cy="9" r="1.8" fill="${P.gold}"/>`
+const bowl = () => `<path d="M-5 -7 L-11 -16" stroke="#c9d1d8" stroke-width="3" stroke-linecap="round"/><path d="M-19 -4 H19 Q18 14 0 15 Q-18 14 -19 -4Z" fill="${P.cream}" stroke="${P.out}" stroke-width="2.5" stroke-linejoin="round"/><path d="M-16 3 Q0 9 16 3" stroke="${P.blue}" stroke-width="2"/><ellipse cy="-4" rx="18" ry="4.6" fill="${P.beet}" stroke="${P.out}" stroke-width="1.6"/><path d="M2 -5 l-3 -3 M2 -5 l1 -4 M8 -4 l3 -3 M8 -4 l0 -4" stroke="${P.green}" stroke-width="1.8" stroke-linecap="round"/>`
+const sun = () => { let s = ''; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; s += `<line x1="${f(13 * Math.cos(a))}" y1="${f(13 * Math.sin(a))}" x2="${f(19 * Math.cos(a))}" y2="${f(19 * Math.sin(a))}" stroke="${P.gold}" stroke-width="3.5" stroke-linecap="round"/>` } return s + `<circle r="9.5" fill="${P.gold}" stroke="${P.out}" stroke-width="2"/>` }
+const bonfire = () => `<g stroke="${P.out}" stroke-width="1.6"><rect x="-17" y="10" width="34" height="6" rx="3" fill="${P.brownLt}" transform="rotate(14)"/><rect x="-17" y="10" width="34" height="6" rx="3" fill="${P.brownLt}" transform="rotate(-14)"/></g><g class="flick"><path d="M0 -19 C6 -11 13 -5 11 4 C10 10 5 13 0 13 C-5 13 -10 10 -11 4 C-12 -4 -6 -8 -4 -14 C-2 -8 0 -6 2 -7 C2 -11 0 -15 0 -19Z" fill="${P.orange}" stroke="${P.out}" stroke-width="2" stroke-linejoin="round"/><path d="M0 -4 C4 1 6 5 4 9 C2 11 -2 11 -4 9 C-6 5 -3 2 0 -4Z" fill="${P.gold}"/></g>`
+const cake = () => `<rect x="-2" y="-14" width="4" height="12" fill="${P.blue}" stroke="${P.out}" stroke-width="1.4"/>${flame(0, -14, .75)}<rect x="-16" y="-3" width="32" height="18" rx="2" fill="${P.pink}" stroke="${P.out}" stroke-width="2.2"/><path d="M-16 -3 H16 V3 Q13 7 10 3 Q7 7 4 3 Q1 7 -2 3 Q-5 7 -8 3 Q-11 7 -14 3 L-16 3Z" fill="${P.cream}"/><path d="M-16 9 H16" stroke="${P.gold}" stroke-width="2"/>`
+const terminal = () => `<rect x="-19" y="-14" width="38" height="28" rx="2" fill="#20251c" stroke="${P.term}" stroke-width="2.5"/><path d="M-12 -6 l7 6 l-7 6" stroke="${P.term}" stroke-width="3.2" fill="none" stroke-linecap="square"/><rect x="0" y="4" width="11" height="3.4" fill="${P.term}"/>`
+const leafIcon = (fill = P.orange) => `<path d="M0 -18 C11 -10 13 3 0 16 C-13 3 -11 -10 0 -18Z" fill="${fill}" stroke="${P.out}" stroke-width="2" stroke-linejoin="round"/><path d="M0 -13 V20 M0 -4 l6 -5 M0 2 l-6 -5 M0 8 l6 -5" stroke="${P.orangeDk}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`
+const mug = () => `<path d="M-8 -12 q-3 -4 0 -8 M0 -12 q-3 -4 0 -8" stroke="${P.cream}" stroke-width="2" fill="none" opacity=".8" stroke-linecap="round"/><path d="M8 -4 h3 a6 6 0 0 1 0 12 h-3" stroke="${P.out}" stroke-width="7" fill="none"/><path d="M8 -4 h3 a6 6 0 0 1 0 12 h-3" stroke="${P.cream}" stroke-width="3.2" fill="none"/><rect x="-15" y="-9" width="24" height="25" rx="3" fill="${P.cream}" stroke="${P.out}" stroke-width="2.5"/><ellipse cx="-3" cy="-6" rx="9.5" ry="2.6" fill="${P.brown}"/><path d="M-15 6 H9" stroke="${P.red}" stroke-width="2.5"/>`
+const diya = () => `${flame(0, -2, 1)}<path d="M-16 -2 Q0 4 16 -2 Q13 10 0 11 Q-13 10 -16 -2Z" fill="${P.terra}" stroke="${P.out}" stroke-width="2" stroke-linejoin="round"/><path d="M-10 4 h4 M-2 6 h4 M6 4 h4" stroke="${P.gold}" stroke-width="1.8"/>`
+const pumpkin = () => `<rect x="-2" y="-17" width="4" height="7" rx="1" fill="${P.green}" stroke="${P.out}" stroke-width="1.4"/><g stroke="${P.out}" stroke-width="2"><ellipse cx="-7" cy="1" rx="10" ry="13" fill="${P.orange}"/><ellipse cx="7" cy="1" rx="10" ry="13" fill="${P.orange}"/><ellipse cx="0" cy="1" rx="8" ry="13.5" fill="${P.orange}"/></g><path d="M-8 -3 l3 -5 l3 5Z M2 -3 l3 -5 l3 5Z M-8 4 l3 3 l2 -2 l3 2 l3 -2 l2 2 l3 -3 Q0 12 -8 4Z" fill="${P.out}"/>`
+const marigold = () => { let s = ''; for (let i = 0; i < 12; i++) { const [x, y] = [f(10 * Math.cos(i * Math.PI / 6)), f(10 * Math.sin(i * Math.PI / 6))]; s += `<circle cx="${x}" cy="${y}" r="6" fill="${P.marigold}" stroke="${P.out}" stroke-width="1.5"/>` } for (let i = 0; i < 8; i++) { const [x, y] = [f(5 * Math.cos(i * Math.PI / 4)), f(5 * Math.sin(i * Math.PI / 4))]; s += `<circle cx="${x}" cy="${y}" r="4.2" fill="${P.gold}"/>` } return s + `<circle r="3.4" fill="${P.orangeDk}"/>` }
+const menorah = () => {
+  let s = `<path d="M0 4 V15 M-8 16 H8" stroke="${P.gold}" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M-18 1 H18" stroke="${P.gold}" stroke-width="3" stroke-linecap="round"/>`
+  for (let i = -4; i <= 4; i++) {
+    const tall = i === 0 ? 4 : 0
+    s += `<rect x="${i * 4.3 - 1.4}" y="${-8 - tall}" width="2.8" height="${8 + tall}" fill="${P.blue}"/>` + `<path d="M${f(i * 4.3)} ${-15 - tall} q2.2 3 0 5 q-2.2 -2 0 -5Z" fill="${P.gold}"/>`
+  }
+  return s
+}
+const snowflake = (c = P.icy) => {
+  let s = ''
+  for (let i = 0; i < 6; i++) {
+    const a = i * 60
+    s += `<g transform="rotate(${a})"><path d="M0 0 V-17 M0 -10 l-5 -5 M0 -10 l5 -5" stroke="${P.out}" stroke-width="5.5" fill="none" stroke-linecap="round"/></g>`
+  }
+  for (let i = 0; i < 6; i++) s += `<g transform="rotate(${i * 60})"><path d="M0 0 V-17 M0 -10 l-5 -5 M0 -10 l5 -5" stroke="${c}" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>`
+  return s
+}
+const tree = () => `<rect x="-3" y="13" width="6" height="6" fill="${P.brownLt}" stroke="${P.out}" stroke-width="1.5"/><path d="M0 -18 L8 -8 H4 L12 3 H7 L16 13 H-16 L-7 3 H-12 L-4 -8 H-8Z" fill="${P.green}" stroke="${P.out}" stroke-width="2" stroke-linejoin="round"/><circle cx="-4" cy="-2" r="2" fill="${P.red}"/><circle cx="5" cy="6" r="2" fill="${P.gold}"/><circle cx="-7" cy="9" r="2" fill="${P.blue}"/><circle cx="3" cy="-8" r="1.8" fill="${P.red}"/><polygon points="${starPts(0, -19, 5.5, 2.4)}" fill="${P.gold}" stroke="${P.out}" stroke-width="1.2"/>`
+const bat = () => `<path d="M0 0 C-4 -4 -10 -6 -17 -2 C-12 -2 -10 2 -12 6 C-8 3 -4 4 -2 6 L0 2 L2 6 C4 4 8 3 12 6 C10 2 12 -2 17 -2 C10 -6 4 -4 0 0Z" fill="#26202e" stroke="${P.out}" stroke-width="1.2"/><circle cx="-1.5" cy="0" r=".9" fill="${P.gold}"/><circle cx="1.5" cy="0" r=".9" fill="${P.gold}"/>`
+
+const ICON = {
+  newYear: () => burst(P.gold, P.pink), lunarNewYear: lantern, valentines: () => heart(), holi: () => splat(P.pink) + at(9, 8, splat(P.gold), .45) + at(-9, -9, splat(P.blue), .4),
+  womensDay: () => tulip(), stPatricks: shamrock, marchEquinox: sprout, ramadan: crescent, aprilFools: () => '', easter: egg,
+  saltibarsciai: bowl, juneSolstice: sun, jonines: bonfire, programmersDay: terminal, septemberEquinox: () => leafIcon(),
+  coffee: mug, diwali: diya, halloween: pumpkin, muertos: marigold, hanukkah: menorah, birthday: cake,
+  decemberSolstice: () => snowflake(), christmas: tree
+}
+
+/* ---- Option A: dressed up. Wearables sit on the ring; props stand by it. ---- */
+// On the ring's upper left, tilted so the brim lies along it.
+const wear = body => at(30, 30, body, 1, -45)
+const santaHat = () => wear(`<path d="M-20 0 C-17 -24 2 -40 26 -32 C18 -27 13 -16 16 0Z" fill="${P.red}" stroke="${P.out}" stroke-width="2.5" stroke-linejoin="round"/><rect x="-23" y="-6" width="44" height="11" rx="5.5" fill="${P.cream}" stroke="${P.out}" stroke-width="2"/><circle cx="27" cy="-32" r="6" fill="${P.cream}" stroke="${P.out}" stroke-width="2"/>`)
+const witchHat = () => wear(`<path d="M-13 -2 C-8 -18 -2 -30 3 -40 C7 -36 13 -38 18 -34 C11 -30 9 -20 13 -2Z" fill="${P.witch}" stroke="${P.out}" stroke-width="2.2" stroke-linejoin="round"/><rect x="-13" y="-10" width="26" height="6" fill="${P.orange}"/><ellipse rx="25" ry="6" fill="${P.witch}" stroke="${P.out}" stroke-width="2.2"/>`)
+const leprechaunHat = () => wear(`<path d="M-14 -3 L-12 -30 H12 L14 -3Z" fill="${P.green}" stroke="${P.out}" stroke-width="2.2" stroke-linejoin="round"/><rect x="-13" y="-12" width="26" height="6" fill="${P.out}"/><rect x="-4" y="-13" width="8" height="8" fill="none" stroke="${P.gold}" stroke-width="2"/><rect x="-23" y="-5" width="46" height="7" rx="3" fill="${P.green}" stroke="${P.out}" stroke-width="2.2"/><path d="M15 -22 l4 -6" stroke="${P.leaf}" stroke-width="3" stroke-linecap="round"/>`)
+const partyHat = () => wear(`<path d="M-15 0 L0 -40 L15 0 Q0 5 -15 0Z" fill="${P.blue}" stroke="${P.out}" stroke-width="2.2" stroke-linejoin="round"/><path d="M-11 -10 H11 M-7 -21 H7 M-3.5 -31 H3.5" stroke="${P.gold}" stroke-width="3.5"/><circle cy="-42" r="5.5" fill="${P.pink}" stroke="${P.out}" stroke-width="1.8"/>`)
+const bunnyEars = () => [[50, -14], [78, 14]].map(([x, r]) => at(x, 18, `<ellipse cy="-22" rx="8" ry="22" fill="${P.cream}" stroke="${P.out}" stroke-width="2.4"/><ellipse cy="-20" rx="3.6" ry="14" fill="${P.pink}"/>`, 1, r)).join('')
+const flowerCrown = () => {
+  let s = ''
+  for (let a = 198; a <= 342; a += 12) { const [x, y] = pt(a, 48); s += `<ellipse cx="${x}" cy="${y}" rx="7" ry="3.4" fill="${P.green}" stroke="${P.out}" stroke-width="1.2" transform="rotate(${a + 90 + (a % 24 ? 25 : -25)} ${x} ${y})"/>` }
+  const colours = [P.cream, P.gold, P.blue, P.red, P.purple, P.cream]
+  ;[212, 236, 258, 282, 306, 328].forEach((a, i) => { const [x, y] = pt(a, 49); s += `<circle cx="${x}" cy="${y}" r="5" fill="${colours[i]}" stroke="${P.out}" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="1.6" fill="${P.gold}"/>` })
+  return s
+}
+const snowCap = () => `<path d="M21 47 C18 30 33 13 52 11 C56 7 72 7 76 11 C95 13 110 30 107 47 C102 41 98 46 93 41 C87 31 77 25 64 25 C51 25 41 31 35 41 C31 46 26 41 21 47Z" fill="${P.cream}" stroke="${P.out}" stroke-width="2" stroke-linejoin="round"/>`
+const bunting = () => {
+  const y = x => { const t = (x + 18) / 164; return (1 - t) ** 2 * -12 + 2 * t * (1 - t) * 6 + t * t * -12 }
+  const colours = [P.pink, P.gold, P.blue, P.green, P.purple, P.orange, P.pink]
+  let s = `<path d="M-18 -12 Q64 6 146 -12" stroke="#a7a7b8" stroke-width="1.5" fill="none"/>`
+  ;[-10, 12, 34, 82, 104, 126].forEach((x, i) => { s += at(x, f(y(x + 8)), `<path d="M0 0 H16 V13 L13 16 L10 13 L8 16 L6 13 L3 16 L0 13Z" fill="${colours[i]}" stroke="${P.out}" stroke-width="1.2"/>`) })
+  return s
+}
+const corner = (icon, s = 1) => at(116, 114, icon, s)
+const A = {
+  newYear: { over: () => at(10, 6, burst(P.gold, P.pink)) + at(122, 18, burst(P.pink, P.blue), .7) + at(118, 118, burst(P.blue, P.gold), .55) },
+  lunarNewYear: { over: () => `<path d="M124 68 V78 M4 68 V80" stroke="${P.gold}" stroke-width="2"/>` + at(124, 96, lantern()) + at(4, 96, lantern(), .72) },
+  valentines: { over: () => at(112, 12, heart(), 1.05) + at(14, 116, heart(P.pink), .7) },
+  holi: { under: () => at(14, 14, splat(P.pink), 1.1) + at(116, 14, splat(P.gold), .9) + at(12, 116, splat(P.green), .9) + at(116, 116, splat(P.blue), 1.1) },
+  womensDay: { over: () => at(110, 104, tulip()) + at(126, 112, tulip(P.purple), .8) },
+  stPatricks: { over: () => leprechaunHat() + corner(shamrock(), .95) },
+  marchEquinox: { over: () => at(100, 28, at(0, -16, sprout()), 1.1, 45) },
+  ramadan: { over: () => at(112, 12, crescent(), 1.05) + `<polygon points="${starPts(16, 112, 4, 1.7)}" fill="${P.gold}"/><polygon points="${starPts(4, 98, 3, 1.3)}" fill="${P.gold}"/>` },
+  aprilFools: {},
+  easter: { under: bunnyEars, over: () => corner(egg(), .95) },
+  saltibarsciai: { over: () => corner(bowl()) },
+  juneSolstice: { over: () => at(114, 12, sun(), 1.1) },
+  jonines: { over: () => flowerCrown() + corner(bonfire(), .95) },
+  programmersDay: { over: () => corner(terminal(), .95) + `<text x="96" y="12" font-family="Courier New,monospace" font-weight="bold" font-size="16" fill="${P.term}">1</text><text x="110" y="2" font-family="Courier New,monospace" font-weight="bold" font-size="13" fill="${P.term}" opacity=".7">0</text><text x="122" y="22" font-family="Courier New,monospace" font-weight="bold" font-size="11" fill="${P.term}" opacity=".5">1</text>` },
+  septemberEquinox: { over: () => at(114, 14, leafIcon(), .9, 30) + at(14, 116, leafIcon(P.red), .75, -40) + at(122, 108, leafIcon(P.gold), .6, 70) },
+  coffee: { over: () => corner(mug()) },
+  diwali: { over: () => at(28, 118, diya(), .8) + at(64, 134, diya(), .8) + at(100, 118, diya(), .8) },
+  halloween: { over: () => witchHat() + corner(pumpkin(), .95) + at(114, 10, bat(), .9) },
+  muertos: { over: () => bunting() + corner(marigold(), .9) },
+  hanukkah: { over: () => corner(menorah(), 1.05) },
+  birthday: { over: () => partyHat() + corner(cake(), .95) },
+  decemberSolstice: { over: () => snowCap() + at(118, 18, snowflake(), .6) + at(10, 112, snowflake(), .45) + at(122, 106, snowflake(), .4) },
+  christmas: { over: () => santaHat() + corner(tree(), .95) }
+}
+const markA = day => { const d = A[day] || {}; return (d.under ? d.under() : '') + plain() + (d.over ? d.over() : '') }
+
+/* ---- Option B: the ring itself takes the day's colours and shape; the 16 stays. ---- */
+const ringDashed = (base, dashes) => ring(base) + dashes.map(([c, dash, gap, off]) => `<circle cx="64" cy="64" r="46" fill="none" stroke="${c}" stroke-width="8" stroke-dasharray="${dash} ${gap}" stroke-dashoffset="${off}"/>`).join('')
+const halves = (day, night) => arc(90, 270, day) + arc(270, 450, night) + [[25, 1.8], [60, 1.4], [330, 1.6]].map(([a, r]) => { const [x, y] = pt(a); return `<circle cx="${x}" cy="${y}" r="${r}" fill="${P.cream}"/>` }).join('')
+const B = {
+  newYear: () => ring(P.accent) + [30, 60, 120, 150, 210, 240, 300, 330].map(a => { const [x0, y0] = pt(a, 41), [x1, y1] = pt(a, 51); return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${P.cream}" stroke-width="4"/>` }).join('') + ticks(P.accent, 'blr') + ticks(P.cream, 't') + sixteen() + at(16, 12, burst(P.pink, P.gold), .45) + at(114, 14, burst(P.blue, P.pink), .4),
+  lunarNewYear: () => ring(P.red) + `<rect x="48" y="11" width="32" height="7" fill="${P.gold}"/><rect x="48" y="110" width="32" height="7" fill="${P.gold}"/>` + ticks(P.gold, 'tlr') + `<path d="M64 100v20" stroke="${P.gold}" stroke-width="8"/><circle cx="64" cy="122" r="4.5" fill="${P.gold}"/><path d="M64 124 l-6 12 M64 124 v13 M64 124 l6 12" stroke="${P.gold}" stroke-width="3"/>` + sixteen(),
+  valentines: () => `<path d="M64 118 C18 90 4 62 12 38 C20 14 50 10 64 30 C78 10 108 14 116 38 C124 62 110 90 64 118Z" fill="none" stroke="${P.red}" stroke-width="8" stroke-linejoin="round"/>` + ticks(P.pink) + sixteen(),
+  holi: () => arc(225, 315, P.pink) + arc(315, 405, P.gold) + arc(45, 135, P.blue) + arc(135, 225, P.green) + ticks(P.pink, 't') + ticks(P.gold, 'r') + ticks(P.blue, 'b') + ticks(P.green, 'l') + sixteen() + [[18, 18, P.gold, 3.5], [112, 24, P.green, 3], [108, 110, P.pink, 3.5], [20, 108, P.blue, 3], [30, 8, P.blue, 2.2], [120, 96, P.gold, 2.2]].map(([x, y, c, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join(''),
+  womensDay: () => ring(P.purple) + ticks(P.purple, 'blr') + `<path d="M64 28 V14" stroke="${P.greenDk}" stroke-width="5"/>` + at(64, 6, tulip(P.pink).replace(/<path d="M0 19V-1"[^>]*>/, ''), 1.15) + sixteen(),
+  stPatricks: () => ring(P.green) + ticks(P.green, 'blr') + `<path d="M64 18v10" stroke="${P.green}" stroke-width="8"/>` + at(64, 9, shamrock().replace(/<path d="M1 2[^>]*>/, ''), 1.1) + sixteen(),
+  marchEquinox: () => halves(P.gold, P.night) + ticks(P.gold, 'l') + ticks(P.night, 'r') + ticks(P.accent, 'b') + `<path d="M64 12v16" stroke="${P.accent}" stroke-width="8"/>` + at(64, 4, `<g fill="${P.leaf}" stroke="${P.out}" stroke-width="1.6"><path d="M0 4 C-3 -6 -12 -8 -15 -3 C-10 2 -5 5 0 4Z"/><path d="M0 4 C3 -6 12 -8 15 -3 C10 2 5 5 0 4Z"/></g>`) + sixteen(),
+  ramadan: () => { const id = 'rm' + uid++; return `<mask id="${id}"><rect x="-10" y="-10" width="150" height="150" fill="#fff"/><circle cx="76" cy="54" r="44" fill="#000"/></mask><circle cx="64" cy="64" r="50" fill="${P.gold}" mask="url(#${id})"/>` + ticks(P.gold) + `<polygon points="${starPts(100, 34, 10, 4.2)}" fill="${P.gold}"/>` + sixteen() },
+  aprilFools: plain,
+  easter: () => `<ellipse cx="64" cy="64" rx="46" ry="52" fill="none" stroke="${P.pastel}" stroke-width="8"/><ellipse cx="64" cy="64" rx="46" ry="52" fill="none" stroke="${P.pink}" stroke-width="8" stroke-dasharray="9 18"/><ellipse cx="64" cy="64" rx="46" ry="52" fill="none" stroke="${P.gold}" stroke-width="8" stroke-dasharray="9 18" stroke-dashoffset="-13.5"/>` + ticks(P.leaf) + sixteen(),
+  saltibarsciai: () => ring(P.beet) + ticks(P.green) + `<path d="M64 8 l-6 -6 M64 8 l6 -6 M64 120 l-6 6 M64 120 l6 6 M8 64 l-6 -6 M8 64 l-6 6 M120 64 l6 -6 M120 64 l6 6" stroke="${P.green}" stroke-width="3.5" stroke-linecap="round"/>` + sixteen(),
+  juneSolstice: () => [45, 135, 225, 315].map(a => { const [x0, y0] = pt(a - 7, 52), [x1, y1] = pt(a, 66), [x2, y2] = pt(a + 7, 52); return `<polygon points="${x0},${y0} ${x1},${y1} ${x2},${y2}" fill="${P.orange}"/>` }).join('') + ring(P.gold) + ticks(P.orange) + sixteen(),
+  jonines: () => { let s = ring(P.green); for (let a = 0; a < 360; a += 20) { const [x, y] = pt(a, 46); s += `<ellipse cx="${x}" cy="${y}" rx="6.5" ry="3.2" fill="${P.leaf}" transform="rotate(${a + 90 + 30} ${x} ${y})"/>` } ;[[30, P.cream], [100, P.gold], [160, P.blue], [205, P.red], [250, P.purple], [330, P.cream]].forEach(([a, c]) => { const [x, y] = pt(a); s += `<circle cx="${x}" cy="${y}" r="5" fill="${c}" stroke="${P.out}" stroke-width="1.4"/>` }); return s + ticks(P.green) + `<polygon points="${starPts(64, 2, 7, 2.6, 6)}" fill="${P.gold}" stroke="${P.out}" stroke-width="1.2"/>` + sixteen() },
+  programmersDay: () => `<circle cx="64" cy="64" r="46" fill="none" stroke="${P.term}" stroke-width="8" stroke-dasharray="30.13 6" stroke-dashoffset="18"/>` + ticks(P.term, 'tb') + `<path d="M24 50 L8 64 L24 78 M104 50 L120 64 L104 78" stroke="${P.term}" stroke-width="8" fill="none" stroke-linecap="square"/>` + sixteen(),
+  septemberEquinox: () => halves(P.orange, P.night) + ticks(P.orange, 'l') + ticks(P.night, 'r') + ticks(P.accent, 'b') + `<path d="M64 14v14" stroke="${P.accent}" stroke-width="8"/>` + at(66, 4, leafIcon(P.red), .5, 35) + sixteen(),
+  coffee: () => `<circle cx="64" cy="64" r="42" fill="${P.brown}"/>` + ring(P.cream) + ticks(P.cream, 'tbl') + `<path d="M100 52 h12 a12 12 0 0 1 0 24 h-12" stroke="${P.cream}" stroke-width="8" fill="none"/>` + sixteen(P.cream),
+  diwali: () => ring(P.orange) + ticks(P.gold) + [45, 135, 225, 315].map(a => { const [x, y] = pt(a, 46); return at(x, y + 2, diya(), .82) }).join('') + sixteen(),
+  halloween: () => `<g stroke="${P.orangeDk}" stroke-width="3"><ellipse cx="40" cy="68" rx="28" ry="44" fill="${P.orange}"/><ellipse cx="88" cy="68" rx="28" ry="44" fill="${P.orange}"/><ellipse cx="64" cy="68" rx="28" ry="47" fill="${P.orange}"/></g>` + `<path d="M62 24 C61 14 64 7 73 4" stroke="${P.green}" stroke-width="8" fill="none" stroke-linecap="round"/>` + ticks(P.orangeDk, 'blr') + sixteen('#ffd65c', '#3a2410'),
+  muertos: () => { let s = ring(P.marigold); for (let i = 0; i < 24; i++) { const [x, y] = pt(i * 15); s += `<circle cx="${x}" cy="${y}" r="5.4" fill="${i % 2 ? P.gold : P.marigold}"/>` } return s + ticks(P.magenta) + sixteen() },
+  hanukkah: () => ring(P.blue) + ticks(P.cream) + [200, 218, 236, 254, 270, 286, 304, 322, 340].map((a, i) => { const [x, y] = pt(a, i === 4 ? 0 : 58); return i === 4 ? flame(64, -2, .8) : flame(x, y, .55) }).join('') + sixteen(),
+  birthday: () => ringDashed(P.pink, [[P.blue, 12, 24, 0], [P.gold, 12, 24, -12]]) + ticks(P.accent, 'blr') + `<rect x="58" y="4" width="12" height="24" fill="${P.cream}"/><path d="M58 10 l12 -4 M58 18 l12 -4 M58 26 l12 -4" stroke="${P.pink}" stroke-width="3"/>` + flame(64, 4, 1.05) + sixteen(),
+  decemberSolstice: () => ring(P.icy) + ticks(P.icy) + [45, 135, 225, 315].map(a => { const [x0, y0] = pt(a, 50), [x1, y1] = pt(a, 62); return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${P.icy}" stroke-width="6"/>` }).join('') + `<g stroke="${P.icy}" stroke-width="4" stroke-linecap="round" fill="none"><path d="M64 13 l-7 -7 M64 13 l7 -7 M64 115 l-7 7 M64 115 l7 7 M13 64 l-7 -7 M13 64 l-7 7 M115 64 l7 -7 M115 64 l7 7"/></g>` + sixteen(),
+  christmas: () => { let s = ring(P.green, 10); for (let i = 0; i < 16; i++) { const [x, y] = pt(i * 22.5 + 11, 46); s += `<circle cx="${x}" cy="${y}" r="5.4" fill="${i % 2 ? P.leaf : P.green}"/>` } ;[20, 75, 160, 200, 250, 290, 340].forEach(a => { const [x, y] = pt(a, 49); s += `<circle cx="${x}" cy="${y}" r="3.4" fill="${P.red}" stroke="${P.out}" stroke-width="1"/>` }); return s + ticks(P.gold, 'tlr') + `<g fill="${P.red}" stroke="${P.out}" stroke-width="1.6" stroke-linejoin="round"><path d="M64 108 C52 96 42 102 45 112 C47 118 57 116 64 108Z"/><path d="M64 108 C76 96 86 102 83 112 C81 118 71 116 64 108Z"/><path d="M62 110 L54 128 L59 126 L62 130 L65 112Z"/><path d="M66 110 L74 128 L69 126 L66 130 L63 112Z"/><circle cx="64" cy="108" r="5"/></g>` + sixteen() }
+}
+
+/* ---- Option C: the mark as it is, with a bevelled badge on its corner ---- */
+const badge = icon => at(110, 110, `<rect x="-19" y="-19" width="44" height="44" fill="rgb(0 0 0/.35)"/><rect x="-22" y="-22" width="44" height="44" fill="${P.panel2}"/><path d="M-20.5 20.5V-20.5H20.5" stroke="${P.hi}" stroke-width="3" fill="none"/><path d="M20.5 -20.5V20.5H-20.5" stroke="${P.lo}" stroke-width="3" fill="none"/>${at(0, 0, icon, .88)}`)
+const markC = day => plain() + (day === 'aprilFools' ? '' : badge(ICON[day]()))
+
+const OPTIONS = [
+  { key: 'A', name: 'Dressed up', body: markA, faviconBox: '-30 -46 188 188',
+    pitch: ['The reticle stays exactly as it is and puts something on: a Santa hat on the ring, bunny ears behind it, a flower crown for Joninės, a witch\'s hat for Halloween. The day\'s main prop (a tree, an egg, a pumpkin, a cake) stands by its lower corner.', 'This is Thingport\'s own approach: its overlays dress the logo the same way. Props spill a little past the mark, so the header has to leave room around it; the tab icon has to shrink the mark to fit them.'],
+    good: ['The logo is never changed, only dressed', 'The most charming at the card\'s size', 'Closest to Thingport'], bad: ['At 24 px a hat is about 6 pixels: reads as colour, not detail', 'Tab icon: the mark shrinks to 70% to fit its props'],
+    compare: ['Untouched, props around it', 'Props small; the colour carries it', 'Mark shrinks to fit; props blur', 'Yes: its overlays', '23 props, 5 of them worn'] },
+  { key: 'B', name: 'Festive ring', rec: true, chosen: true, body: day => B[day](), faviconBox: '-6 -6 140 140',
+    pitch: ['The ring and its four ticks become the day: a holly wreath with a bow for Christmas, a carved pumpkin with the 16 glowing through for Halloween, a sun for the June solstice, a clock bezel at New Year, half day and half night at the equinoxes. The 16 never moves and keeps its colour (it glows on Halloween).', 'It changes the biggest shape the mark has, so the day reads even in a browser tab at 16 pixels, and the flat recolours sit well in Retro Panel.'],
+    good: ['Reads at 16 px: the tab icon can dress up too', 'The whole mark is the decoration; nothing tiny', 'Fits the flat Retro Panel look'], bad: ['On a few days (heart, egg, pumpkin, crescent) the reticle steps back', 'Not Thingport\'s approach; each day is its own drawing'],
+    compare: ['Ring redrawn; the 16 stays', 'Clearest: the ring is the day', 'Reads: a green wreath, an orange pumpkin', 'No', '23 rings'] },
+  { key: 'C', name: 'Day badge', body: markC, faviconBox: '0 0 136 136',
+    pitch: ['The mark stays exactly as it is, and a small bevelled Retro Panel badge sits on its lower corner with the day\'s picture: a tree, a pumpkin, an egg, a lantern.', 'The calmest option, and Thingport\'s browser extension does the same with its icon. The badge is a third of the mark, so at header size its picture is a few pixels wide.'],
+    good: ['The logo is never touched', 'One badge shape: the calmest and most consistent', 'The pictures double as the card\'s'], bad: ['At 24 px the picture is about 6 pixels', 'At 16 px the badge is a coloured corner'],
+    compare: ['Untouched, a badge on its corner', 'Badge picture about 6 px', 'A coloured corner', 'Its extension icon', '22 pictures'] }
+]
+
+/* ---- Rendering ---- */
+const svgMark = (opt, day, size, label = '') => {
+  const body = day ? opt.body(day) : plain()
+  const fool = day === 'aprilFools'
+  return `<svg class="mk${fool ? ' fool' : ''}" viewBox="0 0 128 128" width="${size}" height="${size}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${body}</svg>`
+}
+// The tab icon: everything inside its box, nothing spilling.
+const faviconSvg = (opt, day, size = 16) => {
+  const box = day && day !== 'aprilFools' ? opt.faviconBox : '0 0 128 128'
+  const body = day ? opt.body(day) : plain()
+  const turn = day === 'aprilFools' ? ' transform="rotate(180 64 64)"' : ''
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${size}" height="${size}"><g${turn}>${body}</g></svg>`
+}
+const label = day => day ? `Frag16, dressed up for ${BY_KEY[day].name}` : 'Frag16'
+const tip = (opt, day) => day ? `<span class="tip" role="tooltip" id="tip-${opt.key}-${uid++}"><span class="pic">${svgMark(opt, day, 34)}</span><span><strong>${BY_KEY[day].name}</strong>${BY_KEY[day].about}<span class="when">${BY_KEY[day].when}</span></span></span>` : ''
+const dressed = (opt, day, size) => `<span class="dressed"${day ? ' tabindex="0"' : ''}>${svgMark(opt, day, size, label(day))}${tip(opt, day)}</span>`
+
+function serverWindow(opt, day) {
+  return `<div class="win"><div class="tb"><span class="lights"><i></i><i></i><i></i></span>
+    <span class="logo">${dressed(opt, day, 24)}<span class="brand"><span>FRAG<b>16</b></span><small>Self-hosted Server</small></span></span>
+    <span class="muted">Counter-Strike 1.6</span><span class="sp"></span><span class="btn">Play</span><span class="btn">Hide</span></div>
+    <div class="tabr"><span class="on">Server</span><span>Console</span><span>Players</span><span>Maps</span><span>Plugins</span><span>Settings</span></div>
+    <div class="fr"><div class="sunk"><div class="stats"><div class="stat"><em>Map</em><strong>de_dust2</strong></div><div class="stat"><em>Players</em><strong>9 <span class="muted">/ 22</span></strong></div><div class="stat"><em>Uptime</em><strong>04:12:09</strong></div><div class="stat"><em>Next map</em><strong>cs_italy</strong></div></div></div>
+    <div class="sunk dockc"><span class="lamp"><i></i>Online</span><h5>Friday night frags</h5><span class="btn mono">192.168.1.20:27015</span></div></div></div>`
+}
+function serverPhone(opt, day) {
+  return `<div class="ph"><div class="tb"><span class="logo">${dressed(opt, day, 24)}<span class="brand"><span>FRAG<b>16</b></span><small>Self-hosted Server</small></span></span><span class="sp"></span><span class="btn mono">frag16.lan:27015</span><span class="btn">Play</span></div>
+    <div class="fr"><div class="sunk dockc"><span class="lamp"><i></i>Online</span><h5>Friday night frags</h5><span class="btn primary">Stop server</span></div><div class="sunk" style="margin-top:8px;height:90px"></div></div>
+    <div class="bottom"><span class="on">Server</span><span>Console</span><span>Players</span><span>Maps</span><span>Plugins</span><span>Settings</span></div></div>`
+}
+function siteDesktop(opt, day) {
+  return `<div class="site"><div class="sbar"><span class="sbrand">${dressed(opt, day, 30)}<span>FRAG<em>16</em></span></span>
+    <span class="stabs"><span class="stab on">Home</span><span class="stab">Servers</span><span class="stab">Host a server</span><span class="stab">Docs</span></span>
+    <span class="sright"><span class="btn">GitHub</span><span class="btn">Sponsor</span></span></div>
+    <div class="sbody"><h6>The classic is back</h6><p>Host a Counter-Strike 1.6 server at home, free, and play it in the browser.</p></div></div>`
+}
+function sitePhone(opt, day) {
+  return `<div class="site ph"><div class="sbar"><span class="sbrand">${dressed(opt, day, 30)}<span>FRAG<em>16</em></span></span>
+    <span class="sright"><span class="btn">GitHub</span><span class="btn">Sponsor</span></span>
+    <span class="stabs"><span class="stab on">Home</span><span class="stab">Servers</span><span class="stab">Host a server</span><span class="stab">Docs</span></span></div>
+    <div class="sbody"><h6>The classic is back</h6><p>Host a Counter-Strike 1.6 server at home, free, and play it in the browser.</p></div></div>`
+}
+function tabs(opt, day) {
+  const icon = faviconSvg(opt, day)
+  const strip = cls => `<div class="tabbar ${cls}"><div class="btab">${icon}<span>Frag16: the classic is back</span></div><div class="btab other"><i></i><span>Docs</span></div></div>`
+  const server = cls => `<div class="tabbar ${cls}"><div class="btab">${icon}<span>Frag16 Self-hosted Server</span></div><div class="btab other"><i></i><span>Mail</span></div></div>`
+  return `<div class="strips">${strip('dark')}${server('lite')}</div>
+    <div class="zoom"><figure><canvas width="16" height="16" data-fav="${opt.key}" role="img" aria-label="The tab icon's 16 pixels, four times larger"></canvas><figcaption>16 px, zoomed</figcaption></figure>
+    <figure><canvas class="lt" width="16" height="16" data-fav="${opt.key}" role="img" aria-label="The same on white"></canvas><figcaption>on white</figcaption></figure>
+    <figure><canvas width="32" height="32" data-fav="${opt.key}" role="img" aria-label="The tab icon at 32 pixels, twice larger"></canvas><figcaption>32 px (Retina)</figcaption></figure></div>`
+}
+function everyDay(opt, day) {
+  return `<div class="days">${DAYS.map(d => `<button type="button" class="day" data-day="${d.key}" aria-pressed="${d.key === day}"><span class="big">${svgMark(opt, d.key, 64)}</span><span class="small">${svgMark(opt, d.key, 24)}${faviconSvg(opt, d.key)}</span><b>${d.name}</b><small>${d.when}</small></button>`).join('')}</div>`
+}
+function stage(width, inner, cls = '') { return `<div class="stage ${cls}" data-w="${width}"><div class="screen">${inner}</div></div>` }
+
+let day = 'birthday'
+function render() {
+  uid = 0
+  document.getElementById('options').innerHTML = OPTIONS.map(o => `
+    <section class="band opt" aria-labelledby="o-${o.key}">
+      <div class="wrap">
+        <div class="head">
+          <div>
+            <h2 id="o-${o.key}"><span class="letter">${o.key}</span>${o.name}${o.chosen ? '<span class="rec">Chosen</span>' : o.rec ? '<span class="rec">Recommended</span>' : ''}</h2>
+            ${o.pitch.map(p => `<p class="pitch">${p}</p>`).join('')}
+          </div>
+          <div class="verdict">${o.good.map(g => `<span><b>+</b> ${g}</span>`).join('')}${o.bad.map(b => `<span class="no"><b>−</b> ${b}</span>`).join('')}</div>
+        </div>
+        <div class="grid">
+          <div class="card full"><h4>Frag16 Server, desktop window <span>(the Docker page in a desktop browser is the same)</span></h4>${stage(1040, serverWindow(o, day))}</div>
+          <div class="card full"><h4>frag16.com, desktop</h4>${stage(1040, siteDesktop(o, day))}</div>
+          <div class="card"><h4>Frag16 Server's Docker page, phone <span>(390 px)</span></h4>${stage(390, serverPhone(o, day))}</div>
+          <div class="card"><h4>frag16.com, phone <span>(390 px)</span></h4>${stage(390, sitePhone(o, day))}</div>
+          <div class="card"><h4>Tab icons, dark and light</h4>${tabs(o, day)}</div>
+          <div class="card full"><h4>Every day <span>(64 and 24 px, and the 16 px tab icon; click one to show it above)</span></h4>${everyDay(o, day)}</div>
+        </div>
+      </div>
+    </section>`).join('')
+  document.getElementById('rows').innerHTML = OPTIONS.map(o => `<tr><th scope="row">${o.key} · ${o.name}${o.chosen ? ' <b>(chosen)</b>' : o.rec ? ' <b>(recommended)</b>' : ''}</th>${o.compare.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')
+  for (const canvas of document.querySelectorAll('canvas[data-fav]')) {
+    const opt = OPTIONS.find(o => o.key === canvas.dataset.fav)
+    const image = new Image()
+    image.onload = () => canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+    image.src = 'data:image/svg+xml,' + encodeURIComponent(faviconSvg(opt, day, canvas.width))
+  }
+  for (const button of document.querySelectorAll('.day')) button.addEventListener('click', () => setDay(button.dataset.day))
+  fit()
+}
+function fit() {
+  for (const s of document.querySelectorAll('.stage[data-w]')) {
+    const w = Number(s.dataset.w), screen = s.firstElementChild, box = getComputedStyle(s.parentElement)
+    // The card's width inside its padding, and the stage's own border.
+    const room = s.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight) - 2
+    const scale = Math.min(1, room / w)
+    screen.style.transform = `scale(${scale})`
+    s.style.width = `${w * scale}px`
+    s.style.height = `${screen.offsetHeight * scale}px`
+  }
+}
+function setDay(next) {
+  day = next
+  document.getElementById('day').value = next
+  render()
+}
+
+const select = document.getElementById('day')
+select.innerHTML = DAYS.map(d => `<option value="${d.key}">${d.name} · ${d.when}</option>`).join('') + '<option value="">An ordinary day</option>'
+select.value = day
+select.addEventListener('change', () => setDay(select.value))
+const cards = document.getElementById('cards')
+cards.addEventListener('click', event => {
+  const button = event.target.closest('button')
+  if (!button) return
+  for (const b of cards.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === button))
+  document.body.classList.toggle('cards-open', button.dataset.open === '1')
+})
+document.body.classList.add('cards-open')
+addEventListener('resize', fit)
+render()
+// The options are drawn by this script, so a link to one (#o-B) scrolls once they exist.
+if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
+</script>
+</body>
+</html>

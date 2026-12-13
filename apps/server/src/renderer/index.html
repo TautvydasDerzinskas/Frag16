@@ -32,13 +32,15 @@
 
   <div class="app">
     <header class="titlebar">
-      <span class="logo"><img src="mark.svg" width="24" height="24" alt=""><span class="brand"><span>FRAG<b>16</b></span><small>Self-hosted Server</small></span></span>
+      <span class="logo"><span class="festive-host" id="brandMark"><img src="mark.svg" width="24" height="24" alt=""></span><span class="brand"><span>FRAG<b>16</b></span><small>Self-hosted Server</small></span></span>
       <span class="muted">Counter-Strike 1.6</span>
       <span class="sp"></span>
       <button class="btn address" id="headerAddress" type="button" title="Copy server address" hidden><span class="mono"></span><svg><use href="#i-copy"/></svg></button>
       <button class="btn" id="play" type="button" hidden><svg><use href="#i-aim"/></svg><span>Play</span></button>
       <button class="btn" id="hide" type="button" hidden><svg><use href="#i-tray"/></svg><span>Hide</span></button>
     </header>
+    <!-- Before the first paint: on a festive day the mark above dresses up for it (src/renderer/festive.ts). -->
+    <script src="festive.js"></script>
 
     <nav class="tabs" role="tablist" aria-label="Frag16 Server">
       <button class="tab" role="tab" id="tab-server" data-panel="server" aria-controls="server" aria-keyshortcuts="Meta+1 Control+1"><svg><use href="#i-home"/></svg>Server</button>

@@ -18,6 +18,7 @@ to do to fit in is tracked in `index-todo.html`. Rules for changing the code are
 | `apps/worker` | Applies round stats in batches, keeps the live server list, does partition and key upkeep. Scale it by running more copies. |
 | `packages/protocol` | Zod schemas and constants shared by everything, plus the JSON Schema export for the server app. |
 | `packages/db` | Drizzle schema, migrations, Postgres and Redis clients, Redis key names. |
+| `packages/theme` | The Retro Panel theme in SCSS (tokens, mixins, primitives, the app shell), and the festive logo (`src/festive`): the days, their drawings and the card, shared by Frag16 Server and the site. |
 | `tools/host-sim` | Simulated server hosts for development and load tests. |
 | `tools/dev-content`, `tools/dev-bridge` | Development-only file server, game server launcher and WebSocket-to-UDP bridge for the web client. |
 | `scripts/setup.ts` | `npm run setup`: everything a fresh clone needs. |
@@ -164,6 +165,22 @@ the map's name tile. No pictures ship yet: pictures of Valve's maps wait on the 
 port 8787 when that runs (above). The list's logic is in `src/lib/servers.ts`, tested with the rest. The type check
 covers the site's TypeScript but not its `.astro` files (`astro check` can't load its compiler in this workspace), so
 CI builds the site too.
+
+## The festive logo
+
+On festive days the mark in Frag16 Server's title bar and frag16.com's header dresses up for the day, and so do the
+tab icons (`design/festive-logo.html`, option B: the ring takes the day's colours and shape, and the 16 stays). The 23
+days and their rules are in `packages/theme/src/festive/days.ts`: a holiday beats a minor day, then the shorter span
+wins, and Easter, the equinoxes and solstices are worked out while the lunar days come from tables that run to 2030
+at least. Each day's name and words are in `about.ts`, its drawing in `marks.ts`, and `dress.ts` swaps the drawing in at
+the plain mark's drawn size, adds the card (on hover, keyboard focus, or a press and hold on a touch screen), sets the
+tab icon and checks again after midnight. The card's look, April Fools' turn and the flames' flicker are in
+`packages/theme/scss/_festive.scss`; motion stops under reduced motion.
+
+The day is the reader's own, so it is worked out in the browser. To dress the mark before the first paint, both run a
+small classic script right after it: Frag16 Server's `src/renderer/festive.ts` is built to `festive.js`, and the
+site's `src/scripts/festive.ts` is bundled into an inline script when it builds (`src/build/inline-scripts.ts`).
+Before a lunar table runs out, add the next years from the same sources.
 
 ## How data moves
 

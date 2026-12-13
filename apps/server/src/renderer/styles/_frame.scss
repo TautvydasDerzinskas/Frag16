@@ -31,7 +31,9 @@ svg {
 .titlebar {
   -webkit-app-region: drag;
 
-  button {
+  // The window's drag region takes the pointer, so these would never see a click or a hover (the festive mark's card).
+  button,
+  .festive-host {
     -webkit-app-region: no-drag;
   }
 

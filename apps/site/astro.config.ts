@@ -2,6 +2,7 @@
 // (apps/registry) serves them beside its API, so the site and /api/servers share one origin.
 import { fileURLToPath } from "node:url";
 import { defineConfig, passthroughImageService } from "astro/config";
+import { inlineScripts } from "./src/build/inline-scripts";
 
 export default defineConfig({
   site: "https://frag16.com",
@@ -12,6 +13,8 @@ export default defineConfig({
   // The screenshots are already sized for the page; nothing to transform, so no image library either.
   image: { service: passthroughImageService() },
   vite: {
+    // Run inline, before the first paint: the festive mark (src/scripts/festive.ts).
+    plugins: [inlineScripts({ festive: fileURLToPath(new URL("./src/scripts/festive.ts", import.meta.url)) })],
     css: {
       preprocessorOptions: {
         scss: { loadPaths: [fileURLToPath(new URL("../../node_modules", import.meta.url))] },

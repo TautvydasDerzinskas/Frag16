@@ -13,6 +13,20 @@ const dist = from('dist')
 const ui = path.join(dist, 'ui')
 
 const common: BuildOptions = { bundle: true, sourcemap: true, logLevel: 'warning', legalComments: 'none' }
+/** The title bar's festive mark (src/renderer/festive.ts), its own small script so the page can run it before the
+ * first paint while app.js stays deferred. */
+const festive = (target: BuildOptions['target'], outfile: string) =>
+  build({
+    ...common,
+    platform: 'browser',
+    format: 'iife',
+    target,
+    minify: true,
+    entryPoints: [from('src/renderer/festive.ts')],
+    outfile
+  })
+/** The browsers the Docker image's page supports. */
+const BROWSERS = ['chrome120', 'firefox120', 'safari17']
 // Electron 45 runs Node 22 and Chromium 140.
 const node: BuildOptions = { ...common, platform: 'node', format: 'cjs', target: 'node22', external: ['electron'] }
 
@@ -29,7 +43,8 @@ export async function buildApp(): Promise<void> {
       target: 'chrome140',
       entryPoints: [from('src/renderer/main.ts')],
       outfile: path.join(ui, 'app.js')
-    })
+    }),
+    festive('chrome140', path.join(ui, 'festive.js'))
   ])
   fs.writeFileSync(path.join(ui, 'app.css'), stylesheet())
   for (const [source, target] of [
@@ -77,10 +92,11 @@ export async function buildWeb(): Promise<void> {
       ...common,
       platform: 'browser',
       format: 'iife',
-      target: ['chrome120', 'firefox120', 'safari17'],
+      target: BROWSERS,
       entryPoints: [from('src/renderer/web.ts')],
       outfile: path.join(page, 'app.js')
-    })
+    }),
+    festive(BROWSERS, path.join(page, 'festive.js'))
   ])
   fs.writeFileSync(path.join(page, 'app.css'), stylesheet())
   fs.writeFileSync(path.join(page, 'index.html'), webPage(fs.readFileSync(from('src/renderer/index.html'), 'utf8')))
