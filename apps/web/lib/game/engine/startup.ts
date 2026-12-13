@@ -10,6 +10,8 @@ export function joinCommands(name: string, address: string): string[] {
     // warnings over the game as notify lines. This hides them; the log still gets them. (Its debug lines at the top
     // right, such as "delta frame is too old", aren't notify lines and still show in developer mode.)
     "con_notifytime 0",
+    // A number key switches straight to that slot's weapon, without the weapon menu in between.
+    "hud_fastswitch 1",
     `name "${name}"`,
     // Tells server plugins that our HUD draws their notices, so they can leave theirs out for us (Outpost's Zombie
     // Plague does). Keys starting with "_" stay on the server; other players never see them.
