@@ -25,6 +25,18 @@ export function setSwitch(node: HTMLButtonElement, on: boolean, disabled: boolea
 
 export type Stepper = { root: HTMLElement; less: HTMLButtonElement; value: HTMLOutputElement; more: HTMLButtonElement }
 
+const stepKeys: Record<string, 1 | -1> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }
+
+/**
+ * The step an arrow key asks a stepper for, or 0 when the key is an arrow but the button that way is disabled (the
+ * value is at that end, or the setting is locked), or undefined for any other key.
+ */
+export function keyStep(key: string, less: { disabled: boolean }, more: { disabled: boolean }): 1 | -1 | 0 | undefined {
+  const direction = stepKeys[key]
+  if (!direction) return undefined
+  return (direction > 0 ? more : less).disabled ? 0 : direction
+}
+
 /** − value +, for a setting that steps through set values. Arrow keys on either button step too. */
 export function stepper(label: string, step: (direction: 1 | -1) => void): Stepper {
   const root = element('span', undefined, 'stepper')
@@ -38,12 +50,11 @@ export function stepper(label: string, step: (direction: 1 | -1) => void): Stepp
   value.setAttribute('aria-live', 'polite')
   less.addEventListener('click', () => step(-1))
   more.addEventListener('click', () => step(1))
-  const keys: Record<string, 1 | -1> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }
   root.addEventListener('keydown', event => {
-    const direction = keys[event.key]
-    if (!direction) return
+    const direction = keyStep(event.key, less, more)
+    if (direction === undefined) return
     event.preventDefault()
-    step(direction)
+    if (direction) step(direction)
   })
   root.append(less, value, more)
   return { root, less, value, more }
