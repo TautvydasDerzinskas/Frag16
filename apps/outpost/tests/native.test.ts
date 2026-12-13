@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 /** The lines one of native/'s patches adds to a file, without the line ending. */
 function addedTo(name: string, file: string): string[] {
@@ -52,4 +54,39 @@ test("Metamod never passes a plugin cvar's link on to the engine", () => {
   const lines = addedTo('metamod-p.patch', 'metamod/mreg.cpp')
   assert.ok(lines.includes('\tdata->next = NULL;'), 'MRegCvar::set clears next')
   assert.ok(!lines.some(line => /data->next\s*=\s*src->next/.test(line)), 'MRegCvar::set does not copy next')
+})
+
+// Upstream's modules.games/game.cstrike.txt, cut down: x86 signatures, then the item data the buy forwards need.
+const CSTRIKE_GAMEDATA = `"Games"
+{
+	"#default"
+	{
+		"Signatures"
+		{
+			"CanPlayerBuy" { "windows" "\\x55\\x8B" }
+		}
+	}
+	"#default"
+	{
+		"ItemInfos"
+		{
+			"BuyAliases"
+			{
+				"shield" { "itemid" "35" } // CSI_SHIELD
+			}
+		}
+	}
+}
+`
+
+// Without the buy aliases the cstrike module can't tell what a typed buy command buys, so CS_OnBuyAttempt and
+// CS_OnBuy never fire for one, and Outpost's shield rule could not block it.
+test("the cstrike module's gamedata keeps upstream's buy aliases and leaves out its x86 signatures", () => {
+  const native = fileURLToPath(new URL('../native', import.meta.url))
+  const script = 'import sys; sys.path.insert(0, sys.argv[1]); import gamedata; print(gamedata.items_only(sys.stdin.read()), end="")'
+  const kept = execFileSync('python3', ['-I', '-c', script, native], { input: CSTRIKE_GAMEDATA, encoding: 'utf8' })
+  assert.match(kept, /"shield" \{ "itemid" "35" \}/)
+  assert.doesNotMatch(kept, /Signatures|CanPlayerBuy/)
+  assert.equal(kept.split('{').length, kept.split('}').length, 'its braces balance')
+  assert.match(kept, /^"Games"\n\{\n\t"#default"/)
 })

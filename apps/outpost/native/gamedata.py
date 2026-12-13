@@ -97,6 +97,17 @@ def master(folder, files):
     (folder / 'master.games.txt').write_text(MASTER_HEADER + entries.rstrip('\n') + '\n}\n')
 
 
+def items_only(text):
+    """Upstream's game.cstrike.txt with only its "ItemInfos" block (buy aliases and item data), no signatures."""
+    start = text.index('"ItemInfos"')
+    depth = 0
+    for end in range(text.index('{', start), len(text)):
+        depth += {'{': 1, '}': -1}.get(text[end], 0)
+        if depth == 0:
+            return '"Games"\n{\n\t"#default"\n\t{\n\t\t' + text[start:end + 1] + '\n\t}\n}\n'
+    raise ValueError('game.cstrike.txt has an unclosed ItemInfos block')
+
+
 def write(upstream, regamedll, root):
     """Writes the gamedata folder at root from upstream (AMX Mod X gamedata/common.games, patched) and ReGameDLL."""
     upstream, output = Path(upstream), Path(root) / 'common.games'
@@ -122,10 +133,14 @@ def write(upstream, regamedll, root):
     # fakemeta's get/set_gamerules_* natives read their own master file, with paths from that folder.
     rules = 'gamerules.games/'
     master(output / rules, [file[len(rules):] for file in shipped if file.startswith(rules)])
-    # The cstrike module stops unless it can read modules.games, upstream's x86 function signatures. It needs none
-    # of them when it reaches the game through the ReGameDLL API.
-    (Path(root) / 'modules.games').mkdir()
-    master(Path(root) / 'modules.games', [])
+    # The cstrike module stops unless it can read modules.games. It reaches the game through the ReGameDLL API, so
+    # upstream's x86 function signatures there are left out, but not its item data: the buy forwards name what a buy
+    # command buys from its buy aliases.
+    modules = Path(root) / 'modules.games'
+    modules.mkdir()
+    cstrike = (upstream.parent / 'modules.games' / 'game.cstrike.txt').read_text()
+    (modules / 'game.cstrike.txt').write_text(items_only(cstrike))
+    master(modules, ['game.cstrike.txt'])
     missing = sorted(f'{c}::{m}' for c, m in pairs if (c, m) not in measured)
     print(f'gamedata: {len(offsets)} member offsets. Not in ReGameDLL: {", ".join(missing)}. '
           f'Changed type: {", ".join(changed) or "none"}.', flush=True)
