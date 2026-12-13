@@ -20,7 +20,7 @@ export function validateRules(input: unknown): Rules {
     rules[key] = given
   }
   if (value.deadView !== undefined) {
-    if (value.deadView !== 'team' && value.deadView !== 'any') throw Error('Invalid game rules.')
+    if (value.deadView !== 'eyes' && value.deadView !== 'team' && value.deadView !== 'any') throw Error('Invalid game rules.')
     rules.deadView = value.deadView
   }
   const numbers = { roundTime: 'Round time', freezeTime: 'Freeze time', buyTime: 'Buy time', startMoney: 'Start money' } as const
@@ -44,7 +44,8 @@ const flag = (on: boolean): string => on ? '1' : '0'
  * The shield and the bomb countdown are Outpost's AMX Mod X plugin's (amxx.pluginCvars).
  */
 export function ruleCvars(rules: Rules): string[] {
-  const team = rules.deadView === 'team' ? '1' : '0'
+  // The game library's camera modes: 0 anyone, 1 own team only, 2 own team in first person only (no free look).
+  const camera = { eyes: '2', team: '1', any: '0' }[rules.deadView]
   return [
     'mp_friendlyfire ' + flag(rules.friendlyFire),
     'mp_autoteambalance ' + flag(rules.teamBalance),
@@ -55,8 +56,8 @@ export function ruleCvars(rules: Rules): string[] {
     'mp_footsteps ' + flag(rules.footsteps),
     // Kicks after three team kills. The game's other penalty, sitting out a round (mp_tkpunish), stays off as it ships.
     'mp_autokick ' + flag(rules.kickTeamKillers),
-    'mp_forcecamera ' + team,
-    'mp_forcechasecam ' + team,
+    'mp_forcecamera ' + camera,
+    'mp_forcechasecam ' + camera,
     'mp_roundtime ' + rules.roundTime,
     'mp_freezetime ' + rules.freezeTime,
     'mp_buytime ' + rules.buyTime,

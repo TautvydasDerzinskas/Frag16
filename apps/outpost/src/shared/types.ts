@@ -19,8 +19,8 @@ export type Rules = {
   footsteps: boolean;
   /** Kicks players who kill teammates or hostages, and makes them sit out the next round. */
   kickTeamKillers: boolean;
-  /** Whom dead players may watch. */
-  deadView: "team" | "any";
+  /** Whom dead players may watch: their own team through its players' eyes, their own team in any view, or anyone. */
+  deadView: "eyes" | "team" | "any";
   /** Minutes, in quarter minutes. */
   roundTime: number;
   /** Seconds. */

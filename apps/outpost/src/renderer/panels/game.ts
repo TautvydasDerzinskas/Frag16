@@ -107,7 +107,7 @@ export function init(change: (patch: Change) => void): void {
   ruleSwitch(change, 'flashlight', 'Flashlight')
   ruleSwitch(change, 'footsteps', 'Footsteps')
   ruleSwitch(change, 'kickTeamKillers', 'Kick team killers', 'After three team kills.')
-  const view = choice('Dead players watch', [['team', 'Own team'], ['any', 'Anyone']] as const,
+  const view = choice('Dead players watch', [['eyes', 'Team, first person'], ['team', 'Own team'], ['any', 'Anyone']] as const,
     value => change({ rules: { deadView: value } }))
   const viewRow = settingRow('Dead players watch', view)
   add('#ruleRows', viewRow, ({ draft, running }) => {
