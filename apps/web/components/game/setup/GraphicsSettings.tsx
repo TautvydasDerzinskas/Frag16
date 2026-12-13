@@ -148,7 +148,12 @@ export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChan
             onChange={(v) => set("resolution", v)}
           />
         </Row>
-        <Row label="Anti-aliasing" hint="Smooths jagged edges" cost="GPU" changed={lit("antialias")}>
+        <Row
+          label="Anti-aliasing"
+          hint="Smooths jagged edges. Costly at Native on a sharp screen"
+          cost="GPU"
+          changed={lit("antialias")}
+        >
           <Switch label="Anti-aliasing" on={g.antialias} onChange={(v) => set("antialias", v)} />
         </Row>
         <Row

@@ -44,7 +44,7 @@ describe("graphics settings", () => {
       "cl_corpsestay 10",
     ]);
     expect(graphicsCommands(PROFILES.best)).toEqual([
-      "gl_msaa 1",
+      "gl_msaa 0",
       "gl_anisotropy 16",
       "r_dynamic 1",
       "cl_shadows 1",
@@ -55,6 +55,10 @@ describe("graphics settings", () => {
       "r_decals 4096",
       "cl_corpsestay 600",
     ]);
+  });
+
+  it("draws Best at every pixel without multisampling, which cost a third of a fight's frames on a sharp screen", () => {
+    expect(PROFILES.best).toMatchObject({ resolution: "native", antialias: false });
   });
 
   it("names the profile a mix of settings is", () => {

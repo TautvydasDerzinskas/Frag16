@@ -44,7 +44,10 @@ export const PROFILES = {
   },
   best: {
     resolution: "native",
-    antialias: true,
+    // Multisampling every pixel of a high-density screen costs more than all the effects together: on a 1440 by 900
+    // window on a Retina screen (2880 by 1800 pixels), a crowded fight ran at 80 frames a second with it and 116
+    // without, and its slowest frames missed the screen's refresh. Pixels that small barely show jagged edges.
+    antialias: false,
     anisotropy: 16,
     dynamicLights: true,
     shadows: true,

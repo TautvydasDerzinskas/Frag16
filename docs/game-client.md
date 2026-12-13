@@ -63,7 +63,7 @@ in the player profile, read back with Zod part by part.
   `http://` away from this computer, where the password crosses the network unencrypted. A profile isn't an account:
   anyone at the browser can play as any profile.
 - **Presets:** Performance (720p, no anti-aliasing or texture filtering, every effect that grows with a fight off)
-  and Best graphics (native resolution, everything on). Changing any setting makes the settings Custom, which is kept
+  and Best graphics (native resolution, every effect on, no anti-aliasing: see Frame rate). Changing any setting makes the settings Custom, which is kept
   for the next time Custom is picked.
 - **Resolution:** set by answering the engine's `emscripten_get_device_pixel_ratio` import (`engine/display.ts`),
   which sizes its canvas; the browser stretches the picture to the window. `vid_scale` doesn't work with the WebGL
@@ -319,6 +319,13 @@ What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl
 - **No blur over the game while it's played:** a `backdrop-filter` over the canvas is worked out again with every
   frame the game draws. The HUD (kill feed, notices, banners, awards, radar, FPS counter) and the full screen button
   use a darker glass instead; the menus keep their blur.
+- **What a fight costs** (measured 2026-12-14, a demo of 20 bots fighting on de_dust2, an M1 MacBook Air, Chrome):
+  the native client played it at 563 frames a second, ours at about 134, so the server, its plugins and the bots
+  aren't what slows a frame. Almost all our time is WebGL calls, about 10,700 a frame: the renderer emulates OpenGL's
+  `glBegin`/`glEnd` (FWGS `gl2_shim`), and WebGL has no `glMapBufferRange`, so each small primitive re-uploads its
+  vertices and re-binds its attributes, about 16 calls each. More players on screen means more calls. At native
+  resolution on a Retina screen, multisampling took a fight from 116 to 80 frames a second (its slowest 1% from 20 to
+  29 ms), so Best leaves it off; the effects switches cost 3% or less. `gl_vbo 1` halved the calls but was slower.
 - **Developer mode stays on** (`-dev 1`): the loading screen waits for lines only that mode prints
   (`client connected at`, `SKY:`), at every map change too.
 
