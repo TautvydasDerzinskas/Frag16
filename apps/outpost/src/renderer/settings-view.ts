@@ -73,10 +73,10 @@ export function modeLock(rule: keyof Rules, amxx: AmxxState): string | undefined
   return mode && `${mode} sets this itself.`
 }
 
-/** The status bar's bots cell. */
-export function botsStatus(bots: Bots, installed: boolean): string {
+/** The status bar's bots cell, with the fill the server reaches with this many slots, as the Bots section shows it. */
+export function botsStatus(bots: Bots, installed: boolean, slots: number): string {
   if (!installed) return 'Bots unavailable'
-  return bots.enabled ? `YaPB · fill to ${bots.fill}` : 'Bots off'
+  return bots.enabled ? `YaPB · fill to ${Math.min(bots.fill, fillLimit(slots))}` : 'Bots off'
 }
 
 /** The dock's player count: people, then bots when there are any, of the slots. */

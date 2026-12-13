@@ -232,9 +232,11 @@ test('Fill to goes no higher than bots can fill', () => {
 })
 
 test('the status bar and dock count bots apart from people', () => {
-  assert.equal(botsStatus(fillTo6, true), 'YaPB · fill to 6')
-  assert.equal(botsStatus({ ...fillTo6, enabled: false }, true), 'Bots off')
-  assert.equal(botsStatus(fillTo6, false), 'Bots unavailable')
+  assert.equal(botsStatus(fillTo6, true, 16), 'YaPB · fill to 6')
+  assert.equal(botsStatus({ ...fillTo6, enabled: false }, true, 16), 'Bots off')
+  assert.equal(botsStatus(fillTo6, false, 16), 'Bots unavailable')
+  // A fill saved before Max players went down shows what the server fills to, as the Bots section does.
+  assert.equal(botsStatus(fillTo6, true, 4), 'YaPB · fill to 3')
   assert.equal(capacityLabel({ status: 'Online', players: 6, bots: 3 }, 16), '3 + 3 bots / 16')
   assert.equal(capacityLabel({ status: 'Online', players: 2, bots: 1 }, 16), '1 + 1 bot / 16')
   assert.equal(capacityLabel({ status: 'Online', players: 2 }, 16), '2 / 16')
