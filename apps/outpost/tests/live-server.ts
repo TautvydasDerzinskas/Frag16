@@ -74,7 +74,11 @@ async function main(): Promise<void> {
     console.log('Live changes reached the server.')
 
     assert.ok(server.logs.some(entry => entry.level === 'output'), 'the console shows the server output')
+    // Stop kills the engine if quit hasn't ended it in 2 s, and still reports Offline: only the process shows which.
+    const engine = server.run?.child
+    assert.ok(engine, 'the server runs the engine')
     await Promise.race([server.stop(), delay(15000).then(() => { throw Error('The server did not stop in 15 s.') })])
+    assert.equal(engine.signalCode, null, 'the engine quit when told to, without being killed')
     assert.equal(server.state.status, 'Offline')
     assert.equal(await query(PORT), undefined)
     console.log('Live server checks passed.')
