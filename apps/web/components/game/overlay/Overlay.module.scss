@@ -824,8 +824,11 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
     inline-size: auto;
   }
 
+  // As bright as the game's weapon pictures beside it, whose white is about 60% opaque (sprites/640hud1.spr).
   .headshot {
     display: inline-flex;
+    color: #fff;
+    opacity: 0.62;
 
     svg {
       inline-size: 18px;
