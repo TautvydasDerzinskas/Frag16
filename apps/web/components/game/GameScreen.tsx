@@ -28,6 +28,9 @@ export type GameServerInfo = {
   amxx: boolean;
 };
 
+/** Where leaving goes, and the end screen's name for it. */
+export type GameExit = { href: string; label: string };
+
 type Props = {
   server: GameServerInfo;
   name: string;
@@ -35,6 +38,7 @@ type Props = {
   loginHref: string;
   contentBase: string;
   bridge: BridgeTarget;
+  exit: GameExit;
 };
 
 type Phase =
@@ -74,7 +78,7 @@ function AdminMenuButton({ store, onOpen }: { store: MatchStore; onOpen: () => v
   );
 }
 
-export function GameScreen({ server, name, guest, loginHref, contentBase, bridge }: Props) {
+export function GameScreen({ server, name, guest, loginHref, contentBase, bridge, exit }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | undefined>(undefined);
   const [match, setMatch] = useState<MatchLink | undefined>(undefined);
@@ -190,7 +194,14 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
         />
       )}
       {phase.kind === "loading" && (
-        <LoadingView server={server} status={status} name={name} guest={guest} loginHref={loginHref} />
+        <LoadingView
+          server={server}
+          status={status}
+          name={name}
+          guest={guest}
+          loginHref={loginHref}
+          exitHref={exit.href}
+        />
       )}
       {phase.kind === "playing" && paused && (
         <div className={css.pause} role="dialog" aria-label="Paused">
@@ -231,8 +242,8 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
               <p className={phase.kind === "failed" ? "note err" : "note"}>{phase.message}</p>
               <div className="form">
                 <div className="row">
-                  <Link className="btn" href="/">
-                    Back to servers
+                  <Link className="btn" href={exit.href}>
+                    {exit.label}
                   </Link>
                   <button type="button" className="btn primary" onClick={() => window.location.reload()}>
                     Try again

@@ -14,9 +14,17 @@ const tips = [
   "Your name, kills and rounds count towards the leaderboards when you're logged in.",
 ];
 
-type Props = { server: GameServerInfo; status: JoinStatus; name: string; guest: boolean; loginHref: string };
+type Props = {
+  server: GameServerInfo;
+  status: JoinStatus;
+  name: string;
+  guest: boolean;
+  loginHref: string;
+  /** Where Cancel goes. */
+  exitHref: string;
+};
 
-export function LoadingView({ server, status, name, guest, loginHref }: Props) {
+export function LoadingView({ server, status, name, guest, loginHref, exitHref }: Props) {
   const tip = tips[server.map.length % tips.length];
   const current = status.stage === "playing" ? "connect" : status.stage;
   const detail =
@@ -76,7 +84,7 @@ export function LoadingView({ server, status, name, guest, loginHref }: Props) {
               Log in
             </a>
           )}
-          <Link className="btn" href="/">
+          <Link className="btn" href={exitHref}>
             Cancel
           </Link>
         </div>
