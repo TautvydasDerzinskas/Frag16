@@ -5,6 +5,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import type { EngineModuleName } from "@outpost/protocol";
 
 export const CS16_VERSION = "0.1.2";
 
@@ -69,4 +70,39 @@ async function jsDelivr(path: string): Promise<Uint8Array> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return new Uint8Array(await res.arrayBuffer());
+}
+
+/** A file of the engine package (xash3d-fwgs's dist folder) or of the client build (the pinned cs16-client files). */
+type BuildFile = { from: "engine" | "client"; path: string };
+
+/** Where each engine module the content protocol names is. */
+export const ENGINE_MODULES: Readonly<Record<EngineModuleName, BuildFile>> = {
+  xash: { from: "engine", path: "xash.wasm" },
+  filesystem: { from: "engine", path: "filesystem_stdio.wasm" },
+  render: { from: "engine", path: "libref_webgl2.wasm" },
+  menu: { from: "client", path: "cl_dlls/menu_emscripten_wasm32.wasm" },
+  client: { from: "client", path: "cl_dlls/client_emscripten_wasm32.wasm" },
+  server: { from: "client", path: "dlls/cs_emscripten_wasm32.wasm" },
+};
+
+/** Packs that ship with the engine and client builds rather than with the game, by the game path clients load. */
+export const EXTRA_PACKS: Readonly<Record<string, BuildFile>> = {
+  "valve/extras.pk3": { from: "engine", path: "valve/extras.pk3" },
+  "cstrike/extras.pk3": { from: "client", path: "extras.pk3" },
+};
+
+/** The engine modules' and extra packs' files, with the engine package's files in `dirs.engine` and the client's in
+ * `dirs.client`: ContentSources' engine and extras. */
+export function buildFiles(dirs: Record<BuildFile["from"], string>): {
+  engine: Record<EngineModuleName, string>;
+  extras: Record<string, string>;
+} {
+  const at = ({ from, path }: BuildFile) => join(dirs[from], path);
+  return {
+    engine: Object.fromEntries(Object.entries(ENGINE_MODULES).map(([name, file]) => [name, at(file)])) as Record<
+      EngineModuleName,
+      string
+    >,
+    extras: Object.fromEntries(Object.entries(EXTRA_PACKS).map(([path, file]) => [path, at(file)])),
+  };
 }

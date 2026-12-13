@@ -7,7 +7,7 @@ import { bsp, wad } from "./fixtures";
 import { createContentHost, parseFileList, type ContentSources } from "./host";
 import { contentReply } from "./http";
 import { enabledPlugins, pluginPrecache } from "./plugins";
-import { fetchClient, pinMismatch, type PinnedFile } from "./client";
+import { buildFiles, fetchClient, pinMismatch, type PinnedFile } from "./client";
 
 let root: string;
 const at = (...parts: string[]) => join(root, ...parts);
@@ -173,6 +173,24 @@ describe("file lists", () => {
       "cstrike/a.wav",
       "cstrike/b.wav",
     ]);
+  });
+});
+
+describe("engine and client files", () => {
+  it("are found in the engine package's folder and the client build's", () => {
+    const { engine, extras } = buildFiles({ engine: "/engine", client: "/client" });
+    expect(engine).toEqual({
+      xash: "/engine/xash.wasm",
+      filesystem: "/engine/filesystem_stdio.wasm",
+      render: "/engine/libref_webgl2.wasm",
+      menu: "/client/cl_dlls/menu_emscripten_wasm32.wasm",
+      client: "/client/cl_dlls/client_emscripten_wasm32.wasm",
+      server: "/client/dlls/cs_emscripten_wasm32.wasm",
+    });
+    expect(extras).toEqual({
+      "valve/extras.pk3": "/engine/valve/extras.pk3",
+      "cstrike/extras.pk3": "/client/extras.pk3",
+    });
   });
 });
 
