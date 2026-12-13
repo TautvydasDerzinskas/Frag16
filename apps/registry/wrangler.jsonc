@@ -1,6 +1,6 @@
 // The frag16.com Worker: the server registry's API, its heartbeat, and the site's static files (apps/site).
-// Deploy (docs/DEVELOPMENT.md, "The server list"): `npm run migrate -w @frag16/registry` when there's a new migration,
-// then `npm run deploy -w @frag16/registry`, which builds the site first.
+// CI deploys it from main (docs/DEVELOPMENT.md, "The server list"). By hand: `npm run migrate -w @frag16/registry`
+// when there's a new migration, then `npm run deploy -w @frag16/registry`, which builds the site first.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "frag16",

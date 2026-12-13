@@ -2,7 +2,8 @@
 # tests, then a real server with bots on each. On both it also builds AMX Mod X and runs its checks in a server. Apple
 # Silicon is tested locally. It builds and checks Frag16 Server's Docker image too. On main, once all of that passed, it
 # releases Frag16 Server when the commits call for a new version (.releaserc.json): the desktop apps on a GitHub release
-# and the image, under one version, the image as latest too. Without a new version nothing is published.
+# and the image, under one version, the image as latest too. Without a new version nothing is published. On main it also
+# deploys frag16.com once the checks pass.
 name: CI
 
 on:
@@ -52,6 +53,51 @@ jobs:
       - run: npm run build -w @frag16/site
         env:
           ASTRO_TELEMETRY_DISABLED: 1
+
+  # frag16.com, the registry Worker and the site it serves, is what main holds: every run on main deploys it once the
+  # checks pass, so no change is missed when a newer push takes a waiting run's place. Unchanged files aren't uploaded
+  # again. Running the workflow on main deploys it by hand.
+  site:
+    name: Deploy frag16.com
+    needs: checks
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: frag16.com
+      url: https://frag16.com
+    env:
+      WRANGLER_SEND_METRICS: false
+      ASTRO_TELEMETRY_DISABLED: 1
+    steps:
+      - name: Check the Cloudflare credentials
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set the CLOUDFLARE_API_TOKEN secret and the CLOUDFLARE_ACCOUNT_ID variable (docs/DEVELOPMENT.md, \"The server list\")."
+            exit 1
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      # Before the code that needs them. The old code keeps running until the deploy, so migrations only add.
+      - name: Apply new database migrations
+        run: npm run migrate -w @frag16/registry
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      # Builds the site, then uploads it with the Worker. The commit names the Worker's version in the dashboard.
+      - name: Deploy
+        run: npm run deploy -w @frag16/registry -- --message "$GITHUB_SHA"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
 
   server:
     name: Frag16 Server on ${{ matrix.os }}
