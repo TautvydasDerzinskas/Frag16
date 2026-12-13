@@ -139,12 +139,25 @@ const MEMBER_GAMEDATA = `"Games"
 
 // AMX Mod X reads the offset under its own platform's name, so a Linux build with only "mac" offsets would find none.
 test('gamedata gives each member the offset measured here, under the platform name AMX Mod X reads', () => {
-  for (const key of ['mac', 'linux']) {
+  for (const key of ['mac', 'linux', 'windows']) {
     const text = gamedata(`gamedata.rewrite(text, {("CBasePlayer", "m_iAccount"): 1184}, "${key}")`, MEMBER_GAMEDATA)
     const offsets = [...text.matchAll(/^\t*"(windows|linux|mac)"\s+"(\d+)"$/gm)].map(([, name, value]) => [name, value])
     assert.deepEqual(offsets, [[key, '1184']], key)
     assert.match(text, /"type"\s+"integer"/)
   }
+})
+
+// The Windows game library is built with MSVC, which ReGameDLL's build gives its own definitions in place of the POSIX
+// ones that rename Windows functions. Layouts are measured, and war3_game.cpp compiled, with the game's own.
+test("gamedata measures with the definitions ReGameDLL's own build uses on each system", () => {
+  const windows = gamedata('" ".join(gamedata.defines("Windows"))', '').split(' ')
+  const linux = gamedata('" ".join(gamedata.defines("Linux"))', '').split(' ')
+  for (const shared of ['REGAMEDLL_API', 'REGAMEDLL_FIXES', 'USE_QSTRING']) {
+    assert.ok(windows.includes(shared) && linux.includes(shared), shared)
+  }
+  assert.ok(windows.includes('_CRT_SECURE_NO_WARNINGS'))
+  assert.ok(!windows.some(name => name === '_LINUX' || name.startsWith('_stricmp=')), 'no POSIX renames on Windows')
+  assert.ok(linux.includes('_LINUX') && linux.includes('_stricmp=strcasecmp'))
 })
 
 // Metamod's POSIX code (dlopen, paths, the module handle) was switched from Linux to Apple for the Mac build. It must

@@ -1,4 +1,5 @@
-"""Build the 64-bit AMX Mod X runtime and bundled Pawn plugins for this machine: Apple Silicon or Linux x64."""
+"""Build the 64-bit AMX Mod X runtime and bundled Pawn plugins for this machine: Apple Silicon, Linux x64 or Windows
+x64."""
 import concurrent.futures
 import os
 from pathlib import Path
@@ -23,16 +24,26 @@ class Target(NamedTuple):
     defines: List[str]  # AMX Mod X's own platform definitions.
     flags: List[str]  # Compiler flags for every library.
     shared: List[str]  # Link flags for a shared library.
+    posix: bool = True
+    executable: str = ''  # Extension of a program.
 
 
 TARGETS = {
-    ('Darwin', 'arm64'): Target('darwin-arm64', '.dylib', '_amxx.dylib', 'mac', ['-DOSX', '-D_OSX'], [], ['-dynamiclib']),
+    ('Darwin', 'arm64'): Target('darwin-arm64', '.dylib', '_amxx.dylib', 'mac', ['-DOSX', '-D_OSX'], ['-fPIC'],
+                                ['-dynamiclib']),
     # As upstream builds for Linux: hidden symbols, so one library's globals never bind to another's. The C++ runtime
     # is linked in and kept private, so the libraries run on older systems than the one that built them.
     ('Linux', 'x86_64'): Target('linux-x64', '.so', '_amxx_amd64.so', 'linux',
-                                ['-DLINUX', '-D_LINUX'], ['-fvisibility=hidden', '-fvisibility-inlines-hidden'],
+                                ['-DLINUX', '-D_LINUX'],
+                                ['-fPIC', '-fvisibility=hidden', '-fvisibility-inlines-hidden'],
                                 ['-shared', '-static-libstdc++', '-static-libgcc', '-Wl,--exclude-libs,ALL',
                                  '-Wl,--no-undefined', '-ldl', '-lm']),
+    # FWGS builds the Windows game library with MSVC. clang targets the same ABI there, with the C runtime linked in.
+    ('Windows', 'AMD64'): Target('win32-x64', '.dll', '_amxx.dll', 'windows', ['-DWIN32', '-D_WINDOWS'],
+                                 ['-fms-runtime-lib=static', '-D_CRT_SECURE_NO_WARNINGS', '-D_CRT_SECURE_NO_DEPRECATE',
+                                  '-D_CRT_NONSTDC_NO_DEPRECATE'],
+                                 ['-shared', '-fms-runtime-lib=static', '-luser32', '-ladvapi32'], posix=False,
+                                 executable='.exe'),
 }
 TARGET = TARGETS.get((platform.system(), platform.machine()))
 HERE = Path(__file__).resolve().parent
@@ -102,7 +113,7 @@ def build(name, files, flags, link):
         obj = f'{name}-{index}.o'
         cpp = ['clang++', '-std=c++14', *includes]
         compiler = cpp if source.suffix == '.cpp' else ['clang', '-std=gnu11']
-        run(*compiler, '-w', '-O1', '-DNDEBUG', '-fPIC', '-fno-strict-aliasing',
+        run(*compiler, '-w', '-O1', '-DNDEBUG', '-fno-strict-aliasing',
             *own, '-c', source, '-o', obj)
         return obj
 
@@ -118,18 +129,24 @@ def compile_native():
     # Select Metamod's POSIX implementations, patched for Darwin and the matching SDK.
     mm_files = [mm / f for f in re.findall(r'\b\w+\.cpp', (mm / 'CMakeLists.txt').read_text())]
     lib, shared = TARGET.library, TARGET.shared
-    build('metamod' + lib, mm_files, sdk + TARGET.flags + ['-Dlinux', '-DXASH_DLSYM_META',
-          '-D__METAMOD_BUILD__', '-DOPT_TYPE="native"'], shared)
+    posix = ['-Dlinux'] if TARGET.posix else []
+    build('metamod' + lib, mm_files, sdk + TARGET.flags + posix + ['-DXASH_DLSYM_META', '-D__METAMOD_BUILD__',
+          '-DOPT_TYPE="native"'], shared)
     includes = ['public', 'public/sdk', 'public/amtl', 'public/amtl/amtl', 'public/memtools',
                 'third_party', 'third_party/hashing', 'third_party/utf8rewind']
     pawn = ['-Iamxx/' + d for d in includes] + TARGET.defines + TARGET.flags + [
-        '-DPAWN_CELL_SIZE=64', '-DHAVE_STDINT_H', '-DHAVE_I64', '-DPOSIX', '-DAMX_NOPROPLIST', '-DNO_ASM']
+        '-DPAWN_CELL_SIZE=64', '-DHAVE_STDINT_H', '-DHAVE_I64', '-DAMX_NOPROPLIST', '-DNO_ASM'] + (
+        ['-DPOSIX'] if TARGET.posix else [])
     core = sources('amxx/amxmodx') + sources('amxx/third_party/hashing') + sources('amxx/third_party/utf8rewind')
+    # Windows has no system zlib, so the core gets the copy AMX Mod X carries, as upstream builds it there.
+    zlib = ['-lz'] if TARGET.posix else []
+    if not TARGET.posix:
+        core += sources('amxx/third_party/zlib')
     # War3FT's calls into the game compile against the game library's own ReGameDLL headers, apart from AMX Mod X's.
     game = gamedata.compiler_flags(Path('regamedll/regamedll').resolve(), Path('war3_game').resolve())
     war3 = [HERE / 'war3.cpp', (HERE / 'war3_game.cpp', TARGET.flags + game)]
     build('amxmodx' + lib, core + war3, sdk + pawn + ['-DAMXMODX_BUILD', '-DUTF8REWINDS_EXPORTS', '-Iamxx/amxmodx'],
-          shared + ['-lz'])
+          shared + zlib)
     csx = 'amxx/modules/cstrike/csx'
     build('csx' + TARGET.module, sources(csx), sdk + pawn + ['-I' + csx], shared)
     # The CStrike module reaches the game through the ReGameDLL API. Its x86 detours build but never run.
@@ -142,14 +159,16 @@ def compile_native():
         build(module + TARGET.module, files, sdk + pawn + ['-I' + base], shared)
     compiler = [f for f in sources('amxx/compiler/libpc300')
                 if f.name not in ('pawncc.c', 'libpawnc.c', 'prefix.c')]
-    build('pawncc', compiler, pawn + ['-Iamxx/compiler/libpc300'], ['-lm'])
+    build('pawncc' + TARGET.executable, compiler, pawn + ['-Iamxx/compiler/libpc300'],
+          ['-lm'] if TARGET.posix else ['-fms-runtime-lib=static'])
 
 
 def compile_plugin(source, includes=()):
     name = source.stem
     shutil.copy(source, source.name)
     # pawncc exits with 1 when it printed only warnings (upstream War3FT has some) and 2 on errors.
-    args = ['./pawncc', source.name, '-iamxx/plugins/include', '-i' + str(source.parent),
+    pawncc = str(Path.cwd() / ('pawncc' + TARGET.executable))
+    args = [pawncc, source.name, '-iamxx/plugins/include', '-i' + str(source.parent),
             *['-i' + str(folder) for folder in includes], '-o' + name + '.amx', '-d0']
     code = subprocess.call(args)
     if code not in (0, 1):
@@ -164,7 +183,7 @@ def compile_plugin(source, includes=()):
 
 def main():
     if not TARGET:
-        raise SystemExit('This AMX Mod X port builds on Apple Silicon macOS and on Linux x64.')
+        raise SystemExit('This AMX Mod X port builds on Apple Silicon macOS, Linux x64 and Windows x64.')
     CACHE.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=CACHE) as work:
         os.chdir(work)
@@ -193,7 +212,7 @@ def main():
         # Runtime checks for tests/amxx-runtime.ts, kept apart from the plugins Outpost installs.
         os.mkdir('checks')
         os.chdir('checks')
-        shutil.copy('../pawncc', 'pawncc')
+        shutil.copy('../pawncc' + TARGET.executable, 'pawncc' + TARGET.executable)
         shutil.copytree('../amxx/plugins/include', 'amxx/plugins/include')
         for source in sorted((HERE / 'checks').glob('*.sma')):
             compile_plugin(source)
@@ -213,7 +232,8 @@ def main():
         shutil.copy('hlsdk/LICENSE', OUTPUT / 'licenses/hlsdk.txt')
         shutil.copytree(HERE, OUTPUT / 'source', dirs_exist_ok=True)
         # Keep the modified sources with these local builds, including AMTL.
-        run('tar', '-czf', OUTPUT / 'source/native-sources.tar.gz',
+        # A relative path: GNU tar on Windows reads the drive letter in an absolute one as a host name.
+        run('tar', '-czf', os.path.relpath(OUTPUT / 'source/native-sources.tar.gz'),
             '--exclude=.git', '--exclude=war3ft/web', 'metamod-p', 'amxx', 'war3ft', 'zp/scripting')
         os.chdir(HERE)
 

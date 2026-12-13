@@ -15,11 +15,20 @@ import tempfile
 # Upstream folders with CS class members. Each class section lists members with an offset per platform.
 MEMBER_FOLDERS = ['entities.games/cstrike', 'gamerules.games/cstrike', 'hostages.games/cstrike', 'others.games/cstrike']
 VIRTUAL = 'virtual.games/cstrike/offsets-common.txt'
-# ReGameDLL's own build definitions (regamedll/CMakeLists.txt), which change its class layouts.
+# ReGameDLL's own build definitions (regamedll/CMakeLists.txt), which change its class layouts: common ones, then those
+# for MSVC on Windows or for every other compiler.
 DEFINES = ['REGAMEDLL_FIXES', 'REGAMEDLL_API', 'REGAMEDLL_ADD', 'UNICODE_FIXES', 'BUILD_LATEST', 'CLIENT_WEAPONS',
-           'USE_QSTRING', 'NDEBUG', '_LINUX', 'LINUX', '_GLIBCXX_USE_CXX11_ABI=0', '_stricmp=strcasecmp',
-           '_strnicmp=strncasecmp', '_strdup=strdup', '_unlink=unlink', '_snprintf=snprintf',
-           '_vsnprintf=vsnprintf', '_write=write', '_close=close', '_access=access', '_vsnwprintf=vswprintf']
+           'USE_QSTRING', 'NDEBUG']
+MSVC_DEFINES = ['_CRT_SECURE_NO_WARNINGS', '_CRT_NONSTDC_NO_DEPRECATE']
+OTHER_DEFINES = ['_LINUX', 'LINUX', '_GLIBCXX_USE_CXX11_ABI=0', '_stricmp=strcasecmp', '_strnicmp=strncasecmp',
+                 '_strdup=strdup', '_unlink=unlink', '_snprintf=snprintf', '_vsnprintf=vsnprintf', '_write=write',
+                 '_close=close', '_access=access', '_vsnwprintf=vswprintf']
+
+
+def defines(system=None):
+    """ReGameDLL's definitions for the game library of this system, or of the system named as platform.system() would
+    name it."""
+    return DEFINES + (MSVC_DEFINES if (system or platform.system()) == 'Windows' else OTHER_DEFINES)
 # Bytes per element on this machine for gamedata types with a fixed size. Others (class, structure, string,
 # function) are not checked.
 SIZES = {'boolean': 1, 'character': 1, 'short': 2, 'integer': 4, 'float': 4, 'stringint': 4, 'vector': 12,
@@ -70,7 +79,7 @@ def compiler_flags(regamedll, work):
     work = Path(work)
     (work / 'version').mkdir(parents=True, exist_ok=True)
     (work / 'version/appversion.h').write_text('#pragma once\n#define APP_VERSION "outpost-gamedata"\n')
-    return ['-I' + str(work), *('-I' + str(Path(regamedll) / d) for d in INCLUDES), *('-D' + d for d in DEFINES)]
+    return ['-I' + str(work), *('-I' + str(Path(regamedll) / d) for d in INCLUDES), *('-D' + d for d in defines())]
 
 
 def measure(pairs, regamedll):
@@ -85,11 +94,14 @@ def measure(pairs, regamedll):
         work = Path(work)
         flags = ['clang++', '-std=c++14', *system, '-w', '-Wno-invalid-offsetof', '-ferror-limit=0',
                  *compiler_flags(regamedll, work)]
+        # clang targets the MSVC ABI on Windows, as the game library was built with, and Windows runs only .exe files.
+        program_file = 'offsets.exe' if platform.system() == 'Windows' else 'offsets'
         wanted = list(pairs)
         while True:
             text, first = program(wanted)
             (work / 'offsets.cpp').write_text(text)
-            result = subprocess.run([*flags, 'offsets.cpp', '-o', 'offsets'], cwd=work, capture_output=True, text=True)
+            result = subprocess.run([*flags, 'offsets.cpp', '-o', program_file], cwd=work, capture_output=True,
+                                    text=True)
             if result.returncode == 0:
                 break
             # Drop members the headers no longer have (renamed, removed, or in a template) and try again.
@@ -97,7 +109,7 @@ def measure(pairs, regamedll):
             if not bad or any(i < 0 or i >= len(wanted) for i in bad):
                 raise SystemExit('Could not measure gamedata offsets:\n' + result.stderr[-4000:])
             wanted = [pair for i, pair in enumerate(wanted) if i not in bad]
-        values = subprocess.check_output([work / 'offsets'], text=True).split()
+        values = subprocess.check_output([work / program_file], text=True).split()
     return {pair: (int(values[2 * i]), int(values[2 * i + 1])) for i, pair in enumerate(wanted)}
 
 
@@ -139,7 +151,7 @@ def items_only(text):
 
 def write(upstream, regamedll, root, key='mac'):
     """Writes the gamedata folder at root from upstream (AMX Mod X gamedata/common.games, patched) and ReGameDLL, with
-    offsets under the platform key AMX Mod X reads here: mac or linux."""
+    offsets under the platform key AMX Mod X reads here: mac, linux or windows."""
     upstream, output = Path(upstream), Path(root) / 'common.games'
     files = sorted(p.relative_to(upstream) for folder in MEMBER_FOLDERS for p in (upstream / folder).glob('*.txt')
                    if p.name.startswith('offsets-'))
