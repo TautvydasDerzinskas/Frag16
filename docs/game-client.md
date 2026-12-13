@@ -173,7 +173,10 @@ server; Frag16 Server will serve the same over the bridge (index-todo D7, D9).
    file already on the device, `main()` follows the boot at once.
 5. `connect` goes through the transport (`transport/`, the dev bridge's WebSocket now, WebRTC later).
    `engine/console.ts` reads the engine's log for the loading screen: `BUILD … SERVER` (connected),
-   `Setting up renderer` (map loading), `client connected at` (in the match), and files it fetched itself.
+   `Setting up renderer` (map loading), `client connected at` (in the match), and files it fetched itself. It also
+   reads a server turning the join down (`Server was reject the connection: …`, Xash3D FWGS's wording) as `full`,
+   `busy` (too many joins still loading from one address: `sv_connect_max_per_ip`, and every bridge player comes from
+   127.0.0.1) or `other`.
 6. The join gives up after 30 s without progress, not after a fixed time, so a slow but moving join finishes.
 
 Still to build: `navigator.storage.persist()` after the first game, a storage estimate before large downloads,

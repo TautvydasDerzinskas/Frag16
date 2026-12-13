@@ -42,6 +42,46 @@ describe("engine console", () => {
     expect(classify("[22:07:13] processing downloaded/wc3.css")).toEqual({ kind: "downloaded", name: "wc3.css" });
   });
 
+  // Xash3D FWGS's SV_RejectConnection, as the engine logs it from both the error message and the remote print.
+  it("notices a full server turning the join down", () => {
+    expect(classify("^1Server was reject the connection:^7 server is full")).toEqual({
+      kind: "rejected",
+      why: "full",
+      reason: "server is full",
+    });
+    expect(classify("[22:31:05] ^1Server was reject the connection:^7 server is full\n")).toEqual({
+      kind: "rejected",
+      why: "full",
+      reason: "server is full",
+    });
+    // A GoldSrc server's own words, and the wording should the engine ever fix its grammar.
+    expect(classify("Server is full.")).toEqual({ kind: "rejected", why: "full", reason: "Server is full." });
+    expect(classify("Server rejected the connection: Server is full")).toMatchObject({ why: "full" });
+  });
+
+  it("tells a server too busy with joins from one address from other refusals", () => {
+    expect(classify("^1Server was reject the connection:^7 too many connections from your address")).toEqual({
+      kind: "rejected",
+      why: "busy",
+      reason: "too many connections from your address",
+    });
+    expect(classify("^1Server was reject the connection:^7 invalid password")).toEqual({
+      kind: "rejected",
+      why: "other",
+      reason: "invalid password",
+    });
+    expect(classify("^1Server was reject the connection:^7 Connection rejected by game")).toMatchObject({
+      why: "other",
+    });
+  });
+
+  it("leaves the lines around a refusal alone", () => {
+    expect(classify("Remote message from 10.0.0.1:27015:")).toBeUndefined();
+    expect(classify("^3Server message^7")).toBeUndefined();
+    // A player saying it in chat isn't the server refusing anyone.
+    expect(classify("Rookie : the server is full again")).toBeUndefined();
+  });
+
   it("ignores ordinary engine errors that don't stop a join", () => {
     expect(classify("[21:58:24] Error: hpk_maxsize is deprecated, use hpk_max_size")).toBeUndefined();
     expect(
