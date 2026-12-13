@@ -872,12 +872,20 @@ describe("chat", () => {
     ]);
   });
 
-  it("leaves the game the messages that aren't chat: the centre of the screen and its corner notices", () => {
+  it("leaves the game the centre of the screen, and takes its corner notices into the chat", () => {
     const store = new MatchStore();
-    const hooks = chatListeners(store, context);
+    const hooks = chatListeners(store, context, () => 5000);
     expect(hooks.TextMsg(strings(PRINT.center, "#Cant_buy"))).toBe(true);
+    // A notice without words stays the game's rather than show "#Game_join_ct".
     expect(hooks.TextMsg(strings(PRINT.notify, "#Game_join_ct", "Moss"))).toBe(true);
     expect(store.get().chat).toEqual([]);
+    // With them, a player joining a team: the game draws nothing in its corner, and the chat says it.
+    const words = lexicon(new Map([["game_join_ct", "%s is joining the Counter-Terrorist force"]]));
+    const withWords = chatListeners(store, { ...context, words }, () => 5000);
+    expect(withWords.TextMsg(strings(PRINT.notify, "#Game_join_ct", "Moss"))).toBe(false);
+    expect(store.get().chat).toMatchObject([
+      { id: 1, at: 5000, name: "", team: "CT", spans: [{ text: "Moss", tone: "team" }, { tone: "plain" }] },
+    ]);
   });
 
   it("keeps the last few lines, numbered in order", () => {

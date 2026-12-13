@@ -288,6 +288,9 @@ any server, because they read what the server already sends every client:
   above the money too, which sits just above the game's own ammunition counter, with the mode as pips. The rest (where
   to plant, a teammate dropping the bomb, defusing) is a pill under the crosshair; while dead, so is everything. Other
   tokens, and plugins' own centre text, stay the game's. The game's hints (HudTextPro) are still its own.
+- **Corner notices** (`match/chat.ts` textMsgLine): the notices the game draws in a corner (TextMsg to
+  `HUD_PRINTNOTIFY`), such as "Moss is joining the Counter-Terrorist force", show in our chat as server lines, a
+  player joining a team named in that team's colour. A token we have no words for stays the game's.
 - **Picks** go back as console commands: `jointeam`/`joinclass` for the game's VGUI menus, `menuselect` for text
   menus, the game's buy commands (`ak47`, `vesthelm`…) for the buy screen.
 - **Pictures** of guns and skins are the game's own `gfx/vgui/*.tga`, listed in the manifest
