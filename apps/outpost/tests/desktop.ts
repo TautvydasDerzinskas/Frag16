@@ -100,6 +100,14 @@ async function test(): Promise<void> {
     assert.equal(await page.getAttribute(friendlyFire, 'aria-checked'), 'true')
     await page.click(roundTime + ' button[aria-label="More"]')
     assert.equal(await page.innerText(roundTime + ' output'), '2 min 45 s')
+    // Stepping down to the end with the keyboard disables Less, so focus moves to More and the arrows keep working.
+    const freezeTime = '#roundRows [aria-label="Freeze time"]'
+    await page.focus(freezeTime + ' button[aria-label="Less"]')
+    for (let second = 6; second > 0; second--) await page.keyboard.press('ArrowDown')
+    assert.equal(await page.innerText(freezeTime + ' output'), '0 s')
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'More')
+    await page.keyboard.press('ArrowUp')
+    assert.equal(await page.innerText(freezeTime + ' output'), '1 s')
     await page.click('#section-bots')
     // Without an engine (LIVE=1 installs or copies one), bots can't be set up yet.
     if (!(await page.evaluate(() => window.outpost.snapshot())).installed) {
@@ -107,12 +115,12 @@ async function test(): Promise<void> {
       assert.equal(await page.isDisabled('#botRows [role="switch"][aria-label="Bots"]'), true)
     }
     await page.click('#save')
-    let rules = { friendlyFire: false, roundTime: 0 }
+    let rules = { friendlyFire: false, roundTime: 0, freezeTime: 6 }
     for (let attempt = 0; attempt < 50 && !rules.friendlyFire; attempt++) {
       rules = await page.evaluate(async () => (await window.outpost.snapshot()).settings.rules)
       await delay(100)
     }
-    assert.deepEqual([rules.friendlyFire, rules.roundTime], [true, 2.75])
+    assert.deepEqual([rules.friendlyFire, rules.roundTime, rules.freezeTime], [true, 2.75, 1])
     // A field that fails in a hidden section brings its section back, so the browser can say what is wrong.
     await page.click('#section-general')
     await page.fill('#serverName', '')

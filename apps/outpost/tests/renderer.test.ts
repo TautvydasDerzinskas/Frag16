@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { keyStep } from '../src/renderer/controls.ts'
+import { keyStep, setStepper, type Stepper } from '../src/renderer/controls.ts'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
 import { type AmxxState, botSentence, botsBlocked, botsStatus, capacityLabel, fillLimit, modeLock, people, savingNote, shieldBlocked, slotCells,
@@ -255,4 +255,27 @@ test("a stepper's arrow keys stop where its buttons do", () => {
   assert.equal(keyStep('ArrowUp', on, off), 0)
   assert.equal(keyStep('ArrowDown', on, off), -1)
   assert.equal(keyStep('Enter', on, on), undefined)
+})
+
+// A keyboard user who steps Freeze time down to 0 s with Less focused disables that button. The page then drops focus
+// from it, so the next arrow key no longer reached the stepper.
+test("a stepper keeps keyboard focus when the focused button reaches its end", () => {
+  const document = { activeElement: undefined as unknown }
+  const focus = (node: { disabled: boolean }) => () => { document.activeElement = node }
+  const less = { disabled: false, ownerDocument: document, focus: () => {} }
+  const more = { disabled: false, ownerDocument: document, focus: () => {} }
+  less.focus = focus(less)
+  more.focus = focus(more)
+  const stepper = { less, more, value: { textContent: '' } } as unknown as Stepper
+  document.activeElement = less
+  setStepper(stepper, '0 s', { min: true, max: false }, false)
+  assert.equal(document.activeElement, more, 'Less reached the minimum, so More takes focus')
+  setStepper(stepper, '9 s', { min: false, max: true }, false)
+  assert.equal(document.activeElement, less, 'More reached the maximum, so Less takes focus')
+  // A locked stepper has no button to take focus, and an update elsewhere leaves focus where it is.
+  setStepper(stepper, '9 s', { min: false, max: true }, true)
+  assert.equal(document.activeElement, less)
+  document.activeElement = 'elsewhere'
+  setStepper(stepper, '0 s', { min: true, max: false }, false)
+  assert.equal(document.activeElement, 'elsewhere')
 })
