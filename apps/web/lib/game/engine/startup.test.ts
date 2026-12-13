@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hudScale, joinCommands } from "./startup";
+import { hudScale, joinCommands, RATE } from "./startup";
 
 describe("join commands", () => {
   it("sets the client up before it connects", () => {
@@ -19,6 +19,8 @@ describe("join commands", () => {
     // C crouches (Ctrl+W, crouching forward on Ctrl, closes the tab), and the report radio menu moves to V.
     expect(before).toContain("bind c +duck");
     expect(before).toContain("bind v radio3");
+    // As many updates as the server will send: the default chokes in a crowded fight.
+    expect(before).toContain(`rate ${RATE}`);
   });
 
   it("scales the game's own HUD by the screen's pixel ratio, to the size of ours", () => {
