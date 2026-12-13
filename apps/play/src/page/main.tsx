@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import "@/app/globals.scss";
 import { GameScreen, type GameExit } from "@/components/game/GameScreen";
 import { Offline } from "./Offline";
-import { loadServer, playerName, renameLegacyKeys, socketUrl } from "./server";
+import { loadServer, loadSetup, renameLegacyKeys, saveSetup, socketUrl } from "./server";
 
 /** The page's storage, or null where the browser refuses it (some private windows throw on access). */
 function pageStorage(): Storage | null {
@@ -22,15 +22,22 @@ const load = await loadServer((url) => fetch(url, { cache: "no-store" }));
 if (load.kind === "offline") root.render(<Offline message={load.message} exit={exit} />);
 else {
   document.title = `${load.server.name} · Frag16 Server`;
+  const storage = pageStorage();
+  const kept = loadSetup(storage);
   root.render(
     <GameScreen
       server={load.server}
-      name={playerName(pageStorage())}
+      name={kept.setup.name}
       guest={false}
       loginHref=""
       contentBase="content/"
       bridge={{ kind: "server", url: socketUrl(location.href) }}
       exit={exit}
+      setup={{
+        initial: kept.setup,
+        picture: kept.picture,
+        save: (setup, picture) => saveSetup(storage, setup, picture),
+      }}
     />,
   );
 }

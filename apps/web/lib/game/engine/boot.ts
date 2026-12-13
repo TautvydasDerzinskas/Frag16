@@ -2,6 +2,7 @@
 // engine never fetches anything itself.
 import type { EngineModuleName } from "@frag16/protocol";
 import type { Net, Xash3D } from "xash3d-fwgs";
+import { type Display, forceAntialias, overridePixelRatio } from "./display";
 import { captureRuntime, type EngineRuntime } from "./runtime";
 import { catchPointerLockRefusals } from "./pointerLock";
 
@@ -17,6 +18,8 @@ export type BootOptions = {
   onLine: (line: string) => void;
   /** The engine aborted or exited. */
   onFatal: (message: string) => void;
+  /** The resolution and edge smoothing to draw with (engine/display); the screen's own when absent. */
+  display?: Display;
 };
 
 /** Emscripten throws plain objects (ExitStatus has name, message and status), so String() alone says "[object Object]". */
@@ -37,7 +40,7 @@ export type Booted = {
   runtime: EngineRuntime | undefined;
 };
 
-export async function bootEngine({ canvas, modules, net, onLine, onFatal }: BootOptions): Promise<Booted> {
+export async function bootEngine({ canvas, modules, net, onLine, onFatal, display }: BootOptions): Promise<Booted> {
   const { Xash3D } = await import("xash3d-fwgs");
   const urls = Object.fromEntries(
     Object.entries(modules).map(([name, bytes]) => [
@@ -47,6 +50,7 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal }: Boot
   ) as Record<EngineModuleName, string>;
   let runtime: EngineRuntime | undefined;
   catchPointerLockRefusals(canvas);
+  if (display?.antialias !== undefined) forceAntialias(canvas, display.antialias);
   const engine = new Xash3D({
     canvas,
     arguments: ["-windowed", "-game", "cstrike", "-dev", "1"],
@@ -79,6 +83,8 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal }: Boot
         imports: WebAssembly.Imports,
         done: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void,
       ) => {
+        if (display?.pixelRatio && !overridePixelRatio(imports, display.pixelRatio))
+          console.warn("[game] The engine draws at the screen's resolution: its pixel ratio import wasn't found.");
         WebAssembly.instantiate(modules.xash as Uint8Array<ArrayBuffer>, imports).then(
           ({ instance, module }) => {
             try {

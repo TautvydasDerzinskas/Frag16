@@ -9,12 +9,15 @@ import { type Engine, stopEngine } from "@/lib/game/engine/boot";
 import { attachMatch, type MatchLink } from "@/lib/game/match/attach";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
-import { describe, joinServer, type JoinStatus } from "@/lib/game/session";
+import { describe, type JoinSetup, joinServer, type JoinStatus } from "@/lib/game/session";
+import { joinSetupFor, sprayPng } from "@/lib/game/setup/join";
+import type { PlaySetup } from "@/lib/game/setup/setup";
 import { openTransport, type BridgeTarget } from "@/lib/game/transport/open";
 import { LogoIcon } from "../Icons";
 import { FullscreenButton, toggleFullscreen } from "./FullscreenButton";
 import { LoadingView } from "./LoadingView";
 import { GameOverlay } from "./overlay/GameOverlay";
+import { PlaySetupWindow } from "./setup/PlaySetupWindow";
 import css from "./GameScreen.module.scss";
 
 /** `id` is the server's stable ID from the server list: the browser's admin secret is kept per server by it. */
@@ -31,6 +34,16 @@ export type GameServerInfo = {
 /** Where leaving goes, and the end screen's name for it. */
 export type GameExit = { href: string; label: string };
 
+/**
+ * The play setup window, shown before joining (the play page): the setup kept from last time, the player's own spray
+ * picture, and where to keep what they choose. Without it the screen joins straight away as `name`.
+ */
+export type GameSetup = {
+  initial: PlaySetup;
+  picture: string | null;
+  save: (setup: PlaySetup, picture: string | null) => void;
+};
+
 type Props = {
   server: GameServerInfo;
   name: string;
@@ -39,6 +52,7 @@ type Props = {
   contentBase: string;
   bridge: BridgeTarget;
   exit: GameExit;
+  setup?: GameSetup;
 };
 
 type Phase =
@@ -78,7 +92,14 @@ function AdminMenuButton({ store, onOpen }: { store: MatchStore; onOpen: () => v
   );
 }
 
-export function GameScreen({ server, name, guest, loginHref, contentBase, bridge, exit }: Props) {
+/** A promise and the function that settles it: the join waits on the setup window's Play. */
+function choice(): { promise: Promise<JoinSetup>; resolve: (setup: JoinSetup) => void } {
+  let resolve!: (setup: JoinSetup) => void;
+  const promise = new Promise<JoinSetup>((done) => (resolve = done));
+  return { promise, resolve };
+}
+
+export function GameScreen({ server, name, guest, loginHref, contentBase, bridge, exit, setup }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | undefined>(undefined);
   const [match, setMatch] = useState<MatchLink | undefined>(undefined);
@@ -89,6 +110,11 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
   const [adminAsk, setAdminAsk] = useState(0);
   const pending = useRef<JoinStatus | undefined>(undefined);
   const frame = useRef(0);
+  // The setup window is open until Play; the game files download behind it meanwhile.
+  const [choosing, setChoosing] = useState(setup !== undefined);
+  const [player, setPlayer] = useState(setup?.initial.name ?? name);
+  const chosen = useRef<ReturnType<typeof choice> | undefined>(undefined);
+  chosen.current ??= choice();
 
   // Progress arrives per network chunk; the screen redraws at most once per frame.
   const onStatus = useCallback((next: JoinStatus) => {
@@ -110,7 +136,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
       contentBase,
       map: server.map,
       transport: link,
-      name,
+      setup: setup ? chosen.current!.promise : Promise.resolve({ name }),
       adminKey: adminKey(pageStorage(), server.id),
       signal: abort.signal,
       onStatus,
@@ -136,7 +162,19 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
         setPhase({ kind: "failed", message: describe(error) });
       },
     );
-  }, [bridge, contentBase, name, onStatus, server.id, server.map]);
+  }, [bridge, contentBase, name, onStatus, server.id, server.map, setup]);
+
+  const onPlay = (picked: PlaySetup, picture: string | null) => {
+    setup?.save(picked, picture);
+    setPlayer(picked.name);
+    setChoosing(false);
+    const resolve = chosen.current!.resolve;
+    joinSetupFor(picked, {
+      canvas: canvas.current!,
+      devicePixelRatio: () => window.devicePixelRatio,
+      sprayPng: () => sprayPng(contentBase, picked, picture),
+    }).then(resolve, () => resolve({ name: picked.name }));
+  };
 
   // Esc pauses (the browser releases the mouse on its own); the engine never sees it. With our in-game screens on,
   // their key handler does this, since Esc first closes a screen of ours.
@@ -197,10 +235,21 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
         <LoadingView
           server={server}
           status={status}
-          name={name}
+          name={player}
           guest={guest}
           loginHref={loginHref}
           exitHref={exit.href}
+        />
+      )}
+      {phase.kind === "loading" && choosing && setup && (
+        <PlaySetupWindow
+          server={server}
+          initial={setup.initial}
+          picture={setup.picture}
+          contentBase={contentBase}
+          status={status}
+          exitHref={exit.href}
+          onPlay={onPlay}
         />
       )}
       {phase.kind === "playing" && paused && (

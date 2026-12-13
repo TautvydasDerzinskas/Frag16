@@ -1,0 +1,134 @@
+// The graphics settings of the play setup (design/play-setup.html, option A): the Performance and Best graphics
+// profiles, the resolution the engine draws at, and the console commands for the rest. Pure, so it is unit tested.
+import { z } from "zod";
+
+/** Heights the engine can draw at; "native" is every pixel the screen has. */
+export const RESOLUTIONS = ["720", "1080", "1440", "native"] as const;
+export const ANISOTROPY = [1, 4, 16] as const;
+/** How many bullet holes and blood splats the engine keeps (r_decals). */
+export const DECALS = [50, 300, 4096] as const;
+/** How many seconds a body stays (cl_corpsestay); 600 outlasts any round. */
+export const BODIES = [10, 60, 600] as const;
+
+const oneOf = <T extends readonly (string | number)[]>(values: T) =>
+  z.custom<T[number]>((v) => (values as readonly unknown[]).includes(v));
+
+export const Graphics = z.object({
+  resolution: oneOf(RESOLUTIONS),
+  antialias: z.boolean(),
+  anisotropy: oneOf(ANISOTROPY),
+  dynamicLights: z.boolean(),
+  shadows: z.boolean(),
+  impacts: z.boolean(),
+  smoke: z.boolean(),
+  weather: z.boolean(),
+  decals: oneOf(DECALS),
+  bodies: oneOf(BODIES),
+});
+export type Graphics = z.infer<typeof Graphics>;
+export type Resolution = Graphics["resolution"];
+
+export const PROFILES = {
+  /** The smoothest crowded fights: 720p, and every effect that grows with the fight off. */
+  performance: {
+    resolution: "720",
+    antialias: false,
+    anisotropy: 1,
+    dynamicLights: false,
+    shadows: false,
+    impacts: false,
+    smoke: false,
+    weather: false,
+    decals: 50,
+    bodies: 10,
+  },
+  best: {
+    resolution: "native",
+    antialias: true,
+    anisotropy: 16,
+    dynamicLights: true,
+    shadows: true,
+    impacts: true,
+    smoke: true,
+    weather: true,
+    decals: 4096,
+    bodies: 600,
+  },
+} as const satisfies Record<string, Graphics>;
+
+export const PROFILE_NAMES = ["performance", "best", "custom"] as const;
+export type Profile = (typeof PROFILE_NAMES)[number];
+
+/** A first custom mix, between the two profiles, for a player who picks Custom before changing anything. */
+export const CUSTOM_START: Graphics = {
+  resolution: "1080",
+  antialias: false,
+  anisotropy: 4,
+  dynamicLights: true,
+  shadows: false,
+  impacts: true,
+  smoke: false,
+  weather: true,
+  decals: 300,
+  bodies: 600,
+};
+
+/**
+ * The device pixels per CSS pixel the engine draws at, which sets its canvas's size (engine/display): enough for the
+ * chosen height on a canvas `cssHeight` CSS pixels tall, never more than the screen has (`devicePixelRatio`).
+ */
+export function pixelRatioFor(resolution: Resolution, cssHeight: number, devicePixelRatio: number): number {
+  const native = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+  if (resolution === "native" || !(cssHeight > 0)) return native;
+  return Math.min(native, Number(resolution) / cssHeight);
+}
+
+/** The size the engine draws at on a canvas of `width` by `height` CSS pixels. */
+export function drawSize(
+  resolution: Resolution,
+  width: number,
+  height: number,
+  devicePixelRatio: number,
+): { width: number; height: number } {
+  const ratio = pixelRatioFor(resolution, height, devicePixelRatio);
+  return { width: Math.round(width * ratio), height: Math.round(height * ratio) };
+}
+
+/** How many times fewer pixels than Native the engine draws at `resolution`: 1 when it draws them all. */
+export function fewerPixels(resolution: Resolution, width: number, height: number, devicePixelRatio: number): number {
+  const draws = drawSize(resolution, width, height, devicePixelRatio);
+  const native = drawSize("native", width, height, devicePixelRatio);
+  if (draws.width * draws.height >= native.width * native.height || draws.width * draws.height === 0) return 1;
+  return (native.width * native.height) / (draws.width * draws.height);
+}
+
+const flag = (on: boolean) => (on ? "1" : "0");
+
+/**
+ * Console commands for the settings the engine reads while it runs. Resolution and anti-aliasing are set when it
+ * starts instead (engine/display).
+ */
+export function graphicsCommands(g: Graphics): string[] {
+  return [
+    `gl_msaa ${flag(g.antialias)}`,
+    `gl_anisotropy ${g.anisotropy}`,
+    // Every shot re-lights and re-uploads the lightmaps of the walls near it.
+    `r_dynamic ${flag(g.dynamicLights)}`,
+    // cs16-client traces the ground under every player, every frame, for their shadow.
+    `cl_shadows ${flag(g.shadows)}`,
+    `cl_weapon_sparks ${flag(g.impacts)}`,
+    `cl_weapon_wallpuff ${flag(g.impacts)}`,
+    `cl_gunsmoke ${flag(g.smoke)}`,
+    `cl_weather ${flag(g.weather)}`,
+    `r_decals ${g.decals}`,
+    `cl_corpsestay ${g.bodies}`,
+  ];
+}
+
+/** The profile these settings are, or "custom" when they are neither. */
+export function profileOf(g: Graphics): Profile {
+  const same = (p: Graphics) => (Object.keys(p) as (keyof Graphics)[]).every((k) => p[k] === g[k]);
+  if (same(PROFILES.performance)) return "performance";
+  if (same(PROFILES.best)) return "best";
+  return "custom";
+}

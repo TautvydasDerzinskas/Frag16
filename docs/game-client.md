@@ -37,6 +37,31 @@ a browser, without the site. **Play** in the image's page header opens it while 
 The image ships the engine and client WebAssembly, so the GPL source offer for our build applies to it as it does to
 the site.
 
+### Play setup (`lib/game/setup`, `components/game/setup`)
+
+Before joining, the play page opens a window over the loading screen (design/play-setup.html, option A): the name,
+the spray, the crosshair, a graphics profile and the settings under it, and the FPS counter. The game files download
+behind it; the engine starts on **Play**. The browser keeps the choices (`frag16.play.setup`, the name under
+`frag16.play.name`, a picture spray under `frag16.play.spray`), read back with Zod part by part.
+
+- **Profiles:** Performance (720p, no anti-aliasing or texture filtering, every effect that grows with a fight off)
+  and Best graphics (native resolution, everything on). Changing any setting makes the settings Custom, which is kept
+  for the next time Custom is picked.
+- **Resolution:** set by answering the engine's `emscripten_get_device_pixel_ratio` import (`engine/display.ts`),
+  which sizes its canvas; the browser stretches the picture to the window. `vid_scale` doesn't work with the WebGL
+  renderer, and `r_scene_scale` is newer than our build. Anti-aliasing is the WebGL context's `antialias`.
+- **Effects:** console commands before connecting: `gl_msaa`, `gl_anisotropy`, `r_dynamic` (shots re-light the
+  lightmaps near them), `cl_shadows` (traces the ground under every player each frame), `cl_weapon_sparks`,
+  `cl_weapon_wallpuff`, `cl_gunsmoke`, `cl_weather`, `r_decals` and `cl_corpsestay`.
+- **Network:** every join sets `rate 100000`; the default 25000 chokes in a crowded fight, which looks like stutter.
+- **Spray:** the page writes a PNG to `cstrike/logos/remapped.png` and sets `cl_logoext png`; the engine sends it to
+  the server as the player's decal and keeps its detail up to `cl_logomaxdim` (96 units across). Frag16's own sprays
+  (`setup/sprays.ts`) are flat-colour paths with a dark outline, painted with `Path2D` at 128 by 128. The Half-Life
+  logos come from the content host (`files/valve/logos/*.bmp`): their palette greys are how much of the colour shows.
+  A picture of the player's own is drawn whole into the same 128 by 128 square.
+- **Crosshair:** cs16-client's `cl_crosshair_color`, `cl_crosshair_size`, `cl_crosshair_translucent` and
+  `cl_dynamiccrosshair`.
+
 ## Targets
 
 | Moment | Target | How |
@@ -116,8 +141,9 @@ server; Frag16 Server will serve the same over the bridge (index-todo D7, D9).
 2. `content/plan.ts` orders the work: engine modules first, then shared files, then the map and custom files,
    biggest first, skipping hashes already in Cache Storage (`content/store.ts`, `frag16-content-v1`).
 3. `content/download.ts` streams each file and checks size and SHA-256 before storing and using it.
-4. The engine boots from the module bytes as soon as they are in (`engine/boot.ts`), while game files keep
-   downloading; each file is written into the engine's file system as it arrives.
+4. The engine boots from the module bytes once they are in and the player has pressed Play in the setup window
+   (`engine/boot.ts`; the join's `setup` promise), while game files keep downloading; each file is written into the
+   engine's file system as it arrives, or as soon as the engine is up for those that came first.
 5. `connect` goes through the transport (`transport/`, the dev bridge's WebSocket now, WebRTC later).
    `engine/console.ts` reads the engine's log for the loading screen: `BUILD … SERVER` (connected),
    `Setting up renderer` (map loading), `client connected at` (in the match), and files it fetched itself.

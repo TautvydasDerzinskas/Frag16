@@ -16,7 +16,8 @@ import {
 import { classify } from "./engine/console";
 import { JoinWatch, type JoinStep } from "./engine/joinWatch";
 import { ResourceCheck } from "./engine/resourceCheck";
-import { joinCommands } from "./engine/startup";
+import type { Display } from "./engine/display";
+import { hudScale, joinCommands } from "./engine/startup";
 import { GameNet } from "./engine/net";
 import type { Transport } from "./transport/types";
 
@@ -38,8 +39,11 @@ export type JoinOptions = {
   contentBase: string;
   map: string;
   transport: Transport;
-  /** In-game name: the account's nick or a guest name, already validated. */
-  name: string;
+  /**
+   * Who joins and how the game is set up. Downloads start at once; the engine starts once this is known, since its
+   * resolution is set as it starts (the play page's setup window resolves it on Play).
+   */
+  setup: Promise<JoinSetup>;
   /** This browser's secret for the server's admin plugin (lib/game/adminKey). */
   adminKey?: string;
   signal: AbortSignal;
@@ -49,6 +53,17 @@ export type JoinOptions = {
   onLine?: (line: string) => void;
   /** The engine started and hasn't connected yet: the moment to hook its HUD messages (see lib/game/match). */
   onStarted?: (booted: Booted) => void;
+};
+
+export type JoinSetup = {
+  /** In-game name: the account's nick or a guest name, already validated. */
+  name: string;
+  /** The resolution and edge smoothing the engine draws with; the screen's own when absent. */
+  display?: Display;
+  /** Console commands for the player's settings (lib/game/setup), run before connecting. */
+  commands?: readonly string[];
+  /** Files to put in the game folder before connecting, such as the player's spray. */
+  files?: readonly { path: string; data: Uint8Array }[];
 };
 
 /** The address the engine connects to; the transport carries every packet to the one real server behind it. */
@@ -173,13 +188,18 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   const modules: Partial<Record<EngineModuleName, Uint8Array>> = {};
   const fsReady = deferred<EngineFS>();
   let booting: Promise<Booted> | undefined;
+  let chosen: JoinSetup | undefined;
   const boot = () => {
-    booting = bootEngine({
-      canvas: opts.canvas,
-      modules: modules as Record<EngineModuleName, Uint8Array>,
-      net,
-      onLine,
-      onFatal: (message) => fail(loopReason ?? message),
+    booting = opts.setup.then((setup) => {
+      chosen = setup;
+      return bootEngine({
+        canvas: opts.canvas,
+        modules: modules as Record<EngineModuleName, Uint8Array>,
+        net,
+        onLine,
+        onFatal: (message) => fail(loopReason ?? message),
+        display: setup.display,
+      });
     });
     booting.then(({ engine }) => {
       running = engine;
@@ -189,26 +209,39 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     }, fsReady.reject);
   };
 
+  // Game files go into the engine's file system once it has started. Until then they wait in memory, and the downloads
+  // carry on: a file waiting for the engine mustn't hold up the next.
+  const writes: Promise<void>[] = [];
   await Promise.race([
     download(plan.items, {
       base,
       store,
       signal,
       onBytes,
-      onItem: async (item, data) => {
+      onItem: (item, data) => {
         if (item.target.kind === "module") {
           modules[item.target.name] = data;
           if (engineModules.every((n) => modules[n])) boot();
           return;
         }
-        writeGameFile(await fsReady.promise, item.target.path, data);
+        const { path } = item.target;
+        const write = fsReady.promise.then((fs) => writeGameFile(fs, path, data));
+        // Awaited below, after the engine starts; if it never does, that failure is the one reported.
+        write.catch(() => {});
+        writes.push(write);
       },
     }),
     failures.promise,
   ]);
   for (const s of ["files", "map"] as const) status.progress[s] = 1;
   if (!booting) throw new Error("The engine modules didn't load.");
+  if (!chosen) {
+    status.detail = "Game files ready";
+    emit();
+  }
   const booted = await Promise.race([booting, failures.promise]);
+  await Promise.race([Promise.all(writes), failures.promise]);
+  const setup = chosen!;
   const { engine } = booted;
   signal.throwIfAborted();
 
@@ -216,6 +249,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   emit();
   await Promise.race([opts.transport.ready, failures.promise]);
   engine.em!.FS.chdir("/rodir");
+  for (const file of setup.files ?? []) writeGameFile(engine.em!.FS, file.path, file.data);
   engine.main();
   try {
     opts.onStarted?.(booted);
@@ -223,13 +257,16 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     // The in-game screens are extras: without them the engine's own HUD still works.
     console.warn("[game] in-game screens are off:", error);
   }
-  for (const command of joinCommands(
-    opts.name,
-    `${SERVER.ip.join(".")}:${SERVER.port}`,
-    window.devicePixelRatio,
-    opts.adminKey,
-  ))
+  const pixelRatio = setup.display?.pixelRatio ?? (() => window.devicePixelRatio);
+  for (const command of joinCommands({
+    name: setup.name,
+    address: `${SERVER.ip.join(".")}:${SERVER.port}`,
+    pixelRatio: pixelRatio(),
+    adminKey: opts.adminKey,
+    settings: setup.commands,
+  }))
     engine.Cmd_ExecuteString(command);
+  keepHudScale(engine, pixelRatio, signal);
   progressed("connect", 0.1);
 
   let watch: ReturnType<typeof setInterval> | undefined;
@@ -250,6 +287,24 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   status.detail = "In game";
   emit();
   return engine;
+}
+
+/**
+ * Keeps the game's HUD the size of ours when the window changes size (going full screen, say), which changes the pixel
+ * ratio the engine draws at when a resolution was chosen (engine/display).
+ */
+function keepHudScale(engine: Engine, pixelRatio: () => number, signal: AbortSignal): void {
+  let scale = hudScale(pixelRatio());
+  window.addEventListener(
+    "resize",
+    () => {
+      const next = hudScale(pixelRatio());
+      if (next === scale) return;
+      scale = next;
+      engine.Cmd_ExecuteString(`hud_scale ${scale}`);
+    },
+    { signal },
+  );
 }
 
 export { describe };
