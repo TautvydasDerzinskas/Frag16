@@ -49,5 +49,5 @@ export function render(data: AppData): void {
   const bar = $('#capacity')
   bar.classList.toggle('full', players >= slots)
   $('#capacity i').style.width = capacity(players, slots) + '%'
-  $('#networkType').textContent = networkLabel(settings.lan, api().web)
+  $('#networkType').textContent = networkLabel(settings, api().web)
 }

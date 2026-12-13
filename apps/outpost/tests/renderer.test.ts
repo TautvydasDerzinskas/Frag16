@@ -6,7 +6,7 @@ import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/rend
 import { type AmxxState, botSentence, botsBlocked, botsStatus, capacityLabel, fillLimit, modeLock, people, savingNote,
   sectionStep, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
 import { defaultBots } from '../src/shared/game.ts'
-import { amxxStatus, capacity, downloadLabel, downloadShare, hint, isActive, isBusy, networkLabel, nextMap, pageAddress, pluginHint, portLabel, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
+import { accessNote, accessOf, amxxStatus, capacity, downloadLabel, downloadShare, hint, isActive, isBusy, networkLabel, networkOf, nextMap, pageAddress, pluginHint, portLabel, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
 import { setupView, showSetup } from '../src/renderer/setup-view.ts'
 import { needsSetup } from '../src/renderer/store.ts'
 import type { Bots, ServerState } from '../src/shared/types.ts'
@@ -262,12 +262,17 @@ test("a stepper's arrow keys stop where its buttons do", () => {
 })
 
 test('a browser page names Docker as what publishes the server, and shows only its port', () => {
-  assert.equal(networkLabel(true), 'Local network (LAN)')
-  assert.equal(networkLabel(false), 'This computer only')
-  assert.equal(networkLabel(true, true), 'Published by Docker')
-  assert.equal(portLabel(27015, true), 'UDP 27015 · LAN')
-  assert.equal(portLabel(27015, false), 'UDP 27015 · Local')
-  assert.equal(portLabel(27016, true, true), 'UDP 27016')
+  const local = { lan: false, listed: false }
+  const lan = { lan: true, listed: false }
+  const listed = { lan: true, listed: true }
+  assert.equal(networkLabel(lan), 'Local network (LAN)')
+  assert.equal(networkLabel(local), 'This computer only')
+  assert.equal(networkLabel(lan, true), 'Published by Docker, unlisted')
+  assert.equal(networkLabel(listed, true), 'Internet, listed publicly')
+  assert.equal(portLabel(27015, lan), 'UDP 27015 · LAN')
+  assert.equal(portLabel(27015, local), 'UDP 27015 · Local')
+  assert.equal(portLabel(27016, lan, true), 'UDP 27016')
+  assert.equal(portLabel(27016, listed, true), 'UDP 27016 · Listed')
 })
 
 test('the arrows move through the Settings sections in a column or a row, and wrap at the ends', () => {
@@ -346,4 +351,13 @@ test("a stepper keeps keyboard focus when the focused button reaches its end", (
   document.activeElement = 'elsewhere'
   setStepper(stepper, '0 s', { min: true, max: false }, false)
   assert.equal(document.activeElement, 'elsewhere')
+})
+
+test('the Network choice turns into the LAN and listing settings and back, with a note on what each opens', () => {
+  for (const access of ['local', 'lan', 'internet'] as const) assert.equal(accessOf(networkOf(access)), access)
+  assert.deepEqual(networkOf('internet'), { lan: true, listed: true })
+  assert.deepEqual(networkOf('local'), { lan: false, listed: false })
+  assert.equal(accessNote('local', 27015), undefined)
+  assert.match(accessNote('lan', 27015) ?? '', /all IPv4 interfaces/)
+  assert.match(accessNote('internet', 27016) ?? '', /master servers.*UDP port 27016 is forwarded/)
 })

@@ -24,7 +24,7 @@ export type Host = {
   /** SteamCMD (its path, after any interpreter), where this host can download the game data with it. */
   steam?: readonly string[]
   /** Settings this host decides, which saved settings never change. */
-  fixed?: Partial<Pick<Settings, 'folder' | 'lan'>>
+  fixed?: Partial<Pick<Settings, 'folder' | 'lan' | 'listed'>>
   /** Called whenever what the host shows about the server outside the window may have changed. */
   changed?: () => void
 }
@@ -125,7 +125,7 @@ export function createController(host: Host) {
       if (amxx.supported && (!data.amxx?.enabled || amxx.required.some(id => !data.amxx?.plugins.includes(id)))) {
         throw Error('AMX Mod X and all locked plugins are required on this server.')
       }
-      if (server.run && ((['folder', 'port', 'lan', 'slots', 'map'] as const).some(key => settings[key] !== next[key]) ||
+      if (server.run && ((['folder', 'port', 'lan', 'listed', 'slots', 'map'] as const).some(key => settings[key] !== next[key]) ||
           JSON.stringify(settings.amxx) !== JSON.stringify(next.amxx))) {
         throw Error('Stop the server to change startup settings.')
       }

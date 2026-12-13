@@ -48,7 +48,10 @@ export type Settings = {
   map: string;
   slots: number;
   port: number;
+  /** Listens on every network interface, not only this computer. */
   lan: boolean;
+  /** Listed on Xash3D's master servers and open to players on the internet. Needs `lan`. */
+  listed: boolean;
   folder: string;
   rotate: boolean;
   pool: PoolEntry[];

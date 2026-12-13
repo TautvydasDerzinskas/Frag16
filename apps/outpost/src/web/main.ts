@@ -5,6 +5,7 @@
 //   OUTPOST_WEB_PORT  the web server's TCP port (default 8080)
 //   OUTPOST_STEAMCMD  SteamCMD, for downloading the game data (default /opt/steamcmd/steamcmd.sh, where the image has it)
 //   OUTPOST_GAME_DATA set to steam to download missing game data at start, for hosts that never open the page
+//   OUTPOST_LISTED    set to 0 to keep the server off Xash3D's master servers (listed by default)
 import fs from 'node:fs'
 import path from 'node:path'
 import * as amxx from '../main/amxx.ts'
@@ -28,8 +29,8 @@ const controller = createController({
   // Every open page hears of a change made from another, or of a download that ended: the whole snapshot again.
   changed: () => controller.server.emit('refresh', controller.snapshot()),
   // In a container the game data is in the volume, and the server listens on every interface: Docker's port mapping
-  // decides who reaches it.
-  fixed: { folder: path.join(data, 'game'), lan: true }
+  // decides who reaches it. It is listed on the master servers unless the host says not to.
+  fixed: { folder: path.join(data, 'game'), lan: true, listed: process.env.OUTPOST_LISTED !== '0' }
 })
 // The container's log shows the server's console too, from the lines written while the controller started.
 for (const { message } of controller.server.logs) console.log(message)

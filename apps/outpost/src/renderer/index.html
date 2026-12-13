@@ -129,9 +129,9 @@
                 <p class="note wide" id="live" hidden>The server is running. You can rename it here or switch maps on the Server tab. Stop it to change startup settings.</p>
                 <label>Starting map<select class="field mono" id="mapChoice"></select></label>
                 <label>Max players<input class="field" id="maxPlayers" type="number" min="2" max="32" required></label>
-                <label>Network<select class="field" id="access"><option value="local">This computer only</option><option value="lan">Local network (LAN)</option></select></label>
+                <label>Network<select class="field" id="access"><option value="local">This computer only</option><option value="lan">Local network (LAN)</option><option value="internet">Internet, listed publicly</option></select></label>
                 <label>UDP port<input class="field" id="port" type="number" min="1024" max="65535" required></label>
-                <p class="note wide warn" id="warning" hidden>LAN opens the port on all IPv4 interfaces. Use it only on a network you trust.</p>
+                <p class="note wide warn" id="warning" hidden></p>
                 <div class="wide engine">
                   <span><b>Xash3D FWGS</b><span class="muted" id="engineState"></span></span>
                   <button class="btn" id="install" type="button">Install engine</button>

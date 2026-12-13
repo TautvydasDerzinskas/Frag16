@@ -1,6 +1,7 @@
-// Runs the Docker image the way a host would and checks it end to end: SteamCMD runs; with no game data the page
-// offers the download; with game data in the volume, a server started from the page's API answers queries with
-// AMX Mod X loaded, stops cleanly, and the container stops on SIGTERM. CI runs it on the image it built.
+// Runs the Docker image the way a host would and checks it end to end. SteamCMD runs. With no game data, the page
+// offers the download and the server would be listed. With game data in the volume (and unlisted, for a check), a
+// server started from the page's API answers queries with AMX Mod X loaded, stops cleanly, and the container stops on
+// SIGTERM. CI runs it on the image it built.
 //   node tests/docker-smoke.ts <image> <folder holding valve and cstrike>
 import assert from 'node:assert/strict'
 import { execFile as execFileCallback } from 'node:child_process'
@@ -48,10 +49,10 @@ function volume(withGame: boolean): string {
 }
 
 /** Starts a container on `data`, runs `checks`, and always removes it, printing its log when something failed. */
-async function container(name: string, data: string, checks: () => Promise<void>): Promise<void> {
+async function container(name: string, data: string, env: string[], checks: () => Promise<void>): Promise<void> {
   await docker('rm', '-f', name).catch(() => {})
   await docker('run', '-d', '--name', name, '-p', `127.0.0.1:${WEB}:8080`, '-p', `127.0.0.1:${PORT}:${PORT}/udp`,
-    '-v', `${data}:/data`, image!)
+    '-v', `${data}:/data`, ...env.flatMap(value => ['-e', value]), image!)
   try {
     await until('the page', 60, async () => (await fetch(`http://127.0.0.1:${WEB}/`)).ok)
     await checks()
@@ -68,15 +69,18 @@ async function main(): Promise<void> {
   await docker('run', '--rm', '--entrypoint', '/opt/steamcmd/steamcmd.sh', image!, '+quit')
   console.log('SteamCMD runs.')
 
-  await container('outpost-smoke-empty', volume(false), async () => {
+  await container('outpost-smoke-empty', volume(false), [], async () => {
     const snapshot = await call<Snapshot>('snapshot')
     assert.deepEqual(snapshot.gameData, { found: false, steam: true, downloading: false })
     assert.equal(snapshot.installed, true, "the image's engine was copied into the volume")
+    assert.equal(snapshot.settings.listed, true, 'a container lists its server by default')
     console.log('Without game data, the page offers the download.')
   })
 
-  await container('outpost-smoke', volume(true), async () => {
+  // A check run has no place on the public server lists.
+  await container('outpost-smoke', volume(true), ['OUTPOST_LISTED=0'], async () => {
     const snapshot = await call<Snapshot>('snapshot')
+    assert.equal(snapshot.settings.listed, false)
     assert.equal(snapshot.gameData.found, true)
     assert.equal(snapshot.amxxAvailable, true)
     await call('start')

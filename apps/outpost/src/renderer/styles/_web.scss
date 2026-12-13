@@ -2,8 +2,8 @@
 // narrower than 760px, so the narrow rules only ever reach the browser.
 @use "@outpost/theme/scss" as theme;
 
-// A container fixes its game folder and listens on every interface, so those choices go away. The address moves
-// to the header, where it stays on every tab.
+// A container fixes its game folder and its network (OUTPOST_LISTED decides the listing), so those choices go away.
+// The address moves to the header, where it stays on every tab.
 .web {
   label:has(#access),
   #warning,

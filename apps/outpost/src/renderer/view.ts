@@ -1,6 +1,6 @@
 // Pure view logic: what each control should say and allow for a given server state.
 // Kept free of the DOM so the rules are unit tested (tests/renderer.test.ts).
-import type { Progress, ServerState, ServerStatus } from '../shared/types.ts'
+import type { Progress, ServerState, ServerStatus, Settings } from '../shared/types.ts'
 import { countdown } from './format.ts'
 
 /** Running in any form: starting, online, not answering or stopping. */
@@ -52,12 +52,30 @@ export function rosterEmpty(state: ServerState): string {
 }
 
 /** Who can reach the server. In a container that is up to Docker's port mapping, not a setting. */
-export const networkLabel = (lan: boolean, web = false): string =>
-  web ? 'Published by Docker' : lan ? 'Local network (LAN)' : 'This computer only'
+export type Network = Pick<Settings, 'lan' | 'listed'>
 
-/** The status bar's port. In a browser, Docker's port mapping decides who reaches the server, so only the port shows. */
-export const portLabel = (port: number, lan: boolean, web = false): string =>
-  web ? `UDP ${port}` : `UDP ${port} · ${lan ? 'LAN' : 'Local'}`
+/** Who can reach the server. In a browser an unlisted server is still reachable where Docker publishes its port. */
+export const networkLabel = ({ lan, listed }: Network, web = false): string =>
+  listed ? 'Internet, listed publicly' : web ? 'Published by Docker, unlisted' : lan ? 'Local network (LAN)' : 'This computer only'
+
+/** The status bar's port. In a browser, Docker's port mapping decides who reaches the server. */
+export const portLabel = (port: number, { lan, listed }: Network, web = false): string =>
+  listed ? `UDP ${port} · Listed` : web ? `UDP ${port}` : `UDP ${port} · ${lan ? 'LAN' : 'Local'}`
+
+/** The Network choice in Settings for these settings, and back. */
+export type Access = 'local' | 'lan' | 'internet'
+export const accessOf = ({ lan, listed }: Network): Access => listed ? 'internet' : lan ? 'lan' : 'local'
+export const networkOf = (access: string): Network => ({ lan: access === 'lan' || access === 'internet', listed: access === 'internet' })
+
+/** The note under the Network choice: what opening the server up means. */
+export function accessNote(access: string, port: number): string | undefined {
+  if (access === 'lan') return 'LAN opens the port on all IPv4 interfaces. Use it only on a network you trust.'
+  if (access === 'internet') {
+    return `Lists the server on Xash3D's master servers and lets anyone join. Players on the internet reach it when ` +
+      `UDP port ${port} is forwarded to this computer.`
+  }
+  return undefined
+}
 
 /** Share of slots in use, 0 to 100. */
 export function capacity(players: number, slots: number): number {

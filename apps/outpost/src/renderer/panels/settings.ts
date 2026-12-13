@@ -7,7 +7,7 @@ import { notify } from '../notify.ts'
 import { savingNote } from '../settings-view.ts'
 import { type AppData, apply, current, currentProgress } from '../store.ts'
 import { onSelect } from '../tabs.ts'
-import { downloadLabel, isActive } from '../view.ts'
+import { accessNote, accessOf, downloadLabel, isActive, networkOf } from '../view.ts'
 import * as game from './game.ts'
 import { initSections } from './sections.ts'
 
@@ -16,9 +16,9 @@ const code = (text: string) => Object.assign(document.createElement('code'), { t
 const input = (id: string) => $<HTMLInputElement>('#' + id)
 const choice = (id: string) => $<HTMLSelectElement>('#' + id)
 const startup = ['mapChoice', 'maxPlayers', 'port', 'access'] as const
-/** Each form field and the setting it edits. */
-const fields: Record<string, keyof Settings> = {
-  serverName: 'name', mapChoice: 'map', maxPlayers: 'slots', port: 'port', access: 'lan', folder: 'folder'
+/** Each form field and the settings it edits. */
+const fields: Record<string, (keyof Settings)[]> = {
+  serverName: ['name'], mapChoice: ['map'], maxPlayers: ['slots'], port: ['port'], access: ['lan', 'listed'], folder: ['folder']
 }
 /** The host's edits so far, so a save that finishes late doesn't refill over newer ones. */
 let edits = 0
@@ -48,11 +48,18 @@ function fill(keep = false): void {
   set('map', () => { choice('mapChoice').value = settings.map })
   set('slots', () => { input('maxPlayers').value = String(settings.slots) })
   set('port', () => { input('port').value = String(settings.port) })
-  set('lan', () => { choice('access').value = settings.lan ? 'lan' : 'local' })
+  set('lan', () => { choice('access').value = accessOf(settings) })
   set('folder', () => { input('folder').value = settings.folder })
   set('rules', () => { rules = settings.rules })
   set('bots', () => { bots = settings.bots })
-  $('#warning').hidden = choice('access').value !== 'lan'
+  showNote()
+}
+
+/** The note under the Network choice, for the choice and port in the form. */
+function showNote(): void {
+  const note = accessNote(choice('access').value, input('port').valueAsNumber || current().settings.port)
+  $('#warning').textContent = note ?? ''
+  $('#warning').hidden = !note
 }
 
 /** The slots the form holds, while it holds a valid number, for the bot slot strip. */
@@ -111,12 +118,12 @@ export function init({ maps }: AppData): void {
   game.init(change)
   fill()
   $('#settings').addEventListener('input', event => {
-    const key = fields[(event.target as Element).id]
+    const keys = fields[(event.target as Element).id] ?? []
     edits++
-    if (key) edited.set(key, edits)
-    if (key === 'slots') drawGame(current())
+    for (const key of keys) edited.set(key, edits)
+    if (keys.includes('slots')) drawGame(current())
+    if (keys.includes('lan') || keys.includes('port')) showNote()
   })
-  choice('access').addEventListener('change', () => { $('#warning').hidden = choice('access').value !== 'lan' })
   on('#browse', 'click', guard(async () => {
     const folder = await api().browse()
     if (folder) {
@@ -136,7 +143,7 @@ export function init({ maps }: AppData): void {
       ...saved,
       name: input('serverName').value, map: choice('mapChoice').value,
       slots: input('maxPlayers').valueAsNumber, port: input('port').valueAsNumber,
-      lan: choice('access').value === 'lan', folder: input('folder').value, rules, bots
+      ...networkOf(choice('access').value), folder: input('folder').value, rules, bots
     }, submitted.keys())
     // The fields stay usable while it saves; edits made meanwhile stay in the form, still unsaved. The fields this
     // save stored are no longer edits, so a later change from another tab shows in them again.

@@ -87,6 +87,13 @@ test('Xash launch binds locally, writes only its own config and checks every map
   assert.match(fs.readFileSync(path.join(root, 'cstrike/server.cfg'), 'utf8'), /hostname "My CS 1.6 Server"/)
   assert.throws(() => plan({ ...settings, rotate:true }, root), /de_inferno/)
   assert.ok(plan({ ...settings, lan:true }, root, bundle).args.includes('0.0.0.0'))
+  // Unlisted, the engine keeps to private networks; listed, it joins the master servers and takes anyone.
+  const cvars = (args: string[]) => ['+sv_lan', '+public'].map(name => args[args.indexOf(name) + 1])
+  assert.deepEqual(cvars(launch.args), ['1', '0'])
+  const listed = plan({ ...settings, lan: true, listed: true }, root, bundle)
+  assert.deepEqual(cvars(listed.args), ['0', '1'])
+  const config = fs.readFileSync(path.join(root, 'cstrike/server.cfg'), 'utf8').split('\n')
+  assert.ok(config.includes('sv_lan 0') && config.includes('public 1'), 'a new map keeps the listing')
   assert.equal(launch.bots, false)
   // Only a bundle with debug symbols (the Windows one) points the engine's crash handler at them.
   assert.equal(launch.options.env._NT_SYMBOL_PATH, process.env._NT_SYMBOL_PATH)
@@ -456,4 +463,13 @@ test('the sound catalog matches Pawn precaches and every clip is a PCM WAV', () 
     assert.equal(wav.readUInt16LE(22), 1)
     assert.ok(wav.length > 1024)
   }
+})
+
+test('a listed server listens on every interface, and profiles from before listing are unlisted', () => {
+  const { listed, ...old } = defaults()
+  assert.equal(listed, false)
+  assert.equal(validate(old).listed, false)
+  assert.equal(validate({ ...old, lan: true, listed: true }).listed, true)
+  assert.throws(() => validate({ ...old, lan: false, listed: true }), /network/)
+  assert.throws(() => validate({ ...old, lan: true, listed: 'yes' }), /network/)
 })
