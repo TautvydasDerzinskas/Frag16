@@ -1,11 +1,27 @@
 # The image's build context is the repository root; only these parts of it go in. Never game data, builds or secrets.
 **
 !LICENSE
-!packages/theme
 !apps/outpost/package.json
 !apps/outpost/package-lock.json
 !apps/outpost/scripts
 !apps/outpost/src
 !apps/outpost/native
+# The play page, built in the root workspace from the web app's game screen.
+!package.json
+!package-lock.json
+!.npmrc
+!tsconfig.base.json
+!apps/web/package.json
+!apps/web/tsconfig.json
+!apps/web/app/globals.scss
+!apps/web/components/Icons.tsx
+!apps/web/components/game
+!apps/web/lib/game
+!apps/gateway/package.json
+!apps/worker/package.json
+!apps/play
+!packages
+!tools/*/package.json
+apps/play/dist
 **/node_modules
 **/.DS_Store
