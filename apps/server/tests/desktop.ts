@@ -54,7 +54,7 @@ async function test(): Promise<void> {
     app = await _electron.launch({
       executablePath: electron,
       args: ['--user-data-dir=' + temp, '.'],
-      env: { ...process.env, FRAG16_TEST: '1' }
+      env: { ...process.env, FRAG16_TEST: '1', FRAG16_REGISTRY: '0' }
     })
     const page = await app.firstWindow()
     const logText = async () => (await page.textContent('#logs')) ?? ''

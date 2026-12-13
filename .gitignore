@@ -9,6 +9,7 @@ coverage/
 .DS_Store
 .cache/
 tools/dev-content/out/
+.wrangler/
 
 # Claude Code per-user settings
 .claude/settings.local.json

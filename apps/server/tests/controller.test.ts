@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import http from 'node:http'
+import net, { type AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -98,4 +100,75 @@ test('a host without SteamCMD says to bring the game data, and never runs it', a
     Promise.resolve().then(() => controller.handlers.downloadGame(undefined)),
     /cannot download game data/
   )
+})
+
+/** A free TCP port on loopback. */
+async function freePort(): Promise<number> {
+  const server = net.createServer()
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address() as AddressInfo
+  await new Promise(resolve => server.close(resolve))
+  return port
+}
+
+/** A stand-in for frag16.com's registry that lists every server and notes each request's method. */
+async function fakeRegistry() {
+  const methods: string[] = []
+  const server = http.createServer((request, response) => {
+    methods.push(request.method ?? '')
+    request.resume()
+    request.on('end', () => {
+      if (request.method === 'DELETE') response.writeHead(204).end()
+      else {
+        response.writeHead(201, { 'Content-Type': 'application/json' })
+        response.end(JSON.stringify({ id: 'k3x9k3x9k3', token: 'secret-token-0123456789', interval: 1800 }))
+      }
+    })
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/servers`
+  return { url, methods, close: () => new Promise(resolve => server.close(resolve)) }
+}
+
+async function until(condition: () => boolean): Promise<void> {
+  for (let tries = 0; !condition(); tries++) {
+    if (tries > 200) throw Error('timed out')
+    await new Promise(resolve => setTimeout(resolve, 10))
+  }
+}
+
+const online = { name: 'Frag16 Classic', map: 'de_dust2', players: 0, bots: 0, slots: 16 }
+
+test('only a server set to be listed goes on frag16.com, while it is online', async () => {
+  const registry = await fakeRegistry()
+  const unlisted = host({ registry: registry.url })
+  fs.writeFileSync(unlisted.file, JSON.stringify({ ...defaults(), lan: true, listed: false, port: await freePort() }))
+  const listed = host({ registry: registry.url, version: '0.1.0' })
+  fs.writeFileSync(listed.file, JSON.stringify({ ...defaults(), lan: true, listed: true, port: await freePort() }))
+  const quiet = createController(unlisted)
+  const controller = createController(listed)
+  try {
+    quiet.server.update('Online', online)
+    await new Promise(resolve => setTimeout(resolve, 50))
+    assert.deepEqual(registry.methods, [], 'an unlisted server never contacts the registry')
+    assert.equal(quiet.snapshot().listing, undefined)
+
+    const refreshed: unknown[] = []
+    controller.server.on('refresh', (snapshot: { listing?: unknown }) => refreshed.push(snapshot.listing))
+    controller.server.update('Starting')
+    assert.deepEqual(registry.methods, [], 'a starting server is not listed yet')
+    controller.server.update('Online', online)
+    await until(() => controller.snapshot().listing?.status === 'listed')
+    assert.deepEqual(registry.methods, ['POST'])
+    assert.deepEqual(refreshed.at(-1), { status: 'listed', text: 'Listed on frag16.com' }, 'the window hears of it')
+
+    controller.server.update('Offline')
+    await until(() => registry.methods.length === 2)
+    assert.deepEqual(registry.methods, ['POST', 'DELETE'])
+    assert.equal(controller.snapshot().listing, undefined)
+  } finally {
+    // Closing takes a server off the list and closes its status listener, so a failed check can't leave one open.
+    await Promise.all([quiet.close(), controller.close()])
+    await registry.close()
+  }
 })

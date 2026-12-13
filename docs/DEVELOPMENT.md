@@ -12,6 +12,7 @@ to do to fit in is tracked in `index-todo.html`. Rules for changing the code are
 | `apps/server` | Frag16 Self-hosted Server: the Electron desktop app that runs CS 1.6 dedicated servers with AMX Mod X, and the Docker image with its web page. Own `package.json` and lockfile; not an npm workspace yet. See [apps/server/README.md](../apps/server/README.md). |
 | `apps/web` | Next.js 16 site: server list, accounts, and later clans, chat, friends, leaderboards and the game page. Server-rendered for SEO. |
 | `apps/play` | The play page the Docker image serves at `/play/`: the web client's game screen joining the image's server, and its server side (content and the WebSocket bridge). |
+| `apps/registry` | frag16.com's server list: a Cloudflare Worker with D1 that listed servers register with, and that checks them every few minutes. |
 | `apps/gateway` | Fastify service for hosts: registration, host-link WebSocket, round-stats intake. Later also browser realtime and WebRTC signaling. |
 | `apps/worker` | Applies round stats in batches, keeps the live server list, does partition and key upkeep. Scale it by running more copies. |
 | `packages/protocol` | Zod schemas and constants shared by everything, plus the JSON Schema export for the server app. |
@@ -102,6 +103,39 @@ so `latest` stays on the newest release. The installers keep the same file names
 (`frag16-server-windows-x64.exe` and so on), so the README's `releases/latest/download/` links always fetch the
 newest. The site and its services aren't versioned yet. A manual CI run with **desktop** ticked builds the apps from
 any branch without releasing them.
+
+## The server list
+
+frag16.com's server list is a Cloudflare Worker (`apps/registry`) with a D1 database; its routes and payloads are in
+`packages/protocol/src/registry.ts`.
+
+1. A listed server (Settings > Network > **Internet, listed publicly**, or the Docker image unless
+   `FRAG16_LISTED=0`) opens a small TCP listener on its game port's number that answers
+   `GET /frag16/status?nonce=…` with its name, map, players and the nonce. Then it sends `POST /api/servers` with its
+   port. Workers can't send UDP, so this TCP reply stands in for the game's own query.
+2. The Worker takes the address from `CF-Connecting-IP` (IPv4 only, no private ranges, at most 8 servers per
+   address), checks the status reply, and answers `201` with an id and a token, or `422` with what to fix, which the
+   app shows under its address. The app registers again every 30 minutes and on each start.
+3. A cron trigger checks every server once every 3 minutes, 40 per run, 5 at a time. After two failed checks a
+   server drops off `GET /api/servers` (cached for 30 seconds); after an hour without an answer it's forgotten.
+4. When the server stops, the app sends `DELETE /api/servers/{id}` with its token.
+
+`FRAG16_REGISTRY` points the app at another list (`0` turns it off); tests always set it to `0`. To try it locally,
+run the Worker in workerd and let it check private addresses:
+
+```sh
+cd apps/registry
+npx wrangler d1 migrations apply frag16 --local
+npx wrangler dev --var ALLOW_PRIVATE:1 --test-scheduled   # http://127.0.0.1:8787
+curl "http://127.0.0.1:8787/__scheduled?cron=*+*+*+*+*"   # runs the checks once
+```
+
+Then start the server app with `FRAG16_REGISTRY=http://127.0.0.1:8787/api/servers`.
+
+To deploy, log in with `npx wrangler login` to the Cloudflare account that holds frag16.com; its database id and
+route are in `apps/registry/wrangler.jsonc`. Run `npm run migrate -w @frag16/registry` when there's a new migration,
+then `npm run deploy -w @frag16/registry`. It all fits Cloudflare's free plan, up to about 100 listed servers: each
+check writes two rows (the row and its index) against D1's 100,000 a day, and a run checks 40 servers a minute.
 
 ## How data moves
 

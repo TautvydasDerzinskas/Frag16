@@ -31,7 +31,7 @@ Frag16 Server is tested on Apple Silicon macOS, and in CI on x64 Linux and Windo
 - **Players** shows names, scores and connected times returned by the engine. Refreshes run every two seconds. A server may withhold the detailed roster.
 - **Map rotation** lets you add, remove and reorder maps. Pick different maps, set 1–180 minutes per entry, enable **Auto-rotate** and save. Changes restart the current timer. Rotation uses elapsed time even on an empty server and can interrupt a round. A map outside the pool runs for 20 minutes before the first entry. The final entry loops to the first.
 - **Console** displays the last 500 lines. Type `help` for the supported commands. Engine startup can log an unknown `room_type` variable while loading a map. The server status comes from its UDP response.
-- **Network** in Settings decides who can join. **This computer only** binds IPv4 loopback. **Local network (LAN)** binds all IPv4 interfaces with LAN mode on (`sv_lan 1`, which turns away addresses outside private networks) and public listing off. Use a trusted network. On multi-interface hosts verify the displayed private IP is on the players' subnet. **Internet, listed publicly** binds all interfaces too, turns LAN mode off and sends heartbeats to Xash3D's master servers (`public 1`), so the server shows in Xash3D clients' internet server list and anyone can join. Players outside your network reach it once the UDP port is forwarded to this computer at your router.
+- **Network** in Settings decides who can join. **This computer only** binds IPv4 loopback. **Local network (LAN)** binds all IPv4 interfaces with LAN mode on (`sv_lan 1`, which turns away addresses outside private networks) and public listing off. Use a trusted network. On multi-interface hosts verify the displayed private IP is on the players' subnet. **Internet, listed publicly** binds all interfaces too, turns LAN mode off and sends heartbeats to Xash3D's master servers (`public 1`), so the server shows in Xash3D clients' internet server list and anyone can join. While it's online it is also on [frag16.com's server list](https://frag16.com/servers): the app registers it when it comes online and takes it off when it stops, and frag16.com lists it only after reaching it over TCP on the same port number, where the app answers with the server's name, map and player count. The dock under the address says whether it's listed, or why not. Players outside your network reach it once the port is forwarded to this computer at your router, UDP and TCP.
 
 Players need their own compatible game content and [Xash3D FWGS with CS16Client](https://github.com/FWGS/cs16-client#installation). In the client console, enter `connect 127.0.0.1:27015` on this computer or substitute the host's LAN address and selected port. There is no Steam login in the server workflow. Compatibility with arbitrary GoldSrc clients is unverified.
 
@@ -95,7 +95,7 @@ The Docker image runs the same server, with AMX Mod X and YaPB, and serves Frag1
 
 ```sh
 docker run -d --name frag16-server --restart unless-stopped \
-  -p 8080:8080 -p 27015:27015/udp -v frag16-server:/data \
+  -p 8080:8080 -p 27015:27015/udp -p 27015:27015/tcp -v frag16-server:/data \
   ghcr.io/tautvydasderzinskas/frag16-server
 ```
 
@@ -103,13 +103,15 @@ Open `http://<host>:8080/`. On the first run the page offers to download the gam
 
 The `/data` volume keeps the settings, the engine folder and the game data. The engine comes from the image and is copied into the volume when an image update brings a different one; files Frag16 Server added there stay. `docker stop` stops the game server cleanly before the container exits.
 
-The server is listed on Xash3D's master servers unless you set `FRAG16_LISTED=0`. Players on the internet reach it when the host's UDP port is reachable: forward it at the router if the host is behind one. Publish the port under the same number on both sides of `-p`. To use another port, change **UDP port** in Settings and publish that one (`-p 27016:27016/udp`).
+The server is listed on frag16.com and Xash3D's master servers unless you set `FRAG16_LISTED=0`. Players on the internet reach it when the host's UDP port is reachable, and frag16.com lists it only when the same port answers on TCP: forward both at the router if the host is behind one. Publish the port under the same number on both sides of `-p`. To use another port, change **UDP port** in Settings and publish that one (`-p 27016:27016/udp -p 27016:27016/tcp`).
 
 **The page has no sign-in yet.** Anyone who reaches port 8080 can start, stop and reconfigure the server, type console commands and play from the browser. Publish it only to a network you trust, or bind it to the host (`-p 127.0.0.1:8080:8080`) and reach it through an SSH tunnel. Behind a reverse proxy, pass WebSocket upgrades through for `/play/socket`. The events stream at `/api/events` sends `X-Accel-Buffering: no`, so nginx passes live updates on without buffering them.
 
 | Variable | Default | What |
 |---|---|---|
-| `FRAG16_LISTED` | listed | `0` keeps the server off the master servers |
+| `FRAG16_LISTED` | listed | `0` keeps the server off frag16.com's list and the master servers |
+| `FRAG16_REGISTRY` | `https://frag16.com/api/servers` | The server list a listed server registers with; `0` keeps it off frag16.com's list only. The desktop app reads it too |
+| `FRAG16_VERSION` | the image's release | The version frag16.com's list shows |
 | `FRAG16_GAME_DATA` | unset | `steam` downloads missing game data at start, for hosts that never open the page |
 | `FRAG16_WEB_PORT` | `8080` | The page's TCP port inside the container |
 
@@ -136,7 +138,7 @@ The app is TypeScript and SCSS. `npm run build` (`scripts/build.ts`) bundles it 
 
 | Folder | What |
 |---|---|
-| `src/main/` | Main process: settings, launch plan, engine install, server process, UDP queries, tray. `controller.ts` holds what the window asks for, shared by Electron and the web server |
+| `src/main/` | Main process: settings, launch plan, engine install, server process, UDP queries, tray, the frag16.com listing (`registry.ts`). `controller.ts` holds what the window asks for, shared by Electron and the web server |
 | `src/preload/` | Sandboxed preload exposing the typed `window.frag16` API |
 | `src/renderer/` | The window (layout A, "launcher tabs"): one module per tab, pure view logic in `view.ts` and `format.ts` |
 | `src/renderer/styles/` | SCSS on the shared Retro Panel theme (`packages/theme`), loaded in cascade layers |

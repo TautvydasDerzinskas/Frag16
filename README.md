@@ -88,6 +88,7 @@ emulate it, so use the desktop app there.
        ports:
          - "8080:8080"       # the control page: keep it private (see below)
          - "27015:27015/udp" # the game server
+         - "27015:27015/tcp" # frag16.com's check that a listed server is reachable
        volumes:
          - frag16-server:/data
    volumes:
@@ -99,7 +100,7 @@ emulate it, so use the desktop app there.
 
    ```sh
    docker run -d --name frag16-server --restart unless-stopped \
-     -p 8080:8080 -p 27015:27015/udp -v frag16-server:/data \
+     -p 8080:8080 -p 27015:27015/udp -p 27015:27015/tcp -v frag16-server:/data \
      ghcr.io/tautvydasderzinskas/frag16-server:latest
    ```
 
@@ -118,21 +119,24 @@ emulate it, so use the desktop app there.
 ### Make it public
 
 Your server stays on your own network until you let the game port through. To let players on the internet in,
-open **only the game's UDP port, 27015**:
+open **only the game port, 27015, for UDP and TCP**. Players join over UDP; frag16.com checks over TCP that the
+server answers before it lists it.
 
-1. **Publish it from the container.** The setup above already does (`27015:27015/udp`). Use the same number on both
-   sides.
-2. **Allow it through the machine's firewall**, for example `sudo ufw allow 27015/udp` on Ubuntu.
-3. **Forward it at your router**: UDP port 27015 to the machine's address on your network. On a VPS there's no
-   router; check your provider's firewall rules instead.
-4. **Get listed.** The server shows up in Xash3D's internet server list (its master servers) unless you set
-   `FRAG16_LISTED=0`. Unlisted, friends still join by address.
+1. **Publish it from the container.** The setup above already does (`27015:27015/udp` and `27015:27015/tcp`). Use
+   the same number on both sides.
+2. **Allow it through the machine's firewall**, for example `sudo ufw allow 27015` on Ubuntu (UDP and TCP).
+3. **Forward it at your router**: port 27015, UDP and TCP, to the machine's address on your network. On a VPS
+   there's no router; check your provider's firewall rules instead.
+4. **Get listed.** The server shows up on [frag16.com's server list](https://frag16.com/servers) and in Xash3D's
+   internet server list (its master servers) unless you set `FRAG16_LISTED=0`. frag16.com lists it only once it
+   answers from the internet, checks it again every few minutes, and drops it when it stops; the control page says
+   whether it's listed, or why not. Unlisted, friends still join by address.
 5. **Join from anywhere** with a [Xash3D FWGS client with CS16Client](https://github.com/FWGS/cs16-client#installation):
    `connect <your public IP>:27015` in its console. Steam's Counter-Strike 1.6 can't join Xash3D servers.
 
 Never forward port 8080: that's the control page. If your router's WAN address differs from your public IP, your
 provider uses carrier-grade NAT and port forwarding can't reach you; a small VPS works instead. To run on another
-port, change **UDP port** in the page's Settings and publish that number (`27016:27016/udp`).
+port, change **UDP port** in the page's Settings and publish that number (`27016:27016/udp` and `27016:27016/tcp`).
 
 ### Keep the control page private
 
@@ -151,7 +155,8 @@ up to keep them. `latest` is always the newest release, and each release is also
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `FRAG16_LISTED` | listed | `0` keeps the server off Xash3D's master servers |
+| `FRAG16_LISTED` | listed | `0` keeps the server off frag16.com's list and Xash3D's master servers |
+| `FRAG16_REGISTRY` | frag16.com | `0` keeps a listed server off frag16.com's list only |
 | `FRAG16_GAME_DATA` | unset | `steam` downloads missing game data at start, for hosts that never open the page |
 | `FRAG16_WEB_PORT` | `8080` | The control page's TCP port inside the container |
 
@@ -173,7 +178,8 @@ More detail is in [apps/server/README.md](apps/server/README.md#docker).
 - **Admins without Steam**: owners, admins and moderators by invite code, with an in-game menu (F2) to kick, ban,
   slap, change the map and start votes
 - **Play in the browser**: the full game in a tab, joined to your server, nothing to install
-- **Private, local or listed**: this computer only, your network, or the internet on Xash3D's master servers
+- **Private, local or listed**: this computer only, your network, or the internet on frag16.com's server list and
+  Xash3D's master servers
 
 ## Contributing
 

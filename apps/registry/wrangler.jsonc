@@ -1,0 +1,23 @@
+// The frag16.com Worker: the server registry's API, its heartbeat, and later the site's static files.
+// Deploy (docs/DEVELOPMENT.md, "The server list"): `npm run migrate -w @frag16/registry` when there's a new migration,
+// then `npm run deploy -w @frag16/registry`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "frag16",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "frag16",
+      // frag16.com's database, made with `wrangler d1 create frag16`. Local development uses a local copy.
+      "database_id": "c19e4d31-3d62-4a5a-9505-ab3a5856d613",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // The heartbeat: every minute it checks the servers whose last check is three minutes old.
+  "triggers": { "crons": ["* * * * *"] },
+  // frag16.com, on Cloudflare: the deploy makes its DNS record and certificate.
+  "routes": [{ "pattern": "frag16.com", "custom_domain": true }],
+  "observability": { "enabled": true },
+}

@@ -1,12 +1,13 @@
 // The server controller: settings, downloads and the game server, behind the channels the renderer calls. The Electron
 // main process and the web server both drive it. Nothing here loads Electron.
 import fs from 'node:fs'
-import { type channels, type Progress, type Settings, type Snapshot } from '../shared/types.ts'
+import { type channels, type Progress, type ServerState, type Settings, type Snapshot } from '../shared/types.ts'
 import * as admins from './admins.ts'
 import * as amxx from './amxx.ts'
 import { defaults, lanAddress, maps, saveSettings, validate } from './config.ts'
 import { checkData, checkMaps, hasGameData, plan, saveAndRefresh } from './launch.ts'
 import { renameLegacyFiles } from './legacy.ts'
+import { createRegistry, statusOf } from './registry.ts'
 import { botsInstalled, install, installBots, installed } from './runtime.ts'
 import { Server } from './server.ts'
 import { downloadGame } from './steam.ts'
@@ -29,6 +30,10 @@ export type Host = {
   fixed?: Partial<Pick<Settings, 'folder' | 'lan' | 'listed'>>
   /** Called whenever what the host shows about the server outside the window may have changed. */
   changed?: () => void
+  /** frag16.com's server list, which a listed server registers with; undefined keeps it off that list. */
+  registry?: string
+  /** This app's version, in the status the list shows. */
+  version?: string
 }
 
 export type Channel = (typeof channels)[number]
@@ -59,6 +64,21 @@ export function createController(host: Host) {
   const changed = () => {
     if (!closing) host.changed?.()
   }
+  // A listed server goes on frag16.com's list while it's online. The window hears how that went with the snapshot.
+  const registry = createRegistry({
+    url: host.registry,
+    log: server.log.bind(server),
+    status: () => statusOf(server.state, settings, host.version ?? 'dev'),
+    changed: () => {
+      if (!closing) server.emit('refresh', snapshot())
+    }
+  })
+  server.on('state', (state: ServerState) => {
+    if (state.status === 'Online' && settings.listed) void registry.online(settings.port)
+    else if (state.status === 'Offline' || state.status === 'Stopping' || state.status === 'Failed') {
+      void registry.offline()
+    }
+  })
   const address = () => ((settings.lan && lanAddress()) || '127.0.0.1') + ':' + settings.port
   const snapshot = (): Snapshot => ({
     settings,
@@ -72,7 +92,8 @@ export function createController(host: Host) {
     state: server.state,
     logs: server.logs,
     hasTray: host.hasTray,
-    gameData: { found: hasGameData(settings.folder), steam: !!host.steam, downloading: gameDownload }
+    gameData: { found: hasGameData(settings.folder), steam: !!host.steam, downloading: gameDownload },
+    listing: registry.listing()
   })
   // Downloads report their progress as the server's `progress` event, which the hosts pass on with its others.
   const progress = (value: Progress | null) => {
@@ -243,6 +264,7 @@ export function createController(host: Host) {
       closing = true
       abort?.abort()
       await Promise.allSettled([installation, server.stop()])
+      await registry.offline()
     }
   }
 }

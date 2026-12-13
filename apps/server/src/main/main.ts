@@ -7,6 +7,7 @@ import { channels } from '../shared/types.ts'
 import * as amxx from './amxx.ts'
 import { type Controller, createController } from './controller.ts'
 import { legacyUserData, moveLegacyUserData } from './legacy.ts'
+import { registryUrl } from './registry.ts'
 import * as tray from './tray.ts'
 
 const page = path.join(__dirname, 'ui', 'index.html')
@@ -100,7 +101,9 @@ function configure() {
       })
       return filePaths[0]
     },
-    changed: refreshTray
+    changed: refreshTray,
+    registry: registryUrl(process.env.FRAG16_REGISTRY),
+    version: app.getVersion()
   })
   for (const channel of channels) {
     const action = controller.handlers[channel]
@@ -130,7 +133,7 @@ async function open() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', event => event.preventDefault())
   win.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
-  for (const topic of ['state', 'log', 'progress']) {
+  for (const topic of ['state', 'log', 'progress', 'refresh']) {
     controller.server.on(topic, (data: unknown) => {
       if (!background && !win.isDestroyed()) win.webContents.send(topic, data)
     })

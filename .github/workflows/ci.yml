@@ -414,6 +414,7 @@ jobs:
             amxx=${{ runner.temp }}/amxx-linux-x64
           platforms: linux/amd64
           push: true
+          build-args: VERSION=${{ needs.release.outputs.version }}
           # One image per release: a provenance attestation would be a second, untagged entry in the registry.
           provenance: false
           tags: ${{ steps.meta.outputs.tags }}
