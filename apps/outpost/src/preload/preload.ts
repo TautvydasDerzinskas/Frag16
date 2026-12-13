@@ -20,6 +20,7 @@ const api = {
   web: false,
   ...Object.fromEntries(channels.map(name => [name, invoke(name)])),
   hide: () => ipcRenderer.invoke('hide'),
+  playPage: async () => null,
   onState: (callback: (state: ServerState) => void) =>
     ipcRenderer.on('state', (_, data: ServerState) => callback(data)),
   onLog: (callback: (entry: LogEntry) => void) => ipcRenderer.on('log', (_, entry: LogEntry) => callback(entry)),

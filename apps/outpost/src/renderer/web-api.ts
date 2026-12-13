@@ -64,6 +64,12 @@ export const webApi = {
     await copyText(kind === 'address' ? pageAddress(text, location.hostname) : text)
   },
   hide: async () => undefined,
+  // The page is there when the image was built with it (apps/play); a relative path, as for the calls.
+  playPage: async () => {
+    const page = 'play/'
+    const response = await fetch(page, { method: 'HEAD' }).catch(() => undefined)
+    return response?.ok ? page : null
+  },
   onState: (callback: (state: ServerState) => void) => {
     listeners.state.push(callback)
     listen()

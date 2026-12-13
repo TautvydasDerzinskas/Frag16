@@ -18,6 +18,14 @@ export function toggle(status: ServerStatus, needsSetup: boolean): Toggle {
   return { action: 'start', label: 'Start server', icon: 'i-play' }
 }
 
+export type PlayButton = { disabled: boolean; title: string }
+
+/** The header's Play button: it opens the game on this server, which has to be online to join. */
+export function playButton(status: ServerStatus): PlayButton {
+  if (status === 'Online') return { disabled: false, title: 'Play on this server in a new tab' }
+  return { disabled: true, title: 'Start the server to play on it' }
+}
+
 /** Seconds since the server came up, or 0 when it isn't running. */
 export function uptime(state: ServerState, now: number): number {
   return state.since ? Math.max(0, (now - state.since) / 1000) : 0

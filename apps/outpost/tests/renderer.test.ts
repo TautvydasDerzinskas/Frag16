@@ -34,6 +34,7 @@ import {
   networkOf,
   nextMap,
   pageAddress,
+  playButton,
   pluginHint,
   portLabel,
   rosterEmpty,
@@ -55,6 +56,12 @@ test('durations and countdowns', () => {
   assert.equal(countdown(3725), '1:02:05')
   assert.equal(countdown(-1), '0:00')
   assert.equal(logLabels.error, 'ERROR')
+})
+
+test('Play opens the game only while the server is online', () => {
+  assert.deepEqual(playButton('Online'), { disabled: false, title: 'Play on this server in a new tab' })
+  for (const status of ['Offline', 'Starting', 'No response', 'Stopping', 'Failed'] as const)
+    assert.deepEqual(playButton(status), { disabled: true, title: 'Start the server to play on it' })
 })
 
 test('the main button stops a running server, starts a ready one and sends a new host to Settings', () => {
