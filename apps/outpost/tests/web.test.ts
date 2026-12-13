@@ -44,8 +44,9 @@ test('the web server serves the page with headers that keep other sites from fra
 
 test('the page files are only those in its own folder', () => {
   const ui = '/opt/outpost/web'
-  assert.equal(staticFile(ui, '/'), '/opt/outpost/web/index.html')
-  assert.equal(staticFile(ui, '/app.css'), '/opt/outpost/web/app.css')
+  // Resolved as the platform resolves paths: on Windows the folder is on the current drive.
+  assert.equal(staticFile(ui, '/'), path.resolve(ui, 'index.html'))
+  assert.equal(staticFile(ui, '/app.css'), path.resolve(ui, 'app.css'))
   assert.equal(staticFile(ui, '/../web.cjs'), undefined)
   assert.equal(staticFile(ui, '/%2e%2e/web.cjs'), undefined)
   assert.equal(staticFile(ui, '/%E0%A4%A'), undefined)
