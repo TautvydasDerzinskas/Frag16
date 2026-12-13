@@ -58,7 +58,8 @@ name under `frag16.play.name`, a picture spray under `frag16.play.spray`), read 
   the server as the player's decal and keeps its detail up to `cl_logomaxdim` (96 units across). Frag16's own sprays
   (`setup/sprays.ts`) are flat-colour paths with a dark outline, painted with `Path2D` at 128 by 128. The Half-Life
   logos come from the content host (`files/valve/logos/*.bmp`): their palette greys are how much of the colour shows.
-  A picture of the player's own is drawn whole into the same 128 by 128 square.
+  A picture of the player's own is drawn whole into the same 128 by 128 square. The engine sends only sprays of
+  512 bytes to 256 KB (`HPAK_ENTRY_MIN_SIZE`, `HPAK_ENTRY_MAX_SIZE`); the join leaves out one outside them.
 - **Crosshair:** cs16-client's `cl_crosshair_color`, `cl_crosshair_size`, `cl_crosshair_translucent` and
   `cl_dynamiccrosshair`.
 

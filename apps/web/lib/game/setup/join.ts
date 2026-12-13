@@ -11,6 +11,7 @@ import {
   readLogo,
   SPRAY_FILE,
   SPRAY_SIZE,
+  sprayFits,
   type SprayLogo,
   sprayRgb,
   tintLogo,
@@ -27,8 +28,9 @@ export type JoinSetupDeps = {
 
 export async function joinSetupFor(setup: PlaySetup, deps: JoinSetupDeps): Promise<JoinSetup> {
   const { resolution, antialias } = setup.graphics;
-  // A spray that can't be made only means joining without one.
-  const spray = await deps.sprayPng().catch(() => undefined);
+  // A spray that can't be made, or that the engine wouldn't send, only means joining without one.
+  const made = await deps.sprayPng().catch(() => undefined);
+  const spray = made && sprayFits(made) ? made : undefined;
   return {
     name: setup.name,
     display: {

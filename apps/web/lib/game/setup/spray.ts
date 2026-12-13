@@ -102,6 +102,15 @@ export const SPRAY_FILE = "cstrike/logos/remapped.png";
  */
 export const SPRAY_SIZE = 128;
 
+/**
+ * The file sizes the engine takes a spray at (its HPAK_ENTRY_MIN_SIZE and HPAK_ENTRY_MAX_SIZE): one outside them is
+ * left out of the join without a word ("wrong size" in the engine's log).
+ */
+export const SPRAY_BYTES = { min: 512, max: 256 * 1024 } as const;
+
+export const sprayFits = (bytes: Uint8Array): boolean =>
+  bytes.length >= SPRAY_BYTES.min && bytes.length <= SPRAY_BYTES.max;
+
 /** A stock logo's name for people: "8ball1" is "8ball", "peace2" is "peace 2", "alien_hd" is "alien hd". */
 export const logoName = (logo: SprayLogo) =>
   logo
