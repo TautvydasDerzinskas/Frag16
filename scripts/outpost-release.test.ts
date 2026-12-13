@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { outpostCommits, outpostPlugin, ships } from "./outpost-release.ts";
+
+const files: Record<string, string[]> = {
+  outpost: ["apps/outpost/src/main/server.ts"],
+  client: ["apps/web/components/game/overlay/Hud.tsx", "docs/game-client.md"],
+  theme: ["packages/theme/scss/_tokens.scss"],
+  site: ["apps/web/app/page.tsx", "apps/gateway/src/server.ts"],
+  db: ["packages/db/src/schema.ts"],
+  docs: ["README.md"],
+  licence: ["LICENSE"],
+};
+const commit = (hash: string, message: string) => ({ hash, message });
+const context = (...commits: { hash: string; message: string }[]) => ({
+  cwd: ".",
+  commits,
+  logger: { log() {} },
+  options: {},
+});
+
+describe("Outpost's releases", () => {
+  it("counts commits to Outpost, the browser client it serves, its packages and the licence", () => {
+    expect(ships(files.outpost!)).toBe(true);
+    expect(ships(files.client!)).toBe(true);
+    expect(ships(files.theme!)).toBe(true);
+    expect(ships(files.licence!)).toBe(true);
+  });
+
+  it("leaves out the site, its services and database, and the docs", () => {
+    expect(ships(files.site!)).toBe(false);
+    expect(ships(files.db!)).toBe(false);
+    expect(ships(files.docs!)).toBe(false);
+    // A folder name that only starts like a shipped one.
+    expect(ships(["apps/outposts/x.ts", "LICENSE.md"])).toBe(false);
+  });
+
+  it("keeps only the commits that change what Outpost ships", () => {
+    const all = context(
+      commit("outpost", "fix(outpost): x"),
+      commit("site", "feat(web): y"),
+      commit("client", "feat(web): z"),
+    );
+    const kept = outpostCommits(all, (hash) => files[hash] ?? []);
+    expect(kept.commits.map((c) => c.hash)).toEqual(["outpost", "client"]);
+    expect(kept.cwd).toBe(".");
+  });
+
+  it("makes no release for a site-only feature, and a minor one when Outpost gains one", async () => {
+    const { analyzeCommits } = outpostPlugin((hash) => files[hash] ?? []);
+    const config = { preset: "conventionalcommits" };
+    expect(await analyzeCommits(config, context(commit("site", "feat(web): new page")))).toBeNull();
+    expect(
+      await analyzeCommits(config, context(commit("site", "feat(web): a"), commit("outpost", "fix(outpost): b"))),
+    ).toBe("patch");
+    expect(await analyzeCommits(config, context(commit("outpost", "feat(outpost): play button")))).toBe("minor");
+  });
+});
