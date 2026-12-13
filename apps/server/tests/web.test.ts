@@ -120,6 +120,18 @@ test('a request from this server or a program counts as its own', () => {
   assert.equal(sameOrigin({ origin: 'null', host: '10.0.0.5:8080' }), false)
 })
 
+test('a reverse proxy like nginx passes the events on as they come, without buffering them', async () => {
+  const { base, close } = await serve()
+  const controller = new AbortController()
+  try {
+    const response = await fetch(base + '/api/events', { signal: controller.signal })
+    assert.equal(response.headers.get('x-accel-buffering'), 'no')
+  } finally {
+    controller.abort()
+    close()
+  }
+})
+
 test("the server's state, log lines, download progress and new snapshots reach the page as events", async () => {
   const { base, backend, close } = await serve()
   const controller = new AbortController()

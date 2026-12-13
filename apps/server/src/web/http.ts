@@ -120,7 +120,13 @@ export function createWebServer(backend: Backend, ui: string, play?: PlayHost): 
     const { pathname, searchParams } = new URL(req.url ?? '/', 'http://frag16')
     if (pathname === '/api/events' && req.method === 'GET') {
       if (!sameOrigin(req.headers)) return json(res, 403, { error: "Events go to this server's own page." })
-      res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/event-stream; charset=utf-8', Connection: 'keep-alive' })
+      // nginx holds a proxied response back until its buffer fills, which would stall the events; this turns that off.
+      res.writeHead(200, {
+        ...HEADERS,
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no'
+      })
       res.write('retry: 2000\n\n')
       clients.add(res)
       req.on('close', () => clients.delete(res))
