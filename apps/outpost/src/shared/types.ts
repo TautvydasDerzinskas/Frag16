@@ -4,6 +4,28 @@ export type AmxxSettings = { enabled: boolean; plugins: string[] };
 
 export type PoolEntry = { map: string; minutes: number };
 
+/** Game rules a host can change, saved with the server and applied as console variables. */
+export type Rules = {
+  friendlyFire: boolean;
+  /** Moves players to even out the teams, which may differ by two at most. */
+  teamBalance: boolean;
+  /** Both teams, and the dead, hear everyone. */
+  allTalk: boolean;
+  flashlight: boolean;
+  footsteps: boolean;
+  /** Kicks players who kill teammates or hostages, and makes them sit out the next round. */
+  kickTeamKillers: boolean;
+  /** Whom dead players may watch. */
+  deadView: "team" | "any";
+  /** Minutes, in quarter minutes. */
+  roundTime: number;
+  /** Seconds. */
+  freezeTime: number;
+  /** Minutes, in quarter minutes. */
+  buyTime: number;
+  startMoney: number;
+};
+
 export type Settings = {
   name: string;
   map: string;
@@ -14,6 +36,7 @@ export type Settings = {
   rotate: boolean;
   pool: PoolEntry[];
   amxx: AmxxSettings;
+  rules: Rules;
 };
 
 export type Plugin = {

@@ -150,7 +150,7 @@ function configure() {
     if (missing) throw Error(`${missing.name} is not in this build yet.`)
     if (next.folder !== settings.folder && next.folder !== selectedFolder) throw Error('Use Browse to choose game data.')
     if (next.folder) checkMaps(next)
-    if (server.run) writeConfig(root, next.name)
+    if (server.run) writeConfig(root, next)
     settings = saveSettings(file, next)
     if (server.run) server.configure(settings)
     else server.update('Offline')

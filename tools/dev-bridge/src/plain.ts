@@ -2,12 +2,14 @@
 // configures it, so settings such as the server name still apply.
 import { join } from "node:path";
 import type { Launch } from "../../../apps/outpost/src/main/launch.ts";
+import type { Settings } from "../../../apps/outpost/src/shared/types.ts";
 
-export type PlainServer = { engine: string; gameDir: string; port: number; map: string; name: string };
+type Config = Pick<Settings, "name" | "rules">;
+export type PlainServer = { engine: string; gameDir: string; port: number; map: string } & Config;
 
-/** `writeConfig` is Outpost's own (launch.writeConfig): it writes server.cfg, which sets the hostname. */
-export function plainLaunch(server: PlainServer, writeConfig: (root: string, name: string) => void): Launch {
-  writeConfig(server.engine, server.name);
+/** `writeConfig` is Outpost's own (launch.writeConfig): it writes server.cfg, which sets the hostname and game rules. */
+export function plainLaunch(server: PlainServer, writeConfig: (root: string, config: Config) => void): Launch {
+  writeConfig(server.engine, server);
   return {
     file: join(server.engine, "xash3d"),
     args: ["-dedicated", "-nowriteconfig", "-noip6", "-ip", "127.0.0.1", "-port", String(server.port), "-rodir", server.gameDir,

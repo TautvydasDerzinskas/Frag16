@@ -72,8 +72,8 @@ if (!BUNDLE || amxx.available(BUNDLE, PLUGINS)) {
   // On Apple Silicon Outpost always runs AMX Mod X, built by `npm run build:amxx`. Without that build, start a plain
   // server so the web client can still be tested.
   console.warn(`AMX Mod X isn't built${PLUGINS.length ? ` with ${PLUGINS.join(", ")}` : ""}: run \`npm run build:amxx --prefix apps/outpost\`. Starting without plugins.`);
-  const { name } = config.validate(data);
-  launch = plainLaunch({ engine: ENGINE, gameDir: GAME_DIR, port: PORT, map: MAP, name }, launcher.writeConfig);
+  const { name, rules } = config.validate(data);
+  launch = plainLaunch({ engine: ENGINE, gameDir: GAME_DIR, port: PORT, map: MAP, name, rules }, launcher.writeConfig);
 }
 
 console.log(`Starting ${MAP} on 127.0.0.1:${PORT}${BUNDLE && amxx.available(BUNDLE, PLUGINS) ? " with AMX Mod X" : ""}`);

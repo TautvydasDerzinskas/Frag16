@@ -5,6 +5,7 @@ import { stripVTControlCharacters } from 'node:util'
 import type { LogEntry, LogLevel, ServerState, ServerStatus, Settings } from '../shared/types.ts'
 import { maps } from './config.ts'
 import { checkData, type Launch } from './launch.ts'
+import { changes, ruleCvars } from './rules.ts'
 import { checkPort, query, queryPlayers } from './query.ts'
 
 export type Run = {
@@ -122,6 +123,8 @@ export class Server extends EventEmitter {
     if (run.settings.name !== settings.name) {
       run.child.stdin.write(`hostname "${settings.name}"\n`)
     }
+    // Each rule reaches the game when it next reads its variable: some at once, others at the next round.
+    for (const line of changes(ruleCvars(run.settings.rules), ruleCvars(settings.rules))) run.child.stdin.write(line + '\n')
     if (JSON.stringify(run.settings.pool) !== JSON.stringify(settings.pool) ||
         run.settings.rotate !== settings.rotate) run.mapSince = Date.now()
     run.settings = settings
