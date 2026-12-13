@@ -233,10 +233,20 @@ index 0f4ea38..3cfe0c4 100644
  				strncat(fixname_amd64, "_amd64.so", sizeof(fixname_amd64));
  				
 diff --git a/metamod/h_export.cpp b/metamod/h_export.cpp
-index 0d0feb1..cc1cc26 100644
+index 0d0feb1..bebecfc 100644
 --- a/metamod/h_export.cpp
 +++ b/metamod/h_export.cpp
-@@ -86,7 +86,7 @@ engine_t Engine;
+@@ -68,7 +68,8 @@ void _fini(void) {
+ #endif
+ 
+ // Fixed MSVC compiling, by Nikolay "The Storm" Baklicharov.
+-#if defined(_WIN32) && !defined(__GNUC__) && defined (_MSC_VER)
++// Outpost: the decorated name is x86's. A 64-bit build exports the plain name, with dllexport.
++#if defined(_WIN32) && !defined(_WIN64) && !defined(__GNUC__) && defined (_MSC_VER)
+ 	#pragma comment(linker, "/EXPORT:GiveFnptrsToDll=_GiveFnptrsToDll@8,@1")
+ 	#pragma comment(linker, "/SECTION:.data,RW")
+ #endif
+@@ -86,7 +87,7 @@ engine_t Engine;
  C_DLLEXPORT void WINAPI GiveFnptrsToDll(enginefuncs_t *pengfuncsFromEngine, 
  		globalvars_t *pGlobals)
  {
@@ -542,9 +552,35 @@ index 2ab8575..b0fbe3e 100644
  #elif defined(_WIN32)
  	return(str_GetLastError());
 diff --git a/metamod/osdep_linkent_xash.cpp b/metamod/osdep_linkent_xash.cpp
-index 3d96d3f..6053b79 100644
+index 3d96d3f..04efcc0 100644
 --- a/metamod/osdep_linkent_xash.cpp
 +++ b/metamod/osdep_linkent_xash.cpp
+@@ -35,13 +35,13 @@
+ #define __USE_GNU
+ #endif
+ 
+-#include <dlfcn.h>
+ #include "osdep.h"
+ #include "osdep_p.h"
+ #include "physint.h"
+ 
+-static void * gamedll_module_handle = 0;
+-static void * metamod_module_handle = 0;
++// Outpost: looked up through DLSYM, which is dlsym or GetProcAddress.
++static DLHANDLE gamedll_module_handle = 0;
++static DLHANDLE metamod_module_handle = 0;
+ 
+ //
+ // Xash3D physics interface
+@@ -55,7 +55,7 @@ typedef void (*LINK_ENTITY_FN)( entvars_t *pev );
+ //
+ int DispatchCreateEntity( edict_t *pent, const char *szName )
+ {
+-	LINK_ENTITY_FN	SpawnEdict = (LINK_ENTITY_FN)dlsym( gamedll_module_handle , szName );
++	LINK_ENTITY_FN	SpawnEdict = (LINK_ENTITY_FN)DLSYM( gamedll_module_handle , szName );
+ 
+ 	if( SpawnEdict )	// found the valid spawn
+ 	{
 @@ -84,7 +84,8 @@ static physics_interface_t gPhysicsInterface =
  	DispatchPhysicsEntity,
  };

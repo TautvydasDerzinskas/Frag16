@@ -197,10 +197,45 @@ test('Metamod exports the physics interface Xash creates entities through', () =
 })
 
 // CBaseEntity::pev follows the 8-byte vtable pointer in every 64-bit build. Ham Sandwich reads entities through it.
-test('the virtual gamedata puts pev after an 8-byte vtable pointer on Linux and macOS', () => {
+test('the virtual gamedata puts pev after an 8-byte vtable pointer on every system', () => {
   const lines = addedTo('amxx.patch', 'gamedata/common.games/virtual.games/cstrike/offsets-common.txt')
-  assert.ok(lines.some(line => /^\s+"linux"\s+"8"$/.test(line)), 'linux')
-  assert.ok(lines.some(line => /^\s+"mac"\s+"8"$/.test(line)), 'mac')
+  for (const key of ['windows', 'linux', 'mac']) {
+    assert.ok(lines.some(line => new RegExp(`^\\s+"${key}"\\s+"8"$`).test(line)), key)
+  }
+})
+
+// Upstream emulates x86 thiscall on Windows with __fastcall and a dummy second argument. A 64-bit Windows build has one
+// calling convention, where the dummy would shift every argument, so it takes the portable code as other systems do.
+test("Ham Sandwich's 64-bit Windows build calls the game as other systems do", () => {
+  for (const file of ['call_funcs.cpp', 'hook_callbacks.cpp', 'hook_callbacks.h']) {
+    const lines = addedTo('amxx.patch', 'modules/hamsandwich/' + file)
+    assert.ok(lines.includes('#if defined(_WIN32) && !defined(_WIN64)'), file)
+    assert.ok(lines.includes('#else'), file)
+  }
+})
+
+// MSVC returns a class from a member function through a pointer passed after this, which a plain function pointer
+// would put first. Calls to the game and the hook entry points both follow the member function's order on Windows.
+test("Ham Sandwich passes a Vector's return buffer after this on 64-bit Windows", () => {
+  const hook = addedTo('amxx.patch', 'modules/hamsandwich/hook.h').join('\n')
+  assert.match(hook, /#if defined\(_WIN64\)\n\tVector out;\n\treinterpret_cast<Vector \*\(\*\)\(void \*, Vector \*, A\.\.\.\)>\(func\)\(self, &out, args\.\.\.\);/)
+  const entry = addedTo('amxx.patch', 'modules/hamsandwich/ham_entry.h').join('\n')
+  assert.match(entry, /#if defined\(_WIN64\)\n\tstatic Vector \*Call\(void \*self, Vector \*out, A\.\.\. args\)/)
+  for (const file of ['call_funcs.cpp', 'hook_callbacks.cpp']) {
+    const lines = addedTo('amxx.patch', 'modules/hamsandwich/' + file)
+    assert.equal(lines.filter(line => line.includes('CallVector')).length, 5, file)
+    assert.ok(!lines.some(line => /reinterpret_cast<Vector\s*\(\*\)/.test(line)), `${file} calls no Vector function directly`)
+  }
+})
+
+// Metamod's Win32 build names an x86-decorated GiveFnptrsToDll for export, which a 64-bit build doesn't have. Xash
+// finds entities through Metamod's lookup, which must use GetProcAddress there.
+test('Metamod builds for 64-bit Windows', () => {
+  const exports = addedTo('metamod-p.patch', 'metamod/h_export.cpp')
+  assert.ok(exports.includes('#if defined(_WIN32) && !defined(_WIN64) && !defined(__GNUC__) && defined (_MSC_VER)'))
+  const lookup = addedTo('metamod-p.patch', 'metamod/osdep_linkent_xash.cpp')
+  assert.ok(lookup.includes('static DLHANDLE gamedll_module_handle = 0;'))
+  assert.ok(lookup.some(line => line.includes('(LINK_ENTITY_FN)DLSYM( gamedll_module_handle , szName );')))
 })
 
 // Upstream reads a Linux library's symbols with a 32-bit ELF parser, which misreads a 64-bit one.
