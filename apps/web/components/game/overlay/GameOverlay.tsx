@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MatchLink } from "@/lib/game/match/attach";
 import { type BuyTeam, DEFAULT_RULES } from "@/lib/game/match/buy";
+import { grenadeCommand } from "@/lib/game/match/grenades";
 import { type KeyContext, routeKey } from "@/lib/game/match/keys";
 import { closeMenu } from "@/lib/game/match/state";
 import { useCamera } from "@/lib/game/match/useCamera";
@@ -45,6 +46,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
     return t === "T" || t === "CT" ? t : null;
   });
   const buyZone = useMatch(store, (s) => s.hud.buyZone);
+  const grenade = useMatch(store, (s) => grenadeCommand(s, me !== null && s.players[me]?.dead !== true && s.hud.health > 0));
   // Ammo packs on a Zombie Plague server, whose menus become a shop; null elsewhere.
   const packs = useMatch(store, (s) => s.zombie?.ammoPacks ?? null);
   const shop = menu?.kind === "text" && packs !== null ? zombieShop(menu.text, menu.menu) : undefined;
@@ -54,8 +56,8 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
   const [preview, setPreview] = useState(0);
   const typing = useRef(false);
 
-  const context = useRef<KeyContext>({ menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: false, preview });
-  context.current = { menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: typing.current, preview };
+  const context = useRef<KeyContext>({ menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: false, preview, grenade });
+  context.current = { menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: typing.current, preview, grenade };
   const pauseRef = useRef({ paused, onPause });
   pauseRef.current = { paused, onPause };
 

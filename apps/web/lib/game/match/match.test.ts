@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buyMenu, DEFAULT_RULES, findItem, SCREEN_IMAGES } from "./buy";
 import { screenImages } from "@outpost/protocol";
+import { grenadeCommand, grenadesCarried } from "./grenades";
 import { digitOf, type KeyContext, routeKey } from "./keys";
 import { gameMenu, keyAllowed, nativeMenu, parseTextMenu, radioMenu, withMenuWords } from "./menu";
 import { RADIO_TABS, radioCalls } from "./radio";
@@ -204,7 +205,7 @@ describe("match state", () => {
   });
 });
 
-const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({ menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: true, typing: false, preview: 0, ...over });
+const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({ menu: null, buy: { open: false, first: null }, team: "T", rules: DEFAULT_RULES, buyZone: true, typing: false, preview: 0, grenade: null, ...over });
 
 describe("in-game keys", () => {
   it("buys with B and two digits, numbered per team", () => {
@@ -265,6 +266,50 @@ describe("in-game keys", () => {
     expect(routeKey("Tab", false, ctx())).toEqual({ take: true, scoreboard: false });
     expect(routeKey("KeyW", true, ctx())).toEqual({ take: false });
     expect(digitOf("Numpad0")).toBe(10);
+  });
+
+  it("brings out a grenade with 4 at once, even with more than one kind carried", () => {
+    expect(routeKey("Digit4", true, ctx({ grenade: "weapon_flashbang" }))).toEqual({ take: true, commands: ["weapon_flashbang"] });
+    // Without one, the game's own slot 4; in menus and the buy screen, 4 picks as before.
+    expect(routeKey("Digit4", true, ctx())).toEqual({ take: false });
+    expect(routeKey("Digit4", true, ctx({ grenade: "weapon_hegrenade", buy: { open: true, first: null } }))).toMatchObject({ buy: { first: 4 } });
+    const text = { kind: "text", menu: parseTextMenu("4. D"), text: "4. D", keys: 0x3ff, closesAt: null } as const;
+    expect(routeKey("Digit4", true, ctx({ grenade: "weapon_hegrenade", menu: text })).commands).toEqual(["menuselect 4"]);
+    expect(routeKey("Digit4", true, ctx({ grenade: "weapon_hegrenade", typing: true }))).toEqual({ take: false });
+  });
+});
+
+describe("quick grenade switch", () => {
+  // The game's ammo types for the grenades (from WeaponList): HE 12, flashbang 11, smoke 13; and an AK's.
+  const carrying = (weapon: number, counts: Record<number, number>) => {
+    let s = initialState();
+    for (const [weapon, ammo, name] of [[4, 12, "weapon_hegrenade"], [25, 11, "weapon_flashbang"], [9, 13, "weapon_smokegrenade"], [28, 2, "weapon_ak47"]] as const) {
+      s = apply(s, { name: "WeaponList", data: { name, ammo, slot: weapon === 28 ? 0 : 3, weapon } }, 0);
+    }
+    for (const [ammo, count] of Object.entries(counts)) s = apply(s, { name: "AmmoX", data: { ammo: Number(ammo), count } }, 0);
+    return apply(s, { name: "CurWeapon", data: { active: true, weapon, clip: weapon === 28 ? 30 : -1 } }, 0);
+  };
+
+  it("lists the grenades carried in the game's slot order", () => {
+    expect(grenadesCarried(carrying(28, { 11: 2, 12: 1, 13: 1 }))).toEqual([4, 25, 9]);
+    expect(grenadesCarried(carrying(28, { 11: 0, 12: 1, 13: 0, 2: 90 }))).toEqual([4]);
+    expect(grenadesCarried(carrying(28, { 2: 90 }))).toEqual([]);
+  });
+
+  it("brings out the first grenade, then the next one carried at each press, round to the first", () => {
+    const counts = { 11: 2, 12: 1, 13: 1 };
+    expect(grenadeCommand(carrying(28, counts), true)).toBe("weapon_hegrenade");
+    expect(grenadeCommand(carrying(4, counts), true)).toBe("weapon_flashbang");
+    expect(grenadeCommand(carrying(25, counts), true)).toBe("weapon_smokegrenade");
+    expect(grenadeCommand(carrying(9, counts), true)).toBe("weapon_hegrenade");
+    // Grenades not carried are skipped.
+    expect(grenadeCommand(carrying(4, { 11: 0, 12: 1, 13: 1 }), true)).toBe("weapon_smokegrenade");
+    expect(grenadeCommand(carrying(9, { 12: 0, 13: 1 }), true)).toBe("weapon_smokegrenade");
+  });
+
+  it("leaves 4 to the game with no grenade, or when dead", () => {
+    expect(grenadeCommand(carrying(28, { 2: 90 }), true)).toBeNull();
+    expect(grenadeCommand(carrying(28, { 12: 1 }), false)).toBeNull();
   });
 });
 

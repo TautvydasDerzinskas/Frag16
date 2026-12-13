@@ -126,8 +126,10 @@ any server, because they read what the server already sends every client:
 - **State** is a pure reducer (`match/state.ts`) behind a small store; each screen subscribes to its own part with
   `useSyncExternalStore`, so a money change re-renders the money and nothing else. No screen runs per frame.
 - **Keys** are routed in one place (`match/keys.ts`), ahead of the engine's own handler: Tab, M, B plus two digits
-  (codes numbered per team, so B 4 3 is the AK-47 or M4A1), F3/F4, 1–0 in menus, Esc. While the player types in
-  the chat (Y, U) or console (`), every key goes to the game.
+  (codes numbered per team, so B 4 3 is the AK-47 or M4A1), F3/F4, 1–0 in menus, Esc, and 4 for grenades
+  (`match/grenades.ts`): the game's fast switch shows its weapon list when slot 4 holds more than one grenade, so
+  4 brings out the first grenade carried and each further press the next. While the player types in the chat
+  (Y, U) or console (`), every key goes to the game.
 - **Picks** go back as console commands: `jointeam`/`joinclass` for the game's VGUI menus, `menuselect` for text
   menus, the game's buy commands (`ak47`, `vesthelm`…) for the buy screen.
 - **Pictures** of guns and skins are the game's own `gfx/vgui/*.tga`, listed in the manifest
