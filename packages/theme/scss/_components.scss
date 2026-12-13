@@ -35,7 +35,7 @@
 
 h1.h {
   font: bold 18px var(--title);
-  color: #fff;
+  color: var(--bright);
   margin: 0;
 }
 
@@ -49,7 +49,7 @@ h1.h {
   height: 22px;
   padding: 0 10px;
   background: var(--panel-2);
-  color: #fff;
+  color: var(--bright);
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
@@ -225,7 +225,7 @@ select.field {
     display: flex;
     align-items: center;
     gap: 6px;
-    color: #fff;
+    color: var(--bright);
     white-space: nowrap;
     cursor: pointer;
     @include bare-summary;
@@ -262,7 +262,7 @@ select.field {
 
     &:hover {
       background: var(--sel);
-      color: #fff;
+      color: var(--bright);
     }
   }
 
@@ -284,7 +284,7 @@ select.field {
   height: 22px;
   padding: 0 6px 0 8px;
   background: var(--panel-2);
-  color: #fff;
+  color: var(--bright);
   font-weight: bold;
   border-bottom: 1px solid var(--lo);
 
@@ -323,7 +323,7 @@ select.field {
   display: flex;
   flex-direction: column;
   background: var(--panel);
-  box-shadow: 3px 3px 0 rgb(0 0 0 / 25%);
+  box-shadow: var(--drop-soft);
 }
 
 .win-title {

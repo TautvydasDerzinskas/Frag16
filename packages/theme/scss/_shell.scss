@@ -40,7 +40,7 @@
   align-items: center;
   gap: 7px;
   font: bold 15px var(--title);
-  color: #fff;
+  color: var(--bright);
   letter-spacing: 0.02em;
   text-decoration: none;
 
@@ -109,7 +109,7 @@
   text-decoration: none;
 
   &:hover {
-    color: #fff;
+    color: var(--bright);
   }
 
   // A link to the current page, or the selected tab of an ARIA tablist.
