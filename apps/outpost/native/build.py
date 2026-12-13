@@ -1,6 +1,7 @@
 """Build the 64-bit AMX Mod X runtime and bundled Pawn plugins for this machine: Apple Silicon, Linux x64 or Windows
 x64."""
 import concurrent.futures
+import contextlib
 import os
 from pathlib import Path
 import platform
@@ -188,12 +189,23 @@ def compile_plugin(source, includes=()):
     Path(name + '.amxx').write_bytes(header + packed)
 
 
+@contextlib.contextmanager
+def inside(folder):
+    """Works in folder, then goes back to the folder it was in, also when the work fails. Windows can't delete the
+    folder a program is in, so a failed build would otherwise leave its temporary sources in the cache."""
+    before = os.getcwd()
+    os.chdir(folder)
+    try:
+        yield
+    finally:
+        os.chdir(before)
+
+
 def main():
     if not TARGET:
         raise SystemExit('This AMX Mod X port builds on Apple Silicon macOS, Linux x64 and Windows x64.')
     CACHE.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=CACHE) as work:
-        os.chdir(work)
+    with tempfile.TemporaryDirectory(dir=CACHE) as work, inside(work):
         export_sources()
         shutil.copy(HERE / 'war3.inc', 'war3ft')
         compile_native()
@@ -242,7 +254,6 @@ def main():
         # A relative path: GNU tar on Windows reads the drive letter in an absolute one as a host name.
         run('tar', '-czf', os.path.relpath(OUTPUT / 'source/native-sources.tar.gz'),
             '--exclude=.git', '--exclude=war3ft/web', 'metamod-p', 'amxx', 'war3ft', 'zp/scripting')
-        os.chdir(HERE)
 
 
 if __name__ == '__main__':

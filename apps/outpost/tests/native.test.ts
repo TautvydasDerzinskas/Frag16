@@ -189,6 +189,16 @@ test("gamedata measures with the definitions ReGameDLL's own build uses on each 
   assert.ok(linux.includes('_LINUX') && linux.includes('_stricmp=strcasecmp'))
 })
 
+// The build works in a temporary folder of the cache. A failed build stayed in it, and Windows can't delete the folder
+// a program is in, so each failure left a copy of every source tree behind.
+test('the build leaves its temporary folder when it fails', () => {
+  const left = python('import build, os, tempfile\n' +
+    'start = os.getcwd()\nfolder = tempfile.mkdtemp()\n' +
+    'try:\n    with build.inside(folder):\n        raise RuntimeError("failed")\nexcept RuntimeError:\n    pass\n' +
+    'os.rmdir(folder)\nprint(os.getcwd() == start, end="")')
+  assert.equal(left, 'True')
+})
+
 // Visual Studio's C++ library stops the build with a static_assert when clang is older than the one it ships with, as
 // the Windows runner's LLVM is. Every library includes it, so nothing built there.
 test('the Windows build takes any clang with C++14 for the Visual Studio C++ library', () => {
