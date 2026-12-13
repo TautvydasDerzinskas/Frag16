@@ -770,7 +770,7 @@ $game-orange: rgb(255 160 0);
     block-size: 24px;
     padding-inline: 9px 10px;
     border-radius: 6px;
-    background: $glass-bg;
+    background: $hud-bg;
     box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
 
     b {
@@ -885,8 +885,7 @@ $game-orange: rgb(255 160 0);
     max-inline-size: min(440px, 80cqw);
     padding: 7px 14px 7px 11px;
     border-radius: 999px;
-    background: $glass-bg;
-    backdrop-filter: blur(6px);
+    background: $hud-bg;
     box-shadow: 0 8px 22px rgb(0 0 0 / 35%);
     color: #f2f4ee;
     font:
@@ -1038,7 +1037,7 @@ $game-orange: rgb(255 160 0);
 
   // Under the meter: a coloured edge, a big number or picture, a title and one line.
   .banner {
-    @include glass;
+    @include glass($blur: false);
 
     position: absolute;
     inset-block-start: 62px;
@@ -1119,8 +1118,7 @@ $game-orange: rgb(255 160 0);
       block-size: 26px;
       padding-inline: 10px;
       border-radius: 6px;
-      background: $glass-bg;
-      backdrop-filter: blur(4px);
+      background: $hud-bg;
       box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
       font:
         bold 12.5px Verdana,
@@ -1682,8 +1680,7 @@ $game-orange: rgb(255 160 0);
     padding-block: 4px;
     padding-inline: 4px 12px;
     border-radius: 6px;
-    background: $glass-bg;
-    backdrop-filter: blur(6px);
+    background: $hud-bg;
     box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
   }
 

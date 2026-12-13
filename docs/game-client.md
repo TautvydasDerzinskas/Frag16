@@ -268,6 +268,9 @@ What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl
   fight gives it more, so the waits grew with the fight.
 - **An opaque canvas** (`engine/display.ts`): the renderer asks for an alpha channel it never reads, which made the
   canvas one the browser blends with the page in every frame. The context also asks for the faster GPU.
+- **No blur over the game while it's played:** a `backdrop-filter` over the canvas is worked out again with every
+  frame the game draws. The HUD (kill feed, notices, banners, awards, radar, FPS counter) and the full screen button
+  use a darker glass instead; the menus keep their blur.
 - **Developer mode stays on** (`-dev 1`): the loading screen waits for lines only that mode prints
   (`client connected at`, `SKY:`), at every map change too.
 

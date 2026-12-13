@@ -21,4 +21,10 @@ describe("game screen styles", () => {
       );
     }
   });
+
+  it("puts no blur behind the full screen button, which sits over the game while it's played", () => {
+    const fullscreen = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s?.trim() === ".fullscreen")?.[2];
+    expect(fullscreen).toMatch(/background:/);
+    expect(fullscreen).not.toMatch(/backdrop-filter/);
+  });
 });
