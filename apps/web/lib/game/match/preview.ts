@@ -2,8 +2,9 @@
 // so the HUD can be looked at in every state without a game running. Pure, so each moment is tested.
 import type { PlayerInfo } from "../engine/players";
 import { SPEC } from "../engine/spectator";
+import { parseAnnouncement } from "./announce";
 import { type ChatDraft } from "./chat";
-import { apply, initialState, type MatchState, watch, watchedWar3, withChat } from "./state";
+import { apply, initialState, type MatchState, watch, watchedWar3, withAnnouncement, withChat } from "./state";
 import { parseWar3Spec } from "./war3";
 import { SLOTS } from "./zombie";
 
@@ -24,6 +25,14 @@ export const MOMENTS = {
   deadWar3: "War3FT: dead, watching a teammate",
   chat: "War3FT: chat and radio",
   radio: "Radio menu (C)",
+  multiKill: "Announcer: Multi-Kill",
+  monsterKill: "Announcer: Monster-Kill",
+  godlike: "Announcer: Godlike",
+  holyShit: "Announcer: Holy Shit",
+  headshot: "Announcer: headshot",
+  knife: "Announcer: knife kill",
+  lastStanding: "Announcer: last one standing",
+  duel: "Announcer: 1 vs 1",
   countdown: "Zombie: countdown",
   human: "Zombie: human, mid-round",
   first: "Zombie: you're the first zombie",
@@ -84,6 +93,16 @@ function script(moment: Moment): [Message[], Message[]] {
   switch (moment) {
     case "classic":
       return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } }], []];
+    case "multiKill":
+    case "monsterKill":
+    case "godlike":
+    case "holyShit":
+    case "headshot":
+    case "knife":
+    case "lastStanding":
+    case "duel":
+      // Ghost (T) and Moss (CT) mid-round; the announcement itself comes from SHOUTS.
+      return [[...base, human], []];
     case "dead":
     case "deadWar3":
       // Ghost got us; the camera moved to Moss, who has taken a hit since.
@@ -128,6 +147,18 @@ function script(moment: Moment): [Message[], Message[]] {
   }
 }
 
+/** Ultimate Sounds' HUD text for each announcer moment, as the plugin sends it (announce.ts reads it). */
+const SHOUTS: Partial<Record<Moment, string>> = {
+  multiKill: "Moss: Multi-Kill!",
+  monsterKill: "Ghost: Monster-Kill!",
+  godlike: "Moss: Godlike!",
+  holyShit: "Ghost: Holy Shit!",
+  headshot: "::HEADSHOT::\nYou Owned Ghost !!",
+  knife: "Moss caught Ghost by surprise!",
+  lastStanding: "3 T vs 1 CT | It's up to Moss with 42 HP",
+  duel: "Moss (42 hp) vs. Ghost (73 hp)",
+};
+
 /** Chat and radio as they come in during a round: teammates, the other team, a plugin's line (chat.ts). */
 const CHAT: ChatDraft[] = [
   { sender: 8, name: "Koala", team: "CT", tags: ["radio"], spans: [{ text: "Fire in the hole!", tone: "plain" }] },
@@ -147,6 +178,8 @@ export function previewState(moment: Moment, now: number): MatchState {
   const note = parseWar3Spec("Night Elf Level: 6   XP: 1840/2400\nItem: Claw and Ring x2\nCurrent Health: 64\nArmor: 100");
   const noted = moment === "deadWar3" && note ? watchedWar3(camera, 7, note) : camera;
   const played = recent.reduce((s, m) => apply(s, m, now), noted);
+  const shout = SHOUTS[moment] && parseAnnouncement(SHOUTS[moment]);
+  if (shout) return withAnnouncement(played, shout, now);
   return moment === "chat" ? CHAT.reduce((s, line, i) => withChat(s, line, now - (CHAT.length - i) * 900), played) : played;
 }
 

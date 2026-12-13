@@ -16,6 +16,7 @@ import { useMatch } from "@/lib/game/match/useMatch";
 import { watching } from "@/lib/game/match/watching";
 import { BombIcon, CartIcon, DefuserIcon } from "./icons";
 import { BoltIcon, ItemIcon, RaceEmblem } from "./war3Icons";
+import { Announcer } from "./Announcer";
 import { Chat } from "./Chat";
 import { Clock } from "./Clock";
 import { FuseEdge } from "./FuseEdge";
@@ -173,6 +174,7 @@ export function Hud({ store, me, players, pictures }: { store: MatchStore; me: n
       {zombie && <ZombieVignette store={store} />}
       {zombie ? <ZombieMeter store={store} /> : <Strip store={store} />}
       <FuseEdge store={store} />
+      <Announcer store={store} players={players} low={zombie} />
       {zombie && <><ZombieBanner store={store} me={me} players={players} pictures={pictures} /><ZombieFeed store={store} me={me} players={players} /></>}
       <div className={css.corner}>
         <Chat store={store} />

@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { compile } from "sass";
 import { describe, expect, it } from "vitest";
+import { ANNOUNCE_MS } from "../../../lib/game/match/announce";
 import { CHAT_SHOW_MS } from "../../../lib/game/match/chat";
 
 describe("in-game overlay styles", () => {
@@ -101,6 +102,37 @@ describe("in-game overlay styles", () => {
     expect(fade, "chat-out in the motion block").not.toBeNull();
     expect((Number(fade![1]) + Number(fade![2])) * 1000).toBeCloseTo(CHAT_SHOW_MS);
     expect(rule(".chatLine")).not.toMatch(/animation/);
+  });
+
+  it("keeps the announcements under the clock: nothing over the score strip, and blood fading out short of it", () => {
+    const px = (body: string, prop: string) => Number(body.match(new RegExp(`${prop}:\\s*(-?\\d+)px`))?.[1]);
+    // The strip: a 2px border, 4px of padding each side and a 16px line, about 30px.
+    const top = px(rule(".announce"), "inset-block-start");
+    const clip = rule(".announce").match(/clip-path:\s*inset\((-?\d+)(?:px)? 0 -(\d+)px 0\)/);
+    expect(clip, ".announce clip-path").not.toBeNull();
+    expect(top + Number(clip![1])).toBeGreaterThanOrEqual(30);
+    // The splatter is centred on its stack: clear where the clip starts, so no ruled line shows across it.
+    const middle = px(rule(".announceStack"), "min-block-size") / 2;
+    const fade = rule(".splat").match(/mask-image:\s*linear-gradient\(to bottom, transparent calc\(50% - (\d+)px\), #000 calc\(50% - (\d+)px\)\)/);
+    expect(fade, ".splat mask-image").not.toBeNull();
+    expect(Number(fade![1])).toBe(middle - Number(clip![1]));
+    expect(Number(fade![2])).toBeLessThan(Number(fade![1]));
+  });
+
+  it("leaves room for a slanted or clipped word's last letter, so a closing \"!\" isn't cut", () => {
+    for (const word of [".announceWord", ".announceSteel", ".vs"]) {
+      const end = rule(word).match(/padding-inline:\s*[\d.]+em\s+([\d.]+)em/);
+      expect(end, `${word} padding-inline`).not.toBeNull();
+      expect(Number(end![1]), word).toBeGreaterThanOrEqual(0.12);
+    }
+  });
+
+  it("fades an announcement out just as Announcer.tsx drops it, and only with motion", () => {
+    const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    const out = motion.match(/announce-out\s+([\d.]+)s\s+ease-in\s+([\d.]+)s/);
+    expect(out, "announce-out in the motion block").not.toBeNull();
+    expect((Number(out![1]) + Number(out![2])) * 1000).toBeCloseTo(ANNOUNCE_MS);
+    for (const part of [".announce", ".announceWord", ".splat"]) expect(rule(part), part).not.toMatch(/animation/);
   });
 });
 

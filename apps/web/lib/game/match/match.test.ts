@@ -7,7 +7,7 @@ import { RADIO_TABS, radioCalls } from "./radio";
 import { decode, MessageReader } from "./messages";
 import { scoreRows } from "./scoreboard";
 import { formatStatus } from "./statusBar";
-import { chatListeners, replacedByUs } from "./attach";
+import { chatListeners, replacedByUs, takeHudText } from "./attach";
 import { CHAT_KEPT, PRINT } from "./chat";
 import { lexicon } from "./lexicon";
 import { MatchStore } from "./store";
@@ -398,6 +398,29 @@ describe("War3FT panel", () => {
     store.dispatch({ name: "StatusText", data: { line: 0, text: "Blood Mage Level: 7   XP: 2950/3600 " } });
     expect(replacedByUs(store, "StatusIcon", icon("dmg_heat"))).toBe(true);
     expect(replacedByUs(store, "StatusIcon", icon("rescue"))).toBe(false);
+  });
+});
+
+describe("plugin HUD text", () => {
+  const war3 = "Orc Level: 2   XP: 200/300\nCurrent Health: 90\nArmor: 50";
+
+  it("shows Ultimate Sounds' announcements in our HUD, and the game then draws none", () => {
+    const store = new MatchStore();
+    expect(takeHudText(store, "Moss: Rampage!", 0, 4000)).toBe(false);
+    expect(store.get().announcement).toEqual({ id: 1, at: 4000, shout: { kind: "streak", tier: 7, who: "Moss" } });
+    // The next takes its place, as the plugin's own does.
+    expect(takeHudText(store, "::HEADSHOT::\nYou Owned Ghost !!", 0, 5000)).toBe(false);
+    expect(store.get().announcement).toMatchObject({ id: 2, at: 5000, shout: { kind: "headshot", victim: "Ghost" } });
+  });
+
+  it("takes War3FT's note only while watching someone, and leaves other text to the game", () => {
+    const store = new MatchStore();
+    expect(takeHudText(store, war3, 0)).toBe(true);
+    expect(store.get().spectator.war3).toEqual({});
+    expect(takeHudText(store, war3, 7)).toBe(false);
+    expect(store.get().spectator.war3[7]).toMatchObject({ level: 2, xp: 200 });
+    expect(takeHudText(store, "Round 3 of 30", 7)).toBe(true);
+    expect(store.get().announcement).toBeNull();
   });
 });
 

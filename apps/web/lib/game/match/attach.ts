@@ -12,7 +12,8 @@ import { gameWords, type Lexicon } from "./lexicon";
 import { decode, MessageReader, type MessageName, type ShowMenu } from "./messages";
 import { withMenuWords } from "./menu";
 import { MatchStore } from "./store";
-import { watchedWar3, withChat } from "./state";
+import { parseAnnouncement } from "./announce";
+import { watchedWar3, withAnnouncement, withChat } from "./state";
 import { parseWar3Spec, ULTIMATE_ICONS } from "./war3";
 import { isZombieSlot } from "./zombie";
 
@@ -66,6 +67,22 @@ export function chatListeners(store: MatchStore, context: ChatContext, now: () =
   };
 }
 
+/**
+ * A plugin's HUD text our HUD shows in its own style: Ultimate Sounds' announcements, and War3FT's note on the player
+ * a dead player watches (`watched`, 0 for none). False when it took the text, so the game doesn't draw it as well.
+ */
+export function takeHudText(store: MatchStore, text: string, watched: number, now: number = Date.now()): boolean {
+  const shout = parseAnnouncement(text);
+  if (shout) {
+    store.update((s) => withAnnouncement(s, shout, now));
+    return false;
+  }
+  const war3 = watched === 0 ? null : parseWar3Spec(text);
+  if (!war3) return true;
+  store.update((s) => watchedWar3(s, watched, war3));
+  return false;
+}
+
 export function attachMatch(booted: Booted): MatchLink {
   const { runtime, engine } = booted;
   if (!runtime) throw new Error("The engine started without its runtime.");
@@ -95,16 +112,12 @@ export function attachMatch(booted: Booted): MatchLink {
   // A new life or a new connection resets the game's HUD, which shows its own health and money again.
   listeners.ResetHUD = () => void queueMicrotask(hideStock);
   listeners.InitHUD = () => void queueMicrotask(hideStock);
-  // A plugin's HUD text. War3FT's note on the player a dead player watches shows in our War3FT panel instead.
+  // A plugin's HUD text: the parts our HUD shows in its own style (takeHudText).
   const spectator = spectatorSource(runtime);
   const readHudText = hudTextReader(runtime);
   listeners.HudText = (bytes) => {
     const note = readHudText(bytes);
-    const war3 = note && parseWar3Spec(note.text);
-    const target = spectator?.read().target ?? 0;
-    if (!war3 || target === 0) return true;
-    store.update((s) => watchedWar3(s, target, war3));
-    return false;
+    return !note || takeHudText(store, note.text, spectator?.read().target ?? 0);
   };
 
   Object.assign(listeners, chatListeners(store, {

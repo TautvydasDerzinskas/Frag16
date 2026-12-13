@@ -1,5 +1,6 @@
 // The match as the in-game screens show it, built from the server's HUD messages by a pure reducer. Each part of
 // the state is replaced only when it changes, so a screen re-renders only for its own part.
+import type { Announcement } from "./announce";
 import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
 import { type Decoded, type MessageName, type TeamName } from "./messages";
 import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type RadioMenu, radioMenu, type TextMenu } from "./menu";
@@ -60,6 +61,8 @@ export type MatchState = {
   spectator: Spectator;
   /** The latest chat and radio lines, oldest first (chat.ts). */
   chat: readonly ChatLine[];
+  /** Ultimate Sounds' latest announcement (announce.ts), numbered so a repeat shows afresh; null before the first. */
+  announcement: { id: number; at: number; shout: Announcement } | null;
 };
 
 export type Spectator = {
@@ -89,6 +92,7 @@ export const initialState = (): MatchState => ({
   kills: [],
   spectator: { mode: 0, target: 0, health: {}, war3: {} },
   chat: [],
+  announcement: null,
 });
 
 /**
@@ -246,6 +250,11 @@ function withWatchedHealth(state: MatchState, player: number, health: number): M
 export function withChat(state: MatchState, draft: ChatDraft, now: number): MatchState {
   const id = (state.chat.at(-1)?.id ?? 0) + 1;
   return { ...state, chat: [...state.chat, { ...draft, id, at: now }].slice(-CHAT_KEPT) };
+}
+
+/** Shows an announcement in place of the last: the plugin shows one at a time too. */
+export function withAnnouncement(state: MatchState, shout: Announcement, now: number): MatchState {
+  return { ...state, announcement: { id: (state.announcement?.id ?? 0) + 1, at: now, shout } };
 }
 
 /** Takes War3FT's note on a player watched (parseWar3Spec). */
