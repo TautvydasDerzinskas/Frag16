@@ -40,6 +40,25 @@ export type Booted = {
   runtime: EngineRuntime | undefined;
 };
 
+/**
+ * Follows Emscripten's run dependencies: the engine's libraries loading, which carries on after init() resolves.
+ * main() must wait for none to be left: started sooner, the engine sets itself up before its libraries are in and
+ * corrupts its memory ("memory access out of bounds", then "table index is out of bounds").
+ */
+export function runDependencies(): { monitor: (left: number) => void; settled: () => Promise<void> } {
+  let left = 0;
+  let waiting: (() => void)[] = [];
+  return {
+    monitor: (count) => {
+      left = count;
+      if (left > 0) return;
+      for (const wake of waiting) wake();
+      waiting = [];
+    },
+    settled: () => (left === 0 ? Promise.resolve() : new Promise((wake) => waiting.push(wake))),
+  };
+}
+
 export async function bootEngine({ canvas, modules, net, onLine, onFatal, display }: BootOptions): Promise<Booted> {
   const { Xash3D } = await import("xash3d-fwgs");
   const urls = Object.fromEntries(
@@ -49,6 +68,7 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal, displa
     ]),
   ) as Record<EngineModuleName, string>;
   let runtime: EngineRuntime | undefined;
+  const loading = runDependencies();
   catchPointerLockRefusals(canvas);
   if (display?.antialias !== undefined) forceAntialias(canvas, display.antialias);
   const engine = new Xash3D({
@@ -77,6 +97,7 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal, displa
       printErr: onLine,
       onAbort: (what: unknown) => onFatal(`The game engine stopped: ${describe(what)}`),
       onExit: (code: number) => onFatal(`The game engine exited (code ${code}).`),
+      monitorRunDependencies: loading.monitor,
       // Emscripten lets the page instantiate the engine itself. We do, from the bytes we hold, to keep its memory,
       // function table and exports for the in-game screens.
       instantiateWasm: (
@@ -106,6 +127,7 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal, displa
   // then failed with "table index is out of bounds"), and it can start only once per page, so they last as long
   // as the page (about 7 MB).
   await engine.init();
+  await loading.settled();
   return { engine, runtime };
 }
 

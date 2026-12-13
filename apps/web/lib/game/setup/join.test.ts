@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { PROFILES } from "./graphics";
 import { joinSetupFor } from "./join";
 import { defaultSetup } from "./setup";
-import { SPRAY_FILE } from "./spray";
+import { SPRAY_BYTES, SPRAY_FILE } from "./spray";
 
-const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47]);
+// A PNG's signature, padded to a size the engine takes.
+const png = new Uint8Array(4096);
+png.set([0x89, 0x50, 0x4e, 0x47]);
 
 describe("joining with the setup", () => {
   it("draws at the chosen resolution and sends the spray", async () => {
@@ -28,7 +30,13 @@ describe("joining with the setup", () => {
 
   it("joins without a spray when it can't be made", async () => {
     const setup = { ...defaultSetup("Viper"), graphics: { ...PROFILES.best } };
-    for (const sprayPng of [async () => undefined, async () => Promise.reject(new Error("no canvas"))]) {
+    for (const sprayPng of [
+      async () => undefined,
+      async () => Promise.reject(new Error("no canvas")),
+      // The engine ignores sprays outside its sizes.
+      async () => png.subarray(0, SPRAY_BYTES.min - 1),
+      async () => new Uint8Array(SPRAY_BYTES.max + 1),
+    ]) {
       const join = await joinSetupFor(setup, { canvas: { clientHeight: 900 }, devicePixelRatio: () => 2, sprayPng });
       expect(join.files).toEqual([]);
       expect(join.commands).not.toContain("cl_logoext png");

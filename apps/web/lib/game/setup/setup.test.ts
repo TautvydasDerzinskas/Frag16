@@ -1,16 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { JoinStatus } from "../session";
 import { CUSTOM_START, PROFILES } from "./graphics";
-import {
-  defaultSetup,
-  downloadLine,
-  nameProblem,
-  readSetup,
-  setupCommands,
-  withProfile,
-  withSetting,
-  writeSetup,
-} from "./setup";
+import { defaultSetup, nameProblem, readSetup, setupCommands, withProfile, withSetting, writeSetup } from "./setup";
 
 /** A browser storage held in memory. */
 function memory(): Storage {
@@ -118,19 +108,5 @@ describe("the play setup", () => {
     expect(commands).toContain("cl_showfps 1");
     expect(commands.at(-1)).toBe("cl_logoext png");
     expect(setupCommands(setup, false)).not.toContain("cl_logoext png");
-  });
-
-  it("says how the download behind the window is going", () => {
-    const status: JoinStatus = {
-      stage: "files",
-      progress: { engine: 1, files: 0.5, map: 0, connect: 0 },
-      downloaded: 18 * 1048576,
-      toDownload: 52 * 1048576,
-      detail: "Game files",
-    };
-    expect(downloadLine(status)).toBe("Game files 18 of 52 MB");
-    expect(downloadLine({ ...status, downloaded: status.toDownload, detail: "Game files ready" })).toBe(
-      "Game files ready",
-    );
   });
 });

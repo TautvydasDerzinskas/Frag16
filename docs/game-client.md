@@ -39,10 +39,10 @@ the site.
 
 ### Play setup (`lib/game/setup`, `components/game/setup`)
 
-Before joining, the play page opens a window over the loading screen (design/play-setup.html, option A): the name,
-the spray, the crosshair, a graphics profile and the settings under it, and the FPS counter. The game files download
-behind it; the engine starts on **Play**. The browser keeps the choices (`frag16.play.setup`, the name under
-`frag16.play.name`, a picture spray under `frag16.play.spray`), read back with Zod part by part.
+Before joining, the play page opens a window over the map's name (design/play-setup.html, option A): the name, the
+spray, the crosshair, a graphics profile and the settings under it, and the FPS counter. Nothing downloads or connects
+until **Play**, which starts the join with what was chosen. The browser keeps the choices (`frag16.play.setup`, the
+name under `frag16.play.name`, a picture spray under `frag16.play.spray`), read back with Zod part by part.
 
 - **Profiles:** Performance (720p, no anti-aliasing or texture filtering, every effect that grows with a fight off)
   and Best graphics (native resolution, everything on). Changing any setting makes the settings Custom, which is kept
@@ -58,7 +58,8 @@ behind it; the engine starts on **Play**. The browser keeps the choices (`frag16
   the server as the player's decal and keeps its detail up to `cl_logomaxdim` (96 units across). Frag16's own sprays
   (`setup/sprays.ts`) are flat-colour paths with a dark outline, painted with `Path2D` at 128 by 128. The Half-Life
   logos come from the content host (`files/valve/logos/*.bmp`): their palette greys are how much of the colour shows.
-  A picture of the player's own is drawn whole into the same 128 by 128 square.
+  A picture of the player's own is drawn whole into the same 128 by 128 square. The engine sends only sprays of
+  512 bytes to 256 KB (`HPAK_ENTRY_MIN_SIZE`, `HPAK_ENTRY_MAX_SIZE`); the join leaves out one outside them.
 - **Crosshair:** cs16-client's `cl_crosshair_color`, `cl_crosshair_size`, `cl_crosshair_translucent` and
   `cl_dynamiccrosshair`.
 
@@ -141,9 +142,12 @@ server; Frag16 Server will serve the same over the bridge (index-todo D7, D9).
 2. `content/plan.ts` orders the work: engine modules first, then shared files, then the map and custom files,
    biggest first, skipping hashes already in Cache Storage (`content/store.ts`, `frag16-content-v1`).
 3. `content/download.ts` streams each file and checks size and SHA-256 before storing and using it.
-4. The engine boots from the module bytes once they are in and the player has pressed Play in the setup window
-   (`engine/boot.ts`; the join's `setup` promise), while game files keep downloading; each file is written into the
-   engine's file system as it arrives, or as soon as the engine is up for those that came first.
+4. The engine boots from the module bytes once they are in and the join's `setup` promise has resolved
+   (`engine/boot.ts`), while game files keep downloading; each file is written into the engine's file system as it
+   arrives, or as soon as the engine is up for those that came first. The boot waits for Emscripten's run
+   dependencies to reach none, since the engine keeps loading its libraries after `init()` resolves: `main()` run
+   before then corrupts its memory ("memory access out of bounds", then "table index is out of bounds"). With every
+   file already on the device, `main()` follows the boot at once.
 5. `connect` goes through the transport (`transport/`, the dev bridge's WebSocket now, WebRTC later).
    `engine/console.ts` reads the engine's log for the loading screen: `BUILD … SERVER` (connected),
    `Setting up renderer` (map loading), `client connected at` (in the match), and files it fetched itself.
