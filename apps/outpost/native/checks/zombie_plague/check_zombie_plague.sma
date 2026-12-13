@@ -29,6 +29,7 @@ public plugin_init()
 	check_expect("zombie plague bridge health")
 	check_expect("zombie plague bridge counts")
 	check_expect("zombie plague bridge mode")
+	check_expect("zombie plague bridge picked")
 	check_expect("zombie plague web hud flag")
 	register_forward(FM_StartFrame, "think")
 	register_message(get_user_msgid("StatusValue"), "status_value")
@@ -138,6 +139,11 @@ public zombie_class()
 	new zombies = g_Slots[g_Zombie][3], humans = g_Slots[g_Zombie][4]
 	if (zombies == zp_core_get_zombie_count() && humans == zp_core_get_human_count()) check_pass("zombie plague bridge counts")
 	else check_fail("zombie plague bridge counts", "got %d zombies and %d humans", zombies, humans)
-	if (g_Slots[g_Zombie][6] >= 1) check_pass("zombie plague bridge mode")
-	else check_fail("zombie plague bridge mode", "got %d", g_Slots[g_Zombie][6])
+	new mode = g_Slots[g_Zombie][6]
+	if (mode >= 1) check_pass("zombie plague bridge mode")
+	else check_fail("zombie plague bridge mode", "got %d", mode)
+	// Infection and nemesis modes pick the zombie, survivor mode the other player, the rest no one.
+	new other = g_Bots[0] == g_Zombie ? g_Bots[1] : g_Bots[0]
+	new expected = mode == 1 || mode == 4 ? g_Zombie : mode == 5 ? other : 0
+	check_int("zombie plague bridge picked", g_Slots[g_Zombie][9], expected)
 }
