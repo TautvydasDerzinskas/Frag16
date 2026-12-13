@@ -1,7 +1,9 @@
-// The development transport: one WebSocket message per UDP datagram, to tools/dev-bridge.
+// One WebSocket message per UDP datagram, to a bridge that passes them to the game server: tools/dev-bridge in
+// development, or Outpost's Docker image for the server it runs (apps/play).
 import type { Transport } from "./types";
 
-export function devBridge(url: string): Transport {
+/** `unreachable` is the error when the socket can't open: what to check. */
+export function socketBridge(url: string, unreachable: string): Transport {
   const ws = new WebSocket(url);
   ws.binaryType = "arraybuffer";
   const waiting: Uint8Array[] = [];
@@ -14,7 +16,7 @@ export function devBridge(url: string): Transport {
       resolve();
     });
     ws.addEventListener("error", () => {
-      if (!opened) reject(new Error(`Can't reach the game bridge at ${url}. Is \`npm run dev:bridge\` running?`));
+      if (!opened) reject(new Error(unreachable));
     });
   });
   ws.addEventListener("close", () => {
