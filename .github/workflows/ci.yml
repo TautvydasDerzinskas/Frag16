@@ -189,10 +189,9 @@ jobs:
           name: amxx-${{ env.AMXX_TARGET }}
           path: apps/outpost/build/amxx-${{ env.AMXX_TARGET }}
       # The engine, CS server module and YaPB from FWGS's releases.
-      - name: Install the engine
-        shell: bash
-        run: |
-          node --input-type=module -e "const { install } = await import('./apps/outpost/src/main/runtime.ts'); await install(process.argv[1], console.log)" "$RUNNER_TEMP/engine"
+      - uses: ./.github/actions/engine
+        with:
+          path: ${{ runner.temp }}/engine
       - name: AMX Mod X checks
         run: node apps/outpost/tests/amxx-runtime.ts
         env:
@@ -213,7 +212,7 @@ jobs:
 
   docker:
     name: Docker image
-    needs: game-data
+    needs: [game-data, amxx]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -227,12 +226,24 @@ jobs:
           key: ${{ env.GAME_DATA_KEY }}
           enableCrossOsArchive: true
           fail-on-cache-miss: true
+      # The image takes the engine from the cache and AMX Mod X from the amxx job, in place of its own download and
+      # build stages, so the build fetches nothing from GitHub.
+      - uses: ./.github/actions/engine
+        with:
+          path: ${{ runner.temp }}/engine
+      - uses: actions/download-artifact@v8
+        with:
+          name: amxx-linux-x64
+          path: ${{ runner.temp }}/amxx-linux-x64
       - uses: docker/setup-buildx-action@v4
-      # Layers are cached between runs, so AMX Mod X builds again only when its sources change.
+      # Layers are cached between runs.
       - uses: docker/build-push-action@v7
         with:
           context: .
           file: apps/outpost/Dockerfile
+          build-contexts: |
+            engine=${{ runner.temp }}/engine
+            amxx=${{ runner.temp }}/amxx-linux-x64
           platforms: linux/amd64
           load: true
           tags: outpost:ci
@@ -253,6 +264,17 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # The engine and AMX Mod X the docker job built with.
+      - uses: ./.github/actions/engine
+        with:
+          path: ${{ runner.temp }}/engine
+      - uses: actions/download-artifact@v8
+        with:
+          name: amxx-linux-x64
+          path: ${{ runner.temp }}/amxx-linux-x64
       # Registry names are lowercase.
       - id: image
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/outpost" >> "$GITHUB_OUTPUT"
@@ -278,6 +300,9 @@ jobs:
         with:
           context: .
           file: apps/outpost/Dockerfile
+          build-contexts: |
+            engine=${{ runner.temp }}/engine
+            amxx=${{ runner.temp }}/amxx-linux-x64
           platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}

@@ -1,0 +1,35 @@
+# The engine, CS server module and YaPB for the runner's system, as scripts/install-engine.ts installs them (stamped),
+# kept in the repository's cache until FWGS publishes a new build. GitHub limits anonymous requests from the shared
+# runners' addresses, so the release listings go with the job's token.
+name: Engine
+description: Installs Xash3D FWGS, the CS server module and YaPB into a folder, from the cache when FWGS has nothing newer
+inputs:
+  path:
+    description: The folder to install into; jobs that share the cache must use the same one
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: release
+      shell: bash
+      run: |
+        release=$(node apps/outpost/scripts/engine-release.ts)
+        echo "name=$release" >> "$GITHUB_OUTPUT"
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+    - id: cache
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ inputs.path }}
+        key: engine-${{ runner.os }}-${{ hashFiles('apps/outpost/src/main/runtime.ts', 'apps/outpost/scripts/install-engine.ts', 'apps/outpost/src/web/seed.ts') }}-${{ steps.release.outputs.name }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: node apps/outpost/scripts/install-engine.ts "$ENGINE"
+      env:
+        ENGINE: ${{ inputs.path }}
+        GITHUB_TOKEN: ${{ github.token }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ inputs.path }}
+        key: ${{ steps.cache.outputs.cache-primary-key }}
