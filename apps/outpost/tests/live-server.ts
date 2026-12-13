@@ -17,7 +17,7 @@ import { defaults, validate } from '../src/main/config.ts'
 import type { ConsoleKind } from '../src/main/console.ts'
 import { plan } from '../src/main/launch.ts'
 import { query } from '../src/main/query.ts'
-import { botsInstalled, install, installed } from '../src/main/runtime.ts'
+import { botsInstalled, install, installBots, installed } from '../src/main/runtime.ts'
 import { Server } from '../src/main/server.ts'
 
 const OUTPOST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -42,8 +42,14 @@ async function main(): Promise<void> {
   const server = new Server(settings => ({ ...plan(settings, root, BUNDLE), ...CONSOLE ? { console: CONSOLE } : {} }))
   server.on('log', ({ level, message }) => console.log(`[${level}] ${message}`))
   try {
-    if (process.env.OUTPOST_ENGINE) fs.cpSync(process.env.OUTPOST_ENGINE, root, { recursive: true })
-    else await install(root, (message, level = 'info') => console.log(`[install ${level}] ${message}`))
+    const log = (message: string, level = 'info') => console.log(`[install ${level}] ${message}`)
+    if (process.env.OUTPOST_ENGINE) {
+      fs.cpSync(process.env.OUTPOST_ENGINE, root, { recursive: true })
+      // An engine installed before Outpost shipped bots gets them as the app would add them.
+      if (!botsInstalled(root)) await installBots(root, log)
+    } else {
+      await install(root, log)
+    }
     assert.ok(installed(root), 'the engine and CS server module are installed')
     assert.ok(botsInstalled(root), 'YaPB is installed')
 
