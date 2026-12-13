@@ -59,6 +59,17 @@ export function resolve(index: FileIndex, relative: string): string | undefined 
 }
 
 /**
+ * The file a model keeps its textures in, game-relative, when they aren't inside it: the engine opens `<name>T.mdl` with
+ * `<name>.mdl` (the hostages' `models/scientist.mdl` keeps all 31 of its textures in `scientistT.mdl`). Undefined for
+ * anything but a model.
+ */
+export const modelTextureFile = (relative: string): string | undefined =>
+  /\.mdl$/i.test(relative) ? relative.replace(/\.mdl$/i, "T.mdl") : undefined;
+
+/** `relative` without its game folder (`valve/models/x.mdl` is `models/x.mdl`). */
+const gameRelative = (path: string): string => path.slice(path.indexOf("/") + 1);
+
+/**
  * The files for `context.map`: the shared base list (what a client opens in any match), all Counter-Strike sounds
  * (radio and weapon sounds load on demand), the map itself with its sky, overview, detail and custom resources,
  * whatever its entities name, and its texture WADs, to be trimmed.
@@ -93,6 +104,9 @@ export function selectMapFiles(index: FileIndex, context: MapContext, base: read
   for (const rel of context.entityResources) add(resolve(index, rel));
   if (context.hostages) add(resolve(index, "models/scientist.mdl"));
   if (context.vip) add(resolve(index, "models/player/vip/vip.mdl"));
+  // Without its texture file a model draws without skins. Collected first, as adding while iterating would revisit.
+  const textureFiles = Array.from(files, (path) => modelTextureFile(gameRelative(path)));
+  for (const textures of textureFiles) if (textures) add(resolve(index, textures));
 
   for (const game of GAMES) {
     for (const wad of FULL_WADS) add(index.files.get(`${game}/${wad}`)?.path);
@@ -136,15 +150,25 @@ export function baseListFromLog(opened: readonly string[]): string[] {
 
 /**
  * Resolves files a server's plugins precache (game-relative, as in Frag16 Server's plugin catalog) in the game data:
- * cstrike/ first, then valve/. What isn't there is the server's own (returned in `missing`).
+ * cstrike/ first, then valve/. What isn't there is the server's own (returned in `missing`), and may not exist at all:
+ * a model's texture file (modelTextureFile) is asked for with every model, as the engine asks for it, though most
+ * models keep their textures inside.
  */
 export function resolvePrecache(index: FileIndex, paths: readonly string[]): { files: string[]; missing: string[] } {
   const files: string[] = [];
   const missing: string[] = [];
-  for (const rel of paths) {
+  const asked = new Set<string>();
+  const ask = (rel: string, optional: boolean) => {
+    if (asked.has(rel.toLowerCase())) return;
+    asked.add(rel.toLowerCase());
     const path = resolve(index, rel);
     if (path) files.push(path);
-    else missing.push(rel);
+    else if (!optional || !resolve(index, rel.replace(/T\.mdl$/, ".mdl"))) missing.push(rel);
+  };
+  for (const rel of paths) {
+    ask(rel, false);
+    const textures = modelTextureFile(rel);
+    if (textures) ask(textures, true);
   }
   return { files, missing };
 }
