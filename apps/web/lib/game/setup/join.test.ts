@@ -29,7 +29,7 @@ describe("joining with the setup", () => {
   });
 
   it("joins without a spray when it can't be made", async () => {
-    const setup = { ...defaultSetup("Viper"), graphics: { ...PROFILES.best } };
+    const setup = { ...defaultSetup("Viper"), graphics: { ...PROFILES.best, antialias: true } };
     for (const sprayPng of [
       async () => undefined,
       async () => Promise.reject(new Error("no canvas")),

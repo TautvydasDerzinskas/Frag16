@@ -5,8 +5,8 @@ import { z } from "zod";
 /** Heights the engine can draw at; "native" is every pixel the screen has. */
 export const RESOLUTIONS = ["720", "1080", "1440", "native"] as const;
 export const ANISOTROPY = [1, 4, 16] as const;
-/** How many bullet holes and blood splats the engine keeps (r_decals). */
-export const DECALS = [50, 300, 4096] as const;
+/** How many bullet holes and blood splats the engine keeps (r_decals); with 0 it keeps none, not even the map's own. */
+export const DECALS = [0, 50, 300, 4096] as const;
 /** How many seconds a body stays (cl_corpsestay); 600 outlasts any round. */
 export const BODIES = [10, 60, 600] as const;
 
@@ -44,7 +44,10 @@ export const PROFILES = {
   },
   best: {
     resolution: "native",
-    antialias: true,
+    // Multisampling every pixel of a high-density screen costs more than all the effects together: on a 1440 by 900
+    // window on a Retina screen (2880 by 1800 pixels), a crowded fight ran at 80 frames a second with it and 116
+    // without, and its slowest frames missed the screen's refresh. Pixels that small barely show jagged edges.
+    antialias: false,
     anisotropy: 16,
     dynamicLights: true,
     shadows: true,
