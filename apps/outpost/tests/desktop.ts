@@ -27,7 +27,7 @@ async function checkWindow(app: ElectronApplication, visible: boolean): Promise<
     const ok = await app.evaluate(({ app, BrowserWindow }, expected) => {
       const windows = BrowserWindow.getAllWindows()
       return windows.length === 1 && windows[0]?.isVisible() === expected &&
-        (!expected || !windows[0]?.isMinimized()) && app.dock?.isVisible() === expected
+        (!expected || !windows[0]?.isMinimized()) && (!app.dock || app.dock.isVisible() === expected)
     }, visible)
     if (ok) return
     await delay(100)
@@ -57,7 +57,10 @@ async function test(): Promise<void> {
     page.on('pageerror', error => errors.push(error.message))
     page.setDefaultTimeout(10000)
     await page.waitForSelector('#name:not(:empty)')
-    if (mac) {
+    // Every system Outpost runs on keeps it in the tray, where closing the window only hides it.
+    const tray = await page.evaluate(async () => (await window.outpost.snapshot()).hasTray)
+    assert.equal(tray, true)
+    if (tray) {
       await page.click('#hide')
       await checkWindow(app, false)
       await trayClick(app, 'show')
@@ -173,7 +176,7 @@ async function test(): Promise<void> {
       assert.equal(await page.isChecked('input[value="welcome"]'), true)
     }
     if (process.env.LIVE) {
-      if (mac) await trayClick(app, 'start')
+      if (tray) await trayClick(app, 'start')
       else await page.click('#toggle')
       // The server allows 30 seconds for a cold engine launch.
       await page.waitForSelector('#status[data-status="Online"]', { timeout: 30000 })
@@ -204,7 +207,7 @@ async function test(): Promise<void> {
       await page.waitForFunction(() => document.querySelector('#name')?.textContent === 'Outpost Renamed')
       assert.equal((await current())?.name, 'Outpost Renamed')
       console.log('Renamed')
-      if (mac) {
+      if (tray) {
         await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.minimize())
         await checkWindow(app, false)
         assert.equal((await current())?.name, 'Outpost Renamed')
@@ -217,7 +220,7 @@ async function test(): Promise<void> {
         assert.equal((await current())?.map, 'de_inferno')
         console.log('Rotation successful')
       }
-      if (mac) {
+      if (tray) {
         await checkWindow(app, false)
         // The independent UDP check can see the new map before Outpost's next poll.
         const expected = process.env.ROTATE ? /Online.*de_inferno/ : /Online.*de_dust2/
@@ -237,7 +240,7 @@ async function test(): Promise<void> {
       await page.waitForFunction(() => document.querySelector('#next')?.textContent?.includes('de_dust2'))
       assert.equal((await current())?.map, 'cs_office')
       console.log('Map changed')
-      if (mac) await trayClick(app, 'stop')
+      if (tray) await trayClick(app, 'stop')
       else await page.click('#toggle')
       await page.waitForSelector('#status[data-status="Offline"]')
       assert.equal(await current(), undefined)

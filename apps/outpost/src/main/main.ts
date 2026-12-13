@@ -28,7 +28,9 @@ let shutdown: Promise<void> | undefined
 let dockRetry: NodeJS.Timeout | undefined
 let background = false
 const mac = process.platform === 'darwin'
-const hasTray = mac || process.platform === 'win32'
+// On Linux the tray shows where the desktop hosts status icons (KDE, XFCE, Ubuntu's GNOME). Where none does, starting
+// Outpost again brings the hidden window back (second-instance).
+const hasTray = ['darwin', 'win32', 'linux'].includes(process.platform)
 
 function address(): string {
   return ((settings.lan && lanAddress()) || '127.0.0.1') + ':' + settings.port
