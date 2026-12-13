@@ -6,7 +6,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { available, catalog, gamedata, gameLibrary, gameRevision, prepare, rulesPlugin, sounds, supported, validateAmxx } from '../src/main/amxx.ts'
+import { available, catalog, gamedata, gamedataMismatch, gameLibrary, gameRevision, prepare, rulesPlugin, sounds, supported,
+  validateAmxx } from '../src/main/amxx.ts'
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
 import { plan, refreshConfig } from '../src/main/launch.ts'
@@ -268,17 +269,22 @@ test('gamedata is installed only for the game library it was measured for', t =>
   const root = temp(t)
   const settings = { enabled: true, plugins: [] }
   const installed = () => fs.existsSync(path.join(root, 'cstrike/addons/amxmodx/data/gamedata'))
+  assert.equal(gamedataMismatch(root, bundle), false, 'no game library to compare yet')
   fakeGame(root)
   assert.equal(gameRevision(path.join(root, gameLibrary)), REVISION.slice(0, 7))
   prepare(root, bundle, settings)
   assert.equal(installed(), true)
+  assert.equal(gamedataMismatch(root, bundle), false)
   // A newer game library from the unpinned FWGS release: the offsets no longer fit, so they are removed.
   fakeGame(root, '1234abc')
   prepare(root, bundle, settings)
   assert.equal(installed(), false)
+  assert.equal(gamedataMismatch(root, bundle), true)
+  assert.equal(gamedataMismatch(root, null), false, 'no bundle to compare')
   fs.unlinkSync(path.join(root, gameLibrary))
   prepare(root, bundle, settings)
   assert.equal(installed(), false)
+  assert.equal(gamedataMismatch(root, bundle), false)
   fakeGame(root)
   fs.unlinkSync(path.join(bundle, 'regamedll.txt'))
   assert.throws(() => prepare(root, bundle, settings), /missing/)

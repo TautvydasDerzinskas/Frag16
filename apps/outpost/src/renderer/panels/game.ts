@@ -27,7 +27,7 @@ function add(list: string, row: Row, update: (view: View) => void, className?: s
 /** The reason a rule can't be changed here, if any: a game mode sets it, or it needs AMX Mod X. */
 function ruleLock(rule: keyof Rules, { data }: View): string | undefined {
   const amxx: AmxxState = { available: data.amxxAvailable, enabled: data.settings.amxx.enabled,
-    plugins: data.settings.amxx.plugins }
+    gamedataMismatch: data.gamedataMismatch, plugins: data.settings.amxx.plugins }
   return rule === 'shield' ? shieldBlocked(amxx) : modeLock(rule, amxx)
 }
 

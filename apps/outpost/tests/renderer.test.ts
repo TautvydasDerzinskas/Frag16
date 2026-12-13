@@ -201,12 +201,17 @@ test('the Bots section explains why it is blocked: no engine, or an engine from 
   assert.equal(botsBlocked({ installed: true, botsInstalled: true }), undefined)
 })
 
-const amxxOn: AmxxState = { available: true, enabled: true, plugins: [] }
+const amxxOn: AmxxState = { available: true, enabled: true, gamedataMismatch: false, plugins: [] }
 
 test('the shield rule can change only with AMX Mod X on', () => {
   assert.equal(shieldBlocked(amxxOn), undefined)
   assert.match(shieldBlocked({ ...amxxOn, enabled: false }) ?? '', /AMX Mod X/)
   assert.match(shieldBlocked({ ...amxxOn, available: false, enabled: false }) ?? '', /AMX Mod X/)
+})
+
+// Without gamedata for the installed game library, AMX Mod X sees no buys, so a shield the rule refuses could be bought.
+test('the shield rule shows as unenforced when the game library does not fit AMX Mod X', () => {
+  assert.match(shieldBlocked({ ...amxxOn, gamedataMismatch: true }) ?? '', /can't enforce this/)
 })
 
 // Zombie Plague sets these rules only when it runs, which takes AMX Mod X.

@@ -55,12 +55,14 @@ export function botsBlocked({ installed, botsInstalled }: { installed: boolean; 
 /** The most players bots fill a server to: they always leave one slot free for a person to join (botCount). */
 export const fillLimit = (slots: number): number => slots - 1
 
-/** AMX Mod X as Settings sees it: built into this copy of Outpost and switched on, with its plugins. */
-export type AmxxState = { available: boolean; enabled: boolean; plugins: readonly string[] }
+/** AMX Mod X as Settings sees it: built into this copy of Outpost, switched on, and fitting the game library. */
+export type AmxxState = { available: boolean; enabled: boolean; gamedataMismatch: boolean; plugins: readonly string[] }
 
 /** Why the shield rule can't be changed here, if it can't: only Outpost's AMX Mod X plugin can block it. */
 export function shieldBlocked(amxx: AmxxState): string | undefined {
   if (!amxx.available || !amxx.enabled) return 'Needs AMX Mod X, which runs on Apple Silicon only so far.'
+  // Without gamedata the CStrike module reports no buys, so the plugin can't refuse a shield.
+  if (amxx.gamedataMismatch) return "AMX Mod X can't enforce this: the installed game library isn't the one it was built for."
   return undefined
 }
 

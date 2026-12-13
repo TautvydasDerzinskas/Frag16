@@ -36,7 +36,8 @@ function address(): string {
 
 function snapshot(): Snapshot {
   return { settings, maps, catalog: amxx.catalog, amxxAvailable: amxx.available(bundle),
-    installed: installed(root), botsInstalled: botsInstalled(root), address: address(), state: server.state, logs: server.logs, hasTray }
+    gamedataMismatch: amxx.gamedataMismatch(root, bundle), installed: installed(root), botsInstalled: botsInstalled(root),
+    address: address(), state: server.state, logs: server.logs, hasTray }
 }
 
 function hideWindow() {
