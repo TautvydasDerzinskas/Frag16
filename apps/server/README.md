@@ -1,12 +1,12 @@
-# Frag16 Server
+# Frag16 Self-hosted Server
 
-Frag16 Server is an Electron desktop manager for one native Counter-Strike 1.6 dedicated server on your computer, a trusted LAN or the internet. It uses Xash3D FWGS and the matching CS server module, with no Steam client, Steam login or remote administration service. The same server and its controls also come as a Docker image with a web page (see [Docker](#docker)).
+Frag16 Self-hosted Server (Frag16 Server for short) is an Electron desktop manager for one native Counter-Strike 1.6 dedicated server on your computer, a trusted LAN or the internet. It uses Xash3D FWGS and the matching CS server module, with no Steam client, Steam login or remote administration service. The same server and its controls also come as a Docker image with a web page (see [Docker](#docker)).
 
 Counter-Strike: Source support is deferred. Its [dedicated server](https://steamdb.info/app/232330/depots/) targets Windows and Linux, and we have not verified a Steam-free option for players.
 
 ## On this Mac
 
-Open `~/Applications/Frag16 Server.app` and click **Start server**. The first profile uses `de_dust2`, 16 slots and UDP port 27015. The app waits for an actual server query reply before showing **Online**. Click the address to copy it.
+Open `~/Applications/Frag16 Self-hosted Server.app` and click **Start server**. The first profile uses `de_dust2`, 16 slots and UDP port 27015. The app waits for an actual server query reply before showing **Online**. Click the address to copy it.
 
 The profile points to `server-data/` in this workspace. Keep that folder in place or select its new location in Settings. The one-time host setup retrieved the shared data for dedicated server app 90 from Valve using anonymous access outside Frag16 Server. The downloader and game data are excluded from the build. Do not distribute the local data with the app.
 
@@ -91,7 +91,7 @@ Precompiled 32-bit scripts need recompiling from trusted `.sma` source. The buil
 
 ## Docker
 
-The Docker image runs the same server, with AMX Mod X and YaPB, and serves Frag16 Server's controls as a web page on port 8080: the same tabs as the app, with a phone layout. It also serves the play page at `/play/` (built from `apps/play`), which joins the server from the browser: **Play** in the header opens it while the server is online. Its game reaches the server through a WebSocket at `/play/socket` that only the page's own origin may open, bridged to the server's UDP port on the container's loopback. CI publishes it to `ghcr.io/tautvydasderzinskas/frag16-server` with each Frag16 Server release, the same version as the desktop apps on that release (see Releases in the root README), tagged with that version (`1.2.3`), its minor and major lines (`1.2`, and `1` from 1.0 on) and `latest`, which is always the newest release. Commits that make no release publish no image. It runs on Linux x64 hosts.
+The Docker image runs the same server, with AMX Mod X and YaPB, and serves Frag16 Server's controls as a web page on port 8080: the same tabs as the app, with a phone layout. It also serves the play page at `/play/` (built from `apps/play`), which joins the server from the browser: **Play** in the header opens it while the server is online. Its game reaches the server through a WebSocket at `/play/socket` that only the page's own origin may open, bridged to the server's UDP port on the container's loopback. CI publishes it to `ghcr.io/tautvydasderzinskas/frag16-server` with each Frag16 Server release, the same version as the desktop apps on that release (see [Releases](../../docs/DEVELOPMENT.md#releases)), tagged with that version (`1.2.3`), its minor and major lines (`1.2`, and `1` from 1.0 on) and `latest`, which is always the newest release. Commits that make no release publish no image. It runs on Linux x64 hosts.
 
 ```sh
 docker run -d --name frag16-server --restart unless-stopped \
@@ -105,7 +105,7 @@ The `/data` volume keeps the settings, the engine folder and the game data. The 
 
 The server is listed on Xash3D's master servers unless you set `FRAG16_LISTED=0`. Players on the internet reach it when the host's UDP port is reachable: forward it at the router if the host is behind one. Publish the port under the same number on both sides of `-p`. To use another port, change **UDP port** in Settings and publish that one (`-p 27016:27016/udp`).
 
-**The page has no sign-in yet.** Anyone who reaches port 8080 can start, stop and reconfigure the server, type console commands and play from the browser. Publish it only to a network you trust, or bind it to the host (`-p 127.0.0.1:8080:8080`) and reach it through an SSH tunnel.
+**The page has no sign-in yet.** Anyone who reaches port 8080 can start, stop and reconfigure the server, type console commands and play from the browser. Publish it only to a network you trust, or bind it to the host (`-p 127.0.0.1:8080:8080`) and reach it through an SSH tunnel. Behind a reverse proxy, pass WebSocket upgrades through for `/play/socket`. The events stream at `/api/events` sends `X-Accel-Buffering: no`, so nginx passes live updates on without buffering them.
 
 | Variable | Default | What |
 |---|---|---|
@@ -115,7 +115,7 @@ The server is listed on Xash3D's master servers unless you set `FRAG16_LISTED=0`
 
 To build the image yourself, run `docker build --platform linux/amd64 -f apps/server/Dockerfile -t frag16-server .` from the repository root. It builds AMX Mod X as CI does, downloads the engine from FWGS's releases, and builds the play page in the root workspace (`npm run build -w @frag16/play`), which fetches the Counter-Strike client build from jsDelivr and checks it against its pins; Valve's game data is never in the image. CI builds it on every run, passing in the engine it keeps cached and the AMX Mod X its `amxx` job built (`--build-context engine=… --build-context amxx=…`), so its image build downloads nothing from GitHub, and checks it with `tests/docker-smoke.ts`: the first-run download offer, then a server started from the page's API that answers queries with AMX Mod X loaded, a play page that lists the map's files and reaches the server through its bridge, and a server that stops on `docker stop`. Run it locally with `node tests/docker-smoke.ts <image> <folder holding valve and cstrike>`. For development without Docker, `node scripts/install-engine.ts <folder>` installs a stamped engine, and `FRAG16_DATA=<data folder> FRAG16_ENGINE=<that folder> npm run start:web` serves the page; build the play page with `npm run build -w @frag16/play -- apps/server/dist-web/play` from the repository root to serve it too.
 
-GitHub creates the package as private on its first publish, because this repository is private. Its owner makes it public once, in the package's settings under **Change visibility**.
+If GitHub creates the package as private on its first publish, its owner makes it public once, in the package's settings under **Change visibility**.
 
 ## Development
 
@@ -147,6 +147,6 @@ The desktop test runs Electron with a temporary profile. After `npm run build:am
 
 Run `npm run icons` after editing `src/assets/mark.svg` or `build/tray.svg`. Packaging regenerates the PNGs automatically.
 
-The main process owns configuration, downloads, process control and UDP queries. A sandboxed renderer calls a small preload API. Settings are persisted in `server.json` in Electron's user-data directory, alongside `engine-v1/`. The writable engine directory contains an app-managed `cstrike/server.cfg` regenerated on start. On macOS these paths are under `~/Library/Application Support/Frag16 Server/`.
+The main process owns configuration, downloads, process control and UDP queries. A sandboxed renderer calls a small preload API. Settings are persisted in `server.json` in Electron's user-data directory, alongside `engine-v1/`. The writable engine directory contains an app-managed `cstrike/server.cfg` regenerated on start. On macOS these paths are under `~/Library/Application Support/Frag16 Self-hosted Server/`; on first start the app moves `engine-v1/` and `server.json` over from an older `Outpost` folder.
 
-Browser play is a later phase. A compatible browser client will need its own content strategy and a transport bridge to the server's UDP protocol. Keep desktop management IPC local and separate from any future game traffic.
+Browser play goes through the play page (`apps/play`) and its WebSocket bridge to the server's UDP port. Keep desktop management IPC local and separate from game traffic.
