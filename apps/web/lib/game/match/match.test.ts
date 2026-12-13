@@ -9,7 +9,7 @@ import { formatStatus } from "./statusBar";
 import { replacedByUs } from "./attach";
 import { MatchStore } from "./store";
 import { parseWar3 } from "./war3";
-import { apply, closeMenu, initialState, type MatchState } from "./state";
+import { apply, BOMB_FUSE_WINDOW_MS, closeMenu, initialState, type MatchState } from "./state";
 import { decodeTga } from "./tga";
 
 /** Writes a message the way ReGameDLL does: bytes, little-endian shorts and longs, NUL-terminated strings. */
@@ -94,8 +94,26 @@ describe("match state", () => {
     s = step(s, "BombDrop", msg(["s", 0], ["s", 0], ["s", 0], ["b", 1]));
     s = step(s, "StatusIcon", msg(["b", 0], ["str", "c4"]));
     expect(s.hud.bomb).toBe("planted");
-    s = step(s, "RoundTime", msg(["s", 115]), 1000);
-    expect(s.hud).toMatchObject({ bomb: "none", roundEndsAt: 116_000 });
+    s = step(s, "RoundTime", msg(["s", 115]), 50_000);
+    expect(s.hud).toMatchObject({ bomb: "none", roundEndsAt: 165_000, plantedAt: null, bombEndsAt: null });
+  });
+
+  it("counts down the bomb's fuse when the server sends it just after the plant", () => {
+    let s = step(initialState(), "RoundTime", msg(["s", 150]), 0);
+    s = step(s, "BombDrop", msg(["s", 0], ["s", 0], ["s", 0], ["b", 1]), 60_000);
+    expect(s.hud).toMatchObject({ bomb: "planted", plantedAt: 60_000, bombEndsAt: null });
+    // Outpost's rules plugin: a second later, the fuse less that second.
+    s = step(s, "RoundTime", msg(["s", 44]), 61_000);
+    expect(s.hud).toMatchObject({ bomb: "planted", bombEndsAt: 105_000, roundEndsAt: 150_000 });
+    // The next round's clock, after the explosion and the round's end.
+    s = step(s, "RoundTime", msg(["s", 150]), 111_000);
+    expect(s.hud).toMatchObject({ bomb: "none", roundEndsAt: 261_000, plantedAt: null, bombEndsAt: null });
+  });
+
+  it("keeps a planted bomb without a countdown on servers that send no fuse", () => {
+    let s = step(initialState(), "BombDrop", msg(["s", 0], ["s", 0], ["s", 0], ["b", 1]), 60_000);
+    s = step(s, "RoundTime", msg(["s", 150]), 60_000 + BOMB_FUSE_WINDOW_MS + 5_000);
+    expect(s.hud).toMatchObject({ bomb: "none", bombEndsAt: null, roundEndsAt: 218_000 });
   });
 
   it("works out the reserve ammunition from the weapon list", () => {

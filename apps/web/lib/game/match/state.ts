@@ -19,6 +19,10 @@ export type Hud = {
   /** When the round clock reaches zero (ms, Date.now() based); null before the first round. */
   roundEndsAt: number | null;
   bomb: "none" | "carrying" | "in-zone" | "planted";
+  /** When the bomb was planted (ms), while it is. */
+  plantedAt: number | null;
+  /** When the planted bomb explodes (ms), on servers that send its fuse (see BOMB_FUSE_WINDOW_MS); null elsewhere. */
+  bombEndsAt: number | null;
   buyZone: boolean;
   defuser: boolean;
   /** War3FT shows the icon of a ready ultimate. */
@@ -57,7 +61,7 @@ export type MatchState = {
 const KILLS_KEPT = 8;
 
 export const initialState = (): MatchState => ({
-  hud: { health: 100, armor: 0, helmet: false, money: 0, weapon: 0, clip: -1, reserve: 0, roundEndsAt: null, bomb: "none", buyZone: false, defuser: false, ultimate: false },
+  hud: { health: 100, armor: 0, helmet: false, money: 0, weapon: 0, clip: -1, reserve: 0, roundEndsAt: null, bomb: "none", plantedAt: null, bombEndsAt: null, buyZone: false, defuser: false, ultimate: false },
   players: {},
   teams: { T: 0, CT: 0 },
   menu: null,
@@ -68,6 +72,13 @@ export const initialState = (): MatchState => ({
   zombie: null,
   kills: [],
 });
+
+/**
+ * The game hides the round clock once the bomb is planted. Outpost's rules plugin then sends the bomb's fuse as a round
+ * time, a second after the plant, as other servers' bomb timer plugins do. A round time this soon after a plant is that
+ * fuse: the next round can't start sooner, since a planted bomb's round lasts at least another five seconds.
+ */
+export const BOMB_FUSE_WINDOW_MS = 3000;
 
 const blankPlayer: Player = { team: "UNASSIGNED", frags: 0, deaths: 0, dead: false, bomb: false, vip: false };
 
@@ -135,10 +146,16 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
           return ULTIMATE_ICONS.has(message.data.icon) ? withHud(state, { ultimate: on }) : state;
       }
     }
-    case "RoundTime":
-      return withHud(state, { roundEndsAt: now + message.data.seconds * 1000, bomb: state.hud.bomb === "planted" ? "none" : state.hud.bomb });
+    case "RoundTime": {
+      const { bomb, plantedAt, bombEndsAt } = state.hud;
+      const endsAt = now + message.data.seconds * 1000;
+      if (bomb === "planted" && bombEndsAt === null && plantedAt !== null && now - plantedAt <= BOMB_FUSE_WINDOW_MS) {
+        return withHud(state, { bombEndsAt: endsAt });
+      }
+      return withHud(state, { roundEndsAt: endsAt, bomb: bomb === "planted" ? "none" : bomb, plantedAt: null, bombEndsAt: null });
+    }
     case "BombDrop":
-      return message.data.planted ? withHud(state, { bomb: "planted" }) : state;
+      return message.data.planted ? withHud(state, { bomb: "planted", plantedAt: now, bombEndsAt: null }) : state;
     case "ShowMenu": {
       const text = state.pendingMenu + message.data.text;
       if (message.data.more) return { ...state, pendingMenu: text };
