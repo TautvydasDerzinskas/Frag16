@@ -132,6 +132,17 @@ any server, because they read what the server already sends every client:
   menus, the game's buy commands (`ak47`, `vesthelm`…) for the buy screen.
 - **Pictures** of guns and skins are the game's own `gfx/vgui/*.tga`, listed in the manifest
   (`screenImages` in `packages/protocol`) and decoded in the page (`match/tga.ts`).
+- **Portraits** of players and classes are drawn from the game's own models (`lib/game/model`): a reader for studio
+  models (`.mdl` version 10, every offset bounds-checked since servers send them), a pose from one frame of a
+  sequence, and a small CPU rasterizer with a depth buffer. A held weapon (`p_m249.mdl`) follows its holder's bones
+  by name, as in the engine. It needs no second WebGL context beside the engine's, and is tested in Node on models
+  built in the test. A portrait takes a few milliseconds and is drawn once per look. The model a player wears comes
+  from `g_PlayerInfoList` too.
+- **Zombie Plague** (`match/zombie.ts`, `match/zombieShop.ts`): the HUD from `design/zombie-hud.html`; the nemesis
+  red and survivor gold with their own icons and a portrait in their banner (`design/zombie-menus.html`, R1); and
+  ZP's English menus as a shop board (option B). The board's cards show the buy screen's pictures, prices in ammo
+  packs, and each zombie class's model in a pose of its own, since all six share one model. Other plugin menus,
+  and ZP in other languages, stay the glass list.
 
 ## Learned the hard way (2026-12-12)
 
@@ -202,6 +213,9 @@ de_dust2, rendered it, and reached the team menu, 2.7 s after connecting.
   Asyncify or JSPI), to shrink the first visit further.
 - Run the engine in a Worker with OffscreenCanvas to keep the page responsive while loading.
 - Benchmark store-only packs against deflate packs.
+- Give each Zombie Plague zombie class, the nemesis and the survivor its own original player model,
+  so they look distinct in play and in the shop and banner portraits. Today every zombie and the
+  nemesis wear `zombie_source`, and the survivor wears stock `sas`/`leet`.
 
 ## Risks
 
