@@ -106,6 +106,8 @@ export type Snapshot = {
 /** What the preload script exposes to the renderer as `window.outpost`. */
 export type OutpostApi = {
   mac: boolean;
+  /** The page runs in a browser, served by the Docker image's web server, not in the desktop app. */
+  web: boolean;
   snapshot(): Promise<Snapshot>;
   browse(): Promise<string | undefined>;
   save(settings: Settings): Promise<Snapshot>;
