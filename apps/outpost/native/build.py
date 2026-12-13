@@ -11,6 +11,7 @@ import tempfile
 import zlib
 
 import gamedata
+import zombie
 
 HERE = Path(__file__).resolve().parent
 CACHE = HERE.parent / '.runtime/amxx-cache'
@@ -92,7 +93,7 @@ def compile_native():
         '-DPAWN_CELL_SIZE=64', '-DHAVE_STDINT_H', '-DHAVE_I64', '-DOSX', '-D_OSX',
         '-DPOSIX', '-DAMX_NOPROPLIST', '-DNO_ASM']
     core = sources('amxx/amxmodx') + sources('amxx/third_party/hashing') + sources('amxx/third_party/utf8rewind')
-    build('amxmodx.dylib', core + [HERE / 'infection.cpp', HERE / 'war3.cpp'], sdk + pawn + ['-DAMXMODX_BUILD', '-DUTF8REWINDS_EXPORTS',
+    build('amxmodx.dylib', core + [HERE / 'war3.cpp'], sdk + pawn + ['-DAMXMODX_BUILD', '-DUTF8REWINDS_EXPORTS',
           '-Iamxx/amxmodx'], ['-dynamiclib', '-lz'])
     csx = 'amxx/modules/cstrike/csx'
     build('csx_amxx.dylib', sources(csx), sdk + pawn + ['-I' + csx], ['-dynamiclib'])
@@ -109,11 +110,12 @@ def compile_native():
     build('pawncc', compiler, pawn + ['-Iamxx/compiler/libpc300'], [])
 
 
-def compile_plugin(source):
+def compile_plugin(source, includes=()):
     name = source.stem
     shutil.copy(source, source.name)
     # pawncc exits with 1 when it printed only warnings (upstream War3FT has some) and 2 on errors.
-    args = ['./pawncc', source.name, '-iamxx/plugins/include', '-i' + str(source.parent), '-o' + name + '.amx', '-d0']
+    args = ['./pawncc', source.name, '-iamxx/plugins/include', '-i' + str(source.parent),
+            *['-i' + str(folder) for folder in includes], '-o' + name + '.amx', '-d0']
     code = subprocess.call(args)
     if code not in (0, 1):
         raise subprocess.CalledProcessError(code, args)
@@ -149,6 +151,7 @@ def main():
         gamedata.write('amxx/gamedata/common.games', 'regamedll/regamedll', OUTPUT / 'gamedata')
         # Outpost installs the gamedata only for a game library built from this revision.
         (OUTPUT / 'regamedll.txt').write_text(REPOS['regamedll'][1] + '\n')
+        zombie.build(CACHE, HERE / 'zp508.patch', compile_plugin, OUTPUT / 'zombie_plague')
         for pattern in ['*.dylib', '*.amxx']:
             for file in Path.cwd().glob(pattern):
                 shutil.copy2(file, OUTPUT)
@@ -159,18 +162,24 @@ def main():
         shutil.copytree('../amxx/plugins/include', 'amxx/plugins/include')
         for source in sorted((HERE / 'checks').glob('*.sma')):
             compile_plugin(source)
+        # Zombie Plague's checks use its includes and run in a server of their own.
+        os.mkdir('zombie_plague')
+        for source in sorted((HERE / 'checks/zombie_plague').glob('*.sma')):
+            compile_plugin(source, [HERE / 'checks', Path('../zp/scripting/include').resolve()])
+            shutil.move(source.stem + '.amxx', 'zombie_plague')
         os.chdir('..')
         shutil.rmtree(OUTPUT / 'checks', ignore_errors=True)
         (OUTPUT / 'checks').mkdir()
         for file in Path('checks').glob('*.amxx'):
             shutil.copy2(file, OUTPUT / 'checks')
+        shutil.copytree('checks/zombie_plague', OUTPUT / 'checks/zombie_plague')
         shutil.copytree('amxx/public/licenses', OUTPUT / 'licenses', dirs_exist_ok=True)
         shutil.copy('metamod-p/GPL.txt', OUTPUT / 'licenses/metamod-GPL.txt')
         shutil.copy('hlsdk/LICENSE', OUTPUT / 'licenses/hlsdk.txt')
         shutil.copytree(HERE, OUTPUT / 'source', dirs_exist_ok=True)
         # Keep the modified sources with these local builds, including AMTL.
         run('tar', '-czf', OUTPUT / 'source/native-sources.tar.gz',
-            '--exclude=.git', '--exclude=war3ft/web', 'metamod-p', 'amxx', 'war3ft')
+            '--exclude=.git', '--exclude=war3ft/web', 'metamod-p', 'amxx', 'war3ft', 'zp/scripting')
         os.chdir(HERE)
 
 

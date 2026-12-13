@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { AmxxSettings, Plugin } from '../shared/types.ts'
+import * as zombie from './zombie.ts'
 
 // IDs double as filenames. Only plugins built with this runtime can be selected.
 export const supported = process.platform === 'darwin' && process.arch === 'arm64'
@@ -9,7 +10,8 @@ export const catalog: Plugin[] = [
     description: 'Announce round starts, streaks and the last player.' },
   { id: 'statsx', name: 'StatsX', required: true,
     description: 'Round totals and team scores. Try /rank or /top15.' },
-  { id: 'zombie_plague', name: 'Zombie Plague', tier: 1, description: 'Start each round with one zombie.' },
+  { id: 'zombie_plague', name: 'Zombie Plague 5.0.8', tier: 1,
+    description: 'Zombies infect humans in seven game modes, with classes, ammo packs and extra items. Press M for the menu.' },
   { id: 'war3ft', name: 'Warcraft 3 Frozen Throne', tier: 1,
     description: 'Choose a race, earn XP and unlock skills. Type /war3menu in chat.' },
   { id: 'welcome', name: 'Welcome message', description: 'Greet players in chat when they join.' },
@@ -17,6 +19,8 @@ export const catalog: Plugin[] = [
 ]
 
 const modes = catalog.filter(plugin => plugin.tier === 1).map(plugin => plugin.id)
+// Game modes installed from their own folder with their own plugin list, not as one plugin file.
+const packs = new Set(['zombie_plague'])
 const war3Modules = ['engine', 'fun']
 const war3Configs = ['war3FT.cfg', 'disable/item_gloves.cfg', 'disable/skill_orc_nade.cfg']
 export const required = catalog.filter(plugin => plugin.required).map(plugin => plugin.id)
@@ -49,17 +53,23 @@ export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): 
   return { enabled, plugins }
 }
 
-// War3FT's files are checked only when a server selects it, so a bundle built
-// without War3FT still runs every other plugin.
+// War3FT's and Zombie Plague's files are checked only when a server selects them, so a bundle built
+// without them still runs every other plugin.
 export function available(bundle: string | null, plugins: readonly string[] = []): boolean {
   const war3 = plugins.includes('war3ft')
   return !!bundle && ['metamod.dylib', 'amxmodx.dylib',
-    ...catalog.filter(p => p.id !== 'war3ft' || war3).map(p => p.id + '.amxx'),
+    ...catalog.filter(p => !packs.has(p.id) && (p.id !== 'war3ft' || war3)).map(p => p.id + '.amxx'),
+    ...(plugins.includes('zombie_plague') ? zombie.required(bundle) : []),
     'csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', ...gamedata, 'regamedll.txt',
     ...(war3 ? ['war3FT.txt', 'wc3.css', ...war3Modules.map(name => name + '_amxx.dylib'),
       ...war3Configs.map(file => 'war3ft/' + file)] : []),
     'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file)]
     .every(file => fs.statSync(path.join(bundle, file), { throwIfNoEntry: false })?.isFile())
+}
+
+/** The first selected plugin whose files this bundle lacks. */
+export function unavailable(bundle: string | null, plugins: readonly string[]): Plugin | undefined {
+  return catalog.find(p => plugins.includes(p.id) && !available(bundle, [p.id]))
 }
 
 /** The ReGameDLL commit a game library names in its "Build from" line, or null when it names none. */
@@ -81,7 +91,8 @@ export function prepare(root: string, bundle: string | null, settings: unknown):
   const { enabled, plugins } = validateAmxx(settings)
   if (!enabled) return []
   if (!bundle || !available(bundle)) throw Error('Required AMX Mod X files are missing. Reinstall Outpost or run npm run build:amxx.')
-  if (!available(bundle, plugins)) throw Error('War3FT is not in this build yet. Turn it off, or run npm run build:amxx.')
+  const missing = unavailable(bundle, plugins)
+  if (missing) throw Error(`${missing.name} is not in this build yet. Turn it off, or run npm run build:amxx.`)
 
   // Each server owns its engine root. Never write into the shared game data.
   const addons = path.join(root, 'cstrike', 'addons')
@@ -128,10 +139,19 @@ export function prepare(root: string, bundle: string | null, settings: unknown):
       fs.copyFileSync(path.join(bundle, 'war3ft', file), path.join(target, file))
     }
   }
+  // Plugin lists from an earlier launch would load their plugins again.
+  for (const file of fs.readdirSync(path.join(addons, 'amxmodx/configs'))) {
+    if (/^plugins-.+\.ini$/i.test(file)) fs.rmSync(path.join(addons, 'amxmodx/configs', file))
+  }
+  if (plugins.includes('zombie_plague')) {
+    modules.push(...zombie.modules)
+    for (const name of zombie.modules) copy(name + '_amxx.dylib', 'amxmodx/modules')
+    zombie.install(root, bundle)
+  }
   write('amxmodx/configs/modules.ini', modules.join('\n'))
   // Identify players by name on servers without Steam IDs.
   write('amxmodx/configs/amxx.cfg', 'csstats_rank 0')
-  const files = plugins.map(id => id + '.amxx')
+  const files = plugins.filter(id => !packs.has(id)).map(id => id + '.amxx')
   for (const file of files) copy(file, 'amxmodx/plugins')
   write('amxmodx/configs/plugins.ini', files.join('\n'))
   return ['-dll', 'addons/metamod/dlls/metamod.dylib']

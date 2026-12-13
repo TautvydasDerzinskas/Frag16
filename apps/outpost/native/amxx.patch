@@ -167,21 +167,19 @@ index 7d66761..baed6ce 100755
  
  		if (g_FileSystem->IsDirectory(path))
 diff --git a/amxmodx/meta_api.cpp b/amxmodx/meta_api.cpp
-index 3fa3267..df11574 100755
+index 3fa3267..fc723bd 100755
 --- a/amxmodx/meta_api.cpp
 +++ b/amxmodx/meta_api.cpp
-@@ -708,6 +708,10 @@ void C_ServerActivate_Post(edict_t *pEdictList, int edictCount, int clientMax)
+@@ -708,6 +708,8 @@ void C_ServerActivate_Post(edict_t *pEdictList, int edictCount, int clientMax)
  // Call	plugin_end forward function	from plugins.
  void C_ServerDeactivate()
  {
-+	extern void detachInfection();
-+	detachInfection();
 +	extern void detachWar3();
 +	detachWar3();
  	if (!g_activated)
  		RETURN_META(MRES_IGNORED);
  
-@@ -1514,6 +1518,8 @@ void C_TraceLine_Post(const float *v1, const float *v2, int fNoMonsters, edict_t
+@@ -1514,6 +1516,8 @@ void C_TraceLine_Post(const float *v1, const float *v2, int fNoMonsters, edict_t
  			pPlayer->aiming = ptr->iHitgroup;
  
  		pPlayer->lastTrace = ptr->vecEndPos;
@@ -190,7 +188,7 @@ index 3fa3267..df11574 100755
  	}
  
  	RETURN_META(MRES_IGNORED);
-@@ -1725,48 +1731,11 @@ C_DLLEXPORT	int	Meta_Attach(PLUG_LOADTIME now, META_FUNCTIONS *pFunctionTable, m
+@@ -1725,48 +1729,11 @@ C_DLLEXPORT	int	Meta_Attach(PLUG_LOADTIME now, META_FUNCTIONS *pFunctionTable, m
  
  	FlagMan.SetFile("cmdaccess.ini");
  
@@ -243,15 +241,13 @@ index 3fa3267..df11574 100755
  	return (TRUE);
  }
 diff --git a/amxmodx/modules.cpp b/amxmodx/modules.cpp
-index 068b8d0..19ce96f 100755
+index 068b8d0..6a1f909 100755
 --- a/amxmodx/modules.cpp
 +++ b/amxmodx/modules.cpp
-@@ -512,6 +512,10 @@ int set_amxnatives(AMX* amx, char error[128])
+@@ -512,6 +512,8 @@ int set_amxnatives(AMX* amx, char error[128])
  		}
  	}
  
-+	extern AMX_NATIVE_INFO infectionNatives[];
-+	amx_Register(amx, infectionNatives, -1);
 +	extern AMX_NATIVE_INFO war3Natives[];
 +	amx_Register(amx, war3Natives, -1);
  	amx_Register(amx, string_Natives, -1);

@@ -1,0 +1,110 @@
+// Zombie Plague 5.0.8 on the Apple Silicon runtime, installed the way Outpost installs it. Every plugin must load,
+// and with two fake clients a game mode must start and turn one of them into a zombie with ZP's model and claws.
+#include <amxmodx>
+#include <fakemeta>
+#include <cstrike>
+#include <zp50_core>
+#include <zp50_gamemodes>
+#include "check.inc"
+
+new g_Bots[2]
+new g_Zombie
+
+public plugin_init()
+{
+	register_plugin("Check: Zombie Plague", "1.0", "Outpost")
+	check_expect("zombie plague plugins run")
+	check_expect("zombie plague game mode starts")
+	check_expect("zombie plague infects a player")
+	check_expect("zombie plague zombie team")
+	check_expect("zombie plague zombie health")
+	check_expect("zombie plague zombie model")
+	check_expect("zombie plague zombie claws")
+	register_forward(FM_StartFrame, "think")
+}
+
+public plugin_cfg()
+{
+	// Every plugin has loaded by now. ZP pauses the game modes it is not running.
+	new file[64], status[16], unused[2], bad = 0
+	for (new index = 0; index < get_pluginsnum(); index++) {
+		get_plugin(index, file, charsmax(file), unused, 0, unused, 0, unused, 0, status, charsmax(status))
+		if (!equal(status, "running") && !equal(status, "debug") && !equal(status, "paused")) {
+			bad++
+			check_fail("zombie plague plugins run", "%s is %s", file, status)
+		}
+	}
+	if (!bad) check_pass("zombie plague plugins run")
+	set_task(1.0, "join")
+}
+
+public join()
+{
+	for (new i = 0; i < sizeof g_Bots; i++) {
+		new name[32]
+		formatex(name, charsmax(name), "Outpost check %d", i + 1)
+		new bot = engfunc(EngFunc_CreateFakeClient, name)
+		if (!bot) {
+			check_fail("zombie plague game mode starts", "could not create a fake client")
+			return
+		}
+		// As in check_cstrike: the game clears the fake client flag, and AMX Mod X counts the client after the next
+		// userinfo change, which Xash applies on the next frame.
+		new reject[128]
+		dllfunc(DLLFunc_ClientConnect, bot, name, "127.0.0.1", reject)
+		dllfunc(DLLFunc_ClientPutInServer, bot)
+		set_pev(bot, pev_flags, pev(bot, pev_flags) | FL_FAKECLIENT)
+		set_user_info(bot, "model", "gign")
+		g_Bots[i] = bot
+	}
+	set_task(0.5, "pick_teams")
+}
+
+// A player joins the game, spawns and moves only while it runs commands. Bot plugins run one each frame.
+public think()
+{
+	for (new i = 0; i < sizeof g_Bots; i++) {
+		if (g_Bots[i] && is_user_connected(g_Bots[i]))
+			engfunc(EngFunc_RunPlayerMove, g_Bots[i], Float:{0.0, 0.0, 0.0}, 0.0, 0.0, 0.0, 0, 0, 10)
+	}
+}
+
+public pick_teams()
+{
+	// One terrorist and one counter-terrorist start the first round. ZP then picks its mode after zp_gamemode_delay.
+	for (new i = 0; i < sizeof g_Bots; i++) {
+		engclient_cmd(g_Bots[i], "jointeam", i ? "2" : "1")
+		engclient_cmd(g_Bots[i], "joinclass", "1")
+	}
+}
+
+public zp_fw_gamemodes_start(game_mode_id)
+{
+	new name[32]
+	zp_gamemodes_get_name(game_mode_id, name, charsmax(name))
+	server_print("[check] zombie plague started %s", name)
+	check_pass("zombie plague game mode starts")
+}
+
+public zp_fw_core_infect_post(id, attacker)
+{
+	if (g_Zombie) return
+	g_Zombie = id
+	check_int("zombie plague infects a player", zp_core_is_zombie(id), 1)
+	check_int("zombie plague zombie team", _:cs_get_user_team(id), _:CS_TEAM_T)
+	// This plugin's forward runs before the class plugins', and ZP changes the model after a short delay.
+	set_task(1.0, "zombie_class")
+}
+
+public zombie_class()
+{
+	// Every zombie class and the nemesis have more health than a human.
+	new health = get_user_health(g_Zombie)
+	if (health > 100) check_pass("zombie plague zombie health")
+	else check_fail("zombie plague zombie health", "got %d", health)
+	new model[32], claws[64]
+	get_user_info(g_Zombie, "model", model, charsmax(model))
+	pev(g_Zombie, pev_viewmodel2, claws, charsmax(claws))
+	check_string("zombie plague zombie model", model, "zombie_source")
+	check_string("zombie plague zombie claws", claws, "models/zombie_plague/v_knife_zombie.mdl")
+}
