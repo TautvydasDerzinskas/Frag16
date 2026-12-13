@@ -191,7 +191,7 @@ describe("buy catalog", () => {
 
 describe("scoreboard rows", () => {
   it("sorts each team by score, then fewer deaths, and lists the rest as spectators", () => {
-    const info = [1, 2, 3, 4].map((index) => ({ index, name: `p${index}`, ping: 5, loss: 0, me: index === 2, spectator: false }));
+    const info = [1, 2, 3, 4].map((index) => ({ index, name: `p${index}`, ping: 5, loss: 0, me: index === 2, spectator: false, model: "" }));
     const base = { dead: false, bomb: false, vip: false };
     const rows = scoreRows(info, {
       1: { ...base, team: "T", frags: 3, deaths: 2 }, 2: { ...base, team: "T", frags: 3, deaths: 1 }, 3: { ...base, team: "CT", frags: 0, deaths: 0 },

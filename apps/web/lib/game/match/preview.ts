@@ -8,10 +8,10 @@ type Message = Parameters<typeof apply>[1];
 
 export const PREVIEW_ME = 5;
 export const PREVIEW_PLAYERS: PlayerInfo[] = [
-  { index: 3, name: "Ghost", ping: 40, loss: 0, me: false, spectator: false },
-  { index: PREVIEW_ME, name: "Rook", ping: 25, loss: 0, me: true, spectator: false },
-  { index: 7, name: "Moss", ping: 60, loss: 0, me: false, spectator: false },
-  { index: 8, name: "Viper", ping: 35, loss: 0, me: false, spectator: false },
+  { index: 3, name: "Ghost", ping: 40, loss: 0, me: false, spectator: false, model: "zombie_source" },
+  { index: PREVIEW_ME, name: "Rook", ping: 25, loss: 0, me: true, spectator: false, model: "gsg9" },
+  { index: 7, name: "Moss", ping: 60, loss: 0, me: false, spectator: false, model: "sas" },
+  { index: 8, name: "Viper", ping: 35, loss: 0, me: false, spectator: false, model: "leet" },
 ];
 
 export const MOMENTS = {

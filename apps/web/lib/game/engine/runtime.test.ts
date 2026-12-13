@@ -56,7 +56,11 @@ describe("engine runtime", () => {
     view.setUint32(list + 2 * 32, 1500, true);
     view.setInt16(list + 2 * 32 + 4, 35, true);
     bytes[list + 2 * 32 + 6] = 1;
-    expect(readPlayerInfo(bytes, list)).toEqual([{ index: 2, name: "Guest42", ping: 35, me: true, spectator: false, loss: 0 }]);
+    expect(readPlayerInfo(bytes, list)).toEqual([{ index: 2, name: "Guest42", ping: 35, me: true, spectator: false, loss: 0, model: "" }]);
+    // The model the player wears, behind its own pointer.
+    bytes.set(new TextEncoder().encode("zombie_source"), 1600);
+    view.setUint32(list + 2 * 32 + 12, 1600, true);
+    expect(readPlayerInfo(bytes, list)[0]?.model).toBe("zombie_source");
     expect(readCString(bytes, 1500, 4)).toBe("Gues");
   });
 });

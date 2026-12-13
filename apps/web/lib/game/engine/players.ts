@@ -6,7 +6,11 @@ import { type EngineRuntime, heap, readCString, symbol } from "./runtime";
 const INFO_SIZE = 32;
 export const MAX_PLAYERS = 32;
 
-export type PlayerInfo = { index: number; name: string; ping: number; loss: number; me: boolean; spectator: boolean };
+export type PlayerInfo = {
+  index: number; name: string; ping: number; loss: number; me: boolean; spectator: boolean;
+  /** The player model the player wears (its folder under models/player, like "sas" or a plugin's "zombie_source"); "" if unknown. */
+  model: string;
+};
 
 /** Reads the client's player list (`g_PlayerInfoList`) as it stands. Pure, so it is tested on a made-up memory. */
 export function readPlayerInfo(bytes: Uint8Array, list: number): PlayerInfo[] {
@@ -16,8 +20,10 @@ export function readPlayerInfo(bytes: Uint8Array, list: number): PlayerInfo[] {
     const at = list + index * INFO_SIZE;
     const name = readCString(bytes, view.getUint32(at, true), 32);
     if (!name) continue;
+    const model = view.getUint32(at + 12, true);
     players.push({
       index, name, ping: view.getInt16(at + 4, true), me: bytes[at + 6] !== 0, spectator: bytes[at + 7] !== 0, loss: bytes[at + 8]!,
+      model: model ? readCString(bytes, model, 64) : "",
     });
   }
   return players;
