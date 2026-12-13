@@ -8,9 +8,9 @@ import { build } from './runtime.ts'
 import * as zombie from './zombie.ts'
 
 /** The systems native/build.py builds AMX Mod X for, as platform-arch. */
-export const builtFor = ['darwin-arm64', 'linux-x64']
+export const builtFor = ['darwin-arm64', 'linux-x64', 'win32-x64']
 export const supported = builtFor.includes(process.platform + '-' + process.arch)
-/** The bundle's folder under build/ in a checkout and under the app's resources: amxx-darwin-arm64, amxx-linux-x64… */
+/** The bundle's folder under build/ in a checkout and under the app's resources: amxx-darwin-arm64, amxx-win32-x64… */
 export const bundleName = 'amxx-' + process.platform + '-' + process.arch
 
 // IDs double as filenames. Only plugins built with this runtime can be selected.

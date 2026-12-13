@@ -23,7 +23,7 @@ import { Server } from '../src/main/server.ts'
 const OUTPOST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const GAME = path.resolve(process.env.GAME_DATA_DIR ?? path.join(OUTPOST, 'server-data'))
 const PORT = Number(process.env.LIVE_PORT ?? 27061)
-// Where AMX Mod X is built (Apple Silicon, Linux x64), Outpost always runs it, so YaPB loads through Metamod there.
+// Where AMX Mod X is built (Apple Silicon, Linux x64, Windows x64), Outpost always runs it, so YaPB loads through Metamod there.
 // Elsewhere it loads with -dll.
 const BUNDLE = supported ? path.join(OUTPOST, 'build', bundleName) : null
 const CONSOLE = process.env.LIVE_CONSOLE as ConsoleKind | undefined

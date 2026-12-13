@@ -51,7 +51,13 @@
       "identity": "-"
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "extraResources": [
+        {
+          "from": "build/amxx-win32-x64",
+          "to": "amxx-win32-x64"
+        }
+      ]
     },
     "linux": {
       "target": "AppImage",
