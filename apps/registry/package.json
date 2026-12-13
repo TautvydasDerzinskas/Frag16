@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --test-scheduled",
-    "deploy": "wrangler deploy",
+    "dev": "npm run build -w @frag16/site && wrangler dev --test-scheduled",
+    "deploy": "npm run build -w @frag16/site && wrangler deploy",
     "migrate": "wrangler d1 migrations apply frag16 --remote",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
