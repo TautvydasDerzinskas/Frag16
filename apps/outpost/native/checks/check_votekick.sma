@@ -60,9 +60,10 @@ public plugin_cfg()
 // Among the listed client commands: the plugin lists its own, where commands registered with the default access aren't.
 bool:has_command(const name[])
 {
-	new command[32], info[2], flags
+	// A description buffer of no length makes the core write past it, so it gets a real one.
+	new command[32], info[128], flags
 	for (new i = 0, count = get_clcmdsnum(-1); i < count; i++) {
-		get_clcmd(i, command, charsmax(command), flags, info, 0, -1)
+		get_clcmd(i, command, charsmax(command), flags, info, charsmax(info), -1)
 		if (equal(command, name))
 			return true
 	}
