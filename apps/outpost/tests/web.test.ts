@@ -97,7 +97,7 @@ test('a request from this server or a program counts as its own', () => {
   assert.equal(sameOrigin({ origin: 'null', host: '10.0.0.5:8080' }), false)
 })
 
-test("the server's state and log lines reach the page as events", async () => {
+test("the server's state, log lines, download progress and new snapshots reach the page as events", async () => {
   const { base, backend, close } = await serve()
   const controller = new AbortController()
   try {
@@ -112,9 +112,13 @@ test("the server's state and log lines reach the page as events", async () => {
     await until('retry: 2000')
     backend.server.emit('state', { status: 'Online', players: 2 })
     backend.server.emit('log', { message: 'Map changed.' })
-    await until('Map changed.')
+    backend.server.emit('progress', { stage: 'downloading', done: 1, total: 2 })
+    backend.server.emit('progress', null)
+    backend.server.emit('refresh', { installed: true })
+    await until('event: refresh\ndata: {"installed":true}')
     assert.match(text, /event: state\ndata: {"status":"Online","players":2}\n\n/)
     assert.match(text, /event: log\ndata: {"message":"Map changed."}\n\n/)
+    assert.match(text, /event: progress\ndata: {"stage":"downloading","done":1,"total":2}\n\n/)
   } finally {
     controller.abort()
     close()

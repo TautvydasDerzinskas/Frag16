@@ -3,6 +3,9 @@
 //   OUTPOST_ENGINE    the engine the image was built with (default /opt/outpost/engine-v1)
 //   OUTPOST_AMXX      the AMX Mod X bundle (default /opt/outpost/<bundle name>)
 //   OUTPOST_WEB_PORT  the web server's TCP port (default 8080)
+//   OUTPOST_STEAMCMD  SteamCMD, for downloading the game data (default /opt/steamcmd/steamcmd.sh, where the image has it)
+//   OUTPOST_GAME_DATA set to steam to download missing game data at start, for hosts that never open the page
+import fs from 'node:fs'
 import path from 'node:path'
 import * as amxx from '../main/amxx.ts'
 import { createController } from '../main/controller.ts'
@@ -13,6 +16,7 @@ const data = process.env.OUTPOST_DATA ?? '/data'
 const root = path.join(data, 'engine-v1')
 const seed = process.env.OUTPOST_ENGINE ?? '/opt/outpost/engine-v1'
 const port = Number(process.env.OUTPOST_WEB_PORT ?? 8080)
+const steamcmd = process.env.OUTPOST_STEAMCMD ?? '/opt/steamcmd/steamcmd.sh'
 
 if (seedEngine(seed, root)) console.log(`Outpost: copied the image's engine to ${root}.`)
 const controller = createController({
@@ -20,6 +24,9 @@ const controller = createController({
   file: path.join(data, 'server.json'),
   bundle: amxx.supported ? (process.env.OUTPOST_AMXX ?? path.join('/opt/outpost', amxx.bundleName)) : null,
   hasTray: false,
+  steam: fs.existsSync(steamcmd) ? [steamcmd] : undefined,
+  // Every open page hears of a change made from another, or of a download that ended: the whole snapshot again.
+  changed: () => controller.server.emit('refresh', controller.snapshot()),
   // In a container the game data is in the volume, and the server listens on every interface: Docker's port mapping
   // decides who reaches it.
   fixed: { folder: path.join(data, 'game'), lan: true }
@@ -29,6 +36,10 @@ for (const { message } of controller.server.logs) console.log(message)
 controller.server.on('log', ({ message }: { message: string }) => console.log(message))
 const server = createWebServer(controller, path.join(__dirname, 'web'))
 server.listen(port, () => console.log(`Outpost: the control page is at http://localhost:${port}/ (port ${port} in the container).`))
+if (process.env.OUTPOST_GAME_DATA === 'steam' && !controller.snapshot().gameData.found) {
+  // A failed download is in the log already; the page offers it again.
+  void Promise.resolve(controller.handlers.downloadGame(undefined)).catch(() => {})
+}
 
 let stopping = false
 async function stop(signal: string): Promise<void> {

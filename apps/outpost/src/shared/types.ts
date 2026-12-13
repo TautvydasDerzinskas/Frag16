@@ -101,7 +101,15 @@ export type Snapshot = {
   state: ServerState;
   logs: LogEntry[];
   hasTray: boolean;
+  gameData: GameData;
 };
+
+/** Valve's game data: whether the game folder holds it, whether this host can download it from Steam, and whether
+ * it is downloading now. */
+export type GameData = { found: boolean; steam: boolean; downloading: boolean };
+
+/** A download's progress: its stage (downloading, verifying…) and bytes. */
+export type Progress = { stage: string; done: number; total: number };
 
 /** What the preload script exposes to the renderer as `window.outpost`. */
 export type OutpostApi = {
@@ -113,6 +121,7 @@ export type OutpostApi = {
   save(settings: Settings): Promise<Snapshot>;
   install(): Promise<Snapshot>;
   installBots(): Promise<Snapshot>;
+  downloadGame(): Promise<Snapshot>;
   start(): Promise<void>;
   stop(): Promise<void>;
   command(text: string): Promise<void>;
@@ -123,7 +132,9 @@ export type OutpostApi = {
   onState(callback: (state: ServerState) => void): void;
   onLog(callback: (entry: LogEntry) => void): void;
   onRefresh(callback: (snapshot: Snapshot) => void): void;
+  /** A download's progress, then null when it ends. */
+  onProgress(callback: (progress: Progress | null) => void): void;
 };
 
 /** IPC channels the renderer may invoke; each maps to an `OutpostApi` method of the same name. */
-export const channels = ["snapshot", "browse", "save", "install", "installBots", "start", "stop", "command", "changeMap", "clear", "copy"] as const;
+export const channels = ["snapshot", "browse", "save", "install", "installBots", "downloadGame", "start", "stop", "command", "changeMap", "clear", "copy"] as const;

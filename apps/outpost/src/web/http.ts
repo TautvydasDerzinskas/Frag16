@@ -1,5 +1,6 @@
-// Outpost's web server: the renderer's files, the controller's channels as POST /api/<channel>, and the server's state
-// and log lines as Server-Sent Events at /api/events. Node's own http module, no framework.
+// Outpost's web server: the renderer's files, the controller's channels as POST /api/<channel>, and the server's state,
+// log lines, download progress and new snapshots as Server-Sent Events at /api/events. Node's own http module, no
+// framework.
 import type { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import http from 'node:http'
@@ -92,7 +93,7 @@ export function createWebServer(backend: Backend, ui: string): http.Server {
     const frame = `event: ${topic}\ndata: ${JSON.stringify(data)}\n\n`
     for (const client of clients) client.write(frame)
   }
-  const listeners = (['state', 'log'] as const).map(topic => [topic, broadcast(topic)] as const)
+  const listeners = (['state', 'log', 'progress', 'refresh'] as const).map(topic => [topic, broadcast(topic)] as const)
   for (const [topic, listener] of listeners) backend.server.on(topic, listener)
   // Proxies close a quiet connection; a comment every 25 seconds keeps the stream open.
   const beat = setInterval(() => { for (const client of clients) client.write(': keep-alive\n\n') }, 25000)

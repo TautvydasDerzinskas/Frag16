@@ -5,9 +5,9 @@ import type { Bots, Rules, Settings } from '../../shared/types.ts'
 import { saveForm, settle, withEdits } from '../forms.ts'
 import { notify } from '../notify.ts'
 import { savingNote } from '../settings-view.ts'
-import { type AppData, apply, current } from '../store.ts'
+import { type AppData, apply, current, currentProgress } from '../store.ts'
 import { onSelect } from '../tabs.ts'
-import { isActive } from '../view.ts'
+import { downloadLabel, isActive } from '../view.ts'
 import * as game from './game.ts'
 import { initSections } from './sections.ts'
 
@@ -28,7 +28,7 @@ let edits = 0
  */
 const edited = new Map<keyof Settings, number>()
 /** The download running from this tab, if any. */
-let downloading: 'engine' | 'bots' | undefined
+let downloading: 'engine' | 'bots' | 'game' | undefined
 /** The Game rules and Bots sections' values: saved ones, or the host's unsaved changes once edited. */
 let rules: Rules
 let bots: Bots
@@ -78,7 +78,7 @@ function change(patch: game.Change): void {
 }
 
 /** Runs a download from the main process, showing it on this tab while it runs. */
-async function download(kind: 'engine' | 'bots', task: () => Promise<Parameters<typeof apply>[0]>): Promise<void> {
+async function download(kind: 'engine' | 'bots' | 'game', task: () => Promise<Parameters<typeof apply>[0]>): Promise<void> {
   downloading = kind
   render(current())
   try {
@@ -127,6 +127,7 @@ export function init({ maps }: AppData): void {
   }), notify)
   on('#install', 'click', guard(() => download('engine', () => api().install())), notify)
   on('#installBots', 'click', guard(() => download('bots', () => api().installBots())), notify)
+  on('#downloadGame', 'click', guard(() => download('game', () => api().downloadGame())), notify)
   on('#revert', 'click', () => { fill(); drawGame(current()); showError() }, notify)
   on('#settings', 'submit', guard(async () => {
     const saved = current().settings
@@ -161,6 +162,11 @@ export function render(data: AppData): void {
   $<HTMLButtonElement>('#browse').disabled = active || installing
   for (const button of $$<HTMLButtonElement>('#settings .actions button')) button.disabled = !!downloading
   $<HTMLButtonElement>('#install').disabled = !!downloading
+  const progress = currentProgress()
+  const steam = $<HTMLButtonElement>('#downloadGame')
+  steam.hidden = !data.gameData.steam || data.gameData.found
+  steam.disabled = !!downloading || !!progress || active
+  $('#downloadGame span').textContent = progress ? downloadLabel(progress) : 'Download from Steam'
   $('#savingNote').textContent = savingNote(active)
   drawGame(data)
 }

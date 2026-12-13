@@ -1,6 +1,6 @@
 // Pure view logic: what each control should say and allow for a given server state.
 // Kept free of the DOM so the rules are unit tested (tests/renderer.test.ts).
-import type { ServerState, ServerStatus } from '../shared/types.ts'
+import type { Progress, ServerState, ServerStatus } from '../shared/types.ts'
 import { countdown } from './format.ts'
 
 /** Running in any form: starting, online, not answering or stopping. */
@@ -72,3 +72,15 @@ export function hint(state: ServerState, setup: { installed: boolean; folder: st
   if (!setup.folder) return 'Choose the game data folder in Settings.'
   return 'Ready to start.'
 }
+
+const megabytes = (bytes: number): number => Math.round(bytes / 1e6)
+
+/** A download's progress in words: its stage, then megabytes while downloading or a share while checking files. */
+export function downloadLabel({ stage, done, total }: Progress): string {
+  const name = stage.charAt(0).toUpperCase() + stage.slice(1)
+  if (stage === 'downloading') return `${name}… ${megabytes(done)} of ${megabytes(total)} MB`
+  return `${name}… ${Math.floor((done / total) * 100)}%`
+}
+
+/** A download's progress as a share, 0 to 100. */
+export const downloadShare = ({ done, total }: Progress): number => total > 0 ? Math.min(100, Math.max(0, (done / total) * 100)) : 0

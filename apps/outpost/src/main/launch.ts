@@ -18,10 +18,17 @@ export type Launch = {
   console?: ConsoleKind
 }
 
+/** Files that show a folder holds Half-Life's and Counter-Strike's game data. */
+const gameFiles = ['valve/gfx.wad', 'cstrike/liblist.gam']
+const isFile = (file: string) => !!fs.statSync(file, { throwIfNoEntry: false })?.isFile()
+
+/** The folder holds valve and cstrike. */
+export const hasGameData = (folder: string): boolean => !!folder && gameFiles.every(file => isFile(path.join(folder, file)))
+
 export function checkData(folder: string, map: string): void {
   if (!folder) throw Error('Choose a game folder in Settings.')
-  for (const required of ['valve/gfx.wad', 'cstrike/liblist.gam', 'cstrike/maps/' + map + '.bsp']) {
-    if (!fs.statSync(path.join(folder, required), { throwIfNoEntry: false })?.isFile()) {
+  for (const required of [...gameFiles, 'cstrike/maps/' + map + '.bsp']) {
+    if (!isFile(path.join(folder, required))) {
       throw Error(`Missing ${required}. Choose the parent folder of valve and cstrike.`)
     }
   }

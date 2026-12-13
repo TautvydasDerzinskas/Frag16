@@ -49,3 +49,38 @@ test('a closed controller starts nothing more', async () => {
   await controller.close()
   assert.throws(() => controller.handlers.start(undefined), /Wait for the current operation to finish/)
 })
+
+/** A stand-in for SteamCMD, run by Node: it reports progress, then writes the files that make a game folder. */
+function fakeSteam(): string[] {
+  const script = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-steamcmd-')), 'steamcmd.cjs')
+  fs.writeFileSync(script, `
+const fs = require('node:fs'), path = require('node:path')
+const args = process.argv.slice(2)
+const dir = args[args.indexOf('+force_install_dir') + 1]
+console.log(' Update state (0x61) downloading, progress: 50.00 (300 / 600)')
+for (const file of ['valve/gfx.wad', 'cstrike/liblist.gam']) {
+  fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true })
+  fs.writeFileSync(path.join(dir, file), '')
+}
+`)
+  return [process.execPath, script]
+}
+
+test('a host with SteamCMD downloads the missing game data into its folder, reporting progress', async () => {
+  const settings = host()
+  const folder = path.join(path.dirname(settings.file), 'game')
+  const controller = createController({ ...settings, steam: fakeSteam(), fixed: { folder, lan: true } })
+  assert.deepEqual(controller.snapshot().gameData, { found: false, steam: true, downloading: false })
+  const progress: unknown[] = []
+  controller.server.on('progress', value => progress.push(value))
+  const snapshot = await controller.handlers.downloadGame(undefined) as ReturnType<typeof controller.snapshot>
+  assert.deepEqual(snapshot.gameData, { found: true, steam: true, downloading: false })
+  assert.deepEqual(progress, [{ stage: 'downloading', done: 300, total: 600 }, null])
+  assert.ok(controller.server.logs.some(entry => entry.message === 'Counter-Strike 1.6 game files downloaded.'))
+})
+
+test('a host without SteamCMD says to bring the game data, and never runs it', async () => {
+  const controller = createController(host())
+  assert.equal(controller.snapshot().gameData.steam, false)
+  await assert.rejects(Promise.resolve().then(() => controller.handlers.downloadGame(undefined)), /cannot download game data/)
+})

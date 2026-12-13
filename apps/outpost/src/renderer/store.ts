@@ -1,5 +1,5 @@
 // The renderer's copy of the main process's state, with change notifications.
-import type { ServerState, Snapshot } from '../shared/types.ts'
+import type { Progress, ServerState, Snapshot } from '../shared/types.ts'
 
 export type AppData = Omit<Snapshot, 'logs'>
 type Listener = (data: AppData) => void
@@ -18,8 +18,8 @@ function emit(): void {
 }
 
 /** Takes a full snapshot from the main process (start-up, saves, installs, refreshes). */
-export function apply({ settings, maps, catalog, amxxAvailable, installed, botsInstalled, address, state, hasTray }: Snapshot): void {
-  data = { settings, maps, catalog, amxxAvailable, installed, botsInstalled, address, state, hasTray }
+export function apply({ settings, maps, catalog, amxxAvailable, installed, botsInstalled, address, state, hasTray, gameData }: Snapshot): void {
+  data = { settings, maps, catalog, amxxAvailable, installed, botsInstalled, address, state, hasTray, gameData }
   emit()
 }
 
@@ -29,8 +29,19 @@ export function setState(state: ServerState): void {
   emit()
 }
 
+let progress: Progress | null = null
+
+/** A running download's progress, or null. */
+export const currentProgress = (): Progress | null => progress
+
+/** Takes a download's progress, or null when it ends. */
+export function setProgress(value: Progress | null): void {
+  progress = value
+  emit()
+}
+
 export function subscribe(listener: Listener): void {
   listeners.add(listener)
 }
 
-export const needsSetup = ({ installed, settings }: AppData): boolean => !installed || !settings.folder
+export const needsSetup = ({ installed, settings, gameData }: AppData): boolean => !installed || !settings.folder || !gameData.found

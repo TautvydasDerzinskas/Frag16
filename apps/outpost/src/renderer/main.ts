@@ -8,6 +8,7 @@ import * as plugins from './panels/plugins.ts'
 import * as rotation from './panels/rotation.ts'
 import * as server from './panels/server.ts'
 import * as settings from './panels/settings.ts'
+import * as setup from './panels/setup.ts'
 import * as statusbar from './panels/statusbar.ts'
 import * as store from './store.ts'
 import { initTabs } from './tabs.ts'
@@ -33,13 +34,14 @@ async function start(): Promise<void> {
   const snapshot = await api.snapshot()
   store.apply(snapshot)
   const data = store.current()
-  for (const panel of [dock, server, rotation, plugins, settings]) panel.init(data)
+  for (const panel of [dock, server, rotation, plugins, settings, setup]) panel.init(data)
   terminal.init(snapshot.logs)
-  for (const panel of [dock, server, players, rotation, plugins, settings, statusbar]) store.subscribe(panel.render)
+  for (const panel of [dock, server, players, rotation, plugins, settings, statusbar, setup]) store.subscribe(panel.render)
   store.subscribe(({ state }) => { if (state.error) notify(state.error) })
   store.apply(snapshot)
   api.onLog(terminal.append)
   api.onState(store.setState)
+  api.onProgress(store.setProgress)
   api.onRefresh(next => {
     store.apply(next)
     terminal.reset(next.logs)

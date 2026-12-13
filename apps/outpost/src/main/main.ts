@@ -104,7 +104,7 @@ async function open() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', event => event.preventDefault())
   win.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
-  for (const topic of ['state', 'log']) {
+  for (const topic of ['state', 'log', 'progress']) {
     controller.server.on(topic, (data: unknown) => {
       if (!background && !win.isDestroyed()) win.webContents.send(topic, data)
     })

@@ -1,6 +1,6 @@
 // Outpost's API in a browser: the calls the desktop app makes over IPC, sent to the Docker image's web server instead.
 // Paths are relative, so the page also works behind a reverse proxy under a sub-path.
-import { channels, type LogEntry, type OutpostApi, type ServerState, type Snapshot } from '../shared/types.ts'
+import { channels, type LogEntry, type OutpostApi, type Progress, type ServerState, type Snapshot } from '../shared/types.ts'
 
 async function call(name: string, arg?: unknown): Promise<unknown> {
   const response = await fetch('api/' + name, {
@@ -26,8 +26,13 @@ export async function copyText(text: string): Promise<void> {
   if (!copied) throw Error('The browser refused to copy.')
 }
 
-type Listeners = { state: ((state: ServerState) => void)[]; log: ((entry: LogEntry) => void)[]; refresh: ((snapshot: Snapshot) => void)[] }
-const listeners: Listeners = { state: [], log: [], refresh: [] }
+type Listeners = {
+  state: ((state: ServerState) => void)[]
+  log: ((entry: LogEntry) => void)[]
+  refresh: ((snapshot: Snapshot) => void)[]
+  progress: ((progress: Progress | null) => void)[]
+}
+const listeners: Listeners = { state: [], log: [], refresh: [], progress: [] }
 let events: EventSource | undefined
 
 /** Opens the event stream once. After a reconnect the page reloads the whole snapshot, since events may have been missed. */
@@ -41,6 +46,8 @@ function listen(): void {
   })
   events.addEventListener('state', event => listeners.state.forEach(callback => callback(JSON.parse(event.data) as ServerState)))
   events.addEventListener('log', event => listeners.log.forEach(callback => callback(JSON.parse(event.data) as LogEntry)))
+  events.addEventListener('progress', event => listeners.progress.forEach(callback => callback(JSON.parse(event.data) as Progress | null)))
+  events.addEventListener('refresh', event => listeners.refresh.forEach(callback => callback(JSON.parse(event.data) as Snapshot)))
 }
 
 export const webApi = {
@@ -51,5 +58,6 @@ export const webApi = {
   hide: async () => undefined,
   onState: (callback: (state: ServerState) => void) => { listeners.state.push(callback); listen() },
   onLog: (callback: (entry: LogEntry) => void) => { listeners.log.push(callback); listen() },
-  onRefresh: (callback: (snapshot: Snapshot) => void) => { listeners.refresh.push(callback); listen() }
+  onRefresh: (callback: (snapshot: Snapshot) => void) => { listeners.refresh.push(callback); listen() },
+  onProgress: (callback: (progress: Progress | null) => void) => { listeners.progress.push(callback); listen() }
 } as unknown as OutpostApi

@@ -25,6 +25,93 @@
   }
 }
 
+// The first run: a plate over the app until the game data is in place (option B).
+.setup {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: auto;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+
+  &[hidden] {
+    display: none;
+  }
+
+  .plate {
+    display: grid;
+    gap: 12px;
+    width: min(440px, 100%);
+    padding: 20px;
+    background: var(--panel);
+    box-shadow: var(--drop);
+  }
+
+  .mark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    h2 {
+      margin: 0;
+      font: bold 18px/1.2 var(--title);
+      color: var(--bright);
+    }
+  }
+
+  .steps {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--row);
+
+    > div {
+      display: grid;
+      gap: 6px;
+      justify-items: start;
+    }
+
+    b {
+      color: var(--bright);
+    }
+
+    .hint {
+      overflow-wrap: anywhere;
+    }
+
+    .n {
+      font-weight: bold;
+      color: var(--muted);
+    }
+
+    &.done .n {
+      color: var(--good);
+    }
+
+    .bar {
+      justify-self: stretch;
+    }
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
+
 $bar: 56px;
 
 @include theme.narrow {

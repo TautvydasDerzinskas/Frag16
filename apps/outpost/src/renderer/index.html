@@ -141,6 +141,7 @@
                   <div class="location">
                     <input class="field mono" id="folder" readonly aria-label="Game folder" placeholder="No folder selected">
                     <button class="btn" id="browse" type="button"><svg><use href="#i-folder"/></svg>Browse</button>
+                    <button class="btn" id="downloadGame" type="button" hidden><svg><use href="#i-tray"/></svg><span>Download from Steam</span></button>
                   </div>
                   <p class="muted hint" id="folderHint">Choose the folder that holds both <code>cstrike</code> and <code>valve</code>.</p>
                 </div>
@@ -204,6 +205,26 @@
       <span class="sunken" id="botsInfo"></span>
       <span class="sunken grow" id="hint"></span>
     </footer>
+  </div>
+
+  <div class="setup" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupTitle" hidden>
+    <section class="plate raised">
+      <div class="mark"><img src="mark.svg" width="28" height="28" alt=""><h2 id="setupTitle">Before the first start</h2></div>
+      <ol class="steps">
+        <li class="step" id="setupEngine"><span class="n" aria-hidden="true">1</span><div><b>Engine and plugins</b><span class="muted hint" id="setupEngineNote"></span></div></li>
+        <li class="step" id="setupGame"><span class="n" aria-hidden="true">2</span><div>
+          <b>Game data</b>
+          <span class="muted hint">Half-Life's and Counter-Strike's own files, about 600 MB from Valve. They go to the data volume, never into the image.</span>
+          <span class="bar" id="setupBar" hidden><i></i></span>
+          <span class="muted hint" id="setupNote" role="status"></span>
+          <button class="btn primary" id="setupDownload" type="button"><svg><use href="#i-tray"/></svg>Download from Steam</button>
+        </div></li>
+      </ol>
+      <div class="actions">
+        <button class="btn" id="setupSkip" type="button">Skip for now</button>
+        <button class="btn lg primary" id="setupOpen" type="button" disabled>Open Outpost</button>
+      </div>
+    </section>
   </div>
 
   <div class="toast raised" id="toast" role="status" hidden></div>

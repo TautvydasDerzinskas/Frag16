@@ -1,12 +1,13 @@
 // The server controller: settings, downloads and the game server, behind the channels the renderer calls. The Electron
 // main process and the web server both drive it. Nothing here loads Electron.
 import fs from 'node:fs'
-import { type channels, type Settings, type Snapshot } from '../shared/types.ts'
+import { type channels, type Progress, type Settings, type Snapshot } from '../shared/types.ts'
 import * as amxx from './amxx.ts'
 import { defaults, lanAddress, maps, saveSettings, validate } from './config.ts'
-import { checkData, checkMaps, plan, refreshConfig } from './launch.ts'
+import { checkData, checkMaps, hasGameData, plan, refreshConfig } from './launch.ts'
 import { botsInstalled, install, installBots, installed } from './runtime.ts'
 import { Server } from './server.ts'
+import { downloadGame } from './steam.ts'
 
 export type Host = {
   /** The engine folder, which Outpost writes. */
@@ -20,6 +21,8 @@ export type Host = {
   defaultFolder?: string
   /** Asks for a game folder. A host without it keeps the folder it starts with. */
   pick?: () => Promise<string | undefined>
+  /** SteamCMD (its path, after any interpreter), where this host can download the game data with it. */
+  steam?: readonly string[]
   /** Settings this host decides, which saved settings never change. */
   fixed?: Partial<Pick<Settings, 'folder' | 'lan'>>
   /** Called whenever what the host shows about the server outside the window may have changed. */
@@ -38,13 +41,16 @@ export function createController(host: Host) {
   let installation: Promise<void> | null = null
   let abort: AbortController | undefined
   let selectedFolder: string | undefined
+  let gameDownload = false
   let closing = false
 
   const changed = () => { if (!closing) host.changed?.() }
   const address = () => ((settings.lan && lanAddress()) || '127.0.0.1') + ':' + settings.port
   const snapshot = (): Snapshot => ({ settings, maps, catalog: amxx.catalog, amxxAvailable: amxx.available(bundle),
     installed: installed(root), botsInstalled: botsInstalled(root), address: address(), state: server.state, logs: server.logs,
-    hasTray: host.hasTray })
+    hasTray: host.hasTray, gameData: { found: hasGameData(settings.folder), steam: !!host.steam, downloading: gameDownload } })
+  // Downloads report their progress as the server's `progress` event, which the hosts pass on with its others.
+  const progress = (value: Progress | null) => { server.emit('progress', value) }
 
   function requireIdle() {
     if (server.run || installation || closing) throw Error('Wait for the current operation to finish.')
@@ -85,8 +91,8 @@ export function createController(host: Host) {
     }
   }
 
-  /** Runs a download into the engine folder while nothing else runs, and logs a failure as well as returning it. */
-  async function download(task: typeof install): Promise<Snapshot> {
+  /** Runs a download while nothing else runs, and logs a failure as well as returning it. */
+  async function download(task: (root: string, log: Parameters<typeof install>[1], signal: AbortSignal) => Promise<void>): Promise<Snapshot> {
     requireIdle()
     abort = new AbortController()
     installation = task(root, server.log.bind(server), abort.signal)
@@ -139,6 +145,20 @@ export function createController(host: Host) {
     },
     install: () => installed(root) ? snapshot() : download(install),
     installBots: () => botsInstalled(root) ? snapshot() : download(installBots),
+    downloadGame: async () => {
+      const steam = host.steam
+      if (!steam) throw Error('This Outpost cannot download game data. Choose a folder that holds valve and cstrike.')
+      if (hasGameData(settings.folder)) return snapshot()
+      requireIdle()
+      gameDownload = true
+      try {
+        const result = await download((_root, log, signal) => downloadGame(steam, settings.folder, log, signal, progress))
+        if (installed(root)) server.log('Ready to start your server.')
+        return { ...result, gameData: { ...result.gameData, downloading: false } }
+      } finally {
+        gameDownload = false
+      }
+    },
     start,
     stop: () => server.stop(),
     changeMap: map => server.changeMap(String(map)),

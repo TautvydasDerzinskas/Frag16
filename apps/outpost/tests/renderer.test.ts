@@ -5,7 +5,9 @@ import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
 import { botSentence, botsBlocked, botsStatus, capacityLabel, people, savingNote, sectionStep, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
 import { defaultBots } from '../src/shared/game.ts'
-import { amxxStatus, capacity, hint, isActive, isBusy, networkLabel, nextMap, pluginHint, portLabel, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
+import { amxxStatus, capacity, downloadLabel, downloadShare, hint, isActive, isBusy, networkLabel, nextMap, pluginHint, portLabel, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
+import { setupView, showSetup } from '../src/renderer/setup-view.ts'
+import { needsSetup } from '../src/renderer/store.ts'
 import type { Bots, ServerState } from '../src/shared/types.ts'
 
 const online: ServerState = { status: 'Online', map: 'de_dust2', players: 3, slots: 16, since: 1_000 }
@@ -250,4 +252,41 @@ test('the arrows move through the Settings sections in a column or a row, and wr
   assert.equal(sectionStep('Home', 2, 3), 0)
   assert.equal(sectionStep('End', 0, 3), 2)
   assert.equal(sectionStep('Enter', 0, 3), undefined)
+})
+
+test('a download shows its megabytes, or a share while it checks files', () => {
+  assert.equal(downloadLabel({ stage: 'downloading', done: 252_400_000, total: 597_565_441 }), 'Downloading… 252 of 598 MB')
+  assert.equal(downloadLabel({ stage: 'verifying update', done: 30, total: 120 }), 'Verifying update… 25%')
+  assert.equal(downloadLabel({ stage: 'updating SteamCMD', done: 4_096_000, total: 40_960_000 }), 'Updating SteamCMD… 10%')
+  assert.equal(downloadShare({ stage: 'downloading', done: 150, total: 600 }), 25)
+  assert.equal(downloadShare({ stage: 'downloading', done: 1, total: 0 }), 0)
+})
+
+test('the first-run plate shows in a browser until the game data is in place, and offers Steam where it can', () => {
+  const missing = { found: false, steam: true, downloading: false }
+  assert.equal(showSetup(true, missing), true)
+  assert.equal(showSetup(false, missing), false, 'never in the desktop app')
+  assert.equal(showSetup(true, { ...missing, found: true }), false)
+
+  const idle = setupView(true, missing, '/data/game', null)
+  assert.equal(idle.download, true)
+  assert.equal(idle.canOpen, false)
+  assert.equal(idle.note, 'Or mount a folder that holds valve and cstrike at /data/game and reload.')
+  assert.equal(setupView(true, missing, '/data/game', null, true).note, 'Starting Steam…')
+  assert.equal(setupView(true, { ...missing, downloading: true }, '/data/game', null).download, false, 'after a reload mid-download')
+  const running = setupView(true, missing, '/data/game', { stage: 'downloading', done: 300e6, total: 600e6 })
+  assert.equal(running.download, false)
+  assert.match(running.note, /^Downloading… 300 of 600 MB · or mount/)
+  const done = setupView(true, { ...missing, found: true }, '/data/game', null)
+  assert.deepEqual([done.gameDone, done.canOpen, done.download, done.note], [true, true, false, 'Found in /data/game.'])
+  assert.match(setupView(true, { ...missing, steam: false }, '/data/game', null).note, /^This image can't download it: mount/)
+  assert.equal(setupView(false, missing, '/data/game', null).engineDone, false)
+})
+
+test('the server needs setting up until the engine, a folder and the game data in it are all there', () => {
+  const data = { installed: true, settings: { folder: '/data/game' }, gameData: { found: true, steam: false, downloading: false } }
+  const ready = data as unknown as Parameters<typeof needsSetup>[0]
+  assert.equal(needsSetup(ready), false)
+  assert.equal(needsSetup({ ...ready, gameData: { ...ready.gameData, found: false } }), true)
+  assert.equal(needsSetup({ ...ready, installed: false }), true)
 })
