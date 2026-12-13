@@ -13,7 +13,8 @@ const files: Record<string, string[]> = {
   licence: ["LICENSE"],
 };
 const commit = (hash: string, message: string) => ({ hash, message });
-const context = (...commits: { hash: string; message: string }[]) => ({
+type Commit = ReturnType<typeof commit> & { committerDate?: string };
+const context = (...commits: Commit[]) => ({
   cwd: ".",
   commits,
   logger: { log() {} },
@@ -57,5 +58,22 @@ describe("Outpost's releases", () => {
       await analyzeCommits(config, context(commit("site", "feat(web): a"), commit("outpost", "fix(outpost): b"))),
     ).toBe("patch");
     expect(await analyzeCommits(config, context(commit("outpost", "feat(outpost): play button")))).toBe("minor");
+  });
+
+  it("writes the release notes from the commits that ship, with the conventional commits preset", async () => {
+    const { generateNotes } = outpostPlugin((hash) => files[hash] ?? []);
+    const release = {
+      ...context(
+        { hash: "outpost", message: "feat(outpost): play button", committerDate: "2026-12-13T16:00:00Z" },
+        { hash: "site", message: "feat(web): new page", committerDate: "2026-12-13T16:00:00Z" },
+      ),
+      lastRelease: { gitTag: "v0.5.0", version: "0.5.0" },
+      nextRelease: { gitTag: "v0.6.0", version: "0.6.0" },
+      options: { repositoryUrl: "https://github.com/TautvydasDerzinskas/project-cstrike.git" },
+    };
+    const notes = await generateNotes({ preset: "conventionalcommits" }, release);
+    expect(notes).toContain("0.6.0");
+    expect(notes).toMatch(/### Features[\s\S]*play button/);
+    expect(notes).not.toContain("new page");
   });
 });
