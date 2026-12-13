@@ -5,6 +5,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 import { isEntry } from '../scripts/entry.ts'
+import { keep, trim } from '../scripts/trim-game-data.ts'
 
 test('build scripts know when Node started them, on every Node 24', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-entry-'))
@@ -24,6 +25,29 @@ test('build scripts know when Node started them, on every Node 24', () => {
     assert.equal(isEntry(url, other), false)
     assert.equal(isEntry(url, path.join(dir, 'missing.ts')), false)
     assert.equal(isEntry(url, undefined), false)
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('the game data CI caches holds what a server reads, and no sounds, textures or other maps', () => {
+  const maps = ['de_dust2']
+  for (const file of ['valve/liblist.gam', 'valve/delta.lst', 'valve/gfx.wad', 'valve/decals.wad', 'cstrike/decals.wad',
+    'cstrike/liblist.gam', 'cstrike/events/ak47.sc', 'cstrike/models/player/gign/gign.mdl', 'valve/sprites/laserbeam.spr',
+    'cstrike/maps/de_dust2.bsp', 'cstrike\\models\\w_c4.mdl']) assert.equal(keep(file, maps), true, file)
+  for (const file of ['valve/halflife.wad', 'cstrike/cs_dust.wad', 'cstrike/sound/radio/go.wav', 'cstrike/maps/de_nuke.bsp',
+    'cstrike/maps/de_dust2.res', 'cstrike/overviews/de_dust2.bmp', 'cstrike/dlls/cs.so', 'valve/media/gamestartup.mp3',
+    'other/liblist.gam', 'valve', 'readme.txt']) assert.equal(keep(file, maps), false, file)
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-trim-'))
+  try {
+    for (const file of ['valve/gfx.wad', 'valve/halflife.wad', 'cstrike/maps/de_dust2.bsp', 'cstrike/sound/a.wav']) {
+      fs.mkdirSync(path.join(dir, 'from', path.dirname(file)), { recursive: true })
+      fs.writeFileSync(path.join(dir, 'from', file), file)
+    }
+    assert.equal(trim(path.join(dir, 'from'), path.join(dir, 'to'), maps), 2)
+    assert.equal(fs.readFileSync(path.join(dir, 'to', 'cstrike', 'maps', 'de_dust2.bsp'), 'utf8'), 'cstrike/maps/de_dust2.bsp')
+    assert.ok(!fs.existsSync(path.join(dir, 'to', 'cstrike', 'sound')))
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }

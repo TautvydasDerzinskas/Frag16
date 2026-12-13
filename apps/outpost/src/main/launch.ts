@@ -5,11 +5,18 @@ import type { Settings } from '../shared/types.ts'
 import { prepare, writeAmxxConfig } from './amxx.ts'
 import { prepareBots, writeBotConfig } from './bots.ts'
 import { validate } from './config.ts'
+import { type ConsoleKind, consoleKind } from './console.ts'
 import { ruleCvars } from './rules.ts'
 import { build, botsInstalled, installed } from './runtime.ts'
 
-/** How to start the server; `bots` says YaPB loads with it, so bot settings can change while it runs. */
-export type Launch = { file: string; args: string[]; options: SpawnOptions & { cwd: string; env: NodeJS.ProcessEnv }; bots?: boolean }
+/**
+ * How to start the server; `bots` says YaPB loads with it, so bot settings can change while it runs, and `console`
+ * how its console is reached (standard streams unless given).
+ */
+export type Launch = {
+  file: string; args: string[]; options: SpawnOptions & { cwd: string; env: NodeJS.ProcessEnv }; bots?: boolean
+  console?: ConsoleKind
+}
 
 export function checkData(folder: string, map: string): void {
   if (!folder) throw Error('Choose a game folder in Settings.')
@@ -59,6 +66,6 @@ export function plan(data: unknown, root: string, bundle: string | null = null):
   } else if (process.platform === 'linux') {
     env.LD_LIBRARY_PATH = root
   }
-  return { file: path.join(root, build[2]), args, options: { cwd: root, env }, bots: botsInstalled(root) }
+  return { file: path.join(root, build[2]), args, options: { cwd: root, env }, bots: botsInstalled(root), console: consoleKind }
 }
 

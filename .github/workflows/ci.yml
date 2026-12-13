@@ -1,0 +1,134 @@
+# Typechecks and tests the repo, and runs Outpost on Linux and Windows: its unit and desktop tests, then a real
+# server with bots on each. Apple Silicon is tested locally (AMX Mod X needs it).
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The game data subset the live servers run on; bump the version when trim-game-data.ts changes.
+  GAME_DATA_KEY: game-data-de_dust2-v1
+
+jobs:
+  checks:
+    name: Typecheck and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/outpost/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix apps/outpost
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - run: npm run typecheck
+      - run: npm test
+
+  outpost:
+    name: Outpost on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/outpost
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/outpost/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Ubuntu 24.04 blocks the user namespaces Chromium's sandbox needs.
+      - if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Desktop test
+        shell: bash
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npm run test:desktop
+
+  game-data:
+    name: Game data
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .cache/game-data
+          key: ${{ env.GAME_DATA_KEY }}
+          enableCrossOsArchive: true
+          lookup-only: true
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Valve's dedicated server (app 90) downloads anonymously. Only the part a server reads is kept, in the
+      # repository's private cache; none of it is committed.
+      - name: Download the dedicated server's game data from Steam
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lib32gcc-s1
+          mkdir -p "$RUNNER_TEMP/steamcmd"
+          curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C "$RUNNER_TEMP/steamcmd"
+          # SteamCMD often needs more than one pass for app 90.
+          for attempt in 1 2 3 4 5; do
+            "$RUNNER_TEMP/steamcmd/steamcmd.sh" +force_install_dir "$RUNNER_TEMP/hlds" +login anonymous \
+              +app_set_config 90 mod cstrike +app_update 90 validate +quit || true
+            if [ -f "$RUNNER_TEMP/hlds/cstrike/maps/de_dust2.bsp" ] && [ -f "$RUNNER_TEMP/hlds/valve/gfx.wad" ]; then break; fi
+          done
+          node apps/outpost/scripts/trim-game-data.ts "$RUNNER_TEMP/hlds" .cache/game-data de_dust2
+          du -sh .cache/game-data
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .cache/game-data
+          key: ${{ env.GAME_DATA_KEY }}
+          enableCrossOsArchive: true
+
+  live:
+    name: Live server on ${{ matrix.os }}
+    needs: game-data
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/cache/restore@v6
+        with:
+          path: .cache/game-data
+          key: ${{ env.GAME_DATA_KEY }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
+      # Installs the engine, CS server module and YaPB from FWGS's releases, then runs a server with bots.
+      - run: node apps/outpost/tests/live-server.ts
+        env:
+          GAME_DATA_DIR: ${{ github.workspace }}/.cache/game-data

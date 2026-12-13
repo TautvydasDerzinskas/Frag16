@@ -6,6 +6,7 @@ import test, { type TestContext } from 'node:test'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { botCvars, names, prepareBots, validateBots, yapbConfig } from '../src/main/bots.ts'
 import { defaults, validate } from '../src/main/config.ts'
+import { stdioLink } from '../src/main/console.ts'
 import { refreshConfig } from '../src/main/launch.ts'
 import { botPath } from '../src/main/runtime.ts'
 import { Server } from '../src/main/server.ts'
@@ -105,7 +106,7 @@ test('bot changes reach a running server only when YaPB loaded with it', () => {
   for (const bots of [true, false]) {
     const server = new Server(() => { throw Error('not started here') })
     const settings: Settings = { ...defaults(), amxx: { enabled: false, plugins: [] } }
-    server.run = { settings, readyPlugins: new Set(), child, bots }
+    server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child), bots }
     sent.length = 0
     server.configure({ ...settings, bots: { ...settings.bots, enabled: true, skill: 3 } })
     assert.deepEqual(sent, bots ? ['yb_quota 6\n', 'yb_difficulty 3\n'] : [])
