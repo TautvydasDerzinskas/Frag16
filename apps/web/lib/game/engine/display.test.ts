@@ -14,6 +14,14 @@ describe("the engine's display", () => {
     for (ratio of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(ask()).toBe(1);
   });
 
+  it("keeps the import's signature, which Emscripten needs to put it in the function table", () => {
+    const original = Object.assign(() => 2, { sig: "d" });
+    const imports = { env: { emscripten_get_device_pixel_ratio: original as () => number } };
+    overridePixelRatio(imports, () => 0.8);
+    expect(imports.env.emscripten_get_device_pixel_ratio).not.toBe(original);
+    expect((imports.env.emscripten_get_device_pixel_ratio as { sig?: string }).sig).toBe("d");
+  });
+
   it("leaves imports without the entry alone", () => {
     expect(overridePixelRatio({}, () => 1)).toBe(false);
     expect(overridePixelRatio({ env: { emscripten_get_device_pixel_ratio: 2 } }, () => 1)).toBe(false);

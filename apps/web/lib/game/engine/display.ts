@@ -13,11 +13,16 @@ export type Display = {
 /** Answers the engine's pixel ratio import with `ratio`. False when the imports have no such entry. */
 export function overridePixelRatio(imports: WebAssembly.Imports, ratio: () => number): boolean {
   const env = imports.env as Record<string, unknown> | undefined;
-  if (!env || typeof env.emscripten_get_device_pixel_ratio !== "function") return false;
-  env.emscripten_get_device_pixel_ratio = () => {
+  const original = env?.emscripten_get_device_pixel_ratio;
+  if (!env || typeof original !== "function") return false;
+  const replacement = () => {
     const r = ratio();
     return Number.isFinite(r) && r > 0 ? r : 1;
   };
+  // Emscripten needs the signature to put a JavaScript import in the function table, should a library take its address.
+  const { sig } = original as { sig?: unknown };
+  if (sig !== undefined) Object.assign(replacement, { sig });
+  env.emscripten_get_device_pixel_ratio = replacement;
   return true;
 }
 
