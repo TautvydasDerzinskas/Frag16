@@ -6,13 +6,17 @@ import { analyzeCommits as analyze } from "@semantic-release/commit-analyzer";
 import { generateNotes as notes } from "@semantic-release/release-notes-generator";
 
 /**
- * What goes into Outpost's desktop app and Docker image: Outpost itself, the browser game client the image serves,
- * the shared packages they build from, the engine the image bundles, and the licence. A path ending in "/" is a folder.
+ * What goes into Outpost's desktop app and Docker image: Outpost itself, the play page the image serves (apps/play and
+ * the parts of the web app it builds from, as the Dockerfile copies them), the shared packages, the engine the image
+ * bundles, and the licence. A path ending in "/" is a folder.
  */
 export const SHIPPED = [
   "apps/outpost/",
+  "apps/play/",
   "apps/web/lib/game/",
   "apps/web/components/game/",
+  "apps/web/components/Icons.tsx",
+  "apps/web/app/globals.scss",
   "packages/content/",
   "packages/protocol/",
   "packages/theme/",
