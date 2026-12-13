@@ -69,7 +69,7 @@ describe("Outpost's releases", () => {
       ),
       lastRelease: { gitTag: "v0.5.0", version: "0.5.0" },
       nextRelease: { gitTag: "v0.6.0", version: "0.6.0" },
-      options: { repositoryUrl: "https://github.com/TautvydasDerzinskas/project-cstrike.git" },
+      options: { repositoryUrl: "https://github.com/TautvydasDerzinskas/Frag16.git" },
     };
     const notes = await generateNotes({ preset: "conventionalcommits" }, release);
     expect(notes).toContain("0.6.0");

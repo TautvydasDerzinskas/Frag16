@@ -67,7 +67,7 @@ up that volume to keep them. `latest` is always the newest release; each release
 
 More settings (other ports, downloading game data without opening the page) are in
 [apps/outpost/README.md](apps/outpost/README.md#docker). Prefer a desktop app? Outpost for Windows, macOS (Apple
-Silicon) and Linux is on the [releases page](https://github.com/TautvydasDerzinskas/project-cstrike/releases).
+Silicon) and Linux is on the [releases page](https://github.com/TautvydasDerzinskas/Frag16/releases).
 
 ## Layout
 
@@ -93,8 +93,8 @@ finds, or from a folder you name. Building AMX Mod X for Outpost needs an Apple 
 command line tools and python3.
 
 ```sh
-git clone https://github.com/TautvydasDerzinskas/project-cstrike.git
-cd project-cstrike
+git clone https://github.com/TautvydasDerzinskas/Frag16.git
+cd Frag16
 docker compose up -d          # Postgres and Valkey; skip if they're installed locally
 npm run setup                 # dependencies, .env, game data link, web client build, database migration
 npm run setup -- --amxx       # Apple Silicon: also build AMX Mod X for Outpost (a few minutes)
