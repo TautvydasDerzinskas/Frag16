@@ -276,7 +276,7 @@ test('the bot sentence says how many bots play beside the people online', () => 
   assert.equal(plain(botSentence(fillTo6, running(8, 0), 16)), '8 people online, so no bots are needed.')
   assert.equal(plain(botSentence(fillTo6, running(0, 0), 16)), 'No bots until someone joins.')
   assert.equal(
-    plain(botSentence({ ...fillTo6, waitForPlayer: false }, running(0, 6), 16)),
+    plain(botSentence({ ...fillTo6, playWhenEmpty: true }, running(0, 6), 16)),
     'No one online, so 6 bots play. One leaves each time someone joins.'
   )
   assert.equal(plain(botSentence({ ...fillTo6, enabled: false }, running(3, 0), 16)), 'Bots are off.')

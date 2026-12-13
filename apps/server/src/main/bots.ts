@@ -12,16 +12,19 @@ const teams = ['any', 'T', 'CT'] as const
 
 /**
  * Checks bot settings from disk or IPC (untrusted) and returns a clean copy. A setting missing from an older profile
- * takes its default. Bots fill to at most the server's player slots.
+ * takes its default, and an older profile's "wait for a person" becomes its opposite, playing on an empty server. Bots
+ * fill to at most the server's player slots.
  */
 export function validateBots(input: unknown, slots: number): Bots {
   if (input === undefined) return { ...defaultBots(), fill: Math.min(defaultBots().fill, slots) }
   if (typeof input !== 'object' || input === null || Array.isArray(input)) throw Error('Invalid bot settings.')
-  const { enabled, fill, skill, waitForPlayer, team } = input as Partial<Record<keyof Bots, unknown>>
+  const given = input as Partial<Record<keyof Bots | 'waitForPlayer', unknown>>
+  const { enabled, fill, skill, team, waitForPlayer } = given
+  const playWhenEmpty = given.playWhenEmpty ?? (typeof waitForPlayer === 'boolean' ? !waitForPlayer : waitForPlayer)
   const bots = defaultBots()
   for (const [key, value] of [
     ['enabled', enabled],
-    ['waitForPlayer', waitForPlayer]
+    ['playWhenEmpty', playWhenEmpty]
   ] as const) {
     if (value === undefined) continue
     if (typeof value !== 'boolean') throw Error('Invalid bot settings.')
@@ -50,7 +53,8 @@ export function botCvars(bots: Bots): string[] {
     // In fill mode the quota counts people too: bots make up the rest.
     'yb_quota ' + (bots.enabled ? bots.fill : 0),
     'yb_difficulty ' + bots.skill,
-    'yb_join_after_player ' + (bots.waitForPlayer ? '1' : '0'),
+    // Off, YaPB keeps its bots out of an empty server and kicks them when the last person leaves.
+    'yb_join_after_player ' + (bots.playWhenEmpty ? '0' : '1'),
     'yb_join_team ' + bots.team
   ]
 }

@@ -55,11 +55,11 @@ function describeBots(bots: Bots, state: ServerState, slots: number): Emphasis {
     return [
       { text: 'When the server runs, bots keep it at ' },
       { text: plural(total, 'player', 'players'), strong: true },
-      { text: bots.waitForPlayer ? ' once someone joins.' : '.' }
+      { text: bots.playWhenEmpty ? '.' : ' once someone joins.' }
     ]
   }
   const online = people(state)
-  if (bots.waitForPlayer && online === 0) return [{ text: 'No bots until someone joins.' }]
+  if (!bots.playWhenEmpty && online === 0) return [{ text: 'No bots until someone joins.' }]
   const count = botCount(bots, online, slots)
   const who = { text: online ? plural(online, 'person', 'people') : 'No one', strong: true }
   if (!count) return [who, { text: ' online, so no bots are needed.' }]

@@ -39,7 +39,7 @@ export function defaults(): Settings {
   return {
     name: 'My CS 1.6 Server',
     map: maps[0] ?? 'de_dust2',
-    slots: 16,
+    slots: 22,
     port: 27015,
     lan: false,
     listed: false,

@@ -40,8 +40,8 @@ export type Bots = {
   fill: number
   /** 0 to 4, Newbie to Godlike. */
   skill: number
-  /** No bots on an empty server: they come when a person joins and leave with the last one. */
-  waitForPlayer: boolean
+  /** Bots play on an empty server too. Off, they come when a person joins and leave with the last one. */
+  playWhenEmpty: boolean
   team: BotTeam
 }
 

@@ -39,8 +39,9 @@ export const steps: Record<Steps, readonly number[]> = {
 
 /**
  * Counter-Strike 1.6's own rules (the game library's defaults), except a round of two and a half minutes instead of
- * five, no shield, a countdown for the planted bomb, and dead players watching their own team through its players'
- * eyes rather than flying free or watching the enemy.
+ * five, three seconds of freeze time instead of six, thirty seconds to buy instead of ninety, no shield, a countdown
+ * for the planted bomb, and dead players watching their own team through its players' eyes rather than flying free or
+ * watching the enemy.
  */
 export function defaultRules(): Rules {
   return {
@@ -54,8 +55,8 @@ export function defaultRules(): Rules {
     kickTeamKillers: true,
     deadView: 'eyes',
     roundTime: 2.5,
-    freezeTime: 6,
-    buyTime: 1.5,
+    freezeTime: 3,
+    buyTime: 0.5,
     startMoney: 800
   }
 }
@@ -85,20 +86,20 @@ export const botApplies: Record<keyof Bots, Applies> = {
   enabled: 'now',
   fill: 'now',
   skill: 'now',
-  waitForPlayer: 'now',
+  playWhenEmpty: 'now',
   team: 'new bots'
 }
 
 export function defaultBots(): Bots {
-  return { enabled: false, fill: 6, skill: 2, waitForPlayer: true, team: 'any' }
+  return { enabled: false, fill: 6, skill: 2, playWhenEmpty: false, team: 'any' }
 }
 
 /**
  * How many bots play beside `players` people on a team, as YaPB's fill quota works it out: up to `fill` players in
- * all, none while waiting on an empty server, and always one slot left free for the next person to join.
+ * all, none on an empty server unless they play there too, and always one slot left free for the next person to join.
  */
 export function botCount(bots: Bots, players: number, slots: number): number {
-  if (!bots.enabled || (bots.waitForPlayer && players === 0)) return 0
+  if (!bots.enabled || (!bots.playWhenEmpty && players === 0)) return 0
   return Math.max(0, Math.min(bots.fill - players, slots - 1 - players))
 }
 

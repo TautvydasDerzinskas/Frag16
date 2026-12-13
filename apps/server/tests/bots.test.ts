@@ -35,6 +35,16 @@ test('a profile saved before bots existed has them off, and bots never fill past
   assert.deepEqual(validateBots({ enabled: true }, 16), { ...defaultBots(), enabled: true })
 })
 
+test('bots stay off an empty server unless the host says so, and older profiles keep their choice', () => {
+  assert.equal(defaultBots().playWhenEmpty, false)
+  assert.equal(validateBots({ playWhenEmpty: true }, 16).playWhenEmpty, true)
+  // Profiles saved before the switch was turned around had "wait for a person", its opposite.
+  assert.equal(validateBots({ waitForPlayer: false }, 16).playWhenEmpty, true)
+  assert.equal(validateBots({ waitForPlayer: true }, 16).playWhenEmpty, false)
+  assert.equal(validateBots({ playWhenEmpty: false, waitForPlayer: false }, 16).playWhenEmpty, false)
+  assert.ok(!('waitForPlayer' in validateBots({ waitForPlayer: false }, 16)))
+})
+
 test('bot settings of the wrong kind or out of range are refused', () => {
   for (const bad of [
     null,
@@ -48,6 +58,7 @@ test('bot settings of the wrong kind or out of range are refused', () => {
     { skill: 5 },
     { skill: 1.5 },
     { waitForPlayer: 1 },
+    { playWhenEmpty: 'yes' },
     { team: 'ct' },
     { team: 'spectator' }
   ]) {
@@ -55,10 +66,10 @@ test('bot settings of the wrong kind or out of range are refused', () => {
   }
 })
 
-test('bots fill the server up to their number, wait for a person and leave a slot free', () => {
+test('bots fill the server up to their number, stay off an empty one and leave a slot free', () => {
   const bots = { ...defaultBots(), enabled: true, fill: 6 }
   assert.equal(botCount(bots, 0, 16), 0, 'waiting for a person')
-  assert.equal(botCount({ ...bots, waitForPlayer: false }, 0, 16), 6)
+  assert.equal(botCount({ ...bots, playWhenEmpty: true }, 0, 16), 6)
   assert.equal(botCount(bots, 3, 16), 3)
   assert.equal(botCount(bots, 6, 16), 0)
   assert.equal(botCount(bots, 9, 16), 0)
@@ -67,12 +78,14 @@ test('bots fill the server up to their number, wait for a person and leave a slo
 })
 
 test("YaPB's variables follow the bot settings", () => {
-  assert.deepEqual(botCvars(on({ fill: 8, skill: 4, waitForPlayer: false, team: 'CT' }).bots), [
+  assert.deepEqual(botCvars(on({ fill: 8, skill: 4, playWhenEmpty: true, team: 'CT' }).bots), [
     'yb_quota 8',
     'yb_difficulty 4',
     'yb_join_after_player 0',
     'yb_join_team CT'
   ])
+  // By default YaPB keeps its bots out of an empty server.
+  assert.ok(botCvars(on().bots).includes('yb_join_after_player 1'))
   // Turned off, the quota drops to nothing and YaPB kicks its bots.
   assert.equal(botCvars(defaultBots())[0], 'yb_quota 0')
   const config = yapbConfig(on().bots).split('\n')
