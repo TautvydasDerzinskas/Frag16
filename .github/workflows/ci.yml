@@ -48,6 +48,10 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+      # frag16.com's pages: a build catches what the type check can't see in .astro files.
+      - run: npm run build -w @frag16/site
+        env:
+          ASTRO_TELEMETRY_DISABLED: 1
 
   server:
     name: Frag16 Server on ${{ matrix.os }}
