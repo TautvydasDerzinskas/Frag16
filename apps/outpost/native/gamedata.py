@@ -97,9 +97,9 @@ def master(folder, files):
     (folder / 'master.games.txt').write_text(MASTER_HEADER + entries.rstrip('\n') + '\n}\n')
 
 
-def write(upstream, regamedll, output):
-    """Writes common.games under output from upstream (AMX Mod X gamedata/common.games, patched) and ReGameDLL."""
-    upstream, output = Path(upstream), Path(output)
+def write(upstream, regamedll, root):
+    """Writes the gamedata folder at root from upstream (AMX Mod X gamedata/common.games, patched) and ReGameDLL."""
+    upstream, output = Path(upstream), Path(root) / 'common.games'
     files = sorted(p.relative_to(upstream) for folder in MEMBER_FOLDERS for p in (upstream / folder).glob('*.txt')
                    if p.name.startswith('offsets-'))
     texts = {f: (upstream / f).read_text() for f in files}
@@ -122,6 +122,10 @@ def write(upstream, regamedll, output):
     # fakemeta's get/set_gamerules_* natives read their own master file, with paths from that folder.
     rules = 'gamerules.games/'
     master(output / rules, [file[len(rules):] for file in shipped if file.startswith(rules)])
+    # The cstrike module stops unless it can read modules.games, upstream's x86 function signatures. It needs none
+    # of them when it reaches the game through the ReGameDLL API.
+    (Path(root) / 'modules.games').mkdir()
+    master(Path(root) / 'modules.games', [])
     missing = sorted(f'{c}::{m}' for c, m in pairs if (c, m) not in measured)
     print(f'gamedata: {len(offsets)} member offsets. Not in ReGameDLL: {", ".join(missing)}. '
           f'Changed type: {", ".join(changed) or "none"}.', flush=True)

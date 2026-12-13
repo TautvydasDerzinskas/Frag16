@@ -96,6 +96,9 @@ def compile_native():
           '-Iamxx/amxmodx'], ['-dynamiclib', '-lz'])
     csx = 'amxx/modules/cstrike/csx'
     build('csx_amxx.dylib', sources(csx), sdk + pawn + ['-I' + csx], ['-dynamiclib'])
+    # The CStrike module reaches the game through the ReGameDLL API. Its x86 detours build but never run.
+    cstrike = 'amxx/modules/cstrike/cstrike'
+    build('cstrike_amxx.dylib', sources(cstrike), sdk + pawn + ['-I' + cstrike], ['-dynamiclib'])
     for module in ['engine', 'fun', 'fakemeta', 'hamsandwich']:
         base = 'amxx/modules/' + module
         # The x86 LightStyle detour is not used by the ARM64 server.
@@ -143,7 +146,7 @@ def main():
         shutil.copytree('war3ft/configs/war3ft', OUTPUT / 'war3ft', dirs_exist_ok=True)
         # The core and its modules read gamedata, measured here for the Apple Silicon game library.
         shutil.rmtree(OUTPUT / 'gamedata', ignore_errors=True)
-        gamedata.write('amxx/gamedata/common.games', 'regamedll/regamedll', OUTPUT / 'gamedata/common.games')
+        gamedata.write('amxx/gamedata/common.games', 'regamedll/regamedll', OUTPUT / 'gamedata')
         # Outpost installs the gamedata only for a game library built from this revision.
         (OUTPUT / 'regamedll.txt').write_text(REPOS['regamedll'][1] + '\n')
         for pattern in ['*.dylib', '*.amxx']:
