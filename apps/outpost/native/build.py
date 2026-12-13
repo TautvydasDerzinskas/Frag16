@@ -70,6 +70,12 @@ def run(*args, **kwargs):
     subprocess.run(args, check=True, **kwargs)
 
 
+def archive(repo, tree, paths, output):
+    """Writes a tree of the repository to the tar file output, with the line ends its files were committed with. Git
+    would convert them as it checks out files: to CRLF on a Windows runner, where the patches would not apply."""
+    run('git', '-C', repo, '-c', 'core.autocrlf=false', 'archive', '-o', output, tree, *paths)
+
+
 def export_sources():
     for folder, (project, revision) in REPOS.items():
         repo = CACHE / project.split('/')[-1]
@@ -81,7 +87,7 @@ def export_sources():
         Path(folder).mkdir(parents=True, exist_ok=True)
         # Export only the War3FT source tree. No custom game media or binaries.
         tree = revision + ':war3ft' if folder == 'war3ft' else revision
-        run(*git, 'archive', '-o', Path.cwd() / 'src.tar', tree, *PATHS.get(folder, []))
+        archive(repo, tree, PATHS.get(folder, []), Path.cwd() / 'src.tar')
         run('tar', '-xf', 'src.tar', '-C', folder)
         patch = HERE / (folder + '.patch')
         if patch.exists():
