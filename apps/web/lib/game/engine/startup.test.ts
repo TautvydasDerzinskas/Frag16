@@ -14,6 +14,8 @@ describe("join commands", () => {
     expect(before).toContain("setinfo _hud web");
     // Number keys switch weapons at once, without the weapon menu.
     expect(before).toContain("hud_fastswitch 1");
+    // The radio menus as text menus, not touch-screen buttons a desktop never shows.
+    expect(before).toContain("_extended_menus 0");
   });
 
   it("scales the game's own HUD by the screen's pixel ratio, to the size of ours", () => {

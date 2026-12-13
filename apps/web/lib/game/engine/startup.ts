@@ -22,6 +22,9 @@ export function joinCommands(name: string, address: string, pixelRatio = 1): str
     "con_notifytime 0",
     // A number key switches straight to that slot's weapon, without the weapon menu in between.
     "hud_fastswitch 1",
+    // The radio menus (Z, X, C) as the text menus they are. With this on, cs16-client swaps them for touch-screen
+    // buttons, which a desktop never shows, so the radio keys opened nothing.
+    "_extended_menus 0",
     // The game's own HUD at the size of ours (set every time: the engine saves it between visits).
     `hud_scale ${hudScale(pixelRatio)}`,
     `name "${name}"`,
