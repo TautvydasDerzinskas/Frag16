@@ -238,6 +238,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--pa
 <header class="band">
   <div class="wrap">
     <h1>The server list: game modes and map pictures</h1>
+    <p class="lead"><b>Chosen: A, browser columns</b> (2026-12-13), built in <code>apps/site</code> (<code>src/scripts/servers.ts</code>, <code>src/lib/servers.ts</code>). The owner wants pictures of the real maps; until a source is cleared, every map shows its <b>name tile</b> (P0), and a picture goes in through <code>src/lib/maps.ts</code>.</p>
     <p class="lead">frag16.com's <b>Servers</b> page should show each server's <b>game mode</b> as a column with an icon,
       let you <b>filter and sort by mode</b>, and show a <b>mini picture of the map</b> in each row. Each option below is
       the servers page as it is now, in the Retro Panel theme, with those four things added a different way.</p>
@@ -261,7 +262,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--pa
     <div class="findings">
       <div class="find"><h3>Servers already send their mode</h3><p>Since 0.1.0 the status reply that frag16.com reads when a server registers, and every 3 minutes after, carries <code>mode</code>: <code>classic</code>, <code>zombie</code> or <code>war3</code>. The server works it out from its AMX Mod X plugins: Zombie Plague or War3FT, at most one, or classic. D1 has a <code>mode</code> column since <code>0001_servers.sql</code>. The page shows it only as a gold word after a non-classic server's name.</p></div>
       <div class="find"><h3>A new mode would have been refused <span class="tag">fixed on this branch</span></h3><p>The registry took only those three ids, so a server from a later release with a fourth mode would have been refused as "not a Frag16 Server". Now a missing or unknown mode is listed as <b>Other</b> (id <code>unknown</code>) until frag16.com learns it, and the ids are append-only.</p></div>
-      <div class="find"><h3>Filter and sort in the page <span class="tag todo">proposed</span></h3><p>The list is one small JSON that Cloudflare caches for 30 s under one key (at most 8 servers per address). Filtering it in the page is instant, costs no D1 reads and keeps that single cache entry. The URL keeps the choice (<code>/servers/?mode=zombie&amp;sort=map</code>), so a filtered list can be shared. API-side filters and paging can come if the list reaches thousands.</p></div>
+      <div class="find"><h3>Filter and sort in the page <span class="tag">built</span></h3><p>The list is one small JSON that Cloudflare caches for 30 s under one key (at most 8 servers per address). Filtering it in the page is instant, costs no D1 reads and keeps that single cache entry. The URL keeps the choice (<code>/servers/?mode=zombie&amp;sort=map</code>), so a filtered list can be shared. API-side filters and paging can come if the list reaches thousands.</p></div>
       <div class="find"><h3>25 maps, all stock</h3><p>A Frag16 Server runs only the 25 stock maps (<code>apps/server/src/main/config.ts</code> refuses others), so per-map art has a short, known list today. Custom maps, if they come, would need a fallback, which every picture source has anyway.</p></div>
     </div>
   </div>
@@ -280,7 +281,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--pa
   <div class="wrap">
     <div class="head">
       <div>
-        <h2 id="a-t"><span class="letter">A</span>Browser columns</h2>
+        <h2 id="a-t"><span class="letter">A</span>Browser columns<span class="rec">Chosen</span></h2>
         <p class="pitch">Today's list with a <b>Mode</b> column (icon and name), <b>headers that sort</b> like CS 1.6's own server browser, a <b>Mode</b> drop-down beside search, and a small map picture (48 × 30) before the map's name. On a phone the card gets the picture and the mode, and the drop-downs sort and filter.</p>
       </div>
       <div class="verdict">
@@ -354,7 +355,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--pa
         <tr><td>How the server knows</td><td>From its AMX Mod X plugins: Zombie Plague makes it <code>zombie</code>, War3FT <code>war3</code>, neither <code>classic</code>. Settings allow one game mode plugin, and plugins only change while it's stopped. Each game mode plugin now names its mode in one table, and a test fails if a new one doesn't. <span class="done">built</span></td></tr>
         <tr><td>Where it travels</td><td>In the status reply, not in the registration body: frag16.com takes everything about a server from the reply it checks from outside, at registration and every 3 minutes, so a mode change shows within 3 minutes of the restart. <code>StatusReply.mode</code> reads leniently (<code>ReportedMode</code>), <code>ListedServer.mode</code> is <code>classic | zombie | war3 | unknown</code>. <span class="done">built</span></td></tr>
         <tr><td>D1</td><td>No migration: <code>servers.mode TEXT NOT NULL</code> exists since <code>0001_servers.sql</code>, and the registry normalises what it reads back. Filtering in the page needs no index. P2 (outlines) would add a table and P3 (host pictures) an R2 bucket, after you choose.</td></tr>
-        <tr><td>Filter and sort</td><td>In the page, from the one cached list; the choice lives in the URL. Not built yet: it depends on the option you pick.</td></tr>
+        <tr><td>Filter and sort</td><td>In the page, from the one cached list; the mode and the sort live in the URL (<code>?mode=zombie&amp;sort=map&amp;dir=desc</code>, defaults left out). <span class="done">built</span></td></tr>
       </tbody>
     </table></div>
   </div>
