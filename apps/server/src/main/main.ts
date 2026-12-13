@@ -6,6 +6,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, type IpcMainInvokeEvent
 import { channels } from '../shared/types.ts'
 import * as amxx from './amxx.ts'
 import { type Controller, createController } from './controller.ts'
+import { GITHUB_RELEASES } from './github.ts'
 import { legacyUserData, moveLegacyUserData } from './legacy.ts'
 import { registryUrl } from './registry.ts'
 import * as tray from './tray.ts'
@@ -103,7 +104,9 @@ function configure() {
     },
     changed: refreshTray,
     registry: registryUrl(process.env.FRAG16_REGISTRY),
-    version: app.getVersion()
+    version: app.getVersion(),
+    install: 'desktop',
+    releases: GITHUB_RELEASES
   })
   for (const channel of channels) {
     const action = controller.handlers[channel]

@@ -8,11 +8,12 @@
 //   FRAG16_GAME_DATA set to steam to download missing game data at start, for hosts that never open the page
 //   FRAG16_LISTED    set to 0 to keep the server off Xash3D's master servers and frag16.com's list (listed by default)
 //   FRAG16_REGISTRY  frag16.com's server list, which a listed server registers with; 0 keeps it off that list only
-//   FRAG16_VERSION   the image's version, which the list shows (set when the image is built)
+//   FRAG16_VERSION   the image's version, which the list and the version check use (set when the image is built)
 import fs from 'node:fs'
 import path from 'node:path'
 import * as amxx from '../main/amxx.ts'
 import { createController } from '../main/controller.ts'
+import { GITHUB_RELEASES } from '../main/github.ts'
 import { registryUrl } from '../main/registry.ts'
 import { createWebServer } from './http.ts'
 import { loadPlay, playServer } from './play.ts'
@@ -38,7 +39,9 @@ const controller = createController({
   // decides who reaches it. It is listed on the master servers unless the host says not to.
   fixed: { folder: game, lan: true, listed: process.env.FRAG16_LISTED !== '0' },
   registry: registryUrl(process.env.FRAG16_REGISTRY),
-  version: process.env.FRAG16_VERSION ?? 'dev'
+  version: process.env.FRAG16_VERSION ?? 'dev',
+  install: 'docker',
+  releases: GITHUB_RELEASES
 })
 // The container's log shows the server's console too, from the lines written while the controller started.
 for (const { message } of controller.server.logs) console.log(message)

@@ -30,7 +30,8 @@ export function apply({
   state,
   hasTray,
   gameData,
-  listing
+  listing,
+  updates
 }: Snapshot): void {
   data = {
     settings,
@@ -44,7 +45,8 @@ export function apply({
     state,
     hasTray,
     gameData,
-    listing
+    listing,
+    updates
   }
   emit()
 }
