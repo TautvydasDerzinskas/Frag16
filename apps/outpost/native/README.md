@@ -8,6 +8,8 @@ These are local Apple Silicon adaptations, December 2026. Rebuild with `npm run 
 
 ## AMX Mod X core
 
+The core loads the common gamedata at start-up, as upstream does. The patch drops only the x86 `SV_DropClient` detour upstream sets up beside it. On a CS server, `menu_display` reads the player's joining state and open menu through that gamedata; `check_menus` shows a new-style menu to a fake client.
+
 Dynamic natives (`register_native`), which plugins use to share their APIs, normally run through x86 code that AMX Mod X writes at load time. The patch replaces it with a table of 1,024 compiled stubs, one per native, and returns the full 64-bit cell. The `check_natives_*` checks cover values, 64-bit cells, floats and by-reference parameters.
 
 The fakemeta module builds from the same revision. The patch defines its smallest 64-bit cell and fixes a type mismatch in string lengths. `check_fakemeta` covers float, vector, integer and string entity fields, an engine call and a forward from the game. Private data offsets that plugins write as numbers are x86 values and are wrong here.
