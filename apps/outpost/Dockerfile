@@ -51,7 +51,6 @@ RUN npm run build:web
 # workspace from the parts of the web app the game uses.
 FROM node:24-bookworm-slim AS play-build
 WORKDIR /repo
-ENV HUSKY=0
 COPY package.json package-lock.json .npmrc tsconfig.base.json ./
 COPY apps/web/package.json apps/web/tsconfig.json apps/web/
 COPY apps/gateway/package.json apps/gateway/
@@ -61,7 +60,9 @@ COPY packages packages
 COPY tools/dev-bridge/package.json tools/dev-bridge/
 COPY tools/dev-content/package.json tools/dev-content/
 COPY tools/host-sim/package.json tools/host-sim/
-RUN npm ci --workspace @outpost/play --no-audit --no-fund
+# Only the play page's packages. No install scripts: the root's would set up git hooks with a husky it doesn't install
+# here, and none of these packages needs one.
+RUN npm ci --workspace @outpost/play --ignore-scripts --no-audit --no-fund
 COPY apps/web/app/globals.scss apps/web/app/
 COPY apps/web/components/Icons.tsx apps/web/components/
 COPY apps/web/components/game apps/web/components/game
