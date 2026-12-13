@@ -18,7 +18,7 @@
     "icons": "node scripts/icons.ts",
     "predist": "node scripts/predist.ts && npm run build",
     "dist": "electron-builder",
-    "build:amxx": "python3 native/build.py"
+    "build:amxx": "node scripts/build-amxx.ts"
   },
   "devDependencies": {
     "@outpost/theme": "file:../../packages/theme",
@@ -51,7 +51,13 @@
       "identity": "-"
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "extraResources": [
+        {
+          "from": "build/amxx-win32-x64",
+          "to": "amxx-win32-x64"
+        }
+      ]
     },
     "linux": {
       "target": "AppImage",

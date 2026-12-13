@@ -1,0 +1,2 @@
+# git apply needs the patches byte for byte: some carry the CRLF line ends of the upstream files they change.
+*.patch -text

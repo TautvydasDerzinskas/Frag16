@@ -87,6 +87,11 @@ test('Xash launch binds locally, writes only its own config and checks every map
   assert.throws(() => plan({ ...settings, rotate:true }, root), /de_inferno/)
   assert.ok(plan({ ...settings, lan:true }, root, bundle).args.includes('0.0.0.0'))
   assert.equal(launch.bots, false)
+  // Only a bundle with debug symbols (the Windows one) points the engine's crash handler at them.
+  assert.equal(launch.options.env._NT_SYMBOL_PATH, process.env._NT_SYMBOL_PATH)
+  fs.mkdirSync(path.join(bundle, 'symbols'))
+  const symbols = plan(settings, root, bundle).options.env._NT_SYMBOL_PATH ?? ''
+  assert.equal(symbols.split(';')[0], path.join(bundle, 'symbols'))
 })
 
 test('a launch loads YaPB after AMX Mod X when it is installed', { skip: !build || !botPath }, t => {

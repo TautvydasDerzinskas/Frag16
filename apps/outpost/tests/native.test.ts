@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { pythonCommand } from '../scripts/build-amxx.ts'
 
 /** The lines one of native/'s patches adds to a file, without the line ending. */
 function addedTo(name: string, file: string): string[] {
@@ -81,15 +84,41 @@ const CSTRIKE_GAMEDATA = `"Games"
 
 // Without the buy aliases the cstrike module can't tell what a typed buy command buys, so CS_OnBuyAttempt and
 // CS_OnBuy never fire for one, and Outpost's shield rule could not block it.
-/** Runs a Python expression with native/gamedata.py imported as gamedata and the input text as `text`. */
-function gamedata(expression: string, input: string): string {
+/** Runs a Python script with native/ on its import path. Its arguments start at sys.argv[2]. */
+function python(script: string, args: string[] = [], input = '', env?: NodeJS.ProcessEnv): string {
   const native = fileURLToPath(new URL('../native', import.meta.url))
-  const script = `import sys; sys.path.insert(0, sys.argv[1]); import gamedata; text = sys.stdin.read(); print(${expression}, end="")`
-  // Windows installs Python 3 as python, without a python3 command.
-  const python = process.platform === 'win32' ? 'python' : 'python3'
+  const code = `import sys; sys.path.insert(0, sys.argv[1]); ${script}`
   // Python's stdout writes \r\n line ends on Windows; the file gamedata.py writes is the same text.
-  return execFileSync(python, ['-I', '-c', script, native], { input, encoding: 'utf8' }).replaceAll('\r\n', '\n')
+  return execFileSync(pythonCommand(), ['-I', '-c', code, native, ...args], { input, encoding: 'utf8', env })
+    .replaceAll('\r\n', '\n')
 }
+
+/** Runs a Python expression with native/gamedata.py imported as gamedata and the input text as `text`. */
+const gamedata = (expression: string, input: string): string =>
+  python(`import gamedata; text = sys.stdin.read(); print(${expression}, end="")`, [], input)
+
+// A Windows runner checks out files with core.autocrlf=true, and git archive converts the files it writes the same
+// way. The patches change upstream's files as they were committed, so they would not apply to CRLF copies.
+test('the build exports sources with the line ends they were committed with', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-archive-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  // The Windows runner's setting, in place of this machine's git configuration.
+  const config = path.join(dir, 'gitconfig')
+  fs.writeFileSync(config, '[core]\n\tautocrlf = true\n')
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: '1' }
+  const repo = path.join(dir, 'repo')
+  const identity = ['-c', 'user.name=Outpost', '-c', 'user.email=outpost@example.invalid']
+  const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...identity, ...args], { env, stdio: 'pipe' })
+  fs.mkdirSync(repo)
+  git('init', '-q')
+  fs.writeFileSync(path.join(repo, 'source.c'), 'int a;\nint b;\n')
+  git('add', 'source.c')
+  git('commit', '-q', '-m', 'source')
+  const output = path.join(dir, 'source.tar')
+  const hex = python('import build, tarfile; build.archive(sys.argv[2], "HEAD", [], sys.argv[3]); ' +
+    'print(tarfile.open(sys.argv[3]).extractfile("source.c").read().hex(), end="")', [repo, output], '', env)
+  assert.equal(Buffer.from(hex, 'hex').toString(), 'int a;\nint b;\n')
+})
 
 test("the cstrike module's gamedata keeps upstream's buy aliases and leaves out its x86 signatures", () => {
   const kept = gamedata('gamedata.items_only(text)', CSTRIKE_GAMEDATA)
@@ -139,12 +168,122 @@ const MEMBER_GAMEDATA = `"Games"
 
 // AMX Mod X reads the offset under its own platform's name, so a Linux build with only "mac" offsets would find none.
 test('gamedata gives each member the offset measured here, under the platform name AMX Mod X reads', () => {
-  for (const key of ['mac', 'linux']) {
+  for (const key of ['mac', 'linux', 'windows']) {
     const text = gamedata(`gamedata.rewrite(text, {("CBasePlayer", "m_iAccount"): 1184}, "${key}")`, MEMBER_GAMEDATA)
     const offsets = [...text.matchAll(/^\t*"(windows|linux|mac)"\s+"(\d+)"$/gm)].map(([, name, value]) => [name, value])
     assert.deepEqual(offsets, [[key, '1184']], key)
     assert.match(text, /"type"\s+"integer"/)
   }
+})
+
+// The master files list gamedata paths, and fakemeta's game rules master takes those under "gamerules.games/". A path
+// written as Windows prints it has backslashes, so on Windows that master listed nothing and get/set_gamerules_* failed.
+test('gamedata master files list paths with forward slashes on every system', () => {
+  const listed = python('import gamedata\nfrom pathlib import PureWindowsPath as Path\n' +
+    'root = Path(r"C:\\g\\common.games")\n' +
+    'print(gamedata.relative(root / "gamerules.games" / "cstrike" / "offsets-chalflifemultiplay.txt", root), end="")')
+  assert.equal(listed, 'gamerules.games/cstrike/offsets-chalflifemultiplay.txt')
+})
+
+// The program that measures offsets was compiled without the build's flags for the system, so on Windows it lacked
+// the switch for Visual Studio's C++ library, which then refused the runner's clang.
+test('gamedata compiles its measuring program with the flags the build passes', () => {
+  const calls = python('import gamedata, json, types\n' +
+    'calls = []\n' +
+    'def run(args, **options):\n    calls.append([str(a) for a in args])\n' +
+    '    return types.SimpleNamespace(returncode=0, stderr="")\n' +
+    'gamedata.subprocess.run = run\n' +
+    'gamedata.subprocess.check_output = lambda args, **options: "/sdk" if args[0] == "xcrun" else ""\n' +
+    'gamedata.measure([], "regamedll", ["-DOUTPOST_BUILD_FLAG"])\n' +
+    'print(json.dumps(calls), end="")')
+  const [compile] = JSON.parse(calls) as string[][]
+  assert.ok(compile?.includes('-DOUTPOST_BUILD_FLAG'))
+})
+
+// The Windows game library is built with MSVC, which ReGameDLL's build gives its own definitions in place of the POSIX
+// ones that rename Windows functions. Layouts are measured, and war3_game.cpp compiled, with the game's own.
+test("gamedata measures with the definitions ReGameDLL's own build uses on each system", () => {
+  const windows = gamedata('" ".join(gamedata.defines("Windows"))', '').split(' ')
+  const linux = gamedata('" ".join(gamedata.defines("Linux"))', '').split(' ')
+  for (const shared of ['REGAMEDLL_API', 'REGAMEDLL_FIXES', 'USE_QSTRING']) {
+    assert.ok(windows.includes(shared) && linux.includes(shared), shared)
+  }
+  assert.ok(windows.includes('_CRT_SECURE_NO_WARNINGS'))
+  assert.ok(!windows.some(name => name === '_LINUX' || name.startsWith('_stricmp=')), 'no POSIX renames on Windows')
+  assert.ok(linux.includes('_LINUX') && linux.includes('_stricmp=strcasecmp'))
+})
+
+// The Pawn compiler posts a message to the window that started it, if any, when it is done. Without user32 the
+// Windows program failed to link, after every library had built.
+test('the Windows Pawn compiler links the Windows library it calls', () => {
+  const link = python('import build; print(" ".join(build.TARGETS[("Windows", "AMD64")].program), end="")').split(' ')
+  assert.ok(link.includes('-luser32'))
+})
+
+// The compiler rewinds its sources to positions fgetpos gave. In Windows' text mode those are wrong in a file with LF
+// line ends, so the Windows compiler read War3FT's lines out of place and failed with errors no other system had.
+test('the Pawn compiler reads its sources in binary mode, as on POSIX', () => {
+  assert.ok(addedTo('amxx.patch', 'compiler/libpc300/sc1.c').includes('  return fopen(filename,"rb");'))
+})
+
+// Without symbols, the engine's crash handler names only the nearest export of a crashing library, so a crash in the
+// Windows core showed up as GiveFnptrsToDll. Each Windows library gets a PDB, shipped in the bundle's symbols folder.
+test('the Windows libraries are built with debug symbols for crash reports', () => {
+  const script = 'import build, json; print(json.dumps(build.TARGETS[("Windows", "AMD64")]._asdict()), end="")'
+  const target = JSON.parse(python(script)) as { flags: string[], shared: string[] }
+  assert.ok(target.flags.includes('-g') && target.flags.includes('-gcodeview'), 'CodeView debug information')
+  assert.ok(target.shared.includes('-g'), 'the linker writes a PDB')
+})
+
+// Modules share the core's AMX structure through the module SDK, which declared usertags as longs where the core has
+// pointers. On 64-bit Windows a long is 4 bytes, so the fields after it moved, and loading a plugin from a module (CSX's
+// csstats.amxx) cleared memory past the module's copy and crashed the server.
+test("the module SDK's AMX structure matches the core's on 64-bit Windows", () => {
+  assert.ok(addedTo('amxx.patch', 'public/sdk/amxxmodule.h').includes('  void _FAR *usertags[AMX_USERNUM] PACKED;'))
+})
+
+// Metamod finds a hook's details and a plugin's function by adding an offset to a table's address, which it held in an
+// unsigned long. On 64-bit Windows that is 4 bytes, so the address was cut and the first game call crashed the server.
+test("Metamod's hook lookups keep the whole table address on 64-bit Windows", () => {
+  const lines = addedTo('metamod-p.patch', 'metamod/api_hook.cpp')
+  assert.ok(lines.includes('\treturn(*(void**)((const char *)api_table + func_offset));'), 'the function lookup')
+  assert.ok(lines.includes('\treturn((const api_info_t *)((const char *)api_info_tables[api] + api_info_offset));'),
+    'the hook details lookup')
+})
+
+// The build works in a temporary folder of the cache. A failed build stayed in it, and Windows can't delete the folder
+// a program is in, so each failure left a copy of every source tree behind.
+test('the build leaves its temporary folder when it fails', () => {
+  const left = python('import build, os, tempfile\n' +
+    'start = os.getcwd()\nfolder = tempfile.mkdtemp()\n' +
+    'try:\n    with build.inside(folder):\n        raise RuntimeError("failed")\nexcept RuntimeError:\n    pass\n' +
+    'os.rmdir(folder)\nprint(os.getcwd() == start, end="")')
+  assert.equal(left, 'True')
+})
+
+// Visual Studio's C++ library stops the build with a static_assert when clang is older than the one it ships with, as
+// the Windows runner's LLVM is. Every library includes it, so nothing built there.
+test('the Windows build takes any clang with C++14 for the Visual Studio C++ library', () => {
+  const flags = python('import build; print(" ".join(build.TARGETS[("Windows", "AMD64")].flags), end="")').split(' ')
+  assert.ok(flags.includes('-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH'))
+})
+
+// ReGameDLL's headers break into the debugger with raise(SIGTRAP) under any clang. Windows has no SIGTRAP, so
+// war3_game.cpp and the gamedata program failed to compile there. MSVC, which builds the Windows game, uses
+// __debugbreak.
+test("ReGameDLL's headers break into the debugger the MSVC way in a Windows build", () => {
+  const lines = addedTo('regamedll.patch', 'regamedll/public/tier0/platform.h')
+  const posix = '#if (defined(__GNUC__) || defined(__clang__)) && !defined(_WIN32)'
+  assert.ok(lines.includes(posix), 'raise(SIGTRAP) is POSIX only')
+})
+
+// The Microsoft ABI emits an inline function with an extern declaration in every file that includes it. bot.h declared
+// AreBotsAllowed extern, so war3_game.cpp carried its definition, which reads a global only the game library has, and
+// the Windows core failed to link.
+test("ReGameDLL's headers leave AreBotsAllowed inline in a Windows build", () => {
+  const lines = addedTo('regamedll.patch', 'regamedll/game_shared/bot/bot.h')
+  assert.ok(lines.includes('bool AreBotsAllowed();'))
+  assert.ok(!lines.includes('extern bool AreBotsAllowed();'))
 })
 
 // Metamod's POSIX code (dlopen, paths, the module handle) was switched from Linux to Apple for the Mac build. It must
@@ -184,10 +323,45 @@ test('Metamod exports the physics interface Xash creates entities through', () =
 })
 
 // CBaseEntity::pev follows the 8-byte vtable pointer in every 64-bit build. Ham Sandwich reads entities through it.
-test('the virtual gamedata puts pev after an 8-byte vtable pointer on Linux and macOS', () => {
+test('the virtual gamedata puts pev after an 8-byte vtable pointer on every system', () => {
   const lines = addedTo('amxx.patch', 'gamedata/common.games/virtual.games/cstrike/offsets-common.txt')
-  assert.ok(lines.some(line => /^\s+"linux"\s+"8"$/.test(line)), 'linux')
-  assert.ok(lines.some(line => /^\s+"mac"\s+"8"$/.test(line)), 'mac')
+  for (const key of ['windows', 'linux', 'mac']) {
+    assert.ok(lines.some(line => new RegExp(`^\\s+"${key}"\\s+"8"$`).test(line)), key)
+  }
+})
+
+// Upstream emulates x86 thiscall on Windows with __fastcall and a dummy second argument. A 64-bit Windows build has one
+// calling convention, where the dummy would shift every argument, so it takes the portable code as other systems do.
+test("Ham Sandwich's 64-bit Windows build calls the game as other systems do", () => {
+  for (const file of ['call_funcs.cpp', 'hook_callbacks.cpp', 'hook_callbacks.h']) {
+    const lines = addedTo('amxx.patch', 'modules/hamsandwich/' + file)
+    assert.ok(lines.includes('#if defined(_WIN32) && !defined(_WIN64)'), file)
+    assert.ok(lines.includes('#else'), file)
+  }
+})
+
+// MSVC returns a class from a member function through a pointer passed after this, which a plain function pointer
+// would put first. Calls to the game and the hook entry points both follow the member function's order on Windows.
+test("Ham Sandwich passes a Vector's return buffer after this on 64-bit Windows", () => {
+  const hook = addedTo('amxx.patch', 'modules/hamsandwich/hook.h').join('\n')
+  assert.match(hook, /#if defined\(_WIN64\)\n\tVector out;\n\treinterpret_cast<Vector \*\(\*\)\(void \*, Vector \*, A\.\.\.\)>\(func\)\(self, &out, args\.\.\.\);/)
+  const entry = addedTo('amxx.patch', 'modules/hamsandwich/ham_entry.h').join('\n')
+  assert.match(entry, /#if defined\(_WIN64\)\n\tstatic Vector \*Call\(void \*self, Vector \*out, A\.\.\. args\)/)
+  for (const file of ['call_funcs.cpp', 'hook_callbacks.cpp']) {
+    const lines = addedTo('amxx.patch', 'modules/hamsandwich/' + file)
+    assert.equal(lines.filter(line => line.includes('CallVector')).length, 5, file)
+    assert.ok(!lines.some(line => /reinterpret_cast<Vector\s*\(\*\)/.test(line)), `${file} calls no Vector function directly`)
+  }
+})
+
+// Metamod's Win32 build names an x86-decorated GiveFnptrsToDll for export, which a 64-bit build doesn't have. Xash
+// finds entities through Metamod's lookup, which must use GetProcAddress there.
+test('Metamod builds for 64-bit Windows', () => {
+  const exports = addedTo('metamod-p.patch', 'metamod/h_export.cpp')
+  assert.ok(exports.includes('#if defined(_WIN32) && !defined(_WIN64) && !defined(__GNUC__) && defined (_MSC_VER)'))
+  const lookup = addedTo('metamod-p.patch', 'metamod/osdep_linkent_xash.cpp')
+  assert.ok(lookup.includes('static DLHANDLE gamedll_module_handle = 0;'))
+  assert.ok(lookup.some(line => line.includes('(LINK_ENTITY_FN)DLSYM( gamedll_module_handle , szName );')))
 })
 
 // Upstream reads a Linux library's symbols with a 32-bit ELF parser, which misreads a 64-bit one.
