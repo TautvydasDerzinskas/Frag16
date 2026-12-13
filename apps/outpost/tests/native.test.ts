@@ -149,6 +149,14 @@ test('Metamod keeps its POSIX code for Linux as well as Apple', () => {
   assert.match(platform, /\t#define PLATFORM_DLEXT\t"\.so"/)
 })
 
+// Its 64-bit Linux code turns a known game's _i386.so name into _amd64.so. It kept strstr's result in a char *, which
+// gcc allows but clang, which native/build.py uses, rejects for a const string, so the Linux build stopped there.
+test("Metamod's 64-bit Linux code keeps strstr's result in a const pointer", () => {
+  const lines = addedTo('metamod-p.patch', 'metamod/game_support.cpp')
+  assert.ok(lines.includes('\t\tconst char *suffix;'))
+  assert.ok(lines.includes('\t\tif((suffix = strstr(knownfn, "_i386.so")) ||'))
+})
+
 // CBaseEntity::pev follows the 8-byte vtable pointer in every 64-bit build. Ham Sandwich reads entities through it.
 test('the virtual gamedata puts pev after an 8-byte vtable pointer on Linux and macOS', () => {
   const lines = addedTo('amxx.patch', 'gamedata/common.games/virtual.games/cstrike/offsets-common.txt')

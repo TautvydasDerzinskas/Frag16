@@ -205,6 +205,33 @@ index b12a3f3..c7c7d76 100644
          
  #endif /* _WIN32 */ 
  
+diff --git a/metamod/game_support.cpp b/metamod/game_support.cpp
+index 0f4ea38..3cfe0c4 100644
+--- a/metamod/game_support.cpp
++++ b/metamod/game_support.cpp
+@@ -148,14 +148,16 @@ mBOOL DLLINTERNAL setup_gamedll(gamedll_t *gamedll) {
+ 		knownfn=known->linux_so;
+ 	#ifdef __x86_64__
+ 		//AMD64: convert _i386.so to _amd64.so
+-		if((cp = strstr(knownfn, "_i386.so")) ||
+-		   (cp = strstr(knownfn, "_i486.so")) ||
+-		   (cp = strstr(knownfn, "_i586.so")) ||
+-		   (cp = strstr(knownfn, "_i686.so"))) {
++		// Outpost: strstr on a const string gives a const pointer in C++.
++		const char *suffix;
++		if((suffix = strstr(knownfn, "_i386.so")) ||
++		   (suffix = strstr(knownfn, "_i486.so")) ||
++		   (suffix = strstr(knownfn, "_i586.so")) ||
++		   (suffix = strstr(knownfn, "_i686.so"))) {
+ 		   	//make sure that it's the ending that has "_iX86.so"
+-		   	if(cp[strlen("_i386.so")] == 0) {
++		   	if(suffix[strlen("_i386.so")] == 0) {
+ 				STRNCPY(fixname_amd64, known->linux_so, 
+-					MIN(((size_t)cp - (size_t)knownfn) + 1, 
++					MIN(((size_t)suffix - (size_t)knownfn) + 1, 
+ 					sizeof(fixname_amd64)));
+ 				strncat(fixname_amd64, "_amd64.so", sizeof(fixname_amd64));
+ 				
 diff --git a/metamod/h_export.cpp b/metamod/h_export.cpp
 index 0d0feb1..cc1cc26 100644
 --- a/metamod/h_export.cpp
