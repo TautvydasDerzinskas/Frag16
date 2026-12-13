@@ -1,5 +1,5 @@
 // The Docker image's entry: Outpost's controller and web server. Bundled to dist-web/web.cjs, next to the page in
-// dist-web/web/.
+// dist-web/web/ and, when the image has it, the play page in dist-web/play/ (apps/play).
 //   OUTPOST_DATA      the data volume: settings, the engine folder and the game data (default /data)
 //   OUTPOST_ENGINE    the engine the image was built with (default /opt/outpost/engine-v1)
 //   OUTPOST_AMXX      the AMX Mod X bundle (default /opt/outpost/<bundle name>)
@@ -12,10 +12,12 @@ import path from 'node:path'
 import * as amxx from '../main/amxx.ts'
 import { createController } from '../main/controller.ts'
 import { createWebServer } from './http.ts'
+import { loadPlay, playServer } from './play.ts'
 import { seedEngine } from './seed.ts'
 
 const data = process.env.OUTPOST_DATA ?? '/data'
 const root = path.join(data, 'engine-v1')
+const game = path.join(data, 'game')
 const seed = process.env.OUTPOST_ENGINE ?? '/opt/outpost/engine-v1'
 const port = Number(process.env.OUTPOST_WEB_PORT ?? 8080)
 const steamcmd = process.env.OUTPOST_STEAMCMD ?? '/opt/steamcmd/steamcmd.sh'
@@ -31,14 +33,23 @@ const controller = createController({
   changed: () => controller.server.emit('refresh', controller.snapshot()),
   // In a container the game data is in the volume, and the server listens on every interface: Docker's port mapping
   // decides who reaches it. It is listed on the master servers unless the host says not to.
-  fixed: { folder: path.join(data, 'game'), lan: true, listed: process.env.OUTPOST_LISTED !== '0' }
+  fixed: { folder: game, lan: true, listed: process.env.OUTPOST_LISTED !== '0' }
 })
 // The container's log shows the server's console too, from the lines written while the controller started.
 for (const { message } of controller.server.logs) console.log(message)
 controller.server.on('log', ({ message }: { message: string }) => console.log(message))
-const server = createWebServer(controller, path.join(__dirname, 'web'))
+const play = loadPlay({
+  dir: path.join(__dirname, 'play'),
+  game,
+  server: path.join(root, 'cstrike'),
+  running: () => playServer(controller.snapshot())
+})
+const server = createWebServer(controller, path.join(__dirname, 'web'), play)
 server.listen(port, () =>
-  console.log(`Outpost: the control page is at http://localhost:${port}/ (port ${port} in the container).`)
+  console.log(
+    `Outpost: the control page is at http://localhost:${port}/ (port ${port} in the container)` +
+      (play ? `, and the game at http://localhost:${port}/play/.` : '.')
+  )
 )
 if (process.env.OUTPOST_GAME_DATA === 'steam' && !controller.snapshot().gameData.found) {
   // A failed download is in the log already; the page offers it again.

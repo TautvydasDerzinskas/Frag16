@@ -1,12 +1,14 @@
-// The dock on the right: status lamp, name, address, Start/Stop, capacity and network.
+// The dock on the right: status lamp, name, address, Start/Stop, capacity and network. Also the header's controls
+// that go with them: Hide, the address in a browser, and Play where Outpost serves the play page.
 import { $, on } from '../dom.ts'
 import { notify } from '../notify.ts'
 import { capacityLabel } from '../settings-view.ts'
 import { type AppData, current, needsSetup } from '../store.ts'
 import { select } from '../tabs.ts'
-import { capacity, networkLabel, pageAddress, toggle } from '../view.ts'
+import { capacity, networkLabel, pageAddress, playButton, toggle } from '../view.ts'
 
 const api = () => window.outpost
+let playPage: string | null = null
 
 export function init(data: AppData): void {
   const hide = $<HTMLButtonElement>('#hide')
@@ -21,6 +23,14 @@ export function init(data: AppData): void {
   // In a browser the address stays in the header on every tab, as on a phone the dock shows only with the Server tab.
   $('#headerAddress').hidden = !api().web
   on('#headerAddress', 'click', copy, notify)
+  const play = $<HTMLButtonElement>('#play')
+  void api()
+    .playPage()
+    .then(page => {
+      playPage = page
+      play.hidden = !page
+    })
+  on('#play', 'click', () => void (playPage && window.open(playPage, '_blank', 'noopener')), notify)
   on(
     '#toggle',
     'click',
@@ -45,6 +55,8 @@ export function render(data: AppData): void {
   const address = api().web ? pageAddress(data.address, location.hostname) : data.address
   $('#address span').textContent = address
   $('#headerAddress span').textContent = address
+  const play = $<HTMLButtonElement>('#play')
+  Object.assign(play, playButton(state.status))
   const view = toggle(state.status, needsSetup(data))
   const button = $<HTMLButtonElement>('#toggle')
   button.disabled = state.status === 'Stopping'

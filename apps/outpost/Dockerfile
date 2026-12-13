@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 # Outpost in one container: a Counter-Strike 1.6 server (Xash3D FWGS, the CS server module, Metamod-P, AMX Mod X and
-# YaPB) and the web page that runs it, on port 8080. Valve's game data is never in the image: the page downloads it
-# from Steam into the /data volume, or you mount a folder holding valve and cstrike at /data/game.
+# YaPB), the web page that runs it, on port 8080, and the play page at /play/ that joins it from a browser. Valve's
+# game data is never in the image: the page downloads it from Steam into the /data volume, or you mount a folder
+# holding valve and cstrike at /data/game.
 # Build from the repository root (Linux x64 only, the engine's and SteamCMD's platform):
 #   docker build --platform linux/amd64 -f apps/outpost/Dockerfile -t outpost .
 #   docker run -d -p 8080:8080 -p 27015:27015/udp -v outpost:/data outpost
@@ -45,6 +46,34 @@ COPY apps/outpost/scripts scripts
 COPY apps/outpost/src src
 RUN npm run build:web
 
+# The play page (apps/play): the web client's game screen and the server side behind it, with the engine's files from
+# npm and the Counter-Strike client's from jsDelivr, checked against their pins. It is built in the repository's root
+# workspace from the parts of the web app the game uses.
+FROM node:24-bookworm-slim AS play-build
+WORKDIR /repo
+COPY package.json package-lock.json .npmrc tsconfig.base.json ./
+COPY apps/web/package.json apps/web/tsconfig.json apps/web/
+COPY apps/gateway/package.json apps/gateway/
+COPY apps/worker/package.json apps/worker/
+COPY apps/play/package.json apps/play/
+COPY packages packages
+COPY tools/dev-bridge/package.json tools/dev-bridge/
+COPY tools/dev-content/package.json tools/dev-content/
+COPY tools/host-sim/package.json tools/host-sim/
+# Only the play page's packages. No install scripts: the root's would set up git hooks with a husky it doesn't install
+# here, and none of these packages needs one.
+RUN npm ci --workspace @outpost/play --ignore-scripts --no-audit --no-fund
+COPY apps/web/app/globals.scss apps/web/app/
+COPY apps/web/components/Icons.tsx apps/web/components/
+COPY apps/web/components/game apps/web/components/game
+COPY apps/web/lib/game apps/web/lib/game
+COPY apps/outpost/src apps/outpost/src
+COPY apps/play apps/play
+RUN npm run build --workspace @outpost/play -- /play
+
+FROM scratch AS play
+COPY --from=play-build /play /
+
 # SteamCMD, which downloads the game data. Its first run updates it from Steam, which sometimes takes more than one try
 # (as in CI's game-data job), so the image ships it updated and a container's first run doesn't depend on that.
 FROM debian:bookworm-slim AS steamcmd
@@ -67,6 +96,7 @@ COPY --from=steamcmd --chown=node:node /opt/steamcmd /opt/steamcmd
 COPY --from=amxx / /opt/outpost/amxx-linux-x64
 COPY --from=engine / /opt/outpost/engine-v1
 COPY --from=app /repo/apps/outpost/dist-web /opt/outpost
+COPY --from=play / /opt/outpost/play
 COPY LICENSE /opt/outpost/LICENSE
 RUN mkdir /data && chown node:node /data
 USER node

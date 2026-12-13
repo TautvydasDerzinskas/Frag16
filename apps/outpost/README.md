@@ -91,7 +91,7 @@ Precompiled 32-bit scripts need recompiling from trusted `.sma` source. The buil
 
 ## Docker
 
-The Docker image runs the same server, with AMX Mod X and YaPB, and serves Outpost's controls as a web page on port 8080: the same tabs as the app, with a phone layout. CI publishes it to `ghcr.io/tautvydasderzinskas/outpost` from `main` (tag `latest`) and with each Outpost release, under the release's version (`1.2.3`, `1.2`), the same version as the desktop apps on that release (see Releases in the root README). It runs on Linux x64 hosts.
+The Docker image runs the same server, with AMX Mod X and YaPB, and serves Outpost's controls as a web page on port 8080: the same tabs as the app, with a phone layout. It also serves the play page at `/play/` (built from `apps/play`), which joins the server from the browser: **Play** in the header opens it while the server is online. Its game reaches the server through a WebSocket at `/play/socket` that only the page's own origin may open, bridged to the server's UDP port on the container's loopback. CI publishes it to `ghcr.io/tautvydasderzinskas/outpost` from `main` (tag `latest`) and with each Outpost release, under the release's version (`1.2.3`, `1.2`), the same version as the desktop apps on that release (see Releases in the root README). It runs on Linux x64 hosts.
 
 ```sh
 docker run -d --name outpost --restart unless-stopped \
@@ -105,7 +105,7 @@ The `/data` volume keeps the settings, the engine folder and the game data. The 
 
 The server is listed on Xash3D's master servers unless you set `OUTPOST_LISTED=0`. Players on the internet reach it when the host's UDP port is reachable: forward it at the router if the host is behind one. Publish the port under the same number on both sides of `-p`. To use another port, change **UDP port** in Settings and publish that one (`-p 27016:27016/udp`).
 
-**The page has no sign-in yet.** Anyone who reaches port 8080 can start, stop and reconfigure the server and type console commands. Publish it only to a network you trust, or bind it to the host (`-p 127.0.0.1:8080:8080`) and reach it through an SSH tunnel.
+**The page has no sign-in yet.** Anyone who reaches port 8080 can start, stop and reconfigure the server, type console commands and play from the browser. Publish it only to a network you trust, or bind it to the host (`-p 127.0.0.1:8080:8080`) and reach it through an SSH tunnel.
 
 | Variable | Default | What |
 |---|---|---|
@@ -113,7 +113,7 @@ The server is listed on Xash3D's master servers unless you set `OUTPOST_LISTED=0
 | `OUTPOST_GAME_DATA` | unset | `steam` downloads missing game data at start, for hosts that never open the page |
 | `OUTPOST_WEB_PORT` | `8080` | The page's TCP port inside the container |
 
-To build the image yourself, run `docker build --platform linux/amd64 -f apps/outpost/Dockerfile -t outpost .` from the repository root. It builds AMX Mod X as CI does and downloads the engine from FWGS's releases; Valve's game data is never in the image. CI builds it on every run, passing in the engine it keeps cached and the AMX Mod X its `amxx` job built (`--build-context engine=… --build-context amxx=…`), so its image build downloads nothing from GitHub, and checks it with `tests/docker-smoke.ts`: the first-run download offer, then a server started from the page's API that answers queries with AMX Mod X loaded and stops on `docker stop`. Run it locally with `node tests/docker-smoke.ts <image> <folder holding valve and cstrike>`. For development without Docker, `node scripts/install-engine.ts <folder>` installs a stamped engine, and `OUTPOST_DATA=<data folder> OUTPOST_ENGINE=<that folder> npm run start:web` serves the page.
+To build the image yourself, run `docker build --platform linux/amd64 -f apps/outpost/Dockerfile -t outpost .` from the repository root. It builds AMX Mod X as CI does, downloads the engine from FWGS's releases, and builds the play page in the root workspace (`npm run build -w @outpost/play`), which fetches the Counter-Strike client build from jsDelivr and checks it against its pins; Valve's game data is never in the image. CI builds it on every run, passing in the engine it keeps cached and the AMX Mod X its `amxx` job built (`--build-context engine=… --build-context amxx=…`), so its image build downloads nothing from GitHub, and checks it with `tests/docker-smoke.ts`: the first-run download offer, then a server started from the page's API that answers queries with AMX Mod X loaded, a play page that lists the map's files and reaches the server through its bridge, and a server that stops on `docker stop`. Run it locally with `node tests/docker-smoke.ts <image> <folder holding valve and cstrike>`. For development without Docker, `node scripts/install-engine.ts <folder>` installs a stamped engine, and `OUTPOST_DATA=<data folder> OUTPOST_ENGINE=<that folder> npm run start:web` serves the page; build the play page with `npm run build -w @outpost/play -- apps/outpost/dist-web/play` from the repository root to serve it too.
 
 GitHub creates the package as private on its first publish, because this repository is private. Its owner makes it public once, in the package's settings under **Change visibility**.
 
@@ -140,7 +140,7 @@ The app is TypeScript and SCSS. `npm run build` (`scripts/build.ts`) bundles it 
 | `src/preload/` | Sandboxed preload exposing the typed `window.outpost` API |
 | `src/renderer/` | The window (layout A, "launcher tabs"): one module per tab, pure view logic in `view.ts` and `format.ts` |
 | `src/renderer/styles/` | SCSS on the shared Retro Panel theme (`packages/theme`), loaded in cascade layers |
-| `src/web/` | The Docker image's web server: the controller's channels as `POST /api/<channel>`, its events over server-sent events |
+| `src/web/` | The Docker image's web server: the controller's channels as `POST /api/<channel>`, its events over server-sent events, and the play page (`play.ts` loads `apps/play`'s server side and says what it may use) |
 | `src/shared/` | Types shared by all of them |
 
 The desktop test runs Electron with a temporary profile. After `npm run build:amxx`, set `AMXX=1` to include plugin controls and persistence. In live mode this also tests switching off a single plugin, then disabling Infection and verifying Ultimate Sounds, StatsX, Vote kick, Grenade drops and Admins remain running. Set `ENGINE` to an existing trusted engine directory to copy it for the test and skip downloading. Set `LIVE=1` to install the runtime into that profile and exercise a real server with local `server-data/` on UDP 27057. Set `ROTATE=1` as well to test a one-minute transition with the macOS dashboard minimized. The default tests use synthetic player replies and require loopback socket access.

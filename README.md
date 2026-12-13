@@ -9,8 +9,9 @@ and lets people join them from the browser. Theme: Retro Panel. Layout: launcher
 
 ## Host a server with Docker
 
-Outpost's Docker image runs a Counter-Strike 1.6 server (Xash3D FWGS with AMX Mod X, its plugins and YaPB bots) and
-a web page to control it, in one container. It's free, needs no account, and works offline.
+Outpost's Docker image runs a Counter-Strike 1.6 server (Xash3D FWGS with AMX Mod X, its plugins and YaPB bots), a
+web page to control it and a page to play on it from the browser, in one container. It's free, needs no account, and
+works offline.
 
 **You need** an x64 (amd64) machine running Docker, about 2 GB of free disk, and a few minutes. Linux is the
 supported host: a home server or a small VPS is plenty. Docker Desktop on Windows and Intel Macs also runs it; Apple
@@ -49,9 +50,14 @@ Silicon Macs can only emulate it and aren't supported.
    port 27015 through the machine's firewall and forward it at your router. The server is listed on Xash3D's
    master servers unless you set `-e OUTPOST_LISTED=0`. Players join with a Xash3D FWGS client: Steam's
    Counter-Strike 1.6 can't join Xash3D servers.
+5. **Play from the browser.** While the server is online, **Play** in the page's header opens the game in a new tab
+   (`http://<the machine's address>:8080/play/`) and joins your server, with nothing to install. The first join
+   downloads about 150 MB of game files from the container. The browser keeps them for the next time only when the
+   page is on `localhost` (such as through the SSH tunnel below) or HTTPS; over plain HTTP on another address it
+   downloads them again on each join.
 
 **Keep the page private.** Anyone who can open port 8080 can start, stop and reconfigure the server and type
-console commands. Publish it only to a network you trust, or bind it to the machine
+console commands, and play on it from the browser. Publish it only to a network you trust, or bind it to the machine
 (`-p 127.0.0.1:8080:8080`) and reach it through an SSH tunnel (`ssh -L 8080:localhost:8080 you@server`).
 
 **Updating:** `docker compose pull && docker compose up -d`, or `docker pull` the image and run the `docker run`
@@ -68,6 +74,7 @@ Silicon) and Linux is on the [releases page](https://github.com/TautvydasDerzins
 | --- | --- |
 | `apps/outpost` | Outpost, the Electron desktop app that runs CS 1.6 dedicated servers with AMX Mod X. Own `package.json` and lockfile; not an npm workspace yet. See `apps/outpost/README.md`. |
 | `apps/web` | Next.js 16 site: server list, accounts, and later clans, chat, friends, leaderboards and the game page. Server-rendered for SEO. |
+| `apps/play` | The play page Outpost's Docker image serves at `/play/`: the web client's game screen joining the image's server, and its server side (content and the WebSocket bridge). |
 | `apps/gateway` | Fastify service for hosts: registration, host-link WebSocket, round-stats intake. Later also browser realtime and WebRTC signaling. |
 | `apps/worker` | Applies round stats in batches, keeps the live server list, does partition and key upkeep. Scale it by running more copies. |
 | `packages/protocol` | Zod schemas and constants shared by everything, plus the JSON Schema export for Outpost. |
@@ -144,8 +151,10 @@ pre-commit hook (husky and lint-staged, installed by `npm install`) lints the st
 ### Releases
 
 Outpost's version comes from the commits on `main` (semantic-release, `.releaserc.json`), and only from those that
-change what Outpost ships: `apps/outpost`, the browser client (`apps/web/lib/game`, `apps/web/components/game`),
-`packages/content`, `packages/protocol`, `packages/theme`, the engine action and the licence. A `feat` makes a minor
+change what Outpost ships: `apps/outpost`, the play page (`apps/play`) and the browser client it builds from
+(`apps/web/lib/game`, `apps/web/components/game`, the web app's icons and global styles), `packages/content`,
+`packages/protocol`, `packages/theme`, the engine action and the licence (`SHIPPED` in
+`scripts/outpost-release.ts`). A `feat` makes a minor
 release, a `fix` or `perf` a patch, a breaking change (`feat!:` or `BREAKING CHANGE:`) a major one. After every check
 on main passes, CI tags the version, builds the desktop apps for macOS (Apple Silicon), Windows and Linux on a draft
 GitHub release, publishes the Docker image under the same version (beside `latest`), then publishes the release. The

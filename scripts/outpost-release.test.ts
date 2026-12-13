@@ -4,6 +4,8 @@ import { outpostCommits, outpostPlugin, ships } from "./outpost-release.ts";
 const files: Record<string, string[]> = {
   outpost: ["apps/outpost/src/main/server.ts"],
   client: ["apps/web/components/game/overlay/Hud.tsx", "docs/game-client.md"],
+  play: ["apps/play/src/page/main.tsx"],
+  icons: ["apps/web/components/Icons.tsx"],
   theme: ["packages/theme/scss/_tokens.scss"],
   site: ["apps/web/app/page.tsx", "apps/gateway/src/server.ts"],
   db: ["packages/db/src/schema.ts"],
@@ -19,9 +21,11 @@ const context = (...commits: { hash: string; message: string }[]) => ({
 });
 
 describe("Outpost's releases", () => {
-  it("counts commits to Outpost, the browser client it serves, its packages and the licence", () => {
+  it("counts commits to Outpost, the play page it serves and what that builds from, its packages and the licence", () => {
     expect(ships(files.outpost!)).toBe(true);
     expect(ships(files.client!)).toBe(true);
+    expect(ships(files.play!)).toBe(true);
+    expect(ships(files.icons!)).toBe(true);
     expect(ships(files.theme!)).toBe(true);
     expect(ships(files.licence!)).toBe(true);
   });

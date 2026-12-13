@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CS16_VERSION, parseFileList } from "@outpost/content/node";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-export const CS16_VERSION = "0.1.2";
 export const VENDOR_DIR = join(ROOT, ".cache", "vendor", `cs16-client@${CS16_VERSION}`);
 export const OUT_DIR = join(ROOT, "tools", "dev-content", "out");
 
@@ -24,6 +24,6 @@ export const SERVER_DIR = resolve(
 );
 
 /** Game files any match opens (packages/content/data/base-files.txt). */
-export const BASE_LIST = readFileSync(join(ROOT, "packages", "content", "data", "base-files.txt"), "utf8")
-  .split("\n")
-  .filter((line) => line && !line.startsWith("#"));
+export const BASE_LIST = parseFileList(
+  readFileSync(join(ROOT, "packages", "content", "data", "base-files.txt"), "utf8"),
+);

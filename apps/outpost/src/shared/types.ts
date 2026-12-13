@@ -178,6 +178,8 @@ export type OutpostApi = {
   clear(): Promise<void>
   copy(kind: 'address' | 'logs'): Promise<void>
   hide(): Promise<unknown>
+  /** The play page's address, where this Outpost serves one (the Docker image built with apps/play), or null. */
+  playPage(): Promise<string | null>
   onState(callback: (state: ServerState) => void): void
   onLog(callback: (entry: LogEntry) => void): void
   onRefresh(callback: (snapshot: Snapshot) => void): void

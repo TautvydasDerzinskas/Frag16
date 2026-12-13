@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["dom", "dom.iterable", "ES2023"],
+    "jsx": "react-jsx",
+    // The server side reads Outpost's contract and plugin catalog (apps/outpost/src) directly.
+    "allowImportingTsExtensions": true,
+    // The page is the web app's game screen.
+    "paths": { "@/*": ["../web/*"] }
+  },
+  "include": ["src", "scripts"]
+}

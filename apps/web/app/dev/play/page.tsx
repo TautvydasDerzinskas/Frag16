@@ -31,6 +31,7 @@ export default async function DevPlayPage({ searchParams }: { searchParams: Prom
       loginHref="/login?next=/dev/play"
       contentBase={`${content}/content`}
       bridge={{ kind: "dev", url: process.env.NEXT_PUBLIC_DEV_BRIDGE_URL ?? "ws://127.0.0.1:4101" }}
+      exit={{ href: "/", label: "Back to servers" }}
     />
   );
 }

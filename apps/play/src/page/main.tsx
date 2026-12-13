@@ -1,0 +1,35 @@
+// Outpost's play page: the web client's game screen (apps/web), joining the server the Docker image runs through the
+// bridge beside the page. scripts/build.ts bundles it, with next/link as a plain link (link.tsx).
+import { createRoot } from "react-dom/client";
+import "@/app/globals.scss";
+import { GameScreen, type GameExit } from "@/components/game/GameScreen";
+import { Offline } from "./Offline";
+import { loadServer, playerName, socketUrl } from "./server";
+
+/** The page's storage, or null where the browser refuses it (some private windows throw on access). */
+function pageStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+const exit: GameExit = { href: "../", label: "Back to Outpost" };
+const root = createRoot(document.getElementById("root")!);
+const load = await loadServer((url) => fetch(url, { cache: "no-store" }));
+if (load.kind === "offline") root.render(<Offline message={load.message} exit={exit} />);
+else {
+  document.title = `${load.server.name} · Outpost`;
+  root.render(
+    <GameScreen
+      server={load.server}
+      name={playerName(pageStorage())}
+      guest={false}
+      loginHref=""
+      contentBase="content/"
+      bridge={{ kind: "outpost", url: socketUrl(location.href) }}
+      exit={exit}
+    />,
+  );
+}

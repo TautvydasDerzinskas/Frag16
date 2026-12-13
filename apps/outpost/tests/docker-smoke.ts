@@ -1,7 +1,8 @@
 // Runs the Docker image the way a host would and checks it end to end. SteamCMD runs. With no game data, the page
 // offers the download and the server would be listed. With game data in the volume (and unlisted, for a check), a
-// server started from the page's API answers queries with AMX Mod X loaded, stops cleanly, and the container stops on
-// SIGTERM. CI runs it on the image it built.
+// server started from the page's API answers queries with AMX Mod X loaded, the play page lists the map's files and
+// its bridge reaches the server, the server stops cleanly, and the container stops on SIGTERM. CI runs it on the image
+// it built.
 //   node tests/docker-smoke.ts <image> <folder holding valve and cstrike>
 import assert from 'node:assert/strict'
 import { execFile as execFileCallback } from 'node:child_process'
@@ -10,7 +11,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
-import { query } from '../src/main/query.ts'
+import { parseInfo, query } from '../src/main/query.ts'
 import type { Snapshot } from '../src/shared/types.ts'
 
 const execFile = promisify(execFileCallback)
@@ -41,6 +42,45 @@ async function call<T>(name: string, arg?: unknown): Promise<T> {
   const { result, error } = (await response.json()) as { result?: T; error?: string }
   if (error) throw Error(`${name}: ${error}`)
   return result as T
+}
+
+/** The server's answer to a query sent through the play page's bridge, as the browser game's packets go. */
+async function queryThroughBridge(): Promise<Buffer> {
+  const socket = new WebSocket(`ws://127.0.0.1:${WEB}/play/socket`)
+  socket.binaryType = 'arraybuffer'
+  try {
+    return await new Promise<Buffer>((resolve, reject) => {
+      socket.addEventListener('open', () =>
+        socket.send(Buffer.from('\xff\xff\xff\xffTSource Engine Query\0', 'latin1'))
+      )
+      socket.addEventListener('message', event => resolve(Buffer.from(event.data as ArrayBuffer)))
+      socket.addEventListener('error', () => reject(Error("The play page's bridge didn't open.")))
+      setTimeout(() => reject(Error("No answer through the play page's bridge.")), 5000)
+    })
+  } finally {
+    socket.close()
+  }
+}
+
+/** The play page, its content for the map being played, and its bridge to the server. */
+async function checkPlay(map: string): Promise<void> {
+  const play = `http://127.0.0.1:${WEB}/play/`
+  assert.match(await (await fetch(play)).text(), /play\.js/, 'the play page is in the image')
+  const server = (await (await fetch(play + 'server.json')).json()) as { map: string }
+  assert.equal(server.map, map)
+  const manifest = (await (await fetch(`${play}content/manifest.json?map=${map}`)).json()) as {
+    engine: Record<string, { size: number }>
+    files: { path: string }[]
+  }
+  assert.ok(
+    manifest.files.some(file => file.path === `cstrike/maps/${map}.bsp`),
+    'the manifest lists the map'
+  )
+  const engine = await fetch(play + 'content/engine/xash.wasm')
+  assert.equal((await engine.arrayBuffer()).byteLength, manifest.engine.xash?.size, 'the engine downloads')
+  const info = await until('an answer through the bridge', 15, async () => parseInfo(await queryThroughBridge()))
+  assert.equal(info.map, map)
+  console.log(`The play page lists ${manifest.files.length} files for ${map}, and its bridge reaches the server.`)
 }
 
 /** A data volume the container's user (uid 1000) can write, with the game data in it or not. */
@@ -122,6 +162,7 @@ async function main(): Promise<void> {
       'AMX Mod X loads'
     )
     console.log(`Online: ${info.name} on ${info.map}, AMX Mod X loaded.`)
+    await checkPlay(info.map)
     await call('stop')
     await until('the server to stop', 20, async () => (await call<Snapshot>('snapshot')).state.status === 'Offline')
     await call('start')
