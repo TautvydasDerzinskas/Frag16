@@ -1,6 +1,7 @@
-# Typechecks and tests the repo, and runs Outpost on Linux and Windows: its unit and desktop tests, then a real
-# server with bots on each. On both it also builds AMX Mod X and runs its checks in a server. Apple Silicon is
-# tested locally. It builds and checks Outpost's Docker image too, and publishes it from main and version tags.
+# Lints, format-checks, typechecks and tests the repo, and runs Outpost on Linux and Windows: its unit and desktop
+# tests, then a real server with bots on each. On both it also builds AMX Mod X and runs its checks in a server.
+# Apple Silicon is tested locally. It builds and checks Outpost's Docker image too, and publishes it from main and
+# version tags.
 name: CI
 
 on:
@@ -20,7 +21,7 @@ env:
 
 jobs:
   checks:
-    name: Typecheck and tests
+    name: Lint, typecheck and tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,6 +37,8 @@ jobs:
       - run: npm ci --prefix apps/outpost
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - run: npm run lint
+      - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
 
