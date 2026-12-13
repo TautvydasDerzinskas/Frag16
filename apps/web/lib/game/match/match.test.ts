@@ -9,7 +9,16 @@ import { RADIO_TABS, radioCalls } from "./radio";
 import { decode, MessageReader } from "./messages";
 import { scoreRows } from "./scoreboard";
 import { formatStatus } from "./statusBar";
-import { chatListeners, replacedByUs, takeCentreText, takeHudText, takeWar3Award } from "./attach";
+import {
+  chatListeners,
+  HIDE,
+  replacedByUs,
+  STOCK_ELEMENTS,
+  stockHudBits,
+  takeCentreText,
+  takeHudText,
+  takeWar3Award,
+} from "./attach";
 import { CHAT_KEPT, PRINT } from "./chat";
 import { lexicon } from "./lexicon";
 import { MatchStore } from "./store";
@@ -864,5 +873,18 @@ describe("chat", () => {
     for (let i = 0; i < CHAT_KEPT + 3; i++) s = withChat(s, draft, i);
     expect(s.chat).toHaveLength(CHAT_KEPT);
     expect(s.chat.map((l) => l.id)).toEqual(Array.from({ length: CHAT_KEPT }, (_, i) => i + 4));
+  });
+});
+
+describe("the HideWeapon bits the in-game screens send", () => {
+  it("leave the radar on when the client's health and armour are switched off by their Draws", () => {
+    expect(STOCK_ELEMENTS).toEqual(["health", "armour", "scenario"]);
+    // HIDE.health hides the radar too (cs16-client's CHudRadar::Draw), so it must stay clear.
+    expect(stockHudBits(true) & HIDE.health).toBe(0);
+    expect(stockHudBits(true)).toBe(HIDE.timer | HIDE.money);
+  });
+
+  it("hide health and armour the old way, radar and all, when the Draws can't be switched off", () => {
+    expect(stockHudBits(false)).toBe(HIDE.health | HIDE.timer | HIDE.money);
   });
 });
