@@ -14,7 +14,7 @@ The profile points to `server-data/` in this workspace. Keep that folder in plac
 
 On macOS, click the arrow beside **Settings**, minimize the window, or close it. Outpost moves to the menu bar and hides its Dock icon. The server, map timer and status checks stay active while the Mac is awake. The hidden dashboard pauses its clock and receives the latest logs and status when restored.
 
-Click the crosshair and server icon in the menu bar to check the current map and player count, start or stop hosting, copy the address, or choose **Show Outpost**. Opening the application again also restores the same window. Choose **Quit Outpost** to shut down the server and exit. On Windows, the corresponding menu is in the system tray. On Linux, closing the window exits the app.
+Click the crosshair and server icon in the menu bar to check the current map and player count, start or stop hosting, copy the address, or choose **Show Outpost**. Opening the application again also restores the same window. Choose **Quit Outpost** to shut down the server and exit. On Windows and Linux, the corresponding menu is in the system tray. On a Linux desktop that shows no status icons, open Outpost again to bring its window back.
 
 ## New installations
 
@@ -22,7 +22,7 @@ Click the crosshair and server icon in the menu bar to check the current map and
 2. Choose **Browse** and select a trusted game-data folder containing both `valve/` and `cstrike/`. Checks include `valve/gfx.wad`, `cstrike/liblist.gam` and the selected map files in `cstrike/maps/`. The engine mounts this folder through its read-only search path. It can execute game configuration from there, so use a trusted installation.
 3. Save settings, then click **Start server**. Click **Stop server** to stop hosting.
 
-The macOS build was tested on Apple Silicon. It is ad-hoc signed for local use and has not been notarized. The package also defines Intel macOS, x64 Windows and x64 Linux runtime paths. Those platforms require native testing. The installer uses the OS tar utility, including support for 7z on Windows.
+Outpost is tested on Apple Silicon macOS, and in CI on x64 Linux and Windows: its unit and desktop tests, then a real server with bots, and on Linux AMX Mod X's in-server checks. The macOS build is ad-hoc signed for local use and has not been notarized. The package also defines Intel macOS runtime paths, which are untested. The installer uses the OS tar utility, including support for 7z on Windows.
 
 ## Hosting and joining
 
@@ -45,9 +45,9 @@ The shield rule needs AMX Mod X, because Outpost's own `outpost_rules` plugin bl
 
 Engines installed before Outpost had bots lack YaPB. Choose **Download YaPB** under **Bots**: it downloads the CS server module again, checks its digest and adds only YaPB. Where AMX Mod X runs, YaPB loads as a Metamod plugin. Elsewhere it loads in front of the game library. For a map without a navigation graph, YaPB downloads one from its graph database on GitHub, checking TLS against the root certificates that ship with Outpost. Nothing is uploaded. Outpost writes YaPB's settings and its own list of bot names to `engine-v1/cstrike/addons/yapb/conf/` on each start.
 
-## AMX Mod X on Apple Silicon
+## AMX Mod X
 
-Open **Plugins** while stopped. On Apple Silicon, the core, **Ultimate Sounds** and **StatsX** are required on every launch. The app upgrades older profiles automatically and preserves optional selections. Each switch saves immediately for that server. Restart hosting to apply changes.
+Outpost builds AMX Mod X for Apple Silicon and Linux x64 so far. Open **Plugins** while stopped. There, the core, **Ultimate Sounds** and **StatsX** are required on every launch. The app upgrades older profiles automatically and preserves optional selections. Each switch saves immediately for that server. Restart hosting to apply changes.
 
 | Plugin | Default | What it does |
 | --- | --- | --- |
@@ -74,9 +74,9 @@ Precompiled 32-bit scripts need recompiling from trusted `.sma` source. The buil
 
 1. Place reviewed, core-only Pawn source in `native/plugins/` alongside the examples. Use a short lowercase filename such as `example.sma`.
 2. Add the matching ID (`example`), display name and description to `catalog` in `src/main/amxx.ts`. Selection is per profile. No renderer-supplied paths or native libraries are accepted.
-3. On an Apple Silicon Mac with Python 3.9+, Git and Xcode command line tools, run `npm run build:amxx`, then `npm start`. Enable the new entry under **Plugins** and verify it after a map change. Rebuild the desktop package to update an installed copy.
+3. With Python 3.9+ and Git, on an Apple Silicon Mac with the Xcode command line tools or on Linux x64 with clang and the zlib headers, run `npm run build:amxx`, then `npm start`. Enable the new entry under **Plugins** and verify it after a map change. Rebuild the desktop package to update an installed copy.
 
-`native/build.py` fetches pinned Git revisions for AMX Mod X, AMTL, Metamod-P and the HL SDK into an ignored cache. It patches fresh source exports, compiles the libraries and Pawn compiler, then packages 8-byte-cell plugin images. Apple Silicon packaging runs this step automatically. The local bundle includes upstream license notices, modified Metamod and AMX sources, build patches and plugin source under `Contents/Resources/amxx-darwin-arm64/`. Other platforms keep the direct server launch.
+`native/build.py` fetches pinned Git revisions for AMX Mod X, AMTL, Metamod-P and the HL SDK into an ignored cache. It patches fresh source exports, compiles the libraries and Pawn compiler, then packages 8-byte-cell plugin images. Packaging runs this step automatically on both. The bundle includes upstream license notices, modified Metamod and AMX sources, build patches and plugin source under the app's resources, in `amxx-darwin-arm64/` or `amxx-linux-x64/`. Other platforms keep the direct server launch.
 
 ## Development
 
@@ -84,7 +84,7 @@ Use Node.js 24 or newer and npm. The app has no production npm dependencies.
 
 ```sh
 npm ci
-# On Apple Silicon, build the required plugins before the first development launch.
+# On Apple Silicon or Linux x64, build the required plugins before the first development launch.
 npm run build:amxx
 npm start            # builds dist/ and opens the app
 npm run typecheck
