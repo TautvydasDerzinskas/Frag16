@@ -3,8 +3,7 @@
 import { engineProcess, type Launch } from "../../../apps/outpost/src/main/launch.ts";
 import type { Settings } from "../../../apps/outpost/src/shared/types.ts";
 
-type Config = Pick<Settings, "name" | "rules">;
-export type PlainServer = { engine: string; gameDir: string; port: number; map: string } & Config & Pick<Settings, "bots">;
+export type PlainServer = { engine: string; gameDir: string; port: number; map: string } & Pick<Settings, "name" | "rules" | "bots">;
 /** Outpost's bots.prepareBots: sets YaPB up and returns the arguments that load it. */
 type PrepareBots = (root: string, settings: Pick<Settings, "bots">, metamod: boolean) => string[];
 
@@ -12,8 +11,10 @@ type PrepareBots = (root: string, settings: Pick<Settings, "bots">, metamod: boo
  * `writeConfig` is Outpost's own (launch.writeConfig): it writes server.cfg, which sets the hostname and game rules.
  * `prepareBots` is too; without Metamod, YaPB loads as the game library and loads the game.
  */
-export function plainLaunch(server: PlainServer, writeConfig: (root: string, config: Config) => void, prepareBots: PrepareBots): Launch {
-  writeConfig(server.engine, server);
+export function plainLaunch(server: PlainServer, writeConfig: (root: string, config: Pick<Settings, "name" | "rules" | "listed">) => void,
+  prepareBots: PrepareBots): Launch {
+  // A development server is never listed on the master servers.
+  writeConfig(server.engine, { ...server, listed: false });
   const { file, env } = engineProcess(server.engine);
   return {
     file,

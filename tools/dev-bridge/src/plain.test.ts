@@ -21,6 +21,8 @@ describe("plainLaunch", () => {
     const config = readFileSync(join(engine, "cstrike", "server.cfg"), "utf8");
     expect(config).toContain('hostname "Local test"');
     expect(config).toContain("mp_friendlyfire 1");
+    expect(config).toMatch(/^sv_lan 1$/m);
+    expect(config).toMatch(/^public 0$/m);
     expect(launch.args).toEqual(expect.arrayContaining(["-port", "27116", "-rodir", "/games/hl", "+map", "de_inferno"]));
     // The engine's program on this system (xash on Linux), which finds its libraries in the engine folder.
     expect(launch.file).toBe(join(engine, build?.[2] ?? ""));
