@@ -176,6 +176,15 @@ test('gamedata gives each member the offset measured here, under the platform na
   }
 })
 
+// The master files list gamedata paths, and fakemeta's game rules master takes those under "gamerules.games/". A path
+// written as Windows prints it has backslashes, so on Windows that master listed nothing and get/set_gamerules_* failed.
+test('gamedata master files list paths with forward slashes on every system', () => {
+  const listed = python('import gamedata\nfrom pathlib import PureWindowsPath as Path\n' +
+    'root = Path(r"C:\\g\\common.games")\n' +
+    'print(gamedata.relative(root / "gamerules.games" / "cstrike" / "offsets-chalflifemultiplay.txt", root), end="")')
+  assert.equal(listed, 'gamerules.games/cstrike/offsets-chalflifemultiplay.txt')
+})
+
 // The program that measures offsets was compiled without the build's flags for the system, so on Windows it lacked
 // the switch for Visual Studio's C++ library, which then refused the runner's clang.
 test('gamedata compiles its measuring program with the flags the build passes', () => {

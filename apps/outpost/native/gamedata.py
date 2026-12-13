@@ -134,6 +134,12 @@ def rewrite(text, offsets, key='mac'):
     return re.sub(r'^\t\t\t"(\w+)"\s*\n\t\t\t\{(.*?)\n\t\t\t\}', section, text, flags=re.M | re.S)
 
 
+def relative(path, root):
+    """path below root, with the forward slashes AMX Mod X's master files use. On Windows a path's own text has
+    backslashes, so the game rules master file, which takes the paths that start with "gamerules.games/", got none."""
+    return path.relative_to(root).as_posix()
+
+
 def master(folder, files):
     entries = ''.join(f'\t"{file}"\n\t{{\n\t\t"game"  "cstrike"\n\t}}\n\n' for file in files)
     (folder / 'master.games.txt').write_text(MASTER_HEADER + entries.rstrip('\n') + '\n}\n')
@@ -155,7 +161,7 @@ def write(upstream, regamedll, root, key='mac', flags=()):
     offsets under the platform key AMX Mod X reads here: mac, linux or windows. Offsets are measured with the compiler
     flags given, the build's for this system."""
     upstream, output = Path(upstream), Path(root) / 'common.games'
-    files = sorted(p.relative_to(upstream) for folder in MEMBER_FOLDERS for p in (upstream / folder).glob('*.txt')
+    files = sorted(relative(p, upstream) for folder in MEMBER_FOLDERS for p in (upstream / folder).glob('*.txt')
                    if p.name.startswith('offsets-'))
     texts = {f: (upstream / f).read_text() for f in files}
     pairs = dict(item for text in texts.values() for item in members(text))
@@ -172,7 +178,7 @@ def write(upstream, regamedll, root, key='mac', flags=()):
             continue
         (output / file).parent.mkdir(parents=True, exist_ok=True)
         (output / file).write_text(rewrite(text, offsets, key))
-        shipped.append(str(file))
+        shipped.append(file)
     master(output, shipped)
     # fakemeta's get/set_gamerules_* natives read their own master file, with paths from that folder.
     rules = 'gamerules.games/'
