@@ -541,6 +541,20 @@ index 2ab8575..b0fbe3e 100644
  	return(strerror(errno));
  #elif defined(_WIN32)
  	return(str_GetLastError());
+diff --git a/metamod/osdep_linkent_xash.cpp b/metamod/osdep_linkent_xash.cpp
+index 3d96d3f..6053b79 100644
+--- a/metamod/osdep_linkent_xash.cpp
++++ b/metamod/osdep_linkent_xash.cpp
+@@ -84,7 +84,8 @@ static physics_interface_t gPhysicsInterface =
+ 	DispatchPhysicsEntity,
+ };
+ 
+-extern "C" int Server_GetPhysicsInterface( int iVersion, server_physics_api_t *pfuncsFromEngine, physics_interface_t *pFunctionTable )
++// Outpost: exported like the other entry points, so a build with hidden symbols still gives it to the engine.
++C_DLLEXPORT int Server_GetPhysicsInterface( int iVersion, server_physics_api_t *pfuncsFromEngine, physics_interface_t *pFunctionTable )
+ {
+ 	if( !pFunctionTable || !pfuncsFromEngine || iVersion != SV_PHYSICS_INTERFACE_VERSION )
+ 	{
 diff --git a/metamod/osdep_p.cpp b/metamod/osdep_p.cpp
 index 65d9df9..7e337bd 100644
 --- a/metamod/osdep_p.cpp

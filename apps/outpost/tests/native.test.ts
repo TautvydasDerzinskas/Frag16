@@ -169,6 +169,13 @@ test("Metamod's 64-bit Linux code keeps strstr's result in a const pointer", () 
   assert.ok(lines.includes('\t\tif((suffix = strstr(knownfn, "_i386.so")) ||'))
 })
 
+// Xash asks the game library for this interface to create the map's entities through it. The Linux build hides every
+// symbol not marked for export, and upstream left this one unmarked, so the server found no spawn functions.
+test('Metamod exports the physics interface Xash creates entities through', () => {
+  const lines = addedTo('metamod-p.patch', 'metamod/osdep_linkent_xash.cpp')
+  assert.ok(lines.some(line => line.startsWith('C_DLLEXPORT int Server_GetPhysicsInterface(')))
+})
+
 // CBaseEntity::pev follows the 8-byte vtable pointer in every 64-bit build. Ham Sandwich reads entities through it.
 test('the virtual gamedata puts pev after an 8-byte vtable pointer on Linux and macOS', () => {
   const lines = addedTo('amxx.patch', 'gamedata/common.games/virtual.games/cstrike/offsets-common.txt')
