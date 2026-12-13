@@ -7,7 +7,7 @@ import { hudTextReader } from "../engine/hudText";
 import { hideSpectatorScreen, spectatorSource, type SpectatorSource } from "../engine/spectator";
 import { hookUserMessages, type MessageHooks, type MessageListener } from "../engine/userMessages";
 import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
-import { type ChatContext, type ChatDraft, PRINT, readSayText, readTextMsg, sayTextLine, type TextMsg, textMsgLine } from "./chat";
+import { type ChatContext, type ChatDraft, PRINT, printedText, readSayText, readTextMsg, sayTextLine, type TextMsg, textMsgLine } from "./chat";
 import { gameWords, type Lexicon } from "./lexicon";
 import { decode, MessageReader, type MessageName, type ShowMenu } from "./messages";
 import { withMenuWords } from "./menu";
@@ -133,7 +133,7 @@ export function takeCentreText(store: MatchStore, message: TextMsg, now: number 
  */
 export function takeWar3Award(store: MatchStore, message: TextMsg, now: number = Date.now()): boolean {
   if (message.dest !== PRINT.talk) return true;
-  const award = parseWar3Award(message.text);
+  const award = parseWar3Award(printedText(message));
   if (!award || store.get().hud.health <= 0) return true;
   store.update((s) => withXpGain(s, award, now));
   return false;

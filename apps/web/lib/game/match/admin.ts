@@ -2,7 +2,7 @@
 // slot 44 whenever it changes. An admin's command bar asks for the players and maps with oa_list, and the answer comes
 // back as console lines starting "[oa] ", read here and kept out of the console. The rules mirror outpost_admin.inc,
 // so the bar offers only what the plugin allows; the plugin still decides. Pure, so it is unit tested.
-import { PRINT, type TextMsg } from "./chat";
+import { PRINT, printedText, type TextMsg } from "./chat";
 
 /** After the vote kick's 42 and 43. CS clients ignore slots from 8 up. */
 export const ADMIN_SLOT = 44;
@@ -42,10 +42,7 @@ export function applyAdminSlot(admin: Admin | null, value: number): Admin {
 
 /** The text of a line a plugin printed to our console (client_print with print_console); null for other messages. */
 export function consoleText(message: TextMsg): string | null {
-  if (message.dest !== PRINT.console) return null;
-  // AMX Mod X sends its text as the argument of "%s" in CS.
-  const text = message.text === "%s" ? (message.args[0] ?? "") : message.text;
-  return text.trimEnd();
+  return message.dest === PRINT.console ? printedText(message).trimEnd() : null;
 }
 
 /** The lists as read so far, between "[oa] begin" and "[oa] end". */

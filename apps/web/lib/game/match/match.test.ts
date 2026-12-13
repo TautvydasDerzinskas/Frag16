@@ -556,13 +556,16 @@ describe("plugin HUD text", () => {
 
   it("shows War3FT's XP and level-up beside its panel while alive, and leaves them to the chat and the game while dead", () => {
     const store = new MatchStore();
-    const line = (text: string) => ({ dest: PRINT.talk, text, args: [] });
-    expect(takeWar3Award(store, line("* [WAR3FT] You have been awarded 25 XP for killing the enemy\n"), 5000)).toBe(false);
+    // As AMX Mod X sends a plugin's chat line in CS: the argument of "%s".
+    const line = (text: string) => ({ dest: PRINT.talk, text: "%s", args: [`${text}\n`] });
+    expect(takeWar3Award(store, line("* [WAR3FT] You have been awarded 25 XP for killing the enemy"), 5000)).toBe(false);
     expect(takeHudText(store, "You gained a Level", 0, 5100)).toBe(false);
     expect(store.get().xpGain).toMatchObject({ xp: 25, reasons: ["Kill"], levelUp: true, at: 5100 });
     // Other chat, and the same words anywhere but the chat, aren't ours.
     expect(takeWar3Award(store, line("* [WAR3FT] XP is saved automatically, you do not need to type this command"))).toBe(true);
     expect(takeWar3Award(store, { ...line("* [WAR3FT] You have been awarded 25 XP for killing the enemy"), dest: PRINT.center })).toBe(true);
+    // Sent as the text itself, as other mods do, it's the same line.
+    expect(takeWar3Award(new MatchStore(), { dest: PRINT.talk, text: "* [WAR3FT] You recieved 30 XP for winning the round", args: [] })).toBe(false);
     // Dead, the panel shows the player watched: the line goes to the chat and the level-up stays the game's.
     store.dispatch({ name: "Health", data: { health: 0 } });
     expect(takeWar3Award(store, line("* [WAR3FT] You have been awarded 7 XP for a kill assist!"), 9000)).toBe(true);

@@ -1,7 +1,7 @@
 // Chat and radio lines (design/hud-chat-war3.html, option A): what players say (SayText), radio calls and plugins'
 // chat text (TextMsg), as lines our HUD shows at the top of its bottom-left stack in place of the game's own chat.
 // Pure, so every message the server sends is tested.
-import { fill, type Lexicon, localise } from "./lexicon";
+import { fill, type Lexicon, localise, NO_WORDS } from "./lexicon";
 import { MessageReader, type TeamName } from "./messages";
 
 /** TextMsg destinations (the game DLL's HUD_PRINT*): only chat and radio lines are ours. */
@@ -43,6 +43,12 @@ export function readSayText(bytes: Uint8Array): SayText {
   const r = new MessageReader(bytes);
   return { sender: r.byte(), format: r.string(), args: rest(r) };
 }
+
+/**
+ * A plugin's line as the player sees it. AMX Mod X sends what a plugin prints as the argument of "%s" in CS, so a
+ * line read for its words needs its arguments put in.
+ */
+export const printedText = (message: TextMsg): string => fill(NO_WORDS, message.text, message.args);
 
 export function readTextMsg(bytes: Uint8Array): TextMsg {
   const r = new MessageReader(bytes);
