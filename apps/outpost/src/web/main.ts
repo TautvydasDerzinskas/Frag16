@@ -1,4 +1,5 @@
-// The Docker image's entry: Outpost's controller and web server. Bundled to dist/web.cjs, next to the page in dist/web/.
+// The Docker image's entry: Outpost's controller and web server. Bundled to dist-web/web.cjs, next to the page in
+// dist-web/web/.
 //   OUTPOST_DATA      the data volume: settings, the engine folder and the game data (default /data)
 //   OUTPOST_ENGINE    the engine the image was built with (default /opt/outpost/engine-v1)
 //   OUTPOST_AMXX      the AMX Mod X bundle (default /opt/outpost/<bundle name>)
