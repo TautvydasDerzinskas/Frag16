@@ -7,12 +7,13 @@ const viper = { name: 'Viper', score: 3, seconds: 60, userid: 5, bot: false }
 const labels = (player: Player & { userid: number }, level: Parameters<typeof playerMenu>[1]) =>
   playerMenu(player, level).items.map(item => item.label + (item.disabled ? ' (now)' : '') + (item.open ? ' >' : ''))
 
-test("a player's menu: roles, a team, a kick and a ban, a level at a time; bots only move or go", () => {
+test("a player's menu: roles, a team, a kick and a ban, a level at a time; bots only move", () => {
   assert.deepEqual(labels(viper, 'root'), ['Make admin… >', 'Move to… >', 'Kick', 'Ban… >'])
   assert.equal(playerMenu(viper, 'root').title, 'Viper')
   assert.equal(playerMenu(viper, 'root').back, false)
   assert.deepEqual(labels({ ...viper, role: 'admin' }, 'root')[0], 'Change role… >')
-  assert.deepEqual(labels({ ...viper, bot: true }, 'root'), ['Move to… >', 'Kick'])
+  // Bots fill the server, so a bot kicked comes straight back.
+  assert.deepEqual(labels({ ...viper, bot: true }, 'root'), ['Move to… >'])
   // The role the player has shows as theirs; a player with one can lose it.
   assert.deepEqual(labels(viper, 'role'), ['Owner', 'Admin', 'Moderator'])
   assert.deepEqual(labels({ ...viper, role: 'admin' }, 'role'), ['Owner', 'Admin (now)', 'Moderator', 'No role'])

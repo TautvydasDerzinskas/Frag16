@@ -41,8 +41,9 @@ export function playerMenu(player: Player & { userid: number }, level: MenuLevel
     }
     case 'root': return {
       title: player.name, back: false,
+      // A bot kicked comes straight back: bots fill the server to Settings › Bots' number, which is where they go.
       items: player.bot
-        ? [{ label: 'Move to…', open: 'team' }, { label: 'Kick', action: { kind: 'kick', userid }, danger: true }]
+        ? [{ label: 'Move to…', open: 'team' }]
         : [{ label: player.role ? 'Change role…' : 'Make admin…', open: 'role' }, { label: 'Move to…', open: 'team' },
           { label: 'Kick', action: { kind: 'kick', userid }, danger: true }, { label: 'Ban…', open: 'ban', danger: true }]
     }
