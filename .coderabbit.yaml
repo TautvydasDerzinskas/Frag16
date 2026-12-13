@@ -15,10 +15,11 @@ reviews:
   review_status: true
   collapse_walkthrough: true
 
-  # A pull request is reviewed when it is opened or marked ready. Later pushes aren't reviewed on their own: a round
-  # ends with `@coderabbitai review` once every thread is answered.
+  # Paused: pull requests aren't reviewed when opened or marked ready, only when someone asks with
+  # `@coderabbitai review` or `@coderabbitai full review`. Set enabled back to true to resume. Later pushes aren't
+  # reviewed on their own either: a round ends with an ask once every thread is answered.
   auto_review:
-    enabled: true
+    enabled: false
     drafts: false
     auto_incremental_review: false
 
