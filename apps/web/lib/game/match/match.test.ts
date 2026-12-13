@@ -436,6 +436,13 @@ describe("War3FT panel", () => {
     expect(watchedWar3(s, 0, note)).toBe(s);
   });
 
+  it("keeps a death's zero health from the game, whose scoreboard would open over the screen", () => {
+    const store = new MatchStore();
+    expect(replacedByUs(store, "Health", Uint8Array.of(0))).toBe(true);
+    expect(replacedByUs(store, "Health", Uint8Array.of(1))).toBe(false);
+    expect(replacedByUs(store, "Health", Uint8Array.of(100))).toBe(false);
+  });
+
   it("stops the game drawing the ultimate icon once the panel shows it", () => {
     const icon = (name: string) => Uint8Array.of(1, ...new TextEncoder().encode(name), 0, 255, 0, 0);
     const store = new MatchStore();

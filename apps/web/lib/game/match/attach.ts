@@ -42,6 +42,9 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
   }
   // The game draws the status line where our health and armour are; the HUD shows it above them.
   if (name === "StatusText") return true;
+  // The game opens its scoreboard whenever its health is 0 (cs16-client 0.1.2 predates cl_show_scoreboard_on_death).
+  // A death's 0 stays ours: the game keeps the health it had, which only draws its own health number, hidden here.
+  if (name === "Health") return decode.Health(new MessageReader(bytes)).health === 0;
   // Zombie Plague's numbers are for our HUD only.
   if (name === "StatusValue") return isZombieSlot(decode.StatusValue(new MessageReader(bytes)).index);
   // On a Zombie Plague server the HUD's feed shows every death, with infections among them, in the game's corner.
