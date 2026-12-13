@@ -432,10 +432,21 @@ index ebed1ab..978a536 100755
  
  	// User wants to check only one character whatever its size.
 diff --git a/compiler/libpc300/sc1.c b/compiler/libpc300/sc1.c
-index f8d4061..c595d33 100755
+index f8d4061..03c0e00 100755
 --- a/compiler/libpc300/sc1.c
 +++ b/compiler/libpc300/sc1.c
-@@ -623,7 +623,9 @@ int pc_compile(int argc, char *argv[])
+@@ -226,7 +226,9 @@ static char *prefix[3]={ "error", "fatal error", "warning" };
+  */
+ void *pc_opensrc(char *filename)
+ {
+-  return fopen(filename,"r");
++  /* Binary, as on POSIX. Windows' text mode reports positions in a file with LF line ends that fsetpos can't
++   * return to, and the compiler rewinds its sources. */
++  return fopen(filename,"rb");
+ }
+ 
+ /* pc_createsrc()
+@@ -623,7 +625,9 @@ int pc_compile(int argc, char *argv[])
    } /* if */
    /* do the first pass through the file (or possibly two or more "first passes") */
    sc_parsenum=0;

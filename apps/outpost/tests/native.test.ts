@@ -196,6 +196,12 @@ test('the Windows Pawn compiler links the Windows library it calls', () => {
   assert.ok(link.includes('-luser32'))
 })
 
+// The compiler rewinds its sources to positions fgetpos gave. In Windows' text mode those are wrong in a file with LF
+// line ends, so the Windows compiler read War3FT's lines out of place and failed with errors no other system had.
+test('the Pawn compiler reads its sources in binary mode, as on POSIX', () => {
+  assert.ok(addedTo('amxx.patch', 'compiler/libpc300/sc1.c').includes('  return fopen(filename,"rb");'))
+})
+
 // The build works in a temporary folder of the cache. A failed build stayed in it, and Windows can't delete the folder
 // a program is in, so each failure left a copy of every source tree behind.
 test('the build leaves its temporary folder when it fails', () => {
