@@ -73,6 +73,12 @@ export function plan(data: unknown, root: string, bundle: string | null = null):
     '-port', String(port), '-rodir', folder, '-game', 'cstrike',
     '+sv_lan', '1', '+public', '0', '+maxplayers', String(slots), '+map', map]
   const { file, env } = engineProcess(root)
+  // The Windows bundle has the libraries' debug symbols. The engine's crash handler finds them on this path, so a crash
+  // report names the function and line.
+  const symbols = bundle && path.join(bundle, 'symbols')
+  if (symbols && fs.existsSync(symbols)) {
+    env._NT_SYMBOL_PATH = [symbols, env._NT_SYMBOL_PATH].filter(Boolean).join(';')
+  }
   return { file, args, options: { cwd: root, env }, bots: botsInstalled(root), console: consoleKind }
 }
 
