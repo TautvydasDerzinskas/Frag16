@@ -66,6 +66,8 @@ export type Spectator = {
   target: number;
   /** The health the server last reported of each player watched, by index. */
   health: Readonly<Record<number, number>>;
+  /** War3FT's race, level, XP and items of each player watched, by index, from its note on them. */
+  war3: Readonly<Record<number, War3Status>>;
 };
 
 /** Deaths kept for the feed; it shows the last few of them. */
@@ -82,7 +84,7 @@ export const initialState = (): MatchState => ({
   war3: null,
   zombie: null,
   kills: [],
-  spectator: { mode: 0, target: 0, health: {} },
+  spectator: { mode: 0, target: 0, health: {}, war3: {} },
 });
 
 /**
@@ -230,6 +232,13 @@ function withWatchedHealth(state: MatchState, player: number, health: number): M
   const { spectator } = state;
   if (player < 1 || player > 32 || spectator.health[player] === health) return state;
   return { ...state, spectator: { ...spectator, health: { ...spectator.health, [player]: health } } };
+}
+
+/** Takes War3FT's note on a player watched (parseWar3Spec). */
+export function watchedWar3(state: MatchState, player: number, status: War3Status): MatchState {
+  const { spectator } = state;
+  if (player < 1 || player > 32 || JSON.stringify(spectator.war3[player]) === JSON.stringify(status)) return state;
+  return { ...state, spectator: { ...spectator, war3: { ...spectator.war3, [player]: status } } };
 }
 
 /** Takes the camera as the client has it now (it sends no message when it changes, so it is read). */

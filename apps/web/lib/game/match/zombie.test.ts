@@ -149,7 +149,8 @@ describe("HUD preview moments", () => {
   it("brings the HUD to each moment it names", () => {
     expect(previewState("classic", 0).zombie).toBeNull();
     expect(previewState("bomb", 100_000).hud).toMatchObject({ bomb: "planted", plantedAt: 100_000, bombEndsAt: 145_000 });
-    expect(previewState("dead", 100_000).spectator).toEqual({ mode: 4, target: 7, health: { 7: 64 } });
+    expect(previewState("dead", 100_000).spectator).toMatchObject({ mode: 4, target: 7, health: { 7: 64 } });
+    expect(previewState("deadWar3", 100_000).spectator.war3[7]).toMatchObject({ race: 4, level: 6 });
     expect(banner("countdown")).toBe("SECONDS TO INFECTION");
     expect(banner("human")).toBeUndefined();
     expect(previewState("human", 100_000).kills).toHaveLength(2);

@@ -2,7 +2,8 @@
 // so the HUD can be looked at in every state without a game running. Pure, so each moment is tested.
 import type { PlayerInfo } from "../engine/players";
 import { SPEC } from "../engine/spectator";
-import { apply, initialState, type MatchState, watch } from "./state";
+import { apply, initialState, type MatchState, watch, watchedWar3 } from "./state";
+import { parseWar3Spec } from "./war3";
 import { SLOTS } from "./zombie";
 
 type Message = Parameters<typeof apply>[1];
@@ -19,6 +20,7 @@ export const MOMENTS = {
   classic: "Classic round",
   bomb: "Bomb planted",
   dead: "Dead, watching a teammate",
+  deadWar3: "War3FT: dead, watching a teammate",
   countdown: "Zombie: countdown",
   human: "Zombie: human, mid-round",
   first: "Zombie: you're the first zombie",
@@ -76,6 +78,7 @@ function script(moment: Moment): [Message[], Message[]] {
     case "classic":
       return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } }], []];
     case "dead":
+    case "deadWar3":
       // Ghost got us; the camera moved to Moss, who has taken a hit since.
       return [[...base, human], [
         { name: "DeathMsg", data: { killer: 3, victim: PREVIEW_ME, headshot: true, weapon: "ak47" } },
@@ -117,9 +120,12 @@ function script(moment: Moment): [Message[], Message[]] {
 export function previewState(moment: Moment, now: number): MatchState {
   const [past, recent] = script(moment);
   const state = past.reduce((s, m) => apply(s, m, now - 60_000), initialState());
-  // The camera is read from the client, not sent: the dead watch Moss in first person.
-  const camera = moment === "dead" ? watch(state, { mode: SPEC.inEye, target: 7 }) : state;
-  return recent.reduce((s, m) => apply(s, m, now), camera);
+  // The camera is read from the client, not sent: the dead watch Moss in first person; War3FT notes his race.
+  const dead = moment === "dead" || moment === "deadWar3";
+  const camera = dead ? watch(state, { mode: SPEC.inEye, target: 7 }) : state;
+  const note = parseWar3Spec("Night Elf Level: 6   XP: 1840/2400\nItem: Claw and Ring x2\nCurrent Health: 64\nArmor: 100");
+  const noted = moment === "deadWar3" && note ? watchedWar3(camera, 7, note) : camera;
+  return recent.reduce((s, m) => apply(s, m, now), noted);
 }
 
 export const isMoment = (value: string | undefined): value is Moment => value !== undefined && Object.hasOwn(MOMENTS, value);

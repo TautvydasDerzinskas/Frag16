@@ -8,8 +8,8 @@ import { scoreRows } from "./scoreboard";
 import { formatStatus } from "./statusBar";
 import { replacedByUs } from "./attach";
 import { MatchStore } from "./store";
-import { parseWar3 } from "./war3";
-import { apply, BOMB_FUSE_WINDOW_MS, closeMenu, initialState, type MatchState } from "./state";
+import { parseWar3, parseWar3Spec } from "./war3";
+import { apply, BOMB_FUSE_WINDOW_MS, closeMenu, initialState, type MatchState, watchedWar3 } from "./state";
 import { decodeTga } from "./tga";
 
 /** Writes a message the way ReGameDLL does: bytes, little-endian shorts and longs, NUL-terminated strings. */
@@ -331,6 +331,29 @@ describe("War3FT panel", () => {
     s = apply(s, { name: "StatusIcon", data: { status: 1, icon: "dmg_heat" } }, 0);
     expect(s.hud.ultimate).toBe(true);
     expect(apply(s, { name: "StatusIcon", data: { status: 0, icon: "dmg_heat" } }, 0).hud.ultimate).toBe(false);
+  });
+
+  it("reads War3FT's note on the player a dead player watches", () => {
+    expect(parseWar3Spec("Undead Level: 3   XP: 420/600\nItem: Claw and Ring x2\nCurrent Health: 64\nArmor: 100")).toEqual({
+      race: 1, level: 3, xp: 420, next: 600,
+      items: [{ key: "claw", short: "Claw", name: "Claws of Attack" }, { key: "ring", short: "Ring", name: "Ring of Regeneration", charges: 2 }],
+    });
+    expect(parseWar3Spec("Night Elf  XP: 40/150\nCurrent Health: 100\nArmor: 0")).toEqual({ race: 4, level: 0, xp: 40, next: 150, items: [] });
+    expect(parseWar3Spec("Warden Level: 10   XP: 6100\nItem: Boots\nCurrent Health: 12\nArmor: 0")).toMatchObject({ race: 7, level: 10, next: null, items: [{ key: "boots" }] });
+    expect(parseWar3Spec("No Race  XP: 0/150\nCurrent Health: 100\nArmor: 0")).toMatchObject({ race: 0, level: 0 });
+    // Other plugins' HUD text, and War3FT's in another language, stay the game's to draw.
+    expect(parseWar3Spec("Round 3 of 30")).toBeNull();
+    expect(parseWar3Spec("Undead Level: 3   XP: 420/600\nTime left: 1:20")).toBeNull();
+    expect(parseWar3Spec("Untoter Stufe: 3   EP: 420/600")).toBeNull();
+    expect(parseWar3Spec("Undead Level: 3   XP: 420/600\nItem: Rubber Duck")).toBeNull();
+  });
+
+  it("keeps each watched player's War3FT note by player", () => {
+    const note = parseWar3Spec("Orc Level: 2   XP: 200/300\nCurrent Health: 90\nArmor: 50")!;
+    const s = watchedWar3(initialState(), 7, note);
+    expect(s.spectator.war3).toEqual({ 7: note });
+    expect(watchedWar3(s, 7, { ...note })).toBe(s);
+    expect(watchedWar3(s, 0, note)).toBe(s);
   });
 
   it("stops the game drawing the ultimate icon once the panel shows it", () => {

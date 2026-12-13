@@ -3,12 +3,14 @@
 // picks back as console commands.
 import type { Booted, Engine } from "../engine/boot";
 import { playerSource, type PlayerSource } from "../engine/players";
+import { hudTextReader } from "../engine/hudText";
 import { hideSpectatorScreen, spectatorSource, type SpectatorSource } from "../engine/spectator";
 import { hookUserMessages, type MessageHooks, type MessageListener } from "../engine/userMessages";
 import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
 import { decode, MessageReader, type MessageName } from "./messages";
 import { MatchStore } from "./store";
-import { ULTIMATE_ICONS } from "./war3";
+import { watchedWar3 } from "./state";
+import { parseWar3Spec, ULTIMATE_ICONS } from "./war3";
 import { isZombieSlot } from "./zombie";
 
 /** HideWeapon bits the game's HUD obeys: health and armour (8), round timer (16), money (32). */
@@ -67,10 +69,20 @@ export function attachMatch(booted: Booted): MatchLink {
   // A new life or a new connection resets the game's HUD, which shows its own health and money again.
   listeners.ResetHUD = () => void queueMicrotask(hideStock);
   listeners.InitHUD = () => void queueMicrotask(hideStock);
+  // A plugin's HUD text. War3FT's note on the player a dead player watches shows in our War3FT panel instead.
+  const spectator = spectatorSource(runtime);
+  const readHudText = hudTextReader(runtime);
+  listeners.HudText = (bytes) => {
+    const note = readHudText(bytes);
+    const war3 = note && parseWar3Spec(note.text);
+    const target = spectator?.read().target ?? 0;
+    if (!war3 || target === 0) return true;
+    store.update((s) => watchedWar3(s, target, war3));
+    return false;
+  };
 
   hooks = hookUserMessages(runtime, listeners, (error) => console.warn("[game] HUD message:", error));
   hideStock();
-  const spectator = spectatorSource(runtime);
   // The HUD's label shows whom a dead player watches, so the client's own spectator bars go.
   if (spectator && !hideSpectatorScreen(runtime)) console.warn("[game] The game's spectator screen stays: its Draw wasn't found.");
   const pictures = picturesFrom(async (path) => engine.em!.FS.readFile(`/rodir/${path}`) as Uint8Array, blobUrl);

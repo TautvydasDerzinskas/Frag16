@@ -103,3 +103,42 @@ export function parseWar3(text: string): War3Status | null {
   }
   return null;
 }
+
+/**
+ * War3FT's note on the player a dead player watches (war3ft.inl WC3_ShowSpecInfo), as data: race (short name), level,
+ * XP, items ("Item: Claw and Ring x2"), health and armour, a line each. Null for any other HUD text.
+ */
+export function parseWar3Spec(text: string): War3Status | null {
+  const [head = "", ...rest] = text.split("\n");
+  const levelled = head.match(/^(.+?) Level: (\d+) {3}XP: (\d+)(?:\/(\d+))?$/);
+  const fresh = levelled ? null : head.match(/^(.+?) {2}XP: (\d+)\/(\d+)$/);
+  const name = levelled?.[1] ?? fresh?.[1];
+  if (name === undefined) return null;
+  const race = name === RACES[0]!.short ? 0 : (byName(name, "short") ?? byName(name, "name"));
+  if (race === null) return null;
+  // The rest must be War3FT's own lines, or this is some other plugin's text that happens to start alike.
+  let items: War3Item[] = [];
+  for (const line of rest) {
+    const listed = line.match(/^Item: (.+)$/);
+    if (listed) {
+      const parsed = parseSpecItems(listed[1]!);
+      if (!parsed) return null;
+      items = parsed;
+    } else if (!/^(Current Health|Armor): \d+$/.test(line)) return null;
+  }
+  return levelled
+    ? { race, level: Number(levelled[2]), xp: Number(levelled[3]), next: levelled[4] === undefined ? null : Number(levelled[4]), items }
+    : { race, level: 0, xp: Number(fresh![2]), next: Number(fresh![3]), items };
+}
+
+function parseSpecItems(text: string): War3Item[] | null {
+  const items: War3Item[] = [];
+  for (const part of text.split(" and ")) {
+    const m = part.match(/^(.+?)(?: x(\d+))?$/);
+    const short = m?.[1] ?? "";
+    const item = ITEMS[short];
+    if (!item) return null;
+    items.push(m![2] === undefined ? { ...item, short } : { ...item, short, charges: Number(m![2]) });
+  }
+  return items;
+}

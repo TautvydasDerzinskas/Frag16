@@ -14,7 +14,7 @@ const player = (team: TeamName, dead = false): Player => ({ team, frags: 0, deat
 function world(mode: number, target: number, dead: number[] = [], myTeam: TeamName = "T"): Pick<MatchState, "spectator" | "players"> {
   const teams: Record<number, TeamName> = { 3: "T", [ME]: myTeam, 7: "T", 8: "CT", 9: "CT" };
   const players = Object.fromEntries(Object.entries(teams).map(([i, t]) => [i, player(t, dead.includes(Number(i)))]));
-  return { spectator: { mode, target, health: {} }, players };
+  return { spectator: { mode, target, health: {}, war3: {} }, players };
 }
 
 /** Runs the camera through moments in turn, collecting the commands it sends. */

@@ -10,7 +10,7 @@ import type { PlayerSource } from "@/lib/game/engine/players";
 import type { Pictures } from "@/lib/game/model/pictures";
 import type { TeamName } from "@/lib/game/match/messages";
 import { formatStatus } from "@/lib/game/match/statusBar";
-import { RACES } from "@/lib/game/match/war3";
+import { RACES, type War3Status } from "@/lib/game/match/war3";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { watching } from "@/lib/game/match/watching";
@@ -90,11 +90,9 @@ const count = (n: number) => n.toLocaleString("en-US");
 
 /**
  * War3FT, option D (design/war3-hud.html): the race emblem in a ring that fills with XP towards the next level, the
- * level on it, and the race, XP, items and a ready ultimate beside it.
+ * level on it, and the race, XP, items and a ready ultimate beside it. Ours while alive; the watched player's when dead.
  */
-function War3Panel({ store }: { store: MatchStore }) {
-  const war3 = useMatch(store, (s) => s.war3);
-  const ultimate = useMatch(store, (s) => s.hud.ultimate);
+function War3Panel({ war3, ultimate }: { war3: War3Status | null; ultimate: boolean }) {
   if (!war3) return null;
   const race = RACES[war3.race] ?? RACES[0]!;
   const progress = war3.next === null ? 1 : war3.next > 0 ? Math.min(1, war3.xp / war3.next) : 0;
@@ -125,6 +123,18 @@ function War3Panel({ store }: { store: MatchStore }) {
       </span>
     </div>
   );
+}
+
+function MyWar3({ store }: { store: MatchStore }) {
+  const war3 = useMatch(store, (s) => s.war3);
+  const ultimate = useMatch(store, (s) => s.hud.ultimate);
+  return <War3Panel war3={war3} ultimate={ultimate} />;
+}
+
+/** The player watched, from War3FT's note on them; their ultimate isn't in it. */
+function WatchedWar3({ store }: { store: MatchStore }) {
+  const war3 = useMatch(store, (s) => (s.spectator.target ? (s.spectator.war3[s.spectator.target] ?? null) : null));
+  return <War3Panel war3={war3} ultimate={false} />;
 }
 
 /** Whom a dead player or a spectator watches, and their health, where the game's spectator bars were. */
@@ -165,7 +175,7 @@ export function Hud({ store, me, players, pictures }: { store: MatchStore; me: n
       {zombie && <><ZombieBanner store={store} me={me} players={players} pictures={pictures} /><ZombieFeed store={store} me={me} players={players} /></>}
       <div className={css.corner}>
         <StatusLine store={store} players={players} />
-        {alive && <><War3Panel store={store} /><Flags store={store} />{zombie ? <ZombieVitals store={store} /> : <Vitals store={store} />}</>}
+        {alive ? <><MyWar3 store={store} /><Flags store={store} />{zombie ? <ZombieVitals store={store} /> : <Vitals store={store} />}</> : <WatchedWar3 store={store} />}
       </div>
       {alive && (zombie ? <AmmoPacks store={store} /> : <Wallet store={store} />)}
       {!alive && <WatchLabel store={store} me={me} players={players} />}
