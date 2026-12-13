@@ -672,15 +672,6 @@
   flex: 1;
 }
 
-.progress {
-  font-size: 10.5px;
-  color: var(--muted);
-
-  @include theme.narrow {
-    display: none;
-  }
-}
-
 .play {
   gap: 8px;
   height: 32px;

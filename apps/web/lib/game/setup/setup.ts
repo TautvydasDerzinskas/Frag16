@@ -3,8 +3,6 @@
 // turned into the console commands a join runs. Pure, so it is unit tested.
 import { checkPlayerName } from "@frag16/protocol";
 import { z } from "zod";
-import { megabytes } from "../content/plan";
-import type { JoinStatus } from "../session";
 import { Crosshair, crosshairCommands, DEFAULT_CROSSHAIR } from "./crosshair";
 import { CUSTOM_START, Graphics, graphicsCommands, PROFILE_NAMES, PROFILES, type Profile } from "./graphics";
 import { DEFAULT_SPRAY, Spray } from "./spray";
@@ -106,11 +104,4 @@ export function setupCommands(setup: PlaySetup, sprayFile: boolean): string[] {
     `cl_showfps ${setup.fps ? 1 : 0}`,
     ...(sprayFile ? ["cl_logoext png"] : []),
   ];
-}
-
-/** What the setup window says about the game files downloading behind it. */
-export function downloadLine(status: JoinStatus): string {
-  if (status.toDownload > 0 && status.downloaded < status.toDownload)
-    return `Game files ${megabytes(status.downloaded)} of ${megabytes(status.toDownload)} MB`;
-  return status.detail;
 }

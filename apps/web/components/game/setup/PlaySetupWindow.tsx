@@ -1,11 +1,10 @@
 "use client";
 
 // The play setup window (design/play-setup.html, option A): before joining, the player's name, spray and crosshair,
-// then a graphics profile and the settings under it. The game files download behind it while the player chooses.
+// then a graphics profile and the settings under it. Nothing downloads or connects until Play.
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import type { JoinStatus } from "@/lib/game/session";
-import { downloadLine, nameProblem, type PlaySetup } from "@/lib/game/setup/setup";
+import { nameProblem, type PlaySetup } from "@/lib/game/setup/setup";
 import { LogoIcon } from "../../Icons";
 import type { GameServerInfo } from "../GameScreen";
 import { CrosshairPicker, CrosshairPreview, crosshairSummary } from "./CrosshairPicker";
@@ -19,7 +18,6 @@ type Props = {
   /** The player's own spray picture, a PNG data URL, if they chose one before. */
   picture: string | null;
   contentBase: string;
-  status: JoinStatus;
   exitHref: string;
   onPlay: (setup: PlaySetup, picture: string | null) => void;
 };
@@ -32,15 +30,7 @@ function Chevron() {
   );
 }
 
-export function PlaySetupWindow({
-  server,
-  initial,
-  picture: initialPicture,
-  contentBase,
-  status,
-  exitHref,
-  onPlay,
-}: Props) {
+export function PlaySetupWindow({ server, initial, picture: initialPicture, contentBase, exitHref, onPlay }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const play = useRef<HTMLButtonElement>(null);
   const played = useRef(false);
@@ -49,7 +39,7 @@ export function PlaySetupWindow({
   const [open, setOpen] = useState<"spray" | "crosshair" | null>(null);
   const id = useId();
 
-  // A modal dialog: the loading screen behind it is inert until Play.
+  // A modal dialog: the page behind it is inert until Play.
   useEffect(() => {
     const d = dialog.current;
     if (!d || d.open) return;
@@ -181,7 +171,6 @@ export function PlaySetupWindow({
             FPS counter in game
           </label>
           <span className={css.spacer} />
-          <span className={css.progress}>{downloadLine(status)}</span>
           <Link className="btn" href={exitHref}>
             Back
           </Link>

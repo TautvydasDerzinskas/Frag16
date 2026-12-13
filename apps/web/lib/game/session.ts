@@ -41,7 +41,7 @@ export type JoinOptions = {
   transport: Transport;
   /**
    * Who joins and how the game is set up. Downloads start at once; the engine starts once this is known, since its
-   * resolution is set as it starts (the play page's setup window resolves it on Play).
+   * resolution is set as it starts. The play page joins on its setup window's Play, so this waits only for the spray.
    */
   setup: Promise<JoinSetup>;
   /** This browser's secret for the server's admin plugin (lib/game/adminKey). */

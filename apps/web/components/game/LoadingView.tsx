@@ -24,6 +24,17 @@ type Props = {
   exitHref: string;
 };
 
+/** The loading screen's field and map name alone: what shows behind the play setup window, before anything loads. */
+export function MapBackdrop({ map }: { map: string }) {
+  return (
+    <div className={css.loading} aria-hidden="true">
+      <div className={css.bigmap}>
+        <b>{map}</b>
+      </div>
+    </div>
+  );
+}
+
 export function LoadingView({ server, status, name, guest, loginHref, exitHref }: Props) {
   const tip = tips[server.map.length % tips.length];
   const current = status.stage === "playing" ? "connect" : status.stage;

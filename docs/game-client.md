@@ -39,10 +39,10 @@ the site.
 
 ### Play setup (`lib/game/setup`, `components/game/setup`)
 
-Before joining, the play page opens a window over the loading screen (design/play-setup.html, option A): the name,
-the spray, the crosshair, a graphics profile and the settings under it, and the FPS counter. The game files download
-behind it; the engine starts on **Play**. The browser keeps the choices (`frag16.play.setup`, the name under
-`frag16.play.name`, a picture spray under `frag16.play.spray`), read back with Zod part by part.
+Before joining, the play page opens a window over the map's name (design/play-setup.html, option A): the name, the
+spray, the crosshair, a graphics profile and the settings under it, and the FPS counter. Nothing downloads or connects
+until **Play**, which starts the join with what was chosen. The browser keeps the choices (`frag16.play.setup`, the
+name under `frag16.play.name`, a picture spray under `frag16.play.spray`), read back with Zod part by part.
 
 - **Profiles:** Performance (720p, no anti-aliasing or texture filtering, every effect that grows with a fight off)
   and Best graphics (native resolution, everything on). Changing any setting makes the settings Custom, which is kept

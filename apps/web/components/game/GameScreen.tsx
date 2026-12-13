@@ -15,7 +15,7 @@ import type { PlaySetup } from "@/lib/game/setup/setup";
 import { openTransport, type BridgeTarget } from "@/lib/game/transport/open";
 import { LogoIcon } from "../Icons";
 import { FullscreenButton, toggleFullscreen } from "./FullscreenButton";
-import { LoadingView } from "./LoadingView";
+import { LoadingView, MapBackdrop } from "./LoadingView";
 import { GameOverlay } from "./overlay/GameOverlay";
 import { PlaySetupWindow } from "./setup/PlaySetupWindow";
 import css from "./GameScreen.module.scss";
@@ -36,7 +36,8 @@ export type GameExit = { href: string; label: string };
 
 /**
  * The play setup window, shown before joining (the play page): the setup kept from last time, the player's own spray
- * picture, and where to keep what they choose. Without it the screen joins straight away as `name`.
+ * picture, and where to keep what they choose. Nothing loads or connects until its Play. Without it the screen joins
+ * straight away as `name`.
  */
 export type GameSetup = {
   initial: PlaySetup;
@@ -92,13 +93,6 @@ function AdminMenuButton({ store, onOpen }: { store: MatchStore; onOpen: () => v
   );
 }
 
-/** A promise and the function that settles it: the join waits on the setup window's Play. */
-function choice(): { promise: Promise<JoinSetup>; resolve: (setup: JoinSetup) => void } {
-  let resolve!: (setup: JoinSetup) => void;
-  const promise = new Promise<JoinSetup>((done) => (resolve = done));
-  return { promise, resolve };
-}
-
 export function GameScreen({ server, name, guest, loginHref, contentBase, bridge, exit, setup }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | undefined>(undefined);
@@ -110,11 +104,11 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
   const [adminAsk, setAdminAsk] = useState(0);
   const pending = useRef<JoinStatus | undefined>(undefined);
   const frame = useRef(0);
-  // The setup window is open until Play; the game files download behind it meanwhile.
-  const [choosing, setChoosing] = useState(setup !== undefined);
+  // Who joins and how: known at once without the setup window, and on its Play with it. The join starts then.
+  const [ready, setReady] = useState<Promise<JoinSetup> | undefined>(() =>
+    setup ? undefined : Promise.resolve({ name }),
+  );
   const [player, setPlayer] = useState(setup?.initial.name ?? name);
-  const chosen = useRef<ReturnType<typeof choice> | undefined>(undefined);
-  chosen.current ??= choice();
 
   // Progress arrives per network chunk; the screen redraws at most once per frame.
   const onStatus = useCallback((next: JoinStatus) => {
@@ -127,7 +121,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
   }, []);
 
   useEffect(() => {
-    if (started || !canvas.current) return;
+    if (started || !canvas.current || !ready) return;
     started = true;
     const abort = new AbortController();
     const link = openTransport(bridge);
@@ -136,7 +130,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
       contentBase,
       map: server.map,
       transport: link,
-      setup: setup ? chosen.current!.promise : Promise.resolve({ name }),
+      setup: ready,
       adminKey: adminKey(pageStorage(), server.id),
       signal: abort.signal,
       onStatus,
@@ -162,18 +156,18 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
         setPhase({ kind: "failed", message: describe(error) });
       },
     );
-  }, [bridge, contentBase, name, onStatus, server.id, server.map, setup]);
+  }, [bridge, contentBase, onStatus, ready, server.id, server.map]);
 
   const onPlay = (picked: PlaySetup, picture: string | null) => {
     setup?.save(picked, picture);
     setPlayer(picked.name);
-    setChoosing(false);
-    const resolve = chosen.current!.resolve;
-    joinSetupFor(picked, {
-      canvas: canvas.current!,
-      devicePixelRatio: () => window.devicePixelRatio,
-      sprayPng: () => sprayPng(contentBase, picked, picture),
-    }).then(resolve, () => resolve({ name: picked.name }));
+    setReady(
+      joinSetupFor(picked, {
+        canvas: canvas.current!,
+        devicePixelRatio: () => window.devicePixelRatio,
+        sprayPng: () => sprayPng(contentBase, picked, picture),
+      }).catch(() => ({ name: picked.name })),
+    );
   };
 
   // Esc pauses (the browser releases the mouse on its own); the engine never sees it. With our in-game screens on,
@@ -231,7 +225,8 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
           onResume={backToGame}
         />
       )}
-      {phase.kind === "loading" && (
+      {phase.kind === "loading" && !ready && <MapBackdrop map={server.map} />}
+      {phase.kind === "loading" && ready && (
         <LoadingView
           server={server}
           status={status}
@@ -241,13 +236,12 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
           exitHref={exit.href}
         />
       )}
-      {phase.kind === "loading" && choosing && setup && (
+      {phase.kind === "loading" && !ready && setup && (
         <PlaySetupWindow
           server={server}
           initial={setup.initial}
           picture={setup.picture}
           contentBase={contentBase}
-          status={status}
           exitHref={exit.href}
           onPlay={onPlay}
         />
