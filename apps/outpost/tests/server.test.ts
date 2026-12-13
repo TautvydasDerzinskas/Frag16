@@ -6,11 +6,12 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { available, bundleName, catalog, gamedata, gameLibrary, gameRevision, prepare, rulesPlugin, sounds, supported, validateAmxx } from '../src/main/amxx.ts'
+import { available, bundleName, catalog, gamedata, gamedataMismatch, gameLibrary, gameRevision, prepare, rulesPlugin, sounds,
+  supported, validateAmxx } from '../src/main/amxx.ts'
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
 import { library, metamodPlatform, moduleFile } from '../src/main/libraries.ts'
-import { plan, refreshConfig } from '../src/main/launch.ts'
+import { plan, refreshConfig, saveAndRefresh } from '../src/main/launch.ts'
 import { checkPort, parseInfo, parsePlayers, queryPlayers } from '../src/main/query.ts'
 import { botPath, build } from '../src/main/runtime.ts'
 import { type Run, schedule, Server } from '../src/main/server.ts'
@@ -280,22 +281,45 @@ test("every AMX Mod X server runs Outpost's rules plugin, which reads the shield
   assert.throws(() => prepare(root, bundle, none), /missing/)
 })
 
+// The save handler rewrote the running server's config before it saved the settings. When the save failed, the next
+// map read the rules the failed save had rejected.
+test("a failed save leaves a running server's config as it was", t => {
+  const root = temp(t)
+  fs.mkdirSync(path.join(root, 'cstrike/addons/amxmodx/configs'), { recursive: true })
+  const serverCfg = path.join(root, 'cstrike/server.cfg')
+  fs.writeFileSync(serverCfg, 'hostname "Before"\n')
+  const next = validate({ ...defaults(), name: 'After' })
+  assert.throws(() => saveAndRefresh(path.join(root, 'missing', 'server.json'), root, next, true))
+  assert.equal(fs.readFileSync(serverCfg, 'utf8'), 'hostname "Before"\n')
+  // A save that succeeds rewrites it, and only while the server runs.
+  const file = path.join(root, 'server.json')
+  assert.equal(saveAndRefresh(file, root, next, false).name, 'After')
+  assert.equal(fs.readFileSync(serverCfg, 'utf8'), 'hostname "Before"\n')
+  saveAndRefresh(file, root, next, true)
+  assert.match(fs.readFileSync(serverCfg, 'utf8'), /hostname "After"/)
+})
+
 test('gamedata is installed only for the game library it was measured for', t => {
   const bundle = fakeBundle(t)
   const root = temp(t)
   const settings = { enabled: true, plugins: [] }
   const installed = () => fs.existsSync(path.join(root, 'cstrike/addons/amxmodx/data/gamedata'))
+  assert.equal(gamedataMismatch(root, bundle), false, 'no game library to compare yet')
   fakeGame(root)
   assert.equal(gameRevision(path.join(root, gameLibrary)), REVISION.slice(0, 7))
   prepare(root, bundle, settings)
   assert.equal(installed(), true)
+  assert.equal(gamedataMismatch(root, bundle), false)
   // A newer game library from the unpinned FWGS release: the offsets no longer fit, so they are removed.
   fakeGame(root, '1234abc')
   prepare(root, bundle, settings)
   assert.equal(installed(), false)
+  assert.equal(gamedataMismatch(root, bundle), true)
+  assert.equal(gamedataMismatch(root, null), false, 'no bundle to compare')
   fs.unlinkSync(path.join(root, gameLibrary))
   prepare(root, bundle, settings)
   assert.equal(installed(), false)
+  assert.equal(gamedataMismatch(root, bundle), false)
   fakeGame(root)
   fs.unlinkSync(path.join(bundle, 'regamedll.txt'))
   assert.throws(() => prepare(root, bundle, settings), /missing/)

@@ -4,7 +4,7 @@ import type { SpawnOptions } from 'node:child_process'
 import type { Settings } from '../shared/types.ts'
 import { prepare, writeAmxxConfig } from './amxx.ts'
 import { prepareBots, writeBotConfig } from './bots.ts'
-import { validate } from './config.ts'
+import { saveSettings, validate } from './config.ts'
 import { type ConsoleKind, consoleKind } from './console.ts'
 import { ruleCvars } from './rules.ts'
 import { build, botsInstalled, installed } from './runtime.ts'
@@ -47,6 +47,16 @@ export function refreshConfig(root: string, settings: Settings): void {
   writeConfig(root, settings)
   if (settings.amxx.enabled) writeAmxxConfig(root, settings.rules)
   if (botsInstalled(root)) writeBotConfig(root, settings.bots)
+}
+
+/**
+ * Saves settings to `file`, then, while a server runs from `root`, the files it reads on the next map. Those change only
+ * once the save succeeds, so a save that fails leaves the server on the settings it had.
+ */
+export function saveAndRefresh(file: string, root: string, next: Settings, running: boolean): Settings {
+  const saved = saveSettings(file, next)
+  if (running) refreshConfig(root, saved)
+  return saved
 }
 
 export function checkMaps({ folder, map, rotate, pool }: Settings): void {

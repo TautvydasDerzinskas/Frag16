@@ -94,6 +94,8 @@ export type Snapshot = {
   maps: string[];
   catalog: Plugin[];
   amxxAvailable: boolean;
+  /** The installed game library doesn't fit the AMX Mod X build's gamedata, so its plugins can't read player data. */
+  gamedataMismatch: boolean;
   installed: boolean;
   /** YaPB is in the engine folder. Engines installed before Outpost shipped bots lack it until installBots runs. */
   botsInstalled: boolean;

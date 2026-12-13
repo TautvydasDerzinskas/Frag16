@@ -18,7 +18,9 @@ async function until(check: () => boolean, ms = 3000): Promise<void> {
 /** An XRCON server like the engine's: handshake frames on connect, then each command frame it receives. */
 async function fakeXrcon(t: TestContext, port: number, handshake = true): Promise<string[]> {
   const commands: string[] = []
+  const sockets = new Set<net.Socket>()
   const server = net.createServer(socket => {
+    sockets.add(socket)
     if (handshake) {
       socket.write(Buffer.concat([encodeFrame('AINF', Buffer.alloc(77)), encodeFrame('ADON', Buffer.from('\0\0\0\x04HLDS')),
         encodeFrame('CHAN', Buffer.alloc(60))]))
@@ -33,7 +35,11 @@ async function fakeXrcon(t: TestContext, port: number, handshake = true): Promis
   })
   server.listen(port, '127.0.0.1')
   await once(server, 'listening')
-  t.after(() => server.close())
+  // Closing a server leaves its connections open, so they are closed too.
+  t.after(() => {
+    for (const socket of sockets) socket.destroy()
+    server.close()
+  })
   return commands
 }
 
@@ -59,6 +65,8 @@ test('commands sent while the engine starts wait for its XRCON console, then go 
   const port = await freePort()
   const errors: string[] = []
   const link = xrconLink(port, message => errors.push(message), 20)
+  // A failed wait must not leave the link retrying, which would keep the test process running.
+  t.after(() => link.close())
   link.send('hostname "Renamed"')
   link.send('yb_quota 2')
   await delay(100) // Nothing listens yet: the link keeps trying.
@@ -70,11 +78,35 @@ test('commands sent while the engine starts wait for its XRCON console, then go 
   assert.deepEqual(errors, [])
 })
 
+test('a server stopped while its engine starts still gets quit once the console answers', async t => {
+  const port = await freePort()
+  const link = xrconLink(port, () => {}, 20)
+  t.after(() => link.close())
+  link.send('yb_quota 2')
+  link.close('quit') // Stop pressed before the engine listens.
+  await delay(100)
+  const commands = await fakeXrcon(t, port)
+  await until(() => commands.length === 2)
+  assert.deepEqual(commands, ['yb_quota 2', 'quit'])
+})
+
+test('closing the link with no last command stops its retries at once', async t => {
+  const port = await freePort()
+  const link = xrconLink(port, () => {}, 20)
+  link.send('quit')
+  link.close()
+  await delay(100)
+  const commands = await fakeXrcon(t, port)
+  await delay(200)
+  assert.deepEqual(commands, [])
+})
+
 test('no command reaches a program on the port that is not an XRCON console', async t => {
   const port = await freePort()
   const commands = await fakeXrcon(t, port, false)
   const errors: string[] = []
   const link = xrconLink(port, message => errors.push(message), 20)
+  t.after(() => link.close())
   link.send('quit')
   await until(() => errors.length === 1)
   assert.match(errors[0] ?? '', /not the server's console/)
@@ -89,6 +121,7 @@ test('a followed log gives each whole line once, from a file that appears late, 
   const file = path.join(dir, 'engine.log')
   const lines: string[] = []
   const tail = tailLines(file, line => lines.push(line), 10)
+  t.after(() => tail.stop())
   await delay(50)
   fs.writeFileSync(file, 'first\r\nsec')
   await until(() => lines.length === 1)

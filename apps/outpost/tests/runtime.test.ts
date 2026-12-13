@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { botLibrary, botPath, botsInstalled, build, clientFiles, install, installBots, installed } from '../src/main/runtime.ts'
+import { botLibrary, botPath, botsInstalled, build, clientFiles, extractBots, install, installBots, installed } from '../src/main/runtime.ts'
 
 function temp(t: TestContext): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-runtime-'))
@@ -54,6 +54,21 @@ test('YaPB is the file FWGS ships beside each game library', () => {
   assert.equal(botLibrary('cs_amd64.so'), 'yapb_amd64.so')
   assert.equal(botLibrary('mp_amd64.dll'), 'yapb_amd64.dll')
   assert.deepEqual(clientFiles('mp_amd64.dll'), ['cstrike/dlls/mp_amd64.dll', 'cstrike/cl_dlls/client_amd64.dll'])
+})
+
+// tar can stop part way through YaPB (a full disk) and leave part of the library. botsInstalled only checks the file
+// is there, so Install bots then skipped the download and a launch could load the broken library.
+test('a failed YaPB extraction leaves no part of the library', { skip: !build }, async t => {
+  assert.ok(botPath)
+  const target = temp(t)
+  const partial = path.join(target, 'cstrike', botPath)
+  fs.mkdirSync(path.dirname(partial), { recursive: true })
+  fs.writeFileSync(partial, 'part of a library')
+  const lines: string[] = []
+  await extractBots(path.join(target, 'missing.zip'), target, message => { lines.push(message) })
+  assert.equal(fs.existsSync(partial), false)
+  assert.equal(botsInstalled(target), false)
+  assert.match(lines.join('\n'), /bots are unavailable/)
 })
 
 /** The Linux engine download keeps its files in one folder, which the installer strips. */

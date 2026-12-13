@@ -17,7 +17,7 @@ import { defaults, validate } from '../src/main/config.ts'
 import type { ConsoleKind } from '../src/main/console.ts'
 import { plan } from '../src/main/launch.ts'
 import { query } from '../src/main/query.ts'
-import { botsInstalled, install, installed } from '../src/main/runtime.ts'
+import { botsInstalled, install, installBots, installed } from '../src/main/runtime.ts'
 import { Server } from '../src/main/server.ts'
 
 const OUTPOST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -43,8 +43,14 @@ async function main(): Promise<void> {
   const server = new Server(settings => ({ ...plan(settings, root, BUNDLE), ...CONSOLE ? { console: CONSOLE } : {} }))
   server.on('log', ({ level, message }) => console.log(`[${level}] ${message}`))
   try {
-    if (process.env.OUTPOST_ENGINE) fs.cpSync(process.env.OUTPOST_ENGINE, root, { recursive: true })
-    else await install(root, (message, level = 'info') => console.log(`[install ${level}] ${message}`))
+    const log = (message: string, level = 'info') => console.log(`[install ${level}] ${message}`)
+    if (process.env.OUTPOST_ENGINE) {
+      fs.cpSync(process.env.OUTPOST_ENGINE, root, { recursive: true })
+      // An engine installed before Outpost shipped bots gets them as the app would add them.
+      if (!botsInstalled(root)) await installBots(root, log)
+    } else {
+      await install(root, log)
+    }
     assert.ok(installed(root), 'the engine and CS server module are installed')
     assert.ok(botsInstalled(root), 'YaPB is installed')
 
@@ -73,7 +79,11 @@ async function main(): Promise<void> {
     console.log('Live changes reached the server.')
 
     assert.ok(server.logs.some(entry => entry.level === 'output'), 'the console shows the server output')
+    // Stop kills the engine if quit hasn't ended it in 2 s, and still reports Offline: only the process shows which.
+    const engine = server.run?.child
+    assert.ok(engine, 'the server runs the engine')
     await Promise.race([server.stop(), delay(15000).then(() => { throw Error('The server did not stop in 15 s.') })])
+    assert.equal(engine.signalCode, null, 'the engine quit when told to, without being killed')
     assert.equal(server.state.status, 'Offline')
     assert.equal(await query(PORT), undefined)
     console.log('Live server checks passed.')

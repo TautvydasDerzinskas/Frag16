@@ -132,6 +132,16 @@ export function gamedataFits(root: string, bundle: string): boolean {
   return !!revision && measured.startsWith(revision)
 }
 
+/**
+ * Whether the server's game library was built from another ReGameDLL revision than the bundle's gamedata. Modules then
+ * get no gamedata, so plugins that read player data, such as the rules plugin's buy checks, can't work. False while
+ * the game library or the bundle is missing, since there is nothing to compare.
+ */
+export function gamedataMismatch(root: string, bundle: string | null): boolean {
+  if (!bundle || !fs.existsSync(path.join(root, gameLibrary)) || !fs.existsSync(path.join(bundle, 'regamedll.txt'))) return false
+  return !gamedataFits(root, bundle)
+}
+
 /** The variables Outpost's rules plugin reads, one "name value" line each, for amxx.cfg or the live console. */
 export function pluginCvars(rules: Pick<Rules, 'shield'>): string[] {
   return ['outpost_shield ' + (rules.shield ? '1' : '0')]

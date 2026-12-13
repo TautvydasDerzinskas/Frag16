@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import { type channels, type Progress, type Settings, type Snapshot } from '../shared/types.ts'
 import * as amxx from './amxx.ts'
 import { defaults, lanAddress, maps, saveSettings, validate } from './config.ts'
-import { checkData, checkMaps, hasGameData, plan, refreshConfig } from './launch.ts'
+import { checkData, checkMaps, hasGameData, plan, saveAndRefresh } from './launch.ts'
 import { botsInstalled, install, installBots, installed } from './runtime.ts'
 import { Server } from './server.ts'
 import { downloadGame } from './steam.ts'
@@ -47,7 +47,7 @@ export function createController(host: Host) {
   const changed = () => { if (!closing) host.changed?.() }
   const address = () => ((settings.lan && lanAddress()) || '127.0.0.1') + ':' + settings.port
   const snapshot = (): Snapshot => ({ settings, maps, catalog: amxx.catalog, amxxAvailable: amxx.available(bundle),
-    installed: installed(root), botsInstalled: botsInstalled(root), address: address(), state: server.state, logs: server.logs,
+    gamedataMismatch: amxx.gamedataMismatch(root, bundle), installed: installed(root), botsInstalled: botsInstalled(root), address: address(), state: server.state, logs: server.logs,
     hasTray: host.hasTray, gameData: { found: hasGameData(settings.folder), steam: !!host.steam, downloading: gameDownload } })
   // Downloads report their progress as the server's `progress` event, which the hosts pass on with its others.
   const progress = (value: Progress | null) => { server.emit('progress', value) }
@@ -135,8 +135,7 @@ export function createController(host: Host) {
       if (next.folder !== settings.folder && next.folder !== selectedFolder) throw Error('Use Browse to choose game data.')
       if (next.folder) checkMaps(next)
       if (next.bots.enabled && !botsInstalled(root)) throw Error('Download YaPB to add bots.')
-      if (server.run) refreshConfig(root, next)
-      settings = saveSettings(file, next)
+      settings = saveAndRefresh(file, root, next, !!server.run)
       if (server.run) server.configure(settings)
       else server.update('Offline')
       server.log('Server settings saved.', 'success')

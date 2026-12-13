@@ -61,9 +61,14 @@ export function stepper(label: string, step: (direction: 1 | -1) => void): Stepp
 }
 
 export function setStepper({ less, value, more }: Stepper, text: string, at: { min: boolean; max: boolean }, disabled: boolean): void {
+  const focused = less.ownerDocument.activeElement
   value.textContent = text
   less.disabled = disabled || at.min
   more.disabled = disabled || at.max
+  // A focused button that reaches its end is disabled, and the page would drop its focus, so arrow keys would stop
+  // reaching the stepper. Focus moves to the other button instead.
+  if (focused === less && less.disabled && !more.disabled) more.focus()
+  else if (focused === more && more.disabled && !less.disabled) less.focus()
 }
 
 const moves: Record<string, 1 | -1> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
