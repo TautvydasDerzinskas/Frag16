@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { defaultRules } from '../shared/game.ts'
 import type { AmxxSettings, Plugin, Rules } from '../shared/types.ts'
+import { managedAddons } from './addons.ts'
 import * as zombie from './zombie.ts'
 
 // IDs double as filenames. Only plugins built with this runtime can be selected.
@@ -141,15 +142,7 @@ export function prepare(root: string, bundle: string | null, settings: unknown, 
   const missing = unavailable(bundle, plugins)
   if (missing) throw Error(`${missing.name} is not in this build yet. Turn it off, or run npm run build:amxx.`)
 
-  // Each server owns its engine root. Never write into the shared game data.
-  const addons = path.join(root, 'cstrike', 'addons')
-  const marker = path.join(addons, '.outpost')
-  if (!fs.existsSync(addons)) {
-    fs.mkdirSync(addons)
-    fs.writeFileSync(marker, 'Outpost manages plugin files in this folder.\n')
-  } else if (!fs.existsSync(marker)) {
-    throw Error('Found an unmanaged addons folder. Move it out of the engine folder before enabling AMX Mod X.')
-  }
+  const addons = managedAddons(root)
   for (const dir of ['metamod/dlls', 'amxmodx/dlls', 'amxmodx/configs', 'amxmodx/modules',
     'amxmodx/plugins', 'amxmodx/logs', 'amxmodx/data/lang']) {
     fs.mkdirSync(path.join(addons, dir), { recursive: true })
