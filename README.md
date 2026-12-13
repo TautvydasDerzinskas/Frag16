@@ -137,7 +137,20 @@ map and port. AMX Mod X is built only for Apple Silicon; on other machines the d
 server starts without plugins. The dev server uses Outpost's own launch code: it copies the engine
 from an installed Outpost or downloads it, keeps it in `.cache/dev-server`, and reads game data through `-rodir`.
 
-Checks: `npm run typecheck`, `npm test` and `npm run test:outpost`.
+Checks: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test` and `npm run test:outpost`. A
+pre-commit hook (husky and lint-staged, installed by `npm install`) lints the staged code and formats the staged files;
+`npm run lint:fix` and `npm run format` do the whole repo.
+
+### Releases
+
+Outpost's version comes from the commits on `main` (semantic-release, `.releaserc.json`), and only from those that
+change what Outpost ships: `apps/outpost`, the browser client (`apps/web/lib/game`, `apps/web/components/game`),
+`packages/content`, `packages/protocol`, `packages/theme`, the engine action and the licence. A `feat` makes a minor
+release, a `fix` or `perf` a patch, a breaking change (`feat!:` or `BREAKING CHANGE:`) a major one. After every check
+on main passes, CI tags the version, builds the desktop apps for macOS (Apple Silicon), Windows and Linux on a draft
+GitHub release, publishes the Docker image under the same version (beside `latest`), then publishes the release. The
+site and its services aren't versioned yet. A manual CI run with **desktop** ticked builds the apps from any branch
+without releasing them.
 
 ## How data moves
 

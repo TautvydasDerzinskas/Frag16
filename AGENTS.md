@@ -40,7 +40,12 @@ allowed (`LICENSE`, section 2) and needs no code changes.
   Use modern CSS where it fits: cascade layers, container queries, logical properties, `color-mix()`, `:has()`,
   `clamp()`, and `prefers-reduced-motion`/`prefers-color-scheme`.
 - **Tests come with the change.** Every fix gets a test that fails without it. Every feature gets tests for its
-  logic. Run `npm run typecheck`, `npm test` and `npm run test:outpost` before pushing.
+  logic. Run `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test` and `npm run test:outpost`
+  before pushing.
+- **Lint and format.** oxlint (`.oxlintrc.json`) and oxfmt (`.oxfmtrc.json`; Outpost keeps single quotes and no
+  semicolons). The pre-commit hook lints the staged code and formats the staged files; `npm run lint:fix` and
+  `npm run format` do the whole repo. Silence a rule only on its line, with the reason
+  (`// oxlint-disable-next-line rule -- why`).
 - **Never commit Valve's game data** (`apps/outpost/server-data`, `valve/`, `cstrike/` assets) or secrets (`.env`).
 
 ## UX and UI
@@ -55,6 +60,9 @@ allowed (`LICENSE`, section 2) and needs no code changes.
 
 - Conventional Commits (`feat|fix|refactor|docs|style|test|chore|perf|build|ci|revert(scope): subject`), with no
   AI attribution lines. The owner's git hooks reject commits that break either rule. Never use `--no-verify`.
+- Commit types set Outpost's next version (`.releaserc.json`): on main, a `feat` releases a minor version, a `fix`
+  or `perf` a patch, and `!` or `BREAKING CHANGE:` a major one, but only for commits that change what Outpost ships
+  (`SHIPPED` in `scripts/outpost-release.ts`). Pick the type for what the commit does to Outpost's users.
 - Related work can share a pull request; keep each commit to one concern. Chain PRs (base one on another) only
   when the later one needs the earlier one's code.
 

@@ -91,7 +91,7 @@ Precompiled 32-bit scripts need recompiling from trusted `.sma` source. The buil
 
 ## Docker
 
-The Docker image runs the same server, with AMX Mod X and YaPB, and serves Outpost's controls as a web page on port 8080: the same tabs as the app, with a phone layout. CI publishes it from `main` (tag `latest`) and from version tags (`1.2.3`, `1.2`) to `ghcr.io/tautvydasderzinskas/outpost`. It runs on Linux x64 hosts.
+The Docker image runs the same server, with AMX Mod X and YaPB, and serves Outpost's controls as a web page on port 8080: the same tabs as the app, with a phone layout. CI publishes it to `ghcr.io/tautvydasderzinskas/outpost` from `main` (tag `latest`) and with each Outpost release, under the release's version (`1.2.3`, `1.2`), the same version as the desktop apps on that release (see Releases in the root README). It runs on Linux x64 hosts.
 
 ```sh
 docker run -d --name outpost --restart unless-stopped \
