@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { CUSTOM_START, drawSize, fewerPixels, graphicsCommands, pixelRatioFor, profileOf, PROFILES } from "./graphics";
+
+describe("the resolution the engine draws at", () => {
+  it("draws the chosen height, never more pixels than the screen has", () => {
+    // A 1440 by 900 window on a Retina screen has 2880 by 1800 pixels.
+    expect(pixelRatioFor("720", 900, 2)).toBe(0.8);
+    expect(drawSize("720", 1440, 900, 2)).toEqual({ width: 1152, height: 720 });
+    expect(drawSize("1080", 1440, 900, 2)).toEqual({ width: 1728, height: 1080 });
+    expect(drawSize("native", 1440, 900, 2)).toEqual({ width: 2880, height: 1800 });
+    // A 1080p screen at 1x has no 1440 to give.
+    expect(pixelRatioFor("1440", 1080, 1)).toBe(1);
+  });
+
+  it("falls back on the screen's own ratio when the window has no height or the ratio is broken", () => {
+    expect(pixelRatioFor("720", 0, 2)).toBe(2);
+    expect(pixelRatioFor("720", Number.NaN, 2)).toBe(2);
+    // A broken screen ratio counts as 1.
+    expect(pixelRatioFor("native", 900, 0)).toBe(1);
+    expect(pixelRatioFor("720", 900, Number.POSITIVE_INFINITY)).toBe(0.8);
+  });
+
+  it("says how many fewer pixels than Native it draws", () => {
+    expect(fewerPixels("720", 1440, 900, 2)).toBeCloseTo(6.25);
+    expect(fewerPixels("native", 1440, 900, 2)).toBe(1);
+    expect(fewerPixels("1440", 1920, 1080, 1)).toBe(1);
+    // A phone held upright: 720 is a little under its 844.
+    expect(fewerPixels("720", 390, 844, 1)).toBeGreaterThan(1);
+  });
+});
+
+describe("graphics settings", () => {
+  it("turns every setting into the console command the engine reads", () => {
+    expect(graphicsCommands(PROFILES.performance)).toEqual([
+      "gl_msaa 0",
+      "gl_anisotropy 1",
+      "r_dynamic 0",
+      "cl_shadows 0",
+      "cl_weapon_sparks 0",
+      "cl_weapon_wallpuff 0",
+      "cl_gunsmoke 0",
+      "cl_weather 0",
+      "r_decals 50",
+      "cl_corpsestay 10",
+    ]);
+    expect(graphicsCommands(PROFILES.best)).toEqual([
+      "gl_msaa 1",
+      "gl_anisotropy 16",
+      "r_dynamic 1",
+      "cl_shadows 1",
+      "cl_weapon_sparks 1",
+      "cl_weapon_wallpuff 1",
+      "cl_gunsmoke 1",
+      "cl_weather 1",
+      "r_decals 4096",
+      "cl_corpsestay 600",
+    ]);
+  });
+
+  it("names the profile a mix of settings is", () => {
+    expect(profileOf({ ...PROFILES.performance })).toBe("performance");
+    expect(profileOf({ ...PROFILES.best })).toBe("best");
+    expect(profileOf(CUSTOM_START)).toBe("custom");
+    expect(profileOf({ ...PROFILES.best, shadows: false })).toBe("custom");
+  });
+});

@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+import type { JoinStatus } from "../session";
+import { CUSTOM_START, PROFILES } from "./graphics";
+import {
+  defaultSetup,
+  downloadLine,
+  nameProblem,
+  readSetup,
+  setupCommands,
+  withProfile,
+  withSetting,
+  writeSetup,
+} from "./setup";
+
+/** A browser storage held in memory. */
+function memory(): Storage {
+  const items = new Map<string, string>();
+  return {
+    get length() {
+      return items.size;
+    },
+    clear: () => items.clear(),
+    getItem: (key) => items.get(key) ?? null,
+    key: (i) => [...items.keys()][i] ?? null,
+    removeItem: (key) => void items.delete(key),
+    setItem: (key, value) => void items.set(key, String(value)),
+  };
+}
+
+const KEY = "frag16.play.setup";
+
+describe("the play setup", () => {
+  it("starts on the Performance profile with the defaults", () => {
+    const setup = readSetup(memory(), KEY, "Guest4821");
+    expect(setup).toEqual(defaultSetup("Guest4821"));
+    expect(setup.profile).toBe("performance");
+    expect(setup.graphics).toEqual(PROFILES.performance);
+    expect(setup.custom).toEqual(CUSTOM_START);
+  });
+
+  it("keeps everything but the name, and reads it back", () => {
+    const storage = memory();
+    const chosen = {
+      ...withSetting(defaultSetup("Viper"), "shadows", true),
+      spray: { kind: "logo" as const, logo: "skull" as const, colour: "red" as const },
+      crosshair: { colour: "yellow" as const, size: "large" as const, translucent: false, dynamic: false },
+      fps: true,
+    };
+    writeSetup(storage, KEY, chosen);
+    expect(JSON.parse(storage.getItem(KEY)!)).not.toHaveProperty("name");
+    expect(readSetup(storage, KEY, "Viper")).toEqual(chosen);
+  });
+
+  it("takes a picked profile's settings over the kept mix", () => {
+    const storage = memory();
+    writeSetup(storage, KEY, withProfile(withSetting(defaultSetup("Viper"), "weather", false), "best"));
+    const setup = readSetup(storage, KEY, "Viper");
+    expect(setup.profile).toBe("best");
+    expect(setup.graphics).toEqual(PROFILES.best);
+    expect(setup.custom.weather).toBe(false);
+  });
+
+  it("falls back part by part on what it can't read", () => {
+    const storage = memory();
+    storage.setItem(
+      KEY,
+      JSON.stringify({
+        spray: { kind: "frag16", art: "gone" },
+        crosshair: { colour: "green", size: "auto", translucent: true, dynamic: false },
+        profile: "ultra",
+        custom: { resolution: "4k" },
+        fps: "yes",
+      }),
+    );
+    const setup = readSetup(storage, KEY, "Viper");
+    const fallback = defaultSetup("Viper");
+    expect(setup.spray).toEqual(fallback.spray);
+    expect(setup.crosshair.dynamic).toBe(false);
+    expect(setup.profile).toBe("performance");
+    expect(setup.custom).toEqual(CUSTOM_START);
+    expect(setup.fps).toBe(false);
+
+    storage.setItem(KEY, "{not json");
+    expect(readSetup(storage, KEY, "Viper")).toEqual(fallback);
+    expect(readSetup(null, KEY, "Viper")).toEqual(fallback);
+  });
+
+  it("survives a storage that refuses to keep anything", () => {
+    const refusing = {
+      ...memory(),
+      setItem: () => {
+        throw new DOMException("full", "QuotaExceededError");
+      },
+    };
+    expect(() => writeSetup(refusing, KEY, defaultSetup("Viper"))).not.toThrow();
+  });
+
+  it("switches to Custom when a setting changes, and remembers that mix", () => {
+    const changed = withSetting(defaultSetup("Viper"), "resolution", "1440");
+    expect(changed.profile).toBe("custom");
+    expect(changed.graphics).toEqual({ ...PROFILES.performance, resolution: "1440" });
+    expect(changed.custom).toEqual(changed.graphics);
+    const back = withProfile(withProfile(changed, "best"), "custom");
+    expect(back.graphics).toEqual(changed.graphics);
+  });
+
+  it("says what is wrong with a name", () => {
+    expect(nameProblem("Guest4821")).toBeUndefined();
+    expect(nameProblem("ab")).toBeDefined();
+    expect(nameProblem("")).toBeDefined();
+  });
+
+  it("turns the setup into console commands, with the spray only when there is one", () => {
+    const setup = { ...defaultSetup("Viper"), fps: true };
+    const commands = setupCommands(setup, true);
+    expect(commands).toContain('cl_crosshair_color "50 250 50"');
+    expect(commands).toContain("cl_shadows 0");
+    expect(commands).toContain("cl_showfps 1");
+    expect(commands.at(-1)).toBe("cl_logoext png");
+    expect(setupCommands(setup, false)).not.toContain("cl_logoext png");
+  });
+
+  it("says how the download behind the window is going", () => {
+    const status: JoinStatus = {
+      stage: "files",
+      progress: { engine: 1, files: 0.5, map: 0, connect: 0 },
+      downloaded: 18 * 1048576,
+      toDownload: 52 * 1048576,
+      detail: "Game files",
+    };
+    expect(downloadLine(status)).toBe("Game files 18 of 52 MB");
+    expect(downloadLine({ ...status, downloaded: status.toDownload, detail: "Game files ready" })).toBe(
+      "Game files ready",
+    );
+  });
+});

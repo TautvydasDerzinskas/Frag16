@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { adminKeyName } from "../../../web/lib/game/adminKey";
-import { loadServer, playerName, renameLegacyKeys, socketUrl } from "./server";
+import { defaultSetup } from "../../../web/lib/game/setup/setup";
+import { loadServer, loadSetup, playerName, renameLegacyKeys, saveSetup, socketUrl } from "./server";
 
 const server = { name: "My server", map: "de_dust2", players: 3, slots: 12, amxx: true, port: 27015 };
 const answer = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status });
@@ -73,5 +74,33 @@ describe("the play page's start", () => {
     renameLegacyKeys(storage);
     expect(playerName(storage)).toBe("Viper");
     expect(() => renameLegacyKeys(null)).not.toThrow();
+  });
+
+  it("keeps the setup window's choices, name and picture for the next visit", () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => void values.set(key, value),
+      removeItem: (key: string) => void values.delete(key),
+    } as Storage;
+    const first = loadSetup(storage);
+    expect(first.setup).toEqual(defaultSetup(playerName(storage)));
+    expect(first.picture).toBeNull();
+
+    const picture = "data:image/png;base64,iVBORw0KGgo=";
+    saveSetup(storage, { ...first.setup, name: "Viper", spray: { kind: "picture" }, fps: true }, picture);
+    const next = loadSetup(storage);
+    expect(next.setup.name).toBe("Viper");
+    expect(playerName(storage)).toBe("Viper");
+    expect(next.setup.spray).toEqual({ kind: "picture" });
+    expect(next.setup.fps).toBe(true);
+    expect(next.picture).toBe(picture);
+
+    // A picture spray whose picture is gone, or isn't one this page made, falls back to the default spray.
+    values.set("frag16.play.spray", "javascript:alert(1)");
+    expect(loadSetup(storage)).toEqual({ setup: { ...next.setup, spray: defaultSetup("").spray }, picture: null });
+    saveSetup(storage, next.setup, null);
+    expect(values.has("frag16.play.spray")).toBe(false);
+    expect(() => saveSetup(null, next.setup, picture)).not.toThrow();
   });
 });
