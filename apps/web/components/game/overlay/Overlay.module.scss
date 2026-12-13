@@ -164,6 +164,7 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
 
   .war3 {
     position: relative;
+    isolation: isolate;
     display: flex;
     gap: 12px;
     align-items: center;
@@ -289,62 +290,57 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
     }
   }
 
-  // XP War3FT just gave or took, beside the panel (XpPop): the sum in the race's colour, then why, on a dark chip edged
-  // in that colour. Red for XP lost; gold, glowing, for a level gained.
-  .xpPop {
-    position: absolute;
-    inset-inline-start: calc(100% + 12px);
-    inset-block-start: 50%;
-    translate: 0 -50%;
-    display: grid;
-    gap: 2px;
-    justify-items: start;
-    padding: 5px 11px 5px 9px;
-    border-radius: 6px;
-    background: rgb(14 16 12 / 78%);
-    box-shadow: inset 3px 0 0 var(--race);
+  // XP War3FT just gave or took, beside the panel's XP count (War3Panel; design/hud-feed-notices.html, option C): the
+  // sum and why in the race's colour, red for XP lost, gold for a level gained, with a soft glow behind the panel.
+  .xpLine {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
     white-space: nowrap;
-    pointer-events: none;
   }
 
-  .xpSum,
-  .xpLevelUp {
+  .xpNote {
     display: inline-flex;
-    gap: 5px;
+    gap: 4px;
     align-items: center;
-    font: bold 16px Verdana, sans-serif;
+    font: bold 11px Verdana, sans-serif;
     color: var(--race);
 
     svg {
-      inline-size: 14px;
-      block-size: 14px;
+      inline-size: 12px;
+      block-size: 12px;
     }
   }
 
-  .xpLevelUp {
-    font-size: 13px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+  .xpNoteLost {
+    color: var(--bad);
+  }
+
+  .xpNoteLevel {
     color: $gold;
   }
 
-  .xpWhy {
-    font-size: 11px;
-    opacity: 0.8;
+  .xpDot {
+    opacity: 0.55;
   }
 
-  .xpLost {
-    box-shadow: inset 3px 0 0 var(--bad);
-
-    .xpSum {
-      color: var(--bad);
-    }
+  .war3Glow {
+    position: absolute;
+    inset: -12px -20px -12px -14px;
+    z-index: -1;
+    border-radius: 18px;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--race) 30%, transparent), transparent);
+    opacity: 0;
+    pointer-events: none;
   }
 
-  .xpLevel {
-    box-shadow:
-      inset 3px 0 0 $gold,
-      0 0 18px color-mix(in srgb, $gold 35%, transparent);
+  .war3GlowLevel {
+    background: radial-gradient(closest-side, color-mix(in srgb, #{$gold} 40%, transparent), transparent);
+  }
+
+  .levelUp {
+    box-shadow: inset 0 0 0 1.5px $gold;
+    color: $gold;
   }
 
   .vitals {
@@ -935,24 +931,44 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
       }
     }
 
-    // War3FT's XP pops out of its panel, and drifts up as it fades in the last 0.5 s of its 3.2 (XP_SHOW_MS in state.ts).
-    .xpPop {
+    // The panel answers XP: a glow behind it, and the note sliding in beside the count and fading in the last 0.5 s of
+    // its 3.2 (XP_SHOW_MS in state.ts). A level gained pops the level badge.
+    .war3Glow {
+      animation: war3-glow 1.4s ease-out;
+    }
+
+    .xpNote {
       animation:
-        xp-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3),
+        xp-in 0.3s ease-out,
         xp-out 0.5s ease-in 2.7s forwards;
+    }
+
+    .levelUp {
+      animation: badge-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+    }
+
+    @keyframes war3-glow {
+      25% {
+        opacity: 1;
+      }
     }
 
     @keyframes xp-in {
       from {
         opacity: 0;
-        transform: translateX(-10px) scale(0.9);
+        transform: translateX(-8px);
       }
     }
 
     @keyframes xp-out {
       to {
         opacity: 0;
-        transform: translateY(-6px);
+      }
+    }
+
+    @keyframes badge-pop {
+      40% {
+        transform: scale(1.45);
       }
     }
 

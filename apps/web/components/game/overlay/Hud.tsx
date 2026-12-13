@@ -6,13 +6,13 @@
 // own: the flag that hides it also turns off weapon switching. Each part re-renders only when its own numbers change;
 // the clock ticks once a second on its own. On Zombie Plague servers the strip, health and money give way to
 // ZombieHud's parts.
-import { type ReactNode, useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { Pictures } from "@/lib/game/model/pictures";
 import type { TeamName } from "@/lib/game/match/messages";
-import { playing, XP_SHOW_MS } from "@/lib/game/match/state";
+import { playing, XP_SHOW_MS, type XpGain } from "@/lib/game/match/state";
 import { formatStatus } from "@/lib/game/match/statusBar";
-import { RACES, type War3Status } from "@/lib/game/match/war3";
+import { RACES, type War3Status, xpNote } from "@/lib/game/match/war3";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { VOTE_KICK_COMMAND, voteKickButton } from "@/lib/game/match/voteKick";
@@ -24,6 +24,7 @@ import { Chat } from "./Chat";
 import { Clock } from "./Clock";
 import { FuseEdge } from "./FuseEdge";
 import { RoundEnd } from "./RoundEnd";
+import { useCountUp } from "./useCountUp";
 import { useShowing } from "./useShowing";
 import { AmmoPacks, ZombieBanner, ZombieFeed, ZombieMeter, ZombieVignette, ZombieVitals } from "./ZombieHud";
 import css from "./Overlay.module.scss";
@@ -98,25 +99,43 @@ const count = (n: number) => n.toLocaleString("en-US");
 /**
  * War3FT, option D (design/war3-hud.html): the race emblem in a ring that fills with XP towards the next level, the
  * level on it, and the race, XP, items and a ready ultimate beside it. Ours while alive; the watched player's when dead.
+ * XP just gained or lost shows in the panel itself (design/hud-feed-notices.html, option C): a glow behind it, the
+ * count running up, the ring filling, and what it was for beside the count, which keeps the panel's height so the chat
+ * above doesn't jump. A level gained glows gold and pops the level badge.
  */
-function War3Panel({ war3, ultimate, children }: { war3: War3Status | null; ultimate: boolean; children?: ReactNode }) {
+function War3Panel({ war3, ultimate, gain = null }: { war3: War3Status | null; ultimate: boolean; gain?: XpGain | null }) {
+  const shownXp = useCountUp(war3?.xp ?? 0);
   if (!war3) return null;
   const race = RACES[war3.race] ?? RACES[0]!;
-  const progress = war3.next === null ? 1 : war3.next > 0 ? Math.min(1, war3.xp / war3.next) : 0;
-  const xp = war3.race === 0 ? "Choose a race" : war3.next === null ? `${count(war3.xp)} XP · top level` : `${count(war3.xp)} / ${count(war3.next)} XP`;
+  const progress = war3.next === null ? 1 : war3.next > 0 ? Math.min(1, shownXp / war3.next) : 0;
+  const xp = war3.race === 0 ? "Choose a race" : war3.next === null ? `${count(shownXp)} XP · top level` : `${count(shownXp)} / ${count(war3.next)} XP`;
+  const note = gain && war3.race > 0 ? xpNote(gain, war3.level) : null;
+  const level = note?.tone === "level";
   return (
     <div className={`${css.war3} ${css[`race${war3.race}`] ?? ""}`}>
+      {note && <span key={gain!.id} className={`${css.war3Glow} ${level ? css.war3GlowLevel : ""}`} aria-hidden="true" />}
       <span className={css.ring}>
         <svg className={css.ringTrack} viewBox="0 0 62 62" aria-hidden="true" focusable="false">
           <circle className={css.ringBase} cx="31" cy="31" r={RING} />
-          {progress > 0 && <circle className={css.ringFill} cx="31" cy="31" r={RING} pathLength={1} strokeDasharray={`${progress} 1`} />}
+          {/* A new level starts the ring afresh rather than winding it back. */}
+          {progress > 0 && <circle key={war3.level} className={css.ringFill} cx="31" cy="31" r={RING} pathLength={1} strokeDasharray={`${progress} 1`} />}
         </svg>
         <span className={css.emblem}><RaceEmblem race={war3.race} /></span>
-        {war3.race > 0 && <span className={css.levelBadge} aria-label={`Level ${war3.level}`}>{war3.level}</span>}
+        {war3.race > 0 && (
+          <span key={level ? gain!.id : "level"} className={`${css.levelBadge} ${level ? css.levelUp : ""}`} aria-label={`Level ${war3.level}`}>{war3.level}</span>
+        )}
       </span>
       <span className={css.war3Info}>
         <b className={css.raceName}>{race.name}</b>
-        <span className={css.xpText}>{xp}</span>
+        <span className={css.xpLine}>
+          <span className={css.xpText}>{xp}</span>
+          {note && (
+            <span key={gain!.id} className={`${css.xpNote} ${note.tone === "lost" ? css.xpNoteLost : level ? css.xpNoteLevel : ""}`} role="status">
+              {level ? <LevelUpIcon /> : <XpIcon />}
+              {note.parts.map((part, i) => <Fragment key={i}>{i > 0 && <span className={css.xpDot} aria-hidden="true">·</span>}{part}</Fragment>)}
+            </span>
+          )}
+        </span>
         {(war3.items.length > 0 || ultimate) && (
           <span className={css.war3Items}>
             {war3.items.map((item) => (
@@ -128,33 +147,17 @@ function War3Panel({ war3, ultimate, children }: { war3: War3Status | null; ulti
           </span>
         )}
       </span>
-      {children}
     </div>
   );
 }
 
-/**
- * XP War3FT just gave or took, and a level gained, beside the panel for a few seconds (XP_SHOW_MS): the sum in the
- * race's colour with why. Each part shows afresh (its id is the key); a gain from before this life doesn't show.
- */
-function XpPop({ store }: { store: MatchStore }) {
-  const gain = useMatch(store, (s) => s.xpGain);
-  if (!useShowing(gain?.at ?? null, XP_SHOW_MS) || !gain) return null;
-  const lost = gain.xp < 0;
-  const classes = [css.xpPop, lost && css.xpLost, gain.levelUp && css.xpLevel].filter(Boolean).join(" ");
-  return (
-    <span key={gain.id} className={classes} role="status">
-      {gain.xp !== 0 && <b className={css.xpSum}><XpIcon />{lost ? "\u2212" : "+"}{count(Math.abs(gain.xp))} XP</b>}
-      {gain.levelUp && <b className={css.xpLevelUp}><LevelUpIcon />Level up</b>}
-      {gain.reasons.length > 0 && <span className={css.xpWhy}>{gain.reasons.join(" · ")}</span>}
-    </span>
-  );
-}
-
+/** Our panel, with the XP War3FT just gave or took for a few seconds (XP_SHOW_MS). */
 function MyWar3({ store }: { store: MatchStore }) {
   const war3 = useMatch(store, (s) => s.war3);
   const ultimate = useMatch(store, (s) => s.hud.ultimate);
-  return <War3Panel war3={war3} ultimate={ultimate}><XpPop store={store} /></War3Panel>;
+  const gain = useMatch(store, (s) => s.xpGain);
+  const showing = useShowing(gain?.at ?? null, XP_SHOW_MS);
+  return <War3Panel war3={war3} ultimate={ultimate} gain={showing ? gain : null} />;
 }
 
 /** The player watched, from War3FT's note on them; their ultimate isn't in it. */

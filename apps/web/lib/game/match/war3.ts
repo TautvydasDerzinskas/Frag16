@@ -212,3 +212,19 @@ export function parseWar3Award(text: string): War3Award | null {
 
 /** War3FT's centre text when the player reaches a new level (lang YOU_GAINED_A_LEVEL). */
 export const isWar3LevelUp = (text: string): boolean => text.trim() === "You gained a Level";
+
+/**
+ * What the panel says beside its XP count about XP just gained or lost, or a level gained (design/hud-feed-notices.html,
+ * option C): the sum, then why. A level gained says so alone: every War3FT level brings a skill point.
+ */
+export type XpNote = { tone: "gain" | "lost" | "level"; parts: readonly string[] };
+
+export function xpNote(gain: { xp: number; reasons: readonly string[]; levelUp: boolean }, level: number): XpNote {
+  if (gain.levelUp) return { tone: "level", parts: [`Level ${level}`, "new skill point"] };
+  const sum = `${gain.xp < 0 ? "−" : "+"}${Math.abs(gain.xp).toLocaleString("en-US")} XP`;
+  return { tone: gain.xp < 0 ? "lost" : "gain", parts: [sum, ...gain.reasons] };
+}
+
+/** The XP count part way (`progress`, 0 to 1) from one value to the next: quick at first, then settling. */
+export const countUp = (from: number, to: number, progress: number): number =>
+  Math.round(from + (to - from) * (1 - (1 - Math.min(1, Math.max(0, progress))) ** 3));

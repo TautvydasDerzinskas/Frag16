@@ -13,7 +13,7 @@ import { chatListeners, replacedByUs, takeCentreText, takeHudText, takeWar3Award
 import { CHAT_KEPT, PRINT } from "./chat";
 import { lexicon } from "./lexicon";
 import { MatchStore } from "./store";
-import { parseWar3, parseWar3Award, parseWar3Spec, parseWar3Xp } from "./war3";
+import { countUp, parseWar3, parseWar3Award, parseWar3Spec, parseWar3Xp, xpNote } from "./war3";
 import { apply, BOMB_FUSE_WINDOW_MS, closeMenu, initialState, type MatchState, watchedWar3, withChat, withXpGain, XP_JOIN_MS } from "./state";
 import { decodeTga } from "./tga";
 
@@ -391,6 +391,24 @@ describe("status line", () => {
 });
 
 describe("War3FT panel", () => {
+  // XP shows in the panel itself (design/hud-feed-notices.html, option C), beside the count.
+  it("words the XP beside the count: the sum and why, XP lost, or a level gained", () => {
+    expect(xpNote({ xp: 35, reasons: ["Kill", "Headshot"], levelUp: false }, 3)).toEqual({ tone: "gain", parts: ["+35 XP", "Kill", "Headshot"] });
+    expect(xpNote({ xp: -40, reasons: ["Team kill"], levelUp: false }, 3)).toEqual({ tone: "lost", parts: ["\u221240 XP", "Team kill"] });
+    expect(xpNote({ xp: 1200, reasons: ["From an admin"], levelUp: false }, 3).parts[0]).toBe("+1,200 XP");
+    expect(xpNote({ xp: 35, reasons: ["Kill"], levelUp: true }, 4)).toEqual({ tone: "level", parts: ["Level 4", "new skill point"] });
+  });
+
+  it("runs the XP count up quickly at first, then settles on the new value", () => {
+    expect(countUp(385, 420, 0)).toBe(385);
+    expect(countUp(385, 420, 1)).toBe(420);
+    expect(countUp(385, 420, 1.4)).toBe(420);
+    expect(countUp(385, 420, -1)).toBe(385);
+    // Past halfway at half the time.
+    expect(countUp(385, 420, 0.5)).toBeGreaterThan(385 + 35 / 2);
+    expect(countUp(385, 420, 0.5)).toBeLessThan(420);
+  });
+
   it("reads race, level, XP and items from each of War3FT's status line formats", () => {
     expect(parseWar3("Night Elves of Kalimdor  XP: 0/150 ")).toEqual({ race: 4, level: 0, xp: 0, next: 150, items: [] });
     expect(parseWar3("Blood Mage Level: 4   XP: 1240/1500 Boots and Necklace[3]")).toEqual({
