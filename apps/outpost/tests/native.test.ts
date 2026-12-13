@@ -86,7 +86,9 @@ test("the cstrike module's gamedata keeps upstream's buy aliases and leaves out 
   const script = 'import sys; sys.path.insert(0, sys.argv[1]); import gamedata; print(gamedata.items_only(sys.stdin.read()), end="")'
   // Windows installs Python 3 as python, without a python3 command.
   const python = process.platform === 'win32' ? 'python' : 'python3'
+  // Python's stdout writes \r\n line ends on Windows; the file gamedata.py writes is the same text.
   const kept = execFileSync(python, ['-I', '-c', script, native], { input: CSTRIKE_GAMEDATA, encoding: 'utf8' })
+    .replaceAll('\r\n', '\n')
   assert.match(kept, /"shield" \{ "itemid" "35" \}/)
   assert.doesNotMatch(kept, /Signatures|CanPlayerBuy/)
   assert.equal(kept.split('{').length, kept.split('}').length, 'its braces balance')
