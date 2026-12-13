@@ -13,7 +13,7 @@ import {
   stopEngine,
   writeGameFile,
 } from "./engine/boot";
-import { classify } from "./engine/console";
+import { classify, describeRejection } from "./engine/console";
 import { JoinWatch, type JoinStep } from "./engine/joinWatch";
 import { ResourceCheck } from "./engine/resourceCheck";
 import type { Display } from "./engine/display";
@@ -164,6 +164,8 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     const event = classify(line);
     if (!event) return;
     if (event.kind === "error") fail(event.message);
+    // The server turned the join down, and the engine dropped the connection without a word of its own.
+    else if (event.kind === "rejected") fail(describeRejection(event.why, event.reason));
     else if (event.kind === "disconnected") {
       if (status.stage === "playing") opts.onEnd(event.reason);
       else fail(event.reason);

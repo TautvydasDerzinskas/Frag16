@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classify } from "./console";
+import { classify, describeRejection } from "./console";
 
 // Lines as the engine prints them (captured from a real join of the War3FT dev server).
 describe("engine console", () => {
@@ -73,6 +73,16 @@ describe("engine console", () => {
     expect(classify("^1Server was reject the connection:^7 Connection rejected by game")).toMatchObject({
       why: "other",
     });
+  });
+
+  it("says why the server turned the join down, in its words when it has its own", () => {
+    expect(describeRejection("full", "server is full")).toBe("The server is full.");
+    expect(describeRejection("busy", "too many connections from your address")).toBe(
+      "Too many players are joining the server at once.",
+    );
+    expect(describeRejection("other", "invalid password")).toBe("The server turned the join down: invalid password.");
+    expect(describeRejection("other", "You are banned. ")).toBe("The server turned the join down: You are banned.");
+    expect(describeRejection("other", "")).toBe("The server turned the join down.");
   });
 
   it("leaves the lines around a refusal alone", () => {

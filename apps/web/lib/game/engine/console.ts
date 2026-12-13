@@ -33,8 +33,7 @@ const strip = (line: string) =>
  * A server's answer turning the join down. Xash3D FWGS sends its reason twice, as an error message and as a remote
  * print ("Remote message from …:" on the line before), so the engine can log this line twice for one refusal:
  * "^1Server was reject the connection:^7 server is full". GoldSrc servers send only "Server is full.". The engine then
- * drops the connection without a line of its own; until something reads this, the join waits until JoinWatch says it
- * stalled.
+ * drops the connection without a line of its own, so this line is the only sign of it.
  */
 function rejection(line: string): EngineEvent | undefined {
   const reason =
@@ -47,6 +46,14 @@ function rejection(line: string): EngineEvent | undefined {
       ? "busy"
       : "other";
   return { kind: "rejected", why, reason: reason.trim() };
+}
+
+/** What to tell the player when a server turns the join down. */
+export function describeRejection(why: Rejection, reason: string): string {
+  if (why === "full") return "The server is full.";
+  if (why === "busy") return "Too many players are joining the server at once.";
+  const said = reason.replace(/[.\s]+$/, "");
+  return said ? `The server turned the join down: ${said}.` : "The server turned the join down.";
 }
 
 export function classify(raw: string): EngineEvent | undefined {

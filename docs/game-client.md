@@ -176,14 +176,13 @@ server; Frag16 Server will serve the same over the bridge (index-todo D7, D9).
    `Setting up renderer` (map loading), `client connected at` (in the match), and files it fetched itself. It also
    reads a server turning the join down (`Server was reject the connection: …`, Xash3D FWGS's wording) as `full`,
    `busy` (too many joins still loading from one address: `sv_connect_max_per_ip`, and every bridge player comes from
-   127.0.0.1) or `other`.
+   127.0.0.1) or `other`, and the join ends at once with what the server said.
 6. The join gives up after 30 s without progress, not after a fixed time, so a slow but moving join finishes.
 
 Still to build: `navigator.storage.persist()` after the first game, a storage estimate before large downloads,
 and the Account page's view of stored files. Waiting out a full server (design/join-full-server.html, option to be
 picked): the engine stays up, the page reads `server.json`'s count every 4 s and connects again once a slot is free,
-backing off after a refused try (`lib/game/slotWait.ts`). A refusal is acted on nowhere yet, so a full server still
-ends in the 30 s stall.
+backing off after a refused try (`lib/game/slotWait.ts`).
 
 ## In-game screens (`apps/web/lib/game/match`, `components/game/overlay`)
 
