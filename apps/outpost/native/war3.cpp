@@ -23,7 +23,11 @@ edict_t *client(cell id) {
 
 cell enable(AMX *, cell *) {
     if (game.active) return 1;
-    auto lib = dlopen("cstrike/dlls/cs_arm64.dylib", RTLD_NOW | RTLD_NOLOAD);
+    // The game library (cs_arm64.dylib, cs_amd64.so), which exports these CBasePlayer methods. The system names the
+    // library that holds one of its functions, so no path has to match the one Metamod loaded it by.
+    auto spawn = gpGamedllFuncs && gpGamedllFuncs->dllapi_table ? gpGamedllFuncs->dllapi_table->pfnSpawn : nullptr;
+    Dl_info info;
+    auto lib = spawn && dladdr(reinterpret_cast<void *>(spawn), &info) ? dlopen(info.dli_fname, RTLD_NOW | RTLD_NOLOAD) : nullptr;
     if (!lib) return 0;
     game.account = reinterpret_cast<decltype(game.account)>(dlsym(lib, "_ZN11CBasePlayer10AddAccountEi10RewardTypeb"));
     game.respawn = reinterpret_cast<decltype(game.respawn)>(dlsym(lib, "_ZN11CBasePlayer12RoundRespawnEv"));
