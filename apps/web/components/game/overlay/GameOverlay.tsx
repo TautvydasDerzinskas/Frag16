@@ -283,6 +283,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
         pictures={link}
         command={(text) => run([text])}
         onAdmin={openAdmin}
+        view={link.view}
       />
       {menu?.kind === "game" && menu.screen === "team" && <TeamPicker store={store} keys={menu.keys} pick={pick} />}
       {menu?.kind === "game" && menu.screen === "skin" && team && (

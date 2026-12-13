@@ -9,6 +9,7 @@
 // to ZombieHud's parts.
 import { Fragment, useEffect, useState } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
+import type { ViewSource } from "@/lib/game/engine/view";
 import type { Pictures } from "@/lib/game/model/pictures";
 import type { TeamName } from "@/lib/game/match/messages";
 import { playing, XP_SHOW_MS, type XpGain } from "@/lib/game/match/state";
@@ -24,6 +25,7 @@ import { AnnounceFlash, Announcer } from "./Announcer";
 import { Chat } from "./Chat";
 import { Clock } from "./Clock";
 import { FuseEdge } from "./FuseEdge";
+import { Radar } from "./Radar";
 import { RoundEnd } from "./RoundEnd";
 import { useCountUp } from "./useCountUp";
 import { useShowing } from "./useShowing";
@@ -356,10 +358,12 @@ type HudProps = {
   command: (text: string) => void;
   /** Opens the admin command bar, for an admin's key in the spectator bar. */
   onAdmin?: () => void;
+  /** The camera our radar turns with; without it the game's own radar shows. */
+  view?: ViewSource;
 };
 
 /** Health, money and the rest while we're alive on a team; for spectators and the dead, whom they watch. */
-export function Hud({ store, me, players, pictures, command, onAdmin }: HudProps) {
+export function Hud({ store, me, players, pictures, command, onAdmin, view }: HudProps) {
   const zombie = useMatch(store, (s) => s.zombie !== null);
   const alive = useMatch(store, (s) => playing(s, me));
   return (
@@ -373,6 +377,8 @@ export function Hud({ store, me, players, pictures, command, onAdmin }: HudProps
         <Announcer store={store} players={players} />
         <RoundEnd store={store} players={players} />
       </div>
+      {/* The radar while alive. */}
+      <div className={css.topLeft}>{alive && view && <Radar store={store} me={me} view={view} />}</div>
       {zombie && <ZombieBanner store={store} me={me} players={players} pictures={pictures} />}
       <KillFeed store={store} me={me} players={players} pictures={pictures} />
       <div className={css.corner}>

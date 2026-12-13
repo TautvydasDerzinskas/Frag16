@@ -7,9 +7,18 @@
 // here as it does in the game (lib/game/match/adminBar); its commands go nowhere.
 import { useEffect, useMemo, useState } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
+import type { ViewSource } from "@/lib/game/engine/view";
 import { blobUrl, picturesFrom } from "@/lib/game/model/pictures";
 import { type Bar, barKey, barView, CLOSED_BAR, openBar } from "@/lib/game/match/adminBar";
-import { MOMENTS, type Moment, PREVIEW_ME, PREVIEW_PLAYERS, previewBar, previewState } from "@/lib/game/match/preview";
+import {
+  MOMENTS,
+  type Moment,
+  PREVIEW_ME,
+  PREVIEW_PLAYERS,
+  PREVIEW_VIEW,
+  previewBar,
+  previewState,
+} from "@/lib/game/match/preview";
 import { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { zombieShop } from "@/lib/game/match/zombieShop";
@@ -22,6 +31,8 @@ import overlay from "./Overlay.module.scss";
 import css from "./HudPreview.module.scss";
 
 const players: PlayerSource = { read: () => PREVIEW_PLAYERS };
+// A still camera for the radar.
+const view: ViewSource = { read: () => PREVIEW_VIEW };
 
 /** A ZP menu, radio menu or other plugin menu the moment opened, as the game would show it; picks go nowhere here. */
 function PreviewShop({ store, pictures }: { store: MatchStore; pictures: ReturnType<typeof picturesFrom> }) {
@@ -112,6 +123,7 @@ export function HudPreview({ initial, content }: { initial: Moment; content: str
               pictures={pictures}
               command={() => {}}
               onAdmin={() => setBar((b) => openBar(b, store.get().admin?.role ?? "none"))}
+              view={view}
             />
             <PreviewShop store={store} pictures={pictures} />
             {bar.open && <AdminBar store={store} players={players} bar={bar} onStep={(step) => setBar(step.bar)} />}

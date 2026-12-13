@@ -10,6 +10,7 @@ import { parseWar3, ULTIMATE_ICONS, type War3Award, type War3Status, type War3Xp
 import { applyVoteKickSlot, isVoteKickSlot, type VoteKick } from "./voteKick";
 import type { Kill } from "./killFeed";
 import type { Notice } from "./notices";
+import { EMPTY_RADAR, type Radar, withBomb, withMark, withoutMark } from "./radar";
 import { applySlot, isInfection, isZombieSlot, type Zombie } from "./zombie";
 
 export type Player = { team: TeamName; frags: number; deaths: number; dead: boolean; bomb: boolean; vip: boolean };
@@ -87,6 +88,8 @@ export type MatchState = {
   roundEnd: RoundEnd | null;
   /** The game's latest centre notice in our words (notices.ts), numbered so a repeat shows afresh; null before any. */
   notice: { id: number; at: number; notice: Notice } | null;
+  /** Teammates' positions and the bomb's, as the server sends them for the radar (radar.ts). */
+  radar: Radar;
 };
 
 export type RoundEnd = { id: number; at: number; result: RoundResult | null; stats: RoundStats | null };
@@ -150,6 +153,7 @@ export const initialState = (): MatchState => ({
   announcement: null,
   roundEnd: null,
   notice: null,
+  radar: EMPTY_RADAR,
 });
 
 /**
@@ -178,6 +182,15 @@ function withPlayer(state: MatchState, index: number, change: Partial<Player>): 
   if ((Object.keys(change) as (keyof Player)[]).every((k) => before[k] === after[k]) && state.players[index])
     return state;
   return { ...state, players: { ...state.players, [index]: after } };
+}
+
+function withRadar(state: MatchState, radar: Radar): MatchState {
+  return radar === state.radar ? state : { ...state, radar };
+}
+
+/** A new life (ResetHUD): the last round's marks and bomb are gone; teammates show again as they move. */
+export function withRadarCleared(state: MatchState): MatchState {
+  return withRadar(state, EMPTY_RADAR);
 }
 
 function withHud(state: MatchState, change: Partial<Hud>): MatchState {
@@ -239,8 +252,12 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
         bomb: message.data.bomb,
         vip: message.data.vip,
       });
-    case "TeamInfo":
-      return withPlayer(state, message.data.player, { team: message.data.team });
+    case "TeamInfo": {
+      const { player, team } = message.data;
+      const next = withPlayer(state, player, { team });
+      // A teammate who changed sides leaves our radar.
+      return state.players[player]?.team === team ? next : withRadar(next, withoutMark(next.radar, player));
+    }
     case "TeamScore": {
       const { team, score } = message.data;
       if ((team !== "T" && team !== "CT") || state.teams[team] === score) return state;
@@ -285,14 +302,24 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
         buyClosed: false,
       });
     }
-    case "BombDrop":
-      if (!message.data.planted) return state;
+    case "BombDrop": {
+      const { x, y, z, planted } = message.data;
+      const next = withRadar(state, withBomb(state.radar, { x, y, z, planted }));
+      if (!planted) return next;
       // The plant told again, to a player who joined or spawned mid-round: the fuse burns on.
-      if (state.hud.bomb === "planted" && state.hud.bombEndsAt !== null && now < state.hud.bombEndsAt) return state;
-      return withHud(state, { bomb: "planted", plantedAt: now, bombEndsAt: null });
-    case "BombPickup":
+      if (next.hud.bomb === "planted" && next.hud.bombEndsAt !== null && now < next.hud.bombEndsAt) return next;
+      return withHud(next, { bomb: "planted", plantedAt: now, bombEndsAt: null });
+    }
+    case "BombPickup": {
+      // Picked up, defused or blown: off the radar.
+      const next = withRadar(state, withBomb(state.radar, null));
       // Defused or blown: the bomb's part of the round is over. (A terrorist picking up a dropped bomb isn't one.)
-      return state.hud.bomb === "planted" ? withHud(state, { bomb: "none", plantedAt: null, bombEndsAt: null }) : state;
+      return next.hud.bomb === "planted" ? withHud(next, { bomb: "none", plantedAt: null, bombEndsAt: null }) : next;
+    }
+    case "Radar": {
+      const { player, x, y, z } = message.data;
+      return withRadar(state, withMark(state.radar, player, { x, y, z }, now));
+    }
     case "ShowMenu": {
       const text = state.pendingMenu + message.data.text;
       if (message.data.more) return { ...state, pendingMenu: text };
@@ -322,8 +349,9 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
     case "DeathMsg": {
       const { killer, victim, weapon, headshot } = message.data;
       const kills = [...state.kills.slice(1 - KILLS_KEPT), { killer, victim, weapon, headshot, at: now }];
-      // An infected player lives on as a zombie.
-      return withPlayer({ ...state, kills }, victim, isInfection(message.data) ? {} : { dead: true });
+      // An infected player lives on as a zombie (and leaves the humans' radar as their team changes).
+      if (isInfection(message.data)) return withPlayer({ ...state, kills }, victim, {});
+      return withPlayer({ ...state, kills, radar: withoutMark(state.radar, victim) }, victim, { dead: true });
     }
     case "HideWeapon":
       return state;

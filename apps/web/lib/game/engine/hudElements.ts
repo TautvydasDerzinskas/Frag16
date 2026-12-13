@@ -12,6 +12,8 @@ export const HUD_DRAWS = {
   armour: "_ZN11CHudBattery4DrawEf",
   /** CHudScenario: a scenario icon beside the round timer. */
   scenario: "_ZN12CHudScenario4DrawEf",
+  /** CHudRadar: the radar in the top left corner, with the player's place name under it. */
+  radar: "_ZN9CHudRadar4DrawEf",
 } as const;
 
 export type HudElement = keyof typeof HUD_DRAWS;

@@ -31,6 +31,7 @@ import {
   type MatchState,
   watchedWar3,
   withChat,
+  withRadarCleared,
   withXpGain,
   XP_JOIN_MS,
 } from "./state";
@@ -72,7 +73,19 @@ describe("HUD message decoding", () => {
       more: false,
       text: "\\yMenu",
     });
-    expect(decode.BombDrop(read(msg(["s", 80], ["s", -16], ["s", 8], ["b", 1])))).toEqual({ planted: true });
+    // Coordinates in eighths of a unit.
+    expect(decode.BombDrop(read(msg(["s", 80], ["s", -16], ["s", 8], ["b", 1])))).toEqual({
+      x: 10,
+      y: -2,
+      z: 1,
+      planted: true,
+    });
+    expect(decode.Radar(read(msg(["b", 7], ["s", -8000], ["s", 2004], ["s", 512])))).toEqual({
+      player: 7,
+      x: -1000,
+      y: 250.5,
+      z: 64,
+    });
   });
 
   it("doesn't read past a short message", () => {
@@ -886,5 +899,63 @@ describe("the HideWeapon bits the in-game screens send", () => {
 
   it("hide health and armour the old way, radar and all, when the Draws can't be switched off", () => {
     expect(stockHudBits(false)).toBe(HIDE.health | HIDE.timer | HIDE.money);
+  });
+});
+
+describe("the radar's marks", () => {
+  const step = (s: MatchState, name: string, bytes: Uint8Array, now = 0) =>
+    apply(
+      s,
+      { name, data: (decode as Record<string, (r: MessageReader) => unknown>)[name]!(read(bytes)) } as never,
+      now,
+    );
+  const radar = (player: number, x: number, y: number, z = 0) =>
+    msg(["b", player], ["s", x * 8], ["s", y * 8], ["s", z * 8]);
+  const death = (killer: number, victim: number) => msg(["b", killer], ["b", victim], ["b", 0], ["str", "ak47"]);
+
+  it("follows each teammate the server places, and drops them as they die or change sides", () => {
+    let s = step(initialState(), "TeamInfo", msg(["b", 7], ["str", "CT"]));
+    s = step(s, "TeamInfo", msg(["b", 8], ["str", "CT"]));
+    s = step(s, "Radar", radar(7, 100, 200), 1000);
+    s = step(s, "Radar", radar(8, -300, 50, 16), 1000);
+    expect(s.radar.marks[7]!.to).toEqual({ x: 100, y: 200, z: 0 });
+    expect(Object.keys(s.radar.marks)).toEqual(["7", "8"]);
+    s = step(s, "DeathMsg", death(3, 7), 2000);
+    expect(s.radar.marks[7]).toBeUndefined();
+    s = step(s, "TeamInfo", msg(["b", 8], ["str", "TERRORIST"]));
+    expect(s.radar.marks[8]).toBeUndefined();
+  });
+
+  it("keeps a mark when TeamInfo says the team it already has", () => {
+    let s = step(initialState(), "TeamInfo", msg(["b", 7], ["str", "CT"]));
+    s = step(s, "Radar", radar(7, 100, 200), 1000);
+    expect(step(s, "TeamInfo", msg(["b", 7], ["str", "CT"]))).toBe(s);
+  });
+
+  it("shows the bomb where it was dropped or planted, until it's picked up, defused or blown", () => {
+    let s = step(initialState(), "BombDrop", msg(["s", 80], ["s", 160], ["s", 0], ["b", 0]), 1000);
+    expect(s.radar.bomb).toEqual({ x: 10, y: 20, z: 0, planted: false });
+    expect(s.hud.bomb).toBe("none");
+    s = step(s, "BombPickup", msg(), 2000);
+    expect(s.radar.bomb).toBeNull();
+    s = step(s, "BombDrop", msg(["s", 800], ["s", 1600], ["s", 8], ["b", 1]), 3000);
+    expect(s.radar.bomb).toMatchObject({ x: 100, y: 200, planted: true });
+    expect(s.hud.bomb).toBe("planted");
+    s = step(s, "BombPickup", msg(), 4000);
+    expect(s.radar.bomb).toBeNull();
+    expect(s.hud.bomb).toBe("none");
+  });
+
+  it("leaves the radar alone for the planted bomb at 0, 0, 0 that hides the round clock", () => {
+    const s = step(initialState(), "BombDrop", msg(["s", 0], ["s", 0], ["s", 0], ["b", 1]), 1000);
+    expect(s.radar).toBe(initialState().radar);
+  });
+
+  it("starts afresh with a new life", () => {
+    let s = step(initialState(), "Radar", radar(7, 100, 200), 1000);
+    s = step(s, "BombDrop", msg(["s", 80], ["s", 160], ["s", 0], ["b", 0]), 1000);
+    s = withRadarCleared(s);
+    expect(s.radar).toEqual({ marks: {}, bomb: null });
+    expect(withRadarCleared(s)).toBe(s);
   });
 });
