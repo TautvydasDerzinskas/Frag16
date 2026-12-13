@@ -127,7 +127,7 @@
     }
 
     &[aria-sort] > * {
-      color: #fff;
+      color: var(--bright);
       font-weight: bold;
     }
   }
@@ -162,7 +162,7 @@
 
   &.sel td {
     background: var(--sel);
-    color: #fff;
+    color: var(--sel-text);
   }
 
   &.sel :global(.mono),

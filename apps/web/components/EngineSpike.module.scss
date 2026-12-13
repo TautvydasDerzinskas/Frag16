@@ -5,7 +5,7 @@
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: #000;
+  background: var(--engine-bg);
 
   canvas {
     display: block;
