@@ -4,6 +4,20 @@ import { type Applies, botCount, setByMode } from '../shared/game.ts'
 import type { Bots, Rules, ServerState } from '../shared/types.ts'
 import { isActive } from './view.ts'
 
+/** The phone layout's media query: `$narrow` in styles/app.scss, where the Settings sections turn into a row. */
+export const phoneQuery = '(max-width: 599px)'
+
+const sectionMoves: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }
+
+/** The section an arrow, Home or End moves to from `index`: a column on desktops and a row on phones, so all four
+ * arrows work. Undefined for any other key. */
+export function sectionStep(key: string, index: number, count: number): number | undefined {
+  if (key === 'Home') return 0
+  if (key === 'End') return count - 1
+  const move = sectionMoves[key]
+  return move === undefined ? undefined : (index + move + count) % count
+}
+
 /** The tag beside a setting: when a saved change reaches the server. */
 export const whenLabel = (applies: Applies, running: boolean): string => running ? applies : 'at start'
 

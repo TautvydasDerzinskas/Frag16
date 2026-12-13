@@ -3,10 +3,12 @@ import test from 'node:test'
 import { keyStep, setStepper, type Stepper } from '../src/renderer/controls.ts'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
-import { type AmxxState, botSentence, botsBlocked, botsStatus, capacityLabel, fillLimit, modeLock, people, savingNote, shieldBlocked, slotCells,
-  whenLabel } from '../src/renderer/settings-view.ts'
+import { type AmxxState, botSentence, botsBlocked, botsStatus, capacityLabel, fillLimit, modeLock, people, savingNote,
+  sectionStep, shieldBlocked, slotCells, whenLabel } from '../src/renderer/settings-view.ts'
 import { defaultBots } from '../src/shared/game.ts'
-import { amxxStatus, capacity, hint, isActive, isBusy, nextMap, pluginHint, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
+import { accessNote, accessOf, amxxStatus, capacity, downloadLabel, downloadShare, hint, isActive, isBusy, networkLabel, networkOf, nextMap, pageAddress, pluginHint, portLabel, rosterEmpty, toggle, uptime } from '../src/renderer/view.ts'
+import { setupView, showSetup } from '../src/renderer/setup-view.ts'
+import { needsSetup } from '../src/renderer/store.ts'
 import type { Bots, ServerState } from '../src/shared/types.ts'
 
 const online: ServerState = { status: 'Online', map: 'de_dust2', players: 3, slots: 16, since: 1_000 }
@@ -259,6 +261,75 @@ test("a stepper's arrow keys stop where its buttons do", () => {
   assert.equal(keyStep('Enter', on, on), undefined)
 })
 
+test('a browser page names Docker as what publishes the server, and shows only its port', () => {
+  const local = { lan: false, listed: false }
+  const lan = { lan: true, listed: false }
+  const listed = { lan: true, listed: true }
+  assert.equal(networkLabel(lan), 'Local network (LAN)')
+  assert.equal(networkLabel(local), 'This computer only')
+  assert.equal(networkLabel(lan, true), 'Published by Docker, unlisted')
+  assert.equal(networkLabel(listed, true), 'Internet, listed publicly')
+  assert.equal(portLabel(27015, lan), 'UDP 27015 · LAN')
+  assert.equal(portLabel(27015, local), 'UDP 27015 · Local')
+  assert.equal(portLabel(27016, lan, true), 'UDP 27016')
+  assert.equal(portLabel(27016, listed, true), 'UDP 27016 · Listed')
+})
+
+test('the arrows move through the Settings sections in a column or a row, and wrap at the ends', () => {
+  assert.equal(sectionStep('ArrowDown', 0, 3), 1)
+  assert.equal(sectionStep('ArrowRight', 0, 3), 1)
+  assert.equal(sectionStep('ArrowUp', 0, 3), 2)
+  assert.equal(sectionStep('ArrowLeft', 1, 3), 0)
+  assert.equal(sectionStep('ArrowRight', 2, 3), 0)
+  assert.equal(sectionStep('Home', 2, 3), 0)
+  assert.equal(sectionStep('End', 0, 3), 2)
+  assert.equal(sectionStep('Enter', 0, 3), undefined)
+})
+
+test('a download shows its megabytes, or a share while it checks files', () => {
+  assert.equal(downloadLabel({ stage: 'downloading', done: 252_400_000, total: 597_565_441 }), 'Downloading… 252 of 598 MB')
+  assert.equal(downloadLabel({ stage: 'verifying update', done: 30, total: 120 }), 'Verifying update… 25%')
+  assert.equal(downloadLabel({ stage: 'updating SteamCMD', done: 4_096_000, total: 40_960_000 }), 'Updating SteamCMD… 10%')
+  assert.equal(downloadShare({ stage: 'downloading', done: 150, total: 600 }), 25)
+  assert.equal(downloadShare({ stage: 'downloading', done: 1, total: 0 }), 0)
+})
+
+test('the first-run plate shows in a browser until the game data is in place, and offers Steam where it can', () => {
+  const missing = { found: false, steam: true, downloading: false }
+  assert.equal(showSetup(true, missing), true)
+  assert.equal(showSetup(false, missing), false, 'never in the desktop app')
+  assert.equal(showSetup(true, { ...missing, found: true }), false)
+
+  const idle = setupView(true, missing, '/data/game', null)
+  assert.equal(idle.download, true)
+  assert.equal(idle.canOpen, false)
+  assert.equal(idle.note, 'Or mount a folder that holds valve and cstrike at /data/game and reload.')
+  assert.equal(setupView(true, missing, '/data/game', null, true).note, 'Starting Steam…')
+  assert.equal(setupView(true, { ...missing, downloading: true }, '/data/game', null).download, false, 'after a reload mid-download')
+  const running = setupView(true, missing, '/data/game', { stage: 'downloading', done: 300e6, total: 600e6 })
+  assert.equal(running.download, false)
+  assert.match(running.note, /^Downloading… 300 of 600 MB · or mount/)
+  const done = setupView(true, { ...missing, found: true }, '/data/game', null)
+  assert.deepEqual([done.gameDone, done.canOpen, done.download, done.note], [true, true, false, 'Found in /data/game.'])
+  assert.match(setupView(true, { ...missing, steam: false }, '/data/game', null).note, /^This image can't download it: mount/)
+  assert.equal(setupView(false, missing, '/data/game', null).engineDone, false)
+})
+
+test('the server needs setting up until the engine, a folder and the game data in it are all there', () => {
+  const data = { installed: true, settings: { folder: '/data/game' }, gameData: { found: true, steam: false, downloading: false } }
+  const ready = data as unknown as Parameters<typeof needsSetup>[0]
+  assert.equal(needsSetup(ready), false)
+  assert.equal(needsSetup({ ...ready, gameData: { ...ready.gameData, found: false } }), true)
+  assert.equal(needsSetup({ ...ready, installed: false }), true)
+})
+
+test("a browser page shows the server at the host name it was reached at, not the container's own address", () => {
+  assert.equal(pageAddress('172.17.0.2:27015', 'games.example.org'), 'games.example.org:27015')
+  assert.equal(pageAddress('172.17.0.2:27016', '192.168.1.20'), '192.168.1.20:27016')
+  assert.equal(pageAddress('172.17.0.2:27015', '[::1]'), '[::1]:27015')
+  assert.equal(pageAddress('127.0.0.1:27015', ''), '127.0.0.1:27015')
+})
+
 // A keyboard user who steps Freeze time down to 0 s with Less focused disables that button. The page then drops focus
 // from it, so the next arrow key no longer reached the stepper.
 test("a stepper keeps keyboard focus when the focused button reaches its end", () => {
@@ -280,4 +351,13 @@ test("a stepper keeps keyboard focus when the focused button reaches its end", (
   document.activeElement = 'elsewhere'
   setStepper(stepper, '0 s', { min: true, max: false }, false)
   assert.equal(document.activeElement, 'elsewhere')
+})
+
+test('the Network choice turns into the LAN and listing settings and back, with a note on what each opens', () => {
+  for (const access of ['local', 'lan', 'internet'] as const) assert.equal(accessOf(networkOf(access)), access)
+  assert.deepEqual(networkOf('internet'), { lan: true, listed: true })
+  assert.deepEqual(networkOf('local'), { lan: false, listed: false })
+  assert.equal(accessNote('local', 27015), undefined)
+  assert.match(accessNote('lan', 27015) ?? '', /all IPv4 interfaces/)
+  assert.match(accessNote('internet', 27016) ?? '', /master servers.*UDP port 27016 is forwarded/)
 })

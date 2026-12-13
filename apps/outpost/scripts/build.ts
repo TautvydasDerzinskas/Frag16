@@ -1,6 +1,6 @@
 // Builds the Electron app into dist/: main process and preload as CommonJS bundles (a sandboxed
 // preload must be CommonJS), the renderer as one browser bundle, the SCSS as one stylesheet, and
-// the static assets next to them.
+// the static assets next to them. `--web` builds the Docker image's web server and page into dist-web/ instead.
 import fs from 'node:fs'
 import path from 'node:path'
 import { build, type BuildOptions } from 'esbuild'
@@ -25,10 +25,7 @@ export async function buildApp(): Promise<void> {
     build({ ...common, platform: 'browser', format: 'iife', target: 'chrome140',
       entryPoints: [from('src/renderer/main.ts')], outfile: path.join(ui, 'app.js') })
   ])
-  const css = sass.compile(from('src/renderer/styles/app.scss'), {
-    loadPaths: [from('node_modules')], style: 'compressed', sourceMap: false
-  })
-  fs.writeFileSync(path.join(ui, 'app.css'), css.css)
+  fs.writeFileSync(path.join(ui, 'app.css'), stylesheet())
   for (const [source, target] of [
     ['src/renderer/index.html', 'ui/index.html'],
     ['src/assets/mark.svg', 'ui/mark.svg'],
@@ -38,4 +35,35 @@ export async function buildApp(): Promise<void> {
   ] as const) fs.copyFileSync(from(source), path.join(dist, target))
 }
 
-if (isEntry(import.meta.url)) await buildApp()
+function stylesheet(): string {
+  return sass.compile(from('src/renderer/styles/app.scss'), {
+    loadPaths: [from('node_modules')], style: 'compressed', sourceMap: false
+  }).css
+}
+
+/** The desktop page's markup, allowed to reach the server it came from (the browser's calls go there over HTTP), with
+ * Outpost's mark as the tab icon. */
+export function webPage(html: string): string {
+  const page = html.replace("connect-src 'none'", "connect-src 'self'")
+  if (page === html) throw Error("index.html's Content-Security-Policy has no connect-src 'none' to open.")
+  return page.replace('<title>', '<link rel="icon" href="mark.svg" type="image/svg+xml">\n  <title>')
+}
+
+/** The Docker image's web server (dist-web/web.cjs) and the page it serves (dist-web/web/). */
+export async function buildWeb(): Promise<void> {
+  const out = from('dist-web')
+  const page = path.join(out, 'web')
+  fs.rmSync(out, { recursive: true, force: true })
+  fs.mkdirSync(page, { recursive: true })
+  await Promise.all([
+    build({ ...common, platform: 'node', format: 'cjs', target: 'node24', entryPoints: [from('src/web/main.ts')],
+      outfile: path.join(out, 'web.cjs') }),
+    build({ ...common, platform: 'browser', format: 'iife', target: ['chrome120', 'firefox120', 'safari17'],
+      entryPoints: [from('src/renderer/web.ts')], outfile: path.join(page, 'app.js') })
+  ])
+  fs.writeFileSync(path.join(page, 'app.css'), stylesheet())
+  fs.writeFileSync(path.join(page, 'index.html'), webPage(fs.readFileSync(from('src/renderer/index.html'), 'utf8')))
+  fs.copyFileSync(from('src/assets/mark.svg'), path.join(page, 'mark.svg'))
+}
+
+if (isEntry(import.meta.url)) await (process.argv.includes('--web') ? buildWeb() : buildApp())

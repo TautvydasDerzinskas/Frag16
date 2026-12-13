@@ -5,19 +5,20 @@ import type { Bots, Rules, Settings } from '../../shared/types.ts'
 import { saveForm, settle, withEdits } from '../forms.ts'
 import { notify } from '../notify.ts'
 import { savingNote } from '../settings-view.ts'
-import { type AppData, apply, current } from '../store.ts'
+import { type AppData, apply, current, currentProgress } from '../store.ts'
 import { onSelect } from '../tabs.ts'
-import { isActive } from '../view.ts'
+import { accessNote, accessOf, downloadLabel, isActive, networkOf } from '../view.ts'
 import * as game from './game.ts'
 import { initSections } from './sections.ts'
 
 const api = () => window.outpost
+const code = (text: string) => Object.assign(document.createElement('code'), { textContent: text })
 const input = (id: string) => $<HTMLInputElement>('#' + id)
 const choice = (id: string) => $<HTMLSelectElement>('#' + id)
 const startup = ['mapChoice', 'maxPlayers', 'port', 'access'] as const
-/** Each form field and the setting it edits. */
-const fields: Record<string, keyof Settings> = {
-  serverName: 'name', mapChoice: 'map', maxPlayers: 'slots', port: 'port', access: 'lan', folder: 'folder'
+/** Each form field and the settings it edits. */
+const fields: Record<string, (keyof Settings)[]> = {
+  serverName: ['name'], mapChoice: ['map'], maxPlayers: ['slots'], port: ['port'], access: ['lan', 'listed'], folder: ['folder']
 }
 /** The host's edits so far, so a save that finishes late doesn't refill over newer ones. */
 let edits = 0
@@ -27,7 +28,7 @@ let edits = 0
  */
 const edited = new Map<keyof Settings, number>()
 /** The download running from this tab, if any. */
-let downloading: 'engine' | 'bots' | undefined
+let downloading: 'engine' | 'bots' | 'game' | undefined
 /** The Game rules and Bots sections' values: saved ones, or the host's unsaved changes once edited. */
 let rules: Rules
 let bots: Bots
@@ -47,11 +48,18 @@ function fill(keep = false): void {
   set('map', () => { choice('mapChoice').value = settings.map })
   set('slots', () => { input('maxPlayers').value = String(settings.slots) })
   set('port', () => { input('port').value = String(settings.port) })
-  set('lan', () => { choice('access').value = settings.lan ? 'lan' : 'local' })
+  set('lan', () => { choice('access').value = accessOf(settings) })
   set('folder', () => { input('folder').value = settings.folder })
   set('rules', () => { rules = settings.rules })
   set('bots', () => { bots = settings.bots })
-  $('#warning').hidden = choice('access').value !== 'lan'
+  showNote()
+}
+
+/** The note under the Network choice, for the choice and port in the form. */
+function showNote(): void {
+  const note = accessNote(choice('access').value, input('port').valueAsNumber || current().settings.port)
+  $('#warning').textContent = note ?? ''
+  $('#warning').hidden = !note
 }
 
 /** The slots the form holds, while it holds a valid number, for the bot slot strip. */
@@ -77,7 +85,7 @@ function change(patch: game.Change): void {
 }
 
 /** Runs a download from the main process, showing it on this tab while it runs. */
-async function download(kind: 'engine' | 'bots', task: () => Promise<Parameters<typeof apply>[0]>): Promise<void> {
+async function download(kind: 'engine' | 'bots' | 'game', task: () => Promise<Parameters<typeof apply>[0]>): Promise<void> {
   downloading = kind
   render(current())
   try {
@@ -102,16 +110,20 @@ function guard<T>(task: () => Promise<T>): () => Promise<T | undefined> {
 
 export function init({ maps }: AppData): void {
   choice('mapChoice').replaceChildren(...maps.map(map => new Option(map, map)))
+  if (api().web) {
+    $('#folderHint').replaceChildren('The container keeps its game data here. Mount a folder that holds ',
+      code('cstrike'), ' and ', code('valve'), ' at this path.')
+  }
   initSections()
   game.init(change)
   fill()
   $('#settings').addEventListener('input', event => {
-    const key = fields[(event.target as Element).id]
+    const keys = fields[(event.target as Element).id] ?? []
     edits++
-    if (key) edited.set(key, edits)
-    if (key === 'slots') drawGame(current())
+    for (const key of keys) edited.set(key, edits)
+    if (keys.includes('slots')) drawGame(current())
+    if (keys.includes('lan') || keys.includes('port')) showNote()
   })
-  choice('access').addEventListener('change', () => { $('#warning').hidden = choice('access').value !== 'lan' })
   on('#browse', 'click', guard(async () => {
     const folder = await api().browse()
     if (folder) {
@@ -122,6 +134,7 @@ export function init({ maps }: AppData): void {
   }), notify)
   on('#install', 'click', guard(() => download('engine', () => api().install())), notify)
   on('#installBots', 'click', guard(() => download('bots', () => api().installBots())), notify)
+  on('#downloadGame', 'click', guard(() => download('game', () => api().downloadGame())), notify)
   on('#revert', 'click', () => { fill(); drawGame(current()); showError() }, notify)
   on('#settings', 'submit', guard(async () => {
     const saved = current().settings
@@ -130,7 +143,7 @@ export function init({ maps }: AppData): void {
       ...saved,
       name: input('serverName').value, map: choice('mapChoice').value,
       slots: input('maxPlayers').valueAsNumber, port: input('port').valueAsNumber,
-      lan: choice('access').value === 'lan', folder: input('folder').value, rules, bots
+      ...networkOf(choice('access').value), folder: input('folder').value, rules, bots
     }, submitted.keys())
     // The fields stay usable while it saves; edits made meanwhile stay in the form, still unsaved. The fields this
     // save stored are no longer edits, so a later change from another tab shows in them again.
@@ -156,6 +169,11 @@ export function render(data: AppData): void {
   $<HTMLButtonElement>('#browse').disabled = active || installing
   for (const button of $$<HTMLButtonElement>('#settings .actions button')) button.disabled = !!downloading
   $<HTMLButtonElement>('#install').disabled = !!downloading
+  const progress = currentProgress()
+  const steam = $<HTMLButtonElement>('#downloadGame')
+  steam.hidden = !data.gameData.steam || data.gameData.found
+  steam.disabled = !!downloading || !!progress || active
+  $('#downloadGame span').textContent = progress ? downloadLabel(progress) : 'Download from Steam'
   $('#savingNote').textContent = savingNote(active)
   drawGame(data)
 }
