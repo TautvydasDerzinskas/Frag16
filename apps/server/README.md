@@ -35,6 +35,17 @@ Frag16 Server is tested on Apple Silicon macOS, and in CI on x64 Linux and Windo
 
 Players need their own compatible game content and [Xash3D FWGS with CS16Client](https://github.com/FWGS/cs16-client#installation). In the client console, enter `connect 127.0.0.1:27015` on this computer or substitute the host's LAN address and selected port. There is no Steam login in the server workflow. Compatibility with arbitrary GoldSrc clients is unverified.
 
+## Updates
+
+Frag16 Server checks for a new release when it starts and every 6 hours. Its own process asks GitHub's API for the repository's releases (`api.github.com/repos/TautvydasDerzinskas/Frag16/releases`, no sign-in, drafts and pre-releases skipped), never the window or the browser. It sends the last answer's ETag, so an unchanged list doesn't count toward GitHub's 60 requests an hour per address, and **Check now** asks at most once a minute. The last answer, and the newest release the host has seen, are kept in `updates.json` beside the settings (the app's user data, or `/data` in Docker).
+
+The version at the end of the status bar says whether this is the newest release, and the bell in the header lights up for releases the host hasn't seen, up to five, including ones not installed yet. A new install starts at its own version, so earlier releases aren't new to it. Both open **Updates**: the version check, how to update this install, then each release's notes as semantic-release wrote them on GitHub (breaking changes, features, speed-ups, fixes and reverts). Opening it marks every release seen, for every browser on a Docker server. With no answer within 10 seconds, as on a server offline or on a LAN, it says it couldn't check, in grey, and still shows the notes it read before. A local build (`dev`, or 0.0.0) has no version to compare.
+
+Frag16 Server never updates itself.
+
+- **Desktop app:** **Updates** offers this system's installer from the newest release, opened in the browser. Quit the app, which stops the server, and install the new one over it: on macOS drag it into Applications (the first open needs right-click › **Open** again, as the app isn't notarized); on Windows run the installer; on Linux put the new AppImage in place of the old one and make it executable. The server's settings, engine and admins stay in the app's user data.
+- **Docker:** pull the new image and start the container again, `docker compose pull && docker compose up -d`. With `docker run`, pull `ghcr.io/tautvydasderzinskas/frag16-server`, remove the container and run it again with the same command. The `/data` volume keeps everything.
+
 ## Game rules and bots
 
 **Game rules** holds friendly fire, the tactical shield, the bomb countdown, team balance, all talk, flashlight, footsteps, kicking team killers and what dead players may watch (by default their own team, through its players' eyes), plus round time (1–9 minutes), freeze time (0–15 seconds), buy time (15 seconds to 5 minutes) and start money ($800–$16,000). New servers use Counter-Strike 1.6's defaults, except for rounds of 2 minutes 30 seconds, 3 seconds of freeze time, 30 seconds to buy, no shield, the bomb countdown, and dead players kept to their own team in first person. The rules go into `server.cfg`, so every map keeps them. Saving while the server runs sends only the changed settings to its console, and nothing restarts. Each row's tag says when a change takes effect: **now**, **next round**, or for start money **new players**, since players already in a team keep their own money.
@@ -111,7 +122,7 @@ The server is listed on frag16.com and Xash3D's master servers unless you set `F
 |---|---|---|
 | `FRAG16_LISTED` | listed | `0` keeps the server off frag16.com's list and the master servers |
 | `FRAG16_REGISTRY` | `https://frag16.com/api/servers` | The server list a listed server registers with; `0` keeps it off frag16.com's list only. The desktop app reads it too |
-| `FRAG16_VERSION` | the image's release | The version frag16.com's list shows |
+| `FRAG16_VERSION` | the image's release | The version frag16.com's list shows, and the one the version check compares |
 | `FRAG16_GAME_DATA` | unset | `steam` downloads missing game data at start, for hosts that never open the page |
 | `FRAG16_WEB_PORT` | `8080` | The page's TCP port inside the container |
 
