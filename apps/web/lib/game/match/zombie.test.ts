@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest";
+import { replacedByUs } from "./attach";
+import { decode, MessageReader } from "./messages";
+import { apply, initialState, type MatchState } from "./state";
+import { MatchStore } from "./store";
+import {
+  applySlot, BANNER_MS, FEED_MS, initialZombie, type Kill, SLOTS, visibleKills, weaponName, WINNER_MS, type Zombie, zombieBanner,
+} from "./zombie";
+
+const value = (index: number, v: number) => ({ name: "StatusValue" as const, data: { index, value: v } });
+const death = (killer: number, victim: number, weapon: string) => ({ name: "DeathMsg" as const, data: { killer, victim, headshot: false, weapon } });
+const zombie = (change: Partial<Zombie>): Zombie => ({ ...initialZombie(), ...change });
+const names: Record<number, string> = { 3: "Ghost", 5: "Rook", 7: "Moss" };
+const nameOf = (i: number) => names[i];
+const ME = 5;
+
+describe("Zombie Plague bridge", () => {
+  it("reads the bridge's slots, as unsigned numbers, into the zombie state", () => {
+    let z = applySlot(null, SLOTS.role, 3, 0);
+    expect(z.role).toBe("first");
+    // 40,000 health arrives as a short the reader takes as signed.
+    const short = decode.StatusValue(new MessageReader(Uint8Array.of(SLOTS.health, 40000 & 0xff, 40000 >> 8))).value;
+    expect(short).toBeLessThan(0);
+    z = applySlot(z, SLOTS.health, short, 0);
+    expect(z.health).toBe(40000);
+    z = applySlot(z, SLOTS.mode, 4, 1000);
+    expect(z).toMatchObject({ mode: "nemesis", modeAt: 1000 });
+    expect(applySlot(z, SLOTS.mode, 99, 0).mode).toBe("other");
+    expect(applySlot(z, SLOTS.mode, 0, 0)).toMatchObject({ mode: null, modeAt: null });
+    expect(applySlot(z, SLOTS.winner, 2, 2000)).toMatchObject({ winner: "humans", winnerAt: 2000 });
+    expect(applySlot(z, SLOTS.picked, 7, 0).picked).toBe(7);
+    expect(applySlot(z, SLOTS.picked, 0, 0).picked).toBeNull();
+    // Nothing new keeps the same object, so the HUD doesn't re-render; the mode keeps the time it started.
+    expect(applySlot(z, SLOTS.role, 3, 5000)).toBe(z);
+    expect(applySlot(z, SLOTS.mode, 4, 5000)).toBe(z);
+  });
+
+  it("keeps the bridge's slots out of the status line's values, and the game never sees them", () => {
+    let s: MatchState = apply(initialState(), value(SLOTS.zombies, 4), 0);
+    s = apply(s, value(2, 9), 0);
+    expect(s.zombie).toMatchObject({ zombies: 4 });
+    expect(s.status.values).toEqual({ 2: 9 });
+    expect(apply(s, value(SLOTS.zombies, 4), 0)).toBe(s);
+    const store = new MatchStore();
+    expect(replacedByUs(store, "StatusValue", Uint8Array.of(SLOTS.humans, 3, 0))).toBe(true);
+    expect(replacedByUs(store, "StatusValue", Uint8Array.of(2, 3, 0))).toBe(false);
+  });
+
+  it("feeds deaths and infections, and an infected player lives on", () => {
+    let s = apply(initialState(), death(3, 7, "infection"), 100);
+    expect(s.players[7]?.dead ?? false).toBe(false);
+    expect(s.kills).toEqual([{ killer: 3, victim: 7, weapon: "infection", headshot: false, at: 100 }]);
+    s = apply(s, death(7, 3, "m4a1"), 200);
+    expect(s.players[3]?.dead).toBe(true);
+    for (let i = 0; i < 10; i++) s = apply(s, death(1, 2, "knife"), 300 + i);
+    expect(s.kills).toHaveLength(8);
+    expect(s.kills.at(-1)?.at).toBe(309);
+  });
+
+  it("takes over the game's kill feed only on Zombie Plague servers", () => {
+    const store = new MatchStore();
+    const bytes = Uint8Array.of(3, 7, 0, ...new TextEncoder().encode("infection"), 0);
+    expect(replacedByUs(store, "DeathMsg", bytes)).toBe(false);
+    store.dispatch(value(SLOTS.role, 1));
+    expect(replacedByUs(store, "DeathMsg", bytes)).toBe(true);
+  });
+
+  it("shows each feed entry as long as the game's feed does, the latest four at most", () => {
+    const kills: Kill[] = [1, 2, 3, 4, 5].map((n) => ({ killer: n, victim: 9, weapon: "ak47", headshot: false, at: n * 1000 }));
+    expect(visibleKills(kills, 5000).map((k) => k.killer)).toEqual([2, 3, 4, 5]);
+    expect(visibleKills(kills, 1000 + FEED_MS + 1000).map((k) => k.killer)).toEqual([3, 4, 5]);
+    expect(visibleKills(kills, 5000 + FEED_MS)).toEqual([]);
+    expect([weaponName("ak47"), weaponName("grenade"), weaponName("laser")]).toEqual(["AK-47", "HE", "LASER"]);
+  });
+});
+
+describe("Zombie Plague banner", () => {
+  it("counts down to the infection", () => {
+    expect(zombieBanner(zombie({ countdown: 7 }), [], ME, nameOf, 0)).toEqual({
+      tone: "warn", icon: null, big: "7", title: "SECONDS TO INFECTION", sub: "One player is about to turn. Spread out.", until: null,
+    });
+    expect(zombieBanner(zombie({ countdown: 1 }), [], ME, nameOf, 0)?.title).toBe("SECOND TO INFECTION");
+    expect(zombieBanner(zombie({}), [], ME, nameOf, 0)).toBeNull();
+  });
+
+  it("names who the mode picked, and tells us when it's us", () => {
+    const start = { mode: "infection" as const, modeAt: 1000, role: "first" as const, health: 3600, maxHealth: 3600 };
+    expect(zombieBanner(zombie({ ...start, picked: ME }), [], ME, nameOf, 2000)).toMatchObject({
+      tone: "z", icon: "zombie", title: "YOU'RE THE FIRST ZOMBIE", sub: "3,600 health. Hit humans to infect them.", until: 1000 + BANNER_MS,
+    });
+    expect(zombieBanner(zombie({ ...start, role: "human", picked: 3 }), [], ME, nameOf, 2000)).toMatchObject({
+      title: "THE INFECTION BEGINS", sub: "Ghost is the first zombie. Keep your distance.",
+    });
+    expect(zombieBanner(zombie({ mode: "survivor", modeAt: 0, picked: 7 }), [], ME, nameOf, 0)?.sub).toBe("Moss is the survivor. Everyone else is a zombie.");
+    expect(zombieBanner(zombie({ mode: "nemesis", modeAt: 0, picked: ME, maxHealth: 12000 }), [], ME, nameOf, 0)?.title).toBe("YOU'RE THE NEMESIS");
+    expect(zombieBanner(zombie({ mode: "plague", modeAt: 0 }), [], ME, nameOf, 0)?.title).toBe("PLAGUE");
+    // A mode Outpost doesn't know gets no banner, and every banner goes after its time.
+    expect(zombieBanner(zombie({ mode: "other", modeAt: 0 }), [], ME, nameOf, 0)).toBeNull();
+    expect(zombieBanner(zombie({ ...start, picked: ME }), [], ME, nameOf, 1000 + BANNER_MS)).toBeNull();
+  });
+
+  it("tells us who infected us, over the mode's banner", () => {
+    const z = zombie({ mode: "multi", modeAt: 1000, role: "zombie" });
+    const kills: Kill[] = [{ killer: 3, victim: ME, weapon: "infection", headshot: false, at: 1500 }];
+    expect(zombieBanner(z, kills, ME, nameOf, 2000)).toMatchObject({
+      tone: "z", icon: "virus", title: "YOU'RE INFECTED", sub: "Ghost got you. Hit the remaining humans.", until: 1500 + BANNER_MS,
+    });
+    // Someone else's infection, or a kill, isn't ours.
+    expect(zombieBanner(z, [{ ...kills[0]!, victim: 7 }], ME, nameOf, 2000)?.title).toBe("MULTIPLE INFECTION");
+    expect(zombieBanner(z, [{ ...kills[0]!, weapon: "knife" }], ME, nameOf, 2000)?.title).toBe("MULTIPLE INFECTION");
+  });
+
+  it("names the winner first, until the next round's count starts", () => {
+    const kills: Kill[] = [{ killer: 3, victim: ME, weapon: "infection", headshot: false, at: 1000 }];
+    const won = zombie({ winner: "zombies", winnerAt: 1000, mode: "infection", modeAt: 0 });
+    expect(zombieBanner(won, kills, ME, nameOf, 1200)).toMatchObject({ tone: "z", title: "ZOMBIES WIN", until: 1000 + WINNER_MS });
+    expect(zombieBanner(zombie({ winner: "humans", winnerAt: 0, humans: 1 }), [], ME, nameOf, 0)?.sub).toBe("Not a zombie left standing. 1 human made it.");
+    expect(zombieBanner(zombie({ winner: "no one", winnerAt: 0 }), [], ME, nameOf, 0)).toMatchObject({ tone: "warn", title: "NO ONE WINS" });
+    expect(zombieBanner({ ...won, countdown: 9, mode: null }, [], ME, nameOf, 1200)?.title).toBe("SECONDS TO INFECTION");
+    expect(zombieBanner(won, [], ME, nameOf, 1000 + WINNER_MS)).toBeNull();
+  });
+});
+

@@ -3,6 +3,7 @@
 import { type Decoded, type MessageName, type TeamName } from "./messages";
 import { type GameMenu, gameMenu, parseTextMenu, type TextMenu } from "./menu";
 import { parseWar3, ULTIMATE_ICONS, type War3Status } from "./war3";
+import { applySlot, isInfection, isZombieSlot, type Kill, type Zombie } from "./zombie";
 
 export type Player = { team: TeamName; frags: number; deaths: number; dead: boolean; bomb: boolean; vip: boolean };
 
@@ -45,7 +46,14 @@ export type MatchState = {
    * the same line, and pointing at someone mustn't hide the race.
    */
   war3: War3Status | null;
+  /** Zombie Plague, from Outpost's bridge (see zombie.ts); null on servers without it. */
+  zombie: Zombie | null;
+  /** The latest deaths and infections, oldest first, for the kill feed. */
+  kills: readonly Kill[];
 };
+
+/** Deaths kept for the feed; it shows the last few of them. */
+const KILLS_KEPT = 8;
 
 export const initialState = (): MatchState => ({
   hud: { health: 100, armor: 0, helmet: false, money: 0, weapon: 0, clip: -1, reserve: 0, roundEndsAt: null, bomb: "none", buyZone: false, defuser: false, ultimate: false },
@@ -56,6 +64,8 @@ export const initialState = (): MatchState => ({
   pendingMenu: "",
   status: { lines: {}, values: {} },
   war3: null,
+  zombie: null,
+  kills: [],
 });
 
 const blankPlayer: Player = { team: "UNASSIGNED", frags: 0, deaths: 0, dead: false, bomb: false, vip: false };
@@ -142,8 +152,12 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       const screen = VGUI_SCREEN[message.data.menu];
       return screen ? { ...state, menu: { kind: "game", screen, keys: message.data.keys, source: "vgui", menu: message.data.menu } } : state;
     }
-    case "DeathMsg":
-      return withPlayer(state, message.data.victim, { dead: true });
+    case "DeathMsg": {
+      const { killer, victim, weapon, headshot } = message.data;
+      const kills = [...state.kills.slice(1 - KILLS_KEPT), { killer, victim, weapon, headshot, at: now }];
+      // An infected player lives on as a zombie.
+      return withPlayer({ ...state, kills }, victim, isInfection(message.data) ? {} : { dead: true });
+    }
     case "HideWeapon":
       return state;
     case "StatusText": {
@@ -154,6 +168,10 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
     }
     case "StatusValue": {
       const { index, value } = message.data;
+      if (isZombieSlot(index)) {
+        const zombie = applySlot(state.zombie, index, value, now);
+        return zombie === state.zombie ? state : { ...state, zombie };
+      }
       return state.status.values[index] === value ? state : { ...state, status: { ...state.status, values: { ...state.status.values, [index]: value } } };
     }
   }

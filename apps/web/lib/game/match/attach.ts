@@ -7,6 +7,7 @@ import { decode, MessageReader, type MessageName } from "./messages";
 import { MatchStore } from "./store";
 import { decodeTga } from "./tga";
 import { ULTIMATE_ICONS } from "./war3";
+import { isZombieSlot } from "./zombie";
 
 /** HideWeapon bits the game's HUD obeys: health and armour (8), round timer (16), money (32). */
 export const HIDE_STOCK_HUD = 8 | 16 | 32;
@@ -43,6 +44,10 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
   }
   // The game draws the status line where our health and armour are; the HUD shows it above them.
   if (name === "StatusText") return true;
+  // Zombie Plague's numbers are for our HUD only.
+  if (name === "StatusValue") return isZombieSlot(decode.StatusValue(new MessageReader(bytes)).index);
+  // On a Zombie Plague server the HUD's feed shows every death, with infections among them, in the game's corner.
+  if (name === "DeathMsg") return store.get().zombie !== null;
   // A menu our screens show (the store has just taken it): the game's own would sit on top of ours.
   if (name === "ShowMenu" || name === "VGUIMenu") return store.get().menu !== null || store.get().pendingMenu !== "";
   return false;
