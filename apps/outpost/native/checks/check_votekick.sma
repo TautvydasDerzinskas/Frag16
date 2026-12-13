@@ -57,6 +57,7 @@ public plugin_cfg()
 	check_string("vote kick keys by name", key, "name Say 'hi'")
 }
 
+// Among the listed client commands: the plugin lists its own, where commands registered with the default access aren't.
 bool:has_command(const name[])
 {
 	new command[32], info[2], flags

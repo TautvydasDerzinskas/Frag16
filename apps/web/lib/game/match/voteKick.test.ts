@@ -31,7 +31,7 @@ describe("vote kick", () => {
     expect(states).toEqual([0, 1, 2, 3, 4, 5]);
     const expected: VoteKick["state"][] = ["hidden", "ready", "kills", "wait", "running", "team"];
     expect(states.map((n) => applyVoteKickSlot(null, VOTE_KICK_SLOTS.state, n, 0).state)).toEqual(expected);
-    expect(plugin).toContain(`register_clcmd("${VOTE_KICK_COMMAND}", "cmd_votekick")`);
+    expect(plugin).toContain(`register_clcmd("${VOTE_KICK_COMMAND}", "cmd_votekick"`);
   });
 
   it("keeps the latest state, and when its value came", () => {

@@ -17,6 +17,7 @@
 // The kinds of record kept: a player voted off, and a player waiting to start another vote.
 #define KIND_KICKED 1
 #define KIND_WAIT 2
+#define HELP "- while dead, asks your team to vote a teammate off"
 
 new g_MsgStatusValue
 // The state and value each player was last sent; a state of -1 for none yet.
@@ -43,9 +44,10 @@ new g_RecordUntil[RECORDS]
 public plugin_init()
 {
 	register_plugin("Vote kick", "1.0", "Outpost")
-	register_clcmd("votekick", "cmd_votekick")
-	register_clcmd("say /votekick", "cmd_votekick")
-	register_clcmd("say_team /votekick", "cmd_votekick")
+	// Open to all and listed in amx_help; 0 keeps them out of the flag manager's cmdaccess.ini.
+	register_clcmd("votekick", "cmd_votekick", ADMIN_ALL, HELP, 0)
+	register_clcmd("say /votekick", "cmd_votekick", ADMIN_ALL, HELP, 0)
+	register_clcmd("say_team /votekick", "cmd_votekick", ADMIN_ALL, HELP, 0)
 	g_MsgStatusValue = get_user_msgid("StatusValue")
 	load_records()
 	set_task(1.0, "send_states", _, _, _, "b")
