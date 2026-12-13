@@ -6,9 +6,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { available, bundleName, catalog, gamedata, gamedataMismatch, gameLibrary, gameRevision, prepare, rulesPlugin, sounds,
+import { available, bundleName, catalog, gamedata, gamedataMismatch, gameLibrary, gameRevision, mapList, prepare, rulesPlugin, sounds,
   supported, validateAmxx } from '../src/main/amxx.ts'
-import { defaults, saveSettings, validate } from '../src/main/config.ts'
+import { defaults, maps, saveSettings, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
 import { library, metamodPlatform, moduleFile } from '../src/main/libraries.ts'
 import { plan, refreshConfig, saveAndRefresh } from '../src/main/launch.ts'
@@ -80,6 +80,12 @@ test('Xash launch binds locally, writes only its own config and checks every map
   const bundle = fakeBundle(t)
   const launch = plan(settings, root, bundle)
   assert.equal(launch.args.includes('-dll'), supported)
+  if (supported) {
+    // The admin plugin's map list: the maps Outpost can run, after a comment.
+    const list = fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/data', mapList), 'utf8').trim().split('\n')
+    assert.deepEqual(list.slice(1), maps)
+    assert.match(list[0] ?? '', /^;/)
+  }
   assert.ok(launch.args.includes('127.0.0.1'))
   assert.ok(launch.args.includes('-noip6'))
   assert.ok(launch.args.includes('-dedicated'))
@@ -190,14 +196,14 @@ test('server rejects arbitrary commands and duplicate starts, and cleans up on s
 
 test('new and existing profiles enforce required plugins and only known plugin IDs are accepted', () => {
   const { amxx, ...old } = defaults()
-  const expected = supported ? ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop'] : []
+  const expected = supported ? ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'outpost_admin'] : []
   assert.deepEqual(amxx, { enabled: supported, plugins: expected })
   assert.deepEqual(validate(old).amxx, amxx)
   assert.deepEqual(validate({ ...old, amxx: { enabled: false, plugins: [] } }).amxx, amxx)
   assert.deepEqual(validate({ ...old, amxx: { enabled: true, plugins: ['zombie_plague'] } }).amxx.plugins,
-    ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'zombie_plague'])
+    ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'outpost_admin', 'zombie_plague'])
   assert.deepEqual(validate({ ...old, amxx: { enabled: true, plugins: ['ultimate_sounds', 'welcome'] } }).amxx.plugins,
-    ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'welcome'])
+    ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'outpost_admin', 'welcome'])
   for (const invalid of [null, {}, { enabled: 1, plugins: [] },
     { enabled: true, plugins: ['welcome', 'welcome'] },
     { enabled: true, plugins: ['../other'] },
@@ -228,10 +234,10 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   const list = (root: string) => fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/plugins.ini'), 'utf8').trim()
   assert.deepEqual(prepare(first, bundle, settings), ['-dll', 'addons/metamod/dlls/' + library('metamod')])
   prepare(second, bundle, { ...settings, plugins: ['zombie_plague'] })
-  assert.equal(list(first), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nwelcome.amxx')
-  assert.equal(list(second), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx')
+  assert.equal(list(first), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx\nwelcome.amxx')
+  assert.equal(list(second), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx')
   const amx = path.join(first, 'cstrike/addons/amxmodx')
-  for (const file of ['modules/' + moduleFile('csx'), 'data/lang/statsx.txt', 'data/csstats.amxx', 'plugins/statsx.amxx', 'plugins/votekick.amxx', 'plugins/nadedrop.amxx',
+  for (const file of ['modules/' + moduleFile('csx'), 'data/lang/statsx.txt', 'data/csstats.amxx', 'plugins/statsx.amxx', 'plugins/votekick.amxx', 'plugins/nadedrop.amxx', 'plugins/outpost_admin.amxx',
     'modules/' + moduleFile('hamsandwich'),
     ...gamedata.map(file => 'data/' + file)]) {
     assert.ok(fs.existsSync(path.join(amx, file)), file)
@@ -251,19 +257,19 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   fs.writeFileSync(ranks, 'existing rankings')
   prepare(first, bundle, { ...settings, plugins: [] })
   assert.equal(fs.readFileSync(ranks, 'utf8'), 'existing rankings')
-  for (const file of [moduleFile('csx'), 'csstats.amxx', 'statsx.txt', 'statsx.amxx', 'votekick.amxx', 'nadedrop.amxx',
+  for (const file of [moduleFile('csx'), 'csstats.amxx', 'statsx.txt', 'statsx.amxx', 'votekick.amxx', 'nadedrop.amxx', 'outpost_admin.amxx',
     moduleFile('hamsandwich'), ...gamedata]) {
     fs.unlinkSync(path.join(bundle, file))
     assert.throws(() => prepare(first, bundle, settings), /missing/)
     fs.writeFileSync(path.join(bundle, file), 'test')
   }
-  assert.equal(list(first), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx')
+  assert.equal(list(first), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx')
   assert.deepEqual(fs.readdirSync(path.join(first, 'cstrike/sound/outpost')).sort(), [...sounds].sort())
   assert.ok(fs.existsSync(path.join(first, 'cstrike/addons/amxmodx/data/lang/ultimate_sounds.txt')))
   fs.unlinkSync(path.join(bundle, 'source/sounds/prepare.wav'))
   assert.throws(() => prepare(first, bundle, settings), /missing/)
   fs.writeFileSync(path.join(bundle, 'source/sounds/prepare.wav'), 'test')
-  assert.equal(list(second), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx')
+  assert.equal(list(second), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx')
   const external = temp(t)
   fs.mkdirSync(path.join(external, 'cstrike/addons'), { recursive: true })
   assert.throws(() => prepare(external, bundle, settings), /unmanaged/)
@@ -357,7 +363,7 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   const amx = path.join(root, 'cstrike/addons/amxmodx')
   const read = (file: string) => fs.readFileSync(path.join(amx, file), 'utf8').trim()
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nengine\nfun')
-  assert.equal(read('configs/plugins.ini'), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nwar3ft.amxx')
+  assert.equal(read('configs/plugins.ini'), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx\nwar3ft.amxx')
   for (const file of ['modules/' + moduleFile('engine'), 'modules/' + moduleFile('fun'), 'data/lang/war3FT.txt',
     'plugins/war3ft.amxx', 'configs/war3ft/war3FT.cfg', 'configs/war3ft/disable/item_gloves.cfg',
     'configs/war3ft/disable/skill_orc_nade.cfg']) {
@@ -378,7 +384,7 @@ test('Zombie Plague installs its own plugin list, modules, configs and media', t
   const read = (file: string) => fs.readFileSync(path.join(amx, file), 'utf8').trim()
   prepare(root, bundle, { enabled: true, plugins: ['zombie_plague'] })
   // AMX Mod X loads the release's own list after plugins.ini.
-  assert.equal(read('configs/plugins.ini'), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx')
+  assert.equal(read('configs/plugins.ini'), 'outpost_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\noutpost_admin.amxx')
   assert.equal(fs.readFileSync(path.join(amx, 'configs/plugins-zombie_plague.ini'), 'utf8'), ZOMBIE_LIST)
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nfun')
   for (const file of ['plugins/zp50_core.amxx', 'plugins/zp50_class_zombie.amxx', 'configs/zombieplague.cfg',

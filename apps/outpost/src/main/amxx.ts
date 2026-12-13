@@ -23,6 +23,8 @@ export const catalog: Plugin[] = [
     description: 'A dead player with 5 kills can ask their team to vote a teammate off, once in 5 minutes.' },
   { id: 'nadedrop', name: 'Grenade drops', required: true, modules: ['fakemeta', 'hamsandwich'],
     description: 'Drop a grenade with G for someone else to pick up, one at a time. The dead drop all of theirs.' },
+  { id: 'outpost_admin', name: 'Admins', required: true,
+    description: 'Admins and moderators you choose kick, ban, slap, change the map, start map votes and add bots. Press F2 in game.' },
   { id: 'zombie_plague', name: 'Zombie Plague 5.0.8', tier: 1,
     description: 'Zombies infect humans in seven game modes, with classes, ammo packs and extra items. Press M for the menu.',
     // Its media pack, the stock sounds and models its plugins and configs name, and the sky it switches to. Also
@@ -71,6 +73,8 @@ export const required = catalog.filter(plugin => plugin.required).map(plugin => 
 // server runs it, outside the catalog, with the CStrike module whose buy forward it uses.
 export const rulesPlugin = 'outpost_rules.amxx'
 const coreModules = ['csx', 'cstrike']
+/** The admin plugin's list of the server's maps, under amxmodx/data. */
+export const mapList = 'outpost_maplist.ini'
 // Gamedata the core and its modules read, under amxmodx/data in both the bundle and the server. The whole folder is
 // installed. These files must be in it. Its offsets fit one ReGameDLL revision, which regamedll.txt names.
 export const gamedata = ['gamedata/common.games/master.games.txt',
@@ -157,7 +161,12 @@ export function writeAmxxConfig(root: string, rules: Pick<Rules, 'shield' | 'bom
   fs.writeFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'), ['csstats_rank 0', ...pluginCvars(rules), ''].join('\n'))
 }
 
-export function prepare(root: string, bundle: string | null, settings: unknown, rules: Rules = defaultRules()): string[] {
+/**
+ * Installs Metamod and AMX Mod X with the selected plugins, and returns the engine's arguments that load them. `maps`
+ * are the server's maps, for the admin plugin's map list.
+ */
+export function prepare(root: string, bundle: string | null, settings: unknown, rules: Rules = defaultRules(),
+  maps: readonly string[] = []): string[] {
   const { enabled, plugins } = validateAmxx(settings)
   if (!enabled) return []
   if (!bundle || !available(bundle)) throw Error('Required AMX Mod X files are missing. Reinstall Outpost or run npm run build:amxx.')
@@ -220,6 +229,7 @@ export function prepare(root: string, bundle: string | null, settings: unknown, 
   const files = plugins.filter(id => !packs.has(id)).map(id => id + '.amxx')
   for (const file of files) copy(file, 'amxmodx/plugins')
   write('amxmodx/configs/plugins.ini', [rulesPlugin, ...files].join('\n'))
+  write('amxmodx/data/' + mapList, ['; Written by Outpost: the maps admins can change to and vote on.', ...maps].join('\n'))
   return ['-dll', 'addons/metamod/dlls/' + library('metamod')]
 }
 

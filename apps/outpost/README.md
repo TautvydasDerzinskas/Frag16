@@ -47,7 +47,7 @@ Engines installed before Outpost had bots lack YaPB. Choose **Download YaPB** un
 
 ## AMX Mod X
 
-Outpost builds AMX Mod X for Apple Silicon, Linux x64 and Windows x64. Open **Plugins** while stopped. There, the core, **Ultimate Sounds**, **StatsX**, **Vote kick** and **Grenade drops** are required on every launch. The app upgrades older profiles automatically and preserves optional selections. Each switch saves immediately for that server. Restart hosting to apply changes.
+Outpost builds AMX Mod X for Apple Silicon, Linux x64 and Windows x64. Open **Plugins** while stopped. There, the core, **Ultimate Sounds**, **StatsX**, **Vote kick**, **Grenade drops** and **Admins** are required on every launch. The app upgrades older profiles automatically and preserves optional selections. Each switch saves immediately for that server. Restart hosting to apply changes.
 
 | Plugin | Default | What it does |
 | --- | --- | --- |
@@ -55,6 +55,7 @@ Outpost builds AMX Mod X for Apple Silicon, Linux x64 and Windows x64. Open **Pl
 | StatsX | Locked on | Displays round totals, team scores, best score and most damage in the game. Logs round totals in the host console. |
 | Vote kick | Locked on | Lets a dead player with 5 kills ask their team to vote a teammate off. Outpost's own, modelled on [LAN Vote Kick](https://github.com/andygruber/retro-lan). |
 | Grenade drops | Locked on | G drops the grenade in hand for someone else to pick up, and the dead drop all of theirs. Outpost's own. |
+| Admins | Locked on | Owners, admins and moderators who kick, ban, slap, move players, change the map, start map votes and add bots. Outpost's own. |
 | [Zombie Plague](https://forums.alliedmods.net/showthread.php?p=636755) | Off | Game mode. Runs an experimental port of Infection mode. Requires two or more live players. |
 | [Warcraft 3 Frozen Throne](https://github.com/wc3mods/war3ft) | Off | Game mode. Players pick one of nine races, earn XP for kills and objectives, and unlock skills, an ultimate and shop items. Type `/war3menu` in chat. |
 | Welcome message | Off | Greets human players in chat when they join. |
@@ -65,6 +66,8 @@ Outpost builds AMX Mod X for Apple Silicon, Linux x64 and Windows x64. Open **Pl
 **Vote kick** starts from the web HUD's button (or K) while dead, from `votekick` in the console, or from `/votekick` in chat. The starter needs 5 kills on the scoreboard and may start one vote every 5 minutes; one vote runs at a time. They pick a human teammate who isn't an admin (`ADMIN_IMMUNITY`). The team's other humans get 30 seconds to press 1 (yes) or 2 (no), with the starter counting as yes. It passes with 60% of the voters and at least 2 yes, so a team needs 3 humans. The player is kicked and kept out for 5 minutes. Players are recognised by their Xash3D ID, not their address, since web players all arrive through the host's bridge. Waits and kicks last through a map change, in `engine-v1/cstrike/addons/amxmodx/data/votekick.ini`.
 
 **Grenade drops** lets G (the game's `drop`) throw the grenade in hand on the floor like a gun, one at a time: with two flashbangs, one drops and the other stays in hand. A grenade with its pin pulled can't be dropped. The dead drop every grenade they carried, through ReGameDLL's own `mp_nadedrops 2`, which the plugin turns on. Anyone who can carry it picks it up by walking over it.
+
+**Admins** come in three roles. A moderator slaps, slays, moves players between teams, kicks, bans for up to a day and starts a map vote. An admin also changes the map, restarts the round, adds and removes bots, bans for longer and makes moderators. The owner also makes admins and takes roles away. No one can act on another admin in game, and only the host makes owners. Every action is announced in chat. With no Steam accounts, the web client gives each player a secret of its own for each server, which the server keeps only as a SHA-256 hash; desktop clients sign in by name and password (`setinfo _pw`), and the name is then reserved. Admins, invite codes and bans are kept in `engine-v1/cstrike/addons/amxmodx/data/outpost_admins.ini`.
 
 **Game modes.** Zombie Plague and War3FT each change the whole game, so only one can run on a server. Turning one on in **Plugins** turns the other off. War3FT also loads the AMX Mod X `engine` and `fun` modules. Player XP isn't saved between maps (`wc3_save_xp 0`).
 
@@ -138,7 +141,7 @@ The app is TypeScript and SCSS. `npm run build` (`scripts/build.ts`) bundles it 
 | `src/web/` | The Docker image's web server: the controller's channels as `POST /api/<channel>`, its events over server-sent events |
 | `src/shared/` | Types shared by all of them |
 
-The desktop test runs Electron with a temporary profile. After `npm run build:amxx`, set `AMXX=1` to include plugin controls and persistence. In live mode this also tests switching off a single plugin, then disabling Infection and verifying Ultimate Sounds, StatsX, Vote kick and Grenade drops remain running. Set `ENGINE` to an existing trusted engine directory to copy it for the test and skip downloading. Set `LIVE=1` to install the runtime into that profile and exercise a real server with local `server-data/` on UDP 27057. Set `ROTATE=1` as well to test a one-minute transition with the macOS dashboard minimized. The default tests use synthetic player replies and require loopback socket access.
+The desktop test runs Electron with a temporary profile. After `npm run build:amxx`, set `AMXX=1` to include plugin controls and persistence. In live mode this also tests switching off a single plugin, then disabling Infection and verifying Ultimate Sounds, StatsX, Vote kick, Grenade drops and Admins remain running. Set `ENGINE` to an existing trusted engine directory to copy it for the test and skip downloading. Set `LIVE=1` to install the runtime into that profile and exercise a real server with local `server-data/` on UDP 27057. Set `ROTATE=1` as well to test a one-minute transition with the macOS dashboard minimized. The default tests use synthetic player replies and require loopback socket access.
 
 Run `npm run icons` after editing `src/assets/mark.svg` or `build/tray.svg`. Packaging regenerates the PNGs automatically.
 

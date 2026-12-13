@@ -242,7 +242,7 @@ def main():
         os.chdir('checks')
         shutil.copy('../pawncc' + TARGET.executable, 'pawncc' + TARGET.executable)
         shutil.copytree('../amxx/plugins/include', 'amxx/plugins/include')
-        # The vote kick's check tests the rules its plugin includes.
+        # The vote kick's and the admin plugin's checks test the rules their plugins include.
         for source in sorted((HERE / 'checks').glob('*.sma')):
             compile_plugin(source, [HERE / 'plugins'])
         # Zombie Plague's checks use its includes and run in a server of their own.

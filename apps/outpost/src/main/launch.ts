@@ -4,7 +4,7 @@ import type { SpawnOptions } from 'node:child_process'
 import type { Settings } from '../shared/types.ts'
 import { prepare, writeAmxxConfig } from './amxx.ts'
 import { prepareBots, writeBotConfig } from './bots.ts'
-import { saveSettings, validate } from './config.ts'
+import { maps, saveSettings, validate } from './config.ts'
 import { type ConsoleKind, consoleKind } from './console.ts'
 import { ruleCvars } from './rules.ts'
 import { build, botsInstalled, installed } from './runtime.ts'
@@ -90,7 +90,7 @@ export function plan(data: unknown, root: string, bundle: string | null = null):
   checkMaps(settings)
   if (!build || !installed(root)) throw Error('Install Xash3D in Settings first.')
   writeConfig(root, settings)
-  const metamod = prepare(root, bundle, settings.amxx, settings.rules)
+  const metamod = prepare(root, bundle, settings.amxx, settings.rules, maps)
   const bots = prepareBots(root, settings, metamod.length > 0)
   const args = [...metamod, ...bots, '-dedicated', '-nowriteconfig', '-noip6', '-ip', lan ? '0.0.0.0' : '127.0.0.1',
     '-port', String(port), '-rodir', folder, '-game', 'cstrike',
