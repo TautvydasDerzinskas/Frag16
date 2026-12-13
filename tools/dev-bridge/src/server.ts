@@ -13,6 +13,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as amxx from "../../../apps/outpost/src/main/amxx.ts";
+import { prepareBots } from "../../../apps/outpost/src/main/bots.ts";
 import * as config from "../../../apps/outpost/src/main/config.ts";
 import * as launcher from "../../../apps/outpost/src/main/launch.ts";
 import type { Launch } from "../../../apps/outpost/src/main/launch.ts";
@@ -78,8 +79,8 @@ if (!BUNDLE || amxx.available(BUNDLE, PLUGINS)) {
   // On Apple Silicon Outpost always runs AMX Mod X, built by `npm run build:amxx`. Without that build, start a plain
   // server so the web client can still be tested.
   console.warn(`AMX Mod X isn't built${PLUGINS.length ? ` with ${PLUGINS.join(", ")}` : ""}: run \`npm run build:amxx --prefix apps/outpost\`. Starting without plugins.`);
-  const { name, rules } = config.validate(data);
-  launch = plainLaunch({ engine: ENGINE, gameDir: GAME_DIR, port: PORT, map: MAP, name, rules }, launcher.writeConfig);
+  const { name, rules, bots } = config.validate(data);
+  launch = plainLaunch({ engine: ENGINE, gameDir: GAME_DIR, port: PORT, map: MAP, name, rules, bots }, launcher.writeConfig, prepareBots);
 }
 
 console.log(`Starting ${MAP} on 127.0.0.1:${PORT}${BUNDLE && amxx.available(BUNDLE, PLUGINS) ? " with AMX Mod X" : ""}`);

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { writeConfig } from "../../../apps/outpost/src/main/launch.ts";
-import { defaultRules } from "../../../apps/outpost/src/shared/game.ts";
+import { defaultBots, defaultRules } from "../../../apps/outpost/src/shared/game.ts";
 import { plainLaunch } from "./plain.js";
 
 let engine: string;
@@ -14,10 +14,27 @@ describe("plainLaunch", () => {
     engine = mkdtempSync(join(tmpdir(), "outpost-plain-"));
     mkdirSync(join(engine, "cstrike"));
     const rules = { ...defaultRules(), friendlyFire: true };
-    const launch = plainLaunch({ engine, gameDir: "/games/hl", port: 27116, map: "de_inferno", name: "Local test", rules }, writeConfig);
+    const bots = defaultBots();
+    const launch = plainLaunch({ engine, gameDir: "/games/hl", port: 27116, map: "de_inferno", name: "Local test", rules, bots }, writeConfig,
+      () => []);
     const config = readFileSync(join(engine, "cstrike", "server.cfg"), "utf8");
     expect(config).toContain('hostname "Local test"');
     expect(config).toContain("mp_friendlyfire 1");
     expect(launch.args).toEqual(expect.arrayContaining(["-port", "27116", "-rodir", "/games/hl", "+map", "de_inferno"]));
+  });
+
+  // BOTS=6 npm run dev:server without the AMX Mod X build installed YaPB, then started the server without it.
+  it("loads YaPB without Metamod, with the bot settings asked for", () => {
+    engine = mkdtempSync(join(tmpdir(), "outpost-plain-"));
+    mkdirSync(join(engine, "cstrike"));
+    const bots = { ...defaultBots(), enabled: true, fill: 6 };
+    const calls: [string, unknown, boolean][] = [];
+    const launch = plainLaunch({ engine, gameDir: "/games/hl", port: 27116, map: "de_inferno", name: "Local test", rules: defaultRules(), bots },
+      writeConfig, (root, settings, metamod) => {
+        calls.push([root, settings.bots, metamod]);
+        return ["-dll", "dlls/yapb.so"];
+      });
+    expect(calls).toEqual([[engine, bots, false]]);
+    expect(launch.args.slice(0, 3)).toEqual(["-dll", "dlls/yapb.so", "-dedicated"]);
   });
 });
