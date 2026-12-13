@@ -20,11 +20,23 @@ export const KEY_BINDS: readonly { key: string; command: string }[] = [
   { key: "v", command: "radio3" },
 ];
 
-/**
- * Commands to run, in order, to join `address` as `name` (already validated), on a screen of `pixelRatio`, with this
- * browser's `adminKey` for the server (lib/game/adminKey) when it has one.
- */
-export function joinCommands(name: string, address: string, pixelRatio = 1, adminKey?: string): string[] {
+/** The most bytes a second the client asks the server for; the server caps it at its own sv_maxrate. */
+export const RATE = 100_000;
+
+export type JoinCommandOptions = {
+  /** In-game name, already validated. */
+  name: string;
+  address: string;
+  /** Device pixels per CSS pixel the engine draws at. */
+  pixelRatio?: number;
+  /** This browser's secret for the server's admin plugin (lib/game/adminKey). */
+  adminKey?: string;
+  /** The player's own settings (lib/game/setup), run after ours so they win. */
+  settings?: readonly string[];
+};
+
+/** Commands to run, in order, to join a server. */
+export function joinCommands({ name, address, pixelRatio = 1, adminKey, settings = [] }: JoinCommandOptions): string[] {
   return [
     // The loader put the manifest's files on disk; the engine's own downloader fills any gap (a stock file a plugin
     // precaches, say). Turned off, a gap sends its resource check into a loop that runs out of memory.
@@ -33,6 +45,9 @@ export function joinCommands(name: string, address: string, pixelRatio = 1, admi
     // warnings over the game as notify lines. This hides them; the log still gets them. (Its debug lines at the top
     // right, such as "delta frame is too old", aren't notify lines and still show in developer mode.)
     "con_notifytime 0",
+    // The client's default (25,000 bytes a second) is less than a crowded fight sends at 60 updates a second, and
+    // the server then holds updates back, so players stutter and warp.
+    `rate ${RATE}`,
     // A number key switches straight to that slot's weapon, without the weapon menu in between.
     "hud_fastswitch 1",
     // The radio menus (Z, X, V) as the text menus they are. With this on, cs16-client swaps them for touch-screen
@@ -48,6 +63,7 @@ export function joinCommands(name: string, address: string, pixelRatio = 1, admi
     // How Frag16 Server's admin plugin knows us again (lib/game/adminKey): only its letters, so it can't end the
     // command.
     ...(adminKey && /^[\w-]+$/.test(adminKey) ? [`setinfo _oa "${adminKey}"`] : []),
+    ...settings,
     `connect ${address}`,
   ];
 }

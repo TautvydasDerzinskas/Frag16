@@ -1,0 +1,31 @@
+// How big the engine draws, and whether it smooths edges, set as it starts. Its SDL window sizes the canvas to the
+// canvas's CSS size times the device pixel ratio it asks Emscripten for (emscripten_get_device_pixel_ratio, an import
+// of the engine's WebAssembly), so answering that import with another ratio draws at another resolution, which the
+// browser stretches to the canvas. The WebGL renderer ignores the engine's own vid_scale.
+
+export type Display = {
+  /** Device pixels per CSS pixel to draw at; asked again whenever the window changes size. */
+  pixelRatio?: () => number;
+  /** Multisampled edges on the WebGL canvas; the browser's default when absent. */
+  antialias?: boolean;
+};
+
+/** Answers the engine's pixel ratio import with `ratio`. False when the imports have no such entry. */
+export function overridePixelRatio(imports: WebAssembly.Imports, ratio: () => number): boolean {
+  const env = imports.env as Record<string, unknown> | undefined;
+  if (!env || typeof env.emscripten_get_device_pixel_ratio !== "function") return false;
+  env.emscripten_get_device_pixel_ratio = () => {
+    const r = ratio();
+    return Number.isFinite(r) && r > 0 ? r : 1;
+  };
+  return true;
+}
+
+type ContextCanvas = { getContext: (type: string, attributes?: object) => unknown };
+
+/** Makes every WebGL context `canvas` gives out multisampled or not, whatever its creator asks. */
+export function forceAntialias(canvas: ContextCanvas, antialias: boolean): void {
+  const original = canvas.getContext.bind(canvas);
+  canvas.getContext = (type: string, attributes?: object) =>
+    original(type, /webgl/.test(type) ? { ...attributes, antialias } : attributes);
+}

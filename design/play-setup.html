@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play setup: name, spray, crosshair and graphics before joining</title>
+<meta name="claude:search" content="Three layout options for the setup window the play page opens before joining: name, spray, crosshair, then Performance, Best graphics or Custom profiles with the graphics settings under them, as working mockups in the Retro Panel theme.">
+<style>
+/* VOICE a product decision, shown as three working setup windows over the play page's loading screen
+   IDEA who you are first, then one click for speed or looks, then the settings that click changed
+   PICTURE each option is the play page at true size (1280x800, or a 390x844 phone), scaled to fit
+   COLOUR Retro Panel tokens: olive ground #3e4637, panel #4c5844, accent #c4b550, good green, warn orange
+   TYPE Verdana bold titles, Tahoma 12px UI, Courier New for map names
+   LAYOUT stacked option bands: name and pitch left, verdict right, mockup below; the settings table and a comparison at the end */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--row-hover:#52604a;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--on-accent:#1e2119;--sel:#958831;--sel-text:#f6f0cc;--good:#a9c76c;--good-bg:#46553a;--warn:#dca44c;--bad:#d4623f;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--title:Verdana,Tahoma,sans-serif;--mono:"Courier New",Courier,monospace;--bar:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px);--drop:3px 3px 0 rgb(0 0 0/30%)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 var(--title);letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 var(--title);color:#fff;margin:0}
+h3{font:bold 16px/1.2 var(--title);color:#fff;margin:0 0 6px}
+p{margin:0}
+.lead{max-width:76ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.lead b{color:var(--text)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+.controls label{font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg)}
+.seg button{font:13px var(--ui);color:var(--text-2);background:none;border:0;padding:8px 13px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+button:focus-visible,input:focus-visible,label:focus-within{outline:1px dotted var(--accent-text);outline-offset:-3px}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:12px 32px;align-items:start;margin-bottom:16px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:var(--on-accent);font:bold 17px var(--title);vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:64ch}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.rec{display:inline-block;margin-left:10px;padding:1px 7px;font:bold 11px var(--ui);color:var(--on-accent);background:var(--good);vertical-align:5px}
+.stage{position:relative;overflow:hidden;background:#000;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);margin-inline:auto}
+.findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:16px}
+.find{padding:12px 14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font-size:14px;color:var(--text-2)}
+.find h3 .tag{font:bold 10.5px var(--ui);color:var(--on-accent);background:var(--good);padding:1px 6px;margin-left:6px;vertical-align:2px}
+.find h3 .tag.todo{background:var(--accent)}
+.find code,.lead code{font:12.5px var(--mono);color:var(--text)}
+
+/* ===== The play page, as a mockup ===== */
+.screen{position:absolute;left:0;top:0;transform-origin:0 0;font:12px/1.35 var(--ui);color:var(--text);overflow:hidden;container:screen/inline-size;background:#000}
+.screen button,.screen input{font:inherit;color:inherit}
+.screen svg{flex:none}
+.ld{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgb(0 0 0/12%) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 38%,#4c5844 0%,#2f3529 55%,#1b1f17 100%)}
+.ld .bigmap{position:absolute;inset-inline:16px;top:30%;display:grid;justify-items:center;gap:8px;text-align:center}
+.ld .bigmap b{font:bold 56px/1.1 var(--mono);letter-spacing:.04em;color:#fff;text-shadow:var(--drop)}
+.ld .bigmap span{color:var(--muted)}
+.ld .strip{position:absolute;inset-inline:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:22px;min-height:78px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 94%,transparent);border-top:1px solid var(--hi)}
+.ld .strip b{color:#fff}
+.ld .strip small{display:block;color:var(--muted)}
+.ld .segsb{display:grid;grid-template-columns:2fr 5fr 2fr 1fr;gap:4px}
+.ld .segsb span,.mini span{height:10px;background:var(--lo);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);position:relative;overflow:hidden}
+.ld .segsb i,.mini i{position:absolute;inset-block:0;left:0;background:var(--bar)}
+.ld .segsb .done i{background:var(--good)}
+.ld .who{text-align:right}
+.veil{position:absolute;inset:0;background:rgb(10 12 8/55%)}
+@container screen (max-width:600px){
+  .wf [data-dl],.btn.play kbd{display:none}
+  .set:has(.pick){grid-template-columns:minmax(0,1fr)}
+  .ld .bigmap{top:14%}.ld .bigmap b{font-size:34px}
+  .ld .strip{grid-template-columns:minmax(0,1fr);gap:6px;padding:10px 14px}
+  .ld .who{display:none}
+}
+
+/* Retro Panel window pieces */
+.win{position:absolute;display:flex;flex-direction:column;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:var(--drop),inset 1px 1px 0 var(--inner-hi)}
+.wt{display:flex;align-items:center;gap:8px;height:28px;padding:0 6px 0 10px;background:var(--panel-2);border-bottom:1px solid var(--lo);flex:none}
+.wt b{color:#fff;font:bold 12.5px var(--title)}
+.wt .srv{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wt .x{margin-left:auto;width:22px;height:20px;display:grid;place-items:center;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer;padding:0}
+.wb{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hi) var(--lo)}
+.wf{flex:none;display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--panel-2);border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.wf .sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:26px;padding:0 12px;background:var(--panel-2);color:#fff;white-space:nowrap;cursor:pointer;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.btn:active{border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.btn.play{height:34px;padding:0 22px;font:bold 14px var(--title);color:var(--on-accent);background:var(--accent);border-color:#efe39a #6e6630 #6e6630 #efe39a}
+.btn.play:disabled{opacity:.45;cursor:not-allowed}
+.btn.play kbd{font:10px var(--ui);opacity:.7;border:1px solid rgb(0 0 0/35%);padding:0 3px}
+.sec{padding:10px 12px;border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.sec:first-child{border-top:0;box-shadow:none}
+.sh{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}
+.sh b{font:bold 11px var(--title);letter-spacing:.08em;text-transform:uppercase;color:var(--accent-text)}
+.sh small{color:var(--muted)}
+.field{display:flex;align-items:center;height:28px;padding:0 8px;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.field input{flex:1;background:none;border:0;outline:0;color:#fff;font-weight:bold;font-size:13px;height:100%}
+.field .count{color:var(--dim);font-size:10.5px}
+.hint{color:var(--muted);font-size:10.5px;margin-top:3px}
+.hint.err{color:var(--warn)}
+
+/* Small controls */
+.pick{display:inline-flex;gap:1px}
+.pick button{height:24px;padding:0 8px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);color:var(--text-2);cursor:pointer;font-size:11px;white-space:nowrap}
+.pick button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.sw{position:relative;width:36px;height:18px;flex:none;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);cursor:pointer;padding:0}
+.sw i{position:absolute;top:1px;left:1px;width:16px;height:14px;background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.sw[aria-checked=true]{background:var(--sel)}
+.sw[aria-checked=true] i{left:17px;background:var(--accent)}
+.dots{display:flex;flex-wrap:wrap;gap:4px}
+.dot{width:18px;height:18px;padding:0;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);cursor:pointer;background:var(--c)}
+.dot[aria-pressed=true]{outline:2px solid #fff;outline-offset:1px}
+.check{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);cursor:pointer;font-size:11.5px;white-space:nowrap}
+.check input{accent-color:var(--accent);margin:0}
+
+/* Spray */
+.wall{position:relative;display:grid;place-items:center;background:repeating-linear-gradient(0deg,rgb(0 0 0/10%) 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,rgb(0 0 0/8%) 0 1px,transparent 1px 44px),linear-gradient(160deg,#b59a6d,#8d7550);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);overflow:hidden}
+.wall svg,.wall canvas{width:62%;height:62%;image-rendering:pixelated}
+.wall svg{color:var(--spray);mix-blend-mode:multiply;opacity:.92}
+.wall canvas{mix-blend-mode:multiply}
+.glyphs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+.glyph{aspect-ratio:1;display:grid;place-items:center;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer;padding:3px;color:var(--text-2)}
+.glyph svg{width:100%;height:100%}
+.glyph[aria-pressed=true]{background:var(--sel);color:#fff;border-color:var(--accent)}
+.glyph.up{font-size:9.5px;line-height:1.1;text-align:center;color:var(--accent-text)}
+.more{grid-column:span 2;aspect-ratio:auto;font-size:10px;color:var(--muted)}
+
+/* Crosshair */
+.aim{position:relative;display:grid;place-items:center;background:radial-gradient(circle at 50% 60%,#6f6a55,#3b3a2f 70%),#3b3a2f;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);overflow:hidden}
+.aim::before{content:"";position:absolute;inset:auto 0 0;height:38%;background:linear-gradient(#5a5340,#433d2f)}
+.aim svg{position:relative;width:100%;height:100%}
+.aim .moving{position:absolute;right:4px;bottom:4px;font-size:9.5px;color:var(--muted);background:rgb(0 0 0/35%);padding:0 4px}
+.xrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center}
+.xrow>span{color:var(--muted);font-size:11px}
+
+/* Profiles */
+.profs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.prof{display:grid;gap:3px;align-content:start;text-align:left;padding:8px 10px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer}
+.prof b{display:flex;align-items:center;gap:6px;color:#fff;font:bold 12.5px var(--title)}
+.prof small{color:var(--muted);font-size:10.5px;line-height:1.3}
+.prof[aria-pressed=true]{background:var(--sel);border-color:var(--accent)}
+.prof[aria-pressed=true] small{color:var(--sel-text)}
+.prof .meter{margin-top:3px}
+.meter{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 6px;align-items:center;font-size:9.5px;color:var(--muted)}
+.mini{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+.mini span{height:7px;border-width:1px}
+.mini span.on{background:var(--good);border-color:#46553a}
+.mini.hot span.on{background:var(--warn);border-color:#6e5320}
+
+/* Settings rows */
+.rows{display:grid}
+.set{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:32px;padding:3px 4px;border-top:1px solid var(--bg);transition:background-color .6s}
+.set:first-child{border-top:0}
+.set .lbl{display:grid}
+.set .lbl b{font-weight:normal;color:var(--text)}
+.set .lbl small{color:var(--muted);font-size:10.5px;line-height:1.25}
+.set .cost{display:inline-block;margin-left:5px;font-size:9px;letter-spacing:.04em;color:var(--dim);border:1px solid var(--lo);padding:0 3px;line-height:12px;vertical-align:1px}
+.set.flash{background:color-mix(in srgb,var(--accent) 28%,transparent);transition:none}
+.grp{font:bold 10px var(--title);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 4px 2px}
+.res{font-size:10.5px;color:var(--muted);padding:0 4px 4px}
+.res b{color:var(--text)}
+
+/* Option A: a compact window */
+.A .win{left:50%;top:50%;transform:translate(-50%,-50%);width:540px;max-height:calc(100% - 140px)}
+.A .who{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:8px}
+.A .chip{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 4px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer;text-align:left}
+.A .chip[aria-expanded=true]{background:var(--sel);border-color:var(--accent)}
+.A .chip .wall,.A .chip .aim{width:38px;height:38px;flex:none}
+.A .chip b{display:block;color:#fff}
+.A .chip small{color:var(--muted);font-size:10.5px}
+.A .chip[aria-expanded=true] small{color:var(--sel-text)}
+.A .chip .chev{margin-left:auto;color:var(--muted)}
+.A .drawer{margin-top:6px;padding:8px;background:var(--row);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px}
+.A .drawer[hidden]{display:none}
+.A .drawer .wall,.A .drawer .aim{width:96px;height:96px}
+.A .seg3{display:flex;gap:1px;margin-bottom:6px}
+.A .seg3 .prof{flex:1;padding:6px 8px}
+@container screen (max-width:600px){
+  .A .win{left:8px;right:8px;top:8px;bottom:96px;transform:none;width:auto;max-height:none}
+  .A .who{grid-template-columns:minmax(0,1fr)}
+  .A .drawer{grid-template-columns:minmax(0,1fr)}
+  .A .drawer .wall,.A .drawer .aim{width:100%;height:110px}
+}
+
+/* Option B: a wide window with everything in view */
+.B .win{left:50%;top:44%;transform:translate(-50%,-50%);width:1080px;max-height:calc(100% - 110px)}
+.B .cards{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.15fr) minmax(0,1.05fr);gap:8px;padding:10px 12px 0}
+.B .card{padding:8px 10px 10px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);display:grid;align-content:start;gap:6px}
+.B .card .split{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px}
+.B .card .wall,.B .card .aim{width:104px;height:104px}
+.B .plate{margin-top:4px;padding:8px;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);display:grid;gap:4px}
+.B .plate .kill{display:flex;align-items:center;gap:6px;padding:3px 8px;background:rgb(0 0 0/45%);font-size:11.5px;width:max-content;max-width:100%}
+.B .plate .kill .t{color:#e0a35f;font-weight:bold}
+.B .plate .kill .me{color:#8fb6e0;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.B .lower{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 12px 12px}
+.B .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px}
+.B .when{margin:10px 4px 0;padding:8px 10px;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);color:var(--muted);font-size:10.5px;line-height:1.4}
+.B .when b{color:var(--text-2)}
+@container screen (max-width:600px){
+  .B .win{left:8px;right:8px;top:8px;bottom:96px;transform:none;width:auto;max-height:none}
+  .B .cards,.B .cols,.B .profs{grid-template-columns:minmax(0,1fr)}
+  .B .card .split{grid-template-columns:88px minmax(0,1fr)}
+  .B .card .wall,.B .card .aim{width:88px;height:88px}
+}
+
+/* Option C: a side sheet over the loading screen */
+.C .ld .bigmap{inset-inline:16px 452px}
+.C .ld .strip{right:436px}
+.C .ld .strip{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+.C .ld .who{display:none}
+.C .veil{display:none}
+.C .win{top:0;right:0;bottom:0;width:436px;border-right:0;border-block:0}
+.C .tight{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px}
+.C .tight .wall,.C .tight .aim{width:88px;height:88px}
+.C .strip8{display:flex;gap:3px;overflow-x:auto;padding-bottom:3px;scrollbar-width:thin;scrollbar-color:var(--hi) var(--lo)}
+.C .strip8 .glyph{width:34px;flex:none}
+.C .seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px}
+.C .seg3 .prof{padding:6px 8px}
+.C .wf [data-dl]{display:none}
+@container screen (max-width:600px){
+  .C .win{left:0;width:auto;top:70px;border-top:1px solid var(--hi)}
+  .C .ld .bigmap{inset-inline:16px;top:12px}
+  .C .ld .bigmap b{font-size:26px}.C .ld .bigmap span{display:none}
+  .C .ld .strip{display:none}
+}
+
+/* Tables below the options */
+.cmp-wrap{overflow-x:auto}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel)}
+.cmp th,.cmp td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--row);vertical-align:top}
+.cmp thead th{background:var(--panel-2);color:#fff}
+.cmp td:first-child{font-weight:bold;color:var(--accent-text)}
+.cmp code{font:12.5px var(--mono);color:var(--text-2)}
+.cmp tr.sub td{background:var(--row);color:#fff;font-weight:bold}
+.foot{color:var(--muted);font-size:13px}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp{font-size:13px}.cmp th,.cmp td{padding:7px 6px}}
+@media(prefers-reduced-motion:no-preference){.sw i{transition:left .12s}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>Play setup: name, spray, crosshair, graphics</h1>
+  <p class="lead"><b>Chosen: A, the compact window</b> (2026-12-13), built in <code>components/game/setup</code>. The built window also has Frag16's own sprays (<code>lib/game/setup/sprays.ts</code>) above the Half-Life logos; the glyphs here are stand-ins.</p>
+  <p class="lead">When someone opens the play page from Frag16 Server, a setup window comes up first: <b>name, spray and crosshair</b> at the top, then the <b>Performance, Best graphics and Custom</b> profiles, then the settings a profile sets. Clicking a profile updates the settings under it; changing a setting yourself selects Custom. Choices stay in this browser, so a return visit is one press of Enter.</p>
+  <p class="lead">It opens on the play page itself rather than on Frag16 Server's page, so a friend who gets the <code>/play/</code> link sees it too. The game files keep <b>downloading behind it</b> while you choose. Everything in the mockups works: type a name, pick a spray, colour and crosshair, click the profiles, flip settings.</p>
+  <p class="lead">"Cursor" is read here as the <b>crosshair</b>, the aim mark the game draws. Say so if you meant something else.</p>
+  <div class="controls">
+    <label>Size</label>
+    <div class="seg" role="group" aria-label="Preview size" id="size"><button type="button" data-size="desk" aria-pressed="true">Desktop 1280 × 800</button><button type="button" data-size="phone" aria-pressed="false">Phone 390 × 844</button></div>
+  </div>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>What I found</h2>
+  <div class="findings">
+    <div class="find"><h3>No radar <span class="tag">fix ready</span></h3><p>The in-game screens hide the game's health and armour with HideWeapon bit 8, and in cs16-client that bit hides the radar too (<code>CHudRadar::Draw</code>). The fix switches off health and armour by their own Draws, as the spectator screen already is, and stops sending bit 8. Branch <code>fix/radar</code>.</p></div>
+    <div class="find"><h3>Big fights are heavy on a Mac <span class="tag todo">this page</span></h3><p>The engine renders at the screen's full pixel count: a 2560 × 1440 window on a Retina or 5K display is 5120 × 2880, with anti-aliasing. Each fight adds muzzle-flash lighting, a shadow trace per player, impact sparks and smoke, and bodies that stay 10 minutes. The page can draw at 720p or 1080p and stretch it, with no engine changes.</p></div>
+    <div class="find"><h3>Stutter can be the network <span class="tag todo">with this work</span></h3><p>The client's <code>rate</code> is 25,000 bytes a second. A big fight at 60 updates a second can need more, and the server then holds updates back (choke), so players warp. Joining will ask for the server's maximum. The FPS counter option shows whether frames or the network are behind a stutter.</p></div>
+  </div>
+</div></section>
+
+<div id="options"></div>
+
+<section class="band opt"><div class="wrap">
+  <h2 style="margin-bottom:6px">The settings, in all three</h2>
+  <p class="lead" style="margin-bottom:14px">Picked from what the engine (Xash3D FWGS 1.2.1, WebGL2 renderer) and the client (cs16-client 0.1.2) actually register, by what each costs in a crowded fight. Costs are read from their code, not measured: the FPS counter in game will show the difference on your Mac. Left out on purpose: <code>vid_scale</code> (the WebGL renderer ignores it), <code>fps_max</code> (the game's config turns on vsync, so the browser already paces frames to the display) and <code>gl_vbo</code> (the engine calls it glitchy).</p>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th>Setting</th><th>Performance</th><th>Best graphics</th><th>Costs</th><th>Under the hood</th></tr></thead>
+    <tbody>
+      <tr class="sub"><td colspan="5">You</td></tr>
+      <tr><td>Name</td><td colspan="2">Kept from last time, or a guest name</td><td>-</td><td><code>name</code>, by the site's nick rules: 3 to 24 letters, digits, spaces and <code>_ . - [ ] ( ) ! * | ~ ^ : = +</code></td></tr>
+      <tr><td>Spray</td><td colspan="2">One of the game's 57 logos in one of its 9 colours, or your own picture</td><td>-</td><td>The page draws it to <code>logos/remapped.png</code> (96 px at most), which the engine sends the server as your spray; <code>cl_logoext png</code>. T sprays.</td></tr>
+      <tr><td>Crosshair</td><td colspan="2">Green, red, blue, yellow or light blue; size; see-through; moves when you move</td><td>-</td><td><code>cl_crosshair_color</code>, <code>cl_crosshair_size</code>, <code>cl_crosshair_translucent</code>, <code>cl_dynamiccrosshair</code></td></tr>
+      <tr class="sub"><td colspan="5">Display (set before the engine starts)</td></tr>
+      <tr><td>Resolution</td><td>720p</td><td>Native</td><td>Graphics card, by pixel count: Native on a Retina screen is 16 × 720p</td><td>The engine's canvas follows <code>devicePixelRatio</code>; the page gives it the ratio for the chosen height instead, and <code>hud_scale</code> follows</td></tr>
+      <tr><td>Anti-aliasing</td><td>Off</td><td>On</td><td>Graphics card, about 4 × the samples</td><td>The WebGL context's <code>antialias</code>, <code>gl_msaa</code></td></tr>
+      <tr><td>Texture filtering</td><td>Off</td><td>16×</td><td>Graphics card, small</td><td><code>gl_anisotropy</code> 1, 4 or 16</td></tr>
+      <tr class="sub"><td colspan="5">Effects (heavier the more players fight)</td></tr>
+      <tr><td>Muzzle-flash lighting</td><td>Off</td><td>On</td><td>Processor: every shot re-lights and re-uploads the wall lightmaps near it</td><td><code>r_dynamic</code></td></tr>
+      <tr><td>Player shadows</td><td>Off</td><td>On</td><td>Processor: a trace to the ground under every player, every frame</td><td><code>cl_shadows</code></td></tr>
+      <tr><td>Bullet impact sparks and dust</td><td>Off</td><td>On</td><td>Processor and graphics card: particles per hit</td><td><code>cl_weapon_sparks</code>, <code>cl_weapon_wallpuff</code></td></tr>
+      <tr><td>Gun smoke</td><td>Off</td><td>On</td><td>Particles per shot (off in the game by default)</td><td><code>cl_gunsmoke</code></td></tr>
+      <tr><td>Rain and snow</td><td>Off</td><td>On</td><td>Particles, on maps with weather</td><td><code>cl_weather</code></td></tr>
+      <tr><td>Bullet holes and blood</td><td>Few (50)</td><td>All (4096)</td><td>More to draw on every wall, piling up over rounds</td><td><code>r_decals</code></td></tr>
+      <tr><td>Bodies stay</td><td>10 s</td><td>Round</td><td>A full player model to draw per body</td><td><code>cl_corpsestay</code> 10, 60 or 600</td></tr>
+      <tr class="sub"><td colspan="5">Always, not a choice</td></tr>
+      <tr><td>Network rate</td><td colspan="2">The server's maximum</td><td>-</td><td><code>rate 100000</code>; the server caps it at its <code>sv_maxrate</code></td></tr>
+      <tr><td>FPS counter</td><td colspan="2">Off unless ticked in the window's footer</td><td>-</td><td><code>cl_showfps</code></td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2 style="margin-bottom:14px">Side by side</h2>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th>Option</th><th>Shape</th><th>Spray and crosshair</th><th>Settings</th><th>Phone</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>A Compact window</td><td>540 px, centred</td><td>Two chips; each opens its picker in place</td><td>One list, scrolls</td><td>Full-width window, one column</td><td>Low</td></tr>
+      <tr><td>B Everything in view</td><td>1080 px, centred, no scrolling at 1280 × 800</td><td>Cards with live previews, always open</td><td>Two columns, with the load estimate on each profile</td><td>Cards stack, scrolls</td><td>Medium</td></tr>
+      <tr><td>C Side sheet</td><td>Docked right, full height</td><td>Inline, smaller previews</td><td>One list, scrolls; the map and download stay visible</td><td>A sheet under the map name</td><td>Medium</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot" style="margin-top:12px">My pick was B: the spray and crosshair need to be seen to be chosen, and B shows both, the three profiles with what each costs, and every setting at once. A was chosen: the smallest window before every join, with the spray and crosshair one click down.</p>
+</div></section>
+
+<template id="glyphs">
+  <svg data-g="skull" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C7 2 3.5 5.5 3.5 10c0 2.6 1.2 4.6 3 5.8V19a1 1 0 0 0 1 1h1.5v-2h1.5v2h3v-2H15v2h1.5a1 1 0 0 0 1-1v-3.2c1.8-1.2 3-3.2 3-5.8C20.5 5.5 17 2 12 2Zm-3.5 7.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM12 14l1.3 2h-2.6L12 14Z"/></svg>
+  <svg data-g="star" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6Z"/></svg>
+  <svg data-g="bolt" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9 22l11-12.5h-6.7Z"/></svg>
+  <svg data-g="heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8.5-5.3-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 3.2C20.5 15.7 12 21 12 21Z"/></svg>
+  <svg data-g="target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>
+  <svg data-g="flame" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2s1 3.5-1.5 6.2C8.6 10.3 6 12 6 15.5A6 6 0 0 0 18 15.5c0-2.6-1.4-4.4-2.6-5.6.1 1.6-.6 2.9-1.9 3.4.6-3.6-.4-7.4-1.5-11.3Z"/></svg>
+  <svg data-g="crown" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7.5 7.5 12 12 4l4.5 8L21 7.5 19 19H5Z"/></svg>
+  <svg data-g="smile" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM8.5 8a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2Zm7 0a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2ZM6.8 13.5h10.4A5.4 5.4 0 0 1 12 18a5.4 5.4 0 0 1-5.2-4.5Z"/></svg>
+  <svg data-g="paw" viewBox="0 0 24 24" fill="currentColor"><ellipse cx="6" cy="9.5" rx="2" ry="2.6"/><ellipse cx="10" cy="5.8" rx="2" ry="2.6"/><ellipse cx="14.5" cy="5.8" rx="2" ry="2.6"/><ellipse cx="18.5" cy="9.5" rx="2" ry="2.6"/><path d="M12.2 11c-3 0-6.2 4.6-6.2 7a2.6 2.6 0 0 0 3.6 2.4c1-.4 1.7-.6 2.6-.6s1.6.2 2.6.6A2.6 2.6 0 0 0 18.4 18c0-2.4-3.2-7-6.2-7Z"/></svg>
+  <svg data-g="diamond" viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10l4 6-9 12L3 9Z"/></svg>
+  <svg data-g="gg" viewBox="0 0 24 24" fill="currentColor"><text x="12" y="17" text-anchor="middle" font-family="Verdana" font-weight="bold" font-size="13">GG</text></svg>
+</template>
+
+<script>
+{
+// ---------- The data the three options share ----------
+const GLYPHS = ["skull", "star", "bolt", "heart", "target", "flame", "crown", "smile", "paw", "diamond", "gg"];
+const GLYPH_NAMES = { skull: "Skull", star: "Star", bolt: "Bolt", heart: "Heart", target: "Target", flame: "Flame", crown: "Crown", smile: "Smile", paw: "Paw", diamond: "Diamond", gg: "GG" };
+// The game's own logo colours (Half-Life's spray colours).
+const SPRAY_COLOURS = [["Orange", "#e8902c"], ["Yellow", "#e8d13a"], ["Blue", "#3a5ee8"], ["Light blue", "#3ab5e8"], ["Green", "#3fae4a"], ["Red", "#d63a2e"], ["Brown", "#7a4f2a"], ["Light grey", "#b9b9b9"], ["Dark grey", "#4a4a4a"]];
+// CS 1.6's crosshair colours.
+const AIM_COLOURS = [["Green", "#32fa32"], ["Red", "#fa3232"], ["Blue", "#3232fa"], ["Yellow", "#fafa32"], ["Light blue", "#32fafa"]];
+const AIM_SIZES = [["auto", "Auto"], ["small", "Small"], ["medium", "Medium"], ["large", "Large"]];
+
+const SETTINGS = [
+  { key: "res", group: "Display", label: "Resolution", type: "pick", cost: "GPU", options: [["720", "720p"], ["1080", "1080p"], ["1440", "1440p"], ["native", "Native"]] },
+  { key: "aa", group: "Display", label: "Anti-aliasing", hint: "Smooths jagged edges", type: "sw", cost: "GPU" },
+  { key: "aniso", group: "Display", label: "Texture filtering", hint: "Sharper floors and walls at an angle", type: "pick", cost: "GPU", options: [["1", "Off"], ["4", "4×"], ["16", "16×"]] },
+  { key: "dlight", group: "Effects", label: "Muzzle-flash lighting", hint: "Shots and blasts light up the walls", type: "sw", cost: "CPU" },
+  { key: "shadows", group: "Effects", label: "Player shadows", type: "sw", cost: "CPU" },
+  { key: "impacts", group: "Effects", label: "Bullet impact sparks and dust", type: "sw", cost: "CPU" },
+  { key: "smoke", group: "Effects", label: "Gun smoke", type: "sw", cost: "CPU" },
+  { key: "weather", group: "Effects", label: "Rain and snow", hint: "On maps that have weather", type: "sw", cost: "CPU" },
+  { key: "decals", group: "Effects", label: "Bullet holes and blood", type: "pick", cost: "GPU", options: [["50", "Few"], ["300", "Some"], ["4096", "All"]] },
+  { key: "bodies", group: "Effects", label: "Bodies stay", type: "pick", cost: "GPU", options: [["10", "10 s"], ["60", "1 min"], ["600", "Round"]] },
+];
+const PROFILES = {
+  performance: { res: "720", aa: false, aniso: "1", dlight: false, shadows: false, impacts: false, smoke: false, weather: false, decals: "50", bodies: "10" },
+  best: { res: "native", aa: true, aniso: "16", dlight: true, shadows: true, impacts: true, smoke: true, weather: true, decals: "4096", bodies: "600" },
+};
+const PROFILE_TEXT = {
+  performance: ["Performance", "Smoothest in big fights: 720p, effects off"],
+  best: ["Best graphics", "Native resolution, every effect on"],
+  custom: ["Custom", "Your own mix of the settings below"],
+};
+// A window of 2560 x 1440 on a display at 2x, as a Mac on a 5K or Retina screen.
+const WINDOW = { w: 2560, h: 1440, ratio: 2 };
+
+/** The size the engine draws at for a resolution choice: the chosen height, never above the screen's own pixels. */
+function drawSize(res) {
+  const native = { w: WINDOW.w * WINDOW.ratio, h: WINDOW.h * WINDOW.ratio };
+  if (res === "native") return native;
+  const h = Math.min(Number(res), native.h);
+  return { w: Math.round((WINDOW.w * h) / WINDOW.h), h };
+}
+/** Rough load in a crowded fight, 0 to 8 per side, from what each setting adds. An estimate, not a measurement. */
+function load(s) {
+  const gpu = { 720: 1, 1080: 2, 1440: 3, native: 5 }[s.res] + (s.aa ? 2 : 0) + { 1: 0, 4: 0.5, 16: 1 }[s.aniso];
+  const cpu = (s.dlight ? 2 : 0) + (s.shadows ? 1.5 : 0) + (s.impacts ? 1 : 0) + (s.smoke ? 1 : 0) + (s.weather ? 0.5 : 0) + { 50: 0, 300: 0.5, 4096: 1 }[s.decals] + { 10: 0, 60: 0.5, 600: 1 }[s.bodies];
+  return { gpu: Math.min(8, Math.round(gpu)), cpu: Math.min(8, Math.round(cpu)) };
+}
+
+// ---------- Markup the options compose ----------
+const glyphSvg = (g) => document.getElementById("glyphs").content.querySelector(`[data-g="${g}"]`).outerHTML;
+const pick = (key, options, value) => `<div class="pick" role="group" data-setting="${key}">${options.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === value}">${l}</button>`).join("")}</div>`;
+const sw = (key, on, label) => `<button type="button" class="sw" role="switch" data-setting="${key}" aria-checked="${on}" aria-label="${label}"><i></i></button>`;
+const sprayWall = (cls = "") => `<div class="wall ${cls}" data-spray-wall aria-hidden="true"></div>`;
+const aimPreview = (cls = "") => `<div class="aim ${cls}" data-aim aria-hidden="true"><svg viewBox="0 0 100 100"></svg><span class="moving" hidden>moving</span></div>`;
+const nameField = () => `<label class="field"><input data-name maxlength="24" value="Guest4821" aria-label="Name" autocomplete="nickname" spellcheck="false"><span class="count" data-count></span></label><div class="hint" data-name-hint>Everyone on the server sees this.</div>`;
+const sprayGrid = (limit = GLYPHS.length) => `<div class="glyphs">${GLYPHS.slice(0, limit).map((g) => `<button type="button" class="glyph" data-glyph="${g}" aria-label="${GLYPH_NAMES[g]}">${glyphSvg(g)}</button>`).join("")}<button type="button" class="glyph up" data-upload aria-label="Your own picture">Your<br>picture</button><span class="glyph more" aria-hidden="true" style="cursor:default;display:grid;place-items:center">+${57 - limit} more</span></div>`;
+const sprayStrip = () => `<div class="strip8">${GLYPHS.map((g) => `<button type="button" class="glyph" data-glyph="${g}" aria-label="${GLYPH_NAMES[g]}">${glyphSvg(g)}</button>`).join("")}<button type="button" class="glyph up" data-upload aria-label="Your own picture">Your<br>pic</button></div>`;
+const sprayDots = () => `<div class="dots" role="group" aria-label="Spray colour">${SPRAY_COLOURS.map(([n, c]) => `<button type="button" class="dot" data-spray-colour="${c}" style="--c:${c}" aria-label="${n}" title="${n}"></button>`).join("")}</div>`;
+const aimControls = () => `<div class="xrow"><span>Colour</span><div class="dots" role="group" aria-label="Crosshair colour">${AIM_COLOURS.map(([n, c]) => `<button type="button" class="dot" data-aim-colour="${c}" style="--c:${c}" aria-label="${n}" title="${n}"></button>`).join("")}</div><span>Size</span>${pick("aimSize", AIM_SIZES, "auto")}<span>See-through</span>${sw("aimTrans", true, "See-through crosshair")}<span>Moves</span><div style="display:flex;gap:8px;align-items:center">${sw("aimDyn", true, "Crosshair spreads when you move")}<small class="hint" style="margin:0">spreads as you move and shoot</small></div></div>`;
+const profileButtons = (cls = "", meters = false) => Object.entries(PROFILE_TEXT).map(([p, [name, text]]) => `<button type="button" class="prof ${cls}" data-profile="${p}" aria-pressed="false"><b>${name}</b><small>${text}</small>${meters ? `<div class="meter" data-meter="${p}"></div>` : ""}</button>`).join("");
+function settingRows(group) {
+  const rows = SETTINGS.filter((s) => !group || s.group === group).map((s) => {
+    const control = s.type === "sw" ? sw(s.key, false, s.label) : pick(s.key, s.options, "");
+    return `<div class="set" data-row="${s.key}"><div class="lbl"><b>${s.label}<span class="cost" title="Costs the ${s.cost === "GPU" ? "graphics card" : "processor"}">${s.cost}</span></b>${s.hint ? `<small>${s.hint}</small>` : ""}</div>${control}</div>${s.key === "res" ? `<div class="res" data-res></div>` : ""}`;
+  });
+  return `<div class="rows">${rows.join("")}</div>`;
+}
+const footer = () => `<div class="wf"><label class="check"><input type="checkbox" data-fps> FPS counter in game</label><span class="sp"></span><span class="hint" style="margin:0" data-dl>Game files 18 of 52 MB</span><button type="button" class="btn">Back</button><button type="button" class="btn play">Play <kbd>Enter</kbd></button></div>`;
+const loading = (cls = "") => `<div class="ld ${cls}"><div class="bigmap"><b>de_dust2</b><span>Game files stay on this device, so the next join starts in seconds.</span></div><div class="strip"><div><b>My LAN server</b><small>Frag16 Server · 6/16 players</small></div><div><div class="segsb"><span class="done"><i style="width:100%"></i></span><span><i style="width:36%"></i></span><span><i style="width:0"></i></span><span><i style="width:0"></i></span></div><small style="margin-top:4px" data-dl>Game files: 18 of 52 MB, while you choose</small></div><div class="who"><small>You join as</small><b data-name-echo>Guest4821</b></div></div></div>`;
+const title = () => `<div class="wt"><b>Before you play</b><span class="srv">My LAN server · de_dust2</span><button type="button" class="x" aria-label="Back to Frag16 Server"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.6"><path d="M1 1l8 8M9 1 1 9"/></svg></button></div>`;
+
+const OPTIONS = [
+  {
+    id: "A", name: "Compact window", chosen: true,
+    pitch: "A small window in the middle. Name on top, then two chips for the spray and the crosshair: each opens its picker in place, with a big preview. Then the three profiles as one row, and the settings as one list under them.",
+    good: ["Small and quick: the least in the way before a join", "The chips show your current spray and crosshair at a glance"],
+    bad: ["The pickers are one click down", "The settings scroll at 1280 × 800"],
+    render: () => `${loading()}<div class="veil"></div><div class="win" role="dialog" aria-label="Before you play">${title()}<div class="wb">
+      <div class="sec"><div class="sh"><b>You</b></div>${nameField()}
+        <div class="who"><button type="button" class="chip" data-chip="spray" aria-expanded="false">${sprayWall()}<span><b>Spray</b><small data-spray-label></small></span><span class="chev">▾</span></button><button type="button" class="chip" data-chip="aim" aria-expanded="false">${aimPreview()}<span><b>Crosshair</b><small data-aim-label></small></span><span class="chev">▾</span></button></div>
+        <div class="drawer" data-drawer="spray" hidden>${sprayWall()}<div style="display:grid;gap:6px">${sprayGrid(10)}${sprayDots()}</div></div>
+        <div class="drawer" data-drawer="aim" hidden>${aimPreview()}${aimControls()}</div>
+      </div>
+      <div class="sec"><div class="sh"><b>Graphics</b><small>Pick a profile, or change anything below</small></div><div class="seg3">${profileButtons()}</div>${settingRows()}</div>
+    </div>${footer()}</div>`,
+  },
+  {
+    id: "B", name: "Everything in view",
+    pitch: "A wide window with nothing folded away. Three cards across the top: your name (as the kill feed will show it), the spray on a wall beside its picker, and the crosshair over a scene beside its settings. Under them, the three profiles with an estimate of the load each puts on the graphics card and the processor in a big fight, then every setting in two columns: display and effects.",
+    good: ["Spray and crosshair are seen while you choose them", "No scrolling at 1280 × 800; one Enter to play", "The profiles say what they cost"],
+    bad: ["The biggest window of the three", "On a phone the cards stack into a long scroll"],
+    render: () => `${loading()}<div class="veil"></div><div class="win" role="dialog" aria-label="Before you play">${title()}<div class="wb">
+      <div class="cards">
+        <div class="card"><div class="sh"><b>Name</b></div>${nameField()}<div class="plate"><small class="hint" style="margin:0">In the kill feed</small><div class="kill"><span class="t">Gorilla</span><svg width="22" height="10" viewBox="0 0 22 10" fill="#fff"><path d="M1 3h13l2-2h5v3h-4l-1 2H9l-2 3H4l1-3H1Z"/></svg><span class="me" data-name-echo>Guest4821</span></div></div></div>
+        <div class="card"><div class="sh"><b>Spray</b><small>T to spray</small></div><div class="split">${sprayWall()}<div style="display:grid;gap:6px;align-content:start">${sprayGrid(10)}${sprayDots()}</div></div></div>
+        <div class="card"><div class="sh"><b>Crosshair</b></div><div class="split">${aimPreview()}${aimControls()}</div></div>
+      </div>
+      <div class="lower">
+        <div class="profs">${profileButtons("", true)}</div>
+        <div class="cols"><div><div class="grp">Display</div>${settingRows("Display")}<p class="when"><b>Display</b> settings take effect when the game starts. <b>Effects</b> can change during a match too, from Settings in the pause menu.</p></div><div><div class="grp">Effects</div>${settingRows("Effects")}</div></div>
+      </div>
+    </div>${footer()}</div>`,
+  },
+  {
+    id: "C", name: "Side sheet",
+    pitch: "A full-height sheet docked on the right, like the game screen's side panel. The map name and the download stay in view on the left. The sheet reads top to bottom: name, spray (a strip of logos and the colours), crosshair, the profiles as one row, and the settings list, with Play fixed at the bottom.",
+    good: ["The loading screen stays visible: you see the download finish", "Matches the game screen's side-panel layout"],
+    bad: ["Narrow: smaller previews, and the longest scroll", "Reads less like a 'before you play' step"],
+    render: () => `${loading()}<div class="veil"></div><div class="win" role="dialog" aria-label="Before you play">${title()}<div class="wb">
+      <div class="sec"><div class="sh"><b>Name</b></div>${nameField()}</div>
+      <div class="sec"><div class="sh"><b>Spray</b><small>T to spray</small></div><div class="tight">${sprayWall()}<div style="display:grid;gap:7px;align-content:start">${sprayStrip()}${sprayDots()}</div></div></div>
+      <div class="sec"><div class="sh"><b>Crosshair</b></div><div class="tight">${aimPreview()}${aimControls()}</div></div>
+      <div class="sec"><div class="sh"><b>Graphics</b></div><div class="seg3">${profileButtons()}</div>${settingRows()}</div>
+    </div>${footer()}</div>`,
+  },
+];
+
+// ---------- One working mockup ----------
+const SIZES = { desk: { w: 1280, h: 800 }, phone: { w: 390, h: 844 } };
+let size = new URLSearchParams(location.search).get("size") === "phone" ? "phone" : "desk";
+for (const x of document.querySelectorAll("#size button")) x.setAttribute("aria-pressed", String(x.dataset.size === size));
+
+function mount(option, stage) {
+  const screen = document.createElement("div");
+  screen.className = `screen ${option.id}`;
+  screen.innerHTML = option.render();
+  stage.replaceChildren(screen);
+  const $ = (q) => screen.querySelector(q);
+  const $$ = (q) => [...screen.querySelectorAll(q)];
+
+  const state = {
+    profile: "performance",
+    settings: { ...PROFILES.performance },
+    custom: { res: "1080", aa: false, aniso: "4", dlight: true, shadows: false, impacts: true, smoke: false, weather: true, decals: "300", bodies: "600" },
+    spray: { glyph: "skull", colour: SPRAY_COLOURS[0][1], picture: null },
+    aim: { colour: AIM_COLOURS[0][1], size: "auto", trans: true, dyn: true },
+  };
+
+  function drawAim() {
+    const { colour, size: s, trans } = state.aim;
+    const len = { auto: 8, small: 6, medium: 9, large: 13 }[s];
+    for (const box of $$("[data-aim]")) {
+      const moving = box.dataset.moving === "1" && state.aim.dyn;
+      const gap = moving ? 9 : 4;
+      const t = 2;
+      const c = 50;
+      box.querySelector("svg").innerHTML = `<g fill="${colour}" opacity="${trans ? 0.72 : 1}" ${trans ? 'style="mix-blend-mode:screen"' : ""}>
+        <rect x="${c - t / 2}" y="${c - gap - len}" width="${t}" height="${len}"/><rect x="${c - t / 2}" y="${c + gap}" width="${t}" height="${len}"/>
+        <rect x="${c - gap - len}" y="${c - t / 2}" width="${len}" height="${t}"/><rect x="${c + gap}" y="${c - t / 2}" width="${len}" height="${t}"/></g>`;
+      box.querySelector(".moving").hidden = !moving;
+    }
+    const colourName = AIM_COLOURS.find(([, c]) => c === colour)[0];
+    for (const l of $$("[data-aim-label]")) l.textContent = `${colourName}, ${AIM_SIZES.find(([v]) => v === s)[1].toLowerCase()}`;
+    for (const b of $$("[data-aim-colour]")) b.setAttribute("aria-pressed", String(b.dataset.aimColour === colour));
+  }
+
+  function drawSpray() {
+    const { glyph, colour, picture } = state.spray;
+    for (const wall of $$("[data-spray-wall]")) {
+      if (picture) {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 64;
+        canvas.getContext("2d").drawImage(picture, 0, 0, 64, 64);
+        wall.replaceChildren(canvas);
+      } else {
+        wall.innerHTML = glyphSvg(glyph);
+        wall.style.setProperty("--spray", colour);
+      }
+    }
+    const colourName = SPRAY_COLOURS.find(([, c]) => c === colour)[0];
+    for (const l of $$("[data-spray-label]")) l.textContent = picture ? "Your picture" : `${GLYPH_NAMES[glyph]}, ${colourName.toLowerCase()}`;
+    for (const b of $$("[data-glyph]")) b.setAttribute("aria-pressed", String(!picture && b.dataset.glyph === glyph));
+    for (const b of $$("[data-upload]")) b.setAttribute("aria-pressed", String(!!picture));
+    for (const b of $$("[data-spray-colour]")) {
+      b.setAttribute("aria-pressed", String(!picture && b.dataset.sprayColour === colour));
+      b.disabled = !!picture;
+      b.style.opacity = picture ? 0.35 : "";
+    }
+  }
+
+  function meterHtml(s) {
+    const l = load(s);
+    const bar = (n, hot) => `<div class="mini${hot ? " hot" : ""}">${Array.from({ length: 8 }, (_, i) => `<span class="${i < n ? "on" : ""}"></span>`).join("")}</div>`;
+    return `<span>GPU</span>${bar(l.gpu, l.gpu > 5)}<span>CPU</span>${bar(l.cpu, l.cpu > 5)}`;
+  }
+
+  function drawSettings(changed = []) {
+    for (const s of SETTINGS) {
+      const v = state.settings[s.key];
+      if (s.type === "sw") for (const b of $$(`.sw[data-setting="${s.key}"]`)) b.setAttribute("aria-checked", String(v));
+      else for (const b of $$(`.pick[data-setting="${s.key}"] button`)) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+    }
+    for (const b of $$("[data-profile]")) b.setAttribute("aria-pressed", String(b.dataset.profile === state.profile));
+    for (const m of $$("[data-meter]")) {
+      const p = m.dataset.meter;
+      m.innerHTML = meterHtml(p === "custom" ? (state.profile === "custom" ? state.settings : state.custom) : PROFILES[p]);
+    }
+    const d = drawSize(state.settings.res);
+    const native = drawSize("native");
+    const fewer = Math.round((native.w * native.h) / (d.w * d.h));
+    for (const r of $$("[data-res]"))
+      r.innerHTML = `Draws <b>${d.w} × ${d.h}</b> and stretches it to the ${WINDOW.w} × ${WINDOW.h} window${fewer > 1 ? ` · ${fewer}× fewer pixels than Native` : " on a 2× screen"}`;
+    for (const key of changed) {
+      const row = $(`[data-row="${key}"]`);
+      if (!row) continue;
+      row.classList.remove("flash");
+      void row.offsetWidth;
+      row.classList.add("flash");
+      setTimeout(() => row.classList.remove("flash"), 60);
+    }
+  }
+
+  function setProfile(p) {
+    const next = p === "custom" ? { ...state.custom } : { ...PROFILES[p] };
+    const changed = SETTINGS.map((s) => s.key).filter((k) => next[k] !== state.settings[k]);
+    state.profile = p;
+    state.settings = next;
+    drawSettings(changed);
+  }
+
+  function setSetting(key, value) {
+    state.settings[key] = value;
+    state.profile = "custom";
+    state.custom = { ...state.settings };
+    drawSettings();
+  }
+
+  screen.addEventListener("click", (e) => {
+    const t = e.target.closest("button");
+    if (!t || !screen.contains(t)) return;
+    if (t.dataset.profile) return setProfile(t.dataset.profile);
+    const group = t.closest(".pick[data-setting]");
+    if (group) {
+      const key = group.dataset.setting;
+      if (key === "aimSize") {
+        state.aim.size = t.dataset.v;
+        for (const b of $$('.pick[data-setting="aimSize"] button')) b.setAttribute("aria-pressed", String(b.dataset.v === t.dataset.v));
+        return drawAim();
+      }
+      return setSetting(key, t.dataset.v);
+    }
+    if (t.classList.contains("sw")) {
+      const key = t.dataset.setting;
+      const on = t.getAttribute("aria-checked") !== "true";
+      if (key === "aimTrans" || key === "aimDyn") {
+        state.aim[key === "aimTrans" ? "trans" : "dyn"] = on;
+        for (const b of $$(`.sw[data-setting="${key}"]`)) b.setAttribute("aria-checked", String(on));
+        return drawAim();
+      }
+      return setSetting(key, on);
+    }
+    if (t.dataset.glyph) { state.spray.glyph = t.dataset.glyph; state.spray.picture = null; return drawSpray(); }
+    if (t.dataset.sprayColour) { state.spray.colour = t.dataset.sprayColour; return drawSpray(); }
+    if (t.dataset.aimColour) { state.aim.colour = t.dataset.aimColour; return drawAim(); }
+    if (t.hasAttribute("data-upload")) {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/png,image/jpeg,image/gif,image/webp";
+      input.onchange = () => {
+        const file = input.files[0];
+        if (!file) return;
+        const img = new Image();
+        img.onload = () => { state.spray.picture = img; drawSpray(); };
+        img.src = URL.createObjectURL(file);
+      };
+      return input.click();
+    }
+    if (t.dataset.chip) {
+      const open = t.getAttribute("aria-expanded") !== "true";
+      for (const c of $$("[data-chip]")) c.setAttribute("aria-expanded", String(open && c === t));
+      for (const d of $$("[data-drawer]")) d.hidden = !(open && d.dataset.drawer === t.dataset.chip);
+    }
+  });
+  // The crosshair spreads while the pointer is over its preview, as it would while moving.
+  for (const box of $$("[data-aim]")) {
+    box.addEventListener("pointerenter", () => { box.dataset.moving = "1"; drawAim(); });
+    box.addEventListener("pointerleave", () => { box.dataset.moving = "0"; drawAim(); });
+  }
+  for (const input of $$("[data-name]")) {
+    const update = () => {
+      const name = input.value;
+      const nick = name.trim();
+      const problem =
+        nick.length < 3 ? "Use 3 to 24 characters." : !/^[A-Za-z0-9 _.\-[\]()!*|~^:=+]+$/.test(nick) ? "Letters, digits, spaces and _ . - [ ] ( ) ! * | ~ ^ : = + only." : / {2}/.test(nick) ? "No double spaces." : "";
+      for (const e of $$("[data-name-echo]")) e.textContent = name.trim() || "-";
+      for (const c of $$("[data-count]")) c.textContent = `${name.length}/24`;
+      for (const h of $$("[data-name-hint]")) {
+        h.textContent = problem || "Everyone on the server sees this.";
+        h.classList.toggle("err", !!problem);
+      }
+      for (const p of $$(".btn.play")) p.disabled = !!problem;
+    };
+    input.addEventListener("input", update);
+    update();
+  }
+  drawAim();
+  drawSpray();
+  drawSettings();
+}
+
+function fit(stage) {
+  const { w, h } = SIZES[size];
+  const max = Math.min(stage.parentElement.clientWidth, size === "phone" ? 420 : 1240);
+  const scale = Math.min(1, max / w);
+  stage.style.width = `${w * scale}px`;
+  stage.style.height = `${h * scale}px`;
+  const screen = stage.firstElementChild;
+  screen.style.width = `${w}px`;
+  screen.style.height = `${h}px`;
+  screen.style.transform = `scale(${scale})`;
+}
+
+const root = document.getElementById("options");
+const stages = [];
+for (const option of OPTIONS) {
+  const band = document.createElement("section");
+  band.className = "band opt";
+  band.innerHTML = `<div class="wrap"><div class="head"><div><h2><span class="letter">${option.id}</span>${option.name}${option.chosen ? '<span class="rec">Chosen</span>' : ""}</h2><p class="pitch">${option.pitch}</p></div><div class="verdict">${option.good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${option.bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div></div><div class="stage"></div></div>`;
+  root.append(band);
+  const stage = band.querySelector(".stage");
+  stages.push([option, stage]);
+}
+function renderAll() {
+  for (const [option, stage] of stages) {
+    mount(option, stage);
+    fit(stage);
+  }
+}
+renderAll();
+addEventListener("resize", () => stages.forEach(([, stage]) => fit(stage)));
+document.getElementById("size").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  size = b.dataset.size;
+  for (const x of document.querySelectorAll("#size button")) x.setAttribute("aria-pressed", String(x === b));
+  renderAll();
+});
+}
+</script>
+</body>
+</html>
