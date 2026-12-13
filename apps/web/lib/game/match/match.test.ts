@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buyMenu, DEFAULT_RULES, findItem, SCREEN_IMAGES } from "./buy";
 import { screenImages } from "@outpost/protocol";
 import { digitOf, type KeyContext, routeKey } from "./keys";
-import { gameMenu, keyAllowed, nativeMenu, parseTextMenu } from "./menu";
+import { gameMenu, keyAllowed, nativeMenu, parseTextMenu, radioMenu, withMenuWords } from "./menu";
+import { RADIO_TABS, radioCalls } from "./radio";
 import { decode, MessageReader } from "./messages";
 import { scoreRows } from "./scoreboard";
 import { formatStatus } from "./statusBar";
@@ -158,7 +159,39 @@ describe("match state", () => {
     expect(closeMenu(closeMenu(s))).toEqual({ ...s, menu: null });
   });
 
-  it("leaves the radio menus to the game, closing a menu of ours they replace", () => {
+  it("shows the radio menus on our card, with their words from the game files", () => {
+    const words = lexicon(new Map([["radiob", '\\yGroup Radio Commands\\w\n\n1. "Go"\n2. "Fall Back"\n\n0. Exit']]));
+    expect(radioMenu("#RadioB ")).toBe("B");
+    expect(radioMenu("#Radio")).toBeUndefined();
+    const sent = decode.ShowMenu(read(msg(["s", 0x203], ["b", 255], ["b", 0], ["str", "#RadioB"])));
+    const store = new MatchStore();
+    store.dispatch({ name: "ShowMenu", data: withMenuWords(sent, words) });
+    expect(store.get().menu).toMatchObject({ kind: "text", radio: "B", keys: 0x203, closesAt: null, menu: { title: "Group Radio Commands" } });
+    // Ours shows it, so the game's own stays hidden.
+    expect(replacedByUs(store, "ShowMenu", Uint8Array.of())).toBe(true);
+    // Only the radio menus take words, and only when the files have them.
+    const plugin = decode.ShowMenu(read(msg(["s", 3], ["b", 0], ["b", 0], ["str", "#Plugin_Menu"])));
+    expect(withMenuWords(plugin, words)).toBe(plugin);
+    const radioC = decode.ShowMenu(read(msg(["s", 3], ["b", 0], ["b", 0], ["str", "#RadioC"])));
+    expect(withMenuWords(radioC, words)).toBe(radioC);
+  });
+
+  it("lists a radio menu's calls with their icons, and its Exit in the card's footer", () => {
+    const menu = parseTextMenu('\\yRadio Responses/Reports\\w\n\n1. "Affirmative/Roger"\n2. "Enemy Spotted"\n7. "She\'s gonna Blow!"\n\n0. Exit');
+    expect(radioCalls("C", menu, 0b1000000011)).toEqual([
+      { key: 1, label: "Affirmative/Roger", icon: "yes", urgent: false, disabled: false },
+      { key: 2, label: "Enemy Spotted", icon: "eye", urgent: true, disabled: false },
+      { key: 7, label: "She's gonna Blow!", icon: "bomb", urgent: true, disabled: true },
+    ]);
+    // Every call of the three menus has an icon.
+    for (const [radio, count] of [["A", 6], ["B", 6], ["C", 9]] as const) {
+      const all = parseTextMenu(Array.from({ length: count }, (_, i) => `${i + 1}. "Call"`).join("\n"));
+      expect(radioCalls(radio, all, 0x3ff).every((c) => c.icon !== undefined), radio).toBe(true);
+    }
+    expect(RADIO_TABS.map((t) => `${t.key}:${t.command}`)).toEqual(["Z:radio1", "X:radio2", "C:radio3"]);
+  });
+
+  it("leaves the radio menus to the game when the files lack their words, closing a menu of ours they replace", () => {
     const radio = msg(["s", 0x3ff], ["b", 255], ["b", 0], ["str", "#RadioA"]);
     expect(step(initialState(), "ShowMenu", radio).menu).toBeNull();
     const plugin = step(initialState(), "ShowMenu", msg(["s", 3], ["b", 0], ["b", 0], ["str", "\\yPick\n1. A"]));

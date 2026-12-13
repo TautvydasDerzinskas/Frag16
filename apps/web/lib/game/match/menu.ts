@@ -1,5 +1,7 @@
-// Menus the server sends as text (ShowMenu): AMX Mod X plugin menus, and the game's own team, skin and buy menus,
-// which arrive as localisation tokens such as "#Team_Select".
+// Menus the server sends as text (ShowMenu): AMX Mod X plugin menus, and the game's own team, skin, buy and radio
+// menus, which arrive as localisation tokens such as "#Team_Select".
+import type { Lexicon } from "./lexicon";
+import type { ShowMenu } from "./messages";
 
 export type MenuItem = { key: number; label: string; disabled: boolean; /** A heading shown above this item. */ section?: string };
 export type TextMenu = { title: string; items: MenuItem[]; notes: string[] };
@@ -16,9 +18,26 @@ export function gameMenu(text: string): GameMenu | undefined {
   return undefined;
 }
 
+/** The radio menus: #RadioA, #RadioB and #RadioC, opened on Z, X and C. */
+export type RadioMenu = "A" | "B" | "C";
+
+export function radioMenu(text: string): RadioMenu | undefined {
+  return text.trim().match(/^#Radio([ABC])$/i)?.[1]!.toUpperCase() as RadioMenu | undefined;
+}
+
 /**
- * A menu the game draws itself: a lone localisation token we have no screen for, such as the radio menus (#RadioA,
- * #RadioB, #RadioC on Z, X and C). The game's own menu shows it, as on any client.
+ * A radio menu arrives as its name alone; its words are in the game files (titles.txt), so they go with it to the
+ * store, which then holds it as a text menu our radio card shows.
+ */
+export function withMenuWords(menu: ShowMenu, words: Lexicon): ShowMenu {
+  if (menu.more || !radioMenu(menu.text)) return menu;
+  const found = words.word(menu.text.trim());
+  return found ? { ...menu, words: found } : menu;
+}
+
+/**
+ * A menu the game draws itself: a lone localisation token we have no screen for, or a radio menu whose words the game
+ * files lack. The game's own menu shows it, as on any client.
  */
 export function nativeMenu(text: string): boolean {
   const token = text.trim();

@@ -53,6 +53,15 @@ export function teamName(raw: string): TeamName {
   return "UNASSIGNED";
 }
 
+export type ShowMenu = {
+  keys: number;
+  time: number;
+  more: boolean;
+  text: string;
+  /** The words of a menu the server sends only the name of, such as "#RadioA" (withMenuWords in menu.ts). */
+  words?: string;
+};
+
 export const decode = {
   Health: (r: MessageReader) => ({ health: r.byte() }),
   Battery: (r: MessageReader) => ({ armor: r.short() }),
@@ -102,7 +111,7 @@ export const decode = {
   /** Sent to everyone when a planted bomb is defused or explodes (and to terrorists when one picks up a dropped bomb). */
   BombPickup: () => ({}),
   /** One part of a menu; `more` means the next ShowMenu continues the text. */
-  ShowMenu: (r: MessageReader) => {
+  ShowMenu: (r: MessageReader): ShowMenu => {
     const keys = r.short();
     const time = r.char();
     const more = r.byte() !== 0;

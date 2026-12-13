@@ -2,7 +2,7 @@
 // the state is replaced only when it changes, so a screen re-renders only for its own part.
 import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
 import { type Decoded, type MessageName, type TeamName } from "./messages";
-import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type TextMenu } from "./menu";
+import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type RadioMenu, radioMenu, type TextMenu } from "./menu";
 import { parseWar3, ULTIMATE_ICONS, type War3Status } from "./war3";
 import { applySlot, isInfection, isZombieSlot, type Kill, type Zombie } from "./zombie";
 
@@ -33,7 +33,7 @@ export type Hud = {
 export type Menu =
   | { kind: "game"; screen: GameMenu; keys: number; source: "text" | "vgui"; menu?: number }
   /** `text` is the menu as sent, colour codes and all, for menus read more closely (Zombie Plague's, zombieShop.ts). */
-  | { kind: "text"; menu: TextMenu; text: string; keys: number; closesAt: number | null };
+  | { kind: "text"; menu: TextMenu; text: string; keys: number; closesAt: number | null; /** One of the game's radio menus. */ radio?: RadioMenu };
 
 export type MatchState = {
   hud: Hud;
@@ -194,9 +194,13 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       if (!text.trim() || message.data.keys === 0) return { ...base, menu: null };
       const screen = gameMenu(text);
       if (screen) return { ...base, menu: { kind: "game", screen, keys: message.data.keys, source: "text" } };
+      const closesAt = message.data.time > 0 ? now + message.data.time * 1000 : null;
+      // A radio menu, with its words from the game files: our radio card shows it.
+      const radio = radioMenu(text);
+      const words = message.data.words;
+      if (radio && words) return { ...base, menu: { kind: "text", menu: parseTextMenu(words), text: words, keys: message.data.keys, closesAt, radio } };
       // One we have no screen for replaces ours in the game too, which draws it.
       if (nativeMenu(text)) return { ...base, menu: null };
-      const closesAt = message.data.time > 0 ? now + message.data.time * 1000 : null;
       return { ...base, menu: { kind: "text", menu: parseTextMenu(text), text, keys: message.data.keys, closesAt } };
     }
     case "VGUIMenu": {

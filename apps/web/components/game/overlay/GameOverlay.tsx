@@ -12,6 +12,7 @@ import { useMatch } from "@/lib/game/match/useMatch";
 import { zombieShop } from "@/lib/game/match/zombieShop";
 import { Hud } from "./Hud";
 import { BuyScreen, SkinPicker, TeamPicker, TextMenu } from "./Menus";
+import { RadioCard } from "./RadioCard";
 import { Scoreboard } from "./Scoreboard";
 import { ZombieShop } from "./ZombieShop";
 import css from "./Overlay.module.scss";
@@ -133,9 +134,11 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
       <Hud store={store} me={me} players={link.players} pictures={link} />
       {menu?.kind === "game" && menu.screen === "team" && <TeamPicker store={store} keys={menu.keys} pick={pick} />}
       {menu?.kind === "game" && menu.screen === "skin" && team && <SkinPicker link={link} team={team} preview={preview} onPreview={setPreview} pick={pick} />}
-      {menu?.kind === "text" && (shop
-        ? <ZombieShop shop={shop} keys={menu.keys} packs={packs ?? 0} pictures={link} myModel={link.players?.read().find((p) => p.me)?.model} pick={pick} />
-        : <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />)}
+      {menu?.kind === "text" && (menu.radio
+        ? <RadioCard radio={menu.radio} menu={menu.menu} keys={menu.keys} pick={pick} run={(command) => run([command])} />
+        : shop
+          ? <ZombieShop shop={shop} keys={menu.keys} packs={packs ?? 0} pictures={link} myModel={link.players?.read().find((p) => p.me)?.model} pick={pick} />
+          : <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />)}
       {buy.open && team && <BuyScreen link={link} team={team} rules={DEFAULT_RULES} first={buy.first} choose={(first) => setBuy({ open: true, first })} buy={buyItem} />}
       {scores && <Scoreboard store={store} players={link.players} serverName={serverName} map={map} />}
     </div>

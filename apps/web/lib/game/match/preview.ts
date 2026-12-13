@@ -23,6 +23,7 @@ export const MOMENTS = {
   dead: "Dead, watching a teammate",
   deadWar3: "War3FT: dead, watching a teammate",
   chat: "War3FT: chat and radio",
+  radio: "Radio menu (C)",
   countdown: "Zombie: countdown",
   human: "Zombie: human, mid-round",
   first: "Zombie: you're the first zombie",
@@ -66,6 +67,10 @@ const ZP_MENUS = {
 };
 const showMenu = (text: string): Message => ({ name: "ShowMenu", data: { keys: 0x3ff, time: -1, more: false, text } });
 
+/** The report menu (C) with words like the game files' (titles.txt RadioC), which the client reads at run time. */
+const RADIO_C = "\\yRadio Responses/Reports\\w\n\n1. \"Affirmative\"\n2. \"Enemy spotted\"\n3. \"Need backup\"\n4. \"Sector clear\"\n" +
+  "5. \"In position\"\n6. \"Reporting in\"\n7. \"She's gonna blow!\"\n8. \"Negative\"\n9. \"Enemy down\"\n\n0. Exit";
+
 /** Each moment as [messages long past, messages just now]: the mode started a while ago, or just now. */
 function script(moment: Moment): [Message[], Message[]] {
   const base: Message[] = [
@@ -89,6 +94,8 @@ function script(moment: Moment): [Message[], Message[]] {
     case "chat":
       return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } },
         { name: "StatusText", data: { line: 0, text: "Undead Level: 3   XP: 420/600 Claw and Ring[2]" } }], []];
+    case "radio":
+      return [[...base, human, { name: "ShowMenu", data: { keys: 0x3ff, time: -1, more: false, text: "#RadioC", words: RADIO_C } }], []];
     case "bomb":
       // Planted just now, with the fuse Outpost's rules plugin sends (mp_c4timer 45).
       return [[...base, human], [{ name: "BombDrop", data: { planted: true } }, { name: "RoundTime", data: { seconds: 45 } }]];

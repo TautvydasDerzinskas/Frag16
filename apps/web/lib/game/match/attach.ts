@@ -9,7 +9,8 @@ import { hookUserMessages, type MessageHooks, type MessageListener } from "../en
 import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
 import { type ChatContext, type ChatDraft, readSayText, readTextMsg, sayTextLine, textMsgLine } from "./chat";
 import { gameWords, type Lexicon } from "./lexicon";
-import { decode, MessageReader, type MessageName } from "./messages";
+import { decode, MessageReader, type MessageName, type ShowMenu } from "./messages";
+import { withMenuWords } from "./menu";
 import { MatchStore } from "./store";
 import { watchedWar3, withChat } from "./state";
 import { parseWar3Spec, ULTIMATE_ICONS } from "./war3";
@@ -72,6 +73,12 @@ export function attachMatch(booted: Booted): MatchLink {
   let hooks: MessageHooks | undefined;
   const hideStock = () => hooks?.inject("HideWeapon", Uint8Array.of(HIDE_STOCK_HUD));
 
+  // The game's words for chat, radio and the radio menus, read from its files the first time something needs them.
+  const players = playerSource(runtime);
+  const readGameFile = (path: string) => engine.em!.FS.readFile(`/rodir/${path}`) as Uint8Array;
+  let lexicon: Lexicon | undefined;
+  const words: Lexicon = { word: (token) => (lexicon ??= gameWords(readGameFile)).word(token) };
+
   const listeners: Record<string, MessageListener> = {};
   for (const name of Object.keys(decode) as MessageName[]) {
     listeners[name] = (bytes) => {
@@ -80,7 +87,8 @@ export function attachMatch(booted: Booted): MatchLink {
         bytes[0] = bytes[0]! | HIDE_STOCK_HUD;
         return true;
       }
-      store.dispatch({ name, data: decode[name](new MessageReader(bytes)) } as Parameters<MatchStore["dispatch"]>[0]);
+      const data = decode[name](new MessageReader(bytes));
+      store.dispatch({ name, data: name === "ShowMenu" ? withMenuWords(data as ShowMenu, words) : data } as Parameters<MatchStore["dispatch"]>[0]);
       return !replacedByUs(store, name, bytes);
     };
   }
@@ -99,14 +107,8 @@ export function attachMatch(booted: Booted): MatchLink {
     return false;
   };
 
-  // The game's words for chat and radio, read from its files the first time a line needs them.
-  const players = playerSource(runtime);
-  const readGameFile = (path: string) => engine.em!.FS.readFile(`/rodir/${path}`) as Uint8Array;
-  let words: Lexicon | undefined;
   Object.assign(listeners, chatListeners(store, {
-    get words() {
-      return (words ??= gameWords(readGameFile));
-    },
+    words,
     nameOf: (index) => players?.read().find((p) => p.index === index)?.name,
     teamOf: (index) => store.get().players[index]?.team,
   }));
