@@ -9,20 +9,10 @@ import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyRules, type BuyTeam, buyMenu, SKINS 
 import { keyAllowed, keyLabel, type TextMenu as Parsed } from "@/lib/game/match/menu";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
+import { GameImage } from "./GamePictures";
 import css from "./Overlay.module.scss";
 
 const money = (n: number) => `$${n.toLocaleString("en-US")}`;
-
-/** A game picture (TGA from the game files); nothing while it decodes or if the files lack it. */
-function GameImage({ link, path, alt }: { link: MatchLink; path: string; alt: string }) {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    let live = true;
-    void link.image(path).then((u) => live && setUrl(u));
-    return () => { live = false; };
-  }, [link, path]);
-  return url ? <img src={url} alt={alt} draggable={false} /> : null;
-}
 
 export function TeamPicker({ store, keys, pick }: { store: MatchStore; keys: number; pick: (key: number) => void }) {
   const counts = useMatch(store, (s) => {
@@ -65,7 +55,7 @@ export function SkinPicker({ link, team, preview, onPreview, pick }: {
   return (
     <section className={`${css.showcase} ${team === "T" ? css.washT : css.washCt}`} aria-label="Choose your look">
       <div className={css.hero} aria-live="polite">
-        <span className={css.heroPic}><GameImage link={link} path={shown.image} alt="" /></span>
+        <span className={css.heroPic}><GameImage pictures={link} path={shown.image} alt="" /></span>
         <b className={tone}>{shown.name}</b>
         <span className={css.look}>{shown.look}</span>
       </div>
@@ -75,7 +65,7 @@ export function SkinPicker({ link, team, preview, onPreview, pick }: {
           <button key={skin.name} type="button" className={`${css.lookRow} ${i === preview ? css.on : ""}`}
             onMouseEnter={() => onPreview(i)} onFocus={() => onPreview(i)} onClick={() => pick(i + 1)}>
             <kbd>{i + 1}</kbd>
-            <span className={css.thumb}><GameImage link={link} path={skin.image} alt="" /></span>
+            <span className={css.thumb}><GameImage pictures={link} path={skin.image} alt="" /></span>
             <span><b>{skin.name}</b><br /><span className={css.look}>{skin.look}</span></span>
           </button>
         ))}
@@ -105,7 +95,7 @@ export function BuyScreen({ link, team, rules, first, choose, buy }: {
           <button key={g.key} type="button" className={`${css.cat} ${g.key === first ? css.on : ""}`} aria-pressed={g.key === first}
             onClick={() => choose(g.key === first ? null : g.key)}>
             <kbd>{g.key}</kbd>
-            <span className={css.catPic}><GameImage link={link} path={g.items[0]!.image} alt="" /></span>
+            <span className={css.catPic}><GameImage pictures={link} path={g.items[0]!.image} alt="" /></span>
             <span>{g.title}</span>
           </button>
         ))}
@@ -124,7 +114,7 @@ export function BuyScreen({ link, team, rules, first, choose, buy }: {
           <div className={css.bigTiles}>
             {chosen.items.map((item) => (
               <button key={item.code} type="button" className={css.bigTile} disabled={item.price > cash} onClick={() => buy(item.command)}>
-                <span className={css.bigPic}><GameImage link={link} path={item.image} alt="" /></span>
+                <span className={css.bigPic}><GameImage pictures={link} path={item.image} alt="" /></span>
                 <span className={css.name}><kbd>{item.code.slice(1)}</kbd>{item.name}</span>
                 <span className={css.price}>{money(item.price)}</span>
               </button>

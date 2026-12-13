@@ -3,9 +3,9 @@
 import type { Booted, Engine } from "../engine/boot";
 import { playerSource, type PlayerSource } from "../engine/players";
 import { hookUserMessages, type MessageHooks, type MessageListener } from "../engine/userMessages";
+import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
 import { decode, MessageReader, type MessageName } from "./messages";
 import { MatchStore } from "./store";
-import { decodeTga } from "./tga";
 import { ULTIMATE_ICONS } from "./war3";
 import { isZombieSlot } from "./zombie";
 
@@ -14,26 +14,14 @@ export const HIDE_STOCK_HUD = 8 | 16 | 32;
 /** Status icons our HUD draws instead of the game. */
 const OUR_ICONS = new Set(["c4", "buyzone", "defuser"]);
 
-export type MatchLink = {
+/** The match as our screens see it; its pictures come from the game files the engine has. */
+export type MatchLink = Pictures & {
   store: MatchStore;
   players: PlayerSource | undefined;
   /** Runs a console command, as if typed in the game's console. */
   command(text: string): void;
   hooked: string[];
-  /** A game image (TGA, from the game files) as a URL for <img>; undefined if the game files lack it. */
-  image(path: string): Promise<string | undefined>;
 };
-
-async function loadImage(engine: Engine, path: string): Promise<string | undefined> {
-  try {
-    const { width, height, data } = decodeTga(engine.em!.FS.readFile(`/rodir/${path}`) as Uint8Array);
-    const canvas = new OffscreenCanvas(width, height);
-    canvas.getContext("2d")!.putImageData(new ImageData(data, width, height), 0, 0);
-    return URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
-  } catch {
-    return undefined;
-  }
-}
 
 /** Whether our screens replace what the game would draw for this message, so the game shouldn't draw it. */
 export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8Array): boolean {
@@ -78,16 +66,13 @@ export function attachMatch(booted: Booted): MatchLink {
 
   hooks = hookUserMessages(runtime, listeners, (error) => console.warn("[game] HUD message:", error));
   hideStock();
-  const images = new Map<string, Promise<string | undefined>>();
+  const pictures = picturesFrom(async (path) => engine.em!.FS.readFile(`/rodir/${path}`) as Uint8Array, blobUrl);
   return {
     store,
     players: playerSource(runtime),
     command: (text) => engine.Cmd_ExecuteString(text),
     hooked: hooks.hooked,
-    image(path) {
-      let url = images.get(path);
-      if (!url) images.set(path, (url = loadImage(engine, path)));
-      return url;
-    },
+    image: pictures.image,
+    model: pictures.model,
   };
 }
