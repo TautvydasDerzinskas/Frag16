@@ -4,7 +4,7 @@
 // panel and the server's status line (target ID, a plugin's text) above those, scores and
 // the round clock in a strip at the top, money bottom right. Ammunition stays the game's own: the flag that hides it
 // also turns off weapon switching. Each part re-renders only when its own numbers change; the clock ticks once a
-// second on its own.
+// second on its own. On Zombie Plague servers the strip, health and money give way to ZombieHud's parts.
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { TeamName } from "@/lib/game/match/messages";
 import { formatStatus } from "@/lib/game/match/statusBar";
@@ -14,6 +14,7 @@ import { useMatch } from "@/lib/game/match/useMatch";
 import { BombIcon, CartIcon, DefuserIcon } from "./icons";
 import { BoltIcon, ItemIcon, RaceEmblem } from "./war3Icons";
 import { Clock } from "./Clock";
+import { AmmoPacks, ZombieBanner, ZombieFeed, ZombieMeter, ZombieVignette, ZombieVitals } from "./ZombieHud";
 import css from "./Overlay.module.scss";
 
 const money = (n: number) => `$${n.toLocaleString("en-US")}`;
@@ -129,18 +130,23 @@ function Wallet({ store }: { store: MatchStore }) {
 
 /** Shown while we're alive on a team; spectators and the dead see the game's own spectator view. */
 export function Hud({ store, me, players }: { store: MatchStore; me: number | null; players: PlayerSource | undefined }) {
+  const zombie = useMatch(store, (s) => s.zombie !== null);
   const alive = useMatch(store, (s) => {
     const p = me === null ? undefined : s.players[me];
-    return !!p && !p.dead && (p.team === "T" || p.team === "CT") && s.hud.health > 0;
+    // Zombie Plague's health passes 255, which the game's own health message can't carry.
+    const living = s.zombie ? s.zombie.role !== "none" : s.hud.health > 0;
+    return !!p && !p.dead && (p.team === "T" || p.team === "CT") && living;
   });
   return (
     <div className={css.hud}>
-      <Strip store={store} />
+      {zombie && <ZombieVignette store={store} />}
+      {zombie ? <ZombieMeter store={store} /> : <Strip store={store} />}
+      {zombie && <><ZombieBanner store={store} me={me} players={players} /><ZombieFeed store={store} me={me} players={players} /></>}
       <div className={css.corner}>
         <StatusLine store={store} players={players} />
-        {alive && <><War3Panel store={store} /><Flags store={store} /><Vitals store={store} /></>}
+        {alive && <><War3Panel store={store} /><Flags store={store} />{zombie ? <ZombieVitals store={store} /> : <Vitals store={store} />}</>}
       </div>
-      {alive && <Wallet store={store} />}
+      {alive && (zombie ? <AmmoPacks store={store} /> : <Wallet store={store} />)}
     </div>
   );
 }

@@ -25,6 +25,34 @@ describe("in-game overlay styles", () => {
     for (const r of buy) expect(r.body, r.selector).not.toMatch(/overflow(-[xy]|-block|-inline)?\s*:\s*(auto|scroll)/);
   });
 
+  it("puts Zombie Plague's banner under its meter, and its feed clear of both in a narrow game", () => {
+    const top = (body: string) => Number(body.match(/inset-block-start:\s*(\d+)px/)?.[1]);
+    // The meter's two rows: 5px and 6px of padding, a 20px row, a 4px gap and a 17px row.
+    expect(top(rule(".banner"))).toBeGreaterThanOrEqual(52);
+    const narrow = css.match(/@container \(max-width: 760px\)\s*\{([\s\S]*?)\n  \}/)?.[1] ?? "";
+    const feed = narrow.match(/\.feed\s*\{([^}]*)\}/)?.[1] ?? "";
+    // The banner: its top, 10px of padding each side, a 22px title and a 17px line.
+    expect(top(feed), ".feed in a narrow game").toBeGreaterThanOrEqual(top(rule(".banner")) + 66);
+    for (const part of [".zombieVitals", ".tag", ".healthBar"]) expect(rule(part), part).not.toMatch(/position:\s*absolute/);
+  });
+
+  it("defines each selector once outside media and container queries", () => {
+    // The zombie meter's .side once took the team picker's look: CSS Modules share one name space per file.
+    let flat = css;
+    for (let at = flat.search(/@(media|container)\b/); at !== -1; at = flat.search(/@(media|container)\b/)) {
+      let depth = 0;
+      let end = flat.indexOf("{", at);
+      for (; end < flat.length; end++) {
+        if (flat[end] === "{") depth++;
+        else if (flat[end] === "}" && --depth === 0) break;
+      }
+      flat = flat.slice(0, at) + flat.slice(end + 1);
+    }
+    const selectors = [...flat.matchAll(/([^{}]+)\{[^{}]*\}/g)].map(([, s]) => s!.trim()).filter((s) => !s.startsWith("@") && !/^(from|to|\d+%)$/.test(s));
+    const twice = selectors.filter((s, i) => selectors.indexOf(s) !== i);
+    expect(twice).toEqual([]);
+  });
+
   it("stacks the bottom-left HUD so the status line, flags and health can't overlap", () => {
     // War3FT's race and XP line sat under our health when each part had its own fixed spot.
     expect(rule(".corner")).toMatch(/flex-direction:\s*column/);
