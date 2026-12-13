@@ -14,6 +14,7 @@
     "tools/*"
   ],
   "scripts": {
+    "prepare": "husky",
     "setup": "node scripts/setup.ts",
     "dev:web": "npm run dev -w @outpost/web",
     "dev:gateway": "npm run dev -w @outpost/gateway",
