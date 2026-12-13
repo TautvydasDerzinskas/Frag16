@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { replacedByUs } from "./attach";
 import { decode, MessageReader } from "./messages";
 import { apply, initialState, type MatchState } from "./state";
+import { isMoment, type Moment, PREVIEW_ME, PREVIEW_PLAYERS, previewState } from "./preview";
 import { MatchStore } from "./store";
 import {
   applySlot, BANNER_MS, FEED_MS, initialZombie, type Kill, SLOTS, visibleKills, weaponName, WINNER_MS, type Zombie, zombieBanner,
@@ -121,3 +122,23 @@ describe("Zombie Plague banner", () => {
   });
 });
 
+describe("HUD preview moments", () => {
+  const banner = (moment: Moment) => {
+    const s = previewState(moment, 100_000);
+    return s.zombie ? zombieBanner(s.zombie, s.kills, PREVIEW_ME, (i) => PREVIEW_PLAYERS.find((p) => p.index === i)?.name, 100_000)?.title : undefined;
+  };
+
+  it("brings the HUD to each moment it names", () => {
+    expect(previewState("classic", 0).zombie).toBeNull();
+    expect(banner("countdown")).toBe("SECONDS TO INFECTION");
+    expect(banner("human")).toBeUndefined();
+    expect(previewState("human", 100_000).kills).toHaveLength(2);
+    expect(banner("first")).toBe("YOU'RE THE FIRST ZOMBIE");
+    expect(banner("infected")).toBe("YOU'RE INFECTED");
+    expect(banner("nemesis")).toBe("NEMESIS");
+    expect(banner("zombiesWin")).toBe("ZOMBIES WIN");
+    expect(banner("humansWin")).toBe("HUMANS WIN");
+    expect(isMoment("first")).toBe(true);
+    expect(isMoment("toString")).toBe(false);
+  });
+});

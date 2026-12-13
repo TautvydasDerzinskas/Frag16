@@ -1,0 +1,31 @@
+// The HUD preview page (/dev/hud): the moment buttons over a 16:10 stand-in for the game.
+
+.page {
+  display: grid;
+  gap: 12px;
+  padding: clamp(12px, 3vw, 28px);
+  max-inline-size: 1200px;
+  margin-inline: auto;
+}
+
+.title {
+  margin: 0;
+  font: bold 22px var(--title);
+  color: var(--text);
+}
+
+.moments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+// No game picture: a dim sky over darker ground, so the HUD's own colours are what's judged.
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: linear-gradient(#2b3138, #20251f 55%, #171a14 56%, #10120e);
+  border: 1px solid;
+  border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+}
