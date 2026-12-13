@@ -54,6 +54,19 @@ describe("POST /api/servers", () => {
     expect(await findByAddress(db, "203.0.113.7", 27015)).toMatchObject({ id: body.id, country: "LT", mode: "zombie" });
   });
 
+  it("lists a server that sends no mode, or one it doesn't know yet, as unknown", async () => {
+    const { mode: _, ...modeless } = status("x");
+    for (const [port, mode] of [
+      [27015, undefined],
+      [27016, "gungame"],
+    ] as const) {
+      const { deps } = setup((request) => httpJson({ ...modeless, nonce: nonceOf(request), mode }));
+      expect((await handle(post({ port }), deps)).status).toBe(201);
+      const list = ServerList.parse(await (await handle(new Request("https://frag16.com/api/servers"), deps)).json());
+      expect(list.servers.map((server) => server.mode)).toEqual(["unknown"]);
+    }
+  });
+
   it("refuses a server it can't reach, with a message the host can act on", async () => {
     const { deps, db } = setup("refuse");
     const response = await handle(post({ port: 27015 }), deps);

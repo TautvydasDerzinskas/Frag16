@@ -17,8 +17,22 @@ export const REREGISTER_INTERVAL = 30 * 60;
 /** A one-time value the registry sends with each check; the reply must carry it back. */
 export const Nonce = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
 
-export const GameMode = z.enum(["classic", "zombie", "war3"]);
+/**
+ * The game modes a Frag16 Server runs, by the ids its status reply names them with: classic, Zombie Plague, and
+ * Warcraft 3 Frozen Throne. Servers since 0.1.0 send these, so an id is never renamed or reused; a new mode is added at
+ * the end.
+ */
+export const GAME_MODES = ["classic", "zombie", "war3"] as const;
+export const GameMode = z.enum(GAME_MODES);
 export type GameMode = z.infer<typeof GameMode>;
+
+/** A listed server's mode when it sent none, or one this registry doesn't know yet (a newer release's). */
+export const UNKNOWN_MODE = "unknown";
+/** A mode on the list: one of GAME_MODES, or UNKNOWN_MODE. */
+export const ListedMode = z.enum([...GAME_MODES, UNKNOWN_MODE]);
+export type ListedMode = z.infer<typeof ListedMode>;
+/** A mode as a server reports it: one that's missing or unknown reads as UNKNOWN_MODE, and the server is still listed. */
+export const ReportedMode = ListedMode.catch(UNKNOWN_MODE);
 
 /** POST /api/servers. The address is the one the request came from; only the port is the server's to say. */
 export const RegisterRequest = z.object({
@@ -51,7 +65,7 @@ export const StatusReply = z.object({
   players: z.int().min(0).max(64),
   bots: z.int().min(0).max(64),
   slots: z.int().min(1).max(64),
-  mode: GameMode,
+  mode: ReportedMode,
   version: z.string().max(32),
 });
 export type StatusReply = z.infer<typeof StatusReply>;
@@ -68,7 +82,7 @@ export const ListedServer = z.object({
   players: z.int(),
   bots: z.int(),
   slots: z.int(),
-  mode: GameMode,
+  mode: ListedMode,
   version: z.string(),
   /** When it registered. */
   since: z.number(),

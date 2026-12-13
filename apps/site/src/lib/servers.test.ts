@@ -62,6 +62,11 @@ describe("the server list", () => {
     expect(visible([busy, full, zombie], { ...none, query: "dust2 night" })).toEqual([]);
   });
 
+  it("names a mode the list doesn't know as another mode", () => {
+    const other = server({ id: "othr000000", name: "Something new", mode: "unknown" });
+    expect(visible([busy, other], { ...none, query: "other mode" }).map((s) => s.name)).toEqual(["Something new"]);
+  });
+
   it("fills the capacity bar from 0 to 100", () => {
     expect(fill(server({ players: 4, slots: 16 }))).toBe(25);
     expect(fill(server({ players: 20, slots: 16 }))).toBe(100);

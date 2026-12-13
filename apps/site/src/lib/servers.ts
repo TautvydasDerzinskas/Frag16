@@ -1,13 +1,15 @@
 // The server list's logic, kept apart from the page: which servers show, in what order, and the text each row
 // carries. The page renders what these return.
-import type { GameMode, ListedServer } from "@frag16/protocol";
+import type { ListedMode, ListedServer } from "@frag16/protocol";
 
 export type Filters = { query: string; hideEmpty: boolean; hideFull: boolean };
 
-export const MODES: Record<GameMode, string> = {
+/** Each mode's name on the list; "unknown" is a server that sent no mode, or one newer than this page. */
+export const MODES: Record<ListedMode, string> = {
   classic: "Classic",
   zombie: "Zombie Plague",
   war3: "Warcraft 3",
+  unknown: "Other mode",
 };
 
 /** People playing: the players the server counts, less its bots. */

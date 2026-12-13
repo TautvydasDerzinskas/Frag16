@@ -5,11 +5,14 @@ import {
   ContentManifest,
   contentUrl,
   engineModules,
+  GAME_MODES,
   GamePath,
   guestNick,
   idPattern,
+  ListedServer,
   newId,
   RoundUpload,
+  StatusReply,
 } from "./index";
 
 describe("nicks", () => {
@@ -115,5 +118,42 @@ describe("content manifest", () => {
       `files/cstrike/sound/a%20b.wav?h=${hash}`,
     );
     expect(contentUrl.engine("client", hash)).toBe(`engine/client.wasm?h=${hash}`);
+  });
+});
+
+describe("game modes", () => {
+  const reply = (mode?: unknown) => ({
+    nonce: "abcdefghijklmnopqrstuvwx",
+    name: "Frag16 Classic",
+    map: "de_dust2",
+    players: 3,
+    bots: 1,
+    slots: 16,
+    version: "0.3.1",
+    ...(mode === undefined ? {} : { mode }),
+  });
+
+  it("keeps the ids released servers send", () => {
+    expect(GAME_MODES).toEqual(["classic", "zombie", "war3"]);
+    for (const mode of GAME_MODES) expect(StatusReply.parse(reply(mode)).mode).toBe(mode);
+  });
+
+  it("still takes a status with no mode, or one it doesn't know yet, as unknown", () => {
+    expect(StatusReply.parse(reply()).mode).toBe("unknown");
+    expect(StatusReply.parse(reply("gungame")).mode).toBe("unknown");
+    expect(StatusReply.parse(reply(7)).mode).toBe("unknown");
+  });
+
+  it("lists only known modes and unknown", () => {
+    const listed = {
+      ...reply(),
+      id: "abcdefghjk",
+      address: "203.0.113.7:27015",
+      country: null,
+      since: 0,
+      checkedAt: 0,
+    };
+    expect(ListedServer.parse({ ...listed, mode: "unknown" }).mode).toBe("unknown");
+    expect(ListedServer.safeParse({ ...listed, mode: "gungame" }).success).toBe(false);
   });
 });
