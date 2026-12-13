@@ -54,7 +54,8 @@ const missing = [
   [fs.existsSync(path.join(GAME, 'cstrike', 'liblist.gam')), `game data at ${GAME}`]
 ].filter(([ok]) => !ok).map(([, what]) => what)
 
-type Run = { log: string, checks: string[] }
+/** The server's log, the check plugins it ran, and how it ended when it exited on its own. */
+type Run = { log: string, checks: string[], exit?: string }
 
 /**
  * Starts a headless server with these plugins and the check plugins in a folder of the bundle, and returns its log
@@ -76,8 +77,14 @@ async function runChecks(plugins: string[], folder: string, setup: (addons: stri
 
     const args = FROM_LOG ? [...launch.args, '-log', 'engine'] : launch.args
     const child = spawn(launch.file, args, { windowsHide: true, ...launch.options, stdio: ['ignore', 'pipe', 'pipe'] })
-    const exited = new Promise(resolve => child.once('exit', resolve))
+    let exit: string | undefined
+    const exited = new Promise<void>(resolve => child.once('exit', (code, signal) => {
+      exit ??= `the server exited (${signal ?? code})`
+      resolve()
+    }))
     let log = ''
+    // What the engine printed to its streams on Windows, where the log is read instead: only shown if it exits early.
+    let streams = ''
     let tail: { stop(): Promise<void> } | undefined
     await new Promise<void>(resolve => {
       const timer = setTimeout(resolve, TIMEOUT)
@@ -93,9 +100,9 @@ async function runChecks(plugins: string[], folder: string, setup: (addons: stri
         }
       }
       if (FROM_LOG) {
-        // The pipes are still drained, so they never fill.
-        child.stdout.resume()
-        child.stderr.resume()
+        for (const stream of [child.stdout, child.stderr]) {
+          stream.on('data', (chunk: Buffer) => { streams += chunk.toString() })
+        }
         tail = tailLines(path.join(root, logFile), text => read(text + '\n'))
       } else {
         child.stdout.on('data', (chunk: Buffer) => read(chunk.toString()))
@@ -103,25 +110,31 @@ async function runChecks(plugins: string[], folder: string, setup: (addons: stri
       }
       void exited.then(() => { clearTimeout(timer); clearTimeout(quiet); resolve() })
     })
+    exit ??= ''
     child.kill('SIGKILL')
     // Windows keeps an exiting program's files open, so the folder is removed once it is gone.
     await Promise.race([exited, delay(5000)])
     await tail?.stop()
-    return { log, checks }
+    const printed = streams.trim()
+    return { log, checks, ...exit ? { exit: printed ? `${exit}, after printing:\n${printed}` : exit } : {} }
   } finally {
     fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
   }
 }
 
 /** Fails with every check that failed or never reported, every check plugin that did not load, and other problems. */
-function assertChecks({ log, checks }: Run, problems: string[] = []): void {
+function assertChecks({ log, checks, exit }: Run, problems: string[] = []): void {
   const { loaded, expected, passed, failed } = readChecks(log)
   const silent = expected.filter(name => !passed.includes(name) && !failed.has(name))
   problems = [...[...failed].map(([name, detail]) => `${name}: ${detail}`), ...silent.map(name => `${name}: no result`),
     ...checks.filter(file => !loaded.includes(file)).map(file => `${file}: did not load`), ...problems]
   if (!expected.length || problems.length) {
-    const errors = log.split('\n').filter(line => /error|fail|\[AMXX\]/i.test(line)).slice(-30).join('\n')
-    assert.fail(`${expected.length ? problems.join('\n') : 'no checks ran'}\n--- server log ---\n${errors}`)
+    // With no checks run, the server stopped before plugins loaded, and the end of its log says why.
+    const lines = log.split('\n')
+    const shown = expected.length ? lines.filter(line => /error|fail|\[AMXX\]/i.test(line)) : lines
+    const errors = shown.slice(-30).join('\n')
+    const summary = [expected.length ? problems.join('\n') : 'no checks ran', ...exit ? [exit] : []].join('\n')
+    assert.fail(`${summary}\n--- server log ---\n${errors}`)
   }
   assert.equal(passed.length, expected.length)
 }
