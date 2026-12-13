@@ -57,4 +57,21 @@ describe("join commands", () => {
     expect(joinCommands(at).some((c) => c.startsWith("setinfo _oa"))).toBe(false);
     expect(joinCommands({ ...at, adminKey: 'x";quit' }).some((c) => c.startsWith("setinfo _oa"))).toBe(false);
   });
+
+  it("sends a player profile's admin password with its name, beside its secret", () => {
+    const commands = joinCommands({ ...at, name: "Viper", adminKey: "A".repeat(22), adminPassword: "hunter 2;x" });
+    const password = commands.indexOf('setinfo _pw "hunter 2;x"');
+    // The plugin checks the name the player joins with against the password, so both are set before connecting.
+    expect(password).toBeGreaterThan(commands.indexOf('name "Viper"'));
+    expect(password).toBeLessThan(commands.length - 1);
+    expect(commands).toContain(`setinfo _oa "${"A".repeat(22)}"`);
+    // None, or one that could end the command or break the userinfo string, isn't sent.
+    const sendsPassword = (adminPassword?: string) =>
+      joinCommands({ ...at, adminPassword }).some((c) => c.startsWith("setinfo _pw"));
+    expect(sendsPassword()).toBe(false);
+    expect(sendsPassword("")).toBe(false);
+    expect(sendsPassword('x";quit')).toBe(false);
+    expect(sendsPassword("back\\slash")).toBe(false);
+    expect(sendsPassword("line\nbreak")).toBe(false);
+  });
 });

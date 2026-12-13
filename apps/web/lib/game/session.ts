@@ -64,7 +64,12 @@ export type JoinSetup = {
   commands?: readonly string[];
   /** Files to put in the game folder before connecting, such as the player's spray. */
   files?: readonly { path: string; data: Uint8Array }[];
+  /** Who the admin plugin knows us by, for a player profile: in place of the browser's secret. */
+  admin?: JoinAdmin;
 };
+
+/** A player profile's secret for the admin plugin, and its password for a name and password admin (setup/profiles). */
+export type JoinAdmin = { key?: string; password?: string };
 
 /** The address the engine connects to; the transport carries every packet to the one real server behind it. */
 const SERVER = { ip: [10, 0, 0, 1] as [number, number, number, number], port: 27015 };
@@ -262,7 +267,8 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     name: setup.name,
     address: `${SERVER.ip.join(".")}:${SERVER.port}`,
     pixelRatio: pixelRatio(),
-    adminKey: opts.adminKey,
+    adminKey: setup.admin?.key ?? opts.adminKey,
+    adminPassword: setup.admin?.password,
     settings: setup.commands,
   }))
     engine.Cmd_ExecuteString(command);

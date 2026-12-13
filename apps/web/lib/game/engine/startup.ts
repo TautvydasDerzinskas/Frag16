@@ -1,4 +1,5 @@
 // The console commands that start a join once the engine is running. Pure, so the order and settings are testable.
+import { passwordProblem } from "../setup/profiles";
 
 /**
  * The game's HUD scale for a screen of `pixelRatio` device pixels per CSS pixel. The engine renders at the screen's
@@ -29,14 +30,23 @@ export type JoinCommandOptions = {
   address: string;
   /** Device pixels per CSS pixel the engine draws at. */
   pixelRatio?: number;
-  /** This browser's secret for the server's admin plugin (lib/game/adminKey). */
+  /** This browser's, or this player profile's, secret for the server's admin plugin (lib/game/adminKey). */
   adminKey?: string;
+  /** The player profile's password, for the admin plugin's name and password admins (lib/game/setup/profiles). */
+  adminPassword?: string;
   /** The player's own settings (lib/game/setup), run after ours so they win. */
   settings?: readonly string[];
 };
 
 /** Commands to run, in order, to join a server. */
-export function joinCommands({ name, address, pixelRatio = 1, adminKey, settings = [] }: JoinCommandOptions): string[] {
+export function joinCommands({
+  name,
+  address,
+  pixelRatio = 1,
+  adminKey,
+  adminPassword,
+  settings = [],
+}: JoinCommandOptions): string[] {
   return [
     // The loader put the manifest's files on disk; the engine's own downloader fills any gap (a stock file a plugin
     // precaches, say). Turned off, a gap sends its resource check into a loop that runs out of memory.
@@ -66,6 +76,11 @@ export function joinCommands({ name, address, pixelRatio = 1, adminKey, settings
     // How Frag16 Server's admin plugin knows us again (lib/game/adminKey): only its letters, so it can't end the
     // command.
     ...(adminKey && /^[\w-]+$/.test(adminKey) ? [`setinfo _oa "${adminKey}"`] : []),
+    // A name and password admin: the plugin checks the name above and this password's hash. Only a password a quoted
+    // console argument and the userinfo string can hold, as Frag16 Server's Settings › Admins takes them.
+    ...(adminPassword !== undefined && passwordProblem(adminPassword) === undefined
+      ? [`setinfo _pw "${adminPassword}"`]
+      : []),
     ...settings,
     `connect ${address}`,
   ];
