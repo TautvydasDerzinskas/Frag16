@@ -135,6 +135,7 @@ export function render(data: AppData, draft: Draft, downloading: boolean): void 
   $('#botGroup').classList.toggle('off', !draft.bots.enabled || !!reason)
 
   $('#botSlots').replaceChildren(...slotCells(draft.bots, data.state, draft.slots).map(slot => element('i', undefined, slot)))
-  $('#botSentence').replaceChildren(...botSentence(draft.bots, data.state, draft.slots)
+  const saved = JSON.stringify(draft.bots) === JSON.stringify(data.settings.bots)
+  $('#botSentence').replaceChildren(...botSentence(draft.bots, data.state, draft.slots, saved)
     .map(({ text, strong }) => strong ? element('b', text) : document.createTextNode(text)))
 }

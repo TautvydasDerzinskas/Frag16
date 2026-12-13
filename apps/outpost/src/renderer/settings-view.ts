@@ -33,8 +33,18 @@ const plural = (count: number, one: string, many: string): string => `${count} $
 /** Text with some of it in bold, as alternating plain and bold parts, so it can be drawn without HTML. */
 export type Emphasis = { text: string; strong?: boolean }[]
 
-/** What these bot settings do: on a running server with its people now, otherwise once it starts. */
-export function botSentence(bots: Bots, state: ServerState, slots: number): Emphasis {
+/**
+ * What these bot settings do: on a running server with its people now, otherwise once it starts. On a running server,
+ * settings not saved yet say what saving them does, so they don't read as already in play.
+ */
+export function botSentence(bots: Bots, state: ServerState, slots: number, saved = true): Emphasis {
+  const sentence = describeBots(bots, state, slots)
+  const [first, ...rest] = sentence
+  if (saved || !first || !isActive(state.status)) return sentence
+  return [{ text: 'Once you save: ' }, { ...first, text: first.text.charAt(0).toLowerCase() + first.text.slice(1) }, ...rest]
+}
+
+function describeBots(bots: Bots, state: ServerState, slots: number): Emphasis {
   if (!bots.enabled) return [{ text: 'Bots are off.' }]
   if (!isActive(state.status)) {
     const total = Math.min(bots.fill, fillLimit(slots))

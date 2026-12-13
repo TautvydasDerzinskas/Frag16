@@ -189,6 +189,15 @@ test('the bot sentence says how many bots play beside the people online', () => 
   assert.deepEqual(botSentence(fillTo6, running(3, 3), 16).filter(part => part.strong).map(part => part.text), ['3 people', '3 bots'])
 })
 
+// Bots turned on in the form but not saved read "5 bots play" while none did.
+test('the bot sentence says unsaved changes apply once saved, while the server runs', () => {
+  const running = (players: number): ServerState => ({ status: 'Online', players, bots: 0 })
+  assert.equal(plain(botSentence(fillTo6, running(1), 16, false)), 'Once you save: 1 person online, so 5 bots play. One leaves each time someone joins.')
+  assert.equal(plain(botSentence({ ...fillTo6, enabled: false }, running(1), 16, false)), 'Once you save: bots are off.')
+  assert.equal(plain(botSentence(fillTo6, running(0), 16, false)), 'Once you save: no bots until someone joins.')
+  assert.equal(plain(botSentence(fillTo6, { status: 'Offline' }, 16, false)), 'When the server runs, bots keep it at 6 players once someone joins.')
+})
+
 test('the slot strip puts people first, then bots, and always leaves a slot free', () => {
   const state: ServerState = { status: 'Online', players: 5, bots: 3 }
   assert.deepEqual(slotCells(fillTo6, state, 8), ['person', 'person', 'bot', 'bot', 'bot', 'bot', 'free', 'free'])
