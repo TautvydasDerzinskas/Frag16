@@ -7,7 +7,7 @@ import type { Settings, Snapshot } from '../shared/types.ts'
 import * as amxx from './amxx.ts'
 import { defaults, lanAddress, maps, saveSettings, validate } from './config.ts'
 import { checkData, checkMaps, plan, writeConfig } from './launch.ts'
-import { install, installed } from './runtime.ts'
+import { botsInstalled, install, installBots, installed } from './runtime.ts'
 import { Server } from './server.ts'
 import * as tray from './tray.ts'
 
@@ -36,7 +36,7 @@ function address(): string {
 
 function snapshot(): Snapshot {
   return { settings, maps, catalog: amxx.catalog, amxxAvailable: amxx.available(bundle),
-    installed: installed(root), address: address(), state: server.state, logs: server.logs, hasTray }
+    installed: installed(root), botsInstalled: botsInstalled(root), address: address(), state: server.state, logs: server.logs, hasTray }
 }
 
 function hideWindow() {
@@ -158,11 +158,11 @@ function configure() {
     refreshTray()
     return snapshot()
   })
-  handle('install', async () => {
+  /** Runs a download into the engine folder while nothing else runs, and logs a failure as well as returning it. */
+  async function download(task: typeof install): Promise<Snapshot> {
     requireIdle()
-    if (installed(root)) return snapshot()
     controller = new AbortController()
-    installation = install(root, server.log.bind(server), controller.signal)
+    installation = task(root, server.log.bind(server), controller.signal)
     refreshTray()
     try {
       await installation
@@ -174,7 +174,9 @@ function configure() {
       installation = null
       refreshTray()
     }
-  })
+  }
+  handle('install', () => installed(root) ? snapshot() : download(install))
+  handle('installBots', () => botsInstalled(root) ? snapshot() : download(installBots))
   handle('start', start)
   handle('stop', () => server.stop())
   handle('changeMap', map => server.changeMap(String(map)))

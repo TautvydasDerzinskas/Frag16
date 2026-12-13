@@ -18,8 +18,8 @@ function emit(): void {
 }
 
 /** Takes a full snapshot from the main process (start-up, saves, installs, refreshes). */
-export function apply({ settings, maps, catalog, amxxAvailable, installed, address, state, hasTray }: Snapshot): void {
-  data = { settings, maps, catalog, amxxAvailable, installed, address, state, hasTray }
+export function apply({ settings, maps, catalog, amxxAvailable, installed, botsInstalled, address, state, hasTray }: Snapshot): void {
+  data = { settings, maps, catalog, amxxAvailable, installed, botsInstalled, address, state, hasTray }
   emit()
 }
 

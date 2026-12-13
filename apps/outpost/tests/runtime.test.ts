@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import test, { type TestContext } from 'node:test'
+import { botLibrary, botPath, botsInstalled, build, clientFiles, install, installBots, installed } from '../src/main/runtime.ts'
+
+function temp(t: TestContext): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-runtime-'))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  return root
+}
+
+/** Packs these files (relative paths) into an archive of the kind its name says, as the FWGS releases are. */
+function pack(folder: string, name: string, files: string[]): Buffer {
+  const source = path.join(folder, name + '-files')
+  for (const file of files) {
+    fs.mkdirSync(path.join(source, path.dirname(file)), { recursive: true })
+    fs.writeFileSync(path.join(source, file), file)
+  }
+  const archive = path.join(folder, name)
+  execFileSync('/usr/bin/tar', ['-a', '-cf', archive, '-C', source, ...files])
+  return fs.readFileSync(archive)
+}
+
+/** Serves these release files the way GitHub does: a release listing with SHA-256 digests, then each file. */
+function serve(t: TestContext, files: Record<string, Buffer>): string[] {
+  const requests: string[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL) => {
+    const url = String(input)
+    requests.push(url)
+    if (url.includes('/releases/tags/')) {
+      return Response.json({ assets: Object.entries(files).map(([name, data]) =>
+        ({ name, size: data.length, digest: 'sha256:' + createHash('sha256').update(data).digest('hex') })) })
+    }
+    const data = files[url.slice(url.lastIndexOf('/') + 1)]
+    return data ? new Response(new Uint8Array(data)) : new Response('', { status: 404 })
+  })
+  return requests
+}
+
+test('YaPB is the file FWGS ships beside each game library', () => {
+  assert.equal(botLibrary('cs_arm64.dylib'), 'yapb_arm64.dylib')
+  assert.equal(botLibrary('cs_amd64.dylib'), 'yapb_amd64.dylib')
+  assert.equal(botLibrary('cs_amd64.so'), 'yapb_amd64.so')
+  assert.equal(botLibrary('mp_amd64.dll'), 'yapb_amd64.dll')
+  assert.deepEqual(clientFiles('mp_amd64.dll'), ['cstrike/dlls/mp_amd64.dll', 'cstrike/cl_dlls/client_amd64.dll'])
+})
+
+// The macOS releases are a .tar.xz and a .zip, which the system tar both reads and writes.
+const macBuild = process.platform === 'darwin' && build ? build : undefined
+
+test('installing the engine also installs YaPB, and installs without it when a download lacks it', { skip: !macBuild }, async t => {
+  assert.ok(macBuild && botPath)
+  const [engine, client, binary, game] = macBuild
+  const folder = temp(t)
+  const withBots = { [engine]: pack(folder, engine, [binary]),
+    [client]: pack(folder, client, [...clientFiles(game), 'cstrike/' + botPath, 'cstrike/dlls/other.txt']) }
+  serve(t, withBots)
+  const root = path.join(folder, 'engine')
+  const lines: string[] = []
+  await install(root, message => lines.push(message))
+  assert.ok(installed(root))
+  assert.ok(botsInstalled(root))
+  // Only the files Outpost needs come out of the CS module download.
+  assert.ok(!fs.existsSync(path.join(root, 'cstrike/dlls/other.txt')))
+  assert.match(lines.at(-1) ?? '', /YaPB/)
+
+  t.mock.restoreAll()
+  const bare = path.join(folder, 'bare')
+  fs.mkdirSync(path.join(folder, 'old'))
+  serve(t, { ...withBots, [client]: pack(path.join(folder, 'old'), client, clientFiles(game)) })
+  const errors: string[] = []
+  await install(bare, (message, level) => { if (level === 'error') errors.push(message) })
+  assert.ok(installed(bare))
+  assert.ok(!botsInstalled(bare))
+  assert.deepEqual(errors, ['This CS module download has no YaPB, so bots are unavailable.'])
+})
+
+test('an engine installed before bots gets YaPB from the CS module download alone', { skip: !macBuild }, async t => {
+  assert.ok(macBuild && botPath)
+  const [, client, binary, game] = macBuild
+  const folder = temp(t)
+  const root = path.join(folder, 'engine')
+  await assert.rejects(installBots(root, () => {}), /Install the engine first/)
+  for (const file of [binary, 'cstrike/dlls/' + game]) {
+    fs.mkdirSync(path.join(root, path.dirname(file)), { recursive: true })
+    fs.writeFileSync(path.join(root, file), 'installed')
+  }
+  const requests = serve(t, { [client]: pack(folder, client, [...clientFiles(game), 'cstrike/' + botPath]) })
+  await installBots(root, () => {})
+  assert.ok(botsInstalled(root))
+  // The engine and game library stay as they were.
+  assert.equal(fs.readFileSync(path.join(root, 'cstrike/dlls', game), 'utf8'), 'installed')
+  assert.ok(!fs.existsSync(path.join(root, 'cstrike/cl_dlls')))
+  assert.ok(requests.every(url => url.includes('/cs16-client/')))
+  assert.deepEqual(fs.readdirSync(folder).sort(), ['engine', client, client + '-files'].sort())
+})

@@ -53,6 +53,8 @@ export type Snapshot = {
   catalog: Plugin[];
   amxxAvailable: boolean;
   installed: boolean;
+  /** YaPB is in the engine folder. Engines installed before Outpost shipped bots lack it until installBots runs. */
+  botsInstalled: boolean;
   address: string;
   state: ServerState;
   logs: LogEntry[];
@@ -66,6 +68,7 @@ export type OutpostApi = {
   browse(): Promise<string | undefined>;
   save(settings: Settings): Promise<Snapshot>;
   install(): Promise<Snapshot>;
+  installBots(): Promise<Snapshot>;
   start(): Promise<void>;
   stop(): Promise<void>;
   command(text: string): Promise<void>;
@@ -79,4 +82,4 @@ export type OutpostApi = {
 };
 
 /** IPC channels the renderer may invoke; each maps to an `OutpostApi` method of the same name. */
-export const channels = ["snapshot", "browse", "save", "install", "start", "stop", "command", "changeMap", "clear", "copy"] as const;
+export const channels = ["snapshot", "browse", "save", "install", "installBots", "start", "stop", "command", "changeMap", "clear", "copy"] as const;
