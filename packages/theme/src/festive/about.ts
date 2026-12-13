@@ -1,6 +1,6 @@
 // What each festive day is called and what it is, for the card beside the dressed-up logo and for its accessible
 // name. Frag16's pages are in English only, so the words are here rather than in a translation file.
-import { BIRTHDAY, type FestiveDay } from "./days.ts";
+import { BIRTHDAY, formatFestiveSpan, type FestiveDay, type FestiveSpan } from "./days.ts";
 
 export type FestiveAbout = {
   /** The day's own name. */
@@ -67,3 +67,17 @@ export const FESTIVE_ABOUT: Record<FestiveDay, FestiveAbout> = {
   },
   christmas: { name: "Christmas", about: "Merry Christmas and happy holidays!" },
 };
+
+/** What the card beside the dressed-up mark says, and the mark's accessible name. */
+export type FestiveCard = FestiveAbout & {
+  /** The mark's name for a screen reader, which reads the card as its description. */
+  label: string;
+  /** The days it runs, as the reader's language writes them. */
+  when: string;
+};
+
+/** The card for `span`, its days written for `locale` (the reader's own when left out). */
+export function festiveCard(span: FestiveSpan, locale?: string): FestiveCard {
+  const { name, about } = FESTIVE_ABOUT[span.day];
+  return { label: `Frag16, dressed up for ${name}`, name, about, when: formatFestiveSpan(span, locale) };
+}
