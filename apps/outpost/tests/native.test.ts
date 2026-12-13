@@ -233,6 +233,15 @@ test("the module SDK's AMX structure matches the core's on 64-bit Windows", () =
   assert.ok(addedTo('amxx.patch', 'public/sdk/amxxmodule.h').includes('  void _FAR *usertags[AMX_USERNUM] PACKED;'))
 })
 
+// Metamod finds a hook's details and a plugin's function by adding an offset to a table's address, which it held in an
+// unsigned long. On 64-bit Windows that is 4 bytes, so the address was cut and the first game call crashed the server.
+test("Metamod's hook lookups keep the whole table address on 64-bit Windows", () => {
+  const lines = addedTo('metamod-p.patch', 'metamod/api_hook.cpp')
+  assert.ok(lines.includes('\treturn(*(void**)((const char *)api_table + func_offset));'), 'the function lookup')
+  assert.ok(lines.includes('\treturn((const api_info_t *)((const char *)api_info_tables[api] + api_info_offset));'),
+    'the hook details lookup')
+})
+
 // The build works in a temporary folder of the cache. A failed build stayed in it, and Windows can't delete the folder
 // a program is in, so each failure left a copy of every source tree behind.
 test('the build leaves its temporary folder when it fails', () => {
