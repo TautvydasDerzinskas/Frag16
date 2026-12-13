@@ -1,23 +1,101 @@
-# Project CStrike
+<div align="center">
 
-One repository for Frag16 Server, the desktop app that hosts Counter-Strike 1.6 servers, and the website that
-lists those servers and lets people join them from the browser.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/logo-dark.png">
+  <img src="docs/assets/readme/logo-light.png" alt="Frag16" width="360">
+</picture>
 
-The website and backend list Counter-Strike 1.6 servers hosted with Frag16 Server (`apps/server`, the desktop server app)
-and lets people join them from the browser. Theme: Retro Panel. Layout: launcher tabs (option A in
-`design/layouts.html`). The work Frag16 Server has to do to fit in is tracked in `index-todo.html`.
+<h3>THE CLASSIC IS BACK.</h3>
 
-## Host a server with Docker
+<p>Host your server. Open your browser. Play.</p>
 
-Frag16 Server's Docker image runs a Counter-Strike 1.6 server (Xash3D FWGS with AMX Mod X, its plugins and YaPB bots), a
-web page to control it and a page to play on it from the browser, in one container. It's free, needs no account, and
-works offline.
+<p>
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest"><img src="https://img.shields.io/github/v/release/TautvydasDerzinskas/Frag16?label=release&color=857818" alt="Latest release"></a>
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/TautvydasDerzinskas/Frag16/ci.yml?branch=main&label=CI" alt="CI on main"></a>
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/pkgs/container/frag16-server"><img src="https://img.shields.io/badge/Docker-frag16--server-4c5844?logo=docker&logoColor=white" alt="Docker image"></a>
+  <img src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-4c5844" alt="Windows, macOS and Linux">
+  <a href="https://github.com/sponsors/TautvydasDerzinskas"><img src="https://img.shields.io/badge/Sponsor-c4b550?logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
+</p>
 
-**You need** an x64 (amd64) machine running Docker, about 2 GB of free disk, and a few minutes. Linux is the
-supported host: a home server or a small VPS is plenty. Docker Desktop on Windows and Intel Macs also runs it; Apple
-Silicon Macs can only emulate it and aren't supported.
+</div>
 
-1. **Start it:**
+## About
+
+Counter-Strike 1.6 is still one of the best shooters ever made, but hosting it used to mean dedicated server
+tools, config files and a plugin manager. Frag16 does that part for you.
+
+**Frag16 Self-hosted Server** runs a real Counter-Strike 1.6 server on your computer, a home server or a small VPS.
+You pick the map, the rules, the plugins and the bots on a clean control page, and press Start. Then press **Play**:
+the game opens in a browser tab and joins your server, with nothing to install. Friends on your network can join
+from their browsers too, and anyone can join with a Xash3D client once you open the game port.
+
+It's free, needs no account, and keeps working offline.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/assets/readme/dashboard.png" width="810" alt="The control page: map, players, uptime, the live console and the server's status">
+</p>
+
+<p align="center">
+  <img src="docs/assets/readme/plugins.png" width="400" alt="Plugins: Ultimate Sounds, StatsX, vote kick, grenade drops, admins, and the Zombie Plague and Warcraft 3 game modes">
+  <img src="docs/assets/readme/settings.png" width="400" alt="Game rules: friendly fire, round, freeze and buy time, start money, all talk and more">
+</p>
+
+<p align="center">
+  <img src="docs/assets/readme/play.jpg" width="810" alt="Counter-Strike 1.6 in the browser on de_dust2, with Frag16's HUD">
+</p>
+
+## Download
+
+<p align="center">
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-windows-x64.exe"><img src="docs/assets/readme/download-windows.png" width="196" alt="Download for Windows (x64 installer)"></a>
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-macos-arm64.dmg"><img src="docs/assets/readme/download-macos.png" width="196" alt="Download for macOS (Apple Silicon)"></a>
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-linux-x64.AppImage"><img src="docs/assets/readme/download-linux.png" width="196" alt="Download for Linux (x64 AppImage)"></a>
+  <a href="#host-with-docker"><img src="docs/assets/readme/download-docker.png" width="196" alt="Host with Docker: one container"></a>
+</p>
+
+<p align="center">All downloads, with release notes, are on the <a href="https://github.com/TautvydasDerzinskas/Frag16/releases">releases page</a>.</p>
+
+The desktop app runs the server on the computer it's installed on, and keeps hosting from the menu bar or system tray
+when you close its window. On the first run, **Set up server** downloads the engine; you point it at your own
+Counter-Strike 1.6 game files (a folder holding `valve/` and `cstrike/`).
+
+- **macOS** (Apple Silicon): the app isn't notarized yet, so the first time, right-click it and choose **Open**, or
+  allow it under **System Settings › Privacy & Security**.
+- **Windows** (x64): if SmartScreen stops the installer, choose **More info › Run anyway**.
+- **Linux** (x64): make the AppImage executable (`chmod +x frag16-server-linux-x64.AppImage`) and run it.
+
+No game files? The Docker image downloads them for you.
+
+## Host with Docker
+
+Everything runs in **one container**: the game server (Xash3D FWGS with ReGameDLL, Metamod-P, AMX Mod X and YaPB
+bots), the control page and the browser play page. There's no database or second service to set up.
+
+**You need** an x64 (amd64) machine with Docker and about 2 GB of free disk. Linux is the supported host: a home
+server or a small VPS is plenty. Docker Desktop on Windows and Intel Macs runs it too; Apple Silicon Macs can only
+emulate it, so use the desktop app there.
+
+1. **Start it.** Save this as `compose.yaml` and run `docker compose up -d`:
+
+   ```yaml
+   services:
+     frag16-server:
+       image: ghcr.io/tautvydasderzinskas/frag16-server:latest
+       container_name: frag16-server
+       restart: unless-stopped
+       ports:
+         - "8080:8080"       # the control page: keep it private (see below)
+         - "27015:27015/udp" # the game server
+       volumes:
+         - frag16-server:/data
+   volumes:
+     frag16-server:
+   ```
+
+   <details>
+   <summary>Or with <code>docker run</code></summary>
 
    ```sh
    docker run -d --name frag16-server --restart unless-stopped \
@@ -25,161 +103,93 @@ Silicon Macs can only emulate it and aren't supported.
      ghcr.io/tautvydasderzinskas/frag16-server:latest
    ```
 
-   Or with Docker Compose, in a `compose.yaml`, then `docker compose up -d`:
-
-   ```yaml
-   services:
-     outpost:
-       image: ghcr.io/tautvydasderzinskas/frag16-server:latest
-       container_name: outpost
-       restart: unless-stopped
-       ports:
-         - "8080:8080"       # the control page; it has no sign-in yet, so keep it private
-         - "27015:27015/udp" # the game server
-       volumes:
-         - outpost:/data
-   volumes:
-     outpost:
-   ```
+   </details>
 
 2. **Open the page** at `http://<the machine's address>:8080/`. On the first run it offers to download the game
-   data from Steam (anonymously, about 800 MB) into the `outpost` volume. If you already have the game files, mount
-   the folder holding `valve/` and `cstrike/` at `/data/game` instead (`-v /path/to/Half-Life:/data/game:ro`).
-3. **Start the server** from the page: pick a map, a game mode, plugins and bots, then press Start.
-4. **Let players in.** On your own network they can join straight away. For players on the internet, allow UDP
-   port 27015 through the machine's firewall and forward it at your router. The server is listed on Xash3D's
-   master servers unless you set `-e FRAG16_LISTED=0`. Players join with a Xash3D FWGS client: Steam's
-   Counter-Strike 1.6 can't join Xash3D servers.
-5. **Play from the browser.** While the server is online, **Play** in the page's header opens the game in a new tab
-   (`http://<the machine's address>:8080/play/`) and joins your server, with nothing to install. The first join
-   downloads about 150 MB of game files from the container. The browser keeps them for the next time only when the
-   page is on `localhost` (such as through the SSH tunnel below) or HTTPS; over plain HTTP on another address it
+   data from Steam (anonymously, about 800 MB) into the volume. If you already have the game files, mount the
+   folder holding `valve/` and `cstrike/` at `/data/game` instead (`/path/to/Half-Life:/data/game:ro`).
+3. **Start the server** from the page: pick a map, a game mode, plugins and bots, then press **Start**. Players on
+   your own network can join straight away.
+4. **Play from the browser.** While the server is online, **Play** in the page's header opens the game in a new tab
+   (`/play/`) and joins your server. The first join downloads about 150 MB of game files from the container. The
+   browser keeps them for next time when the page is on `localhost` or HTTPS; over plain HTTP on another address it
    downloads them again on each join.
 
-**Keep the page private.** Anyone who can open port 8080 can start, stop and reconfigure the server and type
-console commands, and play on it from the browser. Publish it only to a network you trust, or bind it to the machine
-(`-p 127.0.0.1:8080:8080`) and reach it through an SSH tunnel (`ssh -L 8080:localhost:8080 you@server`).
+### Make it public
 
-**Updating:** `docker compose pull && docker compose up -d`, or `docker pull` the image and run the `docker run`
-line again after `docker rm -f outpost`. Settings, the engine and the game data stay in the `outpost` volume; back
-up that volume to keep them. `latest` is always the newest release; each release is also tagged with its version
-(`:0.6.0`) and its minor line (`:0.6`, which takes that line's fixes), to stay on one.
+Your server stays on your own network until you let the game port through. To let players on the internet in,
+open **only the game's UDP port, 27015**:
 
-More settings (other ports, downloading game data without opening the page) are in
-[apps/server/README.md](apps/server/README.md#docker). Prefer a desktop app? Frag16 Server for Windows, macOS (Apple
-Silicon) and Linux is on the [releases page](https://github.com/TautvydasDerzinskas/Frag16/releases).
+1. **Publish it from the container.** The setup above already does (`27015:27015/udp`). Use the same number on both
+   sides.
+2. **Allow it through the machine's firewall**, for example `sudo ufw allow 27015/udp` on Ubuntu.
+3. **Forward it at your router**: UDP port 27015 to the machine's address on your network. On a VPS there's no
+   router; check your provider's firewall rules instead.
+4. **Get listed.** The server shows up in Xash3D's internet server list (its master servers) unless you set
+   `FRAG16_LISTED=0`. Unlisted, friends still join by address.
+5. **Join from anywhere** with a [Xash3D FWGS client with CS16Client](https://github.com/FWGS/cs16-client#installation):
+   `connect <your public IP>:27015` in its console. Steam's Counter-Strike 1.6 can't join Xash3D servers.
 
-## Layout
+Never forward port 8080: that's the control page. If your router's WAN address differs from your public IP, your
+provider uses carrier-grade NAT and port forwarding can't reach you; a small VPS works instead. To run on another
+port, change **UDP port** in the page's Settings and publish that number (`27016:27016/udp`).
 
-| Path | What it is |
-| --- | --- |
-| `apps/server` | Frag16 Server, the Electron desktop app that runs CS 1.6 dedicated servers with AMX Mod X. Own `package.json` and lockfile; not an npm workspace yet. See `apps/server/README.md`. |
-| `apps/web` | Next.js 16 site: server list, accounts, and later clans, chat, friends, leaderboards and the game page. Server-rendered for SEO. |
-| `apps/play` | The play page Frag16 Server's Docker image serves at `/play/`: the web client's game screen joining the image's server, and its server side (content and the WebSocket bridge). |
-| `apps/gateway` | Fastify service for hosts: registration, host-link WebSocket, round-stats intake. Later also browser realtime and WebRTC signaling. |
-| `apps/worker` | Applies round stats in batches, keeps the live server list, does partition and key upkeep. Scale it by running more copies. |
-| `packages/protocol` | Zod schemas and constants shared by everything, plus the JSON Schema export for Frag16 Server. |
-| `packages/db` | Drizzle schema, migrations, Postgres and Redis clients, Redis key names. |
-| `tools/host-sim` | Simulated Frag16 Server hosts for development and load tests. |
-| `tools/dev-content`, `tools/dev-bridge` | Development-only file server, game server launcher and WebSocket-to-UDP bridge for the web client. |
-| `scripts/setup.ts` | `npm run setup`: everything a fresh clone needs. |
-| `design/` | Theme and layout option pages. |
+### Keep the control page private
 
-## Clone and run
+The control page has no sign-in yet: anyone who can open port 8080 can start, stop and reconfigure the server, type
+console commands and play from the browser. Publish it only to a network you trust, or bind it to the machine
+(`"127.0.0.1:8080:8080"`) and reach it through an SSH tunnel (`ssh -L 8080:localhost:8080 you@server`).
 
-You need Node 24 or newer, git, Docker (or Postgres 14+ and Redis/Valkey installed locally), and your own
-Counter-Strike 1.6 game files. Valve's files are never committed: setup links them from a Steam install it
-finds, or from a folder you name. Building AMX Mod X for Frag16 Server needs an Apple Silicon Mac with the Xcode
-command line tools and python3.
+Behind a reverse proxy (nginx, Caddy, Traefik), proxy to port 8080 and pass WebSocket upgrades through, since browser
+play uses a WebSocket at `/play/socket`. HTTPS on the proxy also lets the browser keep the game files between joins.
 
-```sh
-git clone https://github.com/TautvydasDerzinskas/Frag16.git
-cd Frag16
-docker compose up -d          # Postgres and Valkey; skip if they're installed locally
-npm run setup                 # dependencies, .env, game data link, web client build, database migration
-npm run setup -- --amxx       # Apple Silicon: also build AMX Mod X for Frag16 Server (a few minutes)
-```
+### Updating and settings
 
-With Postgres installed locally instead of Docker, create a database named `frag16_dev` and set
-`DATABASE_URL` in `.env` to your own role before running setup. `npm run setup -- --game-data "/path/to/Half-Life"`
-points it at game files outside Steam (the folder holding
-`valve/` and `cstrike/`). Setup is safe to run again after pulling changes.
+Run `docker compose pull && docker compose up -d`. Settings, the engine and the game data stay in the volume; back it
+up to keep them. `latest` is always the newest release, and each release is also tagged with its version (such as
+`:0.1.0`) and its minor line (`:0.1`, which takes that line's fixes) to stay on one.
 
-### Web platform
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `FRAG16_LISTED` | listed | `0` keeps the server off Xash3D's master servers |
+| `FRAG16_GAME_DATA` | unset | `steam` downloads missing game data at start, for hosts that never open the page |
+| `FRAG16_WEB_PORT` | `8080` | The control page's TCP port inside the container |
 
-```sh
-npm run dev:gateway           # http://localhost:4000  (host API)
-npm run dev:worker
-npm run dev:web               # http://localhost:3000
-npm run sim                   # 24 fake servers with heartbeats and a round every ~20 s
-```
+More detail is in [apps/server/README.md](apps/server/README.md#docker).
 
-`npm run sim -- --round-every 0` keeps the list live without writing stats.
-`npm run sim -- --load --duration 10` floods round reports, waits for the worker, and checks the
-totals in Postgres against what it sent (with deliberate duplicates). Each report is about 4 KB in
-Postgres, so keep load runs short on a small disk.
+## Features
 
-### Frag16 Server (desktop server app)
+- **A real Counter-Strike 1.6 server**: Xash3D FWGS with ReGameDLL, Metamod-P and AMX Mod X, on Windows, macOS,
+  Linux and Docker
+- **One control page**: start and stop, change the map live, map rotation, the console and the player list, with a
+  phone layout
+- **Plugins built in**: Ultimate Sounds, StatsX (`/rank`, `/top15`), vote kick, grenade drops and admins, plus a
+  welcome message and `/server` info
+- **Game modes**: Zombie Plague and Warcraft 3 Frozen Throne, one switch each
+- **Bots that make room**: YaPB bots fill the server to the number you choose and leave as people join, from Newbie
+  to Godlike
+- **Game rules without config files**: friendly fire, round, freeze and buy time, start money, all talk and more,
+  applied without a restart
+- **Admins without Steam**: owners, admins and moderators by invite code, with an in-game menu (F2) to kick, ban,
+  slap, change the map and start votes
+- **Play in the browser**: the full game in a tab, joined to your server, nothing to install
+- **Private, local or listed**: this computer only, your network, or the internet on Xash3D's master servers
 
-```sh
-npm run server               # builds and opens the app; first run: Settings tab > Install engine, then pick apps/server/server-data
-npm run test:server
-npm run build:amxx --prefix apps/server   # rebuild AMX Mod X after changing apps/server/native
-```
+## Contributing
 
-See [apps/server/README.md](apps/server/README.md) for plugins, game modes and packaging, and for the Docker
-image (the same server with a web page, published to GHCR by CI).
+Bug reports and ideas are welcome in [Issues](https://github.com/TautvydasDerzinskas/Frag16/issues). The code is
+proprietary, so code changes come from its owner and the people the owner invites. How the repository is laid out,
+run and released is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-### Web client (development)
+## Support
 
-```sh
-npm run dev:content           # http://127.0.0.1:4100  engine, client and the local game folder
-npm run dev:server            # a real CS 1.6 server on 127.0.0.1:27115 (a headless Frag16 Server, AMX Mod X included)
-npm run dev:bridge            # ws://127.0.0.1:4101  WebSocket to UDP, stands in for the host bridge
-```
+If Frag16 is useful to you, consider supporting its development:
 
-Then open http://localhost:3000/dev/engine?connect=1 to join that server in the browser.
-`AMXX_PLUGINS=war3ft npm run dev:server` adds plugins (catalog IDs from `apps/server/src/main/amxx.ts`),
-`BOTS=6` adds YaPB bots that fill the server to six players once you join, and `MAP` and `SERVER_PORT` change the
-map and port. AMX Mod X is built only for Apple Silicon; on other machines the dev
-server starts without plugins. The dev server uses Frag16 Server's own launch code: it copies the engine
-from an installed Frag16 Server or downloads it, keeps it in `.cache/dev-server`, and reads game data through `-rodir`.
-
-Checks: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test` and `npm run test:server`. A
-pre-commit hook (husky and lint-staged, installed by `npm install`) lints the staged code and formats the staged files;
-`npm run lint:fix` and `npm run format` do the whole repo.
-
-### Releases
-
-Frag16 Server's version comes from the commits on `main` (semantic-release, `.releaserc.json`), and only from those that
-change what Frag16 Server ships: `apps/server`, the play page (`apps/play`) and the browser client it builds from
-(`apps/web/lib/game`, `apps/web/components/game`, the web app's icons and global styles), `packages/content`,
-`packages/protocol`, `packages/theme`, the engine action and the licence (`SHIPPED` in
-`scripts/server-release.ts`). A `feat` makes a minor
-release, a `fix` or `perf` a patch, a breaking change (`feat!:` or `BREAKING CHANGE:`) a major one. After every check
-on main passes, CI tags the version, builds the desktop apps for macOS (Apple Silicon), Windows and Linux on a draft
-GitHub release, publishes the Docker image under the same version and as `latest`, then publishes the release.
-Commits that make no release publish no image, so `latest` stays on the newest release. The
-site and its services aren't versioned yet. A manual CI run with **desktop** ticked builds the apps from any branch
-without releasing them.
-
-## How data moves
-
-1. A Frag16 Server host registers each server (`PUT /host/v1/servers/{profileId}`) and keeps one WebSocket
-   per server open to the gateway (`hello`, then `state` every 10 s).
-2. The gateway writes live state to Redis. The worker turns it into one pre-built list every 2 s;
-   `GET /api/servers` serves it with a single Redis read. Silent servers drop off after 30 s.
-3. After each round, Frag16 Server posts a report (`POST /host/v1/rounds`). The gateway validates it,
-   appends it to a Redis Stream and answers `202` straight away, or `503` with `Retry-After` when the
-   backlog is too long, so hosts keep reports in their spool instead of anything being dropped.
-4. Workers read the stream in batches. Each batch is one Postgres transaction: claim idempotency keys
-   (`round_keys`), store the raw reports (daily partitions, kept 14 days), add per-player and per-clan
-   totals for all time and for the month. Entries are acknowledged only after commit, so crashes and
-   replays never double count.
-
-Accounts use Argon2id passwords and server-side sessions (only a hash of the cookie token is stored).
+- [GitHub Sponsors](https://github.com/sponsors/TautvydasDerzinskas)
+- [Buy Me a Coffee](https://buymeacoffee.com/TautvydasDerzinskas)
 
 ## Licence
 
-Proprietary: all rights reserved (see [LICENSE](LICENSE)). You may run the official Frag16 Server releases to host
-servers; you may not copy, change, reuse or redistribute the code.
+Proprietary: all rights reserved (see [LICENSE](LICENSE)). You may run the official Frag16 Self-hosted Server
+releases to host servers; you may not copy, change, reuse or redistribute the code. Counter-Strike and Half-Life
+are Valve's; Frag16 ships none of Valve's game files.
