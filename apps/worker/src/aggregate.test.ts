@@ -1,4 +1,4 @@
-import type { RoundReport } from "@outpost/protocol";
+import type { RoundReport } from "@frag16/protocol";
 import { describe, expect, it } from "vitest";
 import { aggregate, type Incoming, periodOf } from "./aggregate";
 

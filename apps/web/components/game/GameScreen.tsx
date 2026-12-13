@@ -67,7 +67,7 @@ function pageStorage(): Storage | null {
   }
 }
 
-/** The pause bar's way into the admin command bar, for admins (Outpost's admin plugin). */
+/** The pause bar's way into the admin command bar, for admins (Frag16 Server's admin plugin). */
 function AdminMenuButton({ store, onOpen }: { store: MatchStore; onOpen: () => void }) {
   const admin = useMatch(store, (s) => s.admin !== null && s.admin.role !== "none");
   if (!admin) return null;
@@ -120,7 +120,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
         const linked = attachMatch(booted);
         if (process.env.NODE_ENV === "development") {
           console.debug("[match] hooked", linked.hooked.join(" "));
-          (window as unknown as { __outpostMatch?: MatchLink }).__outpostMatch = linked;
+          (window as unknown as { __frag16Match?: MatchLink }).__frag16Match = linked;
         }
         setMatch(linked);
       },
@@ -207,7 +207,9 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
         <div className={css.pause} role="dialog" aria-label="Paused">
           <span className="logo">
             <LogoIcon />
-            Outpost
+            <span>
+              FRAG<b>16</b>
+            </span>
           </span>
           <span className={css.where}>
             <b>{server.name}</b> <span className="mono">{server.map}</span>

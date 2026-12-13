@@ -3,9 +3,9 @@ services:
   postgres:
     image: postgres:17
     environment:
-      POSTGRES_USER: outpost
-      POSTGRES_PASSWORD: outpost
-      POSTGRES_DB: outpost_dev
+      POSTGRES_USER: frag16
+      POSTGRES_PASSWORD: frag16
+      POSTGRES_DB: frag16_dev
     ports: ["5432:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
   valkey:

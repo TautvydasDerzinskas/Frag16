@@ -1,7 +1,7 @@
 "use server";
 
-import { eq, schema, sql, underLimit } from "@outpost/db";
-import { checkNick, newId } from "@outpost/protocol";
+import { eq, schema, sql, underLimit } from "@frag16/db";
+import { checkNick, newId } from "@frag16/protocol";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";

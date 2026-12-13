@@ -74,7 +74,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
   // Ammo packs on a Zombie Plague server, whose menus become a shop; null elsewhere.
   const packs = useMatch(store, (s) => s.zombie?.ammoPacks ?? null);
   const shop = menu?.kind === "text" && packs !== null ? zombieShop(menu.text, menu.menu) : undefined;
-  // Outpost's admins: F2 opens the command bar on servers that run them, and ~ does for admins (adminBar.ts).
+  // Frag16 Server's admins: F2 opens the command bar on servers that run them, and ~ does for admins (adminBar.ts).
   const hasAdmins = useMatch(store, (s) => s.admin !== null);
   const role = useMatch(store, (s) => s.admin?.role ?? "none");
   const [bar, setBar] = useState<Bar>(CLOSED_BAR);

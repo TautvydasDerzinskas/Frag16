@@ -42,10 +42,11 @@ export function joinCommands(name: string, address: string, pixelRatio = 1, admi
     // The game's own HUD at the size of ours (set every time: the engine saves it between visits).
     `hud_scale ${hudScale(pixelRatio)}`,
     `name "${name}"`,
-    // Tells server plugins that our HUD draws their notices, so they can leave theirs out for us (Outpost's Zombie
-    // Plague does). Keys starting with "_" stay on the server; other players never see them.
+    // Tells server plugins that our HUD draws their notices, so they can leave theirs out for us (Frag16 Server's
+    // Zombie Plague does). Keys starting with "_" stay on the server; other players never see them.
     "setinfo _hud web",
-    // How Outpost's admin plugin knows us again (lib/game/adminKey): only its letters, so it can't end the command.
+    // How Frag16 Server's admin plugin knows us again (lib/game/adminKey): only its letters, so it can't end the
+    // command.
     ...(adminKey && /^[\w-]+$/.test(adminKey) ? [`setinfo _oa "${adminKey}"`] : []),
     `connect ${address}`,
   ];

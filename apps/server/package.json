@@ -1,0 +1,85 @@
+{
+  "name": "frag16-server",
+  "productName": "Frag16 Self-hosted Server",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Frag16 Self-hosted Server: a Counter-Strike 1.6 server (Xash3D FWGS, AMX Mod X) on your own machine",
+  "author": "Frag16",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "build:web": "node scripts/build.ts --web",
+    "start:web": "npm run build:web && node dist-web/web.cjs",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc -p .",
+    "test": "node --test tests/*.test.ts",
+    "test:desktop": "npm run build && node tests/desktop.ts",
+    "test:amxx": "node tests/amxx-runtime.ts",
+    "test:live": "node tests/live-server.ts",
+    "icons": "node scripts/icons.ts",
+    "predist": "node scripts/predist.ts && npm run build",
+    "dist": "electron-builder",
+    "build:amxx": "node scripts/build-amxx.ts"
+  },
+  "devDependencies": {
+    "@frag16/theme": "file:../../packages/theme",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "26.6.11",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0",
+    "sass": "1.108.2",
+    "typescript": "6.0.3"
+  },
+  "build": {
+    "appId": "app.frag16.server",
+    "files": [
+      "dist/**/*"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "extraResources": [
+      {
+        "from": "../../LICENSE",
+        "to": "LICENSE.txt"
+      }
+    ],
+    "mac": {
+      "target": "dmg",
+      "extraResources": [
+        {
+          "from": "build/amxx-darwin-arm64",
+          "to": "amxx-darwin-arm64"
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "artifactName": "frag16-server-macos-arm64.${ext}"
+    },
+    "win": {
+      "target": "nsis",
+      "extraResources": [
+        {
+          "from": "build/amxx-win32-x64",
+          "to": "amxx-win32-x64"
+        }
+      ],
+      "artifactName": "frag16-server-windows-x64.${ext}"
+    },
+    "linux": {
+      "target": "AppImage",
+      "extraResources": [
+        {
+          "from": "build/amxx-linux-x64",
+          "to": "amxx-linux-x64"
+        }
+      ],
+      "category": "Utility",
+      "artifactName": "frag16-server-linux-x64.${ext}"
+    }
+  }
+}

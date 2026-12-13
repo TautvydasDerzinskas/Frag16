@@ -1,5 +1,5 @@
-import type { Redis } from "@outpost/db";
-import { RK } from "@outpost/db";
+import type { Redis } from "@frag16/db";
+import { RK } from "@frag16/db";
 
 /**
  * Lease so that only one worker instance runs a singleton job (sweeper, maintenance) at a time.

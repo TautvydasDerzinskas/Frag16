@@ -26,7 +26,7 @@ export const accounts = pgTable(
     id: text("id").primaryKey(), // usr_…
     email: text("email").notNull(),
     passwordHash: text("password_hash").notNull(),
-    /** In-game name. Case-insensitively unique; see checkNick() in @outpost/protocol. */
+    /** In-game name. Case-insensitively unique; see checkNick() in @frag16/protocol. */
     nick: varchar("nick", { length: 24 }).notNull(),
     nickChangedAt: ts("nick_changed_at"),
     createdAt: created(),
@@ -201,7 +201,7 @@ export const chatMessages = pgTable(
   (t) => [index("chat_messages_room").on(t.roomId, t.id)],
 );
 
-/* ── Hosts (Outpost installs) and game servers ────────────────────────── */
+/* ── Hosts (Frag16 Server installs) and game servers ────────────────────────── */
 
 export const hosts = pgTable(
   "hosts",
@@ -238,7 +238,7 @@ export const gameServers = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     password: boolean("password").notNull().default(false),
-    outpostVersion: varchar("outpost_version", { length: 32 }),
+    appVersion: varchar("app_version", { length: 32 }),
     createdAt: created(),
     updatedAt: stamp("updated_at"),
     lastOnlineAt: ts("last_online_at"),
@@ -266,7 +266,7 @@ export const serverFavorites = pgTable(
 
 /**
  * Idempotency keys for round reports. A report is applied only if its key is new, in the same
- * transaction as the stat upserts, so replays from Outpost's disk spool never double count.
+ * transaction as the stat upserts, so replays from Frag16 Server's disk spool never double count.
  * Keys older than LIMITS.roundMaxAgeMs are pruned. Raw reports live in the monthly-partitioned
  * round_reports table, created by a hand-written migration (drizzle-kit cannot express partitions).
  */

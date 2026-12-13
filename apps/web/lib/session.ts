@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, schema } from "@outpost/db";
+import { and, eq, gt, schema } from "@frag16/db";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { infra } from "./infra";

@@ -1,8 +1,8 @@
-import type { Pool, Redis } from "@outpost/db";
-import { RK } from "@outpost/db";
-import { RoundReport } from "@outpost/protocol";
+import type { Pool, Redis } from "@frag16/db";
+import { RK } from "@frag16/db";
+import { RoundReport } from "@frag16/protocol";
 import type { Logger } from "pino";
-import type { PoolClient } from "@outpost/db";
+import type { PoolClient } from "@frag16/db";
 import { aggregate, type Incoming, roundKey, type StatRow } from "./aggregate";
 
 type Entry = [id: string, fields: string[]];

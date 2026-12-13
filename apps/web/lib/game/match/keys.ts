@@ -4,7 +4,7 @@
 //   Tab (hold) scoreboard · M team picker · B buy, then a category and an item (B 4 3) · F3 rebuy · F4 autobuy
 //   4 brings out a grenade, and the next one carried at each press (grenades.ts)
 //   K, while dead, starts a vote kick where the server allows it now (voteKick.ts)
-//   F2 opens the admin command bar on servers with Outpost's admins (adminBar.ts), which then has the keyboard
+//   F2 opens the admin command bar on servers with Frag16 Server's admins (adminBar.ts), which then has the keyboard
 //   ` (~) never opens the game's console: it opens the admin bar for admins, and does nothing for anyone else
 //   In the buy screen, 6 / 7 fill up on ammo, , / . buy a magazine, Backspace goes back to the categories
 //   1–0 pick in an open menu · Esc closes ours, or pauses when none is open
@@ -32,7 +32,7 @@ export type KeyContext = {
   grenade: string | null;
   /** The HUD's vote kick button shows, ready to press. */
   voteKick: boolean;
-  /** The player's role on a server that runs Outpost's admins, where F2 opens the command bar; null elsewhere. */
+  /** The player's role on a server that runs Frag16 Server's admins, where F2 opens the command bar; null elsewhere. */
   admin: Role | null;
 };
 

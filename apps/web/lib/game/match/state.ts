@@ -69,11 +69,11 @@ export type MatchState = {
   war3: War3Status | null;
   /** XP War3FT just gave or took, and a level gained, for the pop-up beside its panel (withXpGain); null before any. */
   xpGain: XpGain | null;
-  /** Zombie Plague, from Outpost's bridge (see zombie.ts); null on servers without it. */
+  /** Zombie Plague, from Frag16 Server's bridge (see zombie.ts); null on servers without it. */
   zombie: Zombie | null;
-  /** Whether we may start a vote kick, from Outpost's vote kick plugin (see voteKick.ts); null on servers without it. */
+  /** Whether we may start a vote kick, from Frag16 Server's vote kick plugin (see voteKick.ts); null on servers without it. */
   voteKick: VoteKick | null;
-  /** Our role and the admin command bar's lists, from Outpost's admin plugin (see admin.ts); null on servers without it. */
+  /** Our role and the admin command bar's lists, from Frag16 Server's admin plugin (see admin.ts); null on servers without it. */
   admin: Admin | null;
   /** The latest deaths and infections, oldest first, for the kill feed. */
   kills: readonly Kill[];
@@ -153,9 +153,9 @@ export const initialState = (): MatchState => ({
 });
 
 /**
- * The game hides the round clock once the bomb is planted. Outpost's rules plugin then sends the bomb's fuse as a round
- * time, a second after the plant, as other servers' bomb timer plugins do. A round time this soon after a plant is that
- * fuse: the next round can't start sooner, since a planted bomb's round lasts at least another five seconds.
+ * The game hides the round clock once the bomb is planted. Frag16 Server's rules plugin then sends the bomb's fuse as a
+ * round time, a second after the plant, as other servers' bomb timer plugins do. A round time this soon after a plant
+ * is that fuse: the next round can't start sooner, since a planted bomb's round lasts at least another five seconds.
  */
 export const BOMB_FUSE_WINDOW_MS = 3000;
 /** A round time this close to the fuse's end, while it burns, is the fuse sent again (servers with mp_show_bomb_timer). */

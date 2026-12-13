@@ -1,6 +1,6 @@
 import "server-only";
-import { desc, eq, readSnapshot, readSnapshotRaw, schema } from "@outpost/db";
-import type { ServersSnapshot } from "@outpost/protocol";
+import { desc, eq, readSnapshot, readSnapshotRaw, schema } from "@frag16/db";
+import type { ServersSnapshot } from "@frag16/protocol";
 import { infra } from "./infra";
 
 export const getSnapshot = (): Promise<ServersSnapshot> => readSnapshot(infra().redis);

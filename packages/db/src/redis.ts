@@ -4,7 +4,7 @@ import { requireEnv } from "./env";
 export { Redis };
 
 export function createRedis(name: string, url = requireEnv("REDIS_URL")): Redis {
-  const redis = new Redis(url, { connectionName: `outpost:${name}`, enableAutoPipelining: true });
+  const redis = new Redis(url, { connectionName: `frag16:${name}`, enableAutoPipelining: true });
   redis.on("error", (err) => console.error(`[redis ${name}]`, err.message)); // ioredis reconnects by itself
   return redis;
 }

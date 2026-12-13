@@ -1,17 +1,17 @@
-// The launch used where AMX Mod X isn't built: a plain dedicated server, configured as Outpost's own plan
+// The launch used where AMX Mod X isn't built: a plain dedicated server, configured as Frag16 Server's own plan
 // configures it, so settings such as the server name still apply.
-import { engineProcess, type Launch } from "../../../apps/outpost/src/main/launch.ts";
-import type { Settings } from "../../../apps/outpost/src/shared/types.ts";
+import { engineProcess, type Launch } from "../../../apps/server/src/main/launch.ts";
+import type { Settings } from "../../../apps/server/src/shared/types.ts";
 
 export type PlainServer = { engine: string; gameDir: string; port: number; map: string } & Pick<
   Settings,
   "name" | "rules" | "bots"
 >;
-/** Outpost's bots.prepareBots: sets YaPB up and returns the arguments that load it. */
+/** Frag16 Server's bots.prepareBots: sets YaPB up and returns the arguments that load it. */
 type PrepareBots = (root: string, settings: Pick<Settings, "bots">, metamod: boolean) => string[];
 
 /**
- * `writeConfig` is Outpost's own (launch.writeConfig): it writes server.cfg, which sets the hostname and game rules.
+ * `writeConfig` is Frag16 Server's own (launch.writeConfig): it writes server.cfg, which sets the hostname and game rules.
  * `prepareBots` is too; without Metamod, YaPB loads as the game library and loads the game.
  */
 export function plainLaunch(

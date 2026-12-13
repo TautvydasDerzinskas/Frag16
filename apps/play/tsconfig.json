@@ -3,7 +3,7 @@
   "compilerOptions": {
     "lib": ["dom", "dom.iterable", "ES2023"],
     "jsx": "react-jsx",
-    // The server side reads Outpost's contract and plugin catalog (apps/outpost/src) directly.
+    // The server side reads Frag16 Server's contract and plugin catalog (apps/server/src) directly.
     "allowImportingTsExtensions": true,
     // The page is the web app's game screen.
     "paths": { "@/*": ["../web/*"] }

@@ -1,10 +1,10 @@
-// One-time setup for a fresh clone, safe to run again: installs dependencies for the web platform and Outpost,
+// One-time setup for a fresh clone, safe to run again: installs dependencies for the web platform and Frag16 Server,
 // creates .env, links the CS 1.6 game data, downloads the pinned web client build and migrates the database when
 // one is reachable. Uses only Node's standard library, so it runs before anything is installed.
 //
 //   npm run setup
 //   npm run setup -- --game-data "/path/to/Half-Life"   folder holding valve/ and cstrike/
-//   npm run setup -- --amxx                             also build AMX Mod X for Outpost (Apple Silicon)
+//   npm run setup -- --amxx                             also build AMX Mod X for Frag16 Server (Apple Silicon)
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { linkGameData } from "./game-data.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const OUTPOST = join(ROOT, "apps", "outpost");
+const SERVER_APP = join(ROOT, "apps", "server");
 const args = process.argv.slice(2);
 const option = (name: string): string | undefined => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const windows = process.platform === "win32";
@@ -36,9 +36,9 @@ if (major < 24) {
   process.exit(1);
 }
 
-// 2. Dependencies. Outpost keeps its own lockfile (Electron tooling), so it installs separately.
+// 2. Dependencies. Frag16 Server keeps its own lockfile (Electron tooling), so it installs separately.
 step("Dependencies");
-for (const dir of [ROOT, OUTPOST]) {
+for (const dir of [ROOT, SERVER_APP]) {
   const fresh = !existsSync(join(dir, "node_modules"));
   if (!run("npm", [fresh ? "ci" : "install", "--no-audit", "--no-fund"], dir)) process.exit(1);
 }
@@ -53,7 +53,7 @@ else {
 
 // 4. Game data: the folder holding valve/ and cstrike/. Valve's files are never committed; each machine links its own.
 step("Game data");
-const target = join(OUTPOST, "server-data");
+const target = join(SERVER_APP, "server-data");
 const steamFolders: Partial<Record<NodeJS.Platform, string[]>> = {
   darwin: [join(homedir(), "Library", "Application Support", "Steam", "steamapps", "common", "Half-Life")],
   win32: [
@@ -69,10 +69,10 @@ const steam = steamFolders[process.platform] ?? [];
 const game = linkGameData(target, steam, option("--game-data") ?? process.env.GAME_DATA_DIR);
 if (game.status === "using") console.log(`Using ${target}${game.source === target ? "" : ` -> ${game.source}`}.`);
 else if (game.status === "linked" || game.status === "relinked") {
-  console.log(`${game.status === "relinked" ? "Relinked" : "Linked"} apps/outpost/server-data -> ${game.found}`);
+  console.log(`${game.status === "relinked" ? "Relinked" : "Linked"} apps/server/server-data -> ${game.found}`);
 } else if (game.status === "blocked") {
   notes.push(
-    `apps/outpost/server-data exists but has no valve/gfx.wad or cstrike/liblist.gam. Move it aside and run setup again to link ${game.found}.`,
+    `apps/server/server-data exists but has no valve/gfx.wad or cstrike/liblist.gam. Move it aside and run setup again to link ${game.found}.`,
   );
 } else {
   notes.push(
@@ -82,20 +82,20 @@ else if (game.status === "linked" || game.status === "relinked") {
 
 // 5. Web client build: the pinned Counter-Strike client for the browser engine, checked by hash.
 step("Web client build");
-if (!run("npm", ["run", "vendor", "-w", "@outpost/dev-content"]))
-  notes.push("Downloading the web client build failed; run `npm run vendor -w @outpost/dev-content` again later.");
+if (!run("npm", ["run", "vendor", "-w", "@frag16/dev-content"]))
+  notes.push("Downloading the web client build failed; run `npm run vendor -w @frag16/dev-content` again later.");
 
-// 6. AMX Mod X for Outpost (Apple Silicon only, needs Xcode command line tools, git and python3).
+// 6. AMX Mod X for Frag16 Server (Apple Silicon only, needs Xcode command line tools, git and python3).
 if (args.includes("--amxx")) {
   step("AMX Mod X");
-  if (!run("npm", ["run", "build:amxx"], OUTPOST)) notes.push("The AMX Mod X build failed; see the output above.");
+  if (!run("npm", ["run", "build:amxx"], SERVER_APP)) notes.push("The AMX Mod X build failed; see the output above.");
 } else if (
   process.platform === "darwin" &&
   process.arch === "arm64" &&
-  !existsSync(join(OUTPOST, "build", "amxx-darwin-arm64", "amxmodx.dylib"))
+  !existsSync(join(SERVER_APP, "build", "amxx-darwin-arm64", "amxmodx.dylib"))
 ) {
   notes.push(
-    "AMX Mod X isn't built yet. Outpost and `npm run dev:server` need it for plugins: run `npm run setup -- --amxx` (a few minutes).",
+    "AMX Mod X isn't built yet. Frag16 Server and `npm run dev:server` need it for plugins: run `npm run setup -- --amxx` (a few minutes).",
   );
 }
 
@@ -103,7 +103,7 @@ if (args.includes("--amxx")) {
 step("Database");
 if (!run("npm", ["run", "db:migrate"])) {
   notes.push(
-    "Postgres or Redis isn't reachable yet. Start them (`docker compose up -d`, or local installs with a database named outpost_dev), then run `npm run db:migrate`.",
+    "Postgres or Redis isn't reachable yet. Start them (`docker compose up -d`, or local installs with a database named frag16_dev), then run `npm run db:migrate`.",
   );
 }
 
@@ -111,5 +111,5 @@ console.log("\n== Done");
 for (const note of notes) console.log(`- ${note}`);
 console.log(`
 Web platform:  npm run dev:gateway, npm run dev:worker, npm run dev:web   (http://localhost:3000)
-Outpost app:   npm run outpost
+Frag16 Server app:   npm run server
 Web client:    npm run dev:content, npm run dev:server, npm run dev:bridge, then http://localhost:3000/dev/engine?connect=1`);

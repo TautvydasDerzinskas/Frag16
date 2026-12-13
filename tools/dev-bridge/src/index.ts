@@ -1,6 +1,6 @@
 // Development-only stand-in for the per-host WebRTC bridge. It carries the browser engine's UDP
 // packets to one local game server over a WebSocket: one WebSocket message is one UDP datagram.
-// Production uses WebRTC data channels on each Outpost host instead (see docs/game-client.md).
+// Production uses WebRTC data channels on each Frag16 Server host instead (see docs/game-client.md).
 import { createSocket } from "node:dgram";
 import { WebSocketServer, type RawData } from "ws";
 

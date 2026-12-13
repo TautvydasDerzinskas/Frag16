@@ -15,7 +15,7 @@ const gameData = (name: string): string => {
 };
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "outpost-setup-"));
+  dir = mkdtempSync(join(tmpdir(), "frag16-setup-"));
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 

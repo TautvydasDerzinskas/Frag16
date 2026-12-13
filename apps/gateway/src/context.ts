@@ -1,4 +1,4 @@
-import type { Db, Pool, Redis } from "@outpost/db";
+import type { Db, Pool, Redis } from "@frag16/db";
 
 /** Shared handles every route needs. Built once in index.ts, injected so tests can swap them. */
 export type Ctx = {

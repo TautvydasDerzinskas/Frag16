@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, eq, schema } from "@outpost/db";
+import { and, count, eq, schema } from "@frag16/db";
 import { infra } from "@/lib/infra";
 import { getSession } from "@/lib/session";
 

@@ -408,7 +408,7 @@ describe("admin bar: an invite code", () => {
     ...over,
   });
 
-  it("opens with F2 on a server with Outpost's admins, over the buy screen, but not while typing", () => {
+  it("opens with F2 on a server with Frag16 Server's admins, over the buy screen, but not while typing", () => {
     expect(routeKey("F2", true, ctx({}))).toEqual({ take: true, admin: true, buy: undefined });
     expect(routeKey("F2", true, ctx({ buy: { open: true, first: 2 } }))).toMatchObject({
       admin: true,

@@ -1,4 +1,4 @@
-import type { HostState, ServersSnapshot } from "@outpost/protocol";
+import type { HostState, ServersSnapshot } from "@frag16/protocol";
 import { RK, type Redis } from "./redis";
 
 /** Registration facts the snapshot needs, cached next to the live state. */

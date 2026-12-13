@@ -1,11 +1,11 @@
-Project CStrike Licence
+Frag16 Licence
 
 Copyright (c) 2026 Tautvydas Derzinskas. All rights reserved.
 
 This licence covers everything in this repository that is not a third-party component (see "Third-party
 components" below): the source code, the build and release scripts, the designs, the documentation, and the
-programs built from them, including the Outpost desktop app, the Outpost Docker image and the browser game client
-("the Software").
+programs built from them, including the Frag16 Self-hosted Server desktop app, the Frag16 Self-hosted Server
+Docker image and the browser game client ("the Software").
 
 1. No rights except those below
 
@@ -24,9 +24,9 @@ programs built from them, including the Outpost desktop app, the Outpost Docker 
 
 2. What you may do
 
-   a. Download the official, unmodified releases of Outpost published by the copyright holder (the desktop app on
-      the project's releases page and the Docker image in its container registry) and run them to host game
-      servers, for yourself or for anyone who plays on them, free of charge or not.
+   a. Download the official, unmodified releases of Frag16 Self-hosted Server published by the copyright holder
+      (the desktop app on the project's releases page and the Docker image in its container registry) and run them
+      to host game servers, for yourself or for anyone who plays on them, free of charge or not.
    b. Configure those releases through the settings, files and plugins they offer for that purpose.
    c. Play on any server through the official clients.
 

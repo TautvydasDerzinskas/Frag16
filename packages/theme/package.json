@@ -1,8 +1,8 @@
 {
-  "name": "@outpost/theme",
+  "name": "@frag16/theme",
   "version": "0.1.0",
   "private": true,
-  "description": "Retro Panel theme in SCSS: tokens, mixins, primitives and the app shell, shared by the website and Outpost.",
+  "description": "Retro Panel theme in SCSS: tokens, mixins, primitives and the app shell, shared by the website and Frag16 Server.",
   "files": [
     "scss"
   ]

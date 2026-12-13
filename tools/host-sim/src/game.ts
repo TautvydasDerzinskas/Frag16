@@ -1,4 +1,4 @@
-import type { RoundReport } from "@outpost/protocol";
+import type { RoundReport } from "@frag16/protocol";
 
 type Team = "T" | "CT";
 export type SimPlayer = { uid: number; accountId: string | null; team: Team };

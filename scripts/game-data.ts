@@ -1,4 +1,4 @@
-// Links apps/outpost/server-data to a folder holding Valve's game data. Used by setup.ts; Node standard library only.
+// Links apps/server/server-data to a folder holding Valve's game data. Used by setup.ts; Node standard library only.
 import { existsSync, lstatSync, readlinkSync, realpathSync, symlinkSync, unlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 

@@ -1,0 +1,31 @@
+// Frag16 Server's stylesheet: the shared Retro Panel theme in cascade layers, then Frag16 Server's own
+// unlayered rules on top. Built to dist/ui/app.css by scripts/build.ts.
+@use 'sass:meta';
+// The window is never phone-sized (minimum 760px wide); the theme's touch layout reaches only the page in a phone's browser.
+@use '@frag16/theme/scss/tokens' with (
+  $narrow: 599px
+);
+@use '@frag16/theme/scss' as theme;
+@use 'frame';
+@use 'dock';
+@use 'panels';
+@use 'toast';
+@use 'web';
+
+@layer tokens, base, components, shell;
+
+@layer tokens {
+  @include theme.custom-properties;
+}
+
+@layer base {
+  @include meta.load-css('@frag16/theme/scss/base');
+}
+
+@layer components {
+  @include meta.load-css('@frag16/theme/scss/components');
+}
+
+@layer shell {
+  @include meta.load-css('@frag16/theme/scss/shell');
+}

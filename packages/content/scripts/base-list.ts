@@ -1,6 +1,6 @@
 // Regenerates data/base-files.txt from an engine file-open log (the engine test page's "Save file log",
 // written to tools/dev-content/out/<map>-online.json after joining a real server and playing a round).
-//   npm run base-list -w @outpost/content -- tools/dev-content/out/de_dust2-online.json
+//   npm run base-list -w @frag16/content -- tools/dev-content/out/de_dust2-online.json
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

@@ -1,0 +1,152 @@
+# Frag16 Self-hosted Server
+
+Frag16 Self-hosted Server (Frag16 Server for short) is an Electron desktop manager for one native Counter-Strike 1.6 dedicated server on your computer, a trusted LAN or the internet. It uses Xash3D FWGS and the matching CS server module, with no Steam client, Steam login or remote administration service. The same server and its controls also come as a Docker image with a web page (see [Docker](#docker)).
+
+Counter-Strike: Source support is deferred. Its [dedicated server](https://steamdb.info/app/232330/depots/) targets Windows and Linux, and we have not verified a Steam-free option for players.
+
+## On this Mac
+
+Open `~/Applications/Frag16 Self-hosted Server.app` and click **Start server**. The first profile uses `de_dust2`, 16 slots and UDP port 27015. The app waits for an actual server query reply before showing **Online**. Click the address to copy it.
+
+The profile points to `server-data/` in this workspace. Keep that folder in place or select its new location in Settings. The one-time host setup retrieved the shared data for dedicated server app 90 from Valve using anonymous access outside Frag16 Server. The downloader and game data are excluded from the build. Do not distribute the local data with the app.
+
+## Running in the background
+
+On macOS, click the arrow beside **Settings**, minimize the window, or close it. Frag16 Server moves to the menu bar and hides its Dock icon. The server, map timer and status checks stay active while the Mac is awake. The hidden dashboard pauses its clock and receives the latest logs and status when restored.
+
+Click the crosshair and server icon in the menu bar to check the current map and player count, start or stop hosting, copy the address, or choose **Show Frag16 Server**. Opening the application again also restores the same window. Choose **Quit Frag16 Server** to shut down the server and exit. On Windows and Linux, the corresponding menu is in the system tray. On a Linux desktop that shows no status icons, open Frag16 Server again to bring its window back.
+
+## New installations
+
+1. Open **Set up server** and choose **Install engine**. Frag16 Server downloads the current [Xash3D FWGS](https://github.com/FWGS/xash3d-fwgs/releases/tag/continuous) and [CS16Client](https://github.com/FWGS/cs16-client/releases/tag/continuous) builds from GitHub. It checks each archive against the SHA-256 digest in the release metadata and extracts the runtime into the app's per-user storage. The engine is reused on subsequent starts.
+2. Choose **Browse** and select a trusted game-data folder containing both `valve/` and `cstrike/`. Checks include `valve/gfx.wad`, `cstrike/liblist.gam` and the selected map files in `cstrike/maps/`. The engine mounts this folder through its read-only search path. It can execute game configuration from there, so use a trusted installation.
+3. Save settings, then click **Start server**. Click **Stop server** to stop hosting.
+
+Frag16 Server is tested on Apple Silicon macOS, and in CI on x64 Linux and Windows: its unit and desktop tests, then a real server with bots and AMX Mod X's in-server checks. The macOS build is ad-hoc signed for local use and has not been notarized. The package also defines Intel macOS runtime paths, which are untested. The installer uses the OS tar utility, including support for 7z on Windows.
+
+## Hosting and joining
+
+- **Settings** has three sections: **General**, **Game rules** and **Bots**. General changes the server name live. Stop hosting to change player capacity, startup map, network, UDP port or game folder.
+- **Map** selects a startup map while offline. While online it switches maps immediately for everyone, leaving the startup setting intact.
+- **Players** shows names, scores and connected times returned by the engine. Refreshes run every two seconds. A server may withhold the detailed roster.
+- **Map rotation** lets you add, remove and reorder maps. Pick different maps, set 1–180 minutes per entry, enable **Auto-rotate** and save. Changes restart the current timer. Rotation uses elapsed time even on an empty server and can interrupt a round. A map outside the pool runs for 20 minutes before the first entry. The final entry loops to the first.
+- **Console** displays the last 500 lines. Type `help` for the supported commands. Engine startup can log an unknown `room_type` variable while loading a map. The server status comes from its UDP response.
+- **Network** in Settings decides who can join. **This computer only** binds IPv4 loopback. **Local network (LAN)** binds all IPv4 interfaces with LAN mode on (`sv_lan 1`, which turns away addresses outside private networks) and public listing off. Use a trusted network. On multi-interface hosts verify the displayed private IP is on the players' subnet. **Internet, listed publicly** binds all interfaces too, turns LAN mode off and sends heartbeats to Xash3D's master servers (`public 1`), so the server shows in Xash3D clients' internet server list and anyone can join. Players outside your network reach it once the UDP port is forwarded to this computer at your router.
+
+Players need their own compatible game content and [Xash3D FWGS with CS16Client](https://github.com/FWGS/cs16-client#installation). In the client console, enter `connect 127.0.0.1:27015` on this computer or substitute the host's LAN address and selected port. There is no Steam login in the server workflow. Compatibility with arbitrary GoldSrc clients is unverified.
+
+## Game rules and bots
+
+**Game rules** holds friendly fire, the tactical shield, the bomb countdown, team balance, all talk, flashlight, footsteps, kicking team killers and what dead players may watch (by default their own team, through its players' eyes), plus round time (1–9 minutes), freeze time (0–15 seconds), buy time (15 seconds to 5 minutes) and start money ($800–$16,000). New servers use Counter-Strike 1.6's defaults, except for rounds of 2 minutes 30 seconds, no shield, the bomb countdown, and dead players kept to their own team in first person. The rules go into `server.cfg`, so every map keeps them. Saving while the server runs sends only the changed settings to its console, and nothing restarts. Each row's tag says when a change takes effect: **now**, **next round**, or for start money **new players**, since players already in a team keep their own money.
+
+The shield rule needs AMX Mod X, because Frag16 Server's own `frag16_rules` plugin blocks the purchase. So does the bomb countdown: the game hides the round timer once the bomb is planted, and the plugin brings it back a second later, counting down the bomb's fuse (`mp_c4timer`), for every client. Zombie Plague sets flashlight and buy time itself, so those rows are locked while it is on.
+
+**Bots** runs [YaPB](https://github.com/yapb/yapb), which FWGS ships beside the CS server module. Bots fill the server: with **Fill to 6** and 3 people online, 3 bots play, and one leaves each time a person joins. One slot always stays free for the next person. With **Wait for a person** on, an empty server has no bots. Skill runs from Newbie to Godlike. **Bots' team** applies to bots that join after the change. The other settings apply at once. The dock counts people and bots apart (`3 + 3 bots / 16`).
+
+Engines installed before Frag16 Server had bots lack YaPB. Choose **Download YaPB** under **Bots**: it downloads the CS server module again, checks its digest and adds only YaPB. Where AMX Mod X runs, YaPB loads as a Metamod plugin. Elsewhere it loads in front of the game library. For a map without a navigation graph, YaPB downloads one from its graph database on GitHub, checking TLS against the root certificates that ship with Frag16 Server. Nothing is uploaded. Frag16 Server writes YaPB's settings and its own list of bot names to `engine-v1/cstrike/addons/yapb/conf/` on each start.
+
+## AMX Mod X
+
+Frag16 Server builds AMX Mod X for Apple Silicon, Linux x64 and Windows x64. Open **Plugins** while stopped. There, the core, **Ultimate Sounds**, **StatsX**, **Vote kick**, **Grenade drops** and **Admins** are required on every launch. The app upgrades older profiles automatically and preserves optional selections. Each switch saves immediately for that server. Restart hosting to apply changes.
+
+| Plugin | Default | What it does |
+| --- | --- | --- |
+| [Ultimate Sounds 1.7](https://forums.alliedmods.net/showthread.php?t=66006) | Locked on | Announces round starts, streaks and last-player events. The pack includes 12 supplied recordings and three additional [server sound files](https://gamekill.cz/cstrike/sound/misc/). |
+| StatsX | Locked on | Displays round totals, team scores, best score and most damage in the game. Logs round totals in the host console. |
+| Vote kick | Locked on | Lets a dead player with 5 kills ask their team to vote a teammate off. Frag16 Server's own, modelled on [LAN Vote Kick](https://github.com/andygruber/retro-lan). |
+| Grenade drops | Locked on | G drops the grenade in hand for someone else to pick up, and the dead drop all of theirs. Frag16 Server's own. |
+| Admins | Locked on | Owners, admins and moderators who kick, ban, slap, move players, change the map, start map votes and add bots. Frag16 Server's own. |
+| [Zombie Plague](https://forums.alliedmods.net/showthread.php?p=636755) | Off | Game mode. Runs an experimental port of Infection mode. Requires two or more live players. |
+| [Warcraft 3 Frozen Throne](https://github.com/wc3mods/war3ft) | Off | Game mode. Players pick one of nine races, earn XP for kills and objectives, and unlock skills, an ultimate and shop items. Type `/war3menu` in chat. |
+| Welcome message | Off | Greets human players in chat when they join. |
+| Server info | Off | Responds to `/server` in normal or team chat with the current map and player count. |
+
+**StatsX** supports `/me`, `/score`, `/hp`, `/statsme`, `/rank`, `/rankstats` and `/top15` in player chat. A player's `/switch` preference affects only their own HUD. The server continues collecting stats. CSX stores rankings per server in `engine-v1/cstrike/addons/amxmodx/data/csstats.dat`. Names are the ranking key, so using the same name shares a record and changing names starts a different one. Bots are excluded by default.
+
+**Vote kick** starts from the web HUD's button (or K) while dead, from `votekick` in the console, or from `/votekick` in chat. The starter needs 5 kills on the scoreboard and may start one vote every 5 minutes; one vote runs at a time. They pick a human teammate who isn't an admin (`ADMIN_IMMUNITY`). The team's other humans get 30 seconds to press 1 (yes) or 2 (no), with the starter counting as yes. It passes with 60% of the voters and at least 2 yes, so a team needs 3 humans. The player is kicked and kept out for 5 minutes. Players are recognised by their Xash3D ID, not their address, since web players all arrive through the host's bridge. Waits and kicks last through a map change, in `engine-v1/cstrike/addons/amxmodx/data/votekick.ini`.
+
+**Grenade drops** lets G (the game's `drop`) throw the grenade in hand on the floor like a gun, one at a time: with two flashbangs, one drops and the other stays in hand. A grenade with its pin pulled can't be dropped. The dead drop every grenade they carried, through ReGameDLL's own `mp_nadedrops 2`, which the plugin turns on. Anyone who can carry it picks it up by walking over it.
+
+**Admins** come in three roles. A moderator slaps, slays, moves players between teams, kicks, bans for up to a day and starts a map vote. An admin also changes the map, restarts the round, adds and removes bots, bans for longer and makes moderators. The owner also makes admins and takes roles away. No one can act on another admin in game, and only the host makes owners. Every action is announced in chat. With no Steam accounts, the web client gives each player a secret of its own for each server, which the server keeps only as a SHA-256 hash; desktop clients sign in by name and password (`setinfo _pw`), and the name is then reserved. Admins, invite codes and bans are kept in `engine-v1/cstrike/addons/amxmodx/data/frag16_admins.ini`.
+
+To make yourself the owner, open **Settings › Admins**, choose Owner and **Create invite code**, then type `/admin` and the code in the game's chat within 10 minutes; no one else sees it. The same page lists the admins, cancels invite codes, adds desktop players by name and password, and lifts bans. On the **Players** tab, each player's ⋯ menu gives them a role, moves them to a team, kicks or bans them. Changes apply at once: while the server runs Frag16 Server sends them to the admin plugin, and while it's stopped it edits the file itself.
+
+**Game modes.** Zombie Plague and War3FT each change the whole game, so only one can run on a server. Turning one on in **Plugins** turns the other off. War3FT also loads the AMX Mod X `engine` and `fun` modules. Player XP isn't saved between maps (`wc3_save_xp 0`).
+
+In Infection mode one random player starts as a zombie. Zombies glow green and infect humans on contact during an attack. The last human takes normal damage to allow a round to finish. This port uses the standard models. It omits the full mod's classes, other game modes, extra items and extension system. See [native plugin notes](native/README.md) for source credits, audio details and build limitations.
+
+**Loaded** means the native core reported startup. Use **List in console** or `amxx plugins` to see which scripts actually ran. The console also accepts `amxx version`, `amxx modules` and `meta list` when enabled. The app keeps one server per Electron user-data directory. Each directory owns its own `server.json` selections and `engine-v1/cstrike/addons/` tree. It can share the read-only game folder with another profile. Use distinct UDP ports for simultaneous processes. There is no in-app multi-server selector yet.
+
+The experimental build combines [FWGS Metamod-P](https://github.com/FWGS/metamod-p) and the [AMX Mod X 1.10 core](https://github.com/alliedmodders/amxmodx) with a 64-bit Pawn interpreter. It only loads selections from the bundled catalog in a managed installation. Keep the engine and game directories trusted. Frag16 Server regenerates its config files on startup and leaves plugin data and logs in the server folder. Move any existing unmanaged `addons` folder aside before starting the server.
+
+Precompiled 32-bit scripts need recompiling from trusted `.sma` source. The build omits the standard admin pack, third-party native modules, dynamic natives, JIT, Valve filesystem API and engine-specific hooks such as cvar binding and the newer disconnect forwards. Plugins requiring these APIs need additional porting. No Steam client or login is required.
+
+### Adding a bundled plugin
+
+1. Place reviewed, core-only Pawn source in `native/plugins/` alongside the examples. Use a short lowercase filename such as `example.sma`.
+2. Add the matching ID (`example`), display name and description to `catalog` in `src/main/amxx.ts`. Selection is per profile. No renderer-supplied paths or native libraries are accepted.
+3. With Python 3.9+ and Git, on an Apple Silicon Mac with the Xcode command line tools, on Linux x64 with clang and the zlib headers, or on Windows x64 with LLVM's clang and Visual Studio's C++ build tools, run `npm run build:amxx`, then `npm start`. Enable the new entry under **Plugins** and verify it after a map change. Rebuild the desktop package to update an installed copy.
+
+`native/build.py` fetches pinned Git revisions for AMX Mod X, AMTL, Metamod-P and the HL SDK into an ignored cache. It patches fresh source exports, compiles the libraries and Pawn compiler, then packages 8-byte-cell plugin images. Packaging runs this step automatically on each. The bundle includes upstream license notices, modified Metamod and AMX sources, build patches and plugin source under the app's resources, in `amxx-darwin-arm64/`, `amxx-linux-x64/` or `amxx-win32-x64/`. Other platforms keep the direct server launch.
+
+## Docker
+
+The Docker image runs the same server, with AMX Mod X and YaPB, and serves Frag16 Server's controls as a web page on port 8080: the same tabs as the app, with a phone layout. It also serves the play page at `/play/` (built from `apps/play`), which joins the server from the browser: **Play** in the header opens it while the server is online. Its game reaches the server through a WebSocket at `/play/socket` that only the page's own origin may open, bridged to the server's UDP port on the container's loopback. CI publishes it to `ghcr.io/tautvydasderzinskas/frag16-server` with each Frag16 Server release, the same version as the desktop apps on that release (see [Releases](../../docs/DEVELOPMENT.md#releases)), tagged with that version (`1.2.3`), its minor and major lines (`1.2`, and `1` from 1.0 on) and `latest`, which is always the newest release. Commits that make no release publish no image. It runs on Linux x64 hosts.
+
+```sh
+docker run -d --name frag16-server --restart unless-stopped \
+  -p 8080:8080 -p 27015:27015/udp -v frag16-server:/data \
+  ghcr.io/tautvydasderzinskas/frag16-server
+```
+
+Open `http://<host>:8080/`. On the first run the page offers to download the game data: SteamCMD, in the image, fetches dedicated server app 90 anonymously into the volume, retrying up to five times. To use game data you already have, mount a folder holding `valve/` and `cstrike/` at `/data/game` instead. The engine reads it through its read-only search path, so it must be a trusted installation.
+
+The `/data` volume keeps the settings, the engine folder and the game data. The engine comes from the image and is copied into the volume when an image update brings a different one; files Frag16 Server added there stay. `docker stop` stops the game server cleanly before the container exits.
+
+The server is listed on Xash3D's master servers unless you set `FRAG16_LISTED=0`. Players on the internet reach it when the host's UDP port is reachable: forward it at the router if the host is behind one. Publish the port under the same number on both sides of `-p`. To use another port, change **UDP port** in Settings and publish that one (`-p 27016:27016/udp`).
+
+**The page has no sign-in yet.** Anyone who reaches port 8080 can start, stop and reconfigure the server, type console commands and play from the browser. Publish it only to a network you trust, or bind it to the host (`-p 127.0.0.1:8080:8080`) and reach it through an SSH tunnel. Behind a reverse proxy, pass WebSocket upgrades through for `/play/socket`. The events stream at `/api/events` sends `X-Accel-Buffering: no`, so nginx passes live updates on without buffering them.
+
+| Variable | Default | What |
+|---|---|---|
+| `FRAG16_LISTED` | listed | `0` keeps the server off the master servers |
+| `FRAG16_GAME_DATA` | unset | `steam` downloads missing game data at start, for hosts that never open the page |
+| `FRAG16_WEB_PORT` | `8080` | The page's TCP port inside the container |
+
+To build the image yourself, run `docker build --platform linux/amd64 -f apps/server/Dockerfile -t frag16-server .` from the repository root. It builds AMX Mod X as CI does, downloads the engine from FWGS's releases, and builds the play page in the root workspace (`npm run build -w @frag16/play`), which fetches the Counter-Strike client build from jsDelivr and checks it against its pins; Valve's game data is never in the image. CI builds it on every run, passing in the engine it keeps cached and the AMX Mod X its `amxx` job built (`--build-context engine=… --build-context amxx=…`), so its image build downloads nothing from GitHub, and checks it with `tests/docker-smoke.ts`: the first-run download offer, then a server started from the page's API that answers queries with AMX Mod X loaded, a play page that lists the map's files and reaches the server through its bridge, and a server that stops on `docker stop`. Run it locally with `node tests/docker-smoke.ts <image> <folder holding valve and cstrike>`. For development without Docker, `node scripts/install-engine.ts <folder>` installs a stamped engine, and `FRAG16_DATA=<data folder> FRAG16_ENGINE=<that folder> npm run start:web` serves the page; build the play page with `npm run build -w @frag16/play -- apps/server/dist-web/play` from the repository root to serve it too.
+
+If GitHub creates the package as private on its first publish, its owner makes it public once, in the package's settings under **Change visibility**.
+
+## Development
+
+Use Node.js 24 or newer and npm. The app has no production npm dependencies.
+
+```sh
+npm ci
+# On Apple Silicon, Linux x64 or Windows x64, build the required plugins before the first development launch.
+npm run build:amxx
+npm start            # builds dist/ and opens the app
+npm run typecheck
+npm test
+npm run test:desktop
+npm run dist
+```
+
+The app is TypeScript and SCSS. `npm run build` (`scripts/build.ts`) bundles it into `dist/` with esbuild and Dart Sass; `dist/` is build output and isn't committed.
+
+| Folder | What |
+|---|---|
+| `src/main/` | Main process: settings, launch plan, engine install, server process, UDP queries, tray. `controller.ts` holds what the window asks for, shared by Electron and the web server |
+| `src/preload/` | Sandboxed preload exposing the typed `window.frag16` API |
+| `src/renderer/` | The window (layout A, "launcher tabs"): one module per tab, pure view logic in `view.ts` and `format.ts` |
+| `src/renderer/styles/` | SCSS on the shared Retro Panel theme (`packages/theme`), loaded in cascade layers |
+| `src/web/` | The Docker image's web server: the controller's channels as `POST /api/<channel>`, its events over server-sent events, and the play page (`play.ts` loads `apps/play`'s server side and says what it may use) |
+| `src/shared/` | Types shared by all of them |
+
+The desktop test runs Electron with a temporary profile. After `npm run build:amxx`, set `AMXX=1` to include plugin controls and persistence. In live mode this also tests switching off a single plugin, then disabling Infection and verifying Ultimate Sounds, StatsX, Vote kick, Grenade drops and Admins remain running. Set `ENGINE` to an existing trusted engine directory to copy it for the test and skip downloading. Set `LIVE=1` to install the runtime into that profile and exercise a real server with local `server-data/` on UDP 27057. Set `ROTATE=1` as well to test a one-minute transition with the macOS dashboard minimized. The default tests use synthetic player replies and require loopback socket access.
+
+Run `npm run icons` after editing `src/assets/mark.svg` or `build/tray.svg`. Packaging regenerates the PNGs automatically.
+
+The main process owns configuration, downloads, process control and UDP queries. A sandboxed renderer calls a small preload API. Settings are persisted in `server.json` in Electron's user-data directory, alongside `engine-v1/`. The writable engine directory contains an app-managed `cstrike/server.cfg` regenerated on start. On macOS these paths are under `~/Library/Application Support/Frag16 Self-hosted Server/`; on first start the app moves `engine-v1/` and `server.json` over from an older `Outpost` folder.
+
+Browser play goes through the play page (`apps/play`) and its WebSocket bridge to the server's UDP port. Keep desktop management IPC local and separate from game traffic.

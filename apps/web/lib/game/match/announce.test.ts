@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { markLine, parseAnnouncement, STREAKS } from "./announce";
 
 // The plugin's own words (our files, not Valve's), so a change to them shows up here.
-const plugin = join(import.meta.dirname, "../../../../outpost/native");
+const plugin = join(import.meta.dirname, "../../../../server/native");
 const source = readFileSync(join(plugin, "plugins/ultimate_sounds.sma"), "utf8");
 const dictionary = Object.fromEntries(
   readFileSync(join(plugin, "ultimate_sounds.txt"), "utf8")

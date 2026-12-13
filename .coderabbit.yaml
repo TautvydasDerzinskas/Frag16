@@ -71,7 +71,7 @@ reviews:
 
     - path: "apps/gateway/**"
       instructions: |
-        Fastify API that Outpost hosts call. Treat every host as untrusted: check that each request is authenticated
+        Fastify API that Frag16 Server hosts call. Treat every host as untrusted: check that each request is authenticated
         to its own server, validated with packages/protocol schemas before use, rate limited, and that round
         reports stay idempotent (serverId, sessionId, seq). Flag anything that lets one host write another host's
         server or players' stats.
@@ -90,19 +90,19 @@ reviews:
 
     - path: "packages/protocol/**"
       instructions: |
-        The wire contract between the web platform and Outpost hosts, also exported as JSON Schema for Outpost.
-        Flag changes that break hosts already running an older Outpost (removed or renamed fields, narrowed types,
+        The wire contract between the web platform and Frag16 Server hosts, also exported as JSON Schema for Frag16 Server.
+        Flag changes that break hosts already running an older Frag16 Server (removed or renamed fields, narrowed types,
         new required fields) unless the change versions the message.
 
-    - path: "apps/outpost/**"
+    - path: "apps/server/**"
       instructions: |
-        Outpost is an Electron app that runs Xash3D dedicated servers with Metamod-P and AMX Mod X. Check that the
+        Frag16 Server is an Electron app that runs Xash3D dedicated servers with Metamod-P and AMX Mod X. Check that the
         renderer stays isolated (contextIsolation, no nodeIntegration, only the preload API), that IPC input is
         validated in the main process, that nothing reaches the server's command line or console unvalidated
-        (command injection through names, maps or plugin IDs), and that Outpost never writes into the shared,
+        (command injection through names, maps or plugin IDs), and that Frag16 Server never writes into the shared,
         read-only game folder: each server owns its engine root.
 
-    - path: "apps/outpost/native/**"
+    - path: "apps/server/native/**"
       instructions: |
         C++ native code and patches for AMX Mod X, Metamod-P and plugins, built for Apple Silicon (64-bit) against
         pinned upstream revisions. Check memory safety, 32/64-bit assumptions (pointer size, cell width), natives
@@ -130,7 +130,7 @@ knowledge_base:
     filePatterns:
       - "README.md"
       - "docs/game-client.md"
-      - "apps/outpost/README.md"
+      - "apps/server/README.md"
 
 chat:
   # Replies in a review thread don't start an answer: the next review checks each fix instead.

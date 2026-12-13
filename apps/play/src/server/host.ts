@@ -1,5 +1,5 @@
-// The play page's server side, which Outpost's Docker image mounts at /play/ (apps/outpost/src/web/play.ts): the page,
-// the server it joins (server.json), the game's content (packages/content) and the bridge to the server.
+// The play page's server side, which Frag16 Server's Docker image mounts at /play/ (apps/server/src/web/play.ts): the
+// page, the server it joins (server.json), the game's content (packages/content) and the bridge to the server.
 import { readFileSync } from "node:fs";
 import type { OutgoingHttpHeaders, ServerResponse } from "node:http";
 import { join, resolve, sep } from "node:path";
@@ -10,9 +10,9 @@ import {
   parseFileList,
   pluginPrecache,
   sendContent,
-} from "@outpost/content/node";
-import { catalog } from "../../../outpost/src/main/amxx.ts";
-import type { PlayContext, PlayHost } from "../../../outpost/src/web/play.ts";
+} from "@frag16/content/node";
+import { catalog } from "../../../server/src/main/amxx.ts";
+import type { PlayContext, PlayHost } from "../../../server/src/web/play.ts";
 import { createBridge } from "./bridge";
 
 /** The play folder's layout, as scripts/build.ts writes it. */
@@ -23,7 +23,7 @@ export const LAYOUT = {
   baseList: "base-files.txt",
 } as const;
 
-// As Outpost's own pages: not framed by other sites, and responses are what they say they are.
+// As Frag16 Server's own pages: not framed by other sites, and responses are what they say they are.
 const HEADERS: OutgoingHttpHeaders = {
   "Content-Security-Policy": "frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",

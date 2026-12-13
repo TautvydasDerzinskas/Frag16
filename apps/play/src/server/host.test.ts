@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { PlayServer } from "../../../outpost/src/web/play.ts";
+import type { PlayServer } from "../../../server/src/web/play.ts";
 import { createPlayHost, LAYOUT, pageFile } from "./host";
 
 let dir: string;
@@ -19,7 +19,7 @@ function put(path: string, data: string): void {
   writeFileSync(file, data);
 }
 
-/** The play host behind a web server that mounts it as Outpost's does, at /play/. */
+/** The play host behind a web server that mounts it as Frag16 Server's does, at /play/. */
 async function serve(): Promise<string> {
   const host = createPlayHost({
     dir: join(dir, "play"),
@@ -28,7 +28,7 @@ async function serve(): Promise<string> {
     running: () => running,
   });
   http = createServer((req, res) => {
-    const url = new URL(req.url ?? "/", "http://outpost");
+    const url = new URL(req.url ?? "/", "http://frag16");
     host.request(req, res, url.pathname.slice("/play/".length), url.searchParams);
   });
   http.on("upgrade", host.upgrade);

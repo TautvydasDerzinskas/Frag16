@@ -11,7 +11,7 @@ const ci = parse(readFileSync(join(import.meta.dirname, "..", ".github", "workfl
 const publish = ci.jobs.publish!;
 const step = (action: string) => publish.steps.find((s) => s.uses?.startsWith(action))!;
 
-describe("Outpost's Docker image on GHCR", () => {
+describe("Frag16 Server's Docker image on GHCR", () => {
   it("is published only with a release, so latest is always the newest release", () => {
     expect(publish.needs).toContain("release");
     expect(publish.if).toContain("needs.release.outputs.version != ''");

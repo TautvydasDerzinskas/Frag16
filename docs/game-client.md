@@ -1,7 +1,7 @@
 # Game client: loading and caching
 
 How the browser client gets the engine and game files onto a player's device, and keeps them
-there. Decided on 2026-12-12: **Outpost hosts serve the game files; the web serves only our own
+there. Decided on 2026-12-12: **Frag16 Server hosts serve the game files; the web serves only our own
 engine build and a list of file fingerprints.** The game screen is option C (full screen with a
 side panel) from `design/game-screen.html`.
 
@@ -11,24 +11,24 @@ side panel) from `design/game-screen.html`.
 | --- | --- | --- |
 | Site pages, engine and client WebAssembly (about 2 MB compressed) | Web, behind a CDN | Our own GPL build; needed before any server is chosen |
 | Fingerprint list for the standard game files | Web | Lets the browser check what a host sends |
-| Standard game files (core packs, map packs) | The Outpost host you join, over its WebRTC bridge | Every host already has them; the web stores no Valve content |
+| Standard game files (core packs, map packs) | The Frag16 Server host you join, over its WebRTC bridge | Every host already has them; the web stores no Valve content |
 | Server custom content (AMXX models, sounds, custom maps) | The same host, same channel | Only that server has them |
 | Shop items (skins) | Web | Our own files |
 
 The loader asks for a file by fingerprint and tries, in order: the device cache, the host being
 joined, and an optional central mirror (off unless we turn it on).
 
-## Outpost's play page (`apps/play`)
+## Frag16 Server's play page (`apps/play`)
 
-Outpost's Docker image also serves the game itself at `/play/`, so whoever runs it can play on their own server from
+Frag16 Server's Docker image also serves the game itself at `/play/`, so whoever runs it can play on their own server from
 a browser, without the site. **Play** in the image's page header opens it while the server is online.
 
 - **Page:** the web app's game screen (`components/game`, `lib/game`) bundled with esbuild, with `next/link` as a
-  plain link. It reads the server's name and map from `/play/server.json` and leaves to Outpost's page.
+  plain link. It reads the server's name and map from `/play/server.json` and leaves to Frag16 Server's page.
 - **Content:** the same protocol as the dev content server (`manifest.json`, `engine/`, `files/`, `custom/`), from
-  `@outpost/content/node`'s content host, which `tools/dev-content` uses too: game files from the image's game data,
+  `@frag16/content/node`'s content host, which `tools/dev-content` uses too: game files from the image's game data,
   custom files from the server's own `cstrike` folder, and the engine and client builds that ship in the image.
-- **Bridge:** a bridge target of kind `outpost`, a WebSocket at `/play/socket` with one message per datagram, as the
+- **Bridge:** a bridge target of kind `server`, a WebSocket at `/play/socket` with one message per datagram, as the
   dev bridge. Only the page's own origin may open it. Each browser gets a UDP socket on the container's loopback that
   passes back only the server's datagrams.
 - **Plain HTTP:** a page on another address than `localhost` without HTTPS has no Web Crypto and no Cache Storage. The
@@ -51,7 +51,7 @@ builds identical packs, so the fingerprints match everywhere and hosts mostly se
 
 ## Measured sizes
 
-From the local install in `apps/outpost/server-data` and the published WASM builds (December 2026).
+From the local install in `apps/server/server-data` and the published WASM builds (December 2026).
 
 | What | Raw | Compressed |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ Built so far: the per-file manifest with SHA-256 per file, and texture WADs trim
 (`wad.ts`, `bsp.ts`, `select.ts`). The packs below are still the plan for the core files. A shared package,
 run in two places:
 
-- **Outpost** runs it on the host's own game folder, once per change of that folder, and keeps
+- **Frag16 Server** runs it on the host's own game folder, once per change of that folder, and keeps
   the packs in user data. The bridge serves them.
 - **Our CI** runs it on a reference install to produce the fingerprint list. CI publishes the list
   only, never the files.
@@ -95,7 +95,7 @@ settings, no host-specific paths.
   original name or assembles one from all loaded maps.
 - **Fingerprint list.** `{ version, packs: [{ id, kind, sha256, size, files }], maps: { de_dust2: packId } }`.
 
-## Bridge file channel (Outpost, see `index-todo.html` D7–D9)
+## Bridge file channel (Frag16 Server, see `index-todo.html` D7–D9)
 
 - A reliable, ordered data channel `files` next to the unreliable game channel, on the same WebRTC
   connection the player opens to play. No certificate and no extra port.
@@ -109,12 +109,12 @@ settings, no host-specific paths.
 
 The content protocol is `ContentManifest` in `packages/protocol` (`content.ts`): per-file SHA-256 rather than
 packs, so a file shared by many maps and servers is stored once. `tools/dev-content` serves it for the dev
-server; Outpost will serve the same over the bridge (index-todo D7, D9).
+server; Frag16 Server will serve the same over the bridge (index-todo D7, D9).
 
 1. `session.ts` fetches `manifest.json?map=…`: engine modules, the map's game files (texture WADs trimmed to
-   what the map uses, by `@outpost/content`) and the server's own files (`custom`).
+   what the map uses, by `@frag16/content`) and the server's own files (`custom`).
 2. `content/plan.ts` orders the work: engine modules first, then shared files, then the map and custom files,
-   biggest first, skipping hashes already in Cache Storage (`content/store.ts`, `outpost-content-v1`).
+   biggest first, skipping hashes already in Cache Storage (`content/store.ts`, `frag16-content-v1`).
 3. `content/download.ts` streams each file and checks size and SHA-256 before storing and using it.
 4. The engine boots from the module bytes as soon as they are in (`engine/boot.ts`), while game files keep
    downloading; each file is written into the engine's file system as it arrives.
@@ -154,12 +154,12 @@ any server, because they read what the server already sends every client:
 - **Under the clock** one band shows, in our style, what the game and plugins would print over the middle of the
   screen: Ultimate Sounds' announcements (`match/announce.ts`), the game's "bomb planted", and a round's end, its
   result from the game's centre message with StatsX's awards and team numbers from its HUD text (`match/roundEnd.ts`).
-- **Vote kick** (`match/voteKick.ts`): Outpost's plugin sends each player whether they may start one as StatusValue
+- **Vote kick** (`match/voteKick.ts`): Frag16 Server's plugin sends each player whether they may start one as StatusValue
   slots 42 and 43. While dead, a button above the spectator bar runs `votekick` (or K) once the server says it's
   ready, and otherwise says why not: kills still needed, a wait counting down, a vote already on, a team too small.
   The vote itself is the plugin's menu, 1 yes or 2 no.
 - **Admin command bar** (`match/admin.ts`, `match/adminBar.ts`, `overlay/AdminBar.tsx`; `design/admin-menu.html`,
-  option C): on servers with Outpost's admin plugin, F2 opens one search box at the top of the screen, and so does the
+  option C): on servers with Frag16 Server's admin plugin, F2 opens one search box at the top of the screen, and so does the
   console key (`, ~) for admins (for anyone else it does nothing); the pause bar's
   Admin menu button and an F2 key in the spectator bar open it too. With nothing typed it lists what the admin may
   do: commands (restart the round, a map vote, bots), players, then maps, each map with when it last ran. Typing
@@ -170,14 +170,14 @@ any server, because they read what the server already sends every client:
   reach the game, so a key held as it opened is let go. The plugin sends each player's role as StatusValue slot 44,
   and the bar asks for its lists with `oa_list`, whose answer comes back as console lines starting `[oa] ` (each
   under AMX Mod X's 125-byte console limit) that never reach the console. The bar offers only what the role allows,
-  by the rules in `outpost_admin.inc`, and the plugin still decides. A player without a role gets a box for an
+  by the rules in `frag16_admin.inc`, and the plugin still decides. A player without a role gets a box for an
   invite code instead (`admin CODE`). The server knows an admin again by a secret this browser keeps per server
   (`lib/game/adminKey.ts`) and sends as userinfo `_oa` when joining; the plugin keeps only its hash.
 - **War3FT's XP** (`match/war3.ts` parseWar3Award, xpNote; `design/hud-feed-notices.html`, option C): its chat lines
   about XP gained or lost ("You have been awarded 25 XP for killing the enemy") and its "You gained a Level" show in
   the War3FT panel for 3.2 seconds, parts that come within 1.5 seconds added up: the panel glows, its XP count runs up
   with the ring, and "+35 XP · Kill · Headshot" shows beside the count (red for XP lost; gold, with the level badge
-  popping, for a level). Outpost turns on War3FT's kill XP lines (`wc3_show_kill_obj`). While dead the panel shows the
+  popping, for a level). Frag16 Server turns on War3FT's kill XP lines (`wc3_show_kill_obj`). While dead the panel shows the
   player watched, so the lines stay in the chat then.
 - **Kill feed** (`match/killFeed.ts`, `overlay/KillFeed.tsx`; `design/hud-feed-notices.html`, option A): ours on
   every server, so the game never draws its own. A glass row per death: the killer, the game's own weapon picture
@@ -232,7 +232,7 @@ any server, because they read what the server already sends every client:
   `navigator.connection.saveData` is on or the connection is 2G.
 - **Play pressed:** downloads start at once. The guest notice and Log in sit on the loading strip,
   so logging in costs no waiting.
-- **In game:** Outpost adds `nextMap` to its `state` message (index-todo C6). The client fetches
+- **In game:** Frag16 Server adds `nextMap` to its `state` message (index-todo C6). The client fetches
   that map pack over the open connection before the change.
 - Game files are not prefetched while browsing the list: that would mean connecting to hosts the
   player may never join.

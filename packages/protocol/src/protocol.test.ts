@@ -81,7 +81,7 @@ describe("content manifest", () => {
   });
 
   it("accepts game paths under valve/ and cstrike/", () => {
-    expect(ContentManifest.parse(manifest("cstrike/sound/outpost/headshot9.wav")).custom).toEqual([]);
+    expect(ContentManifest.parse(manifest("cstrike/sound/frag16/headshot9.wav")).custom).toEqual([]);
     expect(GamePath.safeParse("valve/gfx.wad").success).toBe(true);
     expect(GamePath.safeParse("cstrike/maps/de_dust2.bsp").success).toBe(true);
   });

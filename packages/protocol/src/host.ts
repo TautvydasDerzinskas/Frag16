@@ -21,7 +21,7 @@ export const ServerRegistration = z.object({
     .max(6)
     .default([]),
   password: z.boolean().default(false),
-  outpostVersion: z.string().max(32).optional(),
+  appVersion: z.string().max(32).optional(),
 });
 export type ServerRegistration = z.infer<typeof ServerRegistration>;
 
@@ -36,7 +36,7 @@ export const RosterEntry = z.object({
 const Hello = z.object({
   type: z.literal("hello"),
   serverId: ServerId,
-  outpost: z.string().max(32),
+  app: z.string().max(32),
   bridgeProtocol: z.int().min(0).optional(),
   bridgePort: z.int().min(1).max(65535).optional(),
 });

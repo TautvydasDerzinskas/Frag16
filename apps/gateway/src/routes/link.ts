@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { eq, markUnlinked, schema, writeState } from "@outpost/db";
-import { HostMessage, LIMITS, type WebToHost } from "@outpost/protocol";
+import { eq, markUnlinked, schema, writeState } from "@frag16/db";
+import { HostMessage, LIMITS, type WebToHost } from "@frag16/protocol";
 import type { FastifyInstance } from "fastify";
 import type { WebSocket } from "ws";
 import type { Ctx } from "../context";

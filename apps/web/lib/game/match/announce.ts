@@ -1,4 +1,4 @@
-// The Ultimate Sounds plugin's announcements (apps/outpost/native/plugins/ultimate_sounds.sma), read from its HUD
+// The Ultimate Sounds plugin's announcements (apps/server/native/plugins/ultimate_sounds.sma), read from its HUD
 // text so our HUD can show them in its own style (design/hud-radio-streaks.html, option C): kill streaks, headshots,
 // knife kills, the last player standing and a 1 vs 1. Its sounds stay as they are. Pure, so every line is tested.
 import type { SplatSpec } from "./blood";

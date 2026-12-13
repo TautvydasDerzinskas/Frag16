@@ -1,0 +1,232 @@
+// The page in a browser, served by the Docker image (html.web), and its phone layout. The desktop window is never
+// narrower than 760px, so the narrow rules only ever reach the browser.
+@use '@frag16/theme/scss' as theme;
+
+// A container fixes its game folder and its network (FRAG16_LISTED decides the listing), so those choices go away.
+// The address moves to the header, where it stays on every tab.
+.web {
+  label:has(#access),
+  #warning,
+  #browse,
+  .dock #address {
+    display: none;
+  }
+
+  .titlebar {
+    -webkit-app-region: no-drag;
+  }
+}
+
+#headerAddress {
+  max-width: 50%;
+
+  .mono {
+    @include theme.ellipsis;
+  }
+}
+
+// The first run: a plate over the app until the game data is in place (option B).
+.setup {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: auto;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+
+  &[hidden] {
+    display: none;
+  }
+
+  .plate {
+    display: grid;
+    gap: 12px;
+    width: min(440px, 100%);
+    padding: 20px;
+    background: var(--panel);
+    box-shadow: var(--drop);
+  }
+
+  .mark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    h2 {
+      margin: 0;
+      font: bold 18px/1.2 var(--title);
+      color: var(--bright);
+    }
+  }
+
+  .steps {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--row);
+
+    > div {
+      display: grid;
+      gap: 6px;
+      justify-items: start;
+    }
+
+    b {
+      color: var(--bright);
+    }
+
+    .hint {
+      overflow-wrap: anywhere;
+    }
+
+    .n {
+      font-weight: bold;
+      color: var(--muted);
+    }
+
+    &.done .n {
+      color: var(--good);
+    }
+
+    .bar {
+      justify-self: stretch;
+    }
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
+
+$bar: 56px;
+
+@include theme.narrow {
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+  }
+
+  // The page grows with its content and scrolls, as the theme lays phones out (Frag16 Server's window fixes the
+  // height).
+  .app {
+    height: auto;
+    min-height: 100dvh;
+    padding-block-end: calc(#{$bar} + env(safe-area-inset-bottom));
+  }
+
+  .titlebar .muted {
+    display: none;
+  }
+
+  // Option B: every tab in a bar along the bottom, within reach of a thumb.
+  .tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 0;
+    height: calc(#{$bar} + env(safe-area-inset-bottom));
+    padding: 0 0 env(safe-area-inset-bottom);
+    overflow: visible;
+    background: var(--panel-2);
+    border-top: 1px solid var(--hi);
+
+    .tab,
+    .tab[aria-selected='true'] {
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      height: $bar;
+      margin: 0;
+      padding: 0 2px;
+      font-size: 10px;
+      background: none;
+      border: 0;
+
+      svg {
+        width: 18px;
+        height: 18px;
+      }
+    }
+
+    .tab[aria-selected='true'] {
+      color: var(--accent-text);
+      box-shadow: inset 0 2px 0 var(--accent);
+    }
+  }
+
+  // A column where the dock's card keeps its own height and the tab's content takes the rest.
+  .frame {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .main {
+    flex: 1;
+  }
+
+  // The dock's card (status, name, Start/Stop) leads the Server tab; the header carries the address.
+  .app:has(#server:not([hidden])) .dock {
+    display: flex;
+    order: -1;
+  }
+
+  .dock {
+    > .hdr,
+    > .pad {
+      display: none;
+    }
+  }
+
+  .statusbar {
+    display: none;
+  }
+
+  // Settings: the sections in a row above the chosen one's page.
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .sections {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  // Four sections share the row, so they go by name alone.
+  .section {
+    justify-content: center;
+    height: 36px;
+    white-space: nowrap;
+
+    svg {
+      display: none;
+    }
+  }
+
+  .log-box,
+  #terminal .log {
+    min-height: 50dvh;
+  }
+
+  .toast {
+    inset-block-end: calc(#{$bar} + 12px + env(safe-area-inset-bottom));
+  }
+}

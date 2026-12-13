@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    // The dev server imports Outpost's TypeScript sources (apps/outpost/src/main) directly.
+    // The dev server imports Frag16 Server's TypeScript sources (apps/server/src/main) directly.
     "allowImportingTsExtensions": true
   },
   "include": ["src"]

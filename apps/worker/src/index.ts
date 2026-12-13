@@ -1,5 +1,5 @@
 import { hostname } from "node:os";
-import { createPool, createRedis, loadRootEnv, RK } from "@outpost/db";
+import { createPool, createRedis, loadRootEnv, RK } from "@frag16/db";
 import { pino } from "pino";
 import { holdLease } from "./lock";
 import { dailyUpkeep, trimRoundsStream } from "./maintenance";

@@ -1,5 +1,5 @@
 {
-  "$id": "https://outpost.invalid/schema/round-report.json",
+  "$id": "https://frag16.invalid/schema/round-report.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {

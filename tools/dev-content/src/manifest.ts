@@ -1,7 +1,7 @@
 // The dev content server's content (packages/content ContentHost): the local game folder, the engine and client
-// builds, and the dev game server's own files. Outpost's play page serves the same from its Docker image.
-import { buildFiles, createContentHost, pluginPrecache } from "@outpost/content/node";
-import { catalog } from "../../../apps/outpost/src/main/amxx.ts";
+// builds, and the dev game server's own files. Frag16 Server's play page serves the same from its Docker image.
+import { buildFiles, createContentHost, pluginPrecache } from "@frag16/content/node";
+import { catalog } from "../../../apps/server/src/main/amxx.ts";
 import { BASE_LIST, ENGINE_DIR, GAME_DIR, SERVER_DIR, VENDOR_DIR } from "./paths.js";
 
 export const content = createContentHost({

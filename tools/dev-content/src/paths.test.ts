@@ -12,8 +12,13 @@ describe("SERVER_DIR", () => {
     const own = await import("./paths.js");
     expect(own.SERVER_DIR).toBe(join(own.ROOT, ".cache", "dev-server", "engine", "cstrike"));
     vi.resetModules();
-    vi.stubEnv("DEV_SERVER_DIR", "/Users/someone/Library/Application Support/Outpost/engine-v1/cstrike");
+    vi.stubEnv(
+      "DEV_SERVER_DIR",
+      "/Users/someone/Library/Application Support/Frag16 Self-hosted Server/engine-v1/cstrike",
+    );
     const other = await import("./paths.js");
-    expect(other.SERVER_DIR).toBe("/Users/someone/Library/Application Support/Outpost/engine-v1/cstrike");
+    expect(other.SERVER_DIR).toBe(
+      "/Users/someone/Library/Application Support/Frag16 Self-hosted Server/engine-v1/cstrike",
+    );
   });
 });

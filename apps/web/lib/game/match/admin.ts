@@ -1,7 +1,8 @@
-// Outpost's admins (apps/outpost/native/plugins/outpost_admin.sma). The plugin sends each player's role in StatusValue
-// slot 44 whenever it changes. An admin's command bar asks for the players and maps with oa_list, and the answer comes
-// back as console lines starting "[oa] ", read here and kept out of the console. The rules mirror outpost_admin.inc,
-// so the bar offers only what the plugin allows; the plugin still decides. Pure, so it is unit tested.
+// Frag16 Server's admins (apps/server/native/plugins/frag16_admin.sma). The plugin sends each player's role in
+// StatusValue slot 44 whenever it changes. An admin's command bar asks for the players and maps with oa_list, and the
+// answer comes back as console lines starting "[oa] ", read here and kept out of the console. The rules mirror
+// frag16_admin.inc, so the bar offers only what the plugin allows; the plugin still decides. Pure, so it is unit
+// tested.
 import { PRINT, printedText, type TextMsg } from "./chat";
 
 /** After the vote kick's 42 and 43. CS clients ignore slots from 8 up. */

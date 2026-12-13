@@ -11,7 +11,7 @@ import { getSession } from "@/lib/session";
 import "./globals.scss";
 
 export const metadata: Metadata = {
-  title: { default: "Outpost: play Counter-Strike 1.6 in your browser", template: "%s · Outpost" },
+  title: { default: "Frag16: play Counter-Strike 1.6 in your browser", template: "%s · Frag16" },
   description:
     "Browse community Counter-Strike 1.6 servers and join them from your browser. No download. Clans, friends, chat and leaderboards.",
 };
@@ -43,7 +43,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <header className="titlebar">
             <Link href="/" className="logo">
               <LogoIcon />
-              Outpost
+              <span>
+                FRAG<b>16</b>
+              </span>
             </Link>
             <span className="sp" />
             {session ? (
