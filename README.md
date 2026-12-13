@@ -62,7 +62,8 @@ console commands, and play on it from the browser. Publish it only to a network 
 
 **Updating:** `docker compose pull && docker compose up -d`, or `docker pull` the image and run the `docker run`
 line again after `docker rm -f outpost`. Settings, the engine and the game data stay in the `outpost` volume; back
-up that volume to keep them. Each release is also tagged with its version (`:0.6.0`, `:0.6`), to stay on one.
+up that volume to keep them. `latest` is always the newest release; each release is also tagged with its version
+(`:0.6.0`) and its minor line (`:0.6`, which takes that line's fixes), to stay on one.
 
 More settings (other ports, downloading game data without opening the page) are in
 [apps/outpost/README.md](apps/outpost/README.md#docker). Prefer a desktop app? Outpost for Windows, macOS (Apple
@@ -157,7 +158,8 @@ change what Outpost ships: `apps/outpost`, the play page (`apps/play`) and the b
 `scripts/outpost-release.ts`). A `feat` makes a minor
 release, a `fix` or `perf` a patch, a breaking change (`feat!:` or `BREAKING CHANGE:`) a major one. After every check
 on main passes, CI tags the version, builds the desktop apps for macOS (Apple Silicon), Windows and Linux on a draft
-GitHub release, publishes the Docker image under the same version (beside `latest`), then publishes the release. The
+GitHub release, publishes the Docker image under the same version and as `latest`, then publishes the release.
+Commits that make no release publish no image, so `latest` stays on the newest release. The
 site and its services aren't versioned yet. A manual CI run with **desktop** ticked builds the apps from any branch
 without releasing them.
 

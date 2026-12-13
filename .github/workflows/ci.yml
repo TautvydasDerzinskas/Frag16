@@ -1,8 +1,8 @@
 # Lints, format-checks, typechecks and tests the repo, and runs Outpost on Linux and Windows: its unit and desktop
 # tests, then a real server with bots on each. On both it also builds AMX Mod X and runs its checks in a server.
 # Apple Silicon is tested locally. It builds and checks Outpost's Docker image too. On main, once all of that passed,
-# it publishes the image as latest and releases Outpost when the commits call for a new version (.releaserc.json):
-# the desktop apps on a GitHub release and the image, under one version.
+# it releases Outpost when the commits call for a new version (.releaserc.json): the desktop apps on a GitHub release
+# and the image, under one version, the image as latest too. Without a new version nothing is published.
 name: CI
 
 on:
@@ -264,7 +264,8 @@ jobs:
 
   # Outpost's next version from the commits since the last release that change what it ships
   # (scripts/outpost-release.ts): a v tag and a draft GitHub release with the notes. The desktop and publish jobs add
-  # the apps and the image, and finish publishes the release. No new version, no release; the image is still latest.
+  # the apps and the image, and finish publishes the release. No new version, no release, and the image stays as it
+  # was, so latest is always the newest release.
   release:
     name: Release
     needs: [checks, outpost, live, docker]
@@ -358,12 +359,14 @@ jobs:
 
   # A public image on GitHub's registry: latest from main once the checks passed, and on a release its version
   # (1.2.3 and 1.2). A release that fails doesn't hold back latest.
+  # The image of a release: its version, its minor and major lines, and latest.
   publish:
     name: Publish the Docker image
     needs: [checks, outpost, live, docker, release]
     if: >-
-      ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.checks.result == 'success' &&
-      needs.outpost.result == 'success' && needs.live.result == 'success' && needs.docker.result == 'success' }}
+      ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.release.outputs.version != '' &&
+      needs.checks.result == 'success' && needs.outpost.result == 'success' && needs.live.result == 'success' &&
+      needs.docker.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -389,11 +392,12 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ steps.image.outputs.name }}
+          # No major line while it is 0: a 0.x minor may break things (semver), so :0 would mean nothing.
           tags: |
+            type=semver,pattern={{version}},value=${{ needs.release.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.release.outputs.version }}
+            type=semver,pattern={{major}},value=${{ needs.release.outputs.version }},enable=${{ !startsWith(needs.release.outputs.version, '0.') }}
             type=raw,value=latest
-            type=semver,pattern={{version}},value=${{ needs.release.outputs.version }},enable=${{ needs.release.outputs.version != '' }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ needs.release.outputs.version }},enable=${{ needs.release.outputs.version != '' }}
-            type=sha
           labels: |
             org.opencontainers.image.title=Outpost
             org.opencontainers.image.description=A Counter-Strike 1.6 server (Xash3D FWGS, AMX Mod X, YaPB) with a web page to run it
@@ -412,6 +416,8 @@ jobs:
             amxx=${{ runner.temp }}/amxx-linux-x64
           platforms: linux/amd64
           push: true
+          # One image per release: a provenance attestation would be a second, untagged entry in the registry.
+          provenance: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=outpost
