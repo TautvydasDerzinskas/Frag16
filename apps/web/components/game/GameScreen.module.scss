@@ -157,6 +157,57 @@
 }
 
 // Esc: a small bar at the top, like design C's minibar, with the actions.
+// Top right, over the game and the loading view, while the page isn't full screen.
+.fullscreen {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 34px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: rgb(14 16 12 / 55%);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+  color: #f2f4ee;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity 0.15s, background-color 0.15s;
+
+  svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+
+  // The shortcut, so players can press it instead of aiming the mouse at the corner.
+  kbd {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgb(255 255 255 / 14%);
+    font: bold 11px var(--mono);
+    white-space: nowrap;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: rgb(14 16 12 / 80%);
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
 .pause {
   position: absolute;
   top: 10px;

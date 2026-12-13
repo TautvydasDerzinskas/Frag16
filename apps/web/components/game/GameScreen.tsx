@@ -9,6 +9,7 @@ import { attachMatch, type MatchLink } from "@/lib/game/match/attach";
 import { describe, joinServer, type JoinStatus } from "@/lib/game/session";
 import { openTransport, type BridgeTarget } from "@/lib/game/transport/open";
 import { LogoIcon } from "../Icons";
+import { FullscreenButton, toggleFullscreen } from "./FullscreenButton";
 import { LoadingView } from "./LoadingView";
 import { GameOverlay } from "./overlay/GameOverlay";
 import css from "./GameScreen.module.scss";
@@ -102,7 +103,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
     stopEngine(engine.current);
     window.location.assign("/");
   };
-  const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+  const focusGame = useCallback(() => canvas.current?.focus(), []);
 
   return (
     <div className={css.game} data-phase={phase.kind}>
@@ -116,10 +117,11 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
           <span className="logo"><LogoIcon />Outpost</span>
           <span className={css.where}><b>{server.name}</b> <span className="mono">{server.map}</span></span>
           <button type="button" className="btn primary" onClick={resume} autoFocus>Resume</button>
-          <button type="button" className="btn" onClick={fullscreen}>Full screen</button>
+          <button type="button" className="btn" onClick={() => void toggleFullscreen()} aria-keyshortcuts="Alt+Enter" title="Alt+Enter">Full screen</button>
           <button type="button" className="btn" onClick={leave}>Leave server</button>
         </div>
       )}
+      {(phase.kind === "loading" || phase.kind === "playing") && <FullscreenButton onEnter={focusGame} />}
       {(phase.kind === "failed" || phase.kind === "ended") && (
         <div className={css.end}>
           <section className="win raised" aria-label={phase.kind === "failed" ? "Couldn't join" : "Left the server"}>

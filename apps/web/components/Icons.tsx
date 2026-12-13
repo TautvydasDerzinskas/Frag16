@@ -16,6 +16,11 @@ export const PinIcon = (p: P) => (
     <path d="M12 14v6.5" />
   </svg>
 );
+export const FullscreenIcon = (p: P) => (
+  <svg {...base} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+  </svg>
+);
 export const SearchIcon = (p: P) => (
   <svg {...base} strokeWidth={2} strokeLinecap="round" {...p}>
     <circle cx="11" cy="11" r="6" />
