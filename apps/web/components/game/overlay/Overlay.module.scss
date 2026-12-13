@@ -316,6 +316,41 @@ $shadow: 0 1px 0 #000;
     letter-spacing: 0.06em;
   }
 
+  // The planted bomb's fuse (design/hud-bomb-death.html, option D): a glowing line across the top edge that burns in
+  // from both ends. FuseEdge sets where it starts (--from, 0–1) and how long it burns (--burn).
+  .fuse {
+    --fuse: var(--warn);
+
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: 3px;
+
+    i {
+      position: absolute;
+      inset: 0;
+      background: var(--fuse);
+      box-shadow: 0 0 8px var(--fuse);
+      transform-origin: center;
+      animation: burn var(--burn) linear forwards;
+      transition: background-color 0.3s, box-shadow 0.3s;
+    }
+  }
+
+  .fuseUrgent {
+    --fuse: var(--bad);
+  }
+
+  @keyframes burn {
+    from {
+      transform: scaleX(var(--from));
+    }
+
+    to {
+      transform: scaleX(0);
+    }
+  }
+
   // Above the game's own ammunition counter, which keeps the bottom-right corner.
   .wallet {
     position: absolute;
@@ -627,6 +662,21 @@ $shadow: 0 1px 0 #000;
 
     .pulse {
       animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    // The bomb clock in the fuse's last ten seconds, like the bomb's beeps.
+    .beat {
+      animation: beat 1s ease-out infinite;
+    }
+
+    @keyframes beat {
+      0% {
+        transform: scale(1.12);
+      }
+
+      40% {
+        transform: scale(1);
+      }
     }
 
     @keyframes pulse {

@@ -1,10 +1,11 @@
 "use client";
 
 // The HUD, style C (broadcast): health and armour bottom left, the bomb and buy-zone flags above them, War3FT's
-// panel and the server's status line (target ID, a plugin's text) above those, scores and
-// the round clock in a strip at the top, money bottom right. Ammunition stays the game's own: the flag that hides it
-// also turns off weapon switching. Each part re-renders only when its own numbers change; the clock ticks once a
-// second on its own. On Zombie Plague servers the strip, health and money give way to ZombieHud's parts.
+// panel and the server's status line (target ID, a plugin's text) above those, scores and the round clock in a strip
+// at the top, with a planted bomb's fuse burning along the top edge, money bottom right. Ammunition stays the game's
+// own: the flag that hides it also turns off weapon switching. Each part re-renders only when its own numbers change;
+// the clock ticks once a second on its own. On Zombie Plague servers the strip, health and money give way to
+// ZombieHud's parts.
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { Pictures } from "@/lib/game/model/pictures";
 import type { TeamName } from "@/lib/game/match/messages";
@@ -15,6 +16,7 @@ import { useMatch } from "@/lib/game/match/useMatch";
 import { BombIcon, CartIcon, DefuserIcon } from "./icons";
 import { BoltIcon, ItemIcon, RaceEmblem } from "./war3Icons";
 import { Clock } from "./Clock";
+import { FuseEdge } from "./FuseEdge";
 import { AmmoPacks, ZombieBanner, ZombieFeed, ZombieMeter, ZombieVignette, ZombieVitals } from "./ZombieHud";
 import css from "./Overlay.module.scss";
 
@@ -142,6 +144,7 @@ export function Hud({ store, me, players, pictures }: { store: MatchStore; me: n
     <div className={css.hud}>
       {zombie && <ZombieVignette store={store} />}
       {zombie ? <ZombieMeter store={store} /> : <Strip store={store} />}
+      <FuseEdge store={store} />
       {zombie && <><ZombieBanner store={store} me={me} players={players} pictures={pictures} /><ZombieFeed store={store} me={me} players={players} /></>}
       <div className={css.corner}>
         <StatusLine store={store} players={players} />

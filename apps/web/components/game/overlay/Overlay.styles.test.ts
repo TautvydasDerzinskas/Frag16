@@ -58,5 +58,23 @@ describe("in-game overlay styles", () => {
     expect(rule(".corner")).toMatch(/flex-direction:\s*column/);
     for (const part of [".status", ".war3", ".flags", ".vitals"]) expect(rule(part), part).not.toMatch(/position:\s*absolute/);
   });
+
+  it("burns the bomb's fuse across the whole top edge from both ends, moving only a transform", () => {
+    expect(rule(".fuse")).toMatch(/inset-block-start:\s*0/);
+    expect(rule(".fuse")).toMatch(/inset-inline:\s*0/);
+    expect(rule(".fuse i")).toMatch(/transform-origin:\s*center/);
+    expect(rule(".fuse i")).toMatch(/animation:\s*burn var\(--burn\) linear forwards/);
+    const burn = css.match(/@keyframes burn\s*\{([\s\S]*?)\n  \}/)?.[1] ?? "";
+    expect(burn).toMatch(/from\s*\{\s*transform:\s*scaleX\(var\(--from\)\)/);
+    expect(burn).toMatch(/to\s*\{\s*transform:\s*scaleX\(0\)/);
+    expect(rule(".fuseUrgent")).toMatch(/--fuse:\s*var\(--bad\)/);
+  });
+
+  it("beats the bomb clock only for players who allow motion", () => {
+    const motion = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n  \}\n/)?.[1] ?? "";
+    expect(motion).toMatch(/\.beat\s*\{\s*animation:\s*beat/);
+    // …and nowhere else.
+    expect(css.match(/\.beat\s*\{/g)).toHaveLength(1);
+  });
 });
 

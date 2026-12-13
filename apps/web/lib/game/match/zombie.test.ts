@@ -148,6 +148,7 @@ describe("HUD preview moments", () => {
 
   it("brings the HUD to each moment it names", () => {
     expect(previewState("classic", 0).zombie).toBeNull();
+    expect(previewState("bomb", 100_000).hud).toMatchObject({ bomb: "planted", plantedAt: 100_000, bombEndsAt: 145_000 });
     expect(banner("countdown")).toBe("SECONDS TO INFECTION");
     expect(banner("human")).toBeUndefined();
     expect(previewState("human", 100_000).kills).toHaveLength(2);

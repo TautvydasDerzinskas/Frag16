@@ -16,6 +16,7 @@ export const PREVIEW_PLAYERS: PlayerInfo[] = [
 
 export const MOMENTS = {
   classic: "Classic round",
+  bomb: "Bomb planted",
   countdown: "Zombie: countdown",
   human: "Zombie: human, mid-round",
   first: "Zombie: you're the first zombie",
@@ -72,6 +73,9 @@ function script(moment: Moment): [Message[], Message[]] {
   switch (moment) {
     case "classic":
       return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } }], []];
+    case "bomb":
+      // Planted just now, with the fuse Outpost's rules plugin sends (mp_c4timer 45).
+      return [[...base, human], [{ name: "BombDrop", data: { planted: true } }, { name: "RoundTime", data: { seconds: 45 } }]];
     case "countdown":
       return [[...base, human, ...zp({ role: 1, health: 100, max: 100, zombies: 0, humans: 10, countdown: 8 })], []];
     case "human":
