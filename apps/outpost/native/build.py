@@ -46,7 +46,7 @@ TARGETS = {
                                  ['-fms-runtime-lib=static', '-D_CRT_SECURE_NO_WARNINGS', '-D_CRT_SECURE_NO_DEPRECATE',
                                   '-D_CRT_NONSTDC_NO_DEPRECATE', '-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH'],
                                  ['-shared', '-fms-runtime-lib=static', '-luser32', '-ladvapi32'], posix=False,
-                                 # The compiler tells a window it was started from when it is done, and upstream links user32 everywhere.
+                                 # The Pawn compiler messages the window that started it, through user32.
                                  executable='.exe', program=['-fms-runtime-lib=static', '-luser32']),
 }
 TARGET = TARGETS.get((platform.system(), platform.machine()))
