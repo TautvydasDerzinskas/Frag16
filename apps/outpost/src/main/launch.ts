@@ -47,6 +47,19 @@ export function checkMaps({ folder, map, rotate, pool }: Settings): void {
   if (rotate) for (const entry of pool) checkData(folder, entry.map)
 }
 
+/** The engine's program in an engine folder, and the environment it needs to find its libraries on this OS. */
+export function engineProcess(root: string): { file: string; env: NodeJS.ProcessEnv } {
+  if (!build) throw Error('Outpost has no engine build for this system.')
+  const env = { ...process.env }
+  if (process.platform === 'darwin') {
+    env.DYLD_LIBRARY_PATH = root
+    env.DYLD_FRAMEWORK_PATH = root
+  } else if (process.platform === 'linux') {
+    env.LD_LIBRARY_PATH = root
+  }
+  return { file: path.join(root, build[2]), env }
+}
+
 /** Validates settings, prepares the engine folder and returns the command that starts the server. */
 export function plan(data: unknown, root: string, bundle: string | null = null): Launch {
   const settings = validate(data)
@@ -59,13 +72,7 @@ export function plan(data: unknown, root: string, bundle: string | null = null):
   const args = [...metamod, ...bots, '-dedicated', '-nowriteconfig', '-noip6', '-ip', lan ? '0.0.0.0' : '127.0.0.1',
     '-port', String(port), '-rodir', folder, '-game', 'cstrike',
     '+sv_lan', '1', '+public', '0', '+maxplayers', String(slots), '+map', map]
-  const env = { ...process.env }
-  if (process.platform === 'darwin') {
-    env.DYLD_LIBRARY_PATH = root
-    env.DYLD_FRAMEWORK_PATH = root
-  } else if (process.platform === 'linux') {
-    env.LD_LIBRARY_PATH = root
-  }
-  return { file: path.join(root, build[2]), args, options: { cwd: root, env }, bots: botsInstalled(root), console: consoleKind }
+  const { file, env } = engineProcess(root)
+  return { file, args, options: { cwd: root, env }, bots: botsInstalled(root), console: consoleKind }
 }
 
