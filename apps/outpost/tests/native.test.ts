@@ -169,6 +169,13 @@ test("Metamod's 64-bit Linux code keeps strstr's result in a const pointer", () 
   assert.ok(lines.includes('\t\tif((suffix = strstr(knownfn, "_i386.so")) ||'))
 })
 
+// A 64-bit engine and ReGameDLL keep string offsets in signed ints, and some strings, such as the map name, sit below
+// pStringBase. Upstream's SDK reads the offset as unsigned int, so AMX Mod X's log of a map change read 4 GB past it.
+test('the SDK reads a string offset as a signed int, as the 64-bit game writes it', () => {
+  const lines = addedTo('hlsdk.patch', 'dlls/util.h')
+  assert.ok(lines.includes('#define STRING(offset)\t\t((const char *)(gpGlobals->pStringBase + (int)(offset)))'))
+})
+
 // Xash asks the game library for this interface to create the map's entities through it. The Linux build hides every
 // symbol not marked for export, and upstream left this one unmarked, so the server found no spawn functions.
 test('Metamod exports the physics interface Xash creates entities through', () => {
