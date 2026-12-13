@@ -7,7 +7,7 @@ import type { MatchLink } from "@/lib/game/match/attach";
 import { type BuyTeam, DEFAULT_RULES } from "@/lib/game/match/buy";
 import { grenadeCommand } from "@/lib/game/match/grenades";
 import { type KeyContext, routeKey } from "@/lib/game/match/keys";
-import { closeMenu } from "@/lib/game/match/state";
+import { closeMenu, playing } from "@/lib/game/match/state";
 import { useCamera } from "@/lib/game/match/useCamera";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { zombieShop } from "@/lib/game/match/zombieShop";
@@ -47,6 +47,8 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
   });
   const buyZone = useMatch(store, (s) => s.hud.buyZone);
   const grenade = useMatch(store, (s) => grenadeCommand(s, me !== null && s.players[me]?.dead !== true && s.hud.health > 0));
+  // The spectator bar's vote kick button, while the server says it's ready (voteKick.ts).
+  const voteKick = useMatch(store, (s) => s.voteKick?.state === "ready" && !playing(s, me));
   // Ammo packs on a Zombie Plague server, whose menus become a shop; null elsewhere.
   const packs = useMatch(store, (s) => s.zombie?.ammoPacks ?? null);
   const shop = menu?.kind === "text" && packs !== null ? zombieShop(menu.text, menu.menu) : undefined;
@@ -56,8 +58,8 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
   const [preview, setPreview] = useState(0);
   const typing = useRef(false);
 
-  const context = useRef<KeyContext>({ menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: false, preview, grenade });
-  context.current = { menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: typing.current, preview, grenade };
+  const context = useRef<KeyContext>({ menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: false, preview, grenade, voteKick });
+  context.current = { menu, buy, team, rules: DEFAULT_RULES, buyZone, typing: typing.current, preview, grenade, voteKick };
   const pauseRef = useRef({ paused, onPause });
   pauseRef.current = { paused, onPause };
 
@@ -133,7 +135,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
 
   return (
     <div className={css.overlay}>
-      <Hud store={store} me={me} players={link.players} pictures={link} />
+      <Hud store={store} me={me} players={link.players} pictures={link} command={(text) => run([text])} />
       {menu?.kind === "game" && menu.screen === "team" && <TeamPicker store={store} keys={menu.keys} pick={pick} />}
       {menu?.kind === "game" && menu.screen === "skin" && team && <SkinPicker link={link} team={team} preview={preview} onPreview={setPreview} pick={pick} />}
       {menu?.kind === "text" && (menu.radio

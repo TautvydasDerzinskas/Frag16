@@ -457,8 +457,70 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
     }
   }
 
+  .watchLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
   .watchHealth {
     color: var(--good);
+  }
+
+  // Outpost's vote kick, centred just above the spectator bar, so the bar stays clear of War3FT's panel in the corner:
+  // a red-tinted key while it can be pressed, dimmed with the reason while it can't.
+  .voteKick {
+    position: absolute;
+    inset-block-end: calc(100% + 8px);
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px 4px 9px;
+    border: 0;
+    border-radius: 4px;
+    background: linear-gradient(rgb(20 22 18 / 80%), rgb(20 22 18 / 66%));
+    font: bold 11px var(--ui);
+    color: rgb(255 255 255 / 55%);
+    white-space: nowrap;
+    pointer-events: auto;
+
+    svg {
+      inline-size: 16px;
+      block-size: 16px;
+      flex: none;
+    }
+
+    small {
+      font: 11px var(--ui);
+      letter-spacing: 0;
+      text-transform: none;
+      color: rgb(255 255 255 / 45%);
+    }
+
+    kbd {
+      margin-inline-start: 2px;
+    }
+  }
+
+  .voteKickReady {
+    background: color-mix(in srgb, var(--bad) 45%, rgb(20 22 18 / 86%));
+    color: #fff;
+    cursor: pointer;
+
+    svg {
+      color: color-mix(in srgb, var(--bad) 40%, #fff);
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--bad) 62%, rgb(20 22 18 / 86%));
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
   }
 
   .watchKeys {

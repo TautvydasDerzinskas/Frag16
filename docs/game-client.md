@@ -134,6 +134,10 @@ any server, because they read what the server already sends every client:
 - **Under the clock** one band shows, in our style, what the game and plugins would print over the middle of the
   screen: Ultimate Sounds' announcements (`match/announce.ts`), the game's "bomb planted", and a round's end, its
   result from the game's centre message with StatsX's awards and team numbers from its HUD text (`match/roundEnd.ts`).
+- **Vote kick** (`match/voteKick.ts`): Outpost's plugin sends each player whether they may start one as StatusValue
+  slots 42 and 43. While dead, a button above the spectator bar runs `votekick` (or K) once the server says it's
+  ready, and otherwise says why not: kills still needed, a wait counting down, a vote already on, a team too small.
+  The vote itself is the plugin's menu, 1 yes or 2 no.
 - **Picks** go back as console commands: `jointeam`/`joinclass` for the game's VGUI menus, `menuselect` for text
   menus, the game's buy commands (`ak47`, `vesthelm`…) for the buy screen.
 - **Pictures** of guns and skins are the game's own `gfx/vgui/*.tga`, listed in the manifest

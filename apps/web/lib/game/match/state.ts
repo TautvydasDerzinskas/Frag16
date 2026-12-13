@@ -6,6 +6,7 @@ import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
 import { type Decoded, type MessageName, type TeamName } from "./messages";
 import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type RadioMenu, radioMenu, type TextMenu } from "./menu";
 import { parseWar3, ULTIMATE_ICONS, type War3Status, type War3Xp } from "./war3";
+import { applyVoteKickSlot, isVoteKickSlot, type VoteKick } from "./voteKick";
 import { applySlot, isInfection, isZombieSlot, type Kill, type Zombie } from "./zombie";
 
 export type Player = { team: TeamName; frags: number; deaths: number; dead: boolean; bomb: boolean; vip: boolean };
@@ -56,6 +57,8 @@ export type MatchState = {
   war3: War3Status | null;
   /** Zombie Plague, from Outpost's bridge (see zombie.ts); null on servers without it. */
   zombie: Zombie | null;
+  /** Whether we may start a vote kick, from Outpost's vote kick plugin (see voteKick.ts); null on servers without it. */
+  voteKick: VoteKick | null;
   /** The latest deaths and infections, oldest first, for the kill feed. */
   kills: readonly Kill[];
   /** The camera of a dead player or a spectator. */
@@ -94,6 +97,7 @@ export const initialState = (): MatchState => ({
   status: { lines: {}, values: {} },
   war3: null,
   zombie: null,
+  voteKick: null,
   kills: [],
   spectator: { mode: 0, target: 0, health: {}, war3: {} },
   chat: [],
@@ -109,6 +113,14 @@ export const initialState = (): MatchState => ({
 export const BOMB_FUSE_WINDOW_MS = 3000;
 /** A round time this close to the fuse's end, while it burns, is the fuse sent again (servers with mp_show_bomb_timer). */
 const FUSE_MATCH_MS = 1500;
+
+/** Whether we're alive on a team: what the HUD shows its health and money for, and the dead their spectator bar. */
+export function playing(state: MatchState, me: number | null): boolean {
+  const p = me === null ? undefined : state.players[me];
+  // Zombie Plague's health passes 255, which the game's own health message can't carry.
+  const living = state.zombie ? state.zombie.role !== "none" : state.hud.health > 0;
+  return !!p && !p.dead && (p.team === "T" || p.team === "CT") && living;
+}
 
 const blankPlayer: Player = { team: "UNASSIGNED", frags: 0, deaths: 0, dead: false, bomb: false, vip: false };
 
@@ -236,6 +248,10 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       if (isZombieSlot(index)) {
         const zombie = applySlot(state.zombie, index, value, now);
         return zombie === state.zombie ? state : { ...state, zombie };
+      }
+      if (isVoteKickSlot(index)) {
+        const voteKick = applyVoteKickSlot(state.voteKick, index, value, now);
+        return voteKick === state.voteKick ? state : { ...state, voteKick };
       }
       return state.status.values[index] === value ? state : { ...state, status: { ...state.status, values: { ...state.status.values, [index]: value } } };
     }

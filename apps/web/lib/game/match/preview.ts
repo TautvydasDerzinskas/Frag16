@@ -7,6 +7,7 @@ import { type ChatDraft } from "./chat";
 import { parseRoundStats, roundResult } from "./roundEnd";
 import { apply, initialState, type MatchState, watch, watchedWar3, withAnnouncement, withChat, withRoundEnd } from "./state";
 import { parseWar3Spec } from "./war3";
+import { VOTE_KICK_SLOTS } from "./voteKick";
 import { SLOTS } from "./zombie";
 
 type Message = Parameters<typeof apply>[1];
@@ -23,7 +24,9 @@ export const MOMENTS = {
   classic: "Classic round",
   bomb: "Bomb planted",
   dead: "Dead, watching a teammate",
+  deadWait: "Dead: vote kick waits",
   deadWar3: "War3FT: dead, watching a teammate",
+  voteKick: "Vote kick: your team votes",
   chat: "War3FT: chat and radio",
   radio: "Radio menu (C)",
   multiKill: "Announcer: Multi-Kill",
@@ -83,6 +86,10 @@ const showMenu = (text: string): Message => ({ name: "ShowMenu", data: { keys: 0
 const RADIO_C = "\\yRadio Responses/Reports\\w\n\n1. \"Affirmative\"\n2. \"Enemy spotted\"\n3. \"Need backup\"\n4. \"Sector clear\"\n" +
   "5. \"In position\"\n6. \"Reporting in\"\n7. \"She's gonna blow!\"\n8. \"Negative\"\n9. \"Enemy down\"\n\n0. Exit";
 
+/** The vote kick's state and value in each dead moment, as the plugin numbers them (votekick.inc). */
+const VOTE_KICK_STATES = { dead: [1, 0], deadWait: [3, 192], deadWar3: [2, 2] } as const;
+const voteKick = ([state, value]: readonly [number, number]): Message[] => [slot(VOTE_KICK_SLOTS.value, value), slot(VOTE_KICK_SLOTS.state, state)];
+
 /** Each moment as [messages long past, messages just now]: the mode started a while ago, or just now. */
 function script(moment: Moment): [Message[], Message[]] {
   const base: Message[] = [
@@ -109,11 +116,19 @@ function script(moment: Moment): [Message[], Message[]] {
       // Ghost (T) and Moss (CT) mid-round; the announcement itself comes from SHOUTS, the round's end from ROUND_ENDS.
       return [[...base, human], []];
     case "dead":
+    case "deadWait":
     case "deadWar3":
-      // Ghost got us; the camera moved to Moss, who has taken a hit since.
+      // Ghost got us; the camera moved to Moss, who has taken a hit since. The vote kick is ready, waits a few
+      // minutes after our last one, or needs kills.
       return [[...base, human], [
         { name: "DeathMsg", data: { killer: 3, victim: PREVIEW_ME, headshot: true, weapon: "ak47" } },
         { name: "SpecHealth2", data: { health: 100, player: 7 } }, { name: "SpecHealth", data: { health: 64 } },
+        ...voteKick(VOTE_KICK_STATES[moment]),
+      ]];
+    case "voteKick":
+      // Alive, as most of a team is when a teammate starts a vote: the plugin's menu, 1 yes or 2 no, for 30 seconds.
+      return [[...base, human], [
+        { name: "ShowMenu", data: { keys: 0b11, time: 30, more: false, text: "\\yKick Viper off the team?\n\\w\n\\r1.\\w Yes\n\\r2.\\w No\n" } },
       ]];
     case "chat":
       return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } },
@@ -190,7 +205,7 @@ export function previewState(moment: Moment, now: number): MatchState {
   const [past, recent] = script(moment);
   const state = past.reduce((s, m) => apply(s, m, now - 60_000), initialState());
   // The camera is read from the client, not sent: the dead watch Moss in first person; War3FT notes his race.
-  const dead = moment === "dead" || moment === "deadWar3";
+  const dead = moment === "dead" || moment === "deadWait" || moment === "deadWar3";
   const camera = dead ? watch(state, { mode: SPEC.inEye, target: 7 }) : state;
   const note = parseWar3Spec("Night Elf Level: 6   XP: 1840/2400\nItem: Claw and Ring x2\nCurrent Health: 64\nArmor: 100");
   const noted = moment === "deadWar3" && note ? watchedWar3(camera, 7, note) : camera;

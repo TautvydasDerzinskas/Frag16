@@ -12,6 +12,7 @@ import { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { zombieShop } from "@/lib/game/match/zombieShop";
 import { Hud } from "./Hud";
+import { TextMenu } from "./Menus";
 import { RadioCard } from "./RadioCard";
 import { ZombieShop } from "./ZombieShop";
 import overlay from "./Overlay.module.scss";
@@ -19,13 +20,14 @@ import css from "./HudPreview.module.scss";
 
 const players: PlayerSource = { read: () => PREVIEW_PLAYERS };
 
-/** A ZP menu or radio menu the moment opened, as the game would show it; picks go nowhere here. */
+/** A ZP menu, radio menu or other plugin menu the moment opened, as the game would show it; picks go nowhere here. */
 function PreviewShop({ store, pictures }: { store: MatchStore; pictures: ReturnType<typeof picturesFrom> }) {
   const menu = useMatch(store, (s) => s.menu);
   const packs = useMatch(store, (s) => s.zombie?.ammoPacks ?? 0);
   if (menu?.kind === "text" && menu.radio) return <RadioCard radio={menu.radio} menu={menu.menu} keys={menu.keys} pick={() => {}} run={() => {}} />;
-  const shop = menu?.kind === "text" ? zombieShop(menu.text, menu.menu) : undefined;
-  if (!shop || menu?.kind !== "text") return null;
+  if (menu?.kind !== "text") return null;
+  const shop = zombieShop(menu.text, menu.menu);
+  if (!shop) return <TextMenu menu={menu.menu} keys={menu.keys} pick={() => {}} />;
   return <ZombieShop shop={shop} keys={menu.keys} packs={packs} pictures={pictures} myModel={PREVIEW_PLAYERS.find((p) => p.me)?.model} pick={() => {}} />;
 }
 
@@ -61,7 +63,7 @@ export function HudPreview({ initial, content }: { initial: Moment; content: str
       <div className={css.stage}>
         {store && (
           <div className={overlay.overlay}>
-            <Hud store={store} me={PREVIEW_ME} players={players} pictures={pictures} />
+            <Hud store={store} me={PREVIEW_ME} players={players} pictures={pictures} command={() => {}} />
             <PreviewShop store={store} pictures={pictures} />
           </div>
         )}

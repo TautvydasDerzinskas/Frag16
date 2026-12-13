@@ -16,6 +16,7 @@ import { parseAnnouncement } from "./announce";
 import { parseRoundStats, roundResult } from "./roundEnd";
 import { watchedWar3, withAnnouncement, withChat, withRoundEnd, withWar3Xp } from "./state";
 import { parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
+import { isVoteKickSlot } from "./voteKick";
 import { isZombieSlot } from "./zombie";
 
 /** HideWeapon bits the game's HUD obeys: health and armour (8), round timer (16), money (32). */
@@ -46,8 +47,11 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
   // The game opens its scoreboard whenever its health is 0 (cs16-client 0.1.2 predates cl_show_scoreboard_on_death).
   // A death's 0 stays ours: the game keeps the health it had, which only draws its own health number, hidden here.
   if (name === "Health") return decode.Health(new MessageReader(bytes)).health === 0;
-  // Zombie Plague's numbers are for our HUD only.
-  if (name === "StatusValue") return isZombieSlot(decode.StatusValue(new MessageReader(bytes)).index);
+  // Zombie Plague's and the vote kick's numbers are for our HUD only.
+  if (name === "StatusValue") {
+    const { index } = decode.StatusValue(new MessageReader(bytes));
+    return isZombieSlot(index) || isVoteKickSlot(index);
+  }
   // On a Zombie Plague server the HUD's feed shows every death, with infections among them, in the game's corner.
   if (name === "DeathMsg") return store.get().zombie !== null;
   // A menu our screens show (the store has just taken it): the game's own would sit on top of ours.

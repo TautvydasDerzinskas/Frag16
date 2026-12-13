@@ -38,3 +38,12 @@ export const SkullIcon = () => (
     <circle cx="15" cy="11.5" r="2" fill="#1e2119" />
   </svg>
 );
+
+/** The vote kick: a player with a cross beside them. */
+export const KickIcon = () => (
+  <svg {...svg}>
+    <circle cx="9" cy="7.5" r="3.6" fill="currentColor" />
+    <path d="M2 20.5c0-4 3.1-6.8 7-6.8s7 2.8 7 6.8z" fill="currentColor" />
+    <path d="m17 8.5 5 5m0-5-5 5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+  </svg>
+);

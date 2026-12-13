@@ -84,6 +84,18 @@ describe("in-game overlay styles", () => {
     expect(rule(".watching")).toMatch(/white-space:\s*nowrap/);
   });
 
+  it("puts the vote kick button above the spectator bar, taking clicks, with its icon at its own size", () => {
+    // Above, not beside: a wider bar ran into War3FT's panel in the bottom-left corner.
+    expect(rule(".voteKick")).toMatch(/position:\s*absolute/);
+    expect(rule(".voteKick")).toMatch(/inset-block-end:\s*calc\(100% \+ 8px\)/);
+    // The overlay lets clicks through to the game; a button in it takes them back.
+    expect(rule(".overlay")).toMatch(/pointer-events:\s*none/);
+    expect(rule(".voteKick")).toMatch(/pointer-events:\s*auto/);
+    // The page's svg rule would draw it 1em across, as small as the text.
+    expect(rule(".voteKick svg")).toMatch(/inline-size:\s*16px/);
+    expect(rule(".voteKickReady:focus-visible")).toMatch(/outline:\s*2px solid/);
+  });
+
   it("sizes War3FT's XP ring to the whole emblem", () => {
     // It once drew 12px across in the emblem's corner: insets don't size an absolutely placed SVG.
     expect(rule(".ringTrack")).toMatch(/inline-size:\s*100%/);

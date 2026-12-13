@@ -6,15 +6,18 @@
 // own: the flag that hides it also turns off weapon switching. Each part re-renders only when its own numbers change;
 // the clock ticks once a second on its own. On Zombie Plague servers the strip, health and money give way to
 // ZombieHud's parts.
+import { useEffect, useState } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { Pictures } from "@/lib/game/model/pictures";
 import type { TeamName } from "@/lib/game/match/messages";
+import { playing } from "@/lib/game/match/state";
 import { formatStatus } from "@/lib/game/match/statusBar";
 import { RACES, type War3Status } from "@/lib/game/match/war3";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
+import { VOTE_KICK_COMMAND, voteKickButton } from "@/lib/game/match/voteKick";
 import { watching } from "@/lib/game/match/watching";
-import { BombIcon, CartIcon, DefuserIcon } from "./icons";
+import { BombIcon, CartIcon, DefuserIcon, KickIcon } from "./icons";
 import { BoltIcon, ItemIcon, RaceEmblem } from "./war3Icons";
 import { AnnounceFlash, Announcer } from "./Announcer";
 import { Chat } from "./Chat";
@@ -140,18 +143,46 @@ function WatchedWar3({ store }: { store: MatchStore }) {
   return <War3Panel war3={war3} ultimate={false} />;
 }
 
+/**
+ * Outpost's vote kick, just above the spectator bar (lib/game/match/voteKick.ts): pressed, or K, while the server
+ * allows it; otherwise it says why not, with a wait counting down.
+ */
+function VoteKick({ store, command }: { store: MatchStore; command: (text: string) => void }) {
+  const voteKick = useMatch(store, (s) => s.voteKick);
+  const [now, setNow] = useState(() => Date.now());
+  const waiting = voteKick?.state === "wait";
+  useEffect(() => {
+    if (!waiting) return;
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, [waiting]);
+  // A wait that came after the last tick counts from when it came.
+  const button = voteKickButton(voteKick, Math.max(now, voteKick?.at ?? 0));
+  if (!button) return null;
+  return (
+    <button type="button" className={`${css.voteKick} ${button.ready ? css.voteKickReady : ""}`} disabled={!button.ready}
+      onClick={() => command(VOTE_KICK_COMMAND)} aria-keyshortcuts="K"
+      title={button.ready ? "Ask your team to vote a teammate off (K)" : `Vote kick: ${button.reason}`}>
+      <KickIcon />Vote kick{button.ready ? <kbd>K</kbd> : <small>{button.reason}</small>}
+    </button>
+  );
+}
+
 /** Whom a dead player or a spectator watches, and their health, where the game's spectator bars were. */
-function WatchLabel({ store, me, players }: { store: MatchStore; me: number | null; players: PlayerSource | undefined }) {
+function WatchLabel({ store, me, players, command }: { store: MatchStore; me: number | null; players: PlayerSource | undefined; command: (text: string) => void }) {
   const spectator = useMatch(store, (s) => s.spectator);
   const roster = useMatch(store, (s) => s.players);
   const label = watching({ spectator, players: roster }, me, (index) => players?.read().find((p) => p.index === index)?.name);
   if (!label) return null;
   return (
-    <div className={css.watching} role="status">
-      {label.kind === "player"
-        ? <><small>Watching</small><span className={teamClass(label.team)}>{label.name}</span>{label.health !== null && <span className={css.watchHealth}>{label.health} HP</span>}</>
-        : <small>Free camera</small>}
+    <div className={css.watching}>
+      <span className={css.watchLabel} role="status">
+        {label.kind === "player"
+          ? <><small>Watching</small><span className={teamClass(label.team)}>{label.name}</span>{label.health !== null && <span className={css.watchHealth}>{label.health} HP</span>}</>
+          : <small>Free camera</small>}
+      </span>
       <span className={css.watchKeys}><span><kbd>Click</kbd>next</span><span><kbd>Space</kbd>camera</span></span>
+      <VoteKick store={store} command={command} />
     </div>
   );
 }
@@ -161,15 +192,19 @@ function Wallet({ store }: { store: MatchStore }) {
   return <div className={`${css.wallet} ${css.money}`}>{money(cash)}</div>;
 }
 
+type HudProps = {
+  store: MatchStore;
+  me: number | null;
+  players: PlayerSource | undefined;
+  pictures?: Pictures;
+  /** Runs a console command, for the HUD's own buttons. */
+  command: (text: string) => void;
+};
+
 /** Health, money and the rest while we're alive on a team; for spectators and the dead, whom they watch. */
-export function Hud({ store, me, players, pictures }: { store: MatchStore; me: number | null; players: PlayerSource | undefined; pictures?: Pictures }) {
+export function Hud({ store, me, players, pictures, command }: HudProps) {
   const zombie = useMatch(store, (s) => s.zombie !== null);
-  const alive = useMatch(store, (s) => {
-    const p = me === null ? undefined : s.players[me];
-    // Zombie Plague's health passes 255, which the game's own health message can't carry.
-    const living = s.zombie ? s.zombie.role !== "none" : s.hud.health > 0;
-    return !!p && !p.dead && (p.team === "T" || p.team === "CT") && living;
-  });
+  const alive = useMatch(store, (s) => playing(s, me));
   return (
     <div className={css.hud}>
       {zombie && <ZombieVignette store={store} />}
@@ -188,7 +223,7 @@ export function Hud({ store, me, players, pictures }: { store: MatchStore; me: n
         {alive ? <><MyWar3 store={store} /><Flags store={store} />{zombie ? <ZombieVitals store={store} /> : <Vitals store={store} />}</> : <WatchedWar3 store={store} />}
       </div>
       {alive && (zombie ? <AmmoPacks store={store} /> : <Wallet store={store} />)}
-      {!alive && <WatchLabel store={store} me={me} players={players} />}
+      {!alive && <WatchLabel store={store} me={me} players={players} command={command} />}
     </div>
   );
 }
