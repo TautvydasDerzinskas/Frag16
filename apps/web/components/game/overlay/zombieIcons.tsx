@@ -1,6 +1,8 @@
 // Zombie Plague's pictures, drawn for this project (design/zombie-hud.html, design/zombie-menus.html): a hand rising
-// from the ground, a person, a virus, the nemesis's horned head and the survivor's starred shield.
+// from the ground, a person, a virus, the nemesis's horned head, the survivor's starred shield, and the shop's pictures.
+import type { ReactNode } from "react";
 import type { BannerIcon } from "@/lib/game/match/zombie";
+import type { ShopIcon } from "@/lib/game/match/zombieShop";
 
 const svg = { viewBox: "0 0 24 24", "aria-hidden": true, focusable: false } as const;
 /** The dark the virus's spots are cut in, as the HUD's other icons use. */
@@ -73,3 +75,68 @@ export function ZombiePicture({ icon }: { icon: BannerIcon }) {
   return <VirusIcon />;
 }
 
+const line = (d: string) => <path d={d} stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />;
+const solid = (d: string) => <path d={d} fill="currentColor" />;
+
+/** ZP's currency: a crate of ammo. */
+export const PackIcon = () => (
+  <svg {...svg}>
+    {solid("M3 8l9-4 9 4v9l-9 4-9-4z")}
+    <path d="M3 8l9 4 9-4M12 12v9" stroke={DARK} strokeWidth="1.4" fill="none" />
+  </svg>
+);
+
+const SHOP: Record<Exclude<ShopIcon, "zombie" | "human" | "pack">, ReactNode> = {
+  aim: (
+    <>
+      <circle cx="12" cy="12" r="7.5" stroke="currentColor" strokeWidth="1.8" fill="none" />
+      {line("M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5")}
+      <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+    </>
+  ),
+  arrows: line("M12 3v7M12 3l-3 3M12 3l3 3M12 21v-7M12 21l-3-3M12 21l3-3M3 12h7M21 12h-7"),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="1.8" fill="none" />
+      {line("M9.3 9.3a2.8 2.8 0 1 1 3.8 2.6c-.7.3-1.1.9-1.1 1.6v.8")}
+      <circle cx="12" cy="17.3" r="1.2" fill="currentColor" />
+    </>
+  ),
+  team: (
+    <>
+      <circle cx="8" cy="8" r="3.3" fill="currentColor" />
+      <circle cx="16.5" cy="9" r="2.8" fill="currentColor" />
+      {solid("M1.8 20c0-3.6 2.8-6.3 6.2-6.3s6.2 2.7 6.2 6.3zM15.2 20c0-2.2-.7-4-1.9-5.3a5 5 0 0 1 8.9 3.6V20z")}
+    </>
+  ),
+  shield: solid(SHIELD),
+  vial: (
+    <>
+      {line("M9 3h6M10 3v6l-4.5 8.5A2.5 2.5 0 0 0 7.7 21h8.6a2.5 2.5 0 0 0 2.2-3.5L14 9V3")}
+      {solid("M7.4 15h9.2l1.3 2.6a1.5 1.5 0 0 1-1.3 2.4H7.4a1.5 1.5 0 0 1-1.3-2.4z")}
+    </>
+  ),
+  flame: solid("M12 2c1 3.5 5.5 5.6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.5-5.3.2 1.7.9 2.8 2 3.3C10.6 8 11 5 12 2z"),
+  bomb: (
+    <>
+      <circle cx="11" cy="14" r="7" fill="currentColor" />
+      {line("M14 7.5l1.6-2.6 3.4 2-1.5 2.6M16 4l1-1.8")}
+      <circle cx="9" cy="13" r="1.6" fill={DARK} />
+      <circle cx="13" cy="16" r="1.1" fill={DARK} />
+    </>
+  ),
+  eye: (
+    <>
+      {line("M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z")}
+      <circle cx="12" cy="12" r="3" fill="currentColor" />
+    </>
+  ),
+};
+
+/** A shop card's own picture, for rows without a game picture. */
+export function ShopIconView({ icon }: { icon: ShopIcon }) {
+  if (icon === "zombie") return <ZombieIcon />;
+  if (icon === "human") return <HumanIcon />;
+  if (icon === "pack") return <PackIcon />;
+  return <svg {...svg}>{SHOP[icon]}</svg>;
+}

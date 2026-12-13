@@ -25,6 +25,10 @@ export const MOMENTS = {
   survivor: "Zombie: someone is the survivor",
   zombiesWin: "Zombie: zombies win",
   humansWin: "Zombie: humans win",
+  shopMain: "Zombie: main menu (M)",
+  shopItems: "Zombie: extra items",
+  shopClasses: "Zombie: zombie class",
+  shopWeapons: "Zombie: free weapons",
 } as const;
 export type Moment = keyof typeof MOMENTS;
 
@@ -38,6 +42,22 @@ const zp = (z: Zp): Message[] => [
   slot(SLOTS.humans, z.humans), slot(SLOTS.countdown, z.countdown ?? 0), slot(SLOTS.winner, z.winner ?? 0), slot(SLOTS.ammoPacks, 27),
   slot(SLOTS.picked, z.picked ?? 0),
 ];
+
+/** Zombie Plague's menus as ZP 5.0.8 and AMX Mod X send them. */
+const ZP_MENUS = {
+  main: "\\yZombie Plague 5.0.8\n\n\\r1.\\w Buy Weapons\n\\r2.\\w Buy Extra Items\n\\r3.\\w Choose Zombie Class\n\\d4. Choose Human Class\n" +
+    "\\r5.\\w Unstuck\n\\r6.\\w Help\n\n\\r7.\\w Choose Team\n\n\\d9. Admin Menu\n\n\\r0.\\w Exit",
+  items: "\\yBuy Extra Items:\\r 1/2\n\n\\r1.\\w Nightvision \\y15 \\w\n\\r2.\\w Napalm Nade \\y10 \\w\n\\r3.\\w Frost Nade \\y10 \\w\n" +
+    "\\r4.\\w Flare \\y10 \\w\n\\r5.\\w AWP Magnum Sniper \\y10 \\w\n\\r6.\\w M249 Para Machinegun \\y10 \\w\n\\r7.\\w \\dAntidote 15 \n\n" +
+    "\\d8. Back\n\\r9.\\w Next\n\\r0.\\w Exit",
+  classes: "\\yChoose Zombie Class\\r\n\n\\r1.\\w \\rClassic Zombie \\y=Balanced= \\w\n\\r2.\\w Raptor Zombie \\yHP-- Speed++ Knockback++ \\w\n" +
+    "\\r3.\\w Light Zombie \\yHP- Jump+ Knockback+ \\w\n\\r4.\\w Fat Zombie \\yHP++ Speed- Knockback-- \\w\n" +
+    "\\r5.\\w Leech Zombie \\yHP- Knockback+ Leech++ \\w\n\\r6.\\w Rage Zombie \\yHP+ Speed+ Radioactivity++ \\w\n\n\\r0.\\w Exit",
+  weapons: "\\yPrimary Weapon \\r[1-7]\n\n\\r1.\\w IMI Galil\n\\r2.\\w Famas\n\\r3.\\w M4A1 Carbine\n\\r4.\\w AK-47 Kalashnikov\n" +
+    "\\r5.\\w SG-552 Commando\n\\r6.\\w Steyr AUG A1\n\\r7.\\w Schmidt Scout\n\n\\r8.\\w Remember Selection \\y[Disabled]\n\n" +
+    "\\r9.\\w Next/Back\n\n\\r0.\\w Exit",
+};
+const showMenu = (text: string): Message => ({ name: "ShowMenu", data: { keys: 0x3ff, time: -1, more: false, text } });
 
 /** Each moment as [messages long past, messages just now]: the mode started a while ago, or just now. */
 function script(moment: Moment): [Message[], Message[]] {
@@ -66,6 +86,14 @@ function script(moment: Moment): [Message[], Message[]] {
       return [[...base, zombie], [slot(SLOTS.mode, 4), ...zp({ role: 4, health: 12000, max: 12000, zombies: 1, humans: 9, picked: PREVIEW_ME })]];
     case "survivor":
       return [[...base, zombie], [slot(SLOTS.mode, 5), ...zp({ role: 2, health: 1800, max: 1800, zombies: 9, humans: 1, picked: 7 })]];
+    case "shopMain":
+      return [[...base, human, slot(SLOTS.mode, 1), ...zp({ role: 1, health: 100, max: 100, zombies: 3, humans: 7 }), showMenu(ZP_MENUS.main)], []];
+    case "shopItems":
+      return [[...base, human, slot(SLOTS.mode, 1), ...zp({ role: 1, health: 100, max: 100, zombies: 3, humans: 7 }), showMenu(ZP_MENUS.items)], []];
+    case "shopClasses":
+      return [[...base, zombie, slot(SLOTS.mode, 1), ...zp({ role: 2, health: 1800, max: 1800, zombies: 4, humans: 6 }), showMenu(ZP_MENUS.classes)], []];
+    case "shopWeapons":
+      return [[...base, human, ...zp({ role: 1, health: 100, max: 100, zombies: 0, humans: 10, countdown: 9 }), showMenu(ZP_MENUS.weapons)], []];
     case "zombiesWin":
       return [[...base, zombie, slot(SLOTS.mode, 1)], [...zp({ role: 2, health: 1210, max: 1800, zombies: 10, humans: 0, winner: 1 })]];
     case "humansWin":

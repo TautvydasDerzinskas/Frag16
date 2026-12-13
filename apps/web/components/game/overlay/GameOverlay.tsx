@@ -1,16 +1,18 @@
 "use client";
 
 // Our screens over the running game: the HUD, the scoreboard (Tab), the team and skin pickers, the buy screen (B)
-// and plugin menus. One key handler, ahead of the game's, decides which keys are ours (lib/game/match/keys).
+// and plugin menus, with Zombie Plague's as a shop board. One key handler, ahead of the game's, decides which keys are ours (lib/game/match/keys).
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MatchLink } from "@/lib/game/match/attach";
 import { type BuyTeam, DEFAULT_RULES } from "@/lib/game/match/buy";
 import { type KeyContext, routeKey } from "@/lib/game/match/keys";
 import { closeMenu } from "@/lib/game/match/state";
 import { useMatch } from "@/lib/game/match/useMatch";
+import { zombieShop } from "@/lib/game/match/zombieShop";
 import { Hud } from "./Hud";
 import { BuyScreen, SkinPicker, TeamPicker, TextMenu } from "./Menus";
 import { Scoreboard } from "./Scoreboard";
+import { ZombieShop } from "./ZombieShop";
 import css from "./Overlay.module.scss";
 
 type Props = { link: MatchLink; serverName: string; map: string; paused: boolean; onPause: () => void };
@@ -40,6 +42,9 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
     return t === "T" || t === "CT" ? t : null;
   });
   const buyZone = useMatch(store, (s) => s.hud.buyZone);
+  // Ammo packs on a Zombie Plague server, whose menus become a shop; null elsewhere.
+  const packs = useMatch(store, (s) => s.zombie?.ammoPacks ?? null);
+  const shop = menu?.kind === "text" && packs !== null ? zombieShop(menu.text, menu.menu) : undefined;
   const [scores, setScores] = useState(false);
   const [buy, setBuy] = useState<KeyContext["buy"]>({ open: false, first: null });
   // The look the skin step shows large (0–3).
@@ -126,7 +131,9 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
       <Hud store={store} me={me} players={link.players} pictures={link} />
       {menu?.kind === "game" && menu.screen === "team" && <TeamPicker store={store} keys={menu.keys} pick={pick} />}
       {menu?.kind === "game" && menu.screen === "skin" && team && <SkinPicker link={link} team={team} preview={preview} onPreview={setPreview} pick={pick} />}
-      {menu?.kind === "text" && <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />}
+      {menu?.kind === "text" && (shop
+        ? <ZombieShop shop={shop} keys={menu.keys} packs={packs ?? 0} pictures={link} myModel={link.players?.read().find((p) => p.me)?.model} pick={pick} />
+        : <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />)}
       {buy.open && team && <BuyScreen link={link} team={team} rules={DEFAULT_RULES} first={buy.first} choose={(first) => setBuy({ open: true, first })} buy={buyItem} />}
       {scores && <Scoreboard store={store} players={link.players} serverName={serverName} map={map} />}
     </div>

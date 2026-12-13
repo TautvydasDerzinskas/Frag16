@@ -7,6 +7,7 @@ import { MatchStore } from "./store";
 import {
   applySlot, BANNER_MS, FEED_MS, initialZombie, type Kill, roleTone, SLOTS, visibleKills, weaponName, WINNER_MS, type Zombie, zombieBanner,
 } from "./zombie";
+import { zombieShop } from "./zombieShop";
 
 const value = (index: number, v: number) => ({ name: "StatusValue" as const, data: { index, value: v } });
 const death = (killer: number, victim: number, weapon: string) => ({ name: "DeathMsg" as const, data: { killer, victim, headshot: false, weapon } });
@@ -157,6 +158,12 @@ describe("HUD preview moments", () => {
     expect(banner("survivor")).toBe("SURVIVOR");
     expect(banner("zombiesWin")).toBe("ZOMBIES WIN");
     expect(banner("humansWin")).toBe("HUMANS WIN");
+    // Each menu moment opens the ZP menu it names, read as a shop.
+    const shopKind = (moment: Moment) => {
+      const menu = previewState(moment, 100_000).menu;
+      return menu?.kind === "text" ? zombieShop(menu.text, menu.menu)?.kind : undefined;
+    };
+    expect((["shopMain", "shopItems", "shopClasses", "shopWeapons"] as const).map(shopKind)).toEqual(["main", "items", "zombieClass", "weapons"]);
     expect(isMoment("first")).toBe(true);
     expect(isMoment("toString")).toBe(false);
   });

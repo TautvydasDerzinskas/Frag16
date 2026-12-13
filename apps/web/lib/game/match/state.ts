@@ -27,7 +27,8 @@ export type Hud = {
 
 export type Menu =
   | { kind: "game"; screen: GameMenu; keys: number; source: "text" | "vgui"; menu?: number }
-  | { kind: "text"; menu: TextMenu; keys: number; closesAt: number | null };
+  /** `text` is the menu as sent, colour codes and all, for menus read more closely (Zombie Plague's, zombieShop.ts). */
+  | { kind: "text"; menu: TextMenu; text: string; keys: number; closesAt: number | null };
 
 export type MatchState = {
   hud: Hud;
@@ -146,7 +147,7 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       const screen = gameMenu(text);
       if (screen) return { ...base, menu: { kind: "game", screen, keys: message.data.keys, source: "text" } };
       const closesAt = message.data.time > 0 ? now + message.data.time * 1000 : null;
-      return { ...base, menu: { kind: "text", menu: parseTextMenu(text), keys: message.data.keys, closesAt } };
+      return { ...base, menu: { kind: "text", menu: parseTextMenu(text), text, keys: message.data.keys, closesAt } };
     }
     case "VGUIMenu": {
       const screen = VGUI_SCREEN[message.data.menu];

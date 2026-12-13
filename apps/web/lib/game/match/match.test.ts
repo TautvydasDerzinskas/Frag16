@@ -104,7 +104,8 @@ describe("match state", () => {
     let s = step(initialState(), "ShowMenu", msg(["s", 3], ["b", 0], ["b", 1], ["str", "\\yPick\n1. A"]));
     expect(s.menu).toBeNull();
     s = step(s, "ShowMenu", msg(["s", 3], ["b", 10], ["b", 0], ["str", "\n2. B"]), 500);
-    expect(s.menu).toMatchObject({ kind: "text", keys: 3, closesAt: 10_500 });
+    // The joined text stays as sent, colour codes and all, for menus read more closely.
+    expect(s.menu).toMatchObject({ kind: "text", keys: 3, closesAt: 10_500, text: "\\yPick\n1. A\n2. B" });
     expect(s.menu?.kind === "text" && s.menu.menu.items.map((i) => i.label)).toEqual(["A", "B"]);
     expect(step(s, "ShowMenu", msg(["s", 0], ["b", 0], ["b", 0], ["str", ""])).menu).toBeNull();
     expect(step(s, "VGUIMenu", msg(["b", 2], ["s", 51])).menu).toEqual({ kind: "game", screen: "team", keys: 51, source: "vgui", menu: 2 });
@@ -160,7 +161,7 @@ describe("in-game keys", () => {
     expect(routeKey("Enter", true, ctx({ menu: { ...skin, source: "text" }, preview: 0 })).commands).toEqual(["menuselect 1"]);
     expect(routeKey("Enter", true, ctx({ menu: team }))).toEqual({ take: false });
     expect(routeKey("ArrowDown", true, ctx({ menu: team }))).toEqual({ take: false });
-    const text = { kind: "text", menu: parseTextMenu("1. A"), keys: 0x3ff, closesAt: null } as const;
+    const text = { kind: "text", menu: parseTextMenu("1. A"), text: "1. A", keys: 0x3ff, closesAt: null } as const;
     expect(routeKey("Digit0", true, ctx({ menu: text })).commands).toEqual(["menuselect 10"]);
     expect(routeKey("Escape", true, ctx({ menu: text }))).toEqual({ take: true, closeMenu: true });
   });
