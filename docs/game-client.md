@@ -154,10 +154,12 @@ any server, because they read what the server already sends every client:
   by the rules in `outpost_admin.inc`, and the plugin still decides. A player without a role gets a box for an
   invite code instead (`admin CODE`). The server knows an admin again by a secret this browser keeps per server
   (`lib/game/adminKey.ts`) and sends as userinfo `_oa` when joining; the plugin keeps only its hash.
-- **War3FT's XP** (`match/war3.ts` parseWar3Award): its chat lines about XP gained or lost ("You have been awarded
-  25 XP for killing the enemy") and its "You gained a Level" become a pop-up beside the War3FT panel for 3.2 seconds,
-  parts that come within 1.5 seconds added up ("+35 XP, Kill · Headshot"). While dead the panel shows the player
-  watched, so the lines stay in the chat then.
+- **War3FT's XP** (`match/war3.ts` parseWar3Award, xpNote; `design/hud-feed-notices.html`, option C): its chat lines
+  about XP gained or lost ("You have been awarded 25 XP for killing the enemy") and its "You gained a Level" show in
+  the War3FT panel for 3.2 seconds, parts that come within 1.5 seconds added up: the panel glows, its XP count runs up
+  with the ring, and "+35 XP · Kill · Headshot" shows beside the count (red for XP lost; gold, with the level badge
+  popping, for a level). Outpost turns on War3FT's kill XP lines (`wc3_show_kill_obj`). While dead the panel shows the
+  player watched, so the lines stay in the chat then.
 - **Picks** go back as console commands: `jointeam`/`joinclass` for the game's VGUI menus, `menuselect` for text
   menus, the game's buy commands (`ak47`, `vesthelm`…) for the buy screen.
 - **Pictures** of guns and skins are the game's own `gfx/vgui/*.tga`, listed in the manifest
