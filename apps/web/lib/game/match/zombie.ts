@@ -113,9 +113,18 @@ const WEAPON_NAMES: Readonly<Record<string, string>> = {
 };
 export const weaponName = (weapon: string): string => WEAPON_NAMES[weapon] ?? weapon.toUpperCase();
 
-export type BannerIcon = "zombie" | "human" | "virus";
+/** The colours the HUD wears: zombie green, human blue, nemesis red, survivor gold, and warning amber. */
+export type Tone = "z" | "h" | "nemesis" | "survivor" | "warn";
+
+/** The colour a role wears: the nemesis and the survivor have their own (design/zombie-menus.html, R1). */
+export function roleTone(role: ZombieRole): Exclude<Tone, "warn"> {
+  if (role === "nemesis" || role === "survivor") return role;
+  return isZombie(role) ? "z" : "h";
+}
+
+export type BannerIcon = "zombie" | "human" | "virus" | "nemesis" | "survivor";
 export type Banner = {
-  tone: "z" | "h" | "warn";
+  tone: Tone;
   /** A picture, or the countdown's number. */
   icon: BannerIcon | null;
   big?: string;
@@ -123,6 +132,8 @@ export type Banner = {
   sub: string;
   /** When the banner goes (ms), so the HUD can look again then; null while the state it comes from holds. */
   until: number | null;
+  /** A player whose model the banner shows in place of its icon, once it's drawn. */
+  portrait?: number;
 };
 
 /** How long a mode's or an infection's banner shows, as ZP's own notices do. */
@@ -132,6 +143,8 @@ export const WINNER_MS = 8000;
 
 const count = (n: number) => n.toLocaleString("en-US");
 const plural = (n: number, word: string) => `${count(n)} ${word}${n === 1 ? "" : "s"}`;
+
+const portrait = (index: number | null) => (index === null ? {} : { portrait: index });
 
 function modeBanner(z: Zombie, me: number | null, name: (index: number | null) => string, until: number): Banner | null {
   const mine = me !== null && z.picked === me;
@@ -149,12 +162,12 @@ function modeBanner(z: Zombie, me: number | null, name: (index: number | null) =
       return { tone: "z", icon: "zombie", title: "SWARM", sub: isZombie(z.role) ? "Zombies kill instead of infecting this round. Hunt the humans." : "Zombies kill instead of infecting this round. Hold out.", until };
     case "nemesis":
       return mine
-        ? { tone: "z", icon: "zombie", title: "YOU'RE THE NEMESIS", sub: `${health} health. Hunt them all down.`, until }
-        : { tone: "z", icon: "zombie", title: "NEMESIS", sub: `${name(z.picked)} is the nemesis. Run.`, until };
+        ? { tone: "nemesis", icon: "nemesis", title: "YOU'RE THE NEMESIS", sub: `${health} health. Hunt them all down.`, until, ...portrait(me) }
+        : { tone: "nemesis", icon: "nemesis", title: "NEMESIS", sub: `${name(z.picked)} is the nemesis. Run.`, until, ...portrait(z.picked) };
     case "survivor":
       return mine
-        ? { tone: "h", icon: "human", title: "YOU'RE THE SURVIVOR", sub: `${health} health against every zombie. Hold out.`, until }
-        : { tone: "h", icon: "human", title: "SURVIVOR", sub: `${name(z.picked)} is the survivor. Everyone else is a zombie.`, until };
+        ? { tone: "survivor", icon: "survivor", title: "YOU'RE THE SURVIVOR", sub: `${health} health against every zombie. Hold out.`, until, ...portrait(me) }
+        : { tone: "survivor", icon: "survivor", title: "SURVIVOR", sub: `${name(z.picked)} is the survivor. Everyone else is a zombie.`, until, ...portrait(z.picked) };
     case "plague":
       return { tone: "z", icon: "virus", title: "PLAGUE", sub: "Zombies, a nemesis and a survivor, all at once.", until };
     case "armageddon":

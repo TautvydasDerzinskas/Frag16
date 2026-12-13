@@ -5,7 +5,7 @@ import { apply, initialState, type MatchState } from "./state";
 import { isMoment, type Moment, PREVIEW_ME, PREVIEW_PLAYERS, previewState } from "./preview";
 import { MatchStore } from "./store";
 import {
-  applySlot, BANNER_MS, FEED_MS, initialZombie, type Kill, SLOTS, visibleKills, weaponName, WINNER_MS, type Zombie, zombieBanner,
+  applySlot, BANNER_MS, FEED_MS, initialZombie, type Kill, roleTone, SLOTS, visibleKills, weaponName, WINNER_MS, type Zombie, zombieBanner,
 } from "./zombie";
 
 const value = (index: number, v: number) => ({ name: "StatusValue" as const, data: { index, value: v } });
@@ -84,6 +84,23 @@ describe("Zombie Plague banner", () => {
     expect(zombieBanner(zombie({}), [], ME, nameOf, 0)).toBeNull();
   });
 
+  it("gives the nemesis and the survivor their own colour and picture, with the picked player's portrait", () => {
+    expect(zombieBanner(zombie({ mode: "nemesis", modeAt: 0, picked: 3 }), [], ME, nameOf, 0)).toMatchObject({
+      tone: "nemesis", icon: "nemesis", title: "NEMESIS", portrait: 3,
+    });
+    expect(zombieBanner(zombie({ mode: "survivor", modeAt: 0, picked: ME, maxHealth: 1000 }), [], ME, nameOf, 0)).toMatchObject({
+      tone: "survivor", icon: "survivor", title: "YOU'RE THE SURVIVOR", portrait: ME,
+    });
+    // Not knowing who was picked leaves the banner its icon.
+    expect(zombieBanner(zombie({ mode: "nemesis", modeAt: 0 }), [], ME, nameOf, 0)).not.toHaveProperty("portrait");
+    // Other modes keep the two sides' colours.
+    expect(zombieBanner(zombie({ mode: "infection", modeAt: 0, picked: 3 }), [], ME, nameOf, 0)).not.toHaveProperty("portrait");
+  });
+
+  it("colours each role: nemesis red and survivor gold apart from zombie green and human blue", () => {
+    expect((["none", "human", "zombie", "first", "nemesis", "survivor"] as const).map(roleTone)).toEqual(["h", "h", "z", "z", "nemesis", "survivor"]);
+  });
+
   it("names who the mode picked, and tells us when it's us", () => {
     const start = { mode: "infection" as const, modeAt: 1000, role: "first" as const, health: 3600, maxHealth: 3600 };
     expect(zombieBanner(zombie({ ...start, picked: ME }), [], ME, nameOf, 2000)).toMatchObject({
@@ -136,6 +153,8 @@ describe("HUD preview moments", () => {
     expect(banner("first")).toBe("YOU'RE THE FIRST ZOMBIE");
     expect(banner("infected")).toBe("YOU'RE INFECTED");
     expect(banner("nemesis")).toBe("NEMESIS");
+    expect(banner("meNemesis")).toBe("YOU'RE THE NEMESIS");
+    expect(banner("survivor")).toBe("SURVIVOR");
     expect(banner("zombiesWin")).toBe("ZOMBIES WIN");
     expect(banner("humansWin")).toBe("HUMANS WIN");
     expect(isMoment("first")).toBe(true);

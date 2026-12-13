@@ -1,5 +1,5 @@
-// Zombie Plague's pictures, drawn for this project (design/zombie-hud.html): a hand rising from the ground, a person
-// and a virus.
+// Zombie Plague's pictures, drawn for this project (design/zombie-hud.html, design/zombie-menus.html): a hand rising
+// from the ground, a person, a virus, the nemesis's horned head and the survivor's starred shield.
 import type { BannerIcon } from "@/lib/game/match/zombie";
 
 const svg = { viewBox: "0 0 24 24", "aria-hidden": true, focusable: false } as const;
@@ -47,8 +47,29 @@ export const VirusIcon = () => (
   </svg>
 );
 
+const SHIELD = "M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z";
+
+export const NemesisIcon = () => (
+  <svg {...svg}>
+    <path d="M12 4c4.4 0 8 3.3 8 7.6 0 2.4-1.1 4.3-2.8 5.5V20H6.8v-2.9A6.9 6.9 0 0 1 4 11.6C4 7.3 7.6 4 12 4z" fill="currentColor" />
+    <path d="M5.2 7.4L2.6 2.8l4.9 2.6zM18.8 7.4l2.6-4.6-4.9 2.6z" fill="currentColor" />
+    <path d="M7.6 11.2l3 1.4-3 1.4zM16.4 11.2l-3 1.4 3 1.4z" fill={DARK} />
+    <path d="M9.5 20v-2.2M12 20v-2.2M14.5 20v-2.2" stroke={DARK} strokeWidth="1.2" />
+  </svg>
+);
+
+export const SurvivorIcon = () => (
+  <svg {...svg}>
+    <path d={SHIELD} fill="currentColor" />
+    <path d="M12 7l1.4 3.1 3.4.3-2.6 2.2.8 3.3L12 14.2l-3 1.7.8-3.3-2.6-2.2 3.4-.3z" fill={DARK} />
+  </svg>
+);
+
 export function ZombiePicture({ icon }: { icon: BannerIcon }) {
   if (icon === "zombie") return <ZombieIcon />;
   if (icon === "human") return <HumanIcon />;
+  if (icon === "nemesis") return <NemesisIcon />;
+  if (icon === "survivor") return <SurvivorIcon />;
   return <VirusIcon />;
 }
+

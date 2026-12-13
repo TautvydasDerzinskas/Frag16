@@ -21,6 +21,8 @@ export const MOMENTS = {
   first: "Zombie: you're the first zombie",
   infected: "Zombie: you were infected",
   nemesis: "Zombie: someone is the nemesis",
+  meNemesis: "Zombie: you're the nemesis",
+  survivor: "Zombie: someone is the survivor",
   zombiesWin: "Zombie: zombies win",
   humansWin: "Zombie: humans win",
 } as const;
@@ -60,6 +62,10 @@ function script(moment: Moment): [Message[], Message[]] {
       return [[...base, zombie, slot(SLOTS.mode, 1), ...zp({ role: 2, health: 1800, max: 1800, zombies: 5, humans: 5 })], [infect(3, PREVIEW_ME), infect(8, 7)]];
     case "nemesis":
       return [[...base, human], [slot(SLOTS.mode, 4), ...zp({ role: 1, health: 100, max: 100, zombies: 1, humans: 9, picked: 3 })]];
+    case "meNemesis":
+      return [[...base, zombie], [slot(SLOTS.mode, 4), ...zp({ role: 4, health: 12000, max: 12000, zombies: 1, humans: 9, picked: PREVIEW_ME })]];
+    case "survivor":
+      return [[...base, zombie], [slot(SLOTS.mode, 5), ...zp({ role: 2, health: 1800, max: 1800, zombies: 9, humans: 1, picked: 7 })]];
     case "zombiesWin":
       return [[...base, zombie, slot(SLOTS.mode, 1)], [...zp({ role: 2, health: 1210, max: 1800, zombies: 10, humans: 0, winner: 1 })]];
     case "humansWin":

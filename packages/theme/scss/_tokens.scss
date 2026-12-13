@@ -29,9 +29,11 @@ $colors: (
   // Team colours, in the game screens and wherever teams appear.
   team-t: #e0a35f,
   team-ct: #8fb6e0,
-  // Zombie Plague's sides, in its HUD.
+  // Zombie Plague's sides, in its HUD, and its one-of-a-kind roles (design/zombie-menus.html, R1).
   zombie: #8edb5a,
   human: #8fb6e0,
+  nemesis: #ef5b43,
+  survivor: #e8c35a,
 );
 
 /// Widest viewport that gets the phone and narrow-window layout. Outpost, a desktop window with its

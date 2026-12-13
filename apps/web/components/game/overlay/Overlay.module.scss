@@ -351,6 +351,15 @@ $shadow: 0 1px 0 #000;
     --tone: var(--warn);
   }
 
+  // The one-of-a-kind roles wear their own colours (design/zombie-menus.html, R1).
+  .toneNemesis {
+    --tone: var(--nemesis);
+  }
+
+  .toneSurvivor {
+    --tone: var(--survivor);
+  }
+
   // In place of the score strip: zombies alive against humans alive, the round score and clock under them.
   .meter {
     position: absolute;
@@ -454,6 +463,19 @@ $shadow: 0 1px 0 #000;
     text-align: center;
 
     @include zp-icon(40px);
+  }
+
+  // The nemesis's or survivor's model in the banner, lit by their colour; a little taller than the text beside it.
+  .portrait {
+    display: grid;
+    place-items: center;
+    inline-size: 58px;
+    block-size: 58px;
+    margin-block: -8px;
+
+    img {
+      filter: drop-shadow(0 0 4px var(--tone)) drop-shadow(0 0 1px var(--tone));
+    }
   }
 
   .bannerTitle {
@@ -567,7 +589,7 @@ $shadow: 0 1px 0 #000;
   .vignette {
     position: absolute;
     inset: 0;
-    box-shadow: inset 0 0 120px 30px color-mix(in srgb, var(--zombie) 30%, transparent);
+    box-shadow: inset 0 0 120px 30px color-mix(in srgb, var(--tone, var(--zombie)) 30%, transparent);
   }
 
   // A narrow game: the feed moves under the banner, clear of the meter.

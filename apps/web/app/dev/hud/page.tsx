@@ -9,5 +9,6 @@ export const metadata: Metadata = { title: "HUD preview", robots: { index: false
 export default async function HudPreviewPage({ searchParams }: { searchParams: Promise<{ moment?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const { moment } = await searchParams;
-  return <HudPreview initial={isMoment(moment) ? moment : "countdown"} />;
+  const content = process.env.NEXT_PUBLIC_DEV_CONTENT_URL ?? "http://127.0.0.1:4100";
+  return <HudPreview initial={isMoment(moment) ? moment : "countdown"} content={content} />;
 }

@@ -1,10 +1,12 @@
 "use client";
 
 // The in-game HUD over a stand-in for the game, in one moment of a match at a time (lib/game/match/preview.ts).
-// Picking a moment plays its messages again, so its banner and feed show from the start. It renders only in the
+// Picking a moment plays its messages again, so its banner and feed show from the start. Game pictures come from the
+// dev content server (tools/dev-content): its game files, then the dev game server's own. It renders only in the
 // browser: every moment depends on the time it's shown at.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
+import { blobUrl, picturesFrom } from "@/lib/game/model/pictures";
 import { MOMENTS, type Moment, PREVIEW_ME, PREVIEW_PLAYERS, previewState } from "@/lib/game/match/preview";
 import { MatchStore } from "@/lib/game/match/store";
 import { Hud } from "./Hud";
@@ -13,9 +15,16 @@ import css from "./HudPreview.module.scss";
 
 const players: PlayerSource = { read: () => PREVIEW_PLAYERS };
 
-export function HudPreview({ initial }: { initial: Moment }) {
+export function HudPreview({ initial, content }: { initial: Moment; content: string }) {
   const [moment, setMoment] = useState(initial);
   const [store, setStore] = useState<MatchStore | null>(null);
+  const pictures = useMemo(() => picturesFrom(async (path) => {
+    for (const route of ["files", "custom"]) {
+      const response = await fetch(`${content}/content/${route}/${path}`);
+      if (response.ok) return new Uint8Array(await response.arrayBuffer());
+    }
+    return undefined;
+  }, blobUrl), [content]);
   useEffect(() => {
     const store = new MatchStore();
     store.update(() => previewState(initial, Date.now()));
@@ -38,7 +47,7 @@ export function HudPreview({ initial }: { initial: Moment }) {
       <div className={css.stage}>
         {store && (
           <div className={overlay.overlay}>
-            <Hud store={store} me={PREVIEW_ME} players={players} />
+            <Hud store={store} me={PREVIEW_ME} players={players} pictures={pictures} />
           </div>
         )}
       </div>

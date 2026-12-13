@@ -6,6 +6,7 @@
 // also turns off weapon switching. Each part re-renders only when its own numbers change; the clock ticks once a
 // second on its own. On Zombie Plague servers the strip, health and money give way to ZombieHud's parts.
 import type { PlayerSource } from "@/lib/game/engine/players";
+import type { Pictures } from "@/lib/game/model/pictures";
 import type { TeamName } from "@/lib/game/match/messages";
 import { formatStatus } from "@/lib/game/match/statusBar";
 import { RACES } from "@/lib/game/match/war3";
@@ -129,7 +130,7 @@ function Wallet({ store }: { store: MatchStore }) {
 }
 
 /** Shown while we're alive on a team; spectators and the dead see the game's own spectator view. */
-export function Hud({ store, me, players }: { store: MatchStore; me: number | null; players: PlayerSource | undefined }) {
+export function Hud({ store, me, players, pictures }: { store: MatchStore; me: number | null; players: PlayerSource | undefined; pictures?: Pictures }) {
   const zombie = useMatch(store, (s) => s.zombie !== null);
   const alive = useMatch(store, (s) => {
     const p = me === null ? undefined : s.players[me];
@@ -141,7 +142,7 @@ export function Hud({ store, me, players }: { store: MatchStore; me: number | nu
     <div className={css.hud}>
       {zombie && <ZombieVignette store={store} />}
       {zombie ? <ZombieMeter store={store} /> : <Strip store={store} />}
-      {zombie && <><ZombieBanner store={store} me={me} players={players} /><ZombieFeed store={store} me={me} players={players} /></>}
+      {zombie && <><ZombieBanner store={store} me={me} players={players} pictures={pictures} /><ZombieFeed store={store} me={me} players={players} /></>}
       <div className={css.corner}>
         <StatusLine store={store} players={players} />
         {alive && <><War3Panel store={store} /><Flags store={store} />{zombie ? <ZombieVitals store={store} /> : <Vitals store={store} />}</>}

@@ -123,7 +123,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause }: Props) {
 
   return (
     <div className={css.overlay}>
-      <Hud store={store} me={me} players={link.players} />
+      <Hud store={store} me={me} players={link.players} pictures={link} />
       {menu?.kind === "game" && menu.screen === "team" && <TeamPicker store={store} keys={menu.keys} pick={pick} />}
       {menu?.kind === "game" && menu.screen === "skin" && team && <SkinPicker link={link} team={team} preview={preview} onPreview={setPreview} pick={pick} />}
       {menu?.kind === "text" && <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />}
