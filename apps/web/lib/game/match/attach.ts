@@ -4,7 +4,8 @@
 import type { Booted } from "../engine/boot";
 import { playerSource, type PlayerSource } from "../engine/players";
 import { hudTextReader } from "../engine/hudText";
-import { hideSpectatorScreen, spectatorSource, type SpectatorSource } from "../engine/spectator";
+import { hideHudElements, type HudElement } from "../engine/hudElements";
+import { spectatorSource, type SpectatorSource } from "../engine/spectator";
 import { hookUserMessages, type MessageHooks, type MessageListener } from "../engine/userMessages";
 import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
 import {
@@ -40,8 +41,19 @@ import { isVoteKickSlot } from "./voteKick";
 import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
 import { isZombieSlot } from "./zombie";
 
-/** HideWeapon bits the game's HUD obeys: health and armour (8), round timer (16), money (32). */
-export const HIDE_STOCK_HUD = 8 | 16 | 32;
+/** HideWeapon bits the game's HUD obeys. `health` hides the radar and the scenario icon with health and armour. */
+export const HIDE = { health: 8, timer: 16, money: 32 } as const;
+/** The game's HUD elements ours replaces that are switched off by their Draw, so the radar can stay. */
+export const STOCK_ELEMENTS: readonly HudElement[] = ["health", "armour", "scenario"];
+
+/**
+ * The HideWeapon bits that keep the game's HUD out of the way of ours: its clock and money always. Its health and
+ * armour go too unless their Draws are already switched off (`drawsOff`, STOCK_ELEMENTS), since that bit also hides
+ * the radar (cs16-client's CHudRadar::Draw), which our HUD doesn't replace.
+ */
+export function stockHudBits(drawsOff: boolean): number {
+  return HIDE.timer | HIDE.money | (drawsOff ? 0 : HIDE.health);
+}
 /** Status icons our HUD draws instead of the game. */
 const OUR_ICONS = new Set(["c4", "buyzone", "defuser"]);
 
@@ -193,7 +205,10 @@ export function attachMatch(booted: Booted): MatchLink {
   if (!runtime) throw new Error("The engine started without its runtime.");
   const store = new MatchStore();
   let hooks: MessageHooks | undefined;
-  const hideStock = () => hooks?.inject("HideWeapon", Uint8Array.of(HIDE_STOCK_HUD));
+  const drawsOff = hideHudElements(runtime, STOCK_ELEMENTS);
+  if (!drawsOff) console.warn("[game] The game's radar is hidden: its health and armour Draws weren't found.");
+  const stockBits = stockHudBits(drawsOff);
+  const hideStock = () => hooks?.inject("HideWeapon", Uint8Array.of(stockBits));
 
   // The game's words for chat, radio and the radio menus, read from its files the first time something needs them.
   const players = playerSource(runtime);
@@ -206,7 +221,7 @@ export function attachMatch(booted: Booted): MatchLink {
     listeners[name] = (bytes) => {
       if (name === "HideWeapon") {
         // The server shows and hides parts of the HUD with this; ours stay hidden whatever it asks.
-        bytes[0] = bytes[0]! | HIDE_STOCK_HUD;
+        bytes[0] = bytes[0]! | stockBits;
         return true;
       }
       const data = decode[name](new MessageReader(bytes));
@@ -244,7 +259,7 @@ export function attachMatch(booted: Booted): MatchLink {
   hooks = hookUserMessages(runtime, listeners, (error) => console.warn("[game] HUD message:", error));
   hideStock();
   // The HUD's label shows whom a dead player watches, so the client's own spectator bars go.
-  if (spectator && !hideSpectatorScreen(runtime))
+  if (spectator && !hideHudElements(runtime, ["spectator"]))
     console.warn("[game] The game's spectator screen stays: its Draw wasn't found.");
   const pictures = picturesFrom(async (path) => readGameFile(path), blobUrl);
   return {
