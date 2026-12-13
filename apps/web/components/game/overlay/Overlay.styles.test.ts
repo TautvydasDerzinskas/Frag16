@@ -81,6 +81,12 @@ describe("in-game overlay styles", () => {
     expect(rule(".watching")).toMatch(/white-space:\s*nowrap/);
   });
 
+  it("sizes War3FT's XP ring to the whole emblem", () => {
+    // It once drew 12px across in the emblem's corner: insets don't size an absolutely placed SVG.
+    expect(rule(".ringTrack")).toMatch(/inline-size:\s*100%/);
+    expect(rule(".ringTrack")).toMatch(/block-size:\s*100%/);
+  });
+
   it("beats the bomb clock only for players who allow motion", () => {
     const motion = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n  \}\n/)?.[1] ?? "";
     expect(motion).toMatch(/\.beat\s*\{\s*animation:\s*beat/);

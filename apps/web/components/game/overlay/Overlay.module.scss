@@ -123,8 +123,11 @@ $shadow: 0 1px 0 #000;
   }
 
   .ringTrack {
+    // An absolutely placed SVG keeps its own size whatever its insets, so it is sized to the ring outright.
     position: absolute;
     inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
     transform: rotate(-90deg);
 
     circle {
