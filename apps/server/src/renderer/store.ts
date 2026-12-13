@@ -1,5 +1,5 @@
 // The renderer's copy of the main process's state, with change notifications.
-import type { Progress, ServerState, Snapshot } from '../shared/types.ts'
+import type { Progress, ServerState, Snapshot, Updates } from '../shared/types.ts'
 
 export type AppData = Omit<Snapshot, 'logs'>
 type Listener = (data: AppData) => void
@@ -54,6 +54,12 @@ export function apply({
 /** Takes a server state update. */
 export function setState(state: ServerState): void {
   data = { ...current(), state }
+  emit()
+}
+
+/** Takes the version check's answer to a call the window made (checking now, or opening What's new). */
+export function setUpdates(updates: Updates): void {
+  data = { ...current(), updates }
   emit()
 }
 

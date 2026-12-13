@@ -11,6 +11,7 @@ import * as server from './panels/server.ts'
 import * as settings from './panels/settings.ts'
 import * as setup from './panels/setup.ts'
 import * as statusbar from './panels/statusbar.ts'
+import * as updates from './panels/updates.ts'
 import * as store from './store.ts'
 import { initTabs } from './tabs.ts'
 
@@ -38,8 +39,9 @@ async function start(): Promise<void> {
   for (const panel of [dock, server, rotation, plugins, settings, setup]) panel.init(data)
   players.init()
   admins.init()
+  updates.init()
   terminal.init(snapshot.logs)
-  for (const panel of [dock, server, players, rotation, plugins, settings, admins, statusbar, setup])
+  for (const panel of [dock, server, players, rotation, plugins, settings, admins, statusbar, updates, setup])
     store.subscribe(panel.render)
   store.subscribe(({ state }) => {
     if (state.error) notify(state.error)

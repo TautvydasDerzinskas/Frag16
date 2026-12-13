@@ -28,6 +28,12 @@
     <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12"/><path d="M12 8V4M9 13v2m6-2v2M2 13v3m20-3v3"/></symbol>
     <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
     <symbol id="i-net" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6"/><rect x="2" y="16" width="7" height="6"/><rect x="15" y="16" width="7" height="6"/><path d="M12 8v4M5.5 16v-4h13v4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M5 17h14l-2-3V10a5 5 0 0 0-10 0v4z"/><path d="M10 20.5h4"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 21h16"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V6m-6 6 6-6 6 6M4 3h16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
   </svg>
 
   <div class="app">
@@ -38,6 +44,7 @@
       <button class="btn address" id="headerAddress" type="button" title="Copy server address" hidden><span class="mono"></span><svg><use href="#i-copy"/></svg></button>
       <button class="btn" id="play" type="button" hidden><svg><use href="#i-aim"/></svg><span>Play</span></button>
       <button class="btn" id="hide" type="button" hidden><svg><use href="#i-tray"/></svg><span>Hide</span></button>
+      <button class="btn bell" id="bell" type="button" aria-controls="updates" aria-expanded="false" aria-label="Updates and what's new"><svg><use href="#i-bell"/></svg></button>
     </header>
 
     <nav class="tabs" role="tablist" aria-label="Frag16 Server">
@@ -242,6 +249,7 @@
       <span class="sunken" id="amxxInfo"></span>
       <span class="sunken" id="botsInfo"></span>
       <span class="sunken grow" id="hint"></span>
+      <button class="sunken version" id="versionCell" type="button" aria-controls="updates" aria-expanded="false"><i class="lp" aria-hidden="true"></i><svg><use href="#i-up"/></svg><span></span></button>
     </footer>
   </div>
 
@@ -264,6 +272,22 @@
       </div>
     </section>
   </div>
+
+  <!-- The version check and What's new: a drawer over the dock, a bottom sheet on a phone (panels/updates.ts). -->
+  <div class="updates-veil" id="updatesVeil" hidden></div>
+  <section class="updates" id="updates" role="dialog" aria-labelledby="updatesTitle" tabindex="-1" hidden>
+    <span class="grab" aria-hidden="true"></span>
+    <div class="hdr">
+      <span id="updatesTitle"><svg><use href="#i-bell"/></svg>Updates</span>
+      <button class="btn sm close" id="updatesClose" type="button" aria-label="Close updates" title="Close"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <div class="body">
+      <div class="vc" id="updateCard" role="status"></div>
+      <div class="sep"><span>What's new</span><small id="newCount"></small></div>
+      <div class="releases" id="releaseList"></div>
+      <a class="lnk" id="allReleases" target="_blank" rel="noreferrer">All releases on GitHub<svg><use href="#i-ext"/></svg></a>
+    </div>
+  </section>
 
   <div class="toast raised" id="toast" role="status" hidden></div>
 </body>

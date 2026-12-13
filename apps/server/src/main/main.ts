@@ -2,7 +2,8 @@
 // It gives the controller a window, a tray, a folder picker and the clipboard.
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, BrowserWindow, clipboard, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, type IpcMainInvokeEvent, shell } from 'electron'
+import { repositoryLink } from '../shared/releases.ts'
 import { channels } from '../shared/types.ts'
 import * as amxx from './amxx.ts'
 import { type Controller, createController } from './controller.ts'
@@ -133,7 +134,13 @@ async function open() {
       nodeIntegration: false
     }
   })
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  // The window opens no windows of its own. What's new links to Frag16's releases, pull requests and installers on
+  // GitHub: those, and nothing else, open in the browser.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    const link = repositoryLink(url)
+    if (link) void shell.openExternal(link)
+    return { action: 'deny' }
+  })
   win.webContents.on('will-navigate', event => event.preventDefault())
   win.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
   for (const topic of ['state', 'log', 'progress', 'refresh']) {

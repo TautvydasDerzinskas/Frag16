@@ -10,6 +10,7 @@
 @use 'dock';
 @use 'panels';
 @use 'toast';
+@use 'updates';
 @use 'web';
 
 @layer tokens, base, components, shell;
