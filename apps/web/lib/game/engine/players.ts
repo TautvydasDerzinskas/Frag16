@@ -31,6 +31,12 @@ export function readPlayerInfo(bytes: Uint8Array, list: number): PlayerInfo[] {
 
 export type PlayerSource = { read(): PlayerInfo[] };
 
+/** Names players as the scoreboard does, reading the list only when something first needs a name. */
+export function namer(players: PlayerSource | undefined): (index: number) => string | undefined {
+  let info: PlayerInfo[] | undefined;
+  return (index) => (info ??= players?.read() ?? []).find((p) => p.index === index)?.name;
+}
+
 /**
  * Refreshes the list the way the client's own scoreboard does (CHudScoreboard::GetAllPlayersInfo asks the engine for
  * every player and writes our index into its `this`, so it gets a scratch block) and reads it.

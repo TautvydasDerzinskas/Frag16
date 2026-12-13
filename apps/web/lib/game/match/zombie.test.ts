@@ -5,8 +5,9 @@ import { apply, initialState, type MatchState } from "./state";
 import { isMoment, type Moment, PREVIEW_ME, PREVIEW_PLAYERS, previewState } from "./preview";
 import { MatchStore } from "./store";
 import {
-  applySlot, BANNER_MS, FEED_MS, initialZombie, type Kill, roleTone, SLOTS, visibleKills, weaponName, WINNER_MS, type Zombie, zombieBanner,
+  applySlot, BANNER_MS, initialZombie, roleTone, SLOTS, WINNER_MS, type Zombie, zombieBanner,
 } from "./zombie";
+import type { Kill } from "./killFeed";
 import { zombieShop } from "./zombieShop";
 
 const value = (index: number, v: number) => ({ name: "StatusValue" as const, data: { index, value: v } });
@@ -57,22 +58,6 @@ describe("Zombie Plague bridge", () => {
     for (let i = 0; i < 10; i++) s = apply(s, death(1, 2, "knife"), 300 + i);
     expect(s.kills).toHaveLength(8);
     expect(s.kills.at(-1)?.at).toBe(309);
-  });
-
-  it("takes over the game's kill feed only on Zombie Plague servers", () => {
-    const store = new MatchStore();
-    const bytes = Uint8Array.of(3, 7, 0, ...new TextEncoder().encode("infection"), 0);
-    expect(replacedByUs(store, "DeathMsg", bytes)).toBe(false);
-    store.dispatch(value(SLOTS.role, 1));
-    expect(replacedByUs(store, "DeathMsg", bytes)).toBe(true);
-  });
-
-  it("shows each feed entry as long as the game's feed does, the latest four at most", () => {
-    const kills: Kill[] = [1, 2, 3, 4, 5].map((n) => ({ killer: n, victim: 9, weapon: "ak47", headshot: false, at: n * 1000 }));
-    expect(visibleKills(kills, 5000).map((k) => k.killer)).toEqual([2, 3, 4, 5]);
-    expect(visibleKills(kills, 1000 + FEED_MS + 1000).map((k) => k.killer)).toEqual([3, 4, 5]);
-    expect(visibleKills(kills, 5000 + FEED_MS)).toEqual([]);
-    expect([weaponName("ak47"), weaponName("grenade"), weaponName("laser")]).toEqual(["AK-47", "HE", "LASER"]);
   });
 });
 

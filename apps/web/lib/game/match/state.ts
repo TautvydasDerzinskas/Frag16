@@ -8,7 +8,8 @@ import { type Decoded, type MessageName, type TeamName } from "./messages";
 import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type RadioMenu, radioMenu, type TextMenu } from "./menu";
 import { parseWar3, ULTIMATE_ICONS, type War3Award, type War3Status, type War3Xp } from "./war3";
 import { applyVoteKickSlot, isVoteKickSlot, type VoteKick } from "./voteKick";
-import { applySlot, isInfection, isZombieSlot, type Kill, type Zombie } from "./zombie";
+import type { Kill } from "./killFeed";
+import { applySlot, isInfection, isZombieSlot, type Zombie } from "./zombie";
 
 export type Player = { team: TeamName; frags: number; deaths: number; dead: boolean; bomb: boolean; vip: boolean };
 

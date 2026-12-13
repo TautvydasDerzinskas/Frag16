@@ -1,9 +1,11 @@
-// Game pictures for our screens: the buy screen's TGAs and portraits drawn from player and weapon models (picture.ts).
+// Game pictures for our screens: the buy screen's TGAs, portraits drawn from player and weapon models (picture.ts), and
+// the game's own HUD pictures from its sprites (sprite.ts).
 // They come from any reader of game files by path: the engine's file system in a match (lib/game/match/attach.ts),
 // or the dev content server in the HUD preview. Each file is read and each picture drawn once.
 import { decodeTga } from "../match/tga";
 import { parseModel, type StudioModel } from "./mdl";
 import { drawModel, type Look, type Picture } from "./picture";
+import { type HudRect, parseHudList, parseSprite, type Sprite, spriteMask } from "./sprite";
 
 /** A model picture: the model's game path, how to pose and frame it, and a weapon model (path) in its hands. */
 export type ModelLook = Look & { path: string; held?: string };
@@ -13,6 +15,11 @@ export type Pictures = {
   image(path: string): Promise<string | undefined>;
   /** A model's picture as a URL for <img>; undefined if the files lack it or it won't draw. */
   model(look: ModelLook): Promise<string | undefined>;
+  /**
+   * One of the game's HUD pictures by its name in sprites/hud.txt ("d_ak47"), in white for <img>; undefined if the
+   * files lack it.
+   */
+  hud(name: string): Promise<string | undefined>;
 };
 
 /** Reads a game file by its path under the game root ("cstrike/models/…"); undefined if it isn't there. */
@@ -32,6 +39,9 @@ export function picturesFrom(read: FileReader, encode: Encoder): Pictures {
   const images = new Map<string, Promise<string | undefined>>();
   const models = new Map<string, Promise<StudioModel | undefined>>();
   const drawn = new Map<string, Promise<string | undefined>>();
+  const huds = new Map<string, Promise<string | undefined>>();
+  const sprites = new Map<string, Promise<Sprite | undefined>>();
+  let hudList: Promise<ReadonlyMap<string, HudRect> | undefined> | undefined;
   const quietly = async <T>(work: () => Promise<T | undefined>): Promise<T | undefined> => {
     try {
       return await work();
@@ -49,6 +59,17 @@ export function picturesFrom(read: FileReader, encode: Encoder): Pictures {
       models.set(path, model);
     }
     return model;
+  };
+  const loadSprite = (name: string) => {
+    let sprite = sprites.get(name);
+    if (!sprite) {
+      sprite = quietly(async () => {
+        const bytes = await read(`cstrike/sprites/${name}.spr`);
+        return bytes && parseSprite(bytes);
+      });
+      sprites.set(name, sprite);
+    }
+    return sprite;
   };
   return {
     image(path) {
@@ -74,6 +95,22 @@ export function picturesFrom(read: FileReader, encode: Encoder): Pictures {
           return encode(drawModel(model, look, held));
         });
         drawn.set(key, url);
+      }
+      return url;
+    },
+    hud(name) {
+      let url = huds.get(name);
+      if (!url) {
+        url = quietly(async () => {
+          hudList ??= quietly(async () => {
+            const bytes = await read("cstrike/sprites/hud.txt");
+            return bytes && parseHudList(new TextDecoder().decode(bytes));
+          });
+          const rect = (await hudList)?.get(name);
+          const sprite = rect && (await loadSprite(rect.sprite));
+          return sprite && encode(spriteMask(sprite, rect));
+        });
+        huds.set(name, url);
       }
       return url;
     },

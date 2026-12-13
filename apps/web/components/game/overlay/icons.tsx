@@ -55,3 +55,20 @@ export const ShieldIcon = () => (
     <path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+
+/** A headshot in the kill feed: a head in profile, its wound and the spatter in blood red (design/hud-feed-notices.html). */
+export const BloodyHeadIcon = () => (
+  <svg {...svg}>
+    <path
+      fill="currentColor"
+      d="M11.5 3C8 3 5.5 5.6 5.5 9c0 2 .8 3.6 2 4.7V19h6.5v-2.2h2.2c.9 0 1.6-.7 1.6-1.6v-2l1.4-.5c.4-.1.5-.6.3-.9l-1.7-2.6C17.6 5.3 15 3 11.5 3z"
+    />
+    <circle cx="12.6" cy="8.4" r="1.9" fill="#e0242f" />
+    <circle cx="12.6" cy="8.4" r="0.8" fill="#3a0507" />
+    <path d="M12.9 10.3c.3 1 .3 2 .1 3" stroke="#e0242f" strokeWidth="1.3" strokeLinecap="round" fill="none" />
+    <circle cx="4" cy="6.4" r="1" fill="#e0242f" />
+    <circle cx="2.6" cy="9.4" r="0.7" fill="#e0242f" />
+    <circle cx="3.6" cy="3.8" r="0.6" fill="#e0242f" />
+    <path d="M5.6 5.2 3 4.6M5.2 8.2 2.4 8" stroke="#e0242f" strokeWidth="1.1" strokeLinecap="round" />
+  </svg>
+);

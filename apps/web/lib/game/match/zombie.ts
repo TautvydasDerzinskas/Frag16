@@ -2,7 +2,9 @@
 // and real health, the zombies and humans alive, the countdown, the game mode, the winner, ammo packs and the player
 // the mode picked, as StatusValue slots 32 to 41. CS clients ignore slots from 8 up. Infections arrive as DeathMsg
 // with the weapon "infection". A web player joins with "_hud web", so ZP leaves its own notices out for them and this
-// HUD draws them (design/zombie-hud.html: meter B, banner and feed D, role tag A). Pure, so it is unit tested.
+// HUD draws them (design/zombie-hud.html: meter B, banner D, role tag A; the kill feed is killFeed.ts's). Pure, so it
+// is unit tested.
+import type { Kill } from "./killFeed";
 
 /** The bridge's slots, as outpost_zp.sma numbers them. */
 export const SLOTS = { role: 32, health: 33, maxHealth: 34, zombies: 35, humans: 36, countdown: 37, mode: 38, winner: 39, ammoPacks: 40, picked: 41 } as const;
@@ -92,26 +94,7 @@ export function applySlot(zombie: Zombie | null, index: number, value: number, n
   return zombie && (Object.keys(change) as (keyof Zombie)[]).every((k) => before[k] === after[k]) ? zombie : after;
 }
 
-/** A death or an infection, as the kill feed shows it. */
-export type Kill = { killer: number; victim: number; weapon: string; headshot: boolean; at: number };
-
 export const isInfection = (kill: { weapon: string }): boolean => kill.weapon === "infection";
-
-/** How long the feed shows an entry, as the game's own feed does (hud_deathnotice_time). */
-export const FEED_MS = 6000;
-const FEED_LINES = 4;
-
-/** The feed's entries still showing at `now`, oldest first. */
-export const visibleKills = (kills: readonly Kill[], now: number): Kill[] => kills.filter((k) => now - k.at < FEED_MS).slice(-FEED_LINES);
-
-/** The weapon's name in the feed: the game's names are its entity names without "weapon_". */
-const WEAPON_NAMES: Readonly<Record<string, string>> = {
-  ak47: "AK-47", m4a1: "M4A1", awp: "AWP", deagle: "Deagle", usp: "USP", glock18: "Glock", p228: "P228", elite: "Elites",
-  fiveseven: "Five-Seven", mp5navy: "MP5", tmp: "TMP", mac10: "MAC-10", ump45: "UMP", p90: "P90", m3: "M3", xm1014: "XM1014",
-  famas: "FAMAS", galil: "Galil", sg552: "SG 552", aug: "AUG", scout: "Scout", g3sg1: "G3SG1", sg550: "SG 550", m249: "M249",
-  knife: "Knife", grenade: "HE", worldspawn: "World", world: "World",
-};
-export const weaponName = (weapon: string): string => WEAPON_NAMES[weapon] ?? weapon.toUpperCase();
 
 /** The colours the HUD wears: zombie green, human blue, nemesis red, survivor gold, and warning amber. */
 export type Tone = "z" | "h" | "nemesis" | "survivor" | "warn";

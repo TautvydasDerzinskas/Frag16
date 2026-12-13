@@ -160,6 +160,12 @@ any server, because they read what the server already sends every client:
   with the ring, and "+35 XP · Kill · Headshot" shows beside the count (red for XP lost; gold, with the level badge
   popping, for a level). Outpost turns on War3FT's kill XP lines (`wc3_show_kill_obj`). While dead the panel shows the
   player watched, so the lines stay in the chat then.
+- **Kill feed** (`match/killFeed.ts`, `overlay/KillFeed.tsx`; `design/hud-feed-notices.html`, option A): ours on
+  every server, so the game never draws its own. A glass row per death: the killer, the game's own weapon picture
+  drawn white from its HUD sprites (`model/sprite.ts` reads `sprites/hud.txt` and the `.spr` sheets; the skull for
+  anything without one), a bloody head for a headshot, and the victim, in team colours. Our kills are edged gold, our
+  death red, a team killer's name is red; five rows at most, six seconds each. Zombie Plague's infections show the
+  virus in place of a weapon.
 - **Picks** go back as console commands: `jointeam`/`joinclass` for the game's VGUI menus, `menuselect` for text
   menus, the game's buy commands (`ak47`, `vesthelm`…) for the buy screen.
 - **Pictures** of guns and skins are the game's own `gfx/vgui/*.tga`, listed in the manifest

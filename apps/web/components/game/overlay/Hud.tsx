@@ -4,8 +4,8 @@
 // panel, the server's status line (target ID, a plugin's text) and the chat above those, scores and the round clock in a strip
 // at the top, with a planted bomb's fuse burning along the top edge, money bottom right. Ammunition stays the game's
 // own: the flag that hides it also turns off weapon switching. Each part re-renders only when its own numbers change;
-// the clock ticks once a second on its own. On Zombie Plague servers the strip, health and money give way to
-// ZombieHud's parts.
+// the clock ticks once a second on its own. The kill feed is ours on every server (KillFeed). On Zombie Plague servers
+// the strip, health and money give way to ZombieHud's parts.
 import { Fragment, useEffect, useState } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { Pictures } from "@/lib/game/model/pictures";
@@ -26,7 +26,8 @@ import { FuseEdge } from "./FuseEdge";
 import { RoundEnd } from "./RoundEnd";
 import { useCountUp } from "./useCountUp";
 import { useShowing } from "./useShowing";
-import { AmmoPacks, ZombieBanner, ZombieFeed, ZombieMeter, ZombieVignette, ZombieVitals } from "./ZombieHud";
+import { KillFeed } from "./KillFeed";
+import { AmmoPacks, ZombieBanner, ZombieMeter, ZombieVignette, ZombieVitals } from "./ZombieHud";
 import css from "./Overlay.module.scss";
 
 const money = (n: number) => `$${n.toLocaleString("en-US")}`;
@@ -254,7 +255,8 @@ export function Hud({ store, me, players, pictures, command, onAdmin }: HudProps
         <Announcer store={store} players={players} />
         <RoundEnd store={store} players={players} />
       </div>
-      {zombie && <><ZombieBanner store={store} me={me} players={players} pictures={pictures} /><ZombieFeed store={store} me={me} players={players} /></>}
+      {zombie && <ZombieBanner store={store} me={me} players={players} pictures={pictures} />}
+      <KillFeed store={store} me={me} players={players} pictures={pictures} />
       <div className={css.corner}>
         <Chat store={store} />
         <StatusLine store={store} players={players} />

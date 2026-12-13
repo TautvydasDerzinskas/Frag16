@@ -24,6 +24,7 @@ export const PREVIEW_PLAYERS: PlayerInfo[] = [
 
 export const MOMENTS = {
   classic: "Classic round",
+  killFeed: "Kill feed: a team kill, your headshot, a fall",
   bomb: "Bomb planted",
   dead: "Dead, watching a teammate",
   deadWait: "Dead: vote kick waits",
@@ -153,6 +154,13 @@ function script(moment: Moment): [Message[], Message[]] {
   switch (moment) {
     case "classic":
       return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } }], []];
+    case "killFeed":
+      // Viper shoots Moss, a teammate; we take Ghost with a headshot; Viper falls to his death.
+      return [[...base, human], [
+        { name: "DeathMsg", data: { killer: 8, victim: 7, headshot: false, weapon: "m4a1" } },
+        { name: "DeathMsg", data: { killer: PREVIEW_ME, victim: 3, headshot: true, weapon: "deagle" } },
+        { name: "DeathMsg", data: { killer: 0, victim: 8, headshot: false, weapon: "worldspawn" } },
+      ]];
     case "multiKill":
     case "monsterKill":
     case "godlike":

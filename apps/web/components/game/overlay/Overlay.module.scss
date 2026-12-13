@@ -772,6 +772,8 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
   }
 
   // The game's kill feed corner; the game's own feed is hidden on these servers.
+  // The kill feed (KillFeed; design/hud-feed-notices.html, option A): a glass row per death, our kills edged and tinted
+  // gold, our death edged red, a team killer's name in red.
   .feed {
     position: absolute;
     inset-block-start: 12px;
@@ -785,17 +787,49 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
 
     li {
       display: inline-flex;
-      gap: 6px;
+      gap: 8px;
       align-items: center;
-      padding: 2px 8px;
-      border-radius: 4px;
-      background: rgb(14 16 12 / 66%);
-      font: bold 12px Verdana, sans-serif;
+      block-size: 26px;
+      padding-inline: 10px;
+      border-radius: 6px;
+      background: $glass-bg;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
+      font: bold 12.5px Verdana, sans-serif;
       text-shadow: none;
     }
 
     .mine {
-      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%);
+      background: linear-gradient(90deg, color-mix(in srgb, #{$gold} 20%, transparent), rgb(14 16 12 / 78%) 70%);
+      box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, #{$gold} 65%, transparent),
+        0 4px 14px rgb(0 0 0 / 30%);
+    }
+
+    .died {
+      box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--bad) 75%, transparent),
+        0 4px 14px rgb(0 0 0 / 30%);
+    }
+  }
+
+  .teamKill {
+    color: var(--bad);
+  }
+
+  // The game's own weapon picture, drawn white from its HUD sprite at its own size.
+  .feedPicture {
+    display: block;
+    block-size: 16px;
+    inline-size: auto;
+  }
+
+  .headshot {
+    display: inline-flex;
+
+    svg {
+      inline-size: 18px;
+      block-size: 18px;
     }
   }
 
@@ -928,6 +962,18 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
     @keyframes chat-out {
       to {
         opacity: 0;
+      }
+    }
+
+    // A new death slides into the kill feed from the right.
+    .feed li {
+      animation: feed-in 0.25s ease-out;
+    }
+
+    @keyframes feed-in {
+      from {
+        opacity: 0;
+        transform: translateX(24px);
       }
     }
 

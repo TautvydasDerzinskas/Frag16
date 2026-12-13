@@ -53,8 +53,8 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
     const { index } = decode.StatusValue(new MessageReader(bytes));
     return isZombieSlot(index) || isVoteKickSlot(index) || isAdminSlot(index);
   }
-  // On a Zombie Plague server the HUD's feed shows every death, with infections among them, in the game's corner.
-  if (name === "DeathMsg") return store.get().zombie !== null;
+  // The HUD's kill feed shows every death in the game's corner, with infections among them on Zombie Plague.
+  if (name === "DeathMsg") return true;
   // A menu our screens show (the store has just taken it): the game's own would sit on top of ours.
   if (name === "ShowMenu" || name === "VGUIMenu") return store.get().menu !== null || store.get().pendingMenu !== "";
   return false;
@@ -220,5 +220,6 @@ export function attachMatch(booted: Booted): MatchLink {
     hooked: hooks.hooked,
     image: pictures.image,
     model: pictures.model,
+    hud: pictures.hud,
   };
 }
