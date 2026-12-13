@@ -96,3 +96,19 @@ test('saving rules while the server runs sends the changes to its console', () =
   server.configure({ ...settings, name: 'Renamed', rules: { ...settings.rules, friendlyFire: true, freezeTime: 3 } })
   assert.deepEqual(sent, ['hostname "Renamed"\n'])
 })
+
+test('the shield rule reaches a running server only through AMX Mod X', () => {
+  const sent: string[] = []
+  const child = { stdin: { write: (text: string) => sent.push(text) } } as unknown as ChildProcessWithoutNullStreams
+  const shield = (settings: Settings): Settings => ({ ...settings, rules: { ...settings.rules, shield: true } })
+  for (const enabled of [true, false]) {
+    const server = new Server(() => { throw Error('not started here') })
+    const settings: Settings = { ...defaults(), amxx: { enabled, plugins: [] } }
+    server.run = { settings, readyPlugins: new Set(), child }
+    sent.length = 0
+    server.configure(shield(settings))
+    assert.deepEqual(sent, enabled ? ['outpost_shield 1\n'] : [])
+  }
+  assert.equal(validateRules({ shield: true }).shield, true)
+  assert.throws(() => validateRules({ shield: 'yes' }), /rules/)
+})

@@ -6,7 +6,7 @@ import type { Rules } from './types.ts'
 export type Applies = 'now' | 'next round'
 
 export const ruleApplies: Record<keyof Rules, Applies> = {
-  friendlyFire: 'now', teamBalance: 'next round', allTalk: 'now', flashlight: 'now', footsteps: 'now',
+  friendlyFire: 'now', shield: 'now', teamBalance: 'next round', allTalk: 'now', flashlight: 'now', footsteps: 'now',
   kickTeamKillers: 'now', deadView: 'now', roundTime: 'next round', freezeTime: 'next round', buyTime: 'next round',
   startMoney: 'next round'
 }
@@ -26,11 +26,11 @@ export const steps: Record<Steps, readonly number[]> = {
   startMoney: [800, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 14000, 16000]
 }
 
-/** Counter-Strike 1.6's own rules, except a round of two and a half minutes instead of five. */
+/** Counter-Strike 1.6's own rules, except a round of two and a half minutes instead of five, and no shield. */
 export function defaultRules(): Rules {
   return {
-    friendlyFire: false, teamBalance: true, allTalk: false, flashlight: true, footsteps: true, kickTeamKillers: true,
-    deadView: 'team', roundTime: 2.5, freezeTime: 6, buyTime: 1.5, startMoney: 800
+    friendlyFire: false, shield: false, teamBalance: true, allTalk: false, flashlight: true, footsteps: true,
+    kickTeamKillers: true, deadView: 'team', roundTime: 2.5, freezeTime: 6, buyTime: 1.5, startMoney: 800
   }
 }
 

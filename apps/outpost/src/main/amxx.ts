@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import type { AmxxSettings, Plugin } from '../shared/types.ts'
+import { defaultRules } from '../shared/game.ts'
+import type { AmxxSettings, Plugin, Rules } from '../shared/types.ts'
 import * as zombie from './zombie.ts'
 
 // IDs double as filenames. Only plugins built with this runtime can be selected.
@@ -55,6 +56,10 @@ const packs = new Set(['zombie_plague'])
 const war3Modules = ['engine', 'fun']
 const war3Configs = ['war3FT.cfg', 'disable/item_gloves.cfg', 'disable/skill_orc_nade.cfg']
 export const required = catalog.filter(plugin => plugin.required).map(plugin => plugin.id)
+// Outpost's own plugin for the rules the game has no setting for (native/plugins/outpost_rules.sma). Every AMX Mod X
+// server runs it, outside the catalog, with the CStrike module whose buy forward it uses.
+export const rulesPlugin = 'outpost_rules.amxx'
+const coreModules = ['csx', 'cstrike']
 // Gamedata the core and its modules read, under amxmodx/data in both the bundle and the server. The whole folder is
 // installed. These files must be in it. Its offsets fit one ReGameDLL revision, which regamedll.txt names.
 export const gamedata = ['gamedata/common.games/master.games.txt',
@@ -88,7 +93,7 @@ export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): 
 // without them still runs every other plugin.
 export function available(bundle: string | null, plugins: readonly string[] = []): boolean {
   const war3 = plugins.includes('war3ft')
-  return !!bundle && ['metamod.dylib', 'amxmodx.dylib',
+  return !!bundle && ['metamod.dylib', 'amxmodx.dylib', rulesPlugin, 'cstrike_amxx.dylib',
     ...catalog.filter(p => !packs.has(p.id) && (p.id !== 'war3ft' || war3)).map(p => p.id + '.amxx'),
     ...(plugins.includes('zombie_plague') ? zombie.required(bundle) : []),
     'csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', ...gamedata, 'regamedll.txt',
@@ -118,7 +123,18 @@ export function gamedataFits(root: string, bundle: string): boolean {
   return !!revision && measured.startsWith(revision)
 }
 
-export function prepare(root: string, bundle: string | null, settings: unknown): string[] {
+/** The variables Outpost's rules plugin reads, one "name value" line each, for amxx.cfg or the live console. */
+export function pluginCvars(rules: Pick<Rules, 'shield'>): string[] {
+  return ['outpost_shield ' + (rules.shield ? '1' : '0')]
+}
+
+/** amxx.cfg, which AMX Mod X runs on every map once its plugins have registered their variables. */
+export function writeAmxxConfig(root: string, rules: Pick<Rules, 'shield'>): void {
+  // Identify players by name on servers without Steam IDs.
+  fs.writeFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'), ['csstats_rank 0', ...pluginCvars(rules), ''].join('\n'))
+}
+
+export function prepare(root: string, bundle: string | null, settings: unknown, rules: Rules = defaultRules()): string[] {
   const { enabled, plugins } = validateAmxx(settings)
   if (!enabled) return []
   if (!bundle || !available(bundle)) throw Error('Required AMX Mod X files are missing. Reinstall Outpost or run npm run build:amxx.')
@@ -142,7 +158,8 @@ export function prepare(root: string, bundle: string | null, settings: unknown):
   const copy = (file: string, folder: string) => fs.copyFileSync(path.join(bundle, file), path.join(addons, folder, file))
   copy('metamod.dylib', 'metamod/dlls')
   copy('amxmodx.dylib', 'amxmodx/dlls')
-  copy('csx_amxx.dylib', 'amxmodx/modules')
+  for (const name of coreModules) copy(name + '_amxx.dylib', 'amxmodx/modules')
+  copy(rulesPlugin, 'amxmodx/plugins')
   copy('csstats.amxx', 'amxmodx/data')
   copy('statsx.txt', 'amxmodx/data/lang')
   // Replace the folder, so files a newer bundle no longer ships do not linger. Offsets measured for another game
@@ -158,7 +175,7 @@ export function prepare(root: string, bundle: string | null, settings: unknown):
   write('amxmodx/configs/core.ini', ['optimizer 65536',
     'csstats addons/amxmodx/data/csstats.dat',
     'csstats_score addons/amxmodx/data/csstats.amxx'].join('\n'))
-  const modules = ['csx']
+  const modules = [...coreModules]
   if (plugins.includes('war3ft')) {
     modules.push(...war3Modules)
     for (const name of war3Modules) copy(name + '_amxx.dylib', 'amxmodx/modules')
@@ -179,12 +196,11 @@ export function prepare(root: string, bundle: string | null, settings: unknown):
     for (const name of zombie.modules) copy(name + '_amxx.dylib', 'amxmodx/modules')
     zombie.install(root, bundle)
   }
-  write('amxmodx/configs/modules.ini', modules.join('\n'))
-  // Identify players by name on servers without Steam IDs.
-  write('amxmodx/configs/amxx.cfg', 'csstats_rank 0')
+  write('amxmodx/configs/modules.ini', [...new Set(modules)].join('\n'))
+  writeAmxxConfig(root, rules)
   const files = plugins.filter(id => !packs.has(id)).map(id => id + '.amxx')
   for (const file of files) copy(file, 'amxmodx/plugins')
-  write('amxmodx/configs/plugins.ini', files.join('\n'))
+  write('amxmodx/configs/plugins.ini', [rulesPlugin, ...files].join('\n'))
   return ['-dll', 'addons/metamod/dlls/metamod.dylib']
 }
 

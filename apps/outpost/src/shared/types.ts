@@ -7,6 +7,8 @@ export type PoolEntry = { map: string; minutes: number };
 /** Game rules a host can change, saved with the server and applied as console variables. */
 export type Rules = {
   friendlyFire: boolean;
+  /** Counter-terrorists may buy the tactical shield. Needs AMX Mod X: the game has no setting for it. */
+  shield: boolean;
   /** Moves players to even out the teams, which may differ by two at most. */
   teamBalance: boolean;
   /** Both teams, and the dead, hear everyone. */

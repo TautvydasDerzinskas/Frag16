@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { SpawnOptions } from 'node:child_process'
 import type { Settings } from '../shared/types.ts'
-import { prepare } from './amxx.ts'
+import { prepare, writeAmxxConfig } from './amxx.ts'
 import { validate } from './config.ts'
 import { ruleCvars } from './rules.ts'
 import { build, installed } from './runtime.ts'
@@ -26,6 +26,12 @@ export function writeConfig(root: string, { name, rules }: Pick<Settings, 'name'
       'sv_query_rate_limit 4', 'mp_timelimit 0', ...ruleCvars(rules), ''].join('\n'))
 }
 
+/** Rewrites the files a running server reads again on each new map, after a save. */
+export function refreshConfig(root: string, settings: Settings): void {
+  writeConfig(root, settings)
+  if (settings.amxx.enabled) writeAmxxConfig(root, settings.rules)
+}
+
 export function checkMaps({ folder, map, rotate, pool }: Settings): void {
   checkData(folder, map)
   if (rotate) for (const entry of pool) checkData(folder, entry.map)
@@ -38,7 +44,7 @@ export function plan(data: unknown, root: string, bundle: string | null = null):
   checkMaps(settings)
   if (!build || !installed(root)) throw Error('Install Xash3D in Settings first.')
   writeConfig(root, settings)
-  const args = [...prepare(root, bundle, settings.amxx), '-dedicated', '-nowriteconfig', '-noip6', '-ip', lan ? '0.0.0.0' : '127.0.0.1',
+  const args = [...prepare(root, bundle, settings.amxx, settings.rules), '-dedicated', '-nowriteconfig', '-noip6', '-ip', lan ? '0.0.0.0' : '127.0.0.1',
     '-port', String(port), '-rodir', folder, '-game', 'cstrike',
     '+sv_lan', '1', '+public', '0', '+maxplayers', String(slots), '+map', map]
   const env = { ...process.env }
