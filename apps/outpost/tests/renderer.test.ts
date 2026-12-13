@@ -180,6 +180,8 @@ test('the bot sentence says how many bots play beside the people online', () => 
   assert.equal(plain(botSentence({ ...fillTo6, waitForPlayer: false }, running(0, 6), 16)), 'No one online, so 6 bots play. One leaves each time someone joins.')
   assert.equal(plain(botSentence({ ...fillTo6, enabled: false }, running(3, 0), 16)), 'Bots are off.')
   assert.equal(plain(botSentence(fillTo6, { status: 'Offline' }, 16)), 'When the server runs, bots keep it at 6 players once someone joins.')
+  // Bots leave a slot free, so a fill as large as the server stops one short of it.
+  assert.equal(plain(botSentence({ ...fillTo6, fill: 4 }, { status: 'Offline' }, 4)), 'When the server runs, bots keep it at 3 players once someone joins.')
   // The counts are bold, the rest plain.
   assert.deepEqual(botSentence(fillTo6, running(3, 3), 16).filter(part => part.strong).map(part => part.text), ['3 people', '3 bots'])
 })
