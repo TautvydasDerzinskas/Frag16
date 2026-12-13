@@ -4,8 +4,11 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
+import { pythonCommand } from '../scripts/build-amxx.ts'
 import { isEntry } from '../scripts/entry.ts'
 import { keep, trim } from '../scripts/trim-game-data.ts'
+import { engineDigest } from '../scripts/install-engine.ts'
+import { STAMP } from '../src/web/seed.ts'
 
 test('build scripts know when Node started them, on every Node 24', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-entry-'))
@@ -30,6 +33,13 @@ test('build scripts know when Node started them, on every Node 24', () => {
   }
 })
 
+// Windows installs Python 3 as python, without a python3 command, so npm run build:amxx and predist failed there.
+test('AMX Mod X builds with the Python 3 command each system has', () => {
+  assert.equal(pythonCommand('win32'), 'python')
+  assert.equal(pythonCommand('linux'), 'python3')
+  assert.equal(pythonCommand('darwin'), 'python3')
+})
+
 test('the game data CI caches holds what a server reads, and no sounds, textures or other maps', () => {
   const maps = ['de_dust2']
   for (const file of ['valve/liblist.gam', 'valve/delta.lst', 'valve/gfx.wad', 'valve/decals.wad', 'cstrike/decals.wad',
@@ -50,5 +60,25 @@ test('the game data CI caches holds what a server reads, and no sounds, textures
     assert.ok(!fs.existsSync(path.join(dir, 'to', 'cstrike', 'sound')))
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("the image's engine stamp changes with any engine file, and not with the stamp itself", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-digest-'))
+  try {
+    fs.mkdirSync(path.join(root, 'cstrike', 'dlls'), { recursive: true })
+    fs.writeFileSync(path.join(root, 'xash'), 'engine')
+    fs.writeFileSync(path.join(root, 'cstrike', 'dlls', 'cs_amd64.so'), 'game')
+    const first = engineDigest(root)
+    assert.match(first, /^[0-9a-f]{64}$/)
+    fs.writeFileSync(path.join(root, STAMP), first)
+    assert.equal(engineDigest(root), first, 'the stamp is not part of what it names')
+    fs.writeFileSync(path.join(root, 'cstrike', 'dlls', 'cs_amd64.so'), 'game 2')
+    const changed = engineDigest(root)
+    assert.notEqual(changed, first)
+    fs.renameSync(path.join(root, 'xash'), path.join(root, 'xash3d'))
+    assert.notEqual(engineDigest(root), changed, 'a renamed file changes it too')
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
   }
 })

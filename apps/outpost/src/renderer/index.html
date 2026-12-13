@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Outpost</title>
   <link rel="stylesheet" href="app.css">
   <script defer src="app.js"></script>
@@ -33,6 +33,7 @@
       <span class="logo"><img src="mark.svg" width="18" height="18" alt="">Outpost</span>
       <span class="muted">Counter-Strike 1.6</span>
       <span class="sp"></span>
+      <button class="btn address" id="headerAddress" type="button" title="Copy server address" hidden><span class="mono"></span><svg><use href="#i-copy"/></svg></button>
       <button class="btn" id="hide" type="button" hidden><svg><use href="#i-tray"/></svg><span>Hide</span></button>
     </header>
 
@@ -128,9 +129,9 @@
                 <p class="note wide" id="live" hidden>The server is running. You can rename it here or switch maps on the Server tab. Stop it to change startup settings.</p>
                 <label>Starting map<select class="field mono" id="mapChoice"></select></label>
                 <label>Max players<input class="field" id="maxPlayers" type="number" min="2" max="32" required></label>
-                <label>Network<select class="field" id="access"><option value="local">This computer only</option><option value="lan">Local network (LAN)</option></select></label>
+                <label>Network<select class="field" id="access"><option value="local">This computer only</option><option value="lan">Local network (LAN)</option><option value="internet">Internet, listed publicly</option></select></label>
                 <label>UDP port<input class="field" id="port" type="number" min="1024" max="65535" required></label>
-                <p class="note wide warn" id="warning" hidden>LAN opens the port on all IPv4 interfaces. Use it only on a network you trust.</p>
+                <p class="note wide warn" id="warning" hidden></p>
                 <div class="wide engine">
                   <span><b>Xash3D FWGS</b><span class="muted" id="engineState"></span></span>
                   <button class="btn" id="install" type="button">Install engine</button>
@@ -140,8 +141,9 @@
                   <div class="location">
                     <input class="field mono" id="folder" readonly aria-label="Game folder" placeholder="No folder selected">
                     <button class="btn" id="browse" type="button"><svg><use href="#i-folder"/></svg>Browse</button>
+                    <button class="btn" id="downloadGame" type="button" hidden><svg><use href="#i-tray"/></svg><span>Download from Steam</span></button>
                   </div>
-                  <p class="muted hint">Choose the folder that holds both <code>cstrike</code> and <code>valve</code>.</p>
+                  <p class="muted hint" id="folderHint">Choose the folder that holds both <code>cstrike</code> and <code>valve</code>.</p>
                 </div>
               </div>
             </div>
@@ -203,6 +205,26 @@
       <span class="sunken" id="botsInfo"></span>
       <span class="sunken grow" id="hint"></span>
     </footer>
+  </div>
+
+  <div class="setup" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupTitle" hidden>
+    <section class="plate raised">
+      <div class="mark"><img src="mark.svg" width="28" height="28" alt=""><h2 id="setupTitle">Before the first start</h2></div>
+      <ol class="steps">
+        <li class="step" id="setupEngine"><span class="n" aria-hidden="true">1</span><div><b>Engine and plugins</b><span class="muted hint" id="setupEngineNote"></span></div></li>
+        <li class="step" id="setupGame"><span class="n" aria-hidden="true">2</span><div>
+          <b>Game data</b>
+          <span class="muted hint">Half-Life's and Counter-Strike's own files, about 600 MB from Valve. They go to the data volume, never into the image.</span>
+          <span class="bar" id="setupBar" hidden><i></i></span>
+          <span class="muted hint" id="setupNote" role="status"></span>
+          <button class="btn primary" id="setupDownload" type="button"><svg><use href="#i-tray"/></svg>Download from Steam</button>
+        </div></li>
+      </ol>
+      <div class="actions">
+        <button class="btn" id="setupSkip" type="button">Skip for now</button>
+        <button class="btn lg primary" id="setupOpen" type="button" disabled>Open Outpost</button>
+      </div>
+    </section>
   </div>
 
   <div class="toast raised" id="toast" role="status" hidden></div>

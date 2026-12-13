@@ -3,10 +3,17 @@ import path from 'node:path'
 import { defaultRules } from '../shared/game.ts'
 import type { AmxxSettings, Plugin, Rules } from '../shared/types.ts'
 import { managedAddons } from './addons.ts'
+import { library, metamodPlatform, moduleFile } from './libraries.ts'
+import { build } from './runtime.ts'
 import * as zombie from './zombie.ts'
 
+/** The systems native/build.py builds AMX Mod X for, as platform-arch. */
+export const builtFor = ['darwin-arm64', 'linux-x64', 'win32-x64']
+export const supported = builtFor.includes(process.platform + '-' + process.arch)
+/** The bundle's folder under build/ in a checkout and under the app's resources: amxx-darwin-arm64, amxx-win32-x64… */
+export const bundleName = 'amxx-' + process.platform + '-' + process.arch
+
 // IDs double as filenames. Only plugins built with this runtime can be selected.
-export const supported = process.platform === 'darwin' && process.arch === 'arm64'
 export const catalog: Plugin[] = [
   { id: 'ultimate_sounds', name: 'Ultimate Sounds', required: true,
     description: 'Announce round starts, streaks and the last player.' },
@@ -66,7 +73,8 @@ const coreModules = ['csx', 'cstrike']
 export const gamedata = ['gamedata/common.games/master.games.txt',
   'gamedata/common.games/virtual.games/cstrike/offsets-common.txt',
   'gamedata/common.games/entities.games/cstrike/offsets-cbaseplayer.txt']
-export const gameLibrary = 'cstrike/dlls/cs_arm64.dylib'
+// The game library this platform's engine runs, which the gamedata is measured for and Metamod loads.
+export const gameLibrary = 'cstrike/dlls/' + (build?.[3] ?? 'cs_arm64.dylib')
 export const sounds = ['godlike9', 'headshot9', 'holyshit', 'humiliation', 'killingspree', 'ludacrisskill',
   'maytheforce9', 'megakill9', 'monsterkill9', 'multikill9', 'oneandonly9', 'prepare', 'rampage9',
   'ultrakill9', 'wickedsick'].map(name => name + '.wav')
@@ -94,11 +102,11 @@ export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): 
 // without them still runs every other plugin.
 export function available(bundle: string | null, plugins: readonly string[] = []): boolean {
   const war3 = plugins.includes('war3ft')
-  return !!bundle && ['metamod.dylib', 'amxmodx.dylib', rulesPlugin, 'cstrike_amxx.dylib',
+  return !!bundle && [library('metamod'), library('amxmodx'), rulesPlugin, moduleFile('cstrike'),
     ...catalog.filter(p => !packs.has(p.id) && (p.id !== 'war3ft' || war3)).map(p => p.id + '.amxx'),
     ...(plugins.includes('zombie_plague') ? zombie.required(bundle) : []),
-    'csx_amxx.dylib', 'csstats.amxx', 'statsx.txt', ...gamedata, 'regamedll.txt',
-    ...(war3 ? ['war3FT.txt', 'wc3.css', ...war3Modules.map(name => name + '_amxx.dylib'),
+    moduleFile('csx'), 'csstats.amxx', 'statsx.txt', ...gamedata, 'regamedll.txt',
+    ...(war3 ? ['war3FT.txt', 'wc3.css', ...war3Modules.map(moduleFile),
       ...war3Configs.map(file => 'war3ft/' + file)] : []),
     'source/ultimate_sounds.txt', ...sounds.map(file => 'source/sounds/' + file)]
     .every(file => fs.statSync(path.join(bundle, file), { throwIfNoEntry: false })?.isFile())
@@ -159,9 +167,9 @@ export function prepare(root: string, bundle: string | null, settings: unknown, 
   }
   const write = (file: string, contents: string) => fs.writeFileSync(path.join(addons, file), contents + '\n')
   const copy = (file: string, folder: string) => fs.copyFileSync(path.join(bundle, file), path.join(addons, folder, file))
-  copy('metamod.dylib', 'metamod/dlls')
-  copy('amxmodx.dylib', 'amxmodx/dlls')
-  for (const name of coreModules) copy(name + '_amxx.dylib', 'amxmodx/modules')
+  copy(library('metamod'), 'metamod/dlls')
+  copy(library('amxmodx'), 'amxmodx/dlls')
+  for (const name of coreModules) copy(moduleFile(name), 'amxmodx/modules')
   copy(rulesPlugin, 'amxmodx/plugins')
   copy('csstats.amxx', 'amxmodx/data')
   copy('statsx.txt', 'amxmodx/data/lang')
@@ -172,8 +180,8 @@ export function prepare(root: string, bundle: string | null, settings: unknown, 
     fs.cpSync(path.join(bundle, 'gamedata'), path.join(addons, 'amxmodx/data/gamedata'), { recursive: true })
   }
   copyLanguageAndSounds(root, bundle)
-  write('metamod/config.ini', 'gamedll dlls/cs_arm64.dylib')
-  write('metamod/plugins.ini', 'mac addons/amxmodx/dlls/amxmodx.dylib')
+  write('metamod/config.ini', 'gamedll ' + path.posix.relative('cstrike', gameLibrary))
+  write('metamod/plugins.ini', `${metamodPlatform()} addons/amxmodx/dlls/${library('amxmodx')}`)
   // 65536 disables the upstream bytecode optimizer on this interpreter.
   write('amxmodx/configs/core.ini', ['optimizer 65536',
     'csstats addons/amxmodx/data/csstats.dat',
@@ -181,7 +189,7 @@ export function prepare(root: string, bundle: string | null, settings: unknown, 
   const modules = [...coreModules]
   if (plugins.includes('war3ft')) {
     modules.push(...war3Modules)
-    for (const name of war3Modules) copy(name + '_amxx.dylib', 'amxmodx/modules')
+    for (const name of war3Modules) copy(moduleFile(name), 'amxmodx/modules')
     copy('war3FT.txt', 'amxmodx/data/lang')
     fs.copyFileSync(path.join(bundle, 'wc3.css'), path.join(root, 'cstrike/wc3.css'))
     const target = path.join(addons, 'amxmodx/configs/war3ft')
@@ -196,7 +204,7 @@ export function prepare(root: string, bundle: string | null, settings: unknown, 
   }
   if (plugins.includes('zombie_plague')) {
     modules.push(...zombie.modules)
-    for (const name of zombie.modules) copy(name + '_amxx.dylib', 'amxmodx/modules')
+    for (const name of zombie.modules) copy(moduleFile(name), 'amxmodx/modules')
     zombie.install(root, bundle)
   }
   write('amxmodx/configs/modules.ini', [...new Set(modules)].join('\n'))
@@ -204,7 +212,7 @@ export function prepare(root: string, bundle: string | null, settings: unknown, 
   const files = plugins.filter(id => !packs.has(id)).map(id => id + '.amxx')
   for (const file of files) copy(file, 'amxmodx/plugins')
   write('amxmodx/configs/plugins.ini', [rulesPlugin, ...files].join('\n'))
-  return ['-dll', 'addons/metamod/dlls/metamod.dylib']
+  return ['-dll', 'addons/metamod/dlls/' + library('metamod')]
 }
 
 function copyLanguageAndSounds(root: string, bundle: string): void {

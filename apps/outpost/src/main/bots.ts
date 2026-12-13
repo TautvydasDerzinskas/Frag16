@@ -5,6 +5,7 @@ import tls from 'node:tls'
 import { defaultBots, skills } from '../shared/game.ts'
 import type { Bots, Settings } from '../shared/types.ts'
 import { managedAddons } from './addons.ts'
+import { metamodPlatform } from './libraries.ts'
 import { botPath, botsInstalled } from './runtime.ts'
 
 const teams = ['any', 'T', 'CT'] as const
@@ -86,9 +87,6 @@ export function writeBotConfig(root: string, bots: Bots): void {
   fs.writeFileSync(conf(root, 'yapb.cfg'), yapbConfig(bots))
 }
 
-/** The Metamod plugins.ini platform word for this OS. */
-const metamodPlatform = ({ darwin: 'mac', linux: 'linux', win32: 'win32' } as Record<string, string>)[process.platform]
-
 /**
  * Sets YaPB up in the engine folder and returns the launch arguments it needs. YaPB loads whenever it is installed,
  * so bots can be turned on while the server runs. With Metamod (AMX Mod X servers) it is a Metamod plugin; without, the
@@ -107,7 +105,6 @@ export function prepareBots(root: string, { bots }: Pick<Settings, 'bots'>, meta
   // YaPB verifies its HTTPS downloads with this bundle; without one it would not verify them at all.
   fs.writeFileSync(conf(root, 'extra/cacert.pem'), tls.rootCertificates.join('\n') + '\n')
   if (!metamod) return ['-dll', botPath]
-  if (!metamodPlatform) throw Error('This OS is not supported yet.')
-  fs.appendFileSync(path.join(root, 'cstrike', 'addons', 'metamod', 'plugins.ini'), `${metamodPlatform} ${botPath}\n`)
+  fs.appendFileSync(path.join(root, 'cstrike', 'addons', 'metamod', 'plugins.ini'), `${metamodPlatform()} ${botPath}\n`)
   return []
 }

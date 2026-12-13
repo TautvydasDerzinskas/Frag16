@@ -20,6 +20,23 @@ index 748e2d7..f184ff7 100644
  		{                                                                           \
  			return;                                                                 \
  		}                                                                           \
+diff --git a/amxmodx/CTextParsers.cpp b/amxmodx/CTextParsers.cpp
+index 2e7a83c..0f2e5e8 100644
+--- a/amxmodx/CTextParsers.cpp
++++ b/amxmodx/CTextParsers.cpp
+@@ -458,8 +458,10 @@ SMCError TextParsers::ParseStream_SMC(void *stream,
+ 			{
+ 				if (in_quote)
+ 				{
+-					/* If i was 0, we could have reparsed, so make sure there's no buffer underrun */
+-					if ((&parse_point[i] != in_buf) && c == '"' && parse_point[i - 1] != '\\')
++					/* If i was 0, we could have reparsed, so make sure there's no buffer underrun.
++					 * The byte before is read through a pointer: in a 64-bit build, parse_point[i - 1]
++					 * turns an unsigned 0 - 1 into an index 4 GB past the buffer. */
++					if ((&parse_point[i] != in_buf) && c == '"' && *(&parse_point[i] - 1) != '\\')
+ 					{
+ 						/* If we reached a quote in an ignore phase,
+ 						* we're staging a string and we must rotate it out.
 diff --git a/amxmodx/amxmodx.cpp b/amxmodx/amxmodx.cpp
 index b73858b..c1c4c56 100755
 --- a/amxmodx/amxmodx.cpp
@@ -167,7 +184,7 @@ index 7d66761..baed6ce 100755
  
  		if (g_FileSystem->IsDirectory(path))
 diff --git a/amxmodx/meta_api.cpp b/amxmodx/meta_api.cpp
-index 3fa3267..fc723bd 100755
+index 3fa3267..1426a3b 100755
 --- a/amxmodx/meta_api.cpp
 +++ b/amxmodx/meta_api.cpp
 @@ -708,6 +708,8 @@ void C_ServerActivate_Post(edict_t *pEdictList, int edictCount, int clientMax)
@@ -235,8 +252,8 @@ index 3fa3267..fc723bd 100755
 -	g_CvarManager.CreateCvarHook();
 -
 -	GET_IFACE<IFileSystem>("filesystem_stdio", g_FileSystem, FILESYSTEM_INTERFACE_VERSION);
-+	// Xash3D on Apple Silicon exposes neither the x86 detours nor Valve's filesystem.
-+	print_srvconsole("[Outpost] AMX Mod X core loaded (64-bit Pawn, Apple Silicon).\n");
++	// 64-bit Xash3D exposes neither the x86 detours nor Valve's filesystem.
++	print_srvconsole("[Outpost] AMX Mod X core loaded (64-bit Pawn).\n");
  
  	return (TRUE);
  }
@@ -415,10 +432,21 @@ index ebed1ab..978a536 100755
  
  	// User wants to check only one character whatever its size.
 diff --git a/compiler/libpc300/sc1.c b/compiler/libpc300/sc1.c
-index f8d4061..c595d33 100755
+index f8d4061..03c0e00 100755
 --- a/compiler/libpc300/sc1.c
 +++ b/compiler/libpc300/sc1.c
-@@ -623,7 +623,9 @@ int pc_compile(int argc, char *argv[])
+@@ -226,7 +226,9 @@ static char *prefix[3]={ "error", "fatal error", "warning" };
+  */
+ void *pc_opensrc(char *filename)
+ {
+-  return fopen(filename,"r");
++  /* Binary, as on POSIX. Windows' text mode reports positions in a file with LF line ends that fsetpos can't
++   * return to, and the compiler rewinds its sources. */
++  return fopen(filename,"rb");
+ }
+ 
+ /* pc_createsrc()
+@@ -623,7 +625,9 @@ int pc_compile(int argc, char *argv[])
    } /* if */
    /* do the first pass through the file (or possibly two or more "first passes") */
    sc_parsenum=0;
@@ -430,15 +458,19 @@ index f8d4061..c595d33 100755
      /* reset "defined" flag of all functions and global variables */
      reduce_referrers(&glbtab);
 diff --git a/gamedata/common.games/virtual.games/cstrike/offsets-common.txt b/gamedata/common.games/virtual.games/cstrike/offsets-common.txt
-index c9a3c4f..4b63842 100644
+index c9a3c4f..0716076 100644
 --- a/gamedata/common.games/virtual.games/cstrike/offsets-common.txt
 +++ b/gamedata/common.games/virtual.games/cstrike/offsets-common.txt
-@@ -19,7 +19,8 @@
+@@ -17,9 +17,10 @@
+         {
+             "pev"
              {
-                 "windows"  "4"
-                 "linux"    "4"
+-                "windows"  "4"
+-                "linux"    "4"
 -                "mac"      "4"
-+                // Outpost: CBaseEntity::pev follows an 8-byte vtable pointer on Apple Silicon.
++                // Outpost: CBaseEntity::pev follows an 8-byte vtable pointer in 64-bit builds.
++                "windows"  "8"
++                "linux"    "8"
 +                "mac"      "8"
              }
  
@@ -662,7 +694,7 @@ index d38499b..5a629eb 100644
  		return 0;
  	};
 diff --git a/modules/hamsandwich/call_funcs.cpp b/modules/hamsandwich/call_funcs.cpp
-index d3ed798..db1b466 100644
+index d3ed798..59f36cf 100644
 --- a/modules/hamsandwich/call_funcs.cpp
 +++ b/modules/hamsandwich/call_funcs.cpp
 @@ -12,6 +12,7 @@
@@ -673,8 +705,282 @@ index d3ed798..db1b466 100644
  
  #include "offsets.h"
  #include "ham_utils.h"
-@@ -462,7 +463,7 @@ cell Call_Vector_Float_Cbase_Int(AMX *amx, cell *params)
- 	Vector ret = reinterpret_cast<Vector(*)(void *, float, void *, int)>(__func)(pv, f3, p4, i5);
+@@ -89,9 +90,9 @@ cell Call_Void_Void(AMX *amx, cell *params)
+ {
+ 	SETUP(0);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int)>(__func)(pv, 0);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *)>(__func)(pv);
+ #endif
+ 	return 1;
+@@ -101,9 +102,9 @@ cell Call_Int_Void(AMX *amx, cell *params)
+ {
+ 	SETUP(0);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int)>(__func)(pv, 0);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *)>(__func)(pv);
+ #endif
+ }
+@@ -118,9 +119,9 @@ cell Call_Void_Entvar(AMX *amx, cell *params)
+ 
+ 	entvars_t *ev1 = TypeConversion.id_to_entvars(id3);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, entvars_t *)>(__func)(pv, 0, ev1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, entvars_t *)>(__func)(pv, ev1);
+ #endif
+ 	return 1;
+@@ -137,9 +138,9 @@ cell Call_Void_Cbase(AMX *amx, cell *params)
+ 
+ 	void *pv1 = TypeConversion.id_to_cbase(id3);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, void *)>(__func)(pv, 0, pv1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, void *)>(__func)(pv, pv1);
+ #endif
+ 	return 1;
+@@ -152,9 +153,9 @@ cell Call_Int_Float_Int(AMX *amx, cell *params)
+ 	float f3=amx_ctof(*MF_GetAmxAddr(amx, params[3]));
+ 	int i4=*MF_GetAmxAddr(amx, params[4]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, float, int)>(__func)(pv, 0, f3, i4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, float, int)>(__func)(pv, f3, i4);
+ #endif
+ }
+@@ -167,9 +168,9 @@ cell Call_Int_Float_Int_Int(AMX *amx, cell *params)
+ 	int i4=*MF_GetAmxAddr(amx, params[4]);
+ 	int i5=*MF_GetAmxAddr(amx, params[5]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, float, int, int)>(__func)(pv, 0, f3, i4, i5);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, float, int, int)>(__func)(pv, f3, i4, i5);
+ #endif
+ }
+@@ -182,9 +183,9 @@ cell Call_Bool_Float_Int_Int(AMX *amx, cell *params)
+ 	int i4 = *MF_GetAmxAddr(amx, params[4]);
+ 	int i5 = *MF_GetAmxAddr(amx, params[5]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<bool(__fastcall *)(void*, int, float, int, int)>(__func)(pv, 0, f3, i4, i5) ? TRUE : FALSE;
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<bool(*)(void *, float, int, int)>(__func)(pv, f3, i4, i5) ? TRUE : FALSE;
+ #endif
+ }
+@@ -200,9 +201,9 @@ cell Call_Void_Entvar_Int(AMX *amx, cell *params)
+ 
+ 	entvars_t *ev3 = TypeConversion.id_to_entvars(id3);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, entvars_t *, int)>(__func)(pv, 0, ev3, i4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, entvars_t *, int)>(__func)(pv, ev3, i4);
+ #endif
+ 	return 1;
+@@ -222,9 +223,9 @@ cell Call_Void_Entvar_Entvar_Int(AMX *amx, cell *params)
+ 	entvars_t *ev3 = TypeConversion.id_to_entvars(id3);
+ 	entvars_t *ev4 = TypeConversion.id_to_entvars(id4);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, entvars_t *, entvars_t *, int)>(__func)(pv, 0, ev3, ev4, i5);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, entvars_t *, entvars_t *, int)>(__func)(pv, ev3, ev4, i5);
+ #endif
+ 	return 1;
+@@ -241,9 +242,9 @@ cell Call_Int_Cbase(AMX *amx, cell *params)
+ 
+ 	void *pv1 = TypeConversion.id_to_cbase(id3);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, void *)>(__func)(pv, 0, pv1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, void *)>(__func)(pv, pv1);
+ #endif
+ }
+@@ -255,9 +256,9 @@ cell Call_Void_Int_Int(AMX *amx, cell *params)
+ 	int i3=*MF_GetAmxAddr(amx, params[3]);
+ 	int i4=*MF_GetAmxAddr(amx, params[4]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, int, int)>(__func)(pv, 0, i3, i4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, int, int)>(__func)(pv, i3, i4);
+ #endif
+ 	return 1;
+@@ -270,9 +271,9 @@ cell Call_Void_Int_Bool(AMX *amx, cell *params)
+ 	int i3  = *MF_GetAmxAddr(amx, params[3]);
+ 	bool i4 = *MF_GetAmxAddr(amx, params[4]) != 0;
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void(__fastcall *)(void*, int, int, bool)>(__func)(pv, 0, i3, i4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void(*)(void *, int, bool)>(__func)(pv, i3, i4);
+ #endif
+ 	return 1;
+@@ -285,9 +286,9 @@ cell Call_Void_Bool_Bool(AMX *amx, cell *params)
+ 	bool i3 = *MF_GetAmxAddr(amx, params[3]) != 0;
+ 	bool i4 = *MF_GetAmxAddr(amx, params[4]) != 0;
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void(__fastcall *)(void*, int, bool, bool)>(__func)(pv, 0, i3, i4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void(*)(void *, bool, bool)>(__func)(pv, i3, i4);
+ #endif
+ 	return 1;
+@@ -301,9 +302,9 @@ cell Call_Int_Int_Str_Int(AMX *amx, cell *params)
+ 	char *sz4=MF_GetAmxString(amx, params[4], 0, NULL);
+ 	int i5=*MF_GetAmxAddr(amx, params[5]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, int, const char *, int)>(__func)(pv, 0, i3, sz4, i5);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, int, const char *, int)>(__func)(pv, i3, sz4, i5);
+ #endif
+ }
+@@ -317,9 +318,9 @@ cell Call_Int_Int_Str_Int_Int(AMX *amx, cell *params)
+ 	int i5 = *MF_GetAmxAddr(amx, params[5]);
+ 	int i6 = *MF_GetAmxAddr(amx, params[6]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int(__fastcall *)(void*, int, int, const char *, int, int)>(__func)(pv, 0, i3, sz4, i5, i6);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int(*)(void *, int, const char *, int, int)>(__func)(pv, i3, sz4, i5, i6);
+ #endif
+ }
+@@ -333,9 +334,9 @@ cell Call_Int_Int_Str_Int_Bool(AMX *amx, cell *params)
+ 	int i5 = *MF_GetAmxAddr(amx, params[5]);
+ 	bool i6 = *MF_GetAmxAddr(amx, params[6]) != 0;
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int(__fastcall *)(void*, int, int, const char *, int, bool)>(__func)(pv, 0, i3, sz4, i5, i6);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int(*)(void *, int, const char *, int, bool)>(__func)(pv, i3, sz4, i5, i6);
+ #endif
+ }
+@@ -346,9 +347,9 @@ cell Call_Int_Int(AMX *amx, cell *params)
+ 
+ 	int i3=*MF_GetAmxAddr(amx, params[3]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, int)>(__func)(pv, 0, i3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, int)>(__func)(pv, i3);
+ #endif
+ }
+@@ -359,9 +360,9 @@ cell Call_Bool_Bool(AMX *amx, cell *params)
+ 
+ 	bool i3 = *MF_GetAmxAddr(amx, params[3]) != 0;
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<bool (__fastcall *)(void*, int, bool)>(__func)(pv, 0, i3) ? TRUE : FALSE;
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<bool (*)(void *, bool)>(__func)(pv, i3) ? TRUE : FALSE;
+ #endif
+ }
+@@ -376,9 +377,9 @@ cell Call_Int_Entvar(AMX *amx, cell *params)
+ 
+ 	entvars_t *ev3 = TypeConversion.id_to_entvars(id3);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void *, int, entvars_t *)>(__func)(pv, 0, ev3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, entvars_t *)>(__func)(pv, ev3);
+ #endif
+ }
+@@ -398,9 +399,9 @@ cell Call_Int_Entvar_Entvar_Float_Int(AMX *amx, cell *params)
+ 	entvars_t *ev3 = TypeConversion.id_to_entvars(id3);
+ 	entvars_t *ev4 = TypeConversion.id_to_entvars(id4);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void *, int, entvars_t *, entvars_t *, float, int)>(__func)(pv, 0, ev3, ev4, f5, i6);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, entvars_t *, entvars_t *, float, int)>(__func)(pv, ev3, ev4, f5, i6);
+ #endif
+ }
+@@ -421,9 +422,9 @@ cell Call_Int_Entvar_Entvar_Float_Float_Int(AMX *amx, cell *params)
+ 	entvars_t *ev3 = TypeConversion.id_to_entvars(id3);
+ 	entvars_t *ev4 = TypeConversion.id_to_entvars(id4);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void *, int, entvars_t *, entvars_t *, float, float, int)>(__func)(pv, 0, ev3, ev4, f5, f6, i7);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, entvars_t *, entvars_t *, float, float, int)>(__func)(pv, ev3, ev4, f5, f6, i7);
+ #endif
+ }
+@@ -434,9 +435,9 @@ cell Call_Void_Int(AMX *amx, cell *params)
+ 
+ 	int i3=*MF_GetAmxAddr(amx, params[3]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, int)>(__func)(pv, 0, i3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, int)>(__func)(pv, i3);
+ #endif
+ 
+@@ -455,14 +456,14 @@ cell Call_Vector_Float_Cbase_Int(AMX *amx, cell *params)
+ 
+ 	void *p4 = TypeConversion.id_to_cbase(id4);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	Vector ret;
+ 	reinterpret_cast<void(__fastcall *)(void *, int, Vector*, float, void *, int)>(__func)(pv, 0, &ret, f3, p4, i5);
+-#elif defined(__linux__) || defined(__APPLE__)
+-	Vector ret = reinterpret_cast<Vector(*)(void *, float, void *, int)>(__func)(pv, f3, p4, i5);
++#else
++	Vector ret = CallVector<float, void *, int>(__func, pv, f3, p4, i5);
  #endif
  
 -	float *out = (float *)MF_GetAmxAddr(amx, params[6]);
@@ -682,6 +988,18 @@ index d3ed798..db1b466 100644
  	out[0] = ret.x;
  	out[1] = ret.y;
  	out[2] = ret.z;
+@@ -485,9 +486,9 @@ cell Call_Void_Cbase_Cbase_Int_Float(AMX *amx, cell *params)
+ 	void *p3 = TypeConversion.id_to_cbase(id3);
+ 	void *p4 = TypeConversion.id_to_cbase(id4);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, void *, void *, int, float)>(__func)(pv, 0, p3, p4, i5, f6);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, void *, void *, int, float)>(__func)(pv, p3, p4, i5, f6);
+ #endif
+ 
 @@ -504,7 +505,7 @@ cell Call_Void_Entvar_Float_Vector_Trace_Int(AMX *amx, cell *params)
  	TraceResult *tr6=reinterpret_cast<TraceResult *>(*MF_GetAmxAddr(amx, params[6]));
  	int i7=*MF_GetAmxAddr(amx, params[7]);
@@ -691,6 +1009,18 @@ index d3ed798..db1b466 100644
  	v5.x=fl5[0];
  	v5.y=fl5[1];
  	v5.z=fl5[2];
+@@ -519,9 +520,9 @@ cell Call_Void_Entvar_Float_Vector_Trace_Int(AMX *amx, cell *params)
+ 	CHECK_ENTITY(id3);
+ 
+ 	entvars_t *ev3 = TypeConversion.id_to_entvars(id3);
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, entvars_t *, float, Vector, TraceResult *, int)>(__func)(pv, 0, ev3, f4, v5, tr6, i7);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, entvars_t *, float, Vector, TraceResult *, int)>(__func)(pv, ev3, f4, v5, tr6, i7);
+ #endif
+ 
 @@ -537,7 +538,7 @@ cell Call_Void_Float_Vector_Trace_Int(AMX *amx, cell *params)
  	TraceResult *tr5=reinterpret_cast<TraceResult *>(*MF_GetAmxAddr(amx, params[5]));
  	int i6=*MF_GetAmxAddr(amx, params[6]);
@@ -700,16 +1030,73 @@ index d3ed798..db1b466 100644
  	v4.x=fl4[0];
  	v4.y=fl4[1];
  	v4.z=fl4[2];
-@@ -606,7 +607,7 @@ cell Call_Vector_Void(AMX *amx, cell *params)
- #elif defined(__linux__) || defined(__APPLE__)
- 	Vector ret=reinterpret_cast<Vector (*)(void *)>(__func)(pv);
+@@ -549,9 +550,9 @@ cell Call_Void_Float_Vector_Trace_Int(AMX *amx, cell *params)
+ 		return 0;
+ 	}
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, float, Vector, TraceResult *, int)>(__func)(pv, 0, f3, v4, tr5, i6);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, float, Vector, TraceResult *, int)>(__func)(pv, f3, v4, tr5, i6);
+ #endif
+ 
+@@ -562,9 +563,9 @@ cell Call_Str_Void(AMX *amx, cell *params)
+ {
+ 	SETUP(2);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	char *v=reinterpret_cast<char *(__fastcall *)(void *, int)>(__func)(pv, 0);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	char *v=reinterpret_cast<char *(*)(void *)>(__func)(pv);
+ #endif
+ 	return MF_SetAmxString(amx, params[3], v == NULL ? "" : v, *MF_GetAmxAddr(amx, params[4]));
+@@ -573,9 +574,9 @@ cell Call_Str_Void(AMX *amx, cell *params)
+ cell Call_Cbase_Void(AMX *amx, cell *params)
+ {
+ 	SETUP(0);
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	void *ret=reinterpret_cast<void *(__fastcall *)(void *, int)>(__func)(pv, 0);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	void *ret=reinterpret_cast<void *(*)(void *)>(__func)(pv);
+ #endif
+ 	return TypeConversion.cbase_to_id(ret);
+@@ -587,9 +588,9 @@ cell Call_Float_Int(AMX *amx, cell *params)
+ 
+ 	int i3=*MF_GetAmxAddr(amx, params[3]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	float ret=reinterpret_cast<float (__fastcall *)(void *, int, int)>(__func)(pv, 0, i3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	float ret=reinterpret_cast<float (*)(void *, int)>(__func)(pv, i3);
+ #endif
+ 	*MF_GetAmxAddr(amx, params[4])=amx_ftoc(ret);
+@@ -600,13 +601,13 @@ cell Call_Float_Int(AMX *amx, cell *params)
+ cell Call_Vector_Void(AMX *amx, cell *params)
+ {
+ 	SETUP(1);
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	Vector ret;
+ 	reinterpret_cast<void (__fastcall *)(void *, int,Vector*)>(__func)(pv, 0,&ret);
+-#elif defined(__linux__) || defined(__APPLE__)
+-	Vector ret=reinterpret_cast<Vector (*)(void *)>(__func)(pv);
++#else
++	Vector ret=CallVector(__func, pv);
  #endif
 -	float *out=(float *)MF_GetAmxAddr(amx, params[3]);
 +	CellFloats out(MF_GetAmxAddr(amx, params[3]));
  	out[0]=ret.x;
  	out[1]=ret.y;
  	out[2]=ret.z;
-@@ -619,7 +620,7 @@ cell Call_Vector_pVector(AMX *amx, cell *params)
+@@ -619,18 +620,18 @@ cell Call_Vector_pVector(AMX *amx, cell *params)
  	SETUP(2);
  
  	Vector v3;
@@ -718,16 +1105,22 @@ index d3ed798..db1b466 100644
  	v3.x=fl3[0];
  	v3.y=fl3[1];
  	v3.z=fl3[2];
-@@ -630,7 +631,7 @@ cell Call_Vector_pVector(AMX *amx, cell *params)
- #elif defined(__linux__) || defined(__APPLE__)
- 	Vector ret=reinterpret_cast<Vector (*)(void *, Vector*)>(__func)(pv, &v3);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	Vector ret;
+ 	reinterpret_cast<void (__fastcall *)(void *, int, Vector*, Vector*)>(__func)(pv, 0, &ret, &v3);
+-#elif defined(__linux__) || defined(__APPLE__)
+-	Vector ret=reinterpret_cast<Vector (*)(void *, Vector*)>(__func)(pv, &v3);
++#else
++	Vector ret=CallVector<Vector*>(__func, pv, &v3);
  #endif
 -	float *out=(float *)MF_GetAmxAddr(amx, params[4]);
 +	CellFloats out(MF_GetAmxAddr(amx, params[4]));
  	out[0]=ret.x;
  	out[1]=ret.y;
  	out[2]=ret.z;
-@@ -647,7 +648,7 @@ cell Call_Int_pVector(AMX *amx, cell *params)
+@@ -647,14 +648,14 @@ cell Call_Int_pVector(AMX *amx, cell *params)
  	SETUP(1);
  
  	Vector v3;
@@ -736,7 +1129,16 @@ index d3ed798..db1b466 100644
  	v3.x=fl3[0];
  	v3.y=fl3[1];
  	v3.z=fl3[2];
-@@ -670,7 +671,7 @@ cell Call_Bool_pVector(AMX *amx, cell *params)
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	int ret=reinterpret_cast<int (__fastcall *)(void *, int, Vector*)>(__func)(pv, 0, &v3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	int ret=reinterpret_cast<int (*)(void *, Vector*)>(__func)(pv, &v3);
+ #endif
+ 
+@@ -670,14 +671,14 @@ cell Call_Bool_pVector(AMX *amx, cell *params)
  	SETUP(1);
  
  	Vector v3;
@@ -745,15 +1147,273 @@ index d3ed798..db1b466 100644
  	v3.x = fl3[0];
  	v3.y = fl3[1];
  	v3.z = fl3[2];
-@@ -890,7 +891,7 @@ cell Call_Vector_Float(AMX *amx, cell *params)
- #elif defined(__linux__) || defined(__APPLE__)
- 	Vector ret = reinterpret_cast<Vector(*)(void *, float)>(__func)(pv, f3);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	bool ret = reinterpret_cast<bool(__fastcall *)(void *, int, Vector*)>(__func)(pv, 0, &v3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	bool ret = reinterpret_cast<bool(*)(void *, Vector*)>(__func)(pv, &v3);
+ #endif
+ 
+@@ -700,9 +701,9 @@ cell Call_Void_Entvar_Float_Float(AMX *amx, cell *params)
+ 
+ 	entvars_t *ev3 = TypeConversion.id_to_entvars(id3);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, entvars_t *, float, float)>(__func)(pv, 0, ev3, f4, f5);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, entvars_t *, float, float)>(__func)(pv, ev3, f4, f5);
+ #endif
+ 
+@@ -716,9 +717,9 @@ cell Call_Void_pFloat_pFloat(AMX *amx, cell *params)
+ 	float f3;
+ 	float f4;
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, float*, float*)>(__func)(pv, 0, &f3, &f4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, float*, float*)>(__func)(pv, &f3, &f4);
+ #endif
+ 
+@@ -739,9 +740,9 @@ cell Call_Void_Entvar_Float(AMX *amx, cell *params)
+ 
+ 	entvars_t *ev3 = TypeConversion.id_to_entvars(id3);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void *, int, entvars_t*, float)>(__func)(pv, 0, ev3, f4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, entvars_t*, float)>(__func)(pv, ev3, f4);
+ #endif
+ }
+@@ -754,9 +755,9 @@ cell Call_Void_Int_Int_Int(AMX *amx, cell *params)
+ 	int i4=*MF_GetAmxAddr(amx, params[4]);
+ 	int i5=*MF_GetAmxAddr(amx, params[5]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, int, int, int)>(__func)(pv, 0, i3, i4, i5);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, int, int, int)>(__func)(pv, i3, i4, i5);
+ #endif
+ 	return 1;
+@@ -773,9 +774,9 @@ cell Call_Int_ItemInfo(AMX *amx, cell *params)
+ 		MF_LogError(amx, AMX_ERR_NATIVE, "Null ItemInfo handle!");
+ 		return 0;
+ 	}
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, void *)>(__func)(pv, 0, ptr);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, void *)>(__func)(pv, ptr);
+ #endif
+ }
+@@ -791,9 +792,9 @@ cell Call_Bool_ItemInfo(AMX *amx, cell *params)
+ 		MF_LogError(amx, AMX_ERR_NATIVE, "Null ItemInfo handle!");
+ 		return 0;
+ 	}
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<bool(__fastcall *)(void*, int, void *)>(__func)(pv, 0, ptr) ? TRUE : FALSE;
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<bool(*)(void *, void *)>(__func)(pv, ptr) ? TRUE : FALSE;
+ #endif
+ }
+@@ -802,9 +803,9 @@ cell Call_Float_Void(AMX *amx, cell *params)
+ {
+ 	SETUP(1);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	float ret=reinterpret_cast<float (__fastcall *)(void*, int)>(__func)(pv, 0);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	float ret=reinterpret_cast<float (*)(void *)>(__func)(pv);
+ #endif
+ 	*MF_GetAmxAddr(amx, params[3])=amx_ftoc(ret);
+@@ -819,9 +820,9 @@ cell Call_Void_Float_Int(AMX* amx, cell* params)
+ 	float f3=amx_ctof(*MF_GetAmxAddr(amx, params[3]));
+ 	int i4 = *MF_GetAmxAddr(amx, params[4]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, float, char)>(__func)(pv, 0, f3, i4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, float, char)>(__func)(pv, f3, i4);
+ #endif
+ 
+@@ -837,9 +838,9 @@ cell Call_Float_Float_Cbase(AMX* amx, cell* params)
+ 	CHECK_ENTITY(id4);
+ 	void *p4 = TypeConversion.id_to_cbase(id4);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	float ret = reinterpret_cast<float(__fastcall *)(void*, int, float, void*)>(__func)(pv, 0, f3, p4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	float ret = reinterpret_cast<float (*)(void*, float, void*)>(__func)(pv, f3, p4);
+ #endif
+ 	*MF_GetAmxAddr(amx, params[5]) = amx_ftoc(ret);
+@@ -853,9 +854,9 @@ cell Call_Void_Float(AMX* amx, cell* params)
+ 
+ 	float f3=amx_ctof(*MF_GetAmxAddr(amx, params[3]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, float)>(__func)(pv, 0, f3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, float)>(__func)(pv, f3);
+ #endif
+ 	return 1;
+@@ -870,9 +871,9 @@ cell Call_Void_Float_Float_Float_Int(AMX* amx, cell* params)
+ 	float f5=amx_ctof(*MF_GetAmxAddr(amx, params[5]));
+ 	int i6=*MF_GetAmxAddr(amx, params[6]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, float, float, float, int)>(__func)(pv, 0, f3, f4, f5, i6);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, float, float, float, int)>(__func)(pv, f3, f4, f5, i6);
+ #endif
+ 	return 1;
+@@ -884,13 +885,13 @@ cell Call_Vector_Float(AMX *amx, cell *params)
+ 
+ 	float f3=amx_ctof(*MF_GetAmxAddr(amx, params[3]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	Vector ret;
+ 	reinterpret_cast<void (__fastcall *)(void *, int, Vector*, float)>(__func)(pv, 0, &ret, f3);
+-#elif defined(__linux__) || defined(__APPLE__)
+-	Vector ret = reinterpret_cast<Vector(*)(void *, float)>(__func)(pv, f3);
++#else
++	Vector ret = CallVector<float>(__func, pv, f3);
  #endif
 -	float *out=(float *)MF_GetAmxAddr(amx, params[4]);
 +	CellFloats out(MF_GetAmxAddr(amx, params[4]));
  	out[0]=ret.x;
  	out[1]=ret.y;
  	out[2]=ret.z;
+@@ -909,9 +910,9 @@ cell Call_Void_Float_Cbase(AMX *amx, cell *params)
+ 
+ 	void *p4 = TypeConversion.id_to_cbase(id4);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, float, void *)>(__func)(pv, 0, f3, p4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, float, void *)>(__func)(pv, f3, p4);
+ #endif
+ 
+@@ -925,9 +926,9 @@ cell Call_Int_Float_Float(AMX *amx, cell *params)
+ 	float f3=amx_ctof(*MF_GetAmxAddr(amx, params[3]));
+ 	float f4=amx_ctof(*MF_GetAmxAddr(amx, params[4]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, float, float)>(__func)(pv, 0, f3, f4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, float, float)>(__func)(pv, f3, f4);
+ #endif
+ }
+@@ -938,9 +939,9 @@ cell Call_Int_Float(AMX *amx, cell *params)
+ 
+ 	float f3=amx_ctof(*MF_GetAmxAddr(amx, params[3]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, float)>(__func)(pv, 0, f3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, float)>(__func)(pv, f3);
+ #endif
+ }
+@@ -952,9 +953,9 @@ cell Call_Int_Int_Int(AMX *amx, cell *params)
+ 	int i3=*MF_GetAmxAddr(amx, params[3]);
+ 	int i4=*MF_GetAmxAddr(amx, params[4]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, int, int)>(__func)(pv, 0, i3, i4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, int, int)>(__func)(pv, i3, i4);
+ #endif
+ }
+@@ -966,9 +967,9 @@ cell Call_Bool_Bool_Int(AMX *amx, cell *params)
+ 	bool i3 = *MF_GetAmxAddr(amx, params[3]) != 0;
+ 	int i4 = *MF_GetAmxAddr(amx, params[4]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<bool (__fastcall *)(void*, int, bool, int)>(__func)(pv, 0, i3, i4) ? TRUE : FALSE;
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<bool (*)(void *, bool, int)>(__func)(pv, i3, i4) ? TRUE : FALSE;
+ #endif
+ }
+@@ -980,9 +981,9 @@ cell Call_Int_Bool_Int(AMX *amx, cell *params)
+ 	bool i3 = *MF_GetAmxAddr(amx, params[3]) != 0;
+ 	int i4 = *MF_GetAmxAddr(amx, params[4]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int(__fastcall *)(void*, int, bool, int)>(__func)(pv, 0, i3, i4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int(*)(void *, bool, int)>(__func)(pv, i3, i4);
+ #endif
+ }
+@@ -996,9 +997,9 @@ cell Call_Void_Str_Float_Float_Float(AMX *amx, cell *params)
+ 	float f5=amx_ctof(*MF_GetAmxAddr(amx, params[5]));
+ 	float f6=amx_ctof(*MF_GetAmxAddr(amx, params[6]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, const char *, float, float, float)>(__func)(pv, 0, sz3, f4, f5, f6);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, const char *, float, float, float)>(__func)(pv, sz3, f4, f5, f6);
+ #endif
+ 
+@@ -1020,9 +1021,9 @@ cell Call_Void_Str_Float_Float_Float_Int_Cbase(AMX *amx, cell *params)
+ 
+ 	void *p8 = TypeConversion.id_to_cbase(id8);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, const char *, float, float, float, int, void *)>(__func)(pv, 0, sz3, f4, f5, f6, i7, p8);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, const char *, float, float, float, int, void *)>(__func)(pv, sz3, f4, f5, f6, i7, p8);
+ #endif
+ 
+@@ -1044,9 +1045,9 @@ cell Call_Void_Str_Float_Float_Float_Bool_Cbase(AMX *amx, cell *params)
+ 
+ 	void *p8 = TypeConversion.id_to_cbase(id8);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, const char *, float, float, float, bool, void *)>(__func)(pv, 0, sz3, f4, f5, f6, i7, p8);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, const char *, float, float, float, bool, void *)>(__func)(pv, sz3, f4, f5, f6, i7, p8);
+ #endif
+ 
 @@ -1060,12 +1061,12 @@ cell Call_Int_Vector_Vector_Float_Float(AMX *amx, cell *params)
  	Vector v3;
  	Vector v4;
@@ -769,6 +1429,42 @@ index d3ed798..db1b466 100644
  	v4.x=fl4[0];
  	v4.y=fl4[1];
  	v4.z=fl4[2];
+@@ -1073,9 +1074,9 @@ cell Call_Int_Vector_Vector_Float_Float(AMX *amx, cell *params)
+ 	float f5=amx_ctof(*MF_GetAmxAddr(amx, params[5]));
+ 	float f6=amx_ctof(*MF_GetAmxAddr(amx, params[6]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void *, int, Vector, Vector, float, float)>(__func)(pv, 0, v3, v4, f5, f6);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, Vector, Vector, float, float)>(__func)(pv, v3, v4, f5, f6);
+ #endif
+ }
+@@ -1086,9 +1087,9 @@ cell Call_Int_Short(AMX *amx, cell *params)
+ 
+ 	short s3=*MF_GetAmxAddr(amx, params[3]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, short)>(__func)(pv, 0, s3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, short)>(__func)(pv, s3);
+ #endif
+ }
+@@ -1109,9 +1110,9 @@ cell Call_Void_Entvar_Entvar_Float_Int_Int(AMX *amx, cell *params)
+ 	entvars_t *ev3 = TypeConversion.id_to_entvars(id3);
+ 	entvars_t *ev4 = TypeConversion.id_to_entvars(id4);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, entvars_t *, entvars_t *, float, int, int)>(__func)(pv, 0, ev3, ev4, f5, i6, i7);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, entvars_t *, entvars_t *, float, int, int)>(__func)(pv, ev3, ev4, f5, i6, i7);
+ #endif
+ 
 @@ -1124,7 +1125,7 @@ cell Call_Void_Vector_Entvar_Entvar_Float_Int_Int(AMX *amx, cell *params)
  
  	Vector v3;
@@ -778,7 +1474,67 @@ index d3ed798..db1b466 100644
  	v3.x=fl3[0];
  	v3.y=fl3[1];
  	v3.z=fl3[2];
-@@ -1224,12 +1225,12 @@ cell Call_Void_Vector_Vector(AMX *amx, cell *params)
+@@ -1141,9 +1142,9 @@ cell Call_Void_Vector_Entvar_Entvar_Float_Int_Int(AMX *amx, cell *params)
+ 	entvars_t *ev4 = TypeConversion.id_to_entvars(id4);
+ 	entvars_t *ev5 = TypeConversion.id_to_entvars(id5);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, Vector, entvars_t *, entvars_t *, float, int, int)>(__func)(pv, 0, v3, ev4, ev5, f6, i7, i8);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, Vector, entvars_t *, entvars_t *, float, int, int)>(__func)(pv, v3, ev4, ev5, f6, i7, i8);
+ #endif
+ 
+@@ -1157,9 +1158,9 @@ cell Call_Float_Int_Float(AMX *amx, cell *params)
+ 	int i3=*MF_GetAmxAddr(amx, params[3]);
+ 	float f4=amx_ctof(*MF_GetAmxAddr(amx, params[4]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	float ret=reinterpret_cast<float (__fastcall *)(void *, int, int, float)>(__func)(pv, 0, i3, f4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	float ret=reinterpret_cast<float (*)(void *, int, float)>(__func)(pv, i3, f4);
+ #endif
+ 	*MF_GetAmxAddr(amx, params[5])=amx_ftoc(ret);
+@@ -1173,9 +1174,9 @@ cell Call_Int_Str(AMX *amx, cell *params)
+ 
+ 	char *sz3=MF_GetAmxString(amx, params[3], 0, NULL);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, const char *)>(__func)(pv, 0, sz3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, const char *)>(__func)(pv, sz3);
+ #endif
+ }
+@@ -1189,9 +1190,9 @@ cell Call_Void_Edict(AMX *amx, cell *params)
+ 
+ 	edict_t *ed3 = TypeConversion.id_to_edict(id3);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<int (__fastcall *)(void*, int, edict_t *)>(__func)(pv, 0, ed3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<int (*)(void *, edict_t *)>(__func)(pv, ed3);
+ #endif
+ 
+@@ -1206,9 +1207,9 @@ cell Call_Void_Int_Str_Bool(AMX *amx, cell *params)
+ 	int i3=*MF_GetAmxAddr(amx, params[3]);
+ 	bool b5=*MF_GetAmxAddr(amx, params[5]) ? true : false;
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void(__fastcall *)(void*, int, int, char *, bool)>(__func)(pv, 0, i3, sz4, b5);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, int, char *, bool)>(__func)(pv, i3, sz4, b5);
+ #endif
+ 
+@@ -1224,19 +1225,19 @@ cell Call_Void_Vector_Vector(AMX *amx, cell *params)
  	Vector v3;
  	Vector v4;
  
@@ -793,7 +1549,112 @@ index d3ed798..db1b466 100644
  	v4.x=fl4[0];
  	v4.y=fl4[1];
  	v4.z=fl4[2];
-@@ -1390,7 +1391,7 @@ cell Call_Void_Vector(AMX *amx, cell *params)
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, Vector, Vector)>(__func)(pv, 0, v3, v4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, Vector, Vector)>(__func)(pv, v3, v4);
+ #endif
+ 
+@@ -1250,9 +1251,9 @@ cell Call_Void_Str_Bool(AMX *amx, cell *params)
+ 	const char *sz3=STRING(ALLOC_STRING(MF_GetAmxString(amx, params[3], 0, NULL)));
+ 	bool b4=*MF_GetAmxAddr(amx, params[4]) ? true : false;
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, const char *, bool)>(__func)(pv, 0, sz3, b4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, const char *, bool)>(__func)(pv, sz3, b4);
+ #endif
+ 
+@@ -1271,9 +1272,9 @@ cell Call_Int_Str_Str_Int_Str_Int_Int(AMX* amx, cell* params)
+ 	int i7=*MF_GetAmxAddr(amx, params[7]);
+ 	int i8=*MF_GetAmxAddr(amx, params[8]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, const char *, const char *, int, const char *, int, int)>(__func)(pv, 0, sz3, sz4, i5, sz6, i7, i8);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, const char *, const char *, int, const char *, int, int)>(__func)(pv, sz3, sz4, i5, sz6, i7, i8);
+ #endif
+ }
+@@ -1287,9 +1288,9 @@ cell Call_Int_Int_Int_Float_Int(AMX* amx, cell* params)
+ 	float f5=amx_ctof(*MF_GetAmxAddr(amx, params[5]));
+ 	int i6=*MF_GetAmxAddr(amx, params[6]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, int, int, float, int)>(__func)(pv, 0, i3, i4, f5, i6);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, int, int, float, int)>(__func)(pv, i3, i4, f5, i6);
+ #endif
+ }
+@@ -1301,9 +1302,9 @@ cell Call_Void_Str_Int(AMX *amx, cell *params)
+ 	char *sz3=MF_GetAmxString(amx, params[3], 0, NULL);
+ 	int i4=*MF_GetAmxAddr(amx, params[4]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, const char *, int)>(__func)(pv, 0, sz3, i4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, const char *, int)>(__func)(pv, sz3, i4);
+ #endif
+ 
+@@ -1321,9 +1322,9 @@ cell Call_Bool_Cbase_Int(AMX *amx, cell *params)
+ 
+ 	int i4 = *MF_GetAmxAddr(amx, params[4]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<bool(__fastcall *)(void*, int, void *, int)>(__func)(pv, 0, p8, i4) ? TRUE : FALSE;
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<bool(*)(void *, void *, int)>(__func)(pv, p8, i4) ? TRUE : FALSE;
+ #endif
+ }
+@@ -1339,9 +1340,9 @@ cell Call_Void_Cbase_Int(AMX *amx, cell *params)
+ 
+ 	int i4=*MF_GetAmxAddr(amx, params[4]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, void *, int)>(__func)(pv, 0, p8, i4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, void *, int)>(__func)(pv, p8, i4);
+ #endif
+ 
+@@ -1360,9 +1361,9 @@ cell Call_Void_Cbase_Int_Float(AMX *amx, cell *params)
+ 	int i4 = *MF_GetAmxAddr(amx, params[4]);
+ 	float f5 = amx_ctof(*MF_GetAmxAddr(amx, params[5]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void(__fastcall *)(void*, int, void *, int, float)>(__func)(pv, 0, p8, i4, f5);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void(*)(void *, void *, int, float)>(__func)(pv, p8, i4, f5);
+ #endif
+ 
+@@ -1375,9 +1376,9 @@ cell Call_Void_Str(AMX *amx, cell *params)
+ 
+ 	char *sz3=MF_GetAmxString(amx, params[3], 0, NULL);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, const char *)>(__func)(pv, 0, sz3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, const char *)>(__func)(pv, sz3);
+ #endif
+ 
+@@ -1390,14 +1391,14 @@ cell Call_Void_Vector(AMX *amx, cell *params)
  
  	Vector v3;
  
@@ -802,7 +1663,16 @@ index d3ed798..db1b466 100644
  	v3.x=fl3[0];
  	v3.y=fl3[1];
  	v3.z=fl3[2];
-@@ -1413,7 +1414,7 @@ cell Call_Int_Str_Vector_Str(AMX* amx, cell* params)
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, Vector)>(__func)(pv, 0, v3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, Vector)>(__func)(pv, v3);
+ #endif
+ 
+@@ -1413,14 +1414,14 @@ cell Call_Int_Str_Vector_Str(AMX* amx, cell* params)
  
  	Vector v4;
  
@@ -811,6 +1681,51 @@ index d3ed798..db1b466 100644
  	v4.x=fl4[0];
  	v4.y=fl4[1];
  	v4.z=fl4[2];
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, const char *, Vector,  const char *)>(__func)(pv, 0, sz3, v4, sz5);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, const char *, Vector,  const char *)>(__func)(pv, sz3, v4, sz5);
+ #endif
+ }
+@@ -1432,9 +1433,9 @@ cell Call_Int_Str_Str(AMX* amx, cell* params)
+ 	char *sz3=MF_GetAmxString(amx, params[3], 0, NULL);
+ 	char *sz4=MF_GetAmxString(amx, params[4], 1, NULL);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, const char *, const char *)>(__func)(pv, 0, sz3, sz4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, const char *, const char *)>(__func)(pv, sz3, sz4);
+ #endif
+ }
+@@ -1446,9 +1447,9 @@ cell Call_Void_Float_Float(AMX *amx, cell *params)
+ 	float f3=amx_ctof(*MF_GetAmxAddr(amx, params[3]));
+ 	float f4=amx_ctof(*MF_GetAmxAddr(amx, params[4]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, float, float)>(__func)(pv, 0, f3, f4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, float, float)>(__func)(pv, f3, f4);
+ #endif
+ 
+@@ -1463,9 +1464,9 @@ cell Call_Void_Str_Str_Int(AMX *amx, cell *params)
+ 	char *sz4=MF_GetAmxString(amx, params[4], 1, NULL);
+ 	int i5=*MF_GetAmxAddr(amx, params[5]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, const char *, const char *, int)>(__func)(pv, 0, sz3, sz4, i5);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, const char *, const char *, int)>(__func)(pv, sz3, sz4, i5);
+ #endif
+ 
 @@ -1479,8 +1480,8 @@ cell Call_Int_pVector_pVector_Cbase_pFloat(AMX *amx, cell *params)
  	Vector v3;
  	Vector v4;
@@ -822,7 +1737,19 @@ index d3ed798..db1b466 100644
  
  	v3.x=fl3[0];
  	v3.y=fl3[1];
-@@ -1525,7 +1526,7 @@ cell Call_Void_Cbase_pVector_Float(AMX *amx, cell *params)
+@@ -1496,9 +1497,9 @@ cell Call_Int_pVector_pVector_Cbase_pFloat(AMX *amx, cell *params)
+ 
+ 	float f6;
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	int ret=reinterpret_cast<int (__fastcall *)(void *, int, Vector*, Vector*, void*, float*)>(__func)(pv, 0, &v3, &v4, p5, &f6);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	int ret=reinterpret_cast<int (*)(void *, Vector*, Vector*, void*, float*)>(__func)(pv, &v3, &v4, p5, &f6);
+ #endif
+ 
+@@ -1525,16 +1526,16 @@ cell Call_Void_Cbase_pVector_Float(AMX *amx, cell *params)
  	void *i3 = TypeConversion.id_to_cbase(id3);
  
  	Vector v4;
@@ -831,6 +1758,17 @@ index d3ed798..db1b466 100644
  	v4.x=fl4[0];
  	v4.y=fl4[1];
  	v4.z=fl4[2];
+ 
+ 	float f5=amx_ctof(*MF_GetAmxAddr(amx, params[5]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, void *, Vector *, float)>(__func)(pv, 0, i3, &v4, f5);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, void *, Vector *, float)>(__func)(pv, i3, &v4, f5);
+ #endif
+ 
 @@ -1552,8 +1553,8 @@ cell Call_Int_pVector_pVector_Float_Cbase_pVector(AMX *amx, cell *params)
  	Vector v3;
  	Vector v4;
@@ -842,7 +1780,7 @@ index d3ed798..db1b466 100644
  
  	v3.x=fl3[0];
  	v3.y=fl3[1];
-@@ -1570,7 +1571,7 @@ cell Call_Int_pVector_pVector_Float_Cbase_pVector(AMX *amx, cell *params)
+@@ -1570,15 +1571,15 @@ cell Call_Int_pVector_pVector_Float_Cbase_pVector(AMX *amx, cell *params)
  	void *p6 = TypeConversion.id_to_cbase(id6);
  
  	Vector v7;
@@ -851,7 +1789,41 @@ index d3ed798..db1b466 100644
  
  	v7.x=fl7[0];
  	v7.y=fl7[1];
-@@ -1642,12 +1643,12 @@ cell Call_Int_Vector_Vector(AMX *amx, cell *params)
+ 	v7.z=fl7[2];
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	int ret=reinterpret_cast<int (__fastcall *)(void *, int, Vector*, Vector*, float, void*, Vector*)>(__func)(pv, 0, &v3, &v4, f5, p6, &v7);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	int ret=reinterpret_cast<int (*)(void *, Vector*, Vector*, float, void*, Vector*)>(__func)(pv, &v3, &v4, f5, p6, &v7);
+ #endif
+ 
+@@ -1609,9 +1610,9 @@ cell Call_Int_Cbase_Bool(AMX *amx, cell *params)
+ 
+ 	bool b4= *MF_GetAmxAddr(amx, params[4]) != 0;
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void*, int, void *, bool)>(__func)(pv, 0, pv1, b4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, void *, bool)>(__func)(pv, pv1, b4);
+ #endif
+ }
+@@ -1628,9 +1629,9 @@ cell Call_Bool_Cbase_Bool(AMX *amx, cell *params)
+ 
+ 	bool b4 = *MF_GetAmxAddr(amx, params[4]) != 0;
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<bool(__fastcall *)(void*, int, void *, bool)>(__func)(pv, 0, pv1, b4) ? TRUE : FALSE;
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<bool(*)(void *, void *, bool)>(__func)(pv, pv1, b4) ? TRUE : FALSE;
+ #endif
+ }
+@@ -1642,19 +1643,19 @@ cell Call_Int_Vector_Vector(AMX *amx, cell *params)
  	Vector v3;
  	Vector v4;
  
@@ -866,7 +1838,16 @@ index d3ed798..db1b466 100644
  	v4.x=fl4[0];
  	v4.y=fl4[1];
  	v4.z=fl4[2];
-@@ -1666,12 +1667,12 @@ cell Call_Int_pVector_pVector(AMX *amx, cell *params)
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void *, int, Vector, Vector)>(__func)(pv, 0, v3, v4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, Vector, Vector)>(__func)(pv, v3, v4);
+ #endif
+ }
+@@ -1666,19 +1667,19 @@ cell Call_Int_pVector_pVector(AMX *amx, cell *params)
  	Vector v3;
  	Vector v4;
  
@@ -881,7 +1862,16 @@ index d3ed798..db1b466 100644
  	v4.x = fl4[0];
  	v4.y = fl4[1];
  	v4.z = fl4[2];
-@@ -1690,12 +1691,12 @@ cell Call_Bool_pVector_pVector(AMX *amx, cell *params)
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int(__fastcall *)(void *, int, Vector *, Vector *)>(__func)(pv, 0, &v3, &v4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int(*)(void *, Vector *, Vector *)>(__func)(pv, &v3, &v4);
+ #endif
+ }
+@@ -1690,19 +1691,19 @@ cell Call_Bool_pVector_pVector(AMX *amx, cell *params)
  	Vector v3;
  	Vector v4;
  
@@ -896,6 +1886,75 @@ index d3ed798..db1b466 100644
  	v4.x = fl4[0];
  	v4.y = fl4[1];
  	v4.z = fl4[2];
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<bool(__fastcall *)(void *, int, Vector *, Vector *)>(__func)(pv, 0, &v3, &v4) ? TRUE : FALSE;
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<bool(*)(void *, Vector *, Vector *)>(__func)(pv, &v3, &v4) ? TRUE : FALSE;
+ #endif
+ }
+@@ -1719,9 +1720,9 @@ cell Call_Int_Entvar_Float(AMX *amx, cell *params)
+ 
+ 	float f4=amx_ctof(*MF_GetAmxAddr(amx, params[4]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void *, int, entvars_t *, float)>(__func)(pv, 0, ev3, f4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, entvars_t *, float)>(__func)(pv, ev3, f4);
+ #endif
+ }
+@@ -1738,9 +1739,9 @@ cell Call_Bool_Entvar_Float(AMX *amx, cell *params)
+ 
+ 	float f4 = amx_ctof(*MF_GetAmxAddr(amx, params[4]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<bool(__fastcall *)(void *, int, entvars_t *, float)>(__func)(pv, 0, ev3, f4) ? TRUE : FALSE;
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<bool(*)(void *, entvars_t *, float)>(__func)(pv, ev3, f4) ? TRUE : FALSE;
+ #endif
+ }
+@@ -1751,9 +1752,9 @@ cell Call_Float_Float(AMX *amx, cell *params)
+ 
+ 	float f3=amx_ctof(*MF_GetAmxAddr(amx, params[3]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	float ret=reinterpret_cast<float (__fastcall *)(void *, int, float)>(__func)(pv, 0, f3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	float ret=reinterpret_cast<float (*)(void *, float)>(__func)(pv, f3);
+ #endif
+ 	*MF_GetAmxAddr(amx, params[4])=amx_ftoc(ret);
+@@ -1775,9 +1776,9 @@ cell Call_Void_Entvar_Entvar_Float(AMX *amx, cell *params)
+ 	entvars_t *ev3 = TypeConversion.id_to_entvars(id3);
+ 	entvars_t *ev4 = TypeConversion.id_to_entvars(id4);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, entvars_t *, entvars_t *, float)>(__func)(pv, 0, ev3, ev4, f5);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, entvars_t *, entvars_t *, float)>(__func)(pv, ev3, ev4, f5);
+ #endif
+ 
+@@ -1788,9 +1789,9 @@ cell Call_Bool_Void(AMX *amx, cell *params)
+ {
+ 	SETUP(0);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<bool (__fastcall *)(void*, int)>(__func)(pv, 0) ? TRUE : FALSE;
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<bool (*)(void *)>(__func)(pv) ? TRUE : FALSE;
+ #endif
+ }
 @@ -1802,8 +1803,8 @@ cell Call_Int_pVector_pVector_Float_Cbase_pVector_pVector_Bool(AMX *amx, cell *p
  	Vector v3;
  	Vector v4;
@@ -924,6 +1983,18 @@ index d3ed798..db1b466 100644
  
  	v8.x=fl8[0];
  	v8.y=fl8[1];
+@@ -1835,9 +1836,9 @@ cell Call_Int_pVector_pVector_Float_Cbase_pVector_pVector_Bool(AMX *amx, cell *p
+ 
+ 	bool b9=*MF_GetAmxAddr(amx, params[9]) > 0;
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	int ret=reinterpret_cast<int (__fastcall *)(void *, int, Vector*, Vector*, float, void*, Vector*, Vector*, bool)>(__func)(pv, 0, &v3, &v4, f5, p6, &v7, &v8, b9);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	int ret=reinterpret_cast<int (*)(void *, Vector*, Vector*, float, void*, Vector*, Vector*, bool)>(__func)(pv, &v3, &v4, f5, p6, &v7, &v8, b9);
+ #endif
+ 
 @@ -1865,7 +1866,7 @@ cell Call_Int_Vector_Cbase(AMX *amx, cell *params)
  	SETUP(2);
  
@@ -933,7 +2004,19 @@ index d3ed798..db1b466 100644
  	v3.x=fl3[0];
  	v3.y=fl3[1];
  	v3.z=fl3[2];
-@@ -1894,7 +1895,7 @@ cell Call_Int_Vector(AMX *amx, cell *params)
+@@ -1874,9 +1875,9 @@ cell Call_Int_Vector_Cbase(AMX *amx, cell *params)
+ 	CHECK_ENTITY(id4);
+ 	void *p4 = TypeConversion.id_to_cbase(id4);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	int ret=reinterpret_cast<int (__fastcall *)(void *, int, Vector, void*)>(__func)(pv, 0, v3, p4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	int ret=reinterpret_cast<int (*)(void *, Vector, void*)>(__func)(pv, v3, p4);
+ #endif
+ 
+@@ -1894,14 +1895,14 @@ cell Call_Int_Vector(AMX *amx, cell *params)
  	Vector v3;
  	Vector v4;
  
@@ -942,7 +2025,16 @@ index d3ed798..db1b466 100644
  	v3.x=fl3[0];
  	v3.y=fl3[1];
  	v3.z=fl3[2];
-@@ -1915,7 +1916,7 @@ cell Call_Int_Cbase_pVector(AMX *amx, cell *params)
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<int (__fastcall *)(void *, int, Vector)>(__func)(pv, 0, v3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<int (*)(void *, Vector)>(__func)(pv, v3);
+ #endif
+ }
+@@ -1915,14 +1916,14 @@ cell Call_Int_Cbase_pVector(AMX *amx, cell *params)
  	void *pv1 = TypeConversion.id_to_cbase(id3);
  
  	Vector v4;
@@ -951,7 +2043,88 @@ index d3ed798..db1b466 100644
  	v4.x=fl4[0];
  	v4.y=fl4[1];
  	v4.z=fl4[2];
-@@ -2034,19 +2035,19 @@ cell Call_Vector_Vector_Vector_Vector(AMX *amx, cell *params)
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	int ret = reinterpret_cast<int (__fastcall *)(void*, int, void *, Vector *)>(__func)(pv, 0, pv1, &v4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	int ret = reinterpret_cast<int (*)(void *, void *, Vector *)>(__func)(pv, pv1, &v4);
+ #endif
+ 
+@@ -1939,9 +1940,9 @@ cell Call_Void_Bool(AMX *amx, cell *params)
+ 
+ 	bool b3=*MF_GetAmxAddr(amx, params[3]) ? true : false;
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, bool)>(__func)(pv, 0, b3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, bool)>(__func)(pv, b3);
+ #endif
+ 
+@@ -1956,9 +1957,9 @@ cell Call_Bool_Cbase(AMX *amx, cell *params)
+ 	CHECK_ENTITY(id3);
+ 	void *pv1 = TypeConversion.id_to_cbase(id3);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<bool (__fastcall *)(void*, int, void*)>(__func)(pv, 0, pv1) ? TRUE : FALSE;
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<bool (*)(void *, void*)>(__func)(pv, pv1) ? TRUE : FALSE;
+ #endif
+ }
+@@ -1969,9 +1970,9 @@ cell Call_Bool_Int(AMX *amx, cell *params)
+ 
+ 	int id3=*MF_GetAmxAddr(amx, params[3]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<bool (__fastcall *)(void*, int, int)>(__func)(pv, 0, id3) ? TRUE : FALSE;
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<bool (*)(void *, int)>(__func)(pv, id3) ? TRUE : FALSE;
+ #endif
+ }
+@@ -1984,9 +1985,9 @@ cell Call_Bool_Entvar(AMX *amx, cell *params)
+ 	CHECK_ENTITY(id3);
+ 	entvars_t *ev3 = TypeConversion.id_to_entvars(id3);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	return reinterpret_cast<bool(__fastcall *)(void*, int, void*)>(__func)(pv, 0, ev3) ? TRUE : FALSE;
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	return reinterpret_cast<bool(*)(void *, void*)>(__func)(pv, ev3) ? TRUE : FALSE;
+ #endif
+ }
+@@ -2001,9 +2002,9 @@ cell Call_Void_Cbase_Float(AMX *amx, cell *params)
+ 	void *p8 = TypeConversion.id_to_cbase(id3);
+ 	float f4 = amx_ctof(*MF_GetAmxAddr(amx, params[4]));
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, void *, float)>(__func)(pv, 0, p8, f4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, void *, float)>(__func)(pv, p8, f4);
+ #endif
+ 
+@@ -2020,9 +2021,9 @@ cell Call_Void_Cbase_Bool(AMX *amx, cell *params)
+ 	void *p8 = TypeConversion.id_to_cbase(id3);
+ 	bool b4 = *MF_GetAmxAddr(amx, params[4]) != 0;
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void*, int, void *, bool)>(__func)(pv, 0, p8, b4);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, void *, bool)>(__func)(pv, p8, b4);
+ #endif
+ 
+@@ -2034,30 +2035,30 @@ cell Call_Vector_Vector_Vector_Vector(AMX *amx, cell *params)
  	SETUP(4);
  
  	Vector v3;
@@ -974,24 +2147,54 @@ index d3ed798..db1b466 100644
  	v5.x=fl5[0];
  	v5.y=fl5[1];
  	v5.z=fl5[2];
-@@ -2057,7 +2058,7 @@ cell Call_Vector_Vector_Vector_Vector(AMX *amx, cell *params)
- #elif defined(__linux__) || defined(__APPLE__)
- 	Vector ret=reinterpret_cast<Vector (*)(void *, Vector, Vector, Vector)>(__func)(pv, v3, v4, v5);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	Vector ret;
+ 	reinterpret_cast<void (__fastcall *)(void *, int, Vector*, Vector, Vector, Vector)>(__func)(pv, 0, &ret, v3, v4, v5);
+-#elif defined(__linux__) || defined(__APPLE__)
+-	Vector ret=reinterpret_cast<Vector (*)(void *, Vector, Vector, Vector)>(__func)(pv, v3, v4, v5);
++#else
++	Vector ret=CallVector<Vector, Vector, Vector>(__func, pv, v3, v4, v5);
  #endif
 -	float *out=(float *)MF_GetAmxAddr(amx, params[6]);
 +	CellFloats out(MF_GetAmxAddr(amx, params[6]));
  	out[0]=ret.x;
  	out[1]=ret.y;
  	out[2]=ret.z;
+@@ -2083,9 +2084,9 @@ cell Call_Str_Str(AMX *amx, cell *params)
+ 
+ 	char *sz3=MF_GetAmxString(amx, params[3], 0, NULL);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	char *v=reinterpret_cast<char *(__fastcall *)(void *, int, const char*)>(__func)(pv, 0, sz3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	char *v=reinterpret_cast<char *(*)(void *, const char *)>(__func)(pv, sz3);
+ #endif
+ 	return MF_SetAmxString(amx, params[4], v == NULL ? "" : v, *MF_GetAmxAddr(amx, params[5]));
+@@ -2097,9 +2098,9 @@ cell Call_Void_Short(AMX *amx, cell *params)
+ 
+ 	short i3=*MF_GetAmxAddr(amx, params[3]);
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall *)(void *, int, short)>(__func)(pv, 0, i3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, short)>(__func)(pv, i3);
+ #endif
+ 
 diff --git a/modules/hamsandwich/cellfloats.h b/modules/hamsandwich/cellfloats.h
 new file mode 100644
-index 0000000..1556d5f
+index 0000000..dc5b829
 --- /dev/null
 +++ b/modules/hamsandwich/cellfloats.h
 @@ -0,0 +1,46 @@
 +// vim: set ts=4 sw=4 tw=99 noet:
 +//
-+// Outpost: Pawn cells are 64-bit in the Apple Silicon build, and a Pawn float is a double in one cell. These helpers
++// Outpost: Pawn cells are 64-bit here, and a Pawn float is a double in one cell. These helpers
 +// convert between cells and the engine's 4-byte floats, where the module used to cast a cell array to float *.
 +
 +#ifndef HAM_CELLFLOATS_H
@@ -1058,10 +2261,10 @@ index e8df686..25f227f 100644
  	out.y=v[1];
 diff --git a/modules/hamsandwich/ham_entry.h b/modules/hamsandwich/ham_entry.h
 new file mode 100644
-index 0000000..fc4eb56
+index 0000000..a4d9f3d
 --- /dev/null
 +++ b/modules/hamsandwich/ham_entry.h
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,80 @@
 +// vim: set ts=4 sw=4 tw=99 noet:
 +//
 +// Outpost: compiled entry points for hooked virtual functions, in place of the x86 trampolines that upstream writes
@@ -1106,17 +2309,27 @@ index 0000000..fc4eb56
 +	}
 +};
 +
-+// Callbacks for functions that return a Vector take (Hook *, Vector *out, this, arguments...). The ARM64 ABI returns
-+// a Vector in registers rather than through a hidden argument, so the entry point returns it by value.
++// Callbacks for functions that return a Vector take (Hook *, Vector *out, this, arguments...). The entry point returns
++// the Vector by value, so the compiler returns it as this platform's ABI says, the way the game's own function does.
++// MSVC's member functions are the exception: they take the return buffer after this and give it back, which a plain
++// function returning a class does not, so on Windows the entry point does that itself.
 +template <int Func, typename... A, void (*Target)(Hook *, Vector *, void *, A...)>
 +struct HamEntry_<Func, void (*)(Hook *, Vector *, void *, A...), Target>
 +{
++#if defined(_WIN64)
++	static Vector *Call(void *self, Vector *out, A... args)
++	{
++		Target(FindHamHook(self, Func), out, self, args...);
++		return out;
++	}
++#else
 +	static Vector Call(void *self, A... args)
 +	{
 +		Vector out;
 +		Target(FindHamHook(self, Func), &out, self, args...);
 +		return out;
 +	}
++#endif
 +};
 +
 +// Functions the game no longer has keep a placeholder callback that takes only the Hook.
@@ -1133,10 +2346,10 @@ index 0000000..fc4eb56
 +
 +#endif // HAM_ENTRY_H
 diff --git a/modules/hamsandwich/hook.h b/modules/hamsandwich/hook.h
-index 744d69b..3a7cf79 100644
+index 744d69b..5a423ef 100644
 --- a/modules/hamsandwich/hook.h
 +++ b/modules/hamsandwich/hook.h
-@@ -15,12 +15,18 @@
+@@ -15,12 +15,33 @@
  #define HOOK_H
  
  #include "forward.h"
@@ -1153,10 +2366,25 @@ index 744d69b..3a7cf79 100644
 +// Outpost: the compiled entry point for a hooklist function, in place of an x86 trampoline (ham_entries.cpp).
 +void *HamEntry(int func);
 +
++// Outpost: calls a game function that returns a Vector the way the game's member function returns it. MSVC returns a
++// class from a member function through a pointer passed after this, and gives the pointer back; elsewhere a Vector
++// comes back as from a plain function.
++template <typename... A>
++inline Vector CallVector(void *func, void *self, A... args)
++{
++#if defined(_WIN64)
++	Vector out;
++	reinterpret_cast<Vector *(*)(void *, Vector *, A...)>(func)(self, &out, args...);
++	return out;
++#else
++	return reinterpret_cast<Vector (*)(void *, A...)>(func)(self, args...);
++#endif
++}
++
  // This is just a simple container for data so I only have to add 1 extra 
  // parameter to calls that get trampolined
  
-@@ -39,7 +45,7 @@ public:
+@@ -39,7 +60,7 @@ public:
  	char			*ent;     // ent name that's being hooked
  	int              trampSize;
  
@@ -1165,7 +2393,7 @@ index 744d69b..3a7cf79 100644
  		func(NULL), vtable(vtable_), entry(entry_), target(target_), exec(0), del(0), tramp(NULL), trampSize(0)
  		{
  			// original function is vtable[entry]
-@@ -47,9 +53,8 @@ public:
+@@ -47,9 +68,8 @@ public:
  			int **ivtable=(int **)vtable;
  			func=(void *)ivtable[entry];
  
@@ -1177,7 +2405,7 @@ index 744d69b..3a7cf79 100644
  
  			// Insert into vtable
  #if defined(_WIN32)
-@@ -81,13 +86,6 @@ public:
+@@ -81,13 +101,6 @@ public:
  #endif
  
  		ivtable[entry]=(int *)func;
@@ -1192,7 +2420,7 @@ index 744d69b..3a7cf79 100644
  		delete[] ent;
  
 diff --git a/modules/hamsandwich/hook_callbacks.cpp b/modules/hamsandwich/hook_callbacks.cpp
-index fcf0217..1e22577 100644
+index fcf0217..3ebb6d2 100644
 --- a/modules/hamsandwich/hook_callbacks.cpp
 +++ b/modules/hamsandwich/hook_callbacks.cpp
 @@ -12,6 +12,7 @@
@@ -1203,7 +2431,321 @@ index fcf0217..1e22577 100644
  #include <stddef.h>
  #include <stdlib.h>
  #include <string.h>
-@@ -926,7 +927,7 @@ void Hook_Void_Entvar_Float_Vector_Trace_Int(Hook *hook, void *pthis, entvars_t
+@@ -152,9 +153,9 @@ void Hook_Void_Void(Hook *hook, void *pthis)
+ 	PRE_START()
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*,int)>(hook->func)(pthis,0);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*)>(hook->func)(pthis);
+ #endif
+ 
+@@ -178,9 +179,9 @@ int Hook_Int_Void(Hook *hook, void *pthis)
+ 	PRE_START()
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*,int)>(hook->func)(pthis,0);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*)>(hook->func)(pthis);
+ #endif
+ 
+@@ -208,9 +209,9 @@ void Hook_Void_Entvar(Hook *hook, void *pthis, entvars_t *entvar)
+ 		, iOther
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, entvars_t *)>(hook->func)(pthis, 0, entvar);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, entvars_t *)>(hook->func)(pthis, entvar);
+ #endif
+ 
+@@ -236,9 +237,9 @@ void Hook_Void_Cbase(Hook *hook, void *pthis, void *other)
+ 		, iOther
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, void *)>(hook->func)(pthis, 0, other);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, void *)>(hook->func)(pthis, other);
+ #endif
+ 
+@@ -265,9 +266,9 @@ int Hook_Int_Float_Int(Hook *hook, void *pthis, float f1, int i1)
+ 		, f1, i1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, float, int)>(hook->func)(pthis, 0, f1, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, float, int)>(hook->func)(pthis, f1, i1);
+ #endif
+ 
+@@ -297,9 +298,9 @@ int Hook_Int_Float_Int_Int(Hook *hook, void *pthis, float f1, int i1, int i2)
+ 		, f1, i1, i2
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<int (__fastcall*)(void*, int, float, int, int)>(hook->func)(pthis, 0, f1, i1, i2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<int (*)(void*, float, int, int)>(hook->func)(pthis, f1, i1, i2);
+ #endif
+ 
+@@ -330,9 +331,9 @@ bool Hook_Bool_Float_Int_Int(Hook *hook, void *pthis, float f1, int i1, int i2)
+ 		, f1, i1, i2
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<bool (__fastcall*)(void*, int, float, int, int)>(hook->func)(pthis, 0, f1, i1, i2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<bool (*)(void*, float, int, int)>(hook->func)(pthis, f1, i1, i2);
+ #endif
+ 
+@@ -360,9 +361,9 @@ void Hook_Void_Entvar_Int(Hook *hook, void *pthis, entvars_t *ev1, int i1)
+ 		, iOther, i1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, entvars_t *, int)>(hook->func)(pthis, 0, ev1, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, entvars_t *, int)>(hook->func)(pthis, ev1, i1);
+ #endif
+ 
+@@ -390,9 +391,9 @@ void Hook_Void_Entvar_Entvar_Int(Hook *hook, void *pthis, entvars_t *ev1, entvar
+ 		, iInflictor, iAttacker, i1
+ 		PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, entvars_t *, entvars_t *, int)>(hook->func)(pthis, 0, ev1, ev2, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, entvars_t *, entvars_t *, int)>(hook->func)(pthis, ev1, ev2, i1);
+ #endif
+ 
+@@ -420,9 +421,9 @@ int Hook_Int_Cbase(Hook *hook, void *pthis, void *cb1)
+ 	PRE_START()
+ 		, iOther
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, void *)>(hook->func)(pthis, 0, cb1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, void *)>(hook->func)(pthis, cb1);
+ #endif
+ 
+@@ -448,9 +449,9 @@ void Hook_Void_Int_Int(Hook *hook, void *pthis, int i1, int i2)
+ 	PRE_START()
+ 		,i1, i2
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, int, int)>(hook->func)(pthis, 0, i1, i2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, int, int)>(hook->func)(pthis, i1, i2);
+ #endif
+ 
+@@ -474,9 +475,9 @@ void Hook_Void_Int_Bool(Hook *hook, void *pthis, int i1, bool i2)
+ 	PRE_START()
+ 		, i1, i2
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void(__fastcall*)(void*, int, int, bool)>(hook->func)(pthis, 0, i1, i2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void(*)(void*, int, bool)>(hook->func)(pthis, i1, i2);
+ #endif
+ 
+@@ -500,9 +501,9 @@ void Hook_Void_Bool_Bool(Hook *hook, void *pthis, bool i1, bool i2)
+ 	PRE_START()
+ 		, i1, i2
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void(__fastcall*)(void*, int, bool, bool)>(hook->func)(pthis, 0, i1, i2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void(*)(void*, bool, bool)>(hook->func)(pthis, i1, i2);
+ #endif
+ 
+@@ -533,9 +534,9 @@ int Hook_Int_Int_Str_Int(Hook *hook, void *pthis, int i1, const char *sz1, int i
+ 	PRE_START()
+ 		,i1, a.chars(), i2
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, int, const char *, int)>(hook->func)(pthis, 0, i1, a.chars(), i2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, int, const char *, int)>(hook->func)(pthis, i1, a.chars(), i2);
+ #endif
+ 
+@@ -569,9 +570,9 @@ int Hook_Int_Int_Str_Int_Int(Hook *hook, void *pthis, int i1, const char *sz1, i
+ 	PRE_START()
+ 		, i1, a.chars(), i2, i3
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret = reinterpret_cast<int(__fastcall*)(void*, int, int, const char *, int, int)>(hook->func)(pthis, 0, i1, a.chars(), i2, i3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret = reinterpret_cast<int(*)(void*, int, const char *, int, int)>(hook->func)(pthis, i1, a.chars(), i2, i3);
+ #endif
+ 
+@@ -605,9 +606,9 @@ int Hook_Int_Int_Str_Int_Bool(Hook *hook, void *pthis, int i1, const char *sz1,
+ 	PRE_START()
+ 		, i1, a.chars(), i2, i3
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret = reinterpret_cast<int(__fastcall*)(void*, int, int, const char *, int, bool)>(hook->func)(pthis, 0, i1, a.chars(), i2, i3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret = reinterpret_cast<int(*)(void*, int, const char *, int, bool)>(hook->func)(pthis, i1, a.chars(), i2, i3);
+ #endif
+ 
+@@ -636,9 +637,9 @@ int Hook_Int_Int(Hook *hook, void *pthis, int i1)
+ 		,i1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, int)>(hook->func)(pthis, 0, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, int)>(hook->func)(pthis, i1);
+ #endif
+ 
+@@ -666,9 +667,9 @@ bool Hook_Bool_Bool(Hook *hook, void *pthis, bool i1)
+ 		,i1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret = reinterpret_cast<bool (__fastcall*)(void*, int, bool)>(hook->func)(pthis, 0, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret = reinterpret_cast<bool (*)(void*, bool)>(hook->func)(pthis, i1);
+ #endif
+ 
+@@ -699,9 +700,9 @@ int Hook_Int_Entvar(Hook *hook, void *pthis, entvars_t *ev1)
+ 		,iOther
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, entvars_t *)>(hook->func)(pthis, 0, ev1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, entvars_t *)>(hook->func)(pthis, ev1);
+ #endif
+ 
+@@ -734,9 +735,9 @@ int Hook_Int_Entvar_Entvar_Float_Int(Hook *hook, void *pthis, entvars_t *inflict
+ 	PRE_END()
+ 	
+ 	
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, entvars_t *, entvars_t *, float, int)>(hook->func)(pthis, 0, inflictor, attacker, damage, damagebits);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, entvars_t *, entvars_t *, float, int)>(hook->func)(pthis, inflictor, attacker, damage, damagebits);
+ #endif
+ 
+@@ -769,9 +770,9 @@ int Hook_Int_Entvar_Entvar_Float_Float_Int(Hook *hook, void *pthis, entvars_t *i
+ 	PRE_END()
+ 	
+ 	
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, entvars_t *, entvars_t *, float, float, int)>(hook->func)(pthis, 0, inflictor, attacker, damage, unknown, damagebits);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, entvars_t *, entvars_t *, float, float, int)>(hook->func)(pthis, inflictor, attacker, damage, unknown, damagebits);
+ #endif
+ 
+@@ -796,9 +797,9 @@ void Hook_Void_Int(Hook *hook, void *pthis, int i1)
+ 		, i1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, int)>(hook->func)(pthis, 0, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, int)>(hook->func)(pthis, i1);
+ #endif
+ 
+@@ -822,9 +823,9 @@ float Hook_Float_Int(Hook *hook, void *pthis, int i1)
+ 	PRE_START()
+ 		, i1
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<float (__fastcall*)(void*, int, int)>(hook->func)(pthis, 0, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<float (*)(void*, int)>(hook->func)(pthis, i1);
+ #endif
+ 
+@@ -839,9 +840,9 @@ float Hook_Float_Int(Hook *hook, void *pthis, int i1)
+ 	return ret;
+ }
+ 
+-#ifdef _WIN32
++#if defined(_WIN32) && !defined(_WIN64)
+ void Hook_Vector_Float_Cbase_Int(Hook *hook, void *pthis, Vector *out, float f1, void *cb, int i1)
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ void Hook_Vector_Float_Cbase_Int(Hook *hook, Vector *out, void *pthis, float f1, void *cb, int i1)
+ #endif
+ {
+@@ -865,10 +866,10 @@ void Hook_Vector_Float_Cbase_Int(Hook *hook, Vector *out, void *pthis, float f1,
+ 		,f1, iEnt, i1
+ 	PRE_END()
+ 	
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, Vector *, float, void *, int)>(hook->func)(pthis, 0, &origret, f1, cb, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
+-	origret = reinterpret_cast<Vector(*)(void*, float, void *, int)>(hook->func)(pthis, f1, cb, i1);
++#else
++	origret = CallVector<float, void *, int>(hook->func, pthis, f1, cb, i1);
+ #endif
+ 
+ 	POST_START()
+@@ -899,9 +900,9 @@ void Hook_Void_Cbase_Cbase_Int_Float(Hook *hook, void *pthis, void *cb1, void *c
+ 	PRE_END()
+ 	
+ 	
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, void *, void *, int, float)>(hook->func)(pthis, 0, cb1, cb2, i1, f1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, void *, void *, int, float)>(hook->func)(pthis, cb1, cb2, i1, f1);
+ #endif
+ 
+@@ -926,17 +927,17 @@ void Hook_Void_Entvar_Float_Vector_Trace_Int(Hook *hook, void *pthis, entvars_t
  	P_INT(i1)
  
  	PRE_START()
@@ -1211,8 +2753,12 @@ index fcf0217..1e22577 100644
 +		,iev1, f1, MF_PrepareCellArrayA(VectorCells(v1), 3, false), tr1, i1
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -936,7 +937,7 @@ void Hook_Void_Entvar_Float_Vector_Trace_Int(Hook *hook, void *pthis, entvars_t
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, entvars_t *, float, Vector, TraceResult *, int)>(hook->func)(pthis, 0, ev1, f1, v1, tr1, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, entvars_t *, float, Vector, TraceResult *, int)>(hook->func)(pthis, ev1, f1, v1, tr1, i1);
  #endif
  
  	POST_START()
@@ -1221,7 +2767,7 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -954,7 +955,7 @@ void Hook_Void_Float_Vector_Trace_Int(Hook *hook, void *pthis, float f1, Vector
+@@ -954,17 +955,17 @@ void Hook_Void_Float_Vector_Trace_Int(Hook *hook, void *pthis, float f1, Vector
  	P_INT(i1)
  
  	PRE_START()
@@ -1229,8 +2775,12 @@ index fcf0217..1e22577 100644
 +		, f1, MF_PrepareCellArrayA(VectorCells(v1), 3, false), tr1, i1
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -964,7 +965,7 @@ void Hook_Void_Float_Vector_Trace_Int(Hook *hook, void *pthis, float f1, Vector
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, float, Vector, TraceResult *, int)>(hook->func)(pthis, 0, f1, v1, tr1, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, float, Vector, TraceResult *, int)>(hook->func)(pthis, f1, v1, tr1, i1);
  #endif
  
  	POST_START()
@@ -1239,7 +2789,69 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -1078,7 +1079,7 @@ void Hook_Vector_pVector(Hook *hook, Vector *out, void *pthis, Vector *v1)
+@@ -982,9 +983,9 @@ const char *Hook_Str_Void(Hook *hook, void *pthis)
+ 	PRE_START()
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret = reinterpret_cast<const char *(__fastcall*)(void*, int)>(hook->func)(pthis, 0);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret = reinterpret_cast<const char *(*)(void*)>(hook->func)(pthis);
+ #endif
+ 
+@@ -1009,9 +1010,9 @@ void *Hook_Cbase_Void(Hook *hook, void *pthis)
+ 	PRE_START()
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<void *(__fastcall*)(void*, int)>(hook->func)(pthis, 0);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<void *(*)(void*)>(hook->func)(pthis);
+ #endif
+ 
+@@ -1025,9 +1026,9 @@ void *Hook_Cbase_Void(Hook *hook, void *pthis)
+ 
+ }
+ 
+-#ifdef _WIN32
++#if defined(_WIN32) && !defined(_WIN64)
+ void Hook_Vector_Void(Hook *hook, void *pthis, Vector *out)
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ void Hook_Vector_Void(Hook *hook, Vector *out, void *pthis)
+ #endif
+ {
+@@ -1044,10 +1045,10 @@ void Hook_Vector_Void(Hook *hook, Vector *out, void *pthis)
+ 	PRE_START()
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, Vector *)>(hook->func)(pthis, 0, &origret);
+-#elif defined(__linux__) || defined(__APPLE__)
+-	origret=reinterpret_cast<Vector (*)(void *)>(hook->func)(pthis);
++#else
++	origret=CallVector(hook->func, pthis);
+ #endif
+ 
+ 	POST_START()
+@@ -1060,9 +1061,9 @@ void Hook_Vector_Void(Hook *hook, Vector *out, void *pthis)
+ 
+ }
+ 
+-#ifdef _WIN32
++#if defined(_WIN32) && !defined(_WIN64)
+ void Hook_Vector_pVector(Hook *hook, void *pthis, Vector *out, Vector *v1)
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ void Hook_Vector_pVector(Hook *hook, Vector *out, void *pthis, Vector *v1)
+ #endif
+ {
+@@ -1078,17 +1079,17 @@ void Hook_Vector_pVector(Hook *hook, Vector *out, void *pthis, Vector *v1)
  	memset(static_cast<void *>(&origret), 0x0, sizeof(Vector));
  
  	PRE_START()
@@ -1247,8 +2859,13 @@ index fcf0217..1e22577 100644
 +		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -1088,7 +1089,7 @@ void Hook_Vector_pVector(Hook *hook, Vector *out, void *pthis, Vector *v1)
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, Vector *, Vector *)>(hook->func)(pthis, 0, &origret, v1);
+-#elif defined(__linux__) || defined(__APPLE__)
+-	origret=reinterpret_cast<Vector (*)(void*, Vector *)>(hook->func)(pthis, v1);
++#else
++	origret=CallVector<Vector *>(hook->func, pthis, v1);
  #endif
  
  	POST_START()
@@ -1257,7 +2874,7 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -1107,7 +1108,7 @@ int Hook_Int_pVector(Hook *hook, void *pthis, Vector *v1)
+@@ -1107,17 +1108,17 @@ int Hook_Int_pVector(Hook *hook, void *pthis, Vector *v1)
  	P_PTRVECTOR(v1)
  
  	PRE_START()
@@ -1265,8 +2882,12 @@ index fcf0217..1e22577 100644
 +		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -1117,7 +1118,7 @@ int Hook_Int_pVector(Hook *hook, void *pthis, Vector *v1)
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, Vector *)>(hook->func)(pthis, 0, v1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, Vector *)>(hook->func)(pthis, v1);
  #endif
  
  	POST_START()
@@ -1275,7 +2896,7 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -1137,7 +1138,7 @@ bool Hook_Bool_pVector(Hook *hook, void *pthis, Vector *v1)
+@@ -1137,17 +1138,17 @@ bool Hook_Bool_pVector(Hook *hook, void *pthis, Vector *v1)
  	P_PTRVECTOR(v1)
  
  	PRE_START()
@@ -1283,8 +2904,12 @@ index fcf0217..1e22577 100644
 +	, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -1147,7 +1148,7 @@ bool Hook_Bool_pVector(Hook *hook, void *pthis, Vector *v1)
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret = reinterpret_cast<bool(__fastcall*)(void*, int, Vector *)>(hook->func)(pthis, 0, v1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret = reinterpret_cast<bool(*)(void*, Vector *)>(hook->func)(pthis, v1);
  #endif
  
  	POST_START()
@@ -1293,7 +2918,261 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -1779,8 +1780,8 @@ int Hook_Int_Vector_Vector_Float_Float(Hook *hook, void *pthis, Vector v1, Vecto
+@@ -1170,9 +1171,9 @@ void Hook_Void_Entvar_Float_Float(Hook *hook, void *pthis, entvars_t *ev1, float
+ 		, cev1, f1, f2
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void *, int, entvars_t *, float, float)>(hook->func)(pthis, 0, ev1, f1, f2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, entvars_t *, float, float)>(hook->func)(pthis, ev1, f1, f2);
+ #endif
+ 
+@@ -1196,9 +1197,9 @@ void Hook_Void_pFloat_pFloat(Hook *hook, void *pthis, float *f1, float *f2)
+ 		, f1 != NULL ? *f1 : 0, f2 != NULL ? *f2 : 0
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void *, int, float *, float *)>(hook->func)(pthis, 0, f1, f2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, float *, float *)>(hook->func)(pthis, f1, f2);
+ #endif
+ 
+@@ -1223,9 +1224,9 @@ void Hook_Void_Entvar_Float(Hook *hook, void *pthis, entvars_t *ev1, float f1)
+ 		, cev1, f1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void *, int, entvars_t *, float)>(hook->func)(pthis, 0, ev1, f1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void *, entvars_t *, float)>(hook->func)(pthis, ev1, f1);
+ #endif
+ 
+@@ -1250,9 +1251,9 @@ void Hook_Void_Int_Int_Int(Hook *hook, void *pthis, int i1, int i2, int i3)
+ 	PRE_START()
+ 		,i1, i2, i3
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, int, int, int)>(hook->func)(pthis, 0, i1, i2, i3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, int, int, int)>(hook->func)(pthis, i1, i2, i3);
+ #endif
+ 
+@@ -1278,9 +1279,9 @@ int Hook_Int_ItemInfo(Hook *hook, void *pthis, void *iteminfo)
+ 	PRE_START()
+ 		,iteminfo
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret = reinterpret_cast<int (__fastcall*)(void*, int, void *)>(hook->func)(pthis, 0, iteminfo);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret = reinterpret_cast<int (*)(void*, void *)>(hook->func)(pthis, iteminfo);
+ #endif
+ 
+@@ -1309,9 +1310,9 @@ bool Hook_Bool_ItemInfo(Hook *hook, void *pthis, void *iteminfo)
+ 	PRE_START()
+ 		,iteminfo
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret = reinterpret_cast<bool (__fastcall*)(void*, int, void *)>(hook->func)(pthis, 0, iteminfo);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret = reinterpret_cast<bool (*)(void*, void *)>(hook->func)(pthis, iteminfo);
+ #endif
+ 
+@@ -1337,9 +1338,9 @@ float Hook_Float_Void(Hook *hook, void *pthis)
+ 	
+ 	PRE_START()
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<float (__fastcall*)(void*, int)>(hook->func)(pthis, 0);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<float (*)(void*)>(hook->func)(pthis);
+ #endif
+ 
+@@ -1363,9 +1364,9 @@ void Hook_Void_Float_Int(Hook* hook, void* pthis, float f1, int i1)
+ 	PRE_START()
+ 		, f1, i1
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, float, int)>(hook->func)(pthis, 0, f1, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, float, int)>(hook->func)(pthis, f1, i1);
+ #endif
+ 
+@@ -1394,9 +1395,9 @@ float Hook_Float_Float_Cbase(Hook* hook, void* pthis, float f1, void *cb1)
+ 	PRE_START()
+ 		, f1, i1
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret = reinterpret_cast<float(__fastcall*)(void*, int, float, void*)>(hook->func)(pthis, 0, f1, cb1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret = reinterpret_cast<float (*)(void*, float, void*)>(hook->func)(pthis, f1, cb1);
+ #endif
+ 
+@@ -1421,9 +1422,9 @@ void Hook_Void_Float(Hook* hook, void* pthis, float f1)
+ 	PRE_START()
+ 		, f1
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, float)>(hook->func)(pthis, 0, f1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, float)>(hook->func)(pthis, f1);
+ #endif
+ 
+@@ -1448,9 +1449,9 @@ void Hook_Void_Float_Float_Float_Int(Hook* hook, void* pthis, float f1, float f2
+ 		PRE_START()
+ 		, f1, f2, f3, i1
+ 		PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, float, float, float, int)>(hook->func)(pthis, 0, f1, f2, f3, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void (*)(void*, float, float, float, int)>(hook->func)(pthis, f1, f2, f3, i1);
+ #endif
+ 
+@@ -1462,9 +1463,9 @@ void Hook_Void_Float_Float_Float_Int(Hook* hook, void* pthis, float f1, float f2
+ 	POP()
+ }
+ 
+-#ifdef _WIN32
++#if defined(_WIN32) && !defined(_WIN64)
+ void Hook_Vector_Float(Hook *hook, void *pthis, Vector *out, float f1)
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ void Hook_Vector_Float(Hook *hook, Vector *out, void *pthis, float f1)
+ #endif
+ {
+@@ -1483,10 +1484,10 @@ void Hook_Vector_Float(Hook *hook, Vector *out, void *pthis, float f1)
+ 		, f1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, Vector *, float)>(hook->func)(pthis, 0, &origret, f1);
+-#elif defined(__linux__) || defined(__APPLE__)
+-		origret=reinterpret_cast<Vector (*)(void *, float)>(hook->func)(pthis, f1);
++#else
++		origret=CallVector<float>(hook->func, pthis, f1);
+ #endif
+ 
+ 	POST_START()
+@@ -1514,9 +1515,9 @@ void Hook_Void_Float_Cbase(Hook *hook, void *pthis, float f1, void *cb)
+ 	PRE_END()
+ 
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, float, void *)>(hook->func)(pthis, 0, f1, cb);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void (*)(void*, float, void *)>(hook->func)(pthis, f1, cb);
+ #endif
+ 
+@@ -1544,9 +1545,9 @@ int Hook_Int_Float_Float(Hook *hook, void *pthis, float f1, float f2)
+ 		, f1, f2
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<int (__fastcall*)(void*, int, float, float)>(hook->func)(pthis, 0, f1, f2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<int (*)(void*, float, float)>(hook->func)(pthis, f1, f2);
+ #endif
+ 
+@@ -1576,9 +1577,9 @@ int Hook_Int_Float(Hook *hook, void *pthis, float f1)
+ 		, f1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<int (__fastcall*)(void*, int, float)>(hook->func)(pthis, 0, f1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<int (*)(void*, float)>(hook->func)(pthis, f1);
+ #endif
+ 
+@@ -1609,9 +1610,9 @@ int Hook_Int_Int_Int(Hook *hook, void *pthis, int i1, int i2)
+ 		,i1, i2
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<int (__fastcall*)(void*, int, int, int)>(hook->func)(pthis, 0, i1, i2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<int (*)(void*, int, int)>(hook->func)(pthis, i1, i2);
+ #endif
+ 
+@@ -1642,9 +1643,9 @@ bool Hook_Bool_Bool_Int(Hook *hook, void *pthis, bool i1, int i2)
+ 		,i1, i2
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret = reinterpret_cast<bool (__fastcall*)(void*, int, bool, int)>(hook->func)(pthis, 0, i1, i2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret = reinterpret_cast<bool (*)(void*, bool, int)>(hook->func)(pthis, i1, i2);
+ #endif
+ 
+@@ -1678,9 +1679,9 @@ void Hook_Void_Str_Float_Float_Float(Hook *hook, void *pthis, const char *sz1, f
+ 		,a.chars(), f1, f2, f3
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<int (__fastcall*)(void*, int, const char *, float, float, float)>(hook->func)(pthis, 0, a.chars(), f1, f2, f3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<int (*)(void*, const char *, float, float, float)>(hook->func)(pthis, a.chars(), f1, f2, f3);
+ #endif
+ 
+@@ -1714,9 +1715,9 @@ void Hook_Void_Str_Float_Float_Float_Int_Cbase(Hook *hook, void *pthis, const ch
+ 		,a.chars(), f1, f2, f3, i1, iEnt
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<int (__fastcall*)(void*, int, const char *, float, float, float, int, void *)>(hook->func)(pthis, 0, a.chars(), f1, f2, f3, i1, cb);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<int (*)(void*, const char *, float, float, float, int, void *)>(hook->func)(pthis, a.chars(), f1, f2, f3, i1, cb);
+ #endif
+ 
+@@ -1750,9 +1751,9 @@ void Hook_Void_Str_Float_Float_Float_Bool_Cbase(Hook *hook, void *pthis, const c
+ 		,a.chars(), f1, f2, f3, i1, iEnt
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<int (__fastcall*)(void*, int, const char *, float, float, float, bool, void *)>(hook->func)(pthis, 0, a.chars(), f1, f2, f3, i1, cb);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<int (*)(void*, const char *, float, float, float, bool, void *)>(hook->func)(pthis, a.chars(), f1, f2, f3, i1, cb);
+ #endif
+ 
+@@ -1779,20 +1780,20 @@ int Hook_Int_Vector_Vector_Float_Float(Hook *hook, void *pthis, Vector v1, Vecto
  	P_FLOAT(f2)
  
  	PRE_START()
@@ -1304,7 +3183,12 @@ index fcf0217..1e22577 100644
  		,f1, f2
  	PRE_END()
  
-@@ -1791,8 +1792,8 @@ int Hook_Int_Vector_Vector_Float_Float(Hook *hook, void *pthis, Vector v1, Vecto
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<int (__fastcall*)(void*, int, Vector, Vector, float, float)>(hook->func)(pthis, 0, v1, v2, f1, f2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<int (*)(void*, Vector, Vector, float, float)>(hook->func)(pthis, v1, v2, f1, f2);
  #endif
  
  	POST_START()
@@ -1315,7 +3199,31 @@ index fcf0217..1e22577 100644
  		,f1, f2
  	POST_END()
  
-@@ -1886,7 +1887,7 @@ void Hook_Void_Vector_Entvar_Entvar_Float_Int_Int(Hook *hook, void *pthis, Vecto
+@@ -1818,9 +1819,9 @@ int Hook_Int_Short(Hook *hook, void *pthis, short s1)
+ 		,s1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<int (__fastcall*)(void*, int, short)>(hook->func)(pthis, 0, s1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<int (*)(void*, short)>(hook->func)(pthis, s1);
+ #endif
+ 
+@@ -1855,9 +1856,9 @@ void Hook_Void_Entvar_Entvar_Float_Int_Int(Hook *hook, void *pthis, entvars_t *i
+ 	PRE_END()
+ 
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, entvars_t *, entvars_t *, float, int, int)>(hook->func)(pthis, 0, inflictor, attacker, damage, classignore, damagebits);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void (*)(void*, entvars_t *, entvars_t *, float, int, int)>(hook->func)(pthis, inflictor, attacker, damage, classignore, damagebits);
+ #endif
+ 
+@@ -1886,19 +1887,19 @@ void Hook_Void_Vector_Entvar_Entvar_Float_Int_Int(Hook *hook, void *pthis, Vecto
  	P_INT(damagebits)
  
  	PRE_START()
@@ -1324,7 +3232,13 @@ index fcf0217..1e22577 100644
  		,iInflictor, iAttacker, damage, classignore, damagebits
  	PRE_END()
  
-@@ -1898,7 +1899,7 @@ void Hook_Void_Vector_Entvar_Entvar_Float_Int_Int(Hook *hook, void *pthis, Vecto
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, Vector, entvars_t *, entvars_t *, float, int, int)>(hook->func)(pthis, 0, source, inflictor, attacker, damage, classignore, damagebits);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void (*)(void*, Vector, entvars_t *, entvars_t *, float, int, int)>(hook->func)(pthis, source, inflictor, attacker, damage, classignore, damagebits);
  #endif
  
  	POST_START()
@@ -1333,7 +3247,55 @@ index fcf0217..1e22577 100644
  		,iInflictor, iAttacker, damage, classignore, damagebits
  	POST_END()
  
-@@ -2039,8 +2040,8 @@ void Hook_Void_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
+@@ -1922,9 +1923,9 @@ float Hook_Float_Int_Float(Hook *hook, void *pthis, int i1, float f2)
+ 		, i1, f2
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<float (__fastcall*)(void*, int, int, float)>(hook->func)(pthis, 0, i1, f2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<float (*)(void*, int, float)>(hook->func)(pthis, i1, f2);
+ #endif
+ 
+@@ -1956,9 +1957,9 @@ int Hook_Int_Str(Hook *hook, void *pthis, const char *sz1)
+ 		, a.chars()
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<int (__fastcall*)(void*, int, const char *)>(hook->func)(pthis, 0, a.chars());
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<int (*)(void*, const char *)>(hook->func)(pthis, a.chars());
+ #endif
+ 
+@@ -1986,9 +1987,9 @@ void Hook_Void_Edict(Hook *hook, void *pthis, edict_t *ed1)
+ 		, id1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, edict_t *)>(hook->func)(pthis, 0, ed1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void (*)(void*, edict_t *)>(hook->func)(pthis, ed1);
+ #endif
+ 
+@@ -2015,9 +2016,9 @@ void Hook_Void_Int_Str_Bool(Hook *hook, void *pthis, int i1, const char *sz2, bo
+ 	, i1, sz2, b3
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void(__fastcall*)(void*, int, int, const char *, bool)>(hook->func)(pthis, 0, i1, sz2, b3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, int, const char *, bool)>(hook->func)(pthis, i1, sz2, b3);
+ #endif
+ 
+@@ -2039,19 +2040,19 @@ void Hook_Void_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
  	P_VECTOR(v2)
  
  	PRE_START()
@@ -1343,8 +3305,12 @@ index fcf0217..1e22577 100644
 +		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -2050,8 +2051,8 @@ void Hook_Void_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, Vector, Vector)>(hook->func)(pthis, 0, v1, v2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void (*)(void*, Vector, Vector)>(hook->func)(pthis, v1, v2);
  #endif
  
  	POST_START()
@@ -1355,7 +3321,103 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -2323,7 +2324,7 @@ void Hook_Void_Vector(Hook *hook, void *pthis, Vector v1)
+@@ -2075,9 +2076,9 @@ void Hook_Void_Str_Bool(Hook *hook, void *pthis, const char *sz1, bool b2)
+ 	, a.chars(), b2
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, const char *, bool)>(hook->func)(pthis, 0, a.chars(), b2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void (*)(void*, const char *, bool)>(hook->func)(pthis, a.chars(), b2);
+ #endif
+ 
+@@ -2109,9 +2110,9 @@ int Hook_Int_Str_Str_Int_Str_Int_Int(Hook *hook, void *pthis, const char *sz1, c
+ 		, sz1, sz2, i1, sz3, i2, i3
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret = reinterpret_cast<int(__fastcall*)(void*, int, const char *, const char *, int, const char *, int, int)>(hook->func)(pthis, 0, sz1, sz2, i1, sz3, i2, i3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret = reinterpret_cast<int(*)(void*, const char *, const char *, int, const char *, int, int)>(hook->func)(pthis, sz1, sz2, i1, sz3, i2, i3);
+ #endif
+ 
+@@ -2144,9 +2145,9 @@ int Hook_Int_Int_Int_Float_Int(Hook *hook, void *pthis, int i1, int i2, float f1
+ 		, i1, i2, f1, i3
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<int (__fastcall*)(void*, int, int, int, float, int)>(hook->func)(pthis, 0, i1, i2, f1, i3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<int (*)(void*, int, int, float, int)>(hook->func)(pthis, i1, i2, f1, i3);
+ #endif
+ 
+@@ -2178,9 +2179,9 @@ void Hook_Void_Str_Int(Hook *hook, void *pthis, const char *sz1, int i2)
+ 		, a.chars(), i2
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, const char *, int)>(hook->func)(pthis, 0, a.chars(), i2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void (*)(void*, const char *, int)>(hook->func)(pthis, a.chars(), i2);
+ #endif
+ 
+@@ -2210,9 +2211,9 @@ bool Hook_Bool_Cbase_Int(Hook *hook, void *pthis, void *p1, int i1)
+ 		, iEnt, i1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret = reinterpret_cast<bool (__fastcall*)(void*, int, void *, int)>(hook->func)(pthis, 0, p1, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret = reinterpret_cast<bool (*)(void*, void *, int)>(hook->func)(pthis, p1, i1);
+ #endif
+ 
+@@ -2242,9 +2243,9 @@ void Hook_Void_Cbase_Int(Hook *hook, void *pthis, void *p1, int i1)
+ 		, iEnt, i1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, void *, int)>(hook->func)(pthis, 0, p1, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void (*)(void*, void *, int)>(hook->func)(pthis, p1, i1);
+ #endif
+ 
+@@ -2271,9 +2272,9 @@ void Hook_Void_Cbase_Int_Float(Hook *hook, void *pthis, void *p1, int i1, float
+ 	, iEnt, i1, f1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void(__fastcall*)(void*, int, void *, int, float)>(hook->func)(pthis, 0, p1, i1, f1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void(*)(void*, void *, int, float)>(hook->func)(pthis, p1, i1, f1);
+ #endif
+ 
+@@ -2301,9 +2302,9 @@ void Hook_Void_Str(Hook *hook, void *pthis, const char *sz1)
+ 	, a.chars()
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, const char *)>(hook->func)(pthis, 0, a.chars());
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void (*)(void*, const char *)>(hook->func)(pthis, a.chars());
+ #endif
+ 
+@@ -2323,17 +2324,17 @@ void Hook_Void_Vector(Hook *hook, void *pthis, Vector v1)
  	P_VECTOR(v1)
  
  	PRE_START()
@@ -1363,8 +3425,12 @@ index fcf0217..1e22577 100644
 +		,MF_PrepareCellArrayA(VectorCells(v1), 3, false)
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -2333,7 +2334,7 @@ void Hook_Void_Vector(Hook *hook, void *pthis, Vector v1)
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, Vector)>(hook->func)(pthis, 0, v1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void (*)(void*, Vector)>(hook->func)(pthis, v1);
  #endif
  
  	POST_START()
@@ -1373,7 +3439,7 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -2359,7 +2360,7 @@ int Hook_Int_Str_Vector_Str(Hook *hook, void *pthis, const char *sz1, Vector v2,
+@@ -2359,17 +2360,17 @@ int Hook_Int_Str_Vector_Str(Hook *hook, void *pthis, const char *sz1, Vector v2,
  	P_STR(b)
  
  	PRE_START()
@@ -1381,8 +3447,12 @@ index fcf0217..1e22577 100644
 +		, a.chars(), MF_PrepareCellArrayA(VectorCells(v2), 3, false), b.chars()
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -2369,7 +2370,7 @@ int Hook_Int_Str_Vector_Str(Hook *hook, void *pthis, const char *sz1, Vector v2,
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<int (__fastcall*)(void*, int, const char *, Vector, const char *)>(hook->func)(pthis, 0, a.chars(), v2, b.chars());
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<int (*)(void*, const char *, Vector, const char *)>(hook->func)(pthis, a.chars(), v2, b.chars());
  #endif
  
  	POST_START()
@@ -1391,7 +3461,43 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -2493,8 +2494,8 @@ int Hook_Int_pVector_pVector_Cbase_pFloat(Hook *hook, void *pthis, Vector *v1, V
+@@ -2400,9 +2401,9 @@ int Hook_Int_Str_Str(Hook *hook, void *pthis, const char *sz1, const char *sz2)
+ 		, a.chars(), b.chars()
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<int (__fastcall*)(void*, int, const char *, const char *)>(hook->func)(pthis, 0, a.chars(), b.chars());
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<int (*)(void*, const char *, const char *)>(hook->func)(pthis, a.chars(), b.chars());
+ #endif
+ 
+@@ -2429,9 +2430,9 @@ void Hook_Void_Float_Float(Hook *hook, void *pthis, float f1, float f2)
+ 		,f1, f2
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, float, float)>(hook->func)(pthis, 0, f1, f2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void (*)(void*, float, float)>(hook->func)(pthis, f1, f2);
+ #endif
+ 
+@@ -2463,9 +2464,9 @@ void Hook_Void_Str_Str_Int(Hook *hook, void *pthis, const char *sz1, const char
+ 		, a.chars(), b.chars(), i3
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<int (__fastcall*)(void*, int, const char *, const char *, int)>(hook->func)(pthis, 0, a.chars(), b.chars(), i3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<int (*)(void*, const char *, const char *, int)>(hook->func)(pthis, a.chars(), b.chars(), i3);
+ #endif
+ 
+@@ -2493,21 +2494,21 @@ int Hook_Int_pVector_pVector_Cbase_pFloat(Hook *hook, void *pthis, Vector *v1, V
  	P_PTRFLOAT(fl)
  
  	PRE_START()
@@ -1402,7 +3508,13 @@ index fcf0217..1e22577 100644
  		, i3
  		, fl != NULL ? *fl : 0
  	PRE_END()
-@@ -2506,8 +2507,8 @@ int Hook_Int_pVector_pVector_Cbase_pFloat(Hook *hook, void *pthis, Vector *v1, V
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, Vector *, Vector *, void *, float *)>(hook->func)(pthis, 0, v1, v2, cb, fl);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, Vector *, Vector *, void *, float *)>(hook->func)(pthis, v1, v2, cb, fl);
  #endif
  
  	POST_START()
@@ -1413,7 +3525,7 @@ index fcf0217..1e22577 100644
  		, i3
  		, fl != NULL ? *fl : 0
  	POST_END()
-@@ -2530,7 +2531,7 @@ void Hook_Void_Cbase_pVector_Float(Hook *hook, void *pthis, void *p1, Vector *v1
+@@ -2530,17 +2531,17 @@ void Hook_Void_Cbase_pVector_Float(Hook *hook, void *pthis, void *p1, Vector *v1
  	P_FLOAT(fl)
  
  	PRE_START()
@@ -1421,8 +3533,12 @@ index fcf0217..1e22577 100644
 +		, iEnt, MF_PrepareCellArrayA(VectorCells(*v1), 3, false), fl
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -2540,7 +2541,7 @@ void Hook_Void_Cbase_pVector_Float(Hook *hook, void *pthis, void *p1, Vector *v1
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, void *, Vector *, float)>(hook->func)(pthis, 0, p1, v1, fl);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, void *, Vector *, float)>(hook->func)(pthis, p1, v1, fl);
  #endif
  
  	POST_START()
@@ -1431,7 +3547,7 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -2564,11 +2565,11 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector(Hook *hook, void *pthis, Vector
+@@ -2564,25 +2565,25 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector(Hook *hook, void *pthis, Vector
  	P_PTRVECTOR(v3)
  
  	PRE_START()
@@ -1445,8 +3561,12 @@ index fcf0217..1e22577 100644
 +		, MF_PrepareCellArrayA(VectorCells(*v3), 3, false)
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -2578,11 +2579,11 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector(Hook *hook, void *pthis, Vector
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, Vector *, Vector *, float, void *, Vector *)>(hook->func)(pthis, 0, v1, v2, fl, cb, v3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, Vector *, Vector *, float, void *, Vector *)>(hook->func)(pthis, v1, v2, fl, cb, v3);
  #endif
  
  	POST_START()
@@ -1461,7 +3581,31 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -2670,8 +2671,8 @@ int Hook_Int_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
+@@ -2608,9 +2609,9 @@ int Hook_Int_Cbase_Bool(Hook *hook, void *pthis, void *cb1, bool b1)
+ 	PRE_START()
+ 		, i1, b1
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, void *, bool)>(hook->func)(pthis, 0, cb1, b1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, void *, bool)>(hook->func)(pthis, cb1, b1);
+ #endif
+ 
+@@ -2641,9 +2642,9 @@ bool Hook_Bool_Cbase_Bool(Hook *hook, void *pthis, void *cb1, bool b1)
+ 	PRE_START()
+ 		, i1, b1
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<bool (__fastcall*)(void*, int, void *, bool)>(hook->func)(pthis, 0, cb1, b1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<bool (*)(void*, void *, bool)>(hook->func)(pthis, cb1, b1);
+ #endif
+ 
+@@ -2670,19 +2671,19 @@ int Hook_Int_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
  	P_VECTOR(v2)
  
  	PRE_START()
@@ -1471,8 +3615,12 @@ index fcf0217..1e22577 100644
 +		,MF_PrepareCellArrayA(VectorCells(v2), 3, false)
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -2681,8 +2682,8 @@ int Hook_Int_Vector_Vector(Hook *hook, void *pthis, Vector v1, Vector v2)
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, Vector, Vector)>(hook->func)(pthis, 0, v1, v2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, Vector, Vector)>(hook->func)(pthis, v1, v2);
  #endif
  
  	POST_START()
@@ -1483,7 +3631,7 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -2705,8 +2706,8 @@ int Hook_Int_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
+@@ -2705,19 +2706,19 @@ int Hook_Int_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
  	P_PTRVECTOR(v2)
  
  	PRE_START()
@@ -1493,8 +3641,12 @@ index fcf0217..1e22577 100644
 +		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -2716,8 +2717,8 @@ int Hook_Int_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, Vector*, Vector*)>(hook->func)(pthis, 0, v1, v2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, Vector*, Vector*)>(hook->func)(pthis, v1, v2);
  #endif
  
  	POST_START()
@@ -1505,7 +3657,7 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -2740,8 +2741,8 @@ bool Hook_Bool_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
+@@ -2740,19 +2741,19 @@ bool Hook_Bool_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
  	P_PTRVECTOR(v2)
  
  	PRE_START()
@@ -1515,8 +3667,12 @@ index fcf0217..1e22577 100644
 +		, MF_PrepareCellArrayA(VectorCells(*v2), 3, false)
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -2751,8 +2752,8 @@ bool Hook_Bool_pVector_pVector(Hook *hook, void *pthis, Vector *v1, Vector *v2)
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<bool (__fastcall*)(void*, int, Vector*, Vector*)>(hook->func)(pthis, 0, v1, v2);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<bool (*)(void*, Vector*, Vector*)>(hook->func)(pthis, v1, v2);
  #endif
  
  	POST_START()
@@ -1527,7 +3683,67 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -2936,12 +2937,12 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector_pVector_Bool(Hook *hook, void *
+@@ -2778,9 +2779,9 @@ int Hook_Int_Entvar_Float(Hook *hook, void *pthis, entvars_t *ev1, float f1)
+ 		,i1, f1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<int (__fastcall*)(void*, int, entvars_t *, float)>(hook->func)(pthis, 0, ev1, f1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<int (*)(void*, entvars_t *, float)>(hook->func)(pthis, ev1, f1);
+ #endif
+ 
+@@ -2810,9 +2811,9 @@ bool Hook_Bool_Entvar_Float(Hook *hook, void *pthis, entvars_t *ev1, float f1)
+ 		,i1, f1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<bool(__fastcall*)(void*, int, entvars_t *, float)>(hook->func)(pthis, 0, ev1, f1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<bool(*)(void*, entvars_t *, float)>(hook->func)(pthis, ev1, f1);
+ #endif
+ 
+@@ -2839,9 +2840,9 @@ float Hook_Float_Float(Hook *hook, void *pthis, float f1)
+ 	PRE_START()
+ 		, f1
+ 	PRE_END()
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<float (__fastcall*)(void*, int, float)>(hook->func)(pthis, 0, f1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<float (*)(void*, float)>(hook->func)(pthis, f1);
+ #endif
+ 
+@@ -2874,9 +2875,9 @@ void Hook_Void_Entvar_Entvar_Float(Hook *hook, void *pthis, entvars_t *attacker,
+ 	PRE_END()
+ 
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		reinterpret_cast<void (__fastcall*)(void*, int, entvars_t *, entvars_t *, float)>(hook->func)(pthis, 0, attacker, inflictor, damage);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		reinterpret_cast<void (*)(void*, entvars_t *, entvars_t *, float)>(hook->func)(pthis, attacker, inflictor, damage);
+ #endif
+ 
+@@ -2900,9 +2901,9 @@ bool Hook_Bool_Void(Hook *hook, void *pthis)
+ 	PRE_START()
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<bool (__fastcall*)(void*,int)>(hook->func)(pthis,0);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<bool (*)(void*)>(hook->func)(pthis);
+ #endif
+ 
+@@ -2936,28 +2937,28 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector_pVector_Bool(Hook *hook, void *
  	P_BOOL(b1)
  
  	PRE_START()
@@ -1544,7 +3760,12 @@ index fcf0217..1e22577 100644
  		, b1
  	PRE_END()
  
-@@ -2952,12 +2953,12 @@ int Hook_Int_pVector_pVector_Float_Cbase_pVector_pVector_Bool(Hook *hook, void *
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<int (__fastcall*)(void*, int, Vector *, Vector *, float, void *, Vector *, Vector *, bool)>(hook->func)(pthis, 0, v1, v2, fl, cb, v3, v4, b1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<int (*)(void*, Vector *, Vector *, float, void *, Vector *, Vector *, bool)>(hook->func)(pthis, v1, v2, fl, cb, v3, v4, b1);
  #endif
  
  	POST_START()
@@ -1561,7 +3782,7 @@ index fcf0217..1e22577 100644
  		, b1
  	POST_END()
  
-@@ -2981,7 +2982,7 @@ int Hook_Int_Vector_Cbase(Hook *hook, void *pthis, Vector v1, void* cb)
+@@ -2981,18 +2982,18 @@ int Hook_Int_Vector_Cbase(Hook *hook, void *pthis, Vector v1, void* cb)
  	P_CBASE(cb, i4)
  
  	PRE_START()
@@ -1570,7 +3791,12 @@ index fcf0217..1e22577 100644
  		, i4
  	PRE_END()
  
-@@ -2992,7 +2993,7 @@ int Hook_Int_Vector_Cbase(Hook *hook, void *pthis, Vector v1, void* cb)
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<int (__fastcall*)(void*, int, Vector, void*)>(hook->func)(pthis, 0, v1, cb);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, Vector, void*)>(hook->func)(pthis, v1, cb);
  #endif
  
  	POST_START()
@@ -1579,7 +3805,7 @@ index fcf0217..1e22577 100644
  		, i4
  	POST_END()
  
-@@ -3014,7 +3015,7 @@ int Hook_Int_Vector(Hook *hook, void *pthis, Vector v1)
+@@ -3014,17 +3015,17 @@ int Hook_Int_Vector(Hook *hook, void *pthis, Vector v1)
  	P_VECTOR(v1)
  
  	PRE_START()
@@ -1587,8 +3813,12 @@ index fcf0217..1e22577 100644
 +		, MF_PrepareCellArrayA(VectorCells(v1), 3, false)
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -3024,7 +3025,7 @@ int Hook_Int_Vector(Hook *hook, void *pthis, Vector v1)
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret=reinterpret_cast<int (__fastcall*)(void*, int, Vector)>(hook->func)(pthis, 0, v1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret=reinterpret_cast<int (*)(void*, Vector)>(hook->func)(pthis, v1);
  #endif
  
  	POST_START()
@@ -1597,16 +3827,20 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -3050,7 +3051,7 @@ int Hook_Int_Cbase_pVector(Hook *hook, void *pthis, void *cb1, Vector *v1)
+@@ -3050,17 +3051,17 @@ int Hook_Int_Cbase_pVector(Hook *hook, void *pthis, void *cb1, Vector *v1)
  
  	PRE_START()
  		, iOther
 -		, MF_PrepareCellArrayA(reinterpret_cast<cell *>(v1), 3, false)
 +		, MF_PrepareCellArrayA(VectorCells(*v1), 3, false)
  	PRE_END()
- #if defined(_WIN32)
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
  	origret=reinterpret_cast<int (__fastcall*)(void*, int, void *, Vector *)>(hook->func)(pthis, 0, cb1, v1);
-@@ -3060,7 +3061,7 @@ int Hook_Int_Cbase_pVector(Hook *hook, void *pthis, void *cb1, Vector *v1)
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<int (*)(void*, void *, Vector *)>(hook->func)(pthis, cb1, v1);
+ #endif
  
  	POST_START()
  		, iOther
@@ -1615,7 +3849,91 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
-@@ -3273,9 +3274,9 @@ void Hook_Vector_Vector_Vector_Vector(Hook *hook, Vector *out, void *pthis, Vect
+@@ -3080,9 +3081,9 @@ void Hook_Void_Bool(Hook *hook, void *pthis, bool b1)
+ 		, b1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, bool)>(hook->func)(pthis, 0, b1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, bool)>(hook->func)(pthis, b1);
+ #endif
+ 
+@@ -3111,9 +3112,9 @@ bool Hook_Bool_Cbase(Hook *hook, void *pthis, void *cb)
+ 		, iOther
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<bool (__fastcall*)(void*, int, void*)>(hook->func)(pthis, 0, cb);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<bool (*)(void*, void*)>(hook->func)(pthis, cb);
+ #endif
+ 
+@@ -3145,9 +3146,9 @@ bool Hook_Bool_Entvar(Hook *hook, void *pthis, entvars_t *ev1)
+ 		, e1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 		origret = reinterpret_cast<bool(__fastcall*)(void*, int, entvars_t*)>(hook->func)(pthis, 0, ev1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 		origret = reinterpret_cast<bool(*)(void*, entvars_t*)>(hook->func)(pthis, ev1);
+ #endif
+ 
+@@ -3177,9 +3178,9 @@ bool Hook_Bool_Int(Hook *hook, void *pthis, int i1)
+ 		 , i1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret=reinterpret_cast<bool (__fastcall*)(void*, int, int)>(hook->func)(pthis, 0, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret=reinterpret_cast<bool (*)(void*, int)>(hook->func)(pthis, i1);
+ #endif
+ 
+@@ -3209,9 +3210,9 @@ void Hook_Void_Cbase_Float(Hook *hook, void *pthis, void *p1, float f1)
+ 		, iEnt, f1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, void *, float)>(hook->func)(pthis, 0, p1, f1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, void *, float)>(hook->func)(pthis, p1, f1);
+ #endif
+ 
+@@ -3238,9 +3239,9 @@ void Hook_Void_Cbase_Bool(Hook *hook, void *pthis, void *p1, bool b1)
+ 		, iEnt, b1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, void *, bool)>(hook->func)(pthis, 0, p1, b1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, void *, bool)>(hook->func)(pthis, p1, b1);
+ #endif
+ 
+@@ -3252,9 +3253,9 @@ void Hook_Void_Cbase_Bool(Hook *hook, void *pthis, void *p1, bool b1)
+ 	POP()
+ }
+ 
+-#ifdef _WIN32
++#if defined(_WIN32) && !defined(_WIN64)
+ void Hook_Vector_Vector_Vector_Vector(Hook *hook, void *pthis, Vector *out, Vector v1, Vector v2, Vector v3)
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ void Hook_Vector_Vector_Vector_Vector(Hook *hook, Vector *out, void *pthis, Vector v1, Vector v2, Vector v3)
+ #endif
+ {
+@@ -3273,21 +3274,21 @@ void Hook_Vector_Vector_Vector_Vector(Hook *hook, Vector *out, void *pthis, Vect
  	memset(static_cast<void *>(&origret), 0x0, sizeof(Vector));
  
  	PRE_START()
@@ -1627,8 +3945,13 @@ index fcf0217..1e22577 100644
 +		, MF_PrepareCellArrayA(VectorCells(v3), 3, false)
  	PRE_END()
  
- #if defined(_WIN32)
-@@ -3285,9 +3286,9 @@ void Hook_Vector_Vector_Vector_Vector(Hook *hook, Vector *out, void *pthis, Vect
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, Vector *, Vector, Vector, Vector)>(hook->func)(pthis, 0, &origret, v1, v2, v3);
+-#elif defined(__linux__) || defined(__APPLE__)
+-	origret=reinterpret_cast<Vector (*)(void*, Vector, Vector, Vector)>(hook->func)(pthis, v1, v2, v3);
++#else
++	origret=CallVector<Vector, Vector, Vector>(hook->func, pthis, v1, v2, v3);
  #endif
  
  	POST_START()
@@ -1641,6 +3964,93 @@ index fcf0217..1e22577 100644
  	POST_END()
  
  	KILL_VECTOR()
+@@ -3315,9 +3316,9 @@ const char *Hook_Str_Str(Hook *hook, void *pthis, const char* str)
+ 		, a.chars()
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	origret = reinterpret_cast<const char *(__fastcall*)(void*, int, const char*)>(hook->func)(pthis, 0, a.chars());
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	origret = reinterpret_cast<const char *(*)(void*, const char*)>(hook->func)(pthis, a.chars());
+ #endif
+ 
+@@ -3343,9 +3344,9 @@ void Hook_Void_Short(Hook *hook, void *pthis, short i1)
+ 		, i1
+ 	PRE_END()
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ 	reinterpret_cast<void (__fastcall*)(void*, int, short)>(hook->func)(pthis, 0, i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ 	reinterpret_cast<void (*)(void*, short)>(hook->func)(pthis, i1);
+ #endif
+ 
+diff --git a/modules/hamsandwich/hook_callbacks.h b/modules/hamsandwich/hook_callbacks.h
+index 097d144..7cdc7db 100644
+--- a/modules/hamsandwich/hook_callbacks.h
++++ b/modules/hamsandwich/hook_callbacks.h
+@@ -146,9 +146,9 @@ void Hook_Void_Cbase_Cbase_Int_Float(Hook *hook, void *pthis, void *cb1,
+ const bool RT_Vector_Float_Cbase_Int = true;
+ const bool RB_Vector_Float_Cbase_Int = true;
+ const int PC_Vector_Float_Cbase_Int = 4;
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ void Hook_Vector_Float_Cbase_Int(Hook *hook, void *pthis, Vector *out, float f1, void *cb, int i1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ void Hook_Vector_Float_Cbase_Int(Hook *hook, Vector *out, void *pthis, float f1, void *cb, int i1);
+ #endif
+ 
+@@ -182,18 +182,18 @@ void *Hook_Cbase_Void(Hook *hook, void *pthis);
+ const bool RT_Vector_Void = true;
+ const bool RB_Vector_Void = true;
+ const int PC_Vector_Void = 1;
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ void Hook_Vector_Void(Hook *hook, void *pthis, Vector *out);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ void Hook_Vector_Void(Hook *hook, Vector *out, void *pthis);
+ #endif
+ 
+ const bool RT_Vector_pVector = true;
+ const bool RB_Vector_pVector = true;
+ const int PC_Vector_pVector = 2;
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ void Hook_Vector_pVector(Hook *hook, void *pthis, Vector *out, Vector *v1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ void Hook_Vector_pVector(Hook *hook, Vector *out, void *pthis, Vector *v1);
+ #endif
+ 
+@@ -271,9 +271,9 @@ void Hook_Void_Float_Float_Float_Int(Hook *hook, void *pthis, float f1, float f2
+ const bool RT_Vector_Float = true;
+ const bool RB_Vector_Float = true;
+ const int PC_Vector_Float = 2;
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ void Hook_Vector_Float(Hook *hook, void *pthis, Vector *out, float f1);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ void Hook_Vector_Float(Hook *hook, Vector *out, void *pthis, float f1);
+ #endif
+ 
+@@ -553,9 +553,9 @@ void Hook_Void_Cbase_Bool(Hook *hook, void *pthis, void *p1, bool b1);
+ const bool RT_Vector_Vector_Vector_Vector = true;
+ const bool RB_Vector_Vector_Vector_Vector = true;
+ const int PC_Vector_Vector_Vector_Vector = 10;
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(_WIN64)
+ void Hook_Vector_Vector_Vector_Vector(Hook *hook, void *pthis, Vector *out, Vector v1, Vector v2, Vector v3);
+-#elif defined(__linux__) || defined(__APPLE__)
++#else
+ void Hook_Vector_Vector_Vector_Vector(Hook *hook, Vector *out, void *pthis, Vector v1, Vector v2, Vector v3);
+ #endif
+ 
 diff --git a/modules/hamsandwich/hook_native.cpp b/modules/hamsandwich/hook_native.cpp
 index 2fc197b..8e721ff 100644
 --- a/modules/hamsandwich/hook_native.cpp
@@ -1884,7 +4294,7 @@ index 3789c3e..38a2f29 100644
  /**
   * CDetours class for SourceMod Extensions by pRED*
 diff --git a/public/memtools/MemoryUtils.cpp b/public/memtools/MemoryUtils.cpp
-index da15bce..cadc2bf 100644
+index da15bce..161e2f9 100644
 --- a/public/memtools/MemoryUtils.cpp
 +++ b/public/memtools/MemoryUtils.cpp
 @@ -69,25 +69,8 @@ MemoryUtils g_MemUtils;
@@ -1915,7 +4325,18 @@ index da15bce..cadc2bf 100644
  #endif
  }
  
-@@ -299,6 +282,8 @@ void *MemoryUtils::ResolveSymbol(void *handle, const char *symbol)
+@@ -158,6 +141,10 @@ void *MemoryUtils::ResolveSymbol(void *handle, const char *symbol)
+ 
+ 	return GetProcAddress((HMODULE)handle, symbol);
+ 	
++#elif defined(__linux__) && defined(__LP64__)
++	// Outpost: the ELF reader below reads only 32-bit libraries. Exported symbols are enough here.
++	return dlsym(handle, symbol);
++
+ #elif defined(__linux__)
+ 
+ 	void *addr = dlsym(handle, symbol);
+@@ -299,6 +286,8 @@ void *MemoryUtils::ResolveSymbol(void *handle, const char *symbol)
  	munmap(file_hdr, dlstat.st_size);
  	return symbol_entry ? symbol_entry->address : NULL;
  
@@ -1924,7 +4345,18 @@ index da15bce..cadc2bf 100644
  #elif defined(__APPLE__)
  	
  	uintptr_t dlbase, linkedit_addr;
-@@ -571,6 +556,8 @@ bool MemoryUtils::GetLibraryInfo(const void *libPtr, DynLibInfo &lib)
+@@ -502,6 +491,10 @@ bool MemoryUtils::GetLibraryInfo(const void *libPtr, DynLibInfo &lib)
+ 	/* Finally, we can do this */
+ 	lib.memorySize = opt->SizeOfImage;
+ 
++#elif defined(__linux__) && defined(__LP64__)
++	// Outpost: as above, only 32-bit libraries are read.
++	return false;
++
+ #elif defined(__linux__)
+ 
+ 	Dl_info info;
+@@ -571,6 +564,8 @@ bool MemoryUtils::GetLibraryInfo(const void *libPtr, DynLibInfo &lib)
  		}
  	}
  
@@ -1934,10 +4366,21 @@ index da15bce..cadc2bf 100644
  
  	Dl_info info;
 diff --git a/public/sdk/amxxmodule.h b/public/sdk/amxxmodule.h
-index ea635af..9865d09 100644
+index ea635af..9357eb9 100644
 --- a/public/sdk/amxxmodule.h
 +++ b/public/sdk/amxxmodule.h
-@@ -2409,6 +2409,36 @@ void MF_LogError(AMX *amx, int err, const char *fmt, ...);
+@@ -360,7 +360,9 @@ typedef struct tagAMX {
+   cell stp              PACKED; /* top of the stack: relative to base + amxhdr->dat */
+   int flags             PACKED; /* current status, see amx_Flags() */
+   /* user data */
+-  long usertags[AMX_USERNUM] PACKED;
++  // A pointer, as in the core's amx.h. A long is 4 bytes on 64-bit Windows, so every later field was in another
++  // place for modules than for the core, which also cleared 16 bytes past a module's AMX.
++  void _FAR *usertags[AMX_USERNUM] PACKED;
+   //okay userdata[3] in AMX Mod X is for the CPlugin * pointer
+   //we're also gonna set userdata[2] to a special debug structure
+   void _FAR *userdata[AMX_USERNUM] PACKED;
+@@ -2409,6 +2411,36 @@ void MF_LogError(AMX *amx, int err, const char *fmt, ...);
  #define MF_RaiseAmxError g_fn_RaiseAmxError
  #define MF_RegisterForward g_fn_RegisterForward
  #define MF_ExecuteForward g_fn_ExecuteForward

@@ -18,20 +18,33 @@ export type Launch = {
   console?: ConsoleKind
 }
 
+/** Files that show a folder holds Half-Life's and Counter-Strike's game data. */
+const gameFiles = ['valve/gfx.wad', 'cstrike/liblist.gam']
+const isFile = (file: string) => !!fs.statSync(file, { throwIfNoEntry: false })?.isFile()
+
+/** The folder holds valve and cstrike. */
+export const hasGameData = (folder: string): boolean => !!folder && gameFiles.every(file => isFile(path.join(folder, file)))
+
 export function checkData(folder: string, map: string): void {
   if (!folder) throw Error('Choose a game folder in Settings.')
-  for (const required of ['valve/gfx.wad', 'cstrike/liblist.gam', 'cstrike/maps/' + map + '.bsp']) {
-    if (!fs.statSync(path.join(folder, required), { throwIfNoEntry: false })?.isFile()) {
+  for (const required of [...gameFiles, 'cstrike/maps/' + map + '.bsp']) {
+    if (!isFile(path.join(folder, required))) {
       throw Error(`Missing ${required}. Choose the parent folder of valve and cstrike.`)
     }
   }
 }
 
-export function writeConfig(root: string, { name, rules }: Pick<Settings, 'name' | 'rules'>): void {
+/**
+ * The engine's network cvars. A listed server sends heartbeats to Xash3D's master servers (public) and takes players
+ * from any address; otherwise sv_lan turns away everyone outside private networks.
+ */
+export const networkCvars = (listed: boolean): string[] => ['sv_lan ' + (listed ? '0' : '1'), 'public ' + (listed ? '1' : '0')]
+
+export function writeConfig(root: string, { name, rules, listed }: Pick<Settings, 'name' | 'rules' | 'listed'>): void {
   // Xash executes server.cfg after command-line cvars. Shadow the stock file
   // in our writable overlay so a map change also keeps these settings.
   fs.writeFileSync(path.join(root, 'cstrike', 'server.cfg'),
-    [`hostname "${name}"`, 'sv_lan 1', 'public 0', 'sv_cheats 0', 'sv_aim 0',
+    [`hostname "${name}"`, ...networkCvars(listed), 'sv_cheats 0', 'sv_aim 0',
       'sv_query_rate_limit 4', 'mp_timelimit 0', ...ruleCvars(rules), ''].join('\n'))
 }
 
@@ -57,18 +70,9 @@ export function checkMaps({ folder, map, rotate, pool }: Settings): void {
   if (rotate) for (const entry of pool) checkData(folder, entry.map)
 }
 
-/** Validates settings, prepares the engine folder and returns the command that starts the server. */
-export function plan(data: unknown, root: string, bundle: string | null = null): Launch {
-  const settings = validate(data)
-  const { port, map, slots, lan, folder } = settings
-  checkMaps(settings)
-  if (!build || !installed(root)) throw Error('Install Xash3D in Settings first.')
-  writeConfig(root, settings)
-  const metamod = prepare(root, bundle, settings.amxx, settings.rules)
-  const bots = prepareBots(root, settings, metamod.length > 0)
-  const args = [...metamod, ...bots, '-dedicated', '-nowriteconfig', '-noip6', '-ip', lan ? '0.0.0.0' : '127.0.0.1',
-    '-port', String(port), '-rodir', folder, '-game', 'cstrike',
-    '+sv_lan', '1', '+public', '0', '+maxplayers', String(slots), '+map', map]
+/** The engine's program in an engine folder, and the environment it needs to find its libraries on this OS. */
+export function engineProcess(root: string): { file: string; env: NodeJS.ProcessEnv } {
+  if (!build) throw Error('Outpost has no engine build for this system.')
   const env = { ...process.env }
   if (process.platform === 'darwin') {
     env.DYLD_LIBRARY_PATH = root
@@ -76,6 +80,28 @@ export function plan(data: unknown, root: string, bundle: string | null = null):
   } else if (process.platform === 'linux') {
     env.LD_LIBRARY_PATH = root
   }
-  return { file: path.join(root, build[2]), args, options: { cwd: root, env }, bots: botsInstalled(root), console: consoleKind }
+  return { file: path.join(root, build[2]), env }
+}
+
+/** Validates settings, prepares the engine folder and returns the command that starts the server. */
+export function plan(data: unknown, root: string, bundle: string | null = null): Launch {
+  const settings = validate(data)
+  const { port, map, slots, lan, listed, folder } = settings
+  checkMaps(settings)
+  if (!build || !installed(root)) throw Error('Install Xash3D in Settings first.')
+  writeConfig(root, settings)
+  const metamod = prepare(root, bundle, settings.amxx, settings.rules)
+  const bots = prepareBots(root, settings, metamod.length > 0)
+  const args = [...metamod, ...bots, '-dedicated', '-nowriteconfig', '-noip6', '-ip', lan ? '0.0.0.0' : '127.0.0.1',
+    '-port', String(port), '-rodir', folder, '-game', 'cstrike',
+    '+sv_lan', listed ? '0' : '1', '+public', listed ? '1' : '0', '+maxplayers', String(slots), '+map', map]
+  const { file, env } = engineProcess(root)
+  // The Windows bundle has the libraries' debug symbols. The engine's crash handler finds them on this path, so a crash
+  // report names the function and line.
+  const symbols = bundle && path.join(bundle, 'symbols')
+  if (symbols && fs.existsSync(symbols)) {
+    env._NT_SYMBOL_PATH = [symbols, env._NT_SYMBOL_PATH].filter(Boolean).join(';')
+  }
+  return { file, args, options: { cwd: root, env }, bots: botsInstalled(root), console: consoleKind }
 }
 

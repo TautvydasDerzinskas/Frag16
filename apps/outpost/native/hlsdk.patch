@@ -1,0 +1,15 @@
+diff --git a/dlls/util.h b/dlls/util.h
+index 42e1667..57e9927 100644
+--- a/dlls/util.h
++++ b/dlls/util.h
+@@ -29,7 +29,9 @@ inline void MESSAGE_BEGIN( int msg_dest, int msg_type, const float *pOrigin, ent
+ extern globalvars_t				*gpGlobals;
+ 
+ // Use this instead of ALLOC_STRING on constant strings
+-#define STRING(offset)		((const char *)(gpGlobals->pStringBase + (unsigned int)(offset)))
++// Outpost: a 64-bit engine and ReGameDLL give string offsets as signed ints, and a string kept below pStringBase
++// has a negative one. Read as unsigned int, it would point 4 GB past the string.
++#define STRING(offset)		((const char *)(gpGlobals->pStringBase + (int)(offset)))
+ #define MAKE_STRING(str)	((uint64)(str) - (uint64)(STRING(0)))
+ 
+ inline edict_t *FIND_ENTITY_BY_CLASSNAME(edict_t *entStart, const char *pszName) 

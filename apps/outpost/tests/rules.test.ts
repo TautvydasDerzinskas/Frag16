@@ -88,7 +88,7 @@ test('server.cfg holds the rules, so each new map keeps them', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'outpost-rules-'))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
   fs.mkdirSync(path.join(root, 'cstrike'))
-  writeConfig(root, { name: 'Rules', rules: { ...defaultRules(), allTalk: true, startMoney: 16000 } })
+  writeConfig(root, { name: 'Rules', listed: false, rules: { ...defaultRules(), allTalk: true, startMoney: 16000 } })
   const config = fs.readFileSync(path.join(root, 'cstrike/server.cfg'), 'utf8').split('\n')
   assert.ok(config.includes('hostname "Rules"'))
   assert.ok(config.includes('sv_alltalk 1'))

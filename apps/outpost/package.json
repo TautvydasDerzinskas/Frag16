@@ -9,6 +9,8 @@
   "main": "dist/main.cjs",
   "scripts": {
     "build": "node scripts/build.ts",
+    "build:web": "node scripts/build.ts --web",
+    "start:web": "npm run build:web && node dist-web/web.cjs",
     "start": "npm run build && electron .",
     "typecheck": "tsc -p .",
     "test": "node --test tests/*.test.ts",
@@ -18,7 +20,7 @@
     "icons": "node scripts/icons.ts",
     "predist": "node scripts/predist.ts && npm run build",
     "dist": "electron-builder",
-    "build:amxx": "python3 native/build.py"
+    "build:amxx": "node scripts/build-amxx.ts"
   },
   "devDependencies": {
     "@outpost/theme": "file:../../packages/theme",
@@ -51,10 +53,22 @@
       "identity": "-"
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "extraResources": [
+        {
+          "from": "build/amxx-win32-x64",
+          "to": "amxx-win32-x64"
+        }
+      ]
     },
     "linux": {
       "target": "AppImage",
+      "extraResources": [
+        {
+          "from": "build/amxx-linux-x64",
+          "to": "amxx-linux-x64"
+        }
+      ],
       "category": "Utility"
     }
   }

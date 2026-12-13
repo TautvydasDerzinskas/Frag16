@@ -1,6 +1,6 @@
 # Outpost
 
-Outpost is an Electron desktop manager for one native Counter-Strike 1.6 dedicated server on your computer or a trusted LAN. It uses Xash3D FWGS and the matching CS server module, with no Docker, Steam client, Steam login or remote administration service.
+Outpost is an Electron desktop manager for one native Counter-Strike 1.6 dedicated server on your computer, a trusted LAN or the internet. It uses Xash3D FWGS and the matching CS server module, with no Steam client, Steam login or remote administration service. The same server and its controls also come as a Docker image with a web page (see [Docker](#docker)).
 
 Counter-Strike: Source support is deferred. Its [dedicated server](https://steamdb.info/app/232330/depots/) targets Windows and Linux, and we have not verified a Steam-free option for players.
 
@@ -14,7 +14,7 @@ The profile points to `server-data/` in this workspace. Keep that folder in plac
 
 On macOS, click the arrow beside **Settings**, minimize the window, or close it. Outpost moves to the menu bar and hides its Dock icon. The server, map timer and status checks stay active while the Mac is awake. The hidden dashboard pauses its clock and receives the latest logs and status when restored.
 
-Click the crosshair and server icon in the menu bar to check the current map and player count, start or stop hosting, copy the address, or choose **Show Outpost**. Opening the application again also restores the same window. Choose **Quit Outpost** to shut down the server and exit. On Windows, the corresponding menu is in the system tray. On Linux, closing the window exits the app.
+Click the crosshair and server icon in the menu bar to check the current map and player count, start or stop hosting, copy the address, or choose **Show Outpost**. Opening the application again also restores the same window. Choose **Quit Outpost** to shut down the server and exit. On Windows and Linux, the corresponding menu is in the system tray. On a Linux desktop that shows no status icons, open Outpost again to bring its window back.
 
 ## New installations
 
@@ -22,7 +22,7 @@ Click the crosshair and server icon in the menu bar to check the current map and
 2. Choose **Browse** and select a trusted game-data folder containing both `valve/` and `cstrike/`. Checks include `valve/gfx.wad`, `cstrike/liblist.gam` and the selected map files in `cstrike/maps/`. The engine mounts this folder through its read-only search path. It can execute game configuration from there, so use a trusted installation.
 3. Save settings, then click **Start server**. Click **Stop server** to stop hosting.
 
-The macOS build was tested on Apple Silicon. It is ad-hoc signed for local use and has not been notarized. The package also defines Intel macOS, x64 Windows and x64 Linux runtime paths. Those platforms require native testing. The installer uses the OS tar utility, including support for 7z on Windows.
+Outpost is tested on Apple Silicon macOS, and in CI on x64 Linux and Windows: its unit and desktop tests, then a real server with bots and AMX Mod X's in-server checks. The macOS build is ad-hoc signed for local use and has not been notarized. The package also defines Intel macOS runtime paths, which are untested. The installer uses the OS tar utility, including support for 7z on Windows.
 
 ## Hosting and joining
 
@@ -31,7 +31,7 @@ The macOS build was tested on Apple Silicon. It is ad-hoc signed for local use a
 - **Players** shows names, scores and connected times returned by the engine. Refreshes run every two seconds. A server may withhold the detailed roster.
 - **Map rotation** lets you add, remove and reorder maps. Pick different maps, set 1–180 minutes per entry, enable **Auto-rotate** and save. Changes restart the current timer. Rotation uses elapsed time even on an empty server and can interrupt a round. A map outside the pool runs for 20 minutes before the first entry. The final entry loops to the first.
 - **Console** displays the last 500 lines. Type `help` for the supported commands. Engine startup can log an unknown `room_type` variable while loading a map. The server status comes from its UDP response.
-- **Local only** binds IPv4 loopback. For LAN hosting, choose **Local network (LAN)** in Settings before starting. This binds all IPv4 interfaces with LAN mode enabled and public listing off. Use a trusted network. On multi-interface hosts verify the displayed private IP is on the players' subnet.
+- **Network** in Settings decides who can join. **This computer only** binds IPv4 loopback. **Local network (LAN)** binds all IPv4 interfaces with LAN mode on (`sv_lan 1`, which turns away addresses outside private networks) and public listing off. Use a trusted network. On multi-interface hosts verify the displayed private IP is on the players' subnet. **Internet, listed publicly** binds all interfaces too, turns LAN mode off and sends heartbeats to Xash3D's master servers (`public 1`), so the server shows in Xash3D clients' internet server list and anyone can join. Players outside your network reach it once the UDP port is forwarded to this computer at your router.
 
 Players need their own compatible game content and [Xash3D FWGS with CS16Client](https://github.com/FWGS/cs16-client#installation). In the client console, enter `connect 127.0.0.1:27015` on this computer or substitute the host's LAN address and selected port. There is no Steam login in the server workflow. Compatibility with arbitrary GoldSrc clients is unverified.
 
@@ -45,9 +45,9 @@ The shield rule needs AMX Mod X, because Outpost's own `outpost_rules` plugin bl
 
 Engines installed before Outpost had bots lack YaPB. Choose **Download YaPB** under **Bots**: it downloads the CS server module again, checks its digest and adds only YaPB. Where AMX Mod X runs, YaPB loads as a Metamod plugin. Elsewhere it loads in front of the game library. For a map without a navigation graph, YaPB downloads one from its graph database on GitHub, checking TLS against the root certificates that ship with Outpost. Nothing is uploaded. Outpost writes YaPB's settings and its own list of bot names to `engine-v1/cstrike/addons/yapb/conf/` on each start.
 
-## AMX Mod X on Apple Silicon
+## AMX Mod X
 
-Open **Plugins** while stopped. On Apple Silicon, the core, **Ultimate Sounds** and **StatsX** are required on every launch. The app upgrades older profiles automatically and preserves optional selections. Each switch saves immediately for that server. Restart hosting to apply changes.
+Outpost builds AMX Mod X for Apple Silicon, Linux x64 and Windows x64. Open **Plugins** while stopped. There, the core, **Ultimate Sounds** and **StatsX** are required on every launch. The app upgrades older profiles automatically and preserves optional selections. Each switch saves immediately for that server. Restart hosting to apply changes.
 
 | Plugin | Default | What it does |
 | --- | --- | --- |
@@ -74,9 +74,37 @@ Precompiled 32-bit scripts need recompiling from trusted `.sma` source. The buil
 
 1. Place reviewed, core-only Pawn source in `native/plugins/` alongside the examples. Use a short lowercase filename such as `example.sma`.
 2. Add the matching ID (`example`), display name and description to `catalog` in `src/main/amxx.ts`. Selection is per profile. No renderer-supplied paths or native libraries are accepted.
-3. On an Apple Silicon Mac with Python 3.9+, Git and Xcode command line tools, run `npm run build:amxx`, then `npm start`. Enable the new entry under **Plugins** and verify it after a map change. Rebuild the desktop package to update an installed copy.
+3. With Python 3.9+ and Git, on an Apple Silicon Mac with the Xcode command line tools, on Linux x64 with clang and the zlib headers, or on Windows x64 with LLVM's clang and Visual Studio's C++ build tools, run `npm run build:amxx`, then `npm start`. Enable the new entry under **Plugins** and verify it after a map change. Rebuild the desktop package to update an installed copy.
 
-`native/build.py` fetches pinned Git revisions for AMX Mod X, AMTL, Metamod-P and the HL SDK into an ignored cache. It patches fresh source exports, compiles the libraries and Pawn compiler, then packages 8-byte-cell plugin images. Apple Silicon packaging runs this step automatically. The local bundle includes upstream license notices, modified Metamod and AMX sources, build patches and plugin source under `Contents/Resources/amxx-darwin-arm64/`. Other platforms keep the direct server launch.
+`native/build.py` fetches pinned Git revisions for AMX Mod X, AMTL, Metamod-P and the HL SDK into an ignored cache. It patches fresh source exports, compiles the libraries and Pawn compiler, then packages 8-byte-cell plugin images. Packaging runs this step automatically on each. The bundle includes upstream license notices, modified Metamod and AMX sources, build patches and plugin source under the app's resources, in `amxx-darwin-arm64/`, `amxx-linux-x64/` or `amxx-win32-x64/`. Other platforms keep the direct server launch.
+
+## Docker
+
+The Docker image runs the same server, with AMX Mod X and YaPB, and serves Outpost's controls as a web page on port 8080: the same tabs as the app, with a phone layout. CI publishes it from `main` (tag `latest`) and from version tags (`1.2.3`, `1.2`) to `ghcr.io/tautvydasderzinskas/outpost`. It runs on Linux x64 hosts.
+
+```sh
+docker run -d --name outpost --restart unless-stopped \
+  -p 8080:8080 -p 27015:27015/udp -v outpost:/data \
+  ghcr.io/tautvydasderzinskas/outpost
+```
+
+Open `http://<host>:8080/`. On the first run the page offers to download the game data: SteamCMD, in the image, fetches dedicated server app 90 anonymously into the volume, retrying up to five times. To use game data you already have, mount a folder holding `valve/` and `cstrike/` at `/data/game` instead. The engine reads it through its read-only search path, so it must be a trusted installation.
+
+The `/data` volume keeps the settings, the engine folder and the game data. The engine comes from the image and is copied into the volume when an image update brings a different one; files Outpost added there stay. `docker stop` stops the game server cleanly before the container exits.
+
+The server is listed on Xash3D's master servers unless you set `OUTPOST_LISTED=0`. Players on the internet reach it when the host's UDP port is reachable: forward it at the router if the host is behind one. Publish the port under the same number on both sides of `-p`. To use another port, change **UDP port** in Settings and publish that one (`-p 27016:27016/udp`).
+
+**The page has no sign-in yet.** Anyone who reaches port 8080 can start, stop and reconfigure the server and type console commands. Publish it only to a network you trust, or bind it to the host (`-p 127.0.0.1:8080:8080`) and reach it through an SSH tunnel.
+
+| Variable | Default | What |
+|---|---|---|
+| `OUTPOST_LISTED` | listed | `0` keeps the server off the master servers |
+| `OUTPOST_GAME_DATA` | unset | `steam` downloads missing game data at start, for hosts that never open the page |
+| `OUTPOST_WEB_PORT` | `8080` | The page's TCP port inside the container |
+
+To build the image yourself, run `docker build --platform linux/amd64 -f apps/outpost/Dockerfile -t outpost .` from the repository root. It builds AMX Mod X as CI does and downloads the engine from FWGS's releases; Valve's game data is never in the image. CI builds it on every run and checks it with `tests/docker-smoke.ts`: the first-run download offer, then a server started from the page's API that answers queries with AMX Mod X loaded and stops on `docker stop`. Run it locally with `node tests/docker-smoke.ts <image> <folder holding valve and cstrike>`. For development without Docker, `node scripts/install-engine.ts <folder>` installs a stamped engine, and `OUTPOST_DATA=<data folder> OUTPOST_ENGINE=<that folder> npm run start:web` serves the page.
+
+GitHub creates the package as private on its first publish, because this repository is private. Its owner makes it public once, in the package's settings under **Change visibility**.
 
 ## Development
 
@@ -84,7 +112,7 @@ Use Node.js 24 or newer and npm. The app has no production npm dependencies.
 
 ```sh
 npm ci
-# On Apple Silicon, build the required plugins before the first development launch.
+# On Apple Silicon, Linux x64 or Windows x64, build the required plugins before the first development launch.
 npm run build:amxx
 npm start            # builds dist/ and opens the app
 npm run typecheck
@@ -97,11 +125,12 @@ The app is TypeScript and SCSS. `npm run build` (`scripts/build.ts`) bundles it 
 
 | Folder | What |
 |---|---|
-| `src/main/` | Main process: settings, launch plan, engine install, server process, UDP queries, tray |
+| `src/main/` | Main process: settings, launch plan, engine install, server process, UDP queries, tray. `controller.ts` holds what the window asks for, shared by Electron and the web server |
 | `src/preload/` | Sandboxed preload exposing the typed `window.outpost` API |
 | `src/renderer/` | The window (layout A, "launcher tabs"): one module per tab, pure view logic in `view.ts` and `format.ts` |
 | `src/renderer/styles/` | SCSS on the shared Retro Panel theme (`packages/theme`), loaded in cascade layers |
-| `src/shared/` | Types shared by all three |
+| `src/web/` | The Docker image's web server: the controller's channels as `POST /api/<channel>`, its events over server-sent events |
+| `src/shared/` | Types shared by all of them |
 
 The desktop test runs Electron with a temporary profile. After `npm run build:amxx`, set `AMXX=1` to include plugin controls and persistence. In live mode this also tests switching off a single plugin, then disabling Infection and verifying Ultimate Sounds and StatsX remain running. Set `ENGINE` to an existing trusted engine directory to copy it for the test and skip downloading. Set `LIVE=1` to install the runtime into that profile and exercise a real server with local `server-data/` on UDP 27057. Set `ROTATE=1` as well to test a one-minute transition with the macOS dashboard minimized. The default tests use synthetic player replies and require loopback socket access.
 

@@ -1,6 +1,6 @@
 // A headless Outpost for local web-client testing. It uses Outpost's own engine installer, settings validation and
 // launch plan (apps/outpost/src/main), so it runs the same server the desktop app runs, AMX Mod X plugins included
-// (Apple Silicon only; elsewhere it starts without plugins).
+// (where Outpost builds it: Apple Silicon and Linux x64; elsewhere it starts without plugins).
 // The engine lives in .cache/dev-server (writable); game data is read through -rodir and never written.
 //
 //   npm run dev:server                          de_dust2 on 127.0.0.1:27115 with the required plugins
@@ -27,7 +27,7 @@ const OUTPOST = join(ROOT, "apps", "outpost");
 
 const GAME_DIR = resolve(process.env.GAME_DATA_DIR ?? join(OUTPOST, "server-data"));
 const ENGINE = join(ROOT, ".cache", "dev-server", "engine");
-const BUNDLE = amxx.supported ? join(OUTPOST, "build", "amxx-darwin-arm64") : null;
+const BUNDLE = amxx.supported ? join(OUTPOST, "build", amxx.bundleName) : null;
 const PORT = Number(process.env.SERVER_PORT ?? 27115);
 const MAP = process.env.MAP ?? "de_dust2";
 const PLUGINS = (process.env.AMXX_PLUGINS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
@@ -70,13 +70,13 @@ const data = {
   amxx: amxxSettings(BUNDLE, PLUGINS),
   bots: { ...defaultBots(), enabled: BOTS > 0, fill: BOTS > 0 ? BOTS : defaultBots().fill },
 };
-if (!BUNDLE && PLUGINS.length) console.warn(`AMX Mod X plugins need Apple Silicon. Starting without ${PLUGINS.join(", ")}.`);
+if (!BUNDLE && PLUGINS.length) console.warn(`Outpost has no AMX Mod X build for this system. Starting without ${PLUGINS.join(", ")}.`);
 
 let launch: Launch;
 if (!BUNDLE || amxx.available(BUNDLE, PLUGINS)) {
   launch = launcher.plan(data, ENGINE, BUNDLE);
 } else {
-  // On Apple Silicon Outpost always runs AMX Mod X, built by `npm run build:amxx`. Without that build, start a plain
+  // Where it is built for, Outpost always runs AMX Mod X, from `npm run build:amxx`. Without that build, start a plain
   // server so the web client can still be tested.
   console.warn(`AMX Mod X isn't built${PLUGINS.length ? ` with ${PLUGINS.join(", ")}` : ""}: run \`npm run build:amxx --prefix apps/outpost\`. Starting without plugins.`);
   const { name, rules, bots } = config.validate(data);

@@ -1,6 +1,6 @@
 // Pure view logic: what each control should say and allow for a given server state.
 // Kept free of the DOM so the rules are unit tested (tests/renderer.test.ts).
-import type { ServerState, ServerStatus } from '../shared/types.ts'
+import type { Progress, ServerState, ServerStatus, Settings } from '../shared/types.ts'
 import { countdown } from './format.ts'
 
 /** Running in any form: starting, online, not answering or stopping. */
@@ -40,7 +40,7 @@ export function amxxStatus({ available, enabled, state }: AmxxView): string {
 }
 
 export function pluginHint({ available, state }: Pick<AmxxView, 'available' | 'state'>): string {
-  if (!available) return 'Plugins need the Apple Silicon build with AMX Mod X.'
+  if (!available) return "Plugins need AMX Mod X, which this copy of Outpost doesn't include."
   if (state.unconfirmed?.length) return 'Plugin startup unconfirmed. Check the console for errors.'
   if (isActive(state.status)) return 'Stop the server to change plugins.'
   return 'Changes save straight away and apply on the next start. One game mode at a time.'
@@ -51,7 +51,31 @@ export function rosterEmpty(state: ServerState): string {
   return state.status === 'Online' ? 'No players connected yet.' : 'Players will appear here when the server is online.'
 }
 
-export const networkLabel = (lan: boolean): string => lan ? 'Local network (LAN)' : 'This computer only'
+/** Who can reach the server. In a container that is up to Docker's port mapping, not a setting. */
+export type Network = Pick<Settings, 'lan' | 'listed'>
+
+/** Who can reach the server. In a browser an unlisted server is still reachable where Docker publishes its port. */
+export const networkLabel = ({ lan, listed }: Network, web = false): string =>
+  listed ? 'Internet, listed publicly' : web ? 'Published by Docker, unlisted' : lan ? 'Local network (LAN)' : 'This computer only'
+
+/** The status bar's port. In a browser, Docker's port mapping decides who reaches the server. */
+export const portLabel = (port: number, { lan, listed }: Network, web = false): string =>
+  listed ? `UDP ${port} · Listed` : web ? `UDP ${port}` : `UDP ${port} · ${lan ? 'LAN' : 'Local'}`
+
+/** The Network choice in Settings for these settings, and back. */
+export type Access = 'local' | 'lan' | 'internet'
+export const accessOf = ({ lan, listed }: Network): Access => listed ? 'internet' : lan ? 'lan' : 'local'
+export const networkOf = (access: string): Network => ({ lan: access === 'lan' || access === 'internet', listed: access === 'internet' })
+
+/** The note under the Network choice: what opening the server up means. */
+export function accessNote(access: string, port: number): string | undefined {
+  if (access === 'lan') return 'LAN opens the port on all IPv4 interfaces. Use it only on a network you trust.'
+  if (access === 'internet') {
+    return `Lists the server on Xash3D's master servers and lets anyone join. Players on the internet reach it when ` +
+      `UDP port ${port} is forwarded to this computer.`
+  }
+  return undefined
+}
 
 /** Share of slots in use, 0 to 100. */
 export function capacity(players: number, slots: number): number {
@@ -65,4 +89,25 @@ export function hint(state: ServerState, setup: { installed: boolean; folder: st
   if (!setup.installed) return 'Install the engine in Settings to get started.'
   if (!setup.folder) return 'Choose the game data folder in Settings.'
   return 'Ready to start.'
+}
+
+const megabytes = (bytes: number): number => Math.round(bytes / 1e6)
+
+/** A download's progress in words: its stage, then megabytes while downloading or a share while checking files. */
+export function downloadLabel({ stage, done, total }: Progress): string {
+  const name = stage.charAt(0).toUpperCase() + stage.slice(1)
+  if (stage === 'downloading') return `${name}… ${megabytes(done)} of ${megabytes(total)} MB`
+  return `${name}… ${Math.floor((done / total) * 100)}%`
+}
+
+/** A download's progress as a share, 0 to 100. */
+export const downloadShare = ({ done, total }: Progress): number => total > 0 ? Math.min(100, Math.max(0, (done / total) * 100)) : 0
+
+/**
+ * The address players use, as a browser page shows it: inside a container the server only knows its own network's
+ * address, so the host name the page was reached at goes in its place, with the server's port.
+ */
+export function pageAddress(address: string, hostname: string): string {
+  const port = address.slice(address.lastIndexOf(':') + 1)
+  return hostname ? `${hostname}:${port}` : address
 }

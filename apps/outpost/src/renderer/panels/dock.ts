@@ -4,7 +4,7 @@ import { notify } from '../notify.ts'
 import { capacityLabel } from '../settings-view.ts'
 import { type AppData, current, needsSetup } from '../store.ts'
 import { select } from '../tabs.ts'
-import { capacity, networkLabel, toggle } from '../view.ts'
+import { capacity, networkLabel, pageAddress, toggle } from '../view.ts'
 
 const api = () => window.outpost
 
@@ -13,7 +13,11 @@ export function init(data: AppData): void {
   hide.hidden = !data.hasTray
   hide.title = api().mac ? 'Hide to the menu bar' : 'Hide to the system tray'
   on('#hide', 'click', () => api().hide(), notify)
-  on('#address', 'click', async () => { await api().copy('address'); notify('Server address copied') }, notify)
+  const copy = async () => { await api().copy('address'); notify('Server address copied') }
+  on('#address', 'click', copy, notify)
+  // In a browser the address stays in the header on every tab, as on a phone the dock shows only with the Server tab.
+  $('#headerAddress').hidden = !api().web
+  on('#headerAddress', 'click', copy, notify)
   on('#toggle', 'click', async () => {
     const { action } = toggle(current().state.status, needsSetup(current()))
     if (action === 'stop') await api().stop()
@@ -30,7 +34,9 @@ export function render(data: AppData): void {
   const name = $('#name')
   name.textContent = state.name || settings.name
   name.title = name.textContent
-  $('#address span').textContent = data.address
+  const address = api().web ? pageAddress(data.address, location.hostname) : data.address
+  $('#address span').textContent = address
+  $('#headerAddress span').textContent = address
   const view = toggle(state.status, needsSetup(data))
   const button = $<HTMLButtonElement>('#toggle')
   button.disabled = state.status === 'Stopping'
@@ -43,5 +49,5 @@ export function render(data: AppData): void {
   const bar = $('#capacity')
   bar.classList.toggle('full', players >= slots)
   $('#capacity i').style.width = capacity(players, slots) + '%'
-  $('#networkType').textContent = networkLabel(settings.lan)
+  $('#networkType').textContent = networkLabel(settings, api().web)
 }

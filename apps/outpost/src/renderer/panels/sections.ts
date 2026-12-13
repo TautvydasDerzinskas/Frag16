@@ -1,5 +1,7 @@
-// The Settings tab's sections: a vertical tablist of General, Game rules and Bots, moved through with the arrows.
+// The Settings tab's sections: a tablist of General, Game rules and Bots, moved through with the arrows. A column on
+// desktops, a row on phones.
 import { $, $$ } from '../dom.ts'
+import { phoneQuery, sectionStep } from '../settings-view.ts'
 
 export const sections = ['general', 'rules', 'bots'] as const
 export type Section = (typeof sections)[number]
@@ -21,16 +23,21 @@ export function initSections(): void {
   for (const tab of tabs()) {
     tab.addEventListener('click', () => { if (isSection(tab.dataset.section)) selectSection(tab.dataset.section) })
   }
-  $('.sections').addEventListener('keydown', event => {
+  const strip = $('.sections')
+  strip.addEventListener('keydown', event => {
     const list = tabs()
     const index = list.findIndex(tab => tab === document.activeElement)
     if (index < 0) return
-    const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: list.length - 1 }[event.key]
+    const next = sectionStep(event.key, index, list.length)
     if (next === undefined) return
     event.preventDefault()
-    const section = list[(next + list.length) % list.length]?.dataset.section
+    const section = list[next]?.dataset.section
     if (isSection(section)) selectSection(section, true)
   })
+  const phone = matchMedia(phoneQuery)
+  const orient = () => strip.setAttribute('aria-orientation', phone.matches ? 'horizontal' : 'vertical')
+  phone.addEventListener('change', orient)
+  orient()
   // A field in a hidden section can't show its error, so the browser would refuse to save without saying why. Checking
   // the form fires `invalid` on each failing field before the browser reports the first: show that field's section.
   let shown = false

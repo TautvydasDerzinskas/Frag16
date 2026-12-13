@@ -15,7 +15,7 @@ export const maps = ['de_dust2', 'de_inferno', 'de_nuke', 'de_dust', 'de_train',
 export function defaults(): Settings {
   return {
     name: 'My CS 1.6 Server', map: maps[0] ?? 'de_dust2', slots: 16, port: 27015,
-    lan: false, folder: '', rotate: false, amxx: validateAmxx(), rules: defaultRules(),
+    lan: false, listed: false, folder: '', rotate: false, amxx: validateAmxx(), rules: defaultRules(),
     bots: defaultBots(),
     pool: maps.slice(0, 3).map(map => ({ map, minutes: 20 }))
   }
@@ -34,6 +34,9 @@ export function validate(input: unknown): Settings {
   if (typeof slots !== 'number' || !Number.isInteger(slots) || slots < 2 || slots > 32) throw Error('Choose 2 to 32 players.')
   if (typeof port !== 'number' || !Number.isInteger(port) || port < 1024 || port > 65535) throw Error('Choose a UDP port from 1024 to 65535.')
   if (typeof lan !== 'boolean') throw Error('Invalid network setting.')
+  // Profiles saved before listing existed aren't listed.
+  const listed = data.listed ?? false
+  if (typeof listed !== 'boolean' || (listed && !lan)) throw Error('Invalid network setting.')
   if (typeof folder !== 'string' || (folder && !path.isAbsolute(folder))) throw Error('Invalid game folder.')
   if (typeof rotate !== 'boolean' || !Array.isArray(pool) || pool.length > maps.length ||
     (rotate && pool.length < 2)) throw Error('Add at least two maps for automatic rotation.')
@@ -46,7 +49,7 @@ export function validate(input: unknown): Settings {
     }
     return { map: entry.map, minutes: entry.minutes }
   })
-  return { name: name.trim(), map, slots, port, lan, folder, rotate, pool: rotation, amxx: validateAmxx(data.amxx),
+  return { name: name.trim(), map, slots, port, lan, listed, folder, rotate, pool: rotation, amxx: validateAmxx(data.amxx),
     rules: validateRules(data.rules), bots: validateBots(data.bots, slots) }
 }
 

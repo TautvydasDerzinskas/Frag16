@@ -1,3 +1,23 @@
+diff --git a/metamod/api_hook.cpp b/metamod/api_hook.cpp
+index d2e41f0..704bef0 100644
+--- a/metamod/api_hook.cpp
++++ b/metamod/api_hook.cpp
+@@ -63,12 +63,13 @@ static unsigned int call_count = 0;
+ 
+ // get function pointer from api table by function pointer offset
+ inline void * DLLINTERNAL get_api_function(const void * api_table, unsigned int func_offset) {
+-	return(*(void**)((unsigned long)api_table + func_offset));
++	// Byte pointers, not unsigned long: a long is 4 bytes on 64-bit Windows and would cut the address.
++	return(*(void**)((const char *)api_table + func_offset));
+ }
+ 
+ // get data pointer from api_info table by function offset
+ inline const api_info_t * DLLINTERNAL get_api_info(enum_api_t api, unsigned int api_info_offset) {
+-	return((const api_info_t *)((unsigned long)api_info_tables[api] + api_info_offset));
++	return((const api_info_t *)((const char *)api_info_tables[api] + api_info_offset));
+ }
+ 
+ // simplified 'void' version of main hook function
 diff --git a/metamod/api_info.h b/metamod/api_info.h
 index 9c1f590..1147d70 100644
 --- a/metamod/api_info.h
@@ -205,16 +225,53 @@ index b12a3f3..c7c7d76 100644
          
  #endif /* _WIN32 */ 
  
+diff --git a/metamod/game_support.cpp b/metamod/game_support.cpp
+index 0f4ea38..3cfe0c4 100644
+--- a/metamod/game_support.cpp
++++ b/metamod/game_support.cpp
+@@ -148,14 +148,16 @@ mBOOL DLLINTERNAL setup_gamedll(gamedll_t *gamedll) {
+ 		knownfn=known->linux_so;
+ 	#ifdef __x86_64__
+ 		//AMD64: convert _i386.so to _amd64.so
+-		if((cp = strstr(knownfn, "_i386.so")) ||
+-		   (cp = strstr(knownfn, "_i486.so")) ||
+-		   (cp = strstr(knownfn, "_i586.so")) ||
+-		   (cp = strstr(knownfn, "_i686.so"))) {
++		// Outpost: strstr on a const string gives a const pointer in C++.
++		const char *suffix;
++		if((suffix = strstr(knownfn, "_i386.so")) ||
++		   (suffix = strstr(knownfn, "_i486.so")) ||
++		   (suffix = strstr(knownfn, "_i586.so")) ||
++		   (suffix = strstr(knownfn, "_i686.so"))) {
+ 		   	//make sure that it's the ending that has "_iX86.so"
+-		   	if(cp[strlen("_i386.so")] == 0) {
++		   	if(suffix[strlen("_i386.so")] == 0) {
+ 				STRNCPY(fixname_amd64, known->linux_so, 
+-					MIN(((size_t)cp - (size_t)knownfn) + 1, 
++					MIN(((size_t)suffix - (size_t)knownfn) + 1, 
+ 					sizeof(fixname_amd64)));
+ 				strncat(fixname_amd64, "_amd64.so", sizeof(fixname_amd64));
+ 				
 diff --git a/metamod/h_export.cpp b/metamod/h_export.cpp
-index 0d0feb1..c114b12 100644
+index 0d0feb1..bebecfc 100644
 --- a/metamod/h_export.cpp
 +++ b/metamod/h_export.cpp
-@@ -86,7 +86,7 @@ engine_t Engine;
+@@ -68,7 +68,8 @@ void _fini(void) {
+ #endif
+ 
+ // Fixed MSVC compiling, by Nikolay "The Storm" Baklicharov.
+-#if defined(_WIN32) && !defined(__GNUC__) && defined (_MSC_VER)
++// Outpost: the decorated name is x86's. A 64-bit build exports the plain name, with dllexport.
++#if defined(_WIN32) && !defined(_WIN64) && !defined(__GNUC__) && defined (_MSC_VER)
+ 	#pragma comment(linker, "/EXPORT:GiveFnptrsToDll=_GiveFnptrsToDll@8,@1")
+ 	#pragma comment(linker, "/SECTION:.data,RW")
+ #endif
+@@ -86,7 +87,7 @@ engine_t Engine;
  C_DLLEXPORT void WINAPI GiveFnptrsToDll(enginefuncs_t *pengfuncsFromEngine, 
  		globalvars_t *pGlobals)
  {
 -#ifdef __linux__
-+#ifdef __APPLE__
++#if defined(__linux__) || defined(__APPLE__)
  	metamod_handle = get_module_handle_of_memptr((void*)&g_engfuncs);
  #endif
  	gpGlobals = pGlobals;
@@ -344,19 +401,6 @@ index 9854cc8..c8221dd 100644
  	Engine.pl_funcs->pfnCVarRegister = meta_CVarRegister;
  	Engine.pl_funcs->pfnCvar_RegisterVariable = meta_CVarRegister;
  	Engine.pl_funcs->pfnRegUserMsg = meta_RegUserMsg;
-diff --git a/metamod/mlist.cpp b/metamod/mlist.cpp
-index 529dcc9..be9a99b 100644
---- a/metamod/mlist.cpp
-+++ b/metamod/mlist.cpp
-@@ -250,7 +250,7 @@ MPlugin * DLLINTERNAL MPluginList::find_match(const char *prefix) {
- 		RETURN_ERRNO(NULL, ME_ARGUMENT);
- 	pfound=NULL;
- 	len=strlen(prefix);
--#if ((defined(__linux__) && defined(__arm__)) || defined(__ANDROID__))
-+#if ((defined(__APPLE__) && defined(__arm__)) || defined(__ANDROID__))
- 	safevoid_snprintf(buf, sizeof(buf), "libmm_%s", prefix);
- #else
- 	safevoid_snprintf(buf, sizeof(buf), "mm_%s", prefix);
 diff --git a/metamod/mplugin.cpp b/metamod/mplugin.cpp
 index 440c967..9c442ff 100644
 --- a/metamod/mplugin.cpp
@@ -399,7 +443,7 @@ index 89e8b11..675fc87 100644
  #include <eiface.h>			// DLL_FUNCTIONS, etc
  
 diff --git a/metamod/mreg.cpp b/metamod/mreg.cpp
-index c609e86..b57dae0 100644
+index c609e86..dad512a 100644
 --- a/metamod/mreg.cpp
 +++ b/metamod/mreg.cpp
 @@ -34,7 +34,7 @@
@@ -407,7 +451,7 @@ index c609e86..b57dae0 100644
   */
  
 -#ifdef __linux__
-+#ifdef __APPLE__
++#if defined(__linux__) || defined(__APPLE__)
  // enable extra routines in system header files, like strsignal
  #  ifndef _GNU_SOURCE
  #    define _GNU_SOURCE
@@ -435,7 +479,7 @@ index 534540b..c56c39a 100644
  #include "comp_dep.h"
  
 diff --git a/metamod/osdep.cpp b/metamod/osdep.cpp
-index f6b39a8..54ba6db 100644
+index f6b39a8..a1f7981 100644
 --- a/metamod/osdep.cpp
 +++ b/metamod/osdep.cpp
 @@ -34,7 +34,7 @@
@@ -443,7 +487,7 @@ index f6b39a8..54ba6db 100644
   */
  
 -#ifdef __linux__
-+#ifdef __APPLE__
++#if defined(__linux__) || defined(__APPLE__)
  // enable extra routines in system header files, like dladdr
  #  ifndef _GNU_SOURCE
  #    define _GNU_SOURCE
@@ -452,79 +496,123 @@ index f6b39a8..54ba6db 100644
  // Find the filename of the DLL/shared-lib where the given memory location
  // exists.
 -#ifdef __linux__
-+#ifdef __APPLE__
++#if defined(__linux__) || defined(__APPLE__)
  // Errno values:
  //  - ME_NOTFOUND	couldn't find a sharedlib that contains memory location
  const char * DLLINTERNAL DLFNAME(void *memptr) {
 diff --git a/metamod/osdep.h b/metamod/osdep.h
-index 2ab8575..26fbec4 100644
+index 2ab8575..b0fbe3e 100644
 --- a/metamod/osdep.h
 +++ b/metamod/osdep.h
-@@ -49,14 +49,14 @@
+@@ -49,14 +49,19 @@
  #include "log_meta.h"		// LOG_ERROR, etc
  
  // String describing platform/DLL-type, for matching lines in plugins.ini.
 -#ifdef __linux__
--	#define PLATFORM	"linux"
-+#ifdef __APPLE__
++#if defined(__linux__) || defined(__APPLE__)
++#  if defined(__APPLE__)
 +	#define PLATFORM	"mac"
++	#define PLATFORM_DLEXT	".dylib"
++#  else
+ 	#define PLATFORM	"linux"
++	#define PLATFORM_DLEXT	".so"
++#  endif
  #  if defined(__x86_64__) || defined(__amd64__)
  	#define PLATFORM_SPC	"lin64"
  #  else
  	#define PLATFORM_SPC	"lin32"
  #  endif
 -	#define PLATFORM_DLEXT	".so"
-+	#define PLATFORM_DLEXT	".dylib"
  #elif defined(_WIN32)
  	#define PLATFORM	"mswin"
  	#define PLATFORM_SPC	"win32"
-@@ -121,7 +121,7 @@ void DLLINTERNAL safevoid_snprintf(char* s, size_t n, const char* format, ...);
+@@ -121,7 +126,7 @@ void DLLINTERNAL safevoid_snprintf(char* s, size_t n, const char* format, ...);
  
  // Functions & types for DLL open/close/etc operations.
  extern mBOOL dlclose_handle_invalid DLLHIDDEN;
 -#ifdef __linux__
-+#ifdef __APPLE__
++#if defined(__linux__) || defined(__APPLE__)
  	#include <dlfcn.h>
  	typedef void* DLHANDLE;
  	typedef void* DLFUNC;
-@@ -205,7 +205,7 @@ mBOOL DLLINTERNAL os_safe_call(REG_CMD_FN pfn);
+@@ -205,7 +210,7 @@ mBOOL DLLINTERNAL os_safe_call(REG_CMD_FN pfn);
  // Note that both OS's include room for null-termination:
  //   linux:    "# chars in a path name including nul"
  //   win32:    "note that the sizes include space for 0-terminator"
 -#ifdef __linux__
-+#ifdef __APPLE__
++#if defined(__linux__) || defined(__APPLE__)
  	#include <limits.h>
  #elif defined(_WIN32)
  	#include <stdlib.h>
-@@ -216,7 +216,7 @@ mBOOL DLLINTERNAL os_safe_call(REG_CMD_FN pfn);
+@@ -216,7 +221,7 @@ mBOOL DLLINTERNAL os_safe_call(REG_CMD_FN pfn);
  #endif /* _WIN32 */
  
  // Various other windows routine differences.
 -#ifdef __linux__
-+#ifdef __APPLE__
++#if defined(__linux__) || defined(__APPLE__)
  	#include <unistd.h>	// sleep
  	#ifndef O_BINARY
      		#define O_BINARY 0
-@@ -280,7 +280,7 @@ mBOOL DLLINTERNAL os_safe_call(REG_CMD_FN pfn);
+@@ -280,7 +285,7 @@ mBOOL DLLINTERNAL os_safe_call(REG_CMD_FN pfn);
  //      non-case-sensitive.
  //  - For linux, this requires no work, as paths uses slashes (/) natively,
  //    and pathnames are case-sensitive.
 -#ifdef __linux__
-+#ifdef __APPLE__
++#if defined(__linux__) || defined(__APPLE__)
  #define normalize_pathname(a)
  #elif defined(_WIN32)
  void DLLINTERNAL normalize_pathname(char *path);
-@@ -310,7 +310,7 @@ char * DLLINTERNAL realpath(const char *file_name, char *resolved_name);
+@@ -310,7 +315,7 @@ char * DLLINTERNAL realpath(const char *file_name, char *resolved_name);
  // Generic "error string" from a recent OS call.  For linux, this is based
  // on errno.  For win32, it's based on GetLastError.
  inline const char * DLLINTERNAL str_os_error(void) {
 -#ifdef __linux__
-+#ifdef __APPLE__
++#if defined(__linux__) || defined(__APPLE__)
  	return(strerror(errno));
  #elif defined(_WIN32)
  	return(str_GetLastError());
+diff --git a/metamod/osdep_linkent_xash.cpp b/metamod/osdep_linkent_xash.cpp
+index 3d96d3f..04efcc0 100644
+--- a/metamod/osdep_linkent_xash.cpp
++++ b/metamod/osdep_linkent_xash.cpp
+@@ -35,13 +35,13 @@
+ #define __USE_GNU
+ #endif
+ 
+-#include <dlfcn.h>
+ #include "osdep.h"
+ #include "osdep_p.h"
+ #include "physint.h"
+ 
+-static void * gamedll_module_handle = 0;
+-static void * metamod_module_handle = 0;
++// Outpost: looked up through DLSYM, which is dlsym or GetProcAddress.
++static DLHANDLE gamedll_module_handle = 0;
++static DLHANDLE metamod_module_handle = 0;
+ 
+ //
+ // Xash3D physics interface
+@@ -55,7 +55,7 @@ typedef void (*LINK_ENTITY_FN)( entvars_t *pev );
+ //
+ int DispatchCreateEntity( edict_t *pent, const char *szName )
+ {
+-	LINK_ENTITY_FN	SpawnEdict = (LINK_ENTITY_FN)dlsym( gamedll_module_handle , szName );
++	LINK_ENTITY_FN	SpawnEdict = (LINK_ENTITY_FN)DLSYM( gamedll_module_handle , szName );
+ 
+ 	if( SpawnEdict )	// found the valid spawn
+ 	{
+@@ -84,7 +84,8 @@ static physics_interface_t gPhysicsInterface =
+ 	DispatchPhysicsEntity,
+ };
+ 
+-extern "C" int Server_GetPhysicsInterface( int iVersion, server_physics_api_t *pfuncsFromEngine, physics_interface_t *pFunctionTable )
++// Outpost: exported like the other entry points, so a build with hidden symbols still gives it to the engine.
++C_DLLEXPORT int Server_GetPhysicsInterface( int iVersion, server_physics_api_t *pfuncsFromEngine, physics_interface_t *pFunctionTable )
+ {
+ 	if( !pFunctionTable || !pfuncsFromEngine || iVersion != SV_PHYSICS_INTERFACE_VERSION )
+ 	{
 diff --git a/metamod/osdep_p.cpp b/metamod/osdep_p.cpp
-index 65d9df9..902f24a 100644
+index 65d9df9..7e337bd 100644
 --- a/metamod/osdep_p.cpp
 +++ b/metamod/osdep_p.cpp
 @@ -96,7 +96,7 @@ void DLLINTERNAL my_closedir(DIR *dir)
@@ -532,7 +620,7 @@ index 65d9df9..902f24a 100644
  
  //get module handle of memptr
 -#ifdef __linux__
-+#ifdef __APPLE__
++#if defined(__linux__) || defined(__APPLE__)
  DLHANDLE DLLINTERNAL get_module_handle_of_memptr(void * memptr)
  {
  	Dl_info dli;

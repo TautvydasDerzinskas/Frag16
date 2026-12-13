@@ -1,0 +1,192 @@
+// The server controller: settings, downloads and the game server, behind the channels the renderer calls. The Electron
+// main process and the web server both drive it. Nothing here loads Electron.
+import fs from 'node:fs'
+import { type channels, type Progress, type Settings, type Snapshot } from '../shared/types.ts'
+import * as amxx from './amxx.ts'
+import { defaults, lanAddress, maps, saveSettings, validate } from './config.ts'
+import { checkData, checkMaps, hasGameData, plan, saveAndRefresh } from './launch.ts'
+import { botsInstalled, install, installBots, installed } from './runtime.ts'
+import { Server } from './server.ts'
+import { downloadGame } from './steam.ts'
+
+export type Host = {
+  /** The engine folder, which Outpost writes. */
+  root: string
+  /** The settings file. */
+  file: string
+  /** The AMX Mod X bundle, where this system has one. */
+  bundle: string | null
+  hasTray: boolean
+  /** Game data to use when no settings were saved yet, if that folder exists. */
+  defaultFolder?: string
+  /** Asks for a game folder. A host without it keeps the folder it starts with. */
+  pick?: () => Promise<string | undefined>
+  /** SteamCMD (its path, after any interpreter), where this host can download the game data with it. */
+  steam?: readonly string[]
+  /** Settings this host decides, which saved settings never change. */
+  fixed?: Partial<Pick<Settings, 'folder' | 'lan' | 'listed'>>
+  /** Called whenever what the host shows about the server outside the window may have changed. */
+  changed?: () => void
+}
+
+export type Channel = (typeof channels)[number]
+export type Controller = ReturnType<typeof createController>
+
+const message = (error: unknown) => error instanceof Error ? error.message : String(error)
+
+export function createController(host: Host) {
+  const { root, file, bundle } = host
+  const server = new Server(next => plan(next, root, bundle))
+  let settings: Settings = defaults()
+  let installation: Promise<void> | null = null
+  let abort: AbortController | undefined
+  let selectedFolder: string | undefined
+  let gameDownload = false
+  let closing = false
+
+  const changed = () => { if (!closing) host.changed?.() }
+  const address = () => ((settings.lan && lanAddress()) || '127.0.0.1') + ':' + settings.port
+  const snapshot = (): Snapshot => ({ settings, maps, catalog: amxx.catalog, amxxAvailable: amxx.available(bundle),
+    gamedataMismatch: amxx.gamedataMismatch(root, bundle), installed: installed(root), botsInstalled: botsInstalled(root), address: address(), state: server.state, logs: server.logs,
+    hasTray: host.hasTray, gameData: { found: hasGameData(settings.folder), steam: !!host.steam, downloading: gameDownload } })
+  // Downloads report their progress as the server's `progress` event, which the hosts pass on with its others.
+  const progress = (value: Progress | null) => { server.emit('progress', value) }
+
+  function requireIdle() {
+    if (server.run || installation || closing) throw Error('Wait for the current operation to finish.')
+  }
+
+  function start() {
+    requireIdle()
+    return server.start(settings)
+  }
+
+  function load() {
+    try {
+      if (fs.existsSync(file)) {
+        const previous = JSON.parse(fs.readFileSync(file, 'utf8'))
+        settings = validate(previous)
+        if (amxx.supported && JSON.stringify(previous.amxx) !== JSON.stringify(settings.amxx)) {
+          try {
+            saveSettings(file, settings)
+          } catch (error) {
+            server.log('Could not persist the plugin upgrade. ' + message(error), 'error')
+          }
+        }
+      } else if (host.defaultFolder && fs.existsSync(host.defaultFolder)) {
+        settings.folder = host.defaultFolder
+      }
+    } catch {
+      server.log('Could not read settings. Using defaults.', 'error')
+    }
+    settings = { ...settings, ...host.fixed }
+    server.log('Outpost initialized.')
+    server.log(installed(root) ? 'Xash3D engine installed.' : 'Install the Xash3D engine in Settings.')
+    try {
+      checkData(settings.folder, settings.map)
+      server.log('Counter-Strike 1.6 game files found.', 'success')
+      if (installed(root)) server.log('Ready to start your server.')
+    } catch (e) {
+      server.log(message(e))
+    }
+  }
+
+  /** Runs a download while nothing else runs, and logs a failure as well as returning it. */
+  async function download(task: (root: string, log: Parameters<typeof install>[1], signal: AbortSignal) => Promise<void>): Promise<Snapshot> {
+    requireIdle()
+    abort = new AbortController()
+    installation = task(root, server.log.bind(server), abort.signal)
+    changed()
+    try {
+      await installation
+      return snapshot()
+    } catch (error) {
+      server.log(message(error), 'error')
+      throw error
+    } finally {
+      installation = null
+      changed()
+    }
+  }
+
+  const handlers: Record<Channel, (arg: unknown) => unknown> = {
+    snapshot,
+    browse: async () => {
+      requireIdle()
+      if (!host.pick) throw Error('This server keeps its game data where it started.')
+      const folder = await host.pick()
+      if (folder) selectedFolder = folder
+      return folder
+    },
+    save: input => {
+      if (server.state.status !== 'Online') requireIdle()
+      const next = { ...validate(input), ...host.fixed }
+      const data = input as Partial<Settings>
+      if (amxx.supported && (!data.amxx?.enabled || amxx.required.some(id => !data.amxx?.plugins.includes(id)))) {
+        throw Error('AMX Mod X and all locked plugins are required on this server.')
+      }
+      if (server.run && ((['folder', 'port', 'lan', 'listed', 'slots', 'map'] as const).some(key => settings[key] !== next[key]) ||
+          JSON.stringify(settings.amxx) !== JSON.stringify(next.amxx))) {
+        throw Error('Stop the server to change startup settings.')
+      }
+      if (next.amxx.enabled && !amxx.available(bundle)) throw Error('AMX Mod X is unavailable in this build.')
+      const missing = next.amxx.enabled ? amxx.unavailable(bundle, next.amxx.plugins) : undefined
+      if (missing) throw Error(`${missing.name} is not in this build yet.`)
+      if (next.folder !== settings.folder && next.folder !== selectedFolder) throw Error('Use Browse to choose game data.')
+      if (next.folder) checkMaps(next)
+      if (next.bots.enabled && !botsInstalled(root)) throw Error('Download YaPB to add bots.')
+      settings = saveAndRefresh(file, root, next, !!server.run)
+      if (server.run) server.configure(settings)
+      else server.update('Offline')
+      server.log('Server settings saved.', 'success')
+      changed()
+      return snapshot()
+    },
+    install: () => installed(root) ? snapshot() : download(install),
+    installBots: () => botsInstalled(root) ? snapshot() : download(installBots),
+    downloadGame: async () => {
+      const steam = host.steam
+      if (!steam) throw Error('This Outpost cannot download game data. Choose a folder that holds valve and cstrike.')
+      if (hasGameData(settings.folder)) return snapshot()
+      requireIdle()
+      gameDownload = true
+      try {
+        const result = await download((_root, log, signal) => downloadGame(steam, settings.folder, log, signal, progress))
+        if (installed(root)) server.log('Ready to start your server.')
+        return { ...result, gameData: { ...result.gameData, downloading: false } }
+      } finally {
+        gameDownload = false
+      }
+    },
+    start,
+    stop: () => server.stop(),
+    changeMap: map => server.changeMap(String(map)),
+    command: text => server.command(text),
+    clear: () => { server.logs = [] },
+    /** The text to copy: the host puts it on its clipboard. */
+    copy: kind => kind === 'address' ? address() :
+      server.logs.map(entry => new Date(entry.time).toLocaleTimeString() + '  ' + entry.message).join('\n')
+  }
+
+  load()
+
+  return {
+    server,
+    handlers,
+    snapshot,
+    address,
+    settings: () => settings,
+    installed: () => installed(root),
+    installing: () => !!installation,
+    /** A download or the game server is running. */
+    active: () => !!(server.run || installation),
+    /** Starts the server unless something else runs; for menus outside the window. */
+    startIfIdle: () => { if (!server.run && !installation && !closing) void start() },
+    /** Refuses new work, stops a download and the server, and resolves once both have ended. */
+    close: async () => {
+      closing = true
+      abort?.abort()
+      await Promise.allSettled([installation, server.stop()])
+    }
+  }
+}

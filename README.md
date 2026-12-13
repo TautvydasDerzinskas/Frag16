@@ -64,7 +64,8 @@ npm run test:outpost
 npm run build:amxx --prefix apps/outpost   # rebuild AMX Mod X after changing apps/outpost/native
 ```
 
-See [apps/outpost/README.md](apps/outpost/README.md) for plugins, game modes and packaging.
+See [apps/outpost/README.md](apps/outpost/README.md) for plugins, game modes and packaging, and for the Docker
+image (the same server with a web page, published to GHCR by CI).
 
 ### Web client (development)
 

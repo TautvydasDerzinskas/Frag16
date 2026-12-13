@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { writeConfig } from "../../../apps/outpost/src/main/launch.ts";
+import { build } from "../../../apps/outpost/src/main/runtime.ts";
 import { defaultBots, defaultRules } from "../../../apps/outpost/src/shared/game.ts";
 import { plainLaunch } from "./plain.js";
 
@@ -20,7 +21,12 @@ describe("plainLaunch", () => {
     const config = readFileSync(join(engine, "cstrike", "server.cfg"), "utf8");
     expect(config).toContain('hostname "Local test"');
     expect(config).toContain("mp_friendlyfire 1");
+    expect(config).toMatch(/^sv_lan 1$/m);
+    expect(config).toMatch(/^public 0$/m);
     expect(launch.args).toEqual(expect.arrayContaining(["-port", "27116", "-rodir", "/games/hl", "+map", "de_inferno"]));
+    // The engine's program on this system (xash on Linux), which finds its libraries in the engine folder.
+    expect(launch.file).toBe(join(engine, build?.[2] ?? ""));
+    if (process.platform === "linux") expect(launch.options.env.LD_LIBRARY_PATH).toBe(engine);
   });
 
   // BOTS=6 npm run dev:server without the AMX Mod X build installed YaPB, then started the server without it.

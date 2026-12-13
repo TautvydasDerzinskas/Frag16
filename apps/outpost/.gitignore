@@ -6,3 +6,4 @@ release/
 server-data/
 build/amxx-darwin-arm64/
 dist/
+dist-web/
