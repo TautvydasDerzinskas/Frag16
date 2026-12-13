@@ -1,4 +1,4 @@
-// The frag16.com Worker: the registry's API under /api/, and (with the site) the static pages for everything else.
+// The frag16.com Worker: the registry's API under /api/; Cloudflare serves the site's files (apps/site) for the rest.
 // Cron runs the heartbeat every minute.
 import { connect } from "cloudflare:sockets";
 import { REGISTRY_PATH } from "@frag16/protocol";
@@ -11,7 +11,7 @@ type Env = {
   DB: D1Database;
   /** "1" in local development, where registrations come from 127.0.0.1. */
   ALLOW_PRIVATE?: string;
-  /** The site's static files, once the Worker serves them. */
+  /** The site's static files. Cloudflare serves them before the Worker runs, except under /api/. */
   ASSETS?: Fetcher;
 };
 

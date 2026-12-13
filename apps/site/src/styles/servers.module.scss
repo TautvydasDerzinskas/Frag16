@@ -1,0 +1,238 @@
+// The server browser: filters, the table, and the rows that become cards on phones.
+@use "@frag16/theme/scss" as *;
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--lo);
+  box-shadow: 0 1px 0 var(--inner-hi);
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.search {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.field {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 0;
+  @include sunken;
+
+  &::placeholder {
+    color: var(--dim);
+  }
+
+  @include narrow {
+    height: 40px;
+  }
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+
+  input {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    background: var(--bg);
+    cursor: pointer;
+    @include sunken;
+
+    &:checked::after {
+      content: "✓";
+      color: var(--accent-text);
+      font: bold 12px/1 var(--ui);
+    }
+
+    @include narrow {
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+
+.scroller {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+
+  th {
+    text-align: left;
+    padding: 6px 10px;
+    background: var(--row);
+    border-bottom: 1px solid var(--lo);
+    font: bold 12px var(--ui);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--lo);
+    white-space: nowrap;
+  }
+
+  tbody tr:nth-child(even) td {
+    background: var(--row);
+  }
+
+  tbody tr:hover td {
+    background: var(--row-hover);
+  }
+
+  @include narrow {
+    thead {
+      display: none;
+    }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "name name"
+        "players players"
+        "map version"
+        "address address";
+      gap: 4px 12px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--lo);
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--row);
+    }
+
+    tbody tr td,
+    tbody tr:nth-child(even) td,
+    tbody tr:hover td {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+  }
+}
+
+.name {
+  grid-area: name;
+  max-width: 420px;
+  white-space: normal !important;
+  color: var(--bright);
+  font-weight: bold;
+}
+
+.country {
+  display: inline-block;
+  min-width: 24px;
+  margin-right: 8px;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  font: bold 10px/16px var(--ui);
+  text-align: center;
+  color: var(--muted);
+  vertical-align: 1px;
+}
+
+.mode {
+  margin-left: 8px;
+  font: normal 11.5px var(--ui);
+  color: var(--accent-text);
+}
+
+.players {
+  grid-area: players;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.bar {
+  display: inline-block;
+  width: 64px;
+  height: 9px;
+  background: var(--bg);
+  @include sunken;
+
+  i {
+    display: block;
+    height: 100%;
+    background: var(--bar);
+  }
+
+  .full & i {
+    background: var(--bar-full);
+  }
+}
+
+.map {
+  grid-area: map;
+  font: 13px var(--mono);
+}
+
+.address {
+  grid-area: address;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  code {
+    padding: 0;
+    background: none;
+    color: var(--text);
+    font-size: 13px;
+    user-select: all;
+  }
+}
+
+.version {
+  grid-area: version;
+  color: var(--muted);
+}
+
+.message {
+  padding: 18px 12px;
+  color: var(--text-2);
+
+  &:empty {
+    display: none;
+  }
+
+  &.error {
+    color: var(--bad-text);
+  }
+}
+
+.join {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  @include narrow {
+    grid-template-columns: 1fr;
+  }
+}

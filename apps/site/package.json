@@ -1,0 +1,20 @@
+{
+  "name": "@frag16/site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "astro sync && tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@frag16/protocol": "0.1.0",
+    "@frag16/theme": "0.1.0"
+  },
+  "devDependencies": {
+    "astro": "7.5.1",
+    "sass": "1.108.2"
+  }
+}

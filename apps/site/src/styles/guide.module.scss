@@ -1,0 +1,112 @@
+// Guides and docs: a contents panel on the left, the text in panels on the right. On phones the contents go first.
+@use "@frag16/theme/scss" as *;
+
+.layout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+
+  @include narrow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.toc {
+  position: sticky;
+  top: 12px;
+
+  ul {
+    margin: 0;
+    padding: 6px 0;
+    list-style: none;
+  }
+
+  a {
+    display: block;
+    padding: 6px 12px;
+    color: var(--text-2);
+    text-decoration: none;
+
+    &:hover {
+      background: var(--row-hover);
+      color: var(--bright);
+    }
+
+    &[aria-current="page"] {
+      background: var(--sel);
+      color: var(--sel-text);
+      font-weight: bold;
+    }
+  }
+
+  small {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  [aria-current="page"] small {
+    color: inherit;
+  }
+
+  // The panel's own title links back to the contents.
+  :global(.panel-head) a {
+    display: inline;
+    padding: 0;
+    color: inherit;
+
+    &:hover {
+      background: none;
+      color: var(--accent-text);
+    }
+  }
+
+  @include narrow {
+    position: static;
+  }
+}
+
+.main {
+  display: grid;
+  // minmax(0, …): code blocks scroll inside their wells instead of widening the page.
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+
+  section {
+    scroll-margin-top: 12px;
+  }
+}
+
+.more summary {
+  cursor: pointer;
+  color: var(--accent-text);
+}
+
+.more pre {
+  margin-top: 8px;
+}
+
+// The docs' contents page: one row per page.
+.index {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    gap: 2px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--lo);
+    box-shadow: 0 1px 0 var(--inner-hi);
+  }
+
+  a {
+    font-weight: bold;
+  }
+
+  small {
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+}

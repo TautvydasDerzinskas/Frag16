@@ -1,6 +1,6 @@
-// The frag16.com Worker: the server registry's API, its heartbeat, and later the site's static files.
-// Deploy (docs/DEVELOPMENT.md, "The server list"): `npm run migrate -w @frag16/registry` when there's a new migration,
-// then `npm run deploy -w @frag16/registry`.
+// The frag16.com Worker: the server registry's API, its heartbeat, and the site's static files (apps/site).
+// CI deploys it from main (docs/DEVELOPMENT.md, "The server list"). By hand: `npm run migrate -w @frag16/registry`
+// when there's a new migration, then `npm run deploy -w @frag16/registry`, which builds the site first.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "frag16",
@@ -15,6 +15,14 @@
       "migrations_dir": "migrations",
     },
   ],
+  // The site, built to static files. Only /api/ runs the Worker: every other path is a file, served without counting
+  // as a Worker request, and a path with no file gets the site's 404 page.
+  "assets": {
+    "directory": "../site/dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "404-page",
+  },
   // The heartbeat: every minute it checks the servers whose last check is three minutes old.
   "triggers": { "crons": ["* * * * *"] },
   // frag16.com, on Cloudflare: the deploy makes its DNS record and certificate.

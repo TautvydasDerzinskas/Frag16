@@ -1,0 +1,82 @@
+---
+// Every page's frame, drawn like the game's menus: the wordmark and tabs across the top, the page in a raised
+// body, and a status bar along the bottom. A page fills the status bar's live slot when it has live numbers.
+import "../styles/global.scss";
+import Logo from "../components/Logo.astro";
+import share from "../../../../docs/assets/readme/play.jpg";
+import { REPO, SPONSOR, TABS, type Section } from "../lib/site";
+import css from "../styles/site.module.scss";
+
+interface Props {
+  title?: string;
+  description: string;
+  section?: Section;
+}
+
+const { title, description, section } = Astro.props;
+const fullTitle = title ? `${title} · Frag16` : "Frag16: the classic is back";
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#3e4637" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Frag16" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(share.src, Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class={css.skip} href="#main">Skip to the page</a>
+    <header class={css.top}>
+      <div class={css.bar}>
+        <a class={css.brand} href="/" aria-label="Frag16 home">
+          <Logo size={30} />
+          <span>FRAG<em>16</em></span>
+        </a>
+        <nav class={css.tabs} aria-label="Sections">
+          {
+            TABS.map((tab) => (
+              <a href={tab.href} class={css.tab} aria-current={tab.id === section ? "page" : undefined}>
+                {tab.label}
+              </a>
+            ))
+          }
+        </nav>
+        <div class={css.right}>
+          <a class="button small" href={REPO}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"></path></svg>
+            GitHub
+          </a>
+          <a class="button small" href={SPONSOR}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C1 8.7 2.9 5 6.5 5c2.1 0 3.6 1.1 5.5 3.2C13.9 6.1 15.4 5 17.5 5 21.1 5 23 8.7 21.6 11.8 19.5 16.4 12 21 12 21z"></path></svg>
+            Sponsor
+          </a>
+        </div>
+      </div>
+    </header>
+    <main id="main" class={css.body}>
+      <div class={css.wrap}>
+        <slot />
+      </div>
+    </main>
+    <footer class={css.status}>
+      <div class={css.statusBar}>
+        <slot name="status" />
+        <span>Free to host · no account</span>
+        <span><a href={`${REPO}/releases/latest`}>Latest release</a></span>
+        <span>© {new Date().getFullYear()} Frag16</span>
+      </div>
+    </footer>
+  </body>
+</html>

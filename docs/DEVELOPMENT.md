@@ -12,7 +12,8 @@ to do to fit in is tracked in `index-todo.html`. Rules for changing the code are
 | `apps/server` | Frag16 Self-hosted Server: the Electron desktop app that runs CS 1.6 dedicated servers with AMX Mod X, and the Docker image with its web page. Own `package.json` and lockfile; not an npm workspace yet. See [apps/server/README.md](../apps/server/README.md). |
 | `apps/web` | Next.js 16 site: server list, accounts, and later clans, chat, friends, leaderboards and the game page. Server-rendered for SEO. |
 | `apps/play` | The play page the Docker image serves at `/play/`: the web client's game screen joining the image's server, and its server side (content and the WebSocket bridge). |
-| `apps/registry` | frag16.com's server list: a Cloudflare Worker with D1 that listed servers register with, and that checks them every few minutes. |
+| `apps/registry` | frag16.com's server list: a Cloudflare Worker with D1 that listed servers register with, and that checks them every few minutes. It serves the site too. |
+| `apps/site` | frag16.com's pages: an Astro site built to static files (Home, Servers, Host a server, Docs). |
 | `apps/gateway` | Fastify service for hosts: registration, host-link WebSocket, round-stats intake. Later also browser realtime and WebRTC signaling. |
 | `apps/worker` | Applies round stats in batches, keeps the live server list, does partition and key upkeep. Scale it by running more copies. |
 | `packages/protocol` | Zod schemas and constants shared by everything, plus the JSON Schema export for the server app. |
@@ -126,16 +127,38 @@ run the Worker in workerd and let it check private addresses:
 ```sh
 cd apps/registry
 npx wrangler d1 migrations apply frag16 --local
-npx wrangler dev --var ALLOW_PRIVATE:1 --test-scheduled   # http://127.0.0.1:8787
+npm run dev -- --var ALLOW_PRIVATE:1                     # builds the site, then http://127.0.0.1:8787
 curl "http://127.0.0.1:8787/__scheduled?cron=*+*+*+*+*"   # runs the checks once
 ```
 
 Then start the server app with `FRAG16_REGISTRY=http://127.0.0.1:8787/api/servers`.
 
-To deploy, log in with `npx wrangler login` to the Cloudflare account that holds frag16.com; its database id and
-route are in `apps/registry/wrangler.jsonc`. Run `npm run migrate -w @frag16/registry` when there's a new migration,
-then `npm run deploy -w @frag16/registry`. It all fits Cloudflare's free plan, up to about 100 listed servers: each
-check writes two rows (the row and its index) against D1's 100,000 a day, and a run checks 40 servers a minute.
+CI deploys it: each run on main, once the checks pass, applies new migrations to the D1 database, then builds the
+site and deploys it with the Worker (the `site` job in `.github/workflows/ci.yml`). The old Worker serves until the
+deploy, so a migration may only add tables and columns. The job needs two repository settings:
+
+- the secret `CLOUDFLARE_API_TOKEN`: a Cloudflare API token from the "Edit Cloudflare Workers" template, with
+  Account > D1 > Edit added, limited to the account and the frag16.com zone;
+- the variable `CLOUDFLARE_ACCOUNT_ID`: that account's id.
+
+To deploy by hand, log in with `npx wrangler login` to the Cloudflare account that holds frag16.com; its database id
+and route are in `apps/registry/wrangler.jsonc`. Run `npm run migrate -w @frag16/registry` when there's a new
+migration, then `npm run deploy -w @frag16/registry`, which builds the site first. It all fits Cloudflare's free plan, up to
+about 100 listed servers: each check writes two rows (the row and its index) against D1's 100,000 a day, and a run
+checks 40 servers a minute.
+
+## The site
+
+frag16.com's pages are an Astro site (`apps/site`) in the Retro Panel theme (`design/frag16-site.html`, option A):
+Home, Servers, Host a server, and Docs, whose pages are Markdown files in `apps/site/src/content/docs`. It builds to
+static files that the registry Worker serves as assets, so only `/api/*` runs the Worker and the pages cost nothing.
+The servers page loads `/api/servers` in the browser and builds its rows with `textContent`, since every field comes
+from a host.
+
+`npm run dev -w @frag16/site` serves it at http://localhost:4321 with live reload, and passes `/api` to the Worker on
+port 8787 when that runs (above). The list's logic is in `src/lib/servers.ts`, tested with the rest. The type check
+covers the site's TypeScript but not its `.astro` files (`astro check` can't load its compiler in this workspace), so
+CI builds the site too.
 
 ## How data moves
 

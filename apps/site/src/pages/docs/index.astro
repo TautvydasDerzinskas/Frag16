@@ -1,0 +1,28 @@
+---
+// The docs' contents: every page with what it covers.
+import { getCollection } from "astro:content";
+import Site from "../../layouts/Site.astro";
+import css from "../../styles/guide.module.scss";
+
+const docs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
+---
+
+<Site
+  title="Docs"
+  section="docs"
+  description="Frag16 docs: joining a server, getting listed on frag16.com, game modes and plugins, bots and rules, and admins."
+>
+  <section class="panel" aria-labelledby="docs-title">
+    <div class="panel-head"><h1 id="docs-title">Docs</h1><small>New here? Start with <a href="/host/">Host a server</a></small></div>
+    <ul class={css.index}>
+      {
+        docs.map((doc) => (
+          <li>
+            <a href={`/docs/${doc.id}/`}>{doc.data.title}</a>
+            <small>{doc.data.description}</small>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Site>

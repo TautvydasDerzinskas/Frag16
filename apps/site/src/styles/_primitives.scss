@@ -1,0 +1,243 @@
+// The site's primitives, drawn like the game's menus (design/frag16-site.html, option A): bevelled panels with a
+// header strip, buttons, code wells and readable prose.
+@use "@frag16/theme/scss" as *;
+
+body {
+  font-size: 14px;
+  line-height: 1.5;
+
+  @include narrow {
+    font-size: 15px;
+  }
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--title);
+  color: var(--bright);
+  line-height: 1.15;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+:focus-visible {
+  outline-offset: 2px;
+}
+
+// A raised panel, and the strip across its top that names it.
+.panel {
+  background: var(--panel);
+  @include raised;
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  background: var(--row);
+  border-bottom: 1px solid var(--lo);
+  font: bold 13px var(--ui);
+  color: var(--bright);
+
+  // A page's own title sits in its first panel's strip, a little larger than the others.
+  h1 {
+    font: bold 15px var(--title);
+  }
+
+  h2,
+  h3 {
+    font: inherit;
+  }
+
+  small {
+    font-weight: normal;
+    color: var(--muted);
+  }
+}
+
+.panel-body {
+  padding: 14px 16px;
+}
+
+// A sunken well for screenshots.
+.shot {
+  background: var(--engine-bg);
+  @include sunken;
+}
+
+// Buttons at the site's size. `.primary` is the gold one; a disabled one says "soon".
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 5px 14px;
+  background: var(--panel);
+  color: var(--text);
+  font: bold 13px var(--ui);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  @include raised;
+
+  &:hover {
+    background: var(--row-hover);
+  }
+
+  &:active:not([aria-disabled="true"], :disabled) {
+    border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+    padding-block: 6px 4px;
+  }
+
+  &.primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: color-mix(in srgb, var(--accent) 55%, white) color-mix(in srgb, var(--accent) 55%, black)
+      color-mix(in srgb, var(--accent) 55%, black) color-mix(in srgb, var(--accent) 55%, white);
+
+    &:hover {
+      background: color-mix(in srgb, var(--accent) 88%, white);
+    }
+  }
+
+  &.small {
+    min-height: 26px;
+    padding: 2px 10px;
+    font-size: 12px;
+  }
+
+  &[aria-disabled="true"],
+  &:disabled {
+    color: var(--muted);
+    background: var(--panel);
+    cursor: default;
+  }
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  @include narrow {
+    min-height: 40px;
+
+    &.small {
+      min-height: 36px;
+    }
+  }
+}
+
+// Commands and config: the server console's colours.
+pre,
+.code {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  background: var(--console);
+  color: var(--console-text);
+  font: 13px/1.5 var(--mono);
+  @include sunken;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.95em;
+}
+
+:not(pre) > code {
+  padding: 0 4px;
+  background: var(--row);
+  color: var(--text);
+}
+
+kbd {
+  padding: 0 5px;
+  background: var(--panel-2);
+  font: bold 0.9em var(--ui);
+  @include raised;
+}
+
+// Long text: guides and docs.
+.prose {
+  max-width: 76ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-2);
+
+  > * + * {
+    margin-top: 12px;
+  }
+
+  h2 {
+    margin-top: 28px;
+    font-size: 19px;
+  }
+
+  h3 {
+    margin-top: 20px;
+    font-size: 16px;
+  }
+
+  strong,
+  b {
+    color: var(--text);
+  }
+
+  ul,
+  ol {
+    padding-left: 22px;
+  }
+
+  li + li {
+    margin-top: 6px;
+  }
+
+  pre {
+    font-size: 13px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  th {
+    text-align: left;
+    font: bold 12.5px var(--ui);
+    color: var(--muted);
+    background: var(--row);
+  }
+
+  th,
+  td {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--lo);
+    vertical-align: top;
+  }
+}
+
+// A note beside the text: a tip, or a warning in amber.
+.callout {
+  padding: 10px 12px;
+  background: var(--row);
+  border-left: 3px solid var(--accent);
+  color: var(--text-2);
+
+  &.warn {
+    border-left-color: var(--warn);
+  }
+}
