@@ -1,3 +1,15 @@
+diff --git a/regamedll/game_shared/bot/bot.h b/regamedll/game_shared/bot/bot.h
+index 09b84ef..4776c72 100644
+--- a/regamedll/game_shared/bot/bot.h
++++ b/regamedll/game_shared/bot/bot.h
+@@ -441,4 +441,6 @@ inline CBot::BotRelationshipTeam CBot::BotRelationship(CBasePlayer *pTarget) con
+ extern const char *BotArgs[4];
+ extern bool UseBotArgs;
+ 
+-extern bool AreBotsAllowed();
++// Not extern: with an extern declaration, the Microsoft ABI emits the inline definition in cs_bot_manager.h
++// everywhere this is included, with its reference to the game's g_bAllowedCSBot
++bool AreBotsAllowed();
 diff --git a/regamedll/public/tier0/platform.h b/regamedll/public/tier0/platform.h
 index e1d3d28..1c291d8 100644
 --- a/regamedll/public/tier0/platform.h

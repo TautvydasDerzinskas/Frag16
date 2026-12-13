@@ -213,6 +213,15 @@ test("ReGameDLL's headers break into the debugger the MSVC way in a Windows buil
   assert.ok(lines.includes('#if (defined(__GNUC__) || defined(__clang__)) && !defined(_WIN32)'), 'raise(SIGTRAP) is POSIX only')
 })
 
+// The Microsoft ABI emits an inline function with an extern declaration in every file that includes it. bot.h declared
+// AreBotsAllowed extern, so war3_game.cpp carried its definition, which reads a global only the game library has, and
+// the Windows core failed to link.
+test("ReGameDLL's headers leave AreBotsAllowed inline in a Windows build", () => {
+  const lines = addedTo('regamedll.patch', 'regamedll/game_shared/bot/bot.h')
+  assert.ok(lines.includes('bool AreBotsAllowed();'))
+  assert.ok(!lines.includes('extern bool AreBotsAllowed();'))
+})
+
 // Metamod's POSIX code (dlopen, paths, the module handle) was switched from Linux to Apple for the Mac build. It must
 // cover both, with each one's plugins.ini platform name and library extension.
 test('Metamod keeps its POSIX code for Linux as well as Apple', () => {
