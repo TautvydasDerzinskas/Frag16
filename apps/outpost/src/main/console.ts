@@ -84,7 +84,7 @@ const HANDSHAKE = ['AINF', 'ADON', 'CHAN', 'PRNT']
 
 /**
  * Connects to the engine's XRCON console on loopback, retrying while the engine starts. Commands sent before it
- * connects wait and go in order. A peer that doesn't open with XRCON's handshake is dropped, so a command never
+ * connects wait and go in order, and so does a last command given to `close`; `close()` with none stops at once. A peer that doesn't open with XRCON's handshake is dropped, so a command never
  * reaches some other program that happens to hold the port. Its output frames are read and dropped: the log file
  * has the same lines, from the first one.
  */
@@ -126,8 +126,9 @@ export function xrconLink(port: number, report: (message: string) => void, retry
       socket = undefined
       const wasReady = ready
       ready = false
-      // The engine accepts one client and may not be listening yet: try again until the link is closed.
-      if (closing === null) retry = setTimeout(connect, wasReady ? 0 : retryMs)
+      // The engine accepts one client and may not be listening yet: try again until the link is closed, or, when it
+      // closed with a last command, until that command has gone.
+      if (closing === null || (typeof closing === 'string' && !wasReady)) retry = setTimeout(connect, wasReady ? 0 : retryMs)
     })
   }
 
@@ -139,9 +140,13 @@ export function xrconLink(port: number, report: (message: string) => void, retry
     },
     close(last) {
       closing = last
-      clearTimeout(retry)
       if (ready) flush()
-      else socket?.destroy()
+      // A last command (quit) waits for a console still starting, and goes after its handshake. The server kills the
+      // engine if it never comes.
+      else if (last === undefined) {
+        clearTimeout(retry)
+        socket?.destroy()
+      }
     }
   }
 }

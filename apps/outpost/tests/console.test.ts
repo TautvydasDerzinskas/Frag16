@@ -78,6 +78,29 @@ test('commands sent while the engine starts wait for its XRCON console, then go 
   assert.deepEqual(errors, [])
 })
 
+test('a server stopped while its engine starts still gets quit once the console answers', async t => {
+  const port = await freePort()
+  const link = xrconLink(port, () => {}, 20)
+  t.after(() => link.close())
+  link.send('yb_quota 2')
+  link.close('quit') // Stop pressed before the engine listens.
+  await delay(100)
+  const commands = await fakeXrcon(t, port)
+  await until(() => commands.length === 2)
+  assert.deepEqual(commands, ['yb_quota 2', 'quit'])
+})
+
+test('closing the link with no last command stops its retries at once', async t => {
+  const port = await freePort()
+  const link = xrconLink(port, () => {}, 20)
+  link.send('quit')
+  link.close()
+  await delay(100)
+  const commands = await fakeXrcon(t, port)
+  await delay(200)
+  assert.deepEqual(commands, [])
+})
+
 test('no command reaches a program on the port that is not an XRCON console', async t => {
   const port = await freePort()
   const commands = await fakeXrcon(t, port, false)
