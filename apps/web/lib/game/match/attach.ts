@@ -7,9 +7,11 @@ import { hudTextReader } from "../engine/hudText";
 import { hideSpectatorScreen, spectatorSource, type SpectatorSource } from "../engine/spectator";
 import { hookUserMessages, type MessageHooks, type MessageListener } from "../engine/userMessages";
 import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
+import { type ChatContext, type ChatDraft, readSayText, readTextMsg, sayTextLine, textMsgLine } from "./chat";
+import { gameWords, type Lexicon } from "./lexicon";
 import { decode, MessageReader, type MessageName } from "./messages";
 import { MatchStore } from "./store";
-import { watchedWar3 } from "./state";
+import { watchedWar3, withChat } from "./state";
 import { parseWar3Spec, ULTIMATE_ICONS } from "./war3";
 import { isZombieSlot } from "./zombie";
 
@@ -47,6 +49,22 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
   return false;
 }
 
+/**
+ * Players' chat, radio calls and plugins' chat lines go to our chat (chat.ts), so the game's own chat, which would sit
+ * under the HUD's bottom-left stack, stays empty. Anything else these messages carry stays the game's.
+ */
+export function chatListeners(store: MatchStore, context: ChatContext, now: () => number = Date.now): Record<"SayText" | "TextMsg", MessageListener> {
+  const take = (draft: ChatDraft | null) => {
+    if (!draft) return true;
+    store.update((s) => withChat(s, draft, now()));
+    return false;
+  };
+  return {
+    SayText: (bytes) => take(sayTextLine(readSayText(bytes), context)),
+    TextMsg: (bytes) => take(textMsgLine(readTextMsg(bytes), context)),
+  };
+}
+
 export function attachMatch(booted: Booted): MatchLink {
   const { runtime, engine } = booted;
   if (!runtime) throw new Error("The engine started without its runtime.");
@@ -81,14 +99,26 @@ export function attachMatch(booted: Booted): MatchLink {
     return false;
   };
 
+  // The game's words for chat and radio, read from its files the first time a line needs them.
+  const players = playerSource(runtime);
+  const readGameFile = (path: string) => engine.em!.FS.readFile(`/rodir/${path}`) as Uint8Array;
+  let words: Lexicon | undefined;
+  Object.assign(listeners, chatListeners(store, {
+    get words() {
+      return (words ??= gameWords(readGameFile));
+    },
+    nameOf: (index) => players?.read().find((p) => p.index === index)?.name,
+    teamOf: (index) => store.get().players[index]?.team,
+  }));
+
   hooks = hookUserMessages(runtime, listeners, (error) => console.warn("[game] HUD message:", error));
   hideStock();
   // The HUD's label shows whom a dead player watches, so the client's own spectator bars go.
   if (spectator && !hideSpectatorScreen(runtime)) console.warn("[game] The game's spectator screen stays: its Draw wasn't found.");
-  const pictures = picturesFrom(async (path) => engine.em!.FS.readFile(`/rodir/${path}`) as Uint8Array, blobUrl);
+  const pictures = picturesFrom(async (path) => readGameFile(path), blobUrl);
   return {
     store,
-    players: playerSource(runtime),
+    players,
     spectator,
     command: (text) => engine.Cmd_ExecuteString(text),
     hooked: hooks.hooked,

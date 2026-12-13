@@ -2,7 +2,8 @@
 // so the HUD can be looked at in every state without a game running. Pure, so each moment is tested.
 import type { PlayerInfo } from "../engine/players";
 import { SPEC } from "../engine/spectator";
-import { apply, initialState, type MatchState, watch, watchedWar3 } from "./state";
+import { type ChatDraft } from "./chat";
+import { apply, initialState, type MatchState, watch, watchedWar3, withChat } from "./state";
 import { parseWar3Spec } from "./war3";
 import { SLOTS } from "./zombie";
 
@@ -21,6 +22,7 @@ export const MOMENTS = {
   bomb: "Bomb planted",
   dead: "Dead, watching a teammate",
   deadWar3: "War3FT: dead, watching a teammate",
+  chat: "War3FT: chat and radio",
   countdown: "Zombie: countdown",
   human: "Zombie: human, mid-round",
   first: "Zombie: you're the first zombie",
@@ -84,6 +86,9 @@ function script(moment: Moment): [Message[], Message[]] {
         { name: "DeathMsg", data: { killer: 3, victim: PREVIEW_ME, headshot: true, weapon: "ak47" } },
         { name: "SpecHealth2", data: { health: 100, player: 7 } }, { name: "SpecHealth", data: { health: 64 } },
       ]];
+    case "chat":
+      return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } },
+        { name: "StatusText", data: { line: 0, text: "Undead Level: 3   XP: 420/600 Claw and Ring[2]" } }], []];
     case "bomb":
       // Planted just now, with the fuse Outpost's rules plugin sends (mp_c4timer 45).
       return [[...base, human], [{ name: "BombDrop", data: { planted: true } }, { name: "RoundTime", data: { seconds: 45 } }]];
@@ -116,6 +121,15 @@ function script(moment: Moment): [Message[], Message[]] {
   }
 }
 
+/** Chat and radio as they come in during a round: teammates, the other team, a plugin's line (chat.ts). */
+const CHAT: ChatDraft[] = [
+  { sender: 8, name: "Koala", team: "CT", tags: ["radio"], spans: [{ text: "Fire in the hole!", tone: "plain" }] },
+  { sender: 7, name: "Moss", team: "CT", tags: [], spans: [{ text: "two long, one is hurt", tone: "plain" }] },
+  { sender: 3, name: "Ghost", team: "T", tags: [], spans: [{ text: "who has the bomb lol", tone: "plain" }] },
+  { sender: 0, name: "", team: null, tags: [], spans: [{ text: "You're on a streak of 4!", tone: "plain" }] },
+  { sender: 8, name: "Koala", team: "CT", tags: ["team"], spans: [{ text: "saving, I have the AWP", tone: "plain" }] },
+];
+
 /** The match state at `now` for a moment. */
 export function previewState(moment: Moment, now: number): MatchState {
   const [past, recent] = script(moment);
@@ -125,7 +139,8 @@ export function previewState(moment: Moment, now: number): MatchState {
   const camera = dead ? watch(state, { mode: SPEC.inEye, target: 7 }) : state;
   const note = parseWar3Spec("Night Elf Level: 6   XP: 1840/2400\nItem: Claw and Ring x2\nCurrent Health: 64\nArmor: 100");
   const noted = moment === "deadWar3" && note ? watchedWar3(camera, 7, note) : camera;
-  return recent.reduce((s, m) => apply(s, m, now), noted);
+  const played = recent.reduce((s, m) => apply(s, m, now), noted);
+  return moment === "chat" ? CHAT.reduce((s, line, i) => withChat(s, line, now - (CHAT.length - i) * 900), played) : played;
 }
 
 export const isMoment = (value: string | undefined): value is Moment => value !== undefined && Object.hasOwn(MOMENTS, value);

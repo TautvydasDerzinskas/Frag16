@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { compile } from "sass";
 import { describe, expect, it } from "vitest";
+import { CHAT_SHOW_MS } from "../../../lib/game/match/chat";
 
 describe("in-game overlay styles", () => {
   const root = join(import.meta.dirname, "../../../../..");
@@ -92,6 +93,14 @@ describe("in-game overlay styles", () => {
     expect(motion).toMatch(/\.beat\s*\{\s*animation:\s*beat/);
     // …and nowhere else.
     expect(css.match(/\.beat\s*\{/g)).toHaveLength(1);
+  });
+
+  it("fades a chat line out just as Chat.tsx drops it, and only with motion", () => {
+    const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    const fade = motion.match(/chat-out\s+([\d.]+)s\s+ease-in\s+([\d.]+)s/);
+    expect(fade, "chat-out in the motion block").not.toBeNull();
+    expect((Number(fade![1]) + Number(fade![2])) * 1000).toBeCloseTo(CHAT_SHOW_MS);
+    expect(rule(".chatLine")).not.toMatch(/animation/);
   });
 });
 

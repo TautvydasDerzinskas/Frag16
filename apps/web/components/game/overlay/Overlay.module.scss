@@ -88,6 +88,80 @@ $shadow: 0 1px 0 #000;
     gap: 8px;
   }
 
+  // Chat and radio lines (design/hud-chat-war3.html, option A), at the top of the stack, so nothing in it can sit over
+  // them. Chat.tsx drops each line after eight seconds; with motion, it fades out in its last moments.
+  .chat {
+    display: grid;
+    gap: 3px;
+    justify-items: start;
+    max-inline-size: min(460px, 62cqw);
+  }
+
+  .chatLine {
+    margin: 0;
+    padding-block: 2px;
+    padding-inline: 7px 12px;
+    border-inline-start: 2px solid rgb(255 255 255 / 25%);
+    background: linear-gradient(90deg, rgb(20 22 18 / 78%) 60%, rgb(20 22 18 / 0%));
+    font: 13px/1.4 var(--ui);
+    color: #f2f4ee;
+    overflow-wrap: anywhere;
+
+    b {
+      margin-inline-end: 6px;
+    }
+  }
+
+  .chatRadio {
+    border-inline-start-color: var(--accent);
+
+    .chatText {
+      color: #efe2a0;
+    }
+  }
+
+  // The server's and plugins' own lines, without a sender.
+  .chatServer {
+    border-inline-start-color: rgb(255 255 255 / 10%);
+    color: rgb(242 244 238 / 88%);
+  }
+
+  .chatGreen {
+    color: var(--good);
+  }
+
+  .chatTag {
+    display: inline-block;
+    margin-inline-end: 6px;
+    padding-inline: 4px;
+    border-radius: 3px;
+    font: bold 9px/14px Verdana, sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    vertical-align: 1px;
+    text-shadow: none;
+  }
+
+  .tagRadio {
+    background: var(--accent);
+    color: #1e2119;
+  }
+
+  .tagTeam {
+    background: rgb(255 255 255 / 16%);
+    color: #fff;
+  }
+
+  .tagDead {
+    background: rgb(212 98 63 / 38%);
+    color: #ffc2ad;
+  }
+
+  .tagSpec {
+    background: rgb(255 255 255 / 10%);
+    color: rgb(255 255 255 / 75%);
+  }
+
   .status {
     max-inline-size: min(560px, 70cqw);
     font: bold 13px/1.35 var(--ui);
@@ -707,6 +781,26 @@ $shadow: 0 1px 0 #000;
 
     .pulse {
       animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    // A chat line slides in, and fades in the last 0.6 s of its eight (CHAT_SHOW_MS in chat.ts).
+    .chatLine {
+      animation:
+        chat-in 0.25s ease-out,
+        chat-out 0.6s ease-in 7.4s forwards;
+    }
+
+    @keyframes chat-in {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+    }
+
+    @keyframes chat-out {
+      to {
+        opacity: 0;
+      }
     }
 
     // The bomb clock in the fuse's last ten seconds, like the bomb's beeps.

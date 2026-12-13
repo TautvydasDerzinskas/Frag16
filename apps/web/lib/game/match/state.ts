@@ -1,5 +1,6 @@
 // The match as the in-game screens show it, built from the server's HUD messages by a pure reducer. Each part of
 // the state is replaced only when it changes, so a screen re-renders only for its own part.
+import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
 import { type Decoded, type MessageName, type TeamName } from "./messages";
 import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type TextMenu } from "./menu";
 import { parseWar3, ULTIMATE_ICONS, type War3Status } from "./war3";
@@ -57,6 +58,8 @@ export type MatchState = {
   kills: readonly Kill[];
   /** The camera of a dead player or a spectator. */
   spectator: Spectator;
+  /** The latest chat and radio lines, oldest first (chat.ts). */
+  chat: readonly ChatLine[];
 };
 
 export type Spectator = {
@@ -85,6 +88,7 @@ export const initialState = (): MatchState => ({
   zombie: null,
   kills: [],
   spectator: { mode: 0, target: 0, health: {}, war3: {} },
+  chat: [],
 });
 
 /**
@@ -232,6 +236,12 @@ function withWatchedHealth(state: MatchState, player: number, health: number): M
   const { spectator } = state;
   if (player < 1 || player > 32 || spectator.health[player] === health) return state;
   return { ...state, spectator: { ...spectator, health: { ...spectator.health, [player]: health } } };
+}
+
+/** Adds a chat or radio line, numbered after the last and timed `now`; only the last few are kept. */
+export function withChat(state: MatchState, draft: ChatDraft, now: number): MatchState {
+  const id = (state.chat.at(-1)?.id ?? 0) + 1;
+  return { ...state, chat: [...state.chat, { ...draft, id, at: now }].slice(-CHAT_KEPT) };
 }
 
 /** Takes War3FT's note on a player watched (parseWar3Spec). */

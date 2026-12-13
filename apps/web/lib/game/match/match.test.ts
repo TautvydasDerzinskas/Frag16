@@ -6,10 +6,12 @@ import { gameMenu, keyAllowed, nativeMenu, parseTextMenu } from "./menu";
 import { decode, MessageReader } from "./messages";
 import { scoreRows } from "./scoreboard";
 import { formatStatus } from "./statusBar";
-import { replacedByUs } from "./attach";
+import { chatListeners, replacedByUs } from "./attach";
+import { CHAT_KEPT, PRINT } from "./chat";
+import { lexicon } from "./lexicon";
 import { MatchStore } from "./store";
 import { parseWar3, parseWar3Spec } from "./war3";
-import { apply, BOMB_FUSE_WINDOW_MS, closeMenu, initialState, type MatchState, watchedWar3 } from "./state";
+import { apply, BOMB_FUSE_WINDOW_MS, closeMenu, initialState, type MatchState, watchedWar3, withChat } from "./state";
 import { decodeTga } from "./tga";
 
 /** Writes a message the way ReGameDLL does: bytes, little-endian shorts and longs, NUL-terminated strings. */
@@ -363,5 +365,41 @@ describe("War3FT panel", () => {
     store.dispatch({ name: "StatusText", data: { line: 0, text: "Blood Mage Level: 7   XP: 2950/3600 " } });
     expect(replacedByUs(store, "StatusIcon", icon("dmg_heat"))).toBe(true);
     expect(replacedByUs(store, "StatusIcon", icon("rescue"))).toBe(false);
+  });
+});
+
+describe("chat", () => {
+  const strings = (byte: number, ...parts: string[]) => Uint8Array.from([byte, ...parts.flatMap((p) => [...new TextEncoder().encode(p), 0])]);
+  const context = {
+    words: lexicon(new Map([["enemy_spotted", "Enemy spotted."]])),
+    nameOf: (i: number) => ({ 7: "Moss", 8: "Koala" })[i],
+    teamOf: () => "CT" as const,
+  };
+
+  it("takes players' chat and radio calls from the game, which then draws no chat of its own", () => {
+    const store = new MatchStore();
+    const hooks = chatListeners(store, context, () => 5000);
+    expect(hooks.SayText(strings(7, "#Cstrike_Chat_CT", "", "two long\n"))).toBe(false);
+    expect(hooks.TextMsg(strings(PRINT.radio, "8", "#Game_radio", "Koala", "#Enemy_spotted"))).toBe(false);
+    expect(store.get().chat).toMatchObject([
+      { id: 1, at: 5000, name: "Moss", tags: ["team"], spans: [{ text: "two long" }] },
+      { id: 2, at: 5000, name: "Koala", tags: ["radio"], spans: [{ text: "Enemy spotted." }] },
+    ]);
+  });
+
+  it("leaves the game the messages that aren't chat: the centre of the screen and its corner notices", () => {
+    const store = new MatchStore();
+    const hooks = chatListeners(store, context);
+    expect(hooks.TextMsg(strings(PRINT.center, "#Cant_buy"))).toBe(true);
+    expect(hooks.TextMsg(strings(PRINT.notify, "#Game_join_ct", "Moss"))).toBe(true);
+    expect(store.get().chat).toEqual([]);
+  });
+
+  it("keeps the last few lines, numbered in order", () => {
+    const draft = { sender: 0, name: "", team: null, tags: [], spans: [{ text: "hi", tone: "plain" as const }] };
+    let s = initialState();
+    for (let i = 0; i < CHAT_KEPT + 3; i++) s = withChat(s, draft, i);
+    expect(s.chat).toHaveLength(CHAT_KEPT);
+    expect(s.chat.map((l) => l.id)).toEqual(Array.from({ length: CHAT_KEPT }, (_, i) => i + 4));
   });
 });

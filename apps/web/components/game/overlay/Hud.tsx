@@ -1,7 +1,7 @@
 "use client";
 
 // The HUD, style C (broadcast): health and armour bottom left, the bomb and buy-zone flags above them, War3FT's
-// panel and the server's status line (target ID, a plugin's text) above those, scores and the round clock in a strip
+// panel, the server's status line (target ID, a plugin's text) and the chat above those, scores and the round clock in a strip
 // at the top, with a planted bomb's fuse burning along the top edge, money bottom right. Ammunition stays the game's
 // own: the flag that hides it also turns off weapon switching. Each part re-renders only when its own numbers change;
 // the clock ticks once a second on its own. On Zombie Plague servers the strip, health and money give way to
@@ -16,6 +16,7 @@ import { useMatch } from "@/lib/game/match/useMatch";
 import { watching } from "@/lib/game/match/watching";
 import { BombIcon, CartIcon, DefuserIcon } from "./icons";
 import { BoltIcon, ItemIcon, RaceEmblem } from "./war3Icons";
+import { Chat } from "./Chat";
 import { Clock } from "./Clock";
 import { FuseEdge } from "./FuseEdge";
 import { AmmoPacks, ZombieBanner, ZombieFeed, ZombieMeter, ZombieVignette, ZombieVitals } from "./ZombieHud";
@@ -174,6 +175,7 @@ export function Hud({ store, me, players, pictures }: { store: MatchStore; me: n
       <FuseEdge store={store} />
       {zombie && <><ZombieBanner store={store} me={me} players={players} pictures={pictures} /><ZombieFeed store={store} me={me} players={players} /></>}
       <div className={css.corner}>
+        <Chat store={store} />
         <StatusLine store={store} players={players} />
         {alive ? <><MyWar3 store={store} /><Flags store={store} />{zombie ? <ZombieVitals store={store} /> : <Vitals store={store} />}</> : <WatchedWar3 store={store} />}
       </div>
