@@ -96,12 +96,14 @@ def build(name, files, flags, link):
     includes = cxx_includes()
 
     def compile_one(item):
+        # A file given as (source, flags) compiles with those flags in place of the library's.
         index, source = item
+        source, own = source if isinstance(source, tuple) else (source, flags)
         obj = f'{name}-{index}.o'
         cpp = ['clang++', '-std=c++14', *includes]
         compiler = cpp if source.suffix == '.cpp' else ['clang', '-std=gnu11']
         run(*compiler, '-w', '-O1', '-DNDEBUG', '-fPIC', '-fno-strict-aliasing',
-            *flags, '-c', source, '-o', obj)
+            *own, '-c', source, '-o', obj)
         return obj
 
     with concurrent.futures.ThreadPoolExecutor(5) as pool:
@@ -123,8 +125,11 @@ def compile_native():
     pawn = ['-Iamxx/' + d for d in includes] + TARGET.defines + TARGET.flags + [
         '-DPAWN_CELL_SIZE=64', '-DHAVE_STDINT_H', '-DHAVE_I64', '-DPOSIX', '-DAMX_NOPROPLIST', '-DNO_ASM']
     core = sources('amxx/amxmodx') + sources('amxx/third_party/hashing') + sources('amxx/third_party/utf8rewind')
-    build('amxmodx' + lib, core + [HERE / 'war3.cpp'], sdk + pawn + ['-DAMXMODX_BUILD', '-DUTF8REWINDS_EXPORTS',
-          '-Iamxx/amxmodx'], shared + ['-lz'])
+    # War3FT's calls into the game compile against the game library's own ReGameDLL headers, apart from AMX Mod X's.
+    game = gamedata.compiler_flags(Path('regamedll/regamedll').resolve(), Path('war3_game').resolve())
+    war3 = [HERE / 'war3.cpp', (HERE / 'war3_game.cpp', TARGET.flags + game)]
+    build('amxmodx' + lib, core + war3, sdk + pawn + ['-DAMXMODX_BUILD', '-DUTF8REWINDS_EXPORTS', '-Iamxx/amxmodx'],
+          shared + ['-lz'])
     csx = 'amxx/modules/cstrike/csx'
     build('csx' + TARGET.module, sources(csx), sdk + pawn + ['-I' + csx], shared)
     # The CStrike module reaches the game through the ReGameDLL API. Its x86 detours build but never run.

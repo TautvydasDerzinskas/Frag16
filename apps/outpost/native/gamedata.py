@@ -64,6 +64,15 @@ def program(pairs):
     return '\n'.join(lines) + '\n', first
 
 
+def compiler_flags(regamedll, work):
+    """clang++ flags that compile against ReGameDLL's headers (at regamedll) as the game library was built. Writes the
+    version header they include into work."""
+    work = Path(work)
+    (work / 'version').mkdir(parents=True, exist_ok=True)
+    (work / 'version/appversion.h').write_text('#pragma once\n#define APP_VERSION "outpost-gamedata"\n')
+    return ['-I' + str(work), *('-I' + str(Path(regamedll) / d) for d in INCLUDES), *('-D' + d for d in DEFINES)]
+
+
 def measure(pairs, regamedll):
     """Compiles a program that prints each member's offset and size. Returns {(class, member): (offset, size)}."""
     # On macOS the C++ headers are in the SDK. Elsewhere clang++ finds its own.
@@ -74,11 +83,8 @@ def measure(pairs, regamedll):
         system = []
     with tempfile.TemporaryDirectory() as work:
         work = Path(work)
-        (work / 'version').mkdir()
-        (work / 'version/appversion.h').write_text('#pragma once\n#define APP_VERSION "outpost-gamedata"\n')
-        flags = ['clang++', '-std=c++14', *system, '-w', '-Wno-invalid-offsetof',
-                 '-ferror-limit=0', '-I' + str(work), *('-I' + str(regamedll / d) for d in INCLUDES),
-                 *('-D' + d for d in DEFINES)]
+        flags = ['clang++', '-std=c++14', *system, '-w', '-Wno-invalid-offsetof', '-ferror-limit=0',
+                 *compiler_flags(regamedll, work)]
         wanted = list(pairs)
         while True:
             text, first = program(wanted)

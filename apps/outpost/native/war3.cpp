@@ -1,16 +1,20 @@
 // Outpost War3FT adapter. GPL-3.0-or-later.
-// ReGameDLL methods avoid the private, 32-bit player offsets in AMXX CStrike.
+// War3FT calls these natives in place of the 32-bit player offsets upstream writes. Calls into the game go through
+// war3_game.cpp, which is compiled against the game library's own ReGameDLL headers.
 #include "amxmodx.h"
-#include <resdk/cstrike/regamedll_api.h>
-#include <dlfcn.h>
+#include "CGameConfigs.h"
+#include <resdk/cstrike/regamedll_const.h>
+
+extern "C" {
+size_t war3_game_shield_offset();
+void war3_game_account(void *player, int amount, bool track);
+void war3_game_respawn(void *player);
+bool war3_game_shield(void *player);
+void war3_game_reset_model(void *player, bool c4);
+}
 
 namespace {
 struct Game {
-    void (*account)(void *, int, RewardType, bool);
-    void (*respawn)(void *);
-    bool (*shield)(void *);
-    void (*setModel)(void *, char *, char *);
-    void (*resetModel)(void *, int);
     int trace;
     bool active;
 } game;
@@ -23,19 +27,11 @@ edict_t *client(cell id) {
 
 cell enable(AMX *, cell *) {
     if (game.active) return 1;
-    // The game library (cs_arm64.dylib, cs_amd64.so), which exports these CBasePlayer methods. The system names the
-    // library that holds one of its functions, so no path has to match the one Metamod loaded it by.
-    auto spawn = gpGamedllFuncs && gpGamedllFuncs->dllapi_table ? gpGamedllFuncs->dllapi_table->pfnSpawn : nullptr;
-    Dl_info info;
-    auto lib = spawn && dladdr(reinterpret_cast<void *>(spawn), &info) ? dlopen(info.dli_fname, RTLD_NOW | RTLD_NOLOAD) : nullptr;
-    if (!lib) return 0;
-    game.account = reinterpret_cast<decltype(game.account)>(dlsym(lib, "_ZN11CBasePlayer10AddAccountEi10RewardTypeb"));
-    game.respawn = reinterpret_cast<decltype(game.respawn)>(dlsym(lib, "_ZN11CBasePlayer12RoundRespawnEv"));
-    game.shield = reinterpret_cast<decltype(game.shield)>(dlsym(lib, "_ZN11CBasePlayer9HasShieldEv"));
-    game.setModel = reinterpret_cast<decltype(game.setModel)>(dlsym(lib, "_ZN11CBasePlayer22SetClientUserInfoModelEPcS0_"));
-    game.resetModel = reinterpret_cast<decltype(game.resetModel)>(dlsym(lib, "_ZN11CBasePlayer14SetPlayerModelEi"));
-    dlclose(lib);
-    if (!game.account || !game.respawn || !game.shield || !game.setModel || !game.resetModel) return 0;
+    // The calls fit only the game library war3_game.cpp was compiled for. Outpost installs the gamedata only for that
+    // library, so the shield flag must sit where the installed gamedata says.
+    TypeDescription shield;
+    if (!CommonConfig || !CommonConfig->GetOffsetByClass("CBasePlayer", "m_bOwnsShield", &shield) ||
+        shield.fieldOffset < 0 || size_t(shield.fieldOffset) != war3_game_shield_offset()) return 0;
     game.trace = registerForward("TRIGGER_TraceLine", ET_STOP, FP_CELL, FP_CELL, FP_CELL, FP_DONE);
     game.active = game.trace >= 0;
     return game.active;
@@ -44,26 +40,32 @@ cell enable(AMX *, cell *) {
 cell account(AMX *, cell *args) {
     auto p = client(args[1]);
     if (!p) return 0;
-    game.account(p->pvPrivateData, args[2], RT_NONE, args[3] != 0);
+    war3_game_account(p->pvPrivateData, args[2], args[3] != 0);
     return 1;
 }
 cell respawn(AMX *, cell *args) {
     auto p = client(args[1]);
     if (!p) return 0;
-    game.respawn(p->pvPrivateData);
+    war3_game_respawn(p->pvPrivateData);
     return 1;
 }
 cell shield(AMX *, cell *args) {
     auto p = client(args[1]);
-    return p && game.shield(p->pvPrivateData);
+    return p && war3_game_shield(p->pvPrivateData);
 }
 cell model(AMX *amx, cell *args) {
     auto p = client(args[1]);
     if (!p) return 0;
     int len;
     auto name = get_amxstring(amx, args[2], 0, len);
-    if (!len) game.resetModel(p->pvPrivateData, (p->v.weapons & (1 << WEAPON_C4)) != 0);
-    else if (len < 32) game.setModel(p->pvPrivateData, g_engfuncs.pfnGetInfoKeyBuffer(p), name);
+    if (!len) {
+        war3_game_reset_model(p->pvPrivateData, (p->v.weapons & (1 << WEAPON_C4)) != 0);
+    } else if (len < 32) {
+        // As the game's SetClientUserInfoModel does: the userinfo key, written only when it changes.
+        auto info = g_engfuncs.pfnGetInfoKeyBuffer(p);
+        if (strcmp(g_engfuncs.pfnInfoKeyValue(info, "model"), name) != 0)
+            g_engfuncs.pfnSetClientKeyValue(ENTINDEX(p), info, "model", name);
+    }
     return 1;
 }
 cell clearInflictor(AMX *, cell *args) {
