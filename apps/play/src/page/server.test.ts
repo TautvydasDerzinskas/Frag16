@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { adminKeyName } from "../../../web/lib/game/adminKey";
 import { defaultSetup, writeSetup } from "../../../web/lib/game/setup/setup";
-import { loadServer, loadSetup, playerName, renameLegacyKeys, socketUrl } from "./server";
+import { countPlayers, loadServer, loadSetup, playerName, renameLegacyKeys, socketUrl } from "./server";
 
 const server = { name: "My server", map: "de_dust2", players: 3, slots: 12, amxx: true, port: 27015 };
 const answer = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status });
@@ -36,6 +36,18 @@ describe("the play page's start", () => {
       kind: "offline",
       message: "Frag16 Server didn't answer. Check that its container is running.",
     });
+  });
+
+  it("reads the player count for a wait on a full server, fresh each time and stoppable", async () => {
+    const asked: RequestInit[] = [];
+    const stop = new AbortController();
+    const get = async (_url: string, init: RequestInit) => {
+      asked.push(init);
+      return new Response(JSON.stringify({ ...server, players: 12 }), { status: 200 });
+    };
+    expect(await countPlayers(get, stop.signal)).toEqual({ players: 12, slots: 12, map: "de_dust2" });
+    expect(asked).toEqual([{ cache: "no-store", signal: stop.signal }]);
+    expect(await countPlayers(answer(503, { error: "The server isn't running." }), stop.signal)).toBeNull();
   });
 
   it("finds the bridge beside the page, over TLS when the page is", () => {

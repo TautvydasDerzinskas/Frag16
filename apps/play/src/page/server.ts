@@ -7,6 +7,7 @@ import type { GameServerInfo } from "@/components/game/GameScreen";
 import { adminKeyName } from "../../../web/lib/game/adminKey";
 import { usablePicture } from "../../../web/lib/game/setup/profileStore";
 import { type PlaySetup, readSetup } from "../../../web/lib/game/setup/setup";
+import type { SlotCount } from "../../../web/lib/game/slotWait";
 import { DEFAULT_SPRAY } from "../../../web/lib/game/setup/spray";
 
 /** server.json: apps/server/src/web/play.ts PlayServer. */
@@ -39,6 +40,20 @@ export async function loadServer(get: (url: string) => Promise<Response>): Promi
     return { kind: "offline", message: `Frag16 Server couldn't say which server to join (${res.status}).` };
   // One Frag16 Server runs one server, and the browser keeps the admin secret per origin anyway.
   return { kind: "ready", server: { id: SERVER_ID, region: "Frag16 Server", ...parsed.data } };
+}
+
+/**
+ * The server's player count and map now, for waiting out a full server: Frag16 Server refreshes server.json from the
+ * game server every 2 s, so reading it asks the game server nothing. Null when it can't say (stopped, unreachable).
+ */
+export async function countPlayers(
+  get: (url: string, init: RequestInit) => Promise<Response>,
+  signal: AbortSignal,
+): Promise<SlotCount | null> {
+  const load = await loadServer((url) => get(url, { cache: "no-store", signal }));
+  if (load.kind === "offline") return null;
+  const { players, slots, map } = load.server;
+  return { players, slots, map };
 }
 
 /** The bridge's WebSocket address, beside the page: ws:// or wss:// as the page was loaded. */

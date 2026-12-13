@@ -6,7 +6,12 @@
  * One look at the server's player count, as the play page reads it from Frag16 Server's server.json. Bots count as
  * players, but YaPB always keeps one slot free for a person (yb_autovacate), so a full count is full of people.
  */
-export type SlotCount = { players: number; slots: number };
+export type SlotCount = {
+  players: number;
+  slots: number;
+  /** The map it's on, where the page can tell: a try on a new map gets that map's files first. */
+  map?: string;
+};
 
 /** How one try to join ended: in the server, or turned down again for a reason that passes (no slot, too busy). */
 export type TryResult = "joined" | "refused";
@@ -70,9 +75,17 @@ export function nextStep(
 export type WaitOptions = {
   /** Reads the player count, where the page can. A null or a throw means it couldn't tell this time. */
   look?: (signal: AbortSignal) => Promise<SlotCount | null>;
-  /** One try to join. Throws for a refusal that won't pass (a password, a ban) or anything else that ends the join. */
-  tryJoin: (signal: AbortSignal) => Promise<TryResult>;
-  /** Tries already turned down when the wait begins: 1 after a join found the server full, 0 after a look did. */
+  /**
+   * One try to join, given the last look at the count (null without one). Throws for a refusal that won't pass (a
+   * password, a ban) or anything else that ends the join.
+   */
+  tryJoin: (signal: AbortSignal, count: SlotCount | null) => Promise<TryResult>;
+  /** Tries made before the wait began, counted in its attempts: 1 for the join that found the server full. */
+  tried?: number;
+  /**
+   * Of those, how many in a row were turned down just now, which holds the first try back for their backoff. 0 when
+   * the player starts the wait themselves, some time after the refusal: it then tries as soon as a slot shows free.
+   */
   refused?: number;
   /** Cancels the wait: it rejects with the signal's reason, between steps or during one. */
   signal: AbortSignal;
@@ -92,7 +105,7 @@ export async function waitForSlot(opts: WaitOptions): Promise<WaitResult> {
   const since = now();
   const status: WaitStatus = {
     since,
-    attempts: refusals,
+    attempts: opts.tried ?? 0,
     count: null,
     trying: false,
     nextTryAt: refusals > 0 ? since + backoff(refusals, policy, random) : since,
@@ -112,7 +125,7 @@ export async function waitForSlot(opts: WaitOptions): Promise<WaitResult> {
     status.attempts++;
     status.trying = true;
     emit();
-    const result = await opts.tryJoin(signal);
+    const result = await opts.tryJoin(signal, status.count);
     status.trying = false;
     if (result === "joined") return { attempts: status.attempts, waitedMs: now() - since };
     refusals++;

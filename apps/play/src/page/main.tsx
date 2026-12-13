@@ -7,7 +7,7 @@ import { memoryStorage, openProfileBook } from "../../../web/lib/game/setup/prof
 import { touchesProfiles } from "../../../web/lib/game/setup/profileStore";
 import { Offline } from "./Offline";
 import { profileStorage } from "./profiles";
-import { loadServer, renameLegacyKeys, SERVER_ID, socketUrl } from "./server";
+import { countPlayers, loadServer, renameLegacyKeys, SERVER_ID, socketUrl } from "./server";
 
 /** The page's storage, or null where the browser refuses it (some private windows throw on access). */
 function pageStorage(): Storage | null {
@@ -58,6 +58,7 @@ else {
       contentBase="content/"
       bridge={{ kind: "server", url: socketUrl(location.href) }}
       exit={exit}
+      countPlayers={(signal) => countPlayers((url, init) => fetch(url, init), signal)}
       setup={{ book }}
     />,
   );

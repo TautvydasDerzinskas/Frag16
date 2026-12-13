@@ -102,6 +102,7 @@ describe("waiting for a slot", () => {
     const result = await waitForSlot({
       look: counts(free),
       tryJoin,
+      tried: 1,
       refused: 1,
       signal: new AbortController().signal,
       onStatus: (s) => statuses.push(s),
@@ -122,6 +123,7 @@ describe("waiting for a slot", () => {
     const tryJoin = tries("refused", "refused", "joined");
     const result = await waitForSlot({
       tryJoin,
+      tried: 1,
       refused: 1,
       signal: new AbortController().signal,
       onStatus: () => {},
@@ -133,6 +135,25 @@ describe("waiting for a slot", () => {
     expect(result).toEqual({ attempts: 4, waitedMs: 23_750 });
   });
 
+  it("tries at once when the player starts the wait and a slot shows free, passing the count on", async () => {
+    const t = fakeTime();
+    const tryJoin = vi.fn(async (_signal: AbortSignal, _count: SlotCount | null): Promise<TryResult> => "joined");
+    const onFree = { players: 20, slots: 22, map: "de_inferno" };
+    const result = await waitForSlot({
+      look: counts(onFree),
+      tryJoin,
+      tried: 1,
+      signal: new AbortController().signal,
+      onStatus: () => {},
+      now: t.now,
+      sleep: t.sleep,
+      random: even,
+    });
+    expect(t.time.sleeps).toEqual([]);
+    expect(tryJoin).toHaveBeenCalledWith(expect.any(AbortSignal), onFree);
+    expect(result).toEqual({ attempts: 2, waitedMs: 0 });
+  });
+
   it("treats a look that fails as not knowing, and tries on the backoff", async () => {
     const t = fakeTime();
     const look = vi.fn(async (): Promise<SlotCount | null> => {
@@ -141,6 +162,7 @@ describe("waiting for a slot", () => {
     const result = await waitForSlot({
       look,
       tryJoin: tries("joined"),
+      tried: 1,
       refused: 1,
       signal: new AbortController().signal,
       onStatus: () => {},

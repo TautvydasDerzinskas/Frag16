@@ -1,0 +1,87 @@
+// Waiting out a full server (design/join-full-server.html, option A): the slots as a row of cells, the time and the
+// tries, in the Couldn't join window.
+@use "@frag16/theme/scss" as theme;
+
+.window {
+  p {
+    margin: 0;
+  }
+}
+
+.note {
+  border-inline-start: 3px solid var(--warn);
+}
+
+.slots {
+  display: grid;
+  gap: 4px;
+}
+
+.count {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+
+  b {
+    color: var(--bright);
+  }
+}
+
+.state {
+  font-size: 11px;
+  color: var(--good);
+
+  .full & {
+    color: var(--warn);
+  }
+}
+
+.cells {
+  display: grid;
+  grid-template-columns: repeat(var(--slots), minmax(0, 1fr));
+  gap: 2px;
+
+  i {
+    block-size: 12px;
+    background: var(--good-bg);
+    @include theme.sunken;
+  }
+
+  .taken {
+    background: var(--accent);
+    @include theme.raised;
+
+    .full & {
+      background: var(--warn);
+    }
+  }
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+
+  b {
+    color: var(--bright);
+  }
+}
+
+.trying {
+  color: var(--good);
+  font-weight: bold;
+}
+
+.key {
+  padding: 0 3px;
+  border: 1px solid currentColor;
+  font: 10px var(--ui);
+  opacity: 0.7;
+
+  @include theme.narrow {
+    display: none;
+  }
+}

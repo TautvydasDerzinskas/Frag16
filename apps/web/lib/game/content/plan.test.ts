@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { engineModules } from "@frag16/protocol";
-import { isMapFile, overall, planJoin } from "./plan";
+import { isMapFile, missingFiles, overall, planJoin } from "./plan";
 
 const h = (c: string) => c.repeat(64);
 const manifest = {
@@ -16,6 +16,23 @@ const manifest = {
   ],
   custom: [{ path: "cstrike/sound/frag16/headshot9.wav", size: 70, sha256: h("f") }],
 };
+
+describe("a new map for a running engine", () => {
+  it("adds only the files it doesn't hold, and no engine modules", () => {
+    const written = new Map([
+      ["cstrike/models/v_ak47.mdl", h("a")],
+      ["cstrike/sound/radio/go.wav", h("b")],
+      // The same name with other bytes: another map's trimmed WAD.
+      ["valve/halflife.wad", h("9")],
+    ]);
+    expect(missingFiles(planJoin(manifest, new Set()).items, written).map((i) => i.target)).toEqual([
+      { kind: "file", path: "cstrike/maps/de_dust2.bsp" },
+      { kind: "file", path: "cstrike/sound/frag16/headshot9.wav" },
+      { kind: "file", path: "valve/halflife.wad" },
+      { kind: "file", path: "cstrike/gfx/env/desup.tga" },
+    ]);
+  });
+});
 
 describe("join plan", () => {
   it("puts engine modules first, then shared files, then the map and the server's own files", () => {

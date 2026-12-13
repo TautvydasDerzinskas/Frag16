@@ -1,7 +1,8 @@
 "use client";
 
 // The game screen (design C): the game fills the window; a loading view covers it until we're in the match.
-// Esc opens a small pause bar instead of the engine's own menu.
+// Esc opens a small pause bar instead of the engine's own menu. A full server offers Keep trying, which waits for a
+// slot in the engine already running (design/join-full-server.html, option A).
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { adminKey } from "@/lib/game/adminKey";
@@ -9,13 +10,17 @@ import { type Engine, stopEngine } from "@/lib/game/engine/boot";
 import { attachMatch, type MatchLink } from "@/lib/game/match/attach";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
-import { describe, type JoinAdmin, type JoinSetup, joinServer, type JoinStatus } from "@/lib/game/session";
+import { type Chime, prepareChime } from "@/lib/game/chime";
+import { describe, type JoinAdmin, type JoinSetup, joinServer, type JoinStatus, ServerFull } from "@/lib/game/session";
 import { joinSetupFor, sprayPng } from "@/lib/game/setup/join";
 import { keepFps, type ProfileBook } from "@/lib/game/setup/profileBook";
 import type { PlaySetup } from "@/lib/game/setup/setup";
+import type { SlotCount, WaitStatus } from "@/lib/game/slotWait";
 import { openTransport, type BridgeTarget } from "@/lib/game/transport/open";
+import { titleUntilSeen, waitTitle } from "@/lib/game/waitView";
 import { LogoIcon } from "../Icons";
 import { FullscreenButton, toggleFullscreen } from "./FullscreenButton";
+import { FullServerWindow } from "./FullServerWindow";
 import { LoadingView, MapBackdrop } from "./LoadingView";
 import { GameOverlay } from "./overlay/GameOverlay";
 import { PlayStart } from "./setup/PlayStart";
@@ -51,13 +56,19 @@ type Props = {
   bridge: BridgeTarget;
   exit: GameExit;
   setup?: GameSetup;
+  /** Reads the server's player count now, for waiting out a full server; without it, the wait tries on a backoff. */
+  countPlayers?: (signal: AbortSignal) => Promise<SlotCount | null>;
 };
 
 type Phase =
   | { kind: "loading" }
   | { kind: "playing" }
   | { kind: "failed"; message: string }
-  | { kind: "ended"; message: string };
+  | { kind: "ended"; message: string }
+  /** Turned down for now, with Keep trying; the engine stays up. `waited`: how long a wait went on, once stopped. */
+  | { kind: "full"; refusal: ServerFull; count: SlotCount | null; waited?: number }
+  /** Waiting for a slot after Keep trying. */
+  | { kind: "waiting"; refusal: ServerFull; count: SlotCount | null; status: WaitStatus | null };
 
 const initial: JoinStatus = {
   stage: "engine",
@@ -90,7 +101,7 @@ function AdminMenuButton({ store, onOpen }: { store: MatchStore; onOpen: () => v
   );
 }
 
-export function GameScreen({ server, name, guest, loginHref, contentBase, bridge, exit, setup }: Props) {
+export function GameScreen({ server, name, guest, loginHref, contentBase, bridge, exit, setup, countPlayers }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | undefined>(undefined);
   const [match, setMatch] = useState<MatchLink | undefined>(undefined);
@@ -106,6 +117,13 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
     setup ? undefined : Promise.resolve({ name }),
   );
   const [player, setPlayer] = useState(name);
+  // Waiting out a full server: the join's clean-up for when it ends after all, the wait's Stop waiting, the chime for
+  // getting in (opened on the Keep trying click, as browsers ask), and whether the player got in after a wait.
+  const closeJoin = useRef<() => void>(() => {});
+  const stopWait = useRef<AbortController | undefined>(undefined);
+  const chime = useRef<Chime | undefined>(undefined);
+  const [arrived, setArrived] = useState(false);
+  const baseTitle = useRef<string | undefined>(undefined);
   // The FPS counter, from the setup window's box; Shift+F or F8 in the game turns it on and off, and that is kept.
   const [fps, setFps] = useState(false);
   // The player profile playing, which keeps the FPS counter's switch.
@@ -121,11 +139,27 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
     });
   }, []);
 
+  /** The Couldn't join window with Keep trying, and one look at the count for its slots. */
+  const showFull = useCallback(
+    (refusal: ServerFull) => {
+      setPhase({ kind: "full", refusal, count: null });
+      countPlayers?.(new AbortController().signal).then(
+        (count) => setPhase((p) => (p.kind === "full" && p.refusal === refusal ? { ...p, count } : p)),
+        () => {},
+      );
+    },
+    [countPlayers],
+  );
+
   useEffect(() => {
     if (started || !canvas.current || !ready) return;
     started = true;
     const abort = new AbortController();
     const link = openTransport(bridge);
+    closeJoin.current = () => {
+      abort.abort();
+      link.close();
+    };
     joinServer({
       canvas: canvas.current,
       contentBase,
@@ -152,12 +186,13 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
         canvas.current?.focus();
       },
       (error: unknown) => {
-        abort.abort();
-        link.close();
+        // Full or busy: the engine and its link stay up for Keep trying.
+        if (error instanceof ServerFull) return showFull(error);
+        closeJoin.current();
         setPhase({ kind: "failed", message: describe(error) });
       },
     );
-  }, [bridge, contentBase, onStatus, ready, server.id, server.map]);
+  }, [bridge, contentBase, onStatus, ready, server.id, server.map, showFull]);
 
   // The profile's admin secret and password join with it, in place of the browser's secret.
   const onPlay = (picked: PlaySetup, picture: string | null, admin: JoinAdmin, profile: string) => {
@@ -175,6 +210,56 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
       ),
     );
   };
+
+  const keepTrying = (refusal: ServerFull, count: SlotCount | null) => {
+    const stop = new AbortController();
+    stopWait.current = stop;
+    chime.current ??= prepareChime();
+    setPhase({ kind: "waiting", refusal, count, status: null });
+    refusal
+      .keepTrying({
+        look: countPlayers,
+        signal: stop.signal,
+        onWait: (status) =>
+          setPhase((p) =>
+            p.kind === "waiting" && p.refusal === refusal ? { ...p, status, count: status.count ?? p.count } : p,
+          ),
+        onJoining: () => setPhase({ kind: "loading" }),
+      })
+      .then(
+        (e) => {
+          engine.current = e;
+          setPhase({ kind: "playing" });
+          setArrived(true);
+          canvas.current?.focus();
+          chime.current?.play();
+        },
+        (error: unknown) => {
+          // Stop waiting: its button already brought the window back.
+          if (stop.signal.aborted) return;
+          closeJoin.current();
+          setPhase({ kind: "failed", message: describe(error) });
+        },
+      );
+  };
+  const stopWaiting = useCallback(() => {
+    const stop = stopWait.current;
+    if (!stop || stop.signal.aborted) return;
+    stop.abort(new Error("Stopped waiting for a slot."));
+    setPhase((p) => {
+      if (p.kind !== "waiting") return p;
+      const waited = p.status ? Date.now() - p.status.since : undefined;
+      return { kind: "full", refusal: p.refusal, count: p.count, waited };
+    });
+  }, []);
+
+  // The tab says the page is waiting for a slot, and once in after a wait, says so until the player looks at it.
+  useEffect(() => {
+    const base = (baseTitle.current ??= document.title);
+    if (phase.kind === "waiting") document.title = waitTitle(base, "waiting");
+    else if (phase.kind === "playing" && arrived) return titleUntilSeen(document, waitTitle(base, "in"), base);
+    else document.title = base;
+  }, [phase.kind, arrived]);
 
   // Esc pauses (the browser releases the mouse on its own); the engine never sees it. With our in-game screens on,
   // their key handler does this, since Esc first closes a screen of ours.
@@ -238,7 +323,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
         />
       )}
       {phase.kind === "loading" && !ready && <MapBackdrop map={server.map} />}
-      {phase.kind === "loading" && ready && (
+      {(phase.kind === "loading" || phase.kind === "full" || phase.kind === "waiting") && ready && (
         <LoadingView
           server={server}
           status={status}
@@ -281,6 +366,20 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
         </div>
       )}
       {(phase.kind === "loading" || phase.kind === "playing") && <FullscreenButton onEnter={focusGame} />}
+      {(phase.kind === "full" || phase.kind === "waiting") && (
+        <div className={css.end}>
+          <FullServerWindow
+            server={server}
+            why={phase.refusal.why}
+            count={phase.count}
+            wait={phase.kind === "waiting" ? phase.status : undefined}
+            waited={phase.kind === "full" ? phase.waited : undefined}
+            exit={exit}
+            onKeepTrying={() => keepTrying(phase.refusal, phase.count)}
+            onStop={stopWaiting}
+          />
+        </div>
+      )}
       {(phase.kind === "failed" || phase.kind === "ended") && (
         <div className={css.end}>
           <section className="win raised" aria-label={phase.kind === "failed" ? "Couldn't join" : "Left the server"}>

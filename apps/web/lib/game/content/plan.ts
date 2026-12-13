@@ -74,6 +74,15 @@ export function planJoin(manifest: ContentManifest, cachedHashes: ReadonlySet<st
   return { items, bytes };
 }
 
+/**
+ * The files of a plan that an engine already running doesn't have, by path and fingerprint: what it needs for a new
+ * map when it holds another's (a map's trimmed WADs keep their names). `written` maps each path it has to the SHA-256
+ * written there. Engine modules are left out: the engine has started.
+ */
+export function missingFiles(items: readonly Item[], written: ReadonlyMap<string, string>): Item[] {
+  return items.filter((item) => item.target.kind === "file" && written.get(item.target.path) !== item.sha256);
+}
+
 /** Width of each stage on the segmented bar (design C: engine 1, game files 3, map 1, connect 1). */
 export const stageWeights: Record<Stage, number> = { engine: 1, files: 3, map: 1, connect: 1 };
 
