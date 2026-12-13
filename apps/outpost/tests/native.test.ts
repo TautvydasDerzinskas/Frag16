@@ -99,6 +99,18 @@ test("the cstrike module's gamedata keeps upstream's buy aliases and leaves out 
   assert.match(kept, /^"Games"\n\{\n\t"#default"/)
 })
 
+// The program that measures offsets makes private members public to reach them. GCC's C++ library (on Linux) fails to
+// compile once that reaches its own headers, so they come first.
+test("the gamedata program includes the C++ library before it makes ReGameDLL's members public", () => {
+  const lines = gamedata('gamedata.program([("CBasePlayer", "m_iAccount")])[0]', '').split('\n')
+  const define = lines.indexOf('#define private public')
+  const includes = lines.flatMap((line, index) => line.startsWith('#include <') ? [index] : [])
+  assert.ok(define > 0 && includes.length >= 10)
+  assert.ok(includes.every(index => index < define), 'every library header comes before the redefinition')
+  assert.ok(lines.includes('#include <sstream>'))
+  assert.ok(lines.indexOf('#include "precompiled.h"') > define)
+})
+
 // Upstream's member offsets, one per platform, as in entities.games/cstrike/offsets-cbaseplayer.txt.
 const MEMBER_GAMEDATA = `"Games"
 {

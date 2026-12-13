@@ -47,6 +47,23 @@ def members(text):
             yield (section.group(1), member.group(1)), size and size * int(count.group(1) if count else 1)
 
 
+# The C++ library headers ReGameDLL's headers include. They are included before private members are made public, so
+# the redefinition reaches only ReGameDLL's classes: GCC's library declares members private and then public again,
+# which the compiler refuses once both say public.
+STANDARD = ['algorithm', 'cstddef', 'cstdio', 'deque', 'fstream', 'functional', 'iomanip', 'list', 'map', 'sstream',
+            'string', 'type_traits', 'vector']
+
+
+def program(pairs):
+    """A program that prints the offset and size of each (class, member), and the line of the first member."""
+    lines = [f'#include <{header}>' for header in STANDARD]
+    lines += ['#define private public', '#define protected public', '#include "precompiled.h"', 'int main() {']
+    first = len(lines) + 1
+    lines += [f'\tprintf("%zu %zu\\n", offsetof({c}, {m}), sizeof((({c} *)0)->{m}));' for c, m in pairs]
+    lines.append('\treturn 0;\n}')
+    return '\n'.join(lines) + '\n', first
+
+
 def measure(pairs, regamedll):
     """Compiles a program that prints each member's offset and size. Returns {(class, member): (offset, size)}."""
     # On macOS the C++ headers are in the SDK. Elsewhere clang++ finds its own.
@@ -64,12 +81,8 @@ def measure(pairs, regamedll):
                  *('-D' + d for d in DEFINES)]
         wanted = list(pairs)
         while True:
-            lines = ['#define private public', '#define protected public', '#include "precompiled.h"',
-                     '#include <cstdio>', '#include <cstddef>', 'int main() {']
-            first = len(lines) + 1
-            lines += [f'\tprintf("%zu %zu\\n", offsetof({c}, {m}), sizeof((({c} *)0)->{m}));' for c, m in wanted]
-            lines.append('\treturn 0;\n}')
-            (work / 'offsets.cpp').write_text('\n'.join(lines) + '\n')
+            text, first = program(wanted)
+            (work / 'offsets.cpp').write_text(text)
             result = subprocess.run([*flags, 'offsets.cpp', '-o', 'offsets'], cwd=work, capture_output=True, text=True)
             if result.returncode == 0:
                 break
