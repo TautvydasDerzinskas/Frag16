@@ -14,6 +14,9 @@
 #define OA_SLOT 44
 // A moderator's longest ban, in minutes.
 #define OA_MODERATOR_BAN 1440
+// The most characters of entries on one oa_list line. AMX Mod X cuts a console line it sends a player at 125 bytes, and
+// each line starts "[oa] p" or "[oa] m".
+#define OA_LIST_LINE 119
 // A map vote's length, in seconds, and the most maps on it.
 #define OA_VOTE_TIME 20
 #define OA_VOTE_MAPS 5
@@ -107,4 +110,13 @@ stock oa_vote_winner(const votes[], count)
 		if (votes[i] > 0 && (best < 0 || votes[i] > votes[best]))
 			best = i
 	return best
+}
+
+// Adds an entry to an oa_list line; false, adding nothing, when the line is too full and must be sent first.
+stock bool:oa_pack(line[], const entry[])
+{
+	if (strlen(line) + strlen(entry) > OA_LIST_LINE)
+		return false
+	add(line, OA_LIST_LINE, entry)
+	return true
 }

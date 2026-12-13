@@ -28,6 +28,7 @@ public plugin_init()
 	check_expect("Outpost removes an entry")
 	check_expect("the map now is marked as played")
 	check_expect("hashes read as Outpost writes them")
+	check_expect("list lines fit the console")
 }
 
 public plugin_cfg()
@@ -102,6 +103,21 @@ public plugin_cfg()
 	check_int("the map vote's winner", oa_vote_winner(none, 3) * 100 + oa_vote_winner(tie, 3) * 10 + oa_vote_winner(first, 3), -90)
 
 	check_int("role names", oa_role("Admin") * 1000 + oa_role("owner") * 100 + (oa_role("") + 2) * 10 + oa_role("boss") + 2, 2311)
+
+	// oa_list's lines, packed with long map names: AMX Mod X cuts what passes 125 bytes, and a cut entry is a wrong map.
+	new packed[OA_LIST_LINE + 1], longest, lines = 1
+	for (new i = 0; i < 40; i++) {
+		if (!oa_pack(packed, " de_dust2_long_remake:525600")) {
+			lines++
+			packed[0] = 0
+			oa_pack(packed, " de_dust2_long_remake:525600")
+		}
+		longest = max(longest, strlen(packed))
+	}
+	if (strlen("[oa] m") + longest <= 125 && lines > 1)
+		check_pass("list lines fit the console")
+	else
+		check_fail("list lines fit the console", "the longest line is %d bytes, over %d lines", strlen("[oa] m") + longest, lines)
 
 	// Outpost hashes invite codes and passwords with Node's SHA-256, as lower-case hex (tests/admins.test.ts).
 	new abc[65]

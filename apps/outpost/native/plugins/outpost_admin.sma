@@ -270,30 +270,31 @@ public cmd_list(id)
 	get_mapname(map, charsmax(map))
 	// The admin's role, whether the server has bots, and the map now.
 	client_print(id, print_console, "[oa] begin %d %d %s", g_Role[id], get_cvar_pointer("yb_quota") ? 1 : 0, map)
-	new line[160], entry[48]
+	new line[OA_LIST_LINE + 1], entry[48]
 	for (new p = 1; p <= MaxClients; p++) {
 		if (!is_user_connected(p))
 			continue
 		formatex(entry, charsmax(entry), " %d:%d:%d:%d", p, get_user_userid(p), g_Role[p], is_user_bot(p) ? 1 : 0)
-		flush_if_full(id, "p", line, charsmax(line), entry)
+		flush_if_full(id, "p", line, entry)
 	}
 	flush(id, "p", line)
 	new now = get_systime()
 	for (new i = 0; i < g_MapCount; i++) {
 		new at = played_at(g_Maps[i])
 		formatex(entry, charsmax(entry), " %s:%d", g_Maps[i], equali(g_Maps[i], map) ? 0 : at ? max((now - at) / 60, 1) : -1)
-		flush_if_full(id, "m", line, charsmax(line), entry)
+		flush_if_full(id, "m", line, entry)
 	}
 	flush(id, "m", line)
 	client_print(id, print_console, "[oa] end")
 	return PLUGIN_HANDLED
 }
 
-flush_if_full(id, const kind[], line[], len, const entry[])
+flush_if_full(id, const kind[], line[], const entry[])
 {
-	if (strlen(line) + strlen(entry) >= len)
-		flush(id, kind, line)
-	add(line, len, entry)
+	if (oa_pack(line, entry))
+		return
+	flush(id, kind, line)
+	oa_pack(line, entry)
 }
 
 flush(id, const kind[], line[])
