@@ -8,54 +8,21 @@
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import { build, type Plugin } from "esbuild";
-import * as sass from "sass";
+import { build } from "esbuild";
 import { CS16_VERSION, ENGINE_MODULES, EXTRA_PACKS, fetchClient } from "@frag16/content/node";
 import { LAYOUT } from "../src/server/host";
+import { pageBundle } from "./page";
 
 const app = resolve(import.meta.dirname, "..");
 const repo = resolve(app, "../..");
 const out = resolve(process.argv[2] ?? join(app, "dist"));
-
-/** SCSS through Dart Sass, as Next.js compiles the web app's: CSS Modules (*.module.scss) as esbuild's local CSS. */
-const scss: Plugin = {
-  name: "scss",
-  setup(context) {
-    context.onLoad({ filter: /\.scss$/ }, ({ path }) => ({
-      contents: sass.compile(path, { loadPaths: [join(repo, "node_modules")], style: "compressed" }).css,
-      loader: path.endsWith(".module.scss") ? "local-css" : "css",
-      resolveDir: dirname(path),
-    }));
-  },
-};
-
-/** next/link without Next.js: a plain link (src/page/link.tsx). */
-const plainLinks: Plugin = {
-  name: "plain-links",
-  setup(context) {
-    context.onResolve({ filter: /^next\/link$/ }, () => ({ path: join(app, "src", "page", "link.tsx") }));
-  },
-};
 
 rmSync(out, { recursive: true, force: true });
 const page = join(out, LAYOUT.page);
 mkdirSync(page, { recursive: true });
 
 await Promise.all([
-  build({
-    entryPoints: [join(app, "src", "page", "main.tsx")],
-    outfile: join(page, "play.js"),
-    bundle: true,
-    format: "esm",
-    platform: "browser",
-    target: ["chrome120", "firefox120", "safari17"],
-    minify: true,
-    sourcemap: true,
-    legalComments: "linked",
-    define: { "process.env.NODE_ENV": '"production"' },
-    plugins: [scss, plainLinks],
-    logLevel: "warning",
-  }),
+  build(pageBundle(join(page, "play.js"))),
   build({
     entryPoints: [join(app, "src", "server", "host.ts")],
     outfile: join(out, "host.cjs"),
