@@ -101,8 +101,11 @@ async function test(): Promise<void> {
     await page.click(roundTime + ' button[aria-label="More"]')
     assert.equal(await page.innerText(roundTime + ' output'), '2 min 45 s')
     await page.click('#section-bots')
-    assert.match(await page.innerText('#botsBlockedText'), /Install the engine/)
-    assert.equal(await page.isDisabled('#botRows [role="switch"][aria-label="Bots"]'), true)
+    // Without an engine (LIVE=1 installs or copies one), bots can't be set up yet.
+    if (!(await page.evaluate(() => window.outpost.snapshot())).installed) {
+      assert.match(await page.innerText('#botsBlockedText'), /Install the engine/)
+      assert.equal(await page.isDisabled('#botRows [role="switch"][aria-label="Bots"]'), true)
+    }
     await page.click('#save')
     let rules = { friendlyFire: false, roundTime: 0 }
     for (let attempt = 0; attempt < 50 && !rules.friendlyFire; attempt++) {
