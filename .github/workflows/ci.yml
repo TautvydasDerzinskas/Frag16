@@ -41,6 +41,8 @@ jobs:
 
   outpost:
     name: Outpost on ${{ matrix.os }}
+    # On Linux, Outpost runs AMX Mod X on every launch, as on Apple Silicon, so the desktop test needs its build.
+    needs: amxx
     strategy:
       fail-fast: false
       matrix:
@@ -57,6 +59,11 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: apps/outpost/package-lock.json
+      - if: runner.os == 'Linux'
+        uses: actions/download-artifact@v8
+        with:
+          name: amxx-linux-x64
+          path: apps/outpost/build/amxx-linux-x64
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
