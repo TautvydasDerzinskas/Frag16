@@ -2,9 +2,10 @@
 // engine never fetches anything itself.
 import type { EngineModuleName } from "@frag16/protocol";
 import type { Net, Xash3D } from "xash3d-fwgs";
-import { type Display, forceAntialias, overridePixelRatio } from "./display";
+import { type Display, forceAntialias, overridePixelRatio, watchDraws } from "./display";
 import { captureRuntime, type EngineRuntime } from "./runtime";
 import { catchPointerLockRefusals } from "./pointerLock";
+import { frameCounter, type FrameCounter } from "./frames";
 
 export type Engine = Xash3D;
 export type EngineFS = NonNullable<Xash3D["em"]>["FS"];
@@ -38,6 +39,8 @@ export type Booted = {
   engine: Engine;
   /** The engine's memory and symbols, for the in-game screens. Missing if the engine started some other way. */
   runtime: EngineRuntime | undefined;
+  /** The engine's frames as they end, for the HUD's FPS counter. */
+  frames: FrameCounter;
 };
 
 /**
@@ -69,8 +72,10 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal, displa
   ) as Record<EngineModuleName, string>;
   let runtime: EngineRuntime | undefined;
   const loading = runDependencies();
+  const frames = frameCounter();
   catchPointerLockRefusals(canvas);
   if (display?.antialias !== undefined) forceAntialias(canvas, display.antialias);
+  watchDraws(canvas, frames.drew);
   const engine = new Xash3D({
     canvas,
     arguments: ["-windowed", "-game", "cstrike", "-dev", "1"],
@@ -98,6 +103,8 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal, displa
       onAbort: (what: unknown) => onFatal(`The game engine stopped: ${describe(what)}`),
       onExit: (code: number) => onFatal(`The game engine exited (code ${code}).`),
       monitorRunDependencies: loading.monitor,
+      // Called after each tick of the engine's main loop; the FPS counter counts the ticks it drew in.
+      postMainLoop: () => frames.tick(performance.now()),
       // Emscripten lets the page instantiate the engine itself. We do, from the bytes we hold, to keep its memory,
       // function table and exports for the in-game screens.
       instantiateWasm: (
@@ -128,7 +135,7 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal, displa
   // as the page (about 7 MB).
   await engine.init();
   await loading.settled();
-  return { engine, runtime };
+  return { engine, runtime, frames };
 }
 
 /**

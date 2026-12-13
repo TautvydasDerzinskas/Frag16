@@ -654,8 +654,8 @@ $game-orange: rgb(255 160 0);
     font-variant-numeric: tabular-nums;
   }
 
-  // ---- Top left: our radar (drawn as in design/hud-fps.html) ----
-  // No blur behind it, so it costs nothing per frame; its marks move by transform alone.
+  // ---- Top left: the radar, and the FPS counter under it (design/hud-fps.html, option A) ----
+  // Neither has a blur behind it, so neither costs anything per frame; the radar's marks move by transform alone.
   .topLeft {
     position: absolute;
     inset-block-start: 12px;
@@ -757,6 +757,81 @@ $game-orange: rgb(255 160 0);
 
     &[data-planted] {
       box-shadow: 0 0 0 1.5px #fff;
+    }
+  }
+
+  // The FPS counter: the engine's frames a second, the dot green at 60 and more, amber from 30, red below.
+  .fps {
+    --band: var(--good);
+
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    block-size: 24px;
+    padding-inline: 9px 10px;
+    border-radius: 6px;
+    background: $glass-bg;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
+
+    b {
+      min-inline-size: 2ch;
+      font:
+        bold 13px Verdana,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+      color: #f2f4ee;
+    }
+
+    small {
+      font:
+        bold 9.5px Verdana,
+        sans-serif;
+      letter-spacing: 0.08em;
+      color: var(--text-2);
+    }
+
+    &[data-band="warn"] {
+      --band: var(--warn);
+    }
+
+    &[data-band="bad"] {
+      --band: var(--bad);
+    }
+  }
+
+  .fpsDot {
+    flex: none;
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: 50%;
+    background: var(--band);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--band) 22%, transparent);
+  }
+
+  // A press of Shift+F or F8, said under the clock for a moment.
+  .fpsNote {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 5px 12px 5px 14px;
+    border-radius: 6px;
+    background: rgb(14 16 12 / 80%);
+    box-shadow: 0 8px 22px rgb(0 0 0 / 35%);
+    font:
+      bold 12.5px Verdana,
+      sans-serif;
+    color: #f2f4ee;
+    white-space: nowrap;
+    text-shadow: none;
+
+    kbd:first-of-type {
+      margin-inline-start: 4px;
+    }
+
+    span {
+      font-weight: normal;
+      color: var(--text-2);
     }
   }
 
@@ -1193,6 +1268,10 @@ $game-orange: rgb(255 160 0);
       animation: radar-blink 1s steps(2, jump-none) infinite;
     }
 
+    .fpsNote {
+      animation: fps-note-in 0.2s ease-out;
+    }
+
     @keyframes banner-in {
       from {
         opacity: 0;
@@ -1354,6 +1433,13 @@ $game-orange: rgb(255 160 0);
     @keyframes radar-blink {
       to {
         opacity: 0.25;
+      }
+    }
+
+    @keyframes fps-note-in {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
       }
     }
   }

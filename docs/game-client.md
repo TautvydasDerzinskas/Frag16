@@ -62,6 +62,11 @@ name under `frag16.play.name`, a picture spray under `frag16.play.spray`), read 
   512 bytes to 256 KB (`HPAK_ENTRY_MIN_SIZE`, `HPAK_ENTRY_MAX_SIZE`); the join leaves out one outside them.
 - **Crosshair:** cs16-client's `cl_crosshair_color`, `cl_crosshair_size`, `cl_crosshair_translucent` and
   `cl_dynamiccrosshair`.
+- **FPS counter:** ours, a tag under the radar (`overlay/FpsCounter.tsx`; `design/hud-fps.html`, option A), not the
+  engine's `cl_showfps` text, which sat over the kill feed: every join sets `cl_showfps 0`. Shift+F or F8 turns it on
+  or off in game, kept with the setup. It counts the ticks of the engine's main loop (`Module.postMainLoop`) in which
+  the engine drew, which its WebGL context's `clear` tells (`engine/display.ts`, `engine/frames.ts`): a tick that comes
+  sooner than `fps_max` allows draws nothing, so counting every tick would show the screen's rate, not the game's.
 
 ## Targets
 
@@ -191,7 +196,7 @@ any server, because they read what the server already sends every client:
   (codes numbered per team, so B 4 3 is the AK-47 or M4A1), F3/F4, 1–0 in menus, Esc, and 4 for grenades
   (`match/grenades.ts`): the game's fast switch shows its weapon list when slot 4 holds more than one grenade, so
   4 brings out the first grenade carried and each further press the next. While the player types in the chat
-  (Y, U), every key goes to the game. The game's console never opens: its key (`, ~) never reaches the game. Every join also binds C to crouch and V to the report radio
+  (Y, U), every key goes to the game. Shift+F and F8 turn the FPS counter on or off. The game's console never opens: its key (`, ~) never reaches the game. Every join also binds C to crouch and V to the report radio
   menu (`engine/startup.ts`): crouching forward on the game's own Ctrl is Ctrl+W, which closes the tab.
 - **Under the clock** one band shows, in our style, what the game and plugins would print over the middle of the
   screen: Ultimate Sounds' announcements (`match/announce.ts`), the game's "bomb planted", and a round's end, its

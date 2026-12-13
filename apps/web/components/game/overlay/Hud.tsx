@@ -8,6 +8,7 @@
 // centre notices, beside what each is about (Notices). On Zombie Plague servers the strip, health and money give way
 // to ZombieHud's parts.
 import { Fragment, useEffect, useState } from "react";
+import type { FrameCounter } from "@/lib/game/engine/frames";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { ViewSource } from "@/lib/game/engine/view";
 import type { Pictures } from "@/lib/game/model/pictures";
@@ -24,6 +25,7 @@ import { BoltIcon, ItemIcon, LevelUpIcon, RaceEmblem, XpIcon } from "./war3Icons
 import { AnnounceFlash, Announcer } from "./Announcer";
 import { Chat } from "./Chat";
 import { Clock } from "./Clock";
+import { FpsNote, FpsTag, type FpsToggle } from "./FpsCounter";
 import { FuseEdge } from "./FuseEdge";
 import { Radar } from "./Radar";
 import { RoundEnd } from "./RoundEnd";
@@ -360,10 +362,16 @@ type HudProps = {
   onAdmin?: () => void;
   /** The camera our radar turns with; without it the game's own radar shows. */
   view?: ViewSource;
+  /** The engine's frames, counted for the FPS counter. */
+  frames?: FrameCounter;
+  /** The FPS counter is on (Shift+F or F8). */
+  fps?: boolean;
+  /** The last press of the counter's key, for its note. */
+  fpsToggle?: FpsToggle | null;
 };
 
 /** Health, money and the rest while we're alive on a team; for spectators and the dead, whom they watch. */
-export function Hud({ store, me, players, pictures, command, onAdmin, view }: HudProps) {
+export function Hud({ store, me, players, pictures, command, onAdmin, view, frames, fps, fpsToggle }: HudProps) {
   const zombie = useMatch(store, (s) => s.zombie !== null);
   const alive = useMatch(store, (s) => playing(s, me));
   return (
@@ -374,11 +382,15 @@ export function Hud({ store, me, players, pictures, command, onAdmin, view }: Hu
       <AnnounceFlash store={store} />
       {/* Under the clock (under Zombie Plague's taller meter): an announcement, then the round's end. */}
       <div className={`${css.band} ${zombie ? css.bandLow : ""}`}>
+        <FpsNote toggle={fpsToggle ?? null} />
         <Announcer store={store} players={players} />
         <RoundEnd store={store} players={players} />
       </div>
-      {/* The radar while alive. */}
-      <div className={css.topLeft}>{alive && view && <Radar store={store} me={me} view={view} />}</div>
+      {/* The radar while alive, and the FPS counter under it (in its place when there's no radar). */}
+      <div className={css.topLeft}>
+        {alive && view && <Radar store={store} me={me} view={view} />}
+        {fps && frames && <FpsTag frames={frames} />}
+      </div>
       {zombie && <ZombieBanner store={store} me={me} players={players} pictures={pictures} />}
       <KillFeed store={store} me={me} players={players} pictures={pictures} />
       <div className={css.corner}>

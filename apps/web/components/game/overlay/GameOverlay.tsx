@@ -16,6 +16,7 @@ import { useCamera } from "@/lib/game/match/useCamera";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { zombieShop } from "@/lib/game/match/zombieShop";
 import { AdminBar } from "./AdminBar";
+import type { FpsToggle } from "./FpsCounter";
 import { Hud } from "./Hud";
 import { BuyScreen, SkinPicker, TeamPicker, TextMenu } from "./Menus";
 import { RadioCard } from "./RadioCard";
@@ -33,6 +34,10 @@ type Props = {
   adminAsk: number;
   /** Gives the game the keyboard and the mouse back, as the admin bar closes. */
   onResume: () => void;
+  /** The FPS counter is on. */
+  fps: boolean;
+  /** Shift+F or F8 turned the counter on or off, for the screen to keep. */
+  onFps: (on: boolean) => void;
 };
 
 /** Our player index, from the game's player list; it doesn't change while connected. */
@@ -56,7 +61,7 @@ const LIST_EVERY_MS = 4000;
 /** How long after an action the bar asks again, for the change it made (a bot more, a player moved). */
 const LIST_AFTER_MS = 600;
 
-export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, onResume }: Props) {
+export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, onResume, fps, onFps }: Props) {
   const { store } = link;
   const me = useMe(link);
   useCamera(link, me);
@@ -113,6 +118,10 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
   };
   const pauseRef = useRef({ paused, onPause, onResume });
   pauseRef.current = { paused, onPause, onResume };
+  // The FPS counter's last toggle, for its note; the key handler reads the counter's state through a ref.
+  const [fpsToggle, setFpsToggle] = useState<FpsToggle | null>(null);
+  const fpsRef = useRef({ fps, onFps });
+  fpsRef.current = { fps, onFps };
 
   const run = useCallback((commands: readonly string[]) => commands.forEach((c) => link.command(c)), [link]);
 
@@ -177,7 +186,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
         return;
       }
       if (e.type === "keypress") return;
-      const result = routeKey(code, e.type === "keydown", context.current);
+      const result = routeKey(code, e.type === "keydown", context.current, e.shiftKey);
       if (result.typing !== undefined) typing.current = result.typing;
       if (!result.take) return;
       e.preventDefault();
@@ -190,6 +199,11 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
       if (result.commands) run(result.commands);
       if (result.pause) pauseRef.current.onPause();
       if (result.admin) openAdmin();
+      if (result.fps) {
+        const on = !fpsRef.current.fps;
+        fpsRef.current.onFps(on);
+        setFpsToggle({ on, at: Date.now() });
+      }
     };
     const onBlur = () => setScores(false);
     window.addEventListener("keydown", onKey, { capture: true });
@@ -284,6 +298,9 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
         command={(text) => run([text])}
         onAdmin={openAdmin}
         view={link.view}
+        frames={link.frames}
+        fps={fps}
+        fpsToggle={fpsToggle}
       />
       {menu?.kind === "game" && menu.screen === "team" && <TeamPicker store={store} keys={menu.keys} pick={pick} />}
       {menu?.kind === "game" && menu.screen === "skin" && team && (

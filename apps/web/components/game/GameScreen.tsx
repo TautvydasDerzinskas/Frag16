@@ -109,6 +109,9 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
     setup ? undefined : Promise.resolve({ name }),
   );
   const [player, setPlayer] = useState(setup?.initial.name ?? name);
+  // The FPS counter, from the setup window's box; Shift+F or F8 in the game turns it on and off, and that is kept.
+  const [fps, setFps] = useState(setup?.initial.fps ?? false);
+  const chosen = useRef<{ setup: PlaySetup; picture: string | null } | undefined>(undefined);
 
   // Progress arrives per network chunk; the screen redraws at most once per frame.
   const onStatus = useCallback((next: JoinStatus) => {
@@ -160,7 +163,9 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
 
   const onPlay = (picked: PlaySetup, picture: string | null) => {
     setup?.save(picked, picture);
+    chosen.current = { setup: picked, picture };
     setPlayer(picked.name);
+    setFps(picked.fps);
     setReady(
       joinSetupFor(picked, {
         canvas: canvas.current!,
@@ -200,6 +205,13 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
     canvas.current?.focus();
     void canvas.current?.requestPointerLock?.();
   }, []);
+  const onFps = (on: boolean) => {
+    setFps(on);
+    const kept = chosen.current;
+    if (!setup || !kept) return;
+    kept.setup = { ...kept.setup, fps: on };
+    setup.save(kept.setup, kept.picture);
+  };
   const openAdmin = () => {
     setPaused(false);
     setAdminAsk((n) => n + 1);
@@ -223,6 +235,8 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
           onPause={() => setPaused((p) => !p)}
           adminAsk={adminAsk}
           onResume={backToGame}
+          fps={fps}
+          onFps={onFps}
         />
       )}
       {phase.kind === "loading" && !ready && <MapBackdrop map={server.map} />}

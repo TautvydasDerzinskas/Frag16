@@ -7,6 +7,7 @@ const seen = vi.hoisted(() => ({
   /** Run dependencies left as init() resolves; the engine's libraries still loading, if any. */
   loadingAtInit: 0,
   monitor: undefined as ((left: number) => void) | undefined,
+  postMainLoop: undefined as (() => void) | undefined,
 }));
 
 // A stand-in for the engine wrapper that records what it had when init() ran, and starts loading its libraries then,
@@ -14,9 +15,12 @@ const seen = vi.hoisted(() => ({
 vi.mock("xash3d-fwgs", () => ({
   Xash3D: class {
     net: unknown;
-    constructor(readonly opts: { module: { monitorRunDependencies: (left: number) => void } }) {}
+    constructor(
+      readonly opts: { module: { monitorRunDependencies: (left: number) => void; postMainLoop: () => void } },
+    ) {}
     async init() {
       seen.netAtInit = this.net;
+      seen.postMainLoop = this.opts.module.postMainLoop;
       seen.monitor = this.opts.module.monitorRunDependencies;
       if (seen.loadingAtInit) seen.monitor(seen.loadingAtInit);
     }
@@ -27,8 +31,14 @@ const modules = Object.fromEntries(engineModules.map((name) => [name, new Uint8A
   EngineModuleName,
   Uint8Array
 >;
-const boot = (net: object) =>
-  bootEngine({ canvas: {} as HTMLCanvasElement, modules, net: net as never, onLine: () => {}, onFatal: () => {} });
+type Clearing = { clear: () => void };
+/** A canvas with one WebGL context, which the engine clears in every frame it draws. */
+const fakeCanvas = () => {
+  const gl: Clearing = { clear: () => {} };
+  return { getContext: () => gl } as unknown as HTMLCanvasElement;
+};
+const boot = (net: object, canvas = fakeCanvas()) =>
+  bootEngine({ canvas, modules, net: net as never, onLine: () => {}, onFatal: () => {} });
 
 describe("engine boot", () => {
   afterEach(() => {
@@ -54,6 +64,19 @@ describe("engine boot", () => {
     seen.monitor!(0);
     await boot_;
     expect(booted).toBe(true);
+  });
+
+  it("counts a tick of the engine's main loop as a frame only if it drew", async () => {
+    const canvas = fakeCanvas();
+    const { frames } = await boot({}, canvas);
+    const context = canvas.getContext("webgl2") as unknown as Clearing;
+    context.clear();
+    seen.postMainLoop!();
+    // A tick fps_max holds back draws nothing.
+    seen.postMainLoop!();
+    context.clear();
+    seen.postMainLoop!();
+    expect(frames.fps(performance.now())).toBe(2);
   });
 
   it("finishes at once when nothing is left loading", async () => {

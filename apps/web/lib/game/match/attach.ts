@@ -6,6 +6,7 @@ import { playerSource, type PlayerSource } from "../engine/players";
 import { hudTextReader } from "../engine/hudText";
 import { hideHudElements, type HudElement } from "../engine/hudElements";
 import { spectatorSource, type SpectatorSource } from "../engine/spectator";
+import type { FrameCounter } from "../engine/frames";
 import { viewSource, type ViewSource } from "../engine/view";
 import { hookUserMessages, type MessageHooks, type MessageListener } from "../engine/userMessages";
 import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
@@ -70,6 +71,8 @@ export type MatchLink = Pictures & {
    * switched off, and the game's radar stays.
    */
   view: ViewSource | undefined;
+  /** The engine's frames, for the FPS counter. */
+  frames: FrameCounter;
   /** Runs a console command, as if typed in the game's console. */
   command(text: string): void;
   hooked: string[];
@@ -282,6 +285,7 @@ export function attachMatch(booted: Booted): MatchLink {
     players,
     spectator,
     view,
+    frames: booted.frames,
     command: (text) => engine.Cmd_ExecuteString(text),
     hooked: hooks.hooked,
     image: pictures.image,

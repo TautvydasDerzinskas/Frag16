@@ -672,6 +672,22 @@
   flex: 1;
 }
 
+// The keys that turn the FPS counter on and off in the game.
+.keys {
+  margin-inline-start: 6px;
+  color: var(--muted);
+
+  kbd {
+    padding: 0 3px;
+    border: 1px solid currentColor;
+    font: 10px var(--ui);
+  }
+
+  @include theme.narrow {
+    display: none;
+  }
+}
+
 .play {
   gap: 8px;
   height: 32px;

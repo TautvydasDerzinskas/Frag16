@@ -1,4 +1,4 @@
-// How big the engine draws, and whether it smooths edges, set as it starts. Its SDL window sizes the canvas to the
+// How big the engine draws, whether it smooths edges, and when it draws, set as it starts. Its SDL window sizes the canvas to the
 // canvas's CSS size times the device pixel ratio it asks Emscripten for (emscripten_get_device_pixel_ratio, an import
 // of the engine's WebAssembly), so answering that import with another ratio draws at another resolution, which the
 // browser stretches to the canvas. The WebGL renderer ignores the engine's own vid_scale.
@@ -33,4 +33,28 @@ export function forceAntialias(canvas: ContextCanvas, antialias: boolean): void 
   const original = canvas.getContext.bind(canvas);
   canvas.getContext = (type: string, attributes?: object) =>
     original(type, /webgl/.test(type) ? { ...attributes, antialias } : attributes);
+}
+
+type Clearing = { clear: (mask: number) => void };
+
+/**
+ * Calls `onDraw` whenever a WebGL context `canvas` gives out is cleared, which the engine's renderer does in every
+ * frame it draws (R_Clear) and in no tick it skips. Asking for the context again doesn't wrap it twice.
+ */
+export function watchDraws(canvas: ContextCanvas, onDraw: () => void): void {
+  const original = canvas.getContext.bind(canvas);
+  const watched = new WeakSet<object>();
+  canvas.getContext = (type: string, attributes?: object) => {
+    const context = original(type, attributes);
+    if (/webgl/.test(type) && context && typeof context === "object" && !watched.has(context)) {
+      watched.add(context);
+      const gl = context as Clearing;
+      const clear = gl.clear.bind(gl);
+      gl.clear = (mask: number) => {
+        onDraw();
+        clear(mask);
+      };
+    }
+    return context;
+  };
 }

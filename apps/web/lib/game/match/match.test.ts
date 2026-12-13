@@ -959,3 +959,18 @@ describe("the radar's marks", () => {
     expect(withRadarCleared(s)).toBe(s);
   });
 });
+
+describe("the FPS counter's keys", () => {
+  it("toggle it with Shift+F or F8, and leave F alone to the flashlight", () => {
+    expect(routeKey("KeyF", true, ctx(), true)).toEqual({ take: true, fps: true });
+    expect(routeKey("F8", true, ctx())).toEqual({ take: true, fps: true });
+    expect(routeKey("F8", false, ctx())).toEqual({ take: true });
+    expect(routeKey("KeyF", true, ctx())).toEqual({ take: false });
+  });
+
+  it("work over our screens, but not while typing in the chat", () => {
+    expect(routeKey("F8", true, ctx({ buy: { open: true, first: null } }))).toEqual({ take: true, fps: true });
+    expect(routeKey("KeyF", true, ctx({ typing: true }), true)).toEqual({ take: false });
+    expect(routeKey("F8", true, ctx({ typing: true }))).toEqual({ take: false });
+  });
+});

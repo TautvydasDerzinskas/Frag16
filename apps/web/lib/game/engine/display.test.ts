@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forceAntialias, overridePixelRatio } from "./display";
+import { forceAntialias, overridePixelRatio, watchDraws } from "./display";
 
 describe("the engine's display", () => {
   it("answers the engine's pixel ratio import with the chosen ratio", () => {
@@ -42,5 +42,23 @@ describe("the engine's display", () => {
       ["webgl2", { antialias: false, alpha: false }],
       ["2d", { alpha: true }],
     ]);
+  });
+
+  it("tells when the WebGL context is cleared, the engine's sign that it draws", () => {
+    const cleared: number[] = [];
+    const gl = { clear: (mask: number) => void cleared.push(mask) };
+    const flat = { clear: () => {} };
+    const canvas = { getContext: (type: string) => (type === "2d" ? flat : gl) };
+    let draws = 0;
+    watchDraws(canvas, () => draws++);
+    const context = canvas.getContext("webgl2") as typeof gl;
+    // The engine may ask again; the same context is wrapped once.
+    expect(canvas.getContext("webgl2")).toBe(context);
+    context.clear(0x4000);
+    context.clear(0x100);
+    expect(draws).toBe(2);
+    expect(cleared).toEqual([0x4000, 0x100]);
+    (canvas.getContext("2d") as typeof flat).clear();
+    expect(draws).toBe(2);
   });
 });

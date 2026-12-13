@@ -111,9 +111,9 @@ describe("in-game overlay styles", () => {
     expect(rule(".ringTrack")).toMatch(/block-size:\s*100%/);
   });
 
-  it("draws the radar with no blur behind, its marks hidden until placed", () => {
+  it("draws the radar and the FPS counter with no blur behind, its marks hidden until placed", () => {
     // A blur behind anything over the game is worked out again with every frame the game draws.
-    const corner = rules.filter((r) => /\.(topLeft|radar)\w*/.test(r.selector));
+    const corner = rules.filter((r) => /\.(topLeft|radar|fps)\w*/.test(r.selector));
     expect(corner.length).toBeGreaterThan(5);
     for (const r of corner) expect(r.body, r.selector).not.toMatch(/backdrop-filter/);
     // Until Radar.tsx's frame loop moves a mark, it would sit in the radar's corner.
