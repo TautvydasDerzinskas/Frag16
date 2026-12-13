@@ -1,8 +1,8 @@
-// Runs the Docker image the way a host would and checks it end to end. SteamCMD runs. With no game data, the page
-// offers the download and the server would be listed. With game data in the volume (and unlisted, for a check), a
-// server started from the page's API answers queries with AMX Mod X loaded, the play page lists the map's files and
-// its bridge reaches the server, the server stops cleanly, and the container stops on SIGTERM. CI runs it on the image
-// it built.
+// Runs the Docker image the way a host would and checks it end to end. It exposes the game port on UDP and TCP, and
+// SteamCMD runs. With no game data, the page offers the download and the server would be listed. With game data in
+// the volume (and unlisted, for a check), a server started from the page's API answers queries with AMX Mod X loaded,
+// the play page lists the map's files and its bridge reaches the server, the server stops cleanly, and the container
+// stops on SIGTERM. CI runs it on the image it built.
 //   node tests/docker-smoke.ts <image> <folder holding valve and cstrike>
 import assert from 'node:assert/strict'
 import { execFile as execFileCallback } from 'node:child_process'
@@ -105,7 +105,8 @@ async function container(name: string, data: string, env: string[], checks: () =
     `127.0.0.1:${PORT}:${PORT}/udp`,
     '-v',
     `${data}:/data`,
-    ...env.flatMap(value => ['-e', value]),
+    // A test container never goes on frag16.com's list.
+    ...['FRAG16_REGISTRY=0', ...env].flatMap(value => ['-e', value]),
     image!
   )
   try {
@@ -120,6 +121,10 @@ async function container(name: string, data: string, env: string[], checks: () =
 }
 
 async function main(): Promise<void> {
+  // Players reach the game on UDP; frag16.com checks a listed server on TCP, on the same port number.
+  const exposed = JSON.parse(await docker('inspect', '-f', '{{json .Config.ExposedPorts}}', image!)) as object
+  for (const port of ['8080/tcp', '27015/udp', '27015/tcp']) assert.ok(port in exposed, `the image exposes ${port}`)
+
   // SteamCMD is a 32-bit program: it runs only if the image has its libraries. The image build already updated it, but
   // each run still asks Steam for updates, which sometimes fails on the first try.
   for (let attempt = 1; ; attempt++) {

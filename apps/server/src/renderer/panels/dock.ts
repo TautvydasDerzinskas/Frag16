@@ -5,7 +5,7 @@ import { notify } from '../notify.ts'
 import { capacityLabel } from '../settings-view.ts'
 import { type AppData, current, needsSetup } from '../store.ts'
 import { select } from '../tabs.ts'
-import { capacity, networkLabel, pageAddress, playButton, toggle } from '../view.ts'
+import { capacity, listingView, networkLabel, pageAddress, playButton, toggle } from '../view.ts'
 
 const api = () => window.frag16
 let playPage: string | null = null
@@ -70,4 +70,9 @@ export function render(data: AppData): void {
   bar.classList.toggle('full', players >= slots)
   $('#capacity i').style.width = capacity(players, slots) + '%'
   $('#networkType').textContent = networkLabel(settings, api().web)
+  const listing = listingView(data.listing, state)
+  const line = $('#listing')
+  line.hidden = !listing
+  line.textContent = listing?.text ?? ''
+  line.classList.toggle('problem', !!listing?.problem)
 }

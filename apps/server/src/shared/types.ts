@@ -149,7 +149,12 @@ export type Snapshot = {
   logs: LogEntry[]
   hasTray: boolean
   gameData: GameData
+  /** The server's place on frag16.com's list while it's online and listed; absent otherwise. */
+  listing?: Listing
 }
+
+/** Where a listed server stands with frag16.com: being checked, on the list, or kept off it and why. */
+export type Listing = { status: 'checking' | 'listed' | 'problem'; text: string }
 
 /** Valve's game data: whether the game folder holds it, whether this host can download it from Steam, and whether
  * it is downloading now. */

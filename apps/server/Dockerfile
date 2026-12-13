@@ -100,13 +100,17 @@ COPY --from=play / /opt/frag16-server/play
 COPY LICENSE /opt/frag16-server/LICENSE
 RUN mkdir /data && chown node:node /data
 USER node
-ENV FRAG16_DATA=/data \
+# The release's version, which frag16.com's server list shows; CI passes it when it publishes the image.
+ARG VERSION=dev
+ENV FRAG16_VERSION=$VERSION \
+    FRAG16_DATA=/data \
     FRAG16_ENGINE=/opt/frag16-server/engine-v1 \
     FRAG16_AMXX=/opt/frag16-server/amxx-linux-x64 \
     FRAG16_STEAMCMD=/opt/steamcmd/steamcmd.sh \
     FRAG16_WEB_PORT=8080
 VOLUME /data
-EXPOSE 8080/tcp 27015/udp
+# The game on UDP, and on TCP the status reply frag16.com checks a listed server with.
+EXPOSE 8080/tcp 27015/udp 27015/tcp
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
   CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.FRAG16_WEB_PORT}/`).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 ENTRYPOINT ["tini", "--"]

@@ -517,5 +517,8 @@ test('the Network choice turns into the LAN and listing settings and back, with 
   assert.deepEqual(networkOf('local'), { lan: false, listed: false })
   assert.equal(accessNote('local', 27015), undefined)
   assert.match(accessNote('lan', 27015) ?? '', /all IPv4 interfaces/)
-  assert.match(accessNote('internet', 27016) ?? '', /master servers.*UDP port 27016 is forwarded/)
+  assert.match(
+    accessNote('internet', 27016) ?? '',
+    /frag16\.com and Xash3D's master servers.*port 27016 is forwarded to this computer, TCP and UDP/
+  )
 })
