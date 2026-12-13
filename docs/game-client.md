@@ -67,6 +67,13 @@ name under `frag16.play.name`, a picture spray under `frag16.play.spray`), read 
   or off in game, kept with the setup. It counts the ticks of the engine's main loop (`Module.postMainLoop`) in which
   the engine drew, which its WebGL context's `clear` tells (`engine/display.ts`, `engine/frames.ts`): should
   `gl_vsync` ever be off, a tick that comes sooner than `fps_max` allows draws nothing (see Frame rate below).
+- **Player profiles** (design/play-profiles.html; built underneath, not on the page yet): several people on one
+  browser, each with a nickname, an avatar, their own setup and an optional admin password (`setup/profiles.ts`).
+  Each profile has its own keys (`frag16.play.profile.<id>`, with its spray picture and admin secrets beside it), and a
+  save changes only the parts it names, so tabs playing as different profiles never overwrite each other. The profile
+  a tab plays as is kept in its `sessionStorage` (`setup/profileStore.ts`). Each profile has its own `_oa` secret
+  (`adminKey.ts`); its password is for the admin plugin's name and password admins (`setinfo _pw`). The play page's
+  first visit since profiles turns the single setup into the first profile (`apps/play/src/page/profiles.ts`).
 
 ## Targets
 
