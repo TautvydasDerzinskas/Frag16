@@ -105,13 +105,14 @@ public zp_fw_core_infect_post(id, attacker)
 	if (g_Zombie) return
 	g_Zombie = id
 	check_int("zombie plague infects a player", zp_core_is_zombie(id), 1)
-	check_int("zombie plague zombie team", _:cs_get_user_team(id), _:CS_TEAM_T)
-	// This plugin's forward runs before the class plugins', and ZP changes the model after a short delay.
+	// This plugin's forward runs before ZP's own: zp50_gamemodes moves the zombie to the terrorists in it, and the
+	// class plugins set health and model. ZP changes the model after a short delay.
 	set_task(1.0, "zombie_class")
 }
 
 public zombie_class()
 {
+	check_int("zombie plague zombie team", _:cs_get_user_team(g_Zombie), _:CS_TEAM_T)
 	// Every zombie class and the nemesis have more health than a human.
 	new health = get_user_health(g_Zombie)
 	if (health > 100) check_pass("zombie plague zombie health")
