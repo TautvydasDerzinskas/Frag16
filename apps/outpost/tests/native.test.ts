@@ -181,7 +181,8 @@ test('gamedata gives each member the offset measured here, under the platform na
 test('gamedata compiles its measuring program with the flags the build passes', () => {
   const calls = python('import gamedata, json, types\n' +
     'calls = []\n' +
-    'def run(args, **options):\n    calls.append([str(a) for a in args])\n    return types.SimpleNamespace(returncode=0, stderr="")\n' +
+    'def run(args, **options):\n    calls.append([str(a) for a in args])\n' +
+    '    return types.SimpleNamespace(returncode=0, stderr="")\n' +
     'gamedata.subprocess.run = run\n' +
     'gamedata.subprocess.check_output = lambda args, **options: "/sdk" if args[0] == "xcrun" else ""\n' +
     'gamedata.measure([], "regamedll", ["-DOUTPOST_BUILD_FLAG"])\n' +
@@ -216,6 +217,15 @@ test('the Pawn compiler reads its sources in binary mode, as on POSIX', () => {
   assert.ok(addedTo('amxx.patch', 'compiler/libpc300/sc1.c').includes('  return fopen(filename,"rb");'))
 })
 
+// Without symbols, the engine's crash handler names only the nearest export of a crashing library, so a crash in the
+// Windows core showed up as GiveFnptrsToDll. Each Windows library gets a PDB, shipped in the bundle's symbols folder.
+test('the Windows libraries are built with debug symbols for crash reports', () => {
+  const script = 'import build, json; print(json.dumps(build.TARGETS[("Windows", "AMD64")]._asdict()), end="")'
+  const target = JSON.parse(python(script)) as { flags: string[], shared: string[] }
+  assert.ok(target.flags.includes('-g') && target.flags.includes('-gcodeview'), 'CodeView debug information')
+  assert.ok(target.shared.includes('-g'), 'the linker writes a PDB')
+})
+
 // The build works in a temporary folder of the cache. A failed build stayed in it, and Windows can't delete the folder
 // a program is in, so each failure left a copy of every source tree behind.
 test('the build leaves its temporary folder when it fails', () => {
@@ -234,10 +244,12 @@ test('the Windows build takes any clang with C++14 for the Visual Studio C++ lib
 })
 
 // ReGameDLL's headers break into the debugger with raise(SIGTRAP) under any clang. Windows has no SIGTRAP, so
-// war3_game.cpp and the gamedata program failed to compile there; MSVC, which builds the Windows game, uses __debugbreak.
+// war3_game.cpp and the gamedata program failed to compile there. MSVC, which builds the Windows game, uses
+// __debugbreak.
 test("ReGameDLL's headers break into the debugger the MSVC way in a Windows build", () => {
   const lines = addedTo('regamedll.patch', 'regamedll/public/tier0/platform.h')
-  assert.ok(lines.includes('#if (defined(__GNUC__) || defined(__clang__)) && !defined(_WIN32)'), 'raise(SIGTRAP) is POSIX only')
+  const posix = '#if (defined(__GNUC__) || defined(__clang__)) && !defined(_WIN32)'
+  assert.ok(lines.includes(posix), 'raise(SIGTRAP) is POSIX only')
 })
 
 // The Microsoft ABI emits an inline function with an extern declaration in every file that includes it. bot.h declared
