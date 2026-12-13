@@ -1,6 +1,6 @@
 // The frag16.com Worker: the server registry's API, its heartbeat, and later the site's static files.
-// First deploy (docs/DEVELOPMENT.md, "The registry"): `npx wrangler d1 create frag16`, put its id below, then
-// `npm run migrate -w @frag16/registry` and `npm run deploy -w @frag16/registry`.
+// Deploy (docs/DEVELOPMENT.md, "The server list"): `npm run migrate -w @frag16/registry` when there's a new migration,
+// then `npm run deploy -w @frag16/registry`.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "frag16",
@@ -10,14 +10,14 @@
     {
       "binding": "DB",
       "database_name": "frag16",
-      // Set to the id `wrangler d1 create frag16` prints. Local development (`npm run dev`) works without it.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // frag16.com's database, made with `wrangler d1 create frag16`. Local development uses a local copy.
+      "database_id": "c19e4d31-3d62-4a5a-9505-ab3a5856d613",
       "migrations_dir": "migrations",
     },
   ],
   // The heartbeat: every minute it checks the servers whose last check is three minutes old.
   "triggers": { "crons": ["* * * * *"] },
-  // Once frag16.com is on Cloudflare, serve the Worker there instead of on workers.dev:
-  // "routes": [{ "pattern": "frag16.com", "custom_domain": true }],
+  // frag16.com, on Cloudflare: the deploy makes its DNS record and certificate.
+  "routes": [{ "pattern": "frag16.com", "custom_domain": true }],
   "observability": { "enabled": true },
 }

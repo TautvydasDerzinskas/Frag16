@@ -132,9 +132,10 @@ curl "http://127.0.0.1:8787/__scheduled?cron=*+*+*+*+*"   # runs the checks once
 
 Then start the server app with `FRAG16_REGISTRY=http://127.0.0.1:8787/api/servers`.
 
-To deploy, once per Cloudflare account: `npx wrangler login`, `npx wrangler d1 create frag16`, put the database id
-in `apps/registry/wrangler.jsonc`, and, with frag16.com on Cloudflare, uncomment its route there. Then
-`npm run migrate -w @frag16/registry` and `npm run deploy -w @frag16/registry`. It all fits Cloudflare's free plan.
+To deploy, log in with `npx wrangler login` to the Cloudflare account that holds frag16.com; its database id and
+route are in `apps/registry/wrangler.jsonc`. Run `npm run migrate -w @frag16/registry` when there's a new migration,
+then `npm run deploy -w @frag16/registry`. It all fits Cloudflare's free plan, up to about 100 listed servers: each
+check writes two rows (the row and its index) against D1's 100,000 a day, and a run checks 40 servers a minute.
 
 ## How data moves
 
