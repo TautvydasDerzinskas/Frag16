@@ -41,15 +41,16 @@ const Stored = z.object({
   fps: z.boolean().optional().catch(undefined),
 });
 
-/** The setup kept under `key`, or the defaults, with `name` (the page keeps the name on its own). */
-export function readSetup(storage: Storage | null, key: string, name: string): PlaySetup {
+/** The setup as kept, everything but the name: the page keeps the name on its own, a player profile beside it. */
+export type StoredSetup = Pick<PlaySetup, "spray" | "crosshair" | "profile" | "custom" | "fps">;
+
+export function storedSetup({ spray, crosshair, profile, custom, fps }: PlaySetup): StoredSetup {
+  return { spray, crosshair, profile, custom, fps };
+}
+
+/** A kept setup read back part by part (a part it can't read gets its default), with `name`. */
+export function parseSetup(raw: unknown, name: string): PlaySetup {
   const fallback = defaultSetup(name);
-  let raw: unknown;
-  try {
-    raw = JSON.parse(storage?.getItem(key) ?? "null");
-  } catch {
-    return fallback;
-  }
   const parsed = Stored.safeParse(raw);
   if (!parsed.success) return fallback;
   const kept = parsed.data;
@@ -66,11 +67,21 @@ export function readSetup(storage: Storage | null, key: string, name: string): P
   };
 }
 
+/** The setup kept under `key`, or the defaults, with `name` (the page keeps the name on its own). */
+export function readSetup(storage: Storage | null, key: string, name: string): PlaySetup {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(storage?.getItem(key) ?? "null");
+  } catch {
+    return defaultSetup(name);
+  }
+  return parseSetup(raw, name);
+}
+
 /** Keeps the setup under `key`, except the name. A full or refused storage only means choosing again next time. */
 export function writeSetup(storage: Storage | null, key: string, setup: PlaySetup): void {
-  const { spray, crosshair, profile, custom, fps } = setup;
   try {
-    storage?.setItem(key, JSON.stringify({ spray, crosshair, profile, custom, fps }));
+    storage?.setItem(key, JSON.stringify(storedSetup(setup)));
   } catch {
     // Nothing to keep it in.
   }

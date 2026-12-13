@@ -9,15 +9,16 @@ import { type Engine, stopEngine } from "@/lib/game/engine/boot";
 import { attachMatch, type MatchLink } from "@/lib/game/match/attach";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
-import { describe, type JoinSetup, joinServer, type JoinStatus } from "@/lib/game/session";
+import { describe, type JoinAdmin, type JoinSetup, joinServer, type JoinStatus } from "@/lib/game/session";
 import { joinSetupFor, sprayPng } from "@/lib/game/setup/join";
+import { keepFps, type ProfileBook } from "@/lib/game/setup/profileBook";
 import type { PlaySetup } from "@/lib/game/setup/setup";
 import { openTransport, type BridgeTarget } from "@/lib/game/transport/open";
 import { LogoIcon } from "../Icons";
 import { FullscreenButton, toggleFullscreen } from "./FullscreenButton";
 import { LoadingView, MapBackdrop } from "./LoadingView";
 import { GameOverlay } from "./overlay/GameOverlay";
-import { PlaySetupWindow } from "./setup/PlaySetupWindow";
+import { PlayStart } from "./setup/PlayStart";
 import css from "./GameScreen.module.scss";
 
 /** `id` is the server's stable ID from the server list: the browser's admin secret is kept per server by it. */
@@ -35,15 +36,11 @@ export type GameServerInfo = {
 export type GameExit = { href: string; label: string };
 
 /**
- * The play setup window, shown before joining (the play page): the setup kept from last time, the player's own spray
- * picture, and where to keep what they choose. Nothing loads or connects until its Play. Without it the screen joins
- * straight away as `name`.
+ * The play setup, shown before joining (the play page): the player profiles kept in this browser, from which the
+ * player picks who's playing and sets up the game (components/game/setup/PlayStart). Nothing loads or connects until
+ * its Play. Without it the screen joins straight away as `name`.
  */
-export type GameSetup = {
-  initial: PlaySetup;
-  picture: string | null;
-  save: (setup: PlaySetup, picture: string | null) => void;
-};
+export type GameSetup = { book: ProfileBook };
 
 type Props = {
   server: GameServerInfo;
@@ -108,10 +105,11 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
   const [ready, setReady] = useState<Promise<JoinSetup> | undefined>(() =>
     setup ? undefined : Promise.resolve({ name }),
   );
-  const [player, setPlayer] = useState(setup?.initial.name ?? name);
+  const [player, setPlayer] = useState(name);
   // The FPS counter, from the setup window's box; Shift+F or F8 in the game turns it on and off, and that is kept.
-  const [fps, setFps] = useState(setup?.initial.fps ?? false);
-  const chosen = useRef<{ setup: PlaySetup; picture: string | null } | undefined>(undefined);
+  const [fps, setFps] = useState(false);
+  // The player profile playing, which keeps the FPS counter's switch.
+  const chosen = useRef<string | undefined>(undefined);
 
   // Progress arrives per network chunk; the screen redraws at most once per frame.
   const onStatus = useCallback((next: JoinStatus) => {
@@ -161,9 +159,9 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
     );
   }, [bridge, contentBase, onStatus, ready, server.id, server.map]);
 
-  const onPlay = (picked: PlaySetup, picture: string | null) => {
-    setup?.save(picked, picture);
-    chosen.current = { setup: picked, picture };
+  // The profile's admin secret and password join with it, in place of the browser's secret.
+  const onPlay = (picked: PlaySetup, picture: string | null, admin: JoinAdmin, profile: string) => {
+    chosen.current = profile;
     setPlayer(picked.name);
     setFps(picked.fps);
     setReady(
@@ -171,7 +169,10 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
         canvas: canvas.current!,
         devicePixelRatio: () => window.devicePixelRatio,
         sprayPng: () => sprayPng(contentBase, picked, picture),
-      }).catch(() => ({ name: picked.name })),
+      }).then(
+        (joining) => ({ ...joining, admin }),
+        () => ({ name: picked.name, admin }),
+      ),
     );
   };
 
@@ -207,10 +208,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
   }, []);
   const onFps = (on: boolean) => {
     setFps(on);
-    const kept = chosen.current;
-    if (!setup || !kept) return;
-    kept.setup = { ...kept.setup, fps: on };
-    setup.save(kept.setup, kept.picture);
+    if (setup && chosen.current !== undefined) keepFps(setup.book, chosen.current, on);
   };
   const openAdmin = () => {
     setPaused(false);
@@ -251,14 +249,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
         />
       )}
       {phase.kind === "loading" && !ready && setup && (
-        <PlaySetupWindow
-          server={server}
-          initial={setup.initial}
-          picture={setup.picture}
-          contentBase={contentBase}
-          exitHref={exit.href}
-          onPlay={onPlay}
-        />
+        <PlayStart server={server} book={setup.book} contentBase={contentBase} exitHref={exit.href} onPlay={onPlay} />
       )}
       {phase.kind === "playing" && paused && (
         <div className={css.pause} role="dialog" aria-label="Paused">

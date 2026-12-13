@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play profiles: several players on one browser, each with their own setup</title>
+<meta name="claude:search" content="Three options for player profiles in the play setup window: a switcher in the window, a Who's playing? picker first, or a profile rail; the profile editor, the admin password field, avatars, admin auth trade-offs and storage for two tabs at once, as working mockups in the Retro Panel theme.">
+<style>
+/* VOICE a product decision, shown as three working flows over the play page, before anything loads
+   IDEA a profile is a person: their name, avatar, spray, crosshair, graphics and admin password, chosen per tab
+   PICTURE each option at true size, desktop 1280x800 and phone 390x844 side by side, scaled to fit
+   COLOUR Retro Panel tokens (dark only by design): olive ground #3e4637, panel #4c5844, accent #c4b550
+   TYPE Verdana bold titles, Tahoma 12px UI, Courier New for map names
+   LAYOUT stacked option bands: pitch left, verdict right, the two mockups below; then the shared parts and tables */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--row-hover:#52604a;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--bright:#fff;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--on-accent:#1e2119;--sel:#958831;--sel-text:#f6f0cc;--good:#a9c76c;--good-bg:#46553a;--warn:#dca44c;--bad:#d4623f;--bad-bg:#5a3a2c;--bad-text:#ffd9cc;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--title:Verdana,Tahoma,sans-serif;--mono:"Courier New",Courier,monospace;--drop:3px 3px 0 rgb(0 0 0/30%)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 var(--title);letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 var(--title);color:#fff;margin:0}
+h3{font:bold 16px/1.2 var(--title);color:#fff;margin:0 0 6px}
+p{margin:0}
+.lead{max-width:80ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.lead b{color:var(--text)}
+.lead code,.find code,.cmp code,.note code,li code{font:12.5px var(--mono);color:var(--text)}
+button:focus-visible,input:focus-visible{outline:1px dotted var(--accent-text);outline-offset:-3px}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:12px 32px;align-items:start;margin-bottom:16px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:var(--on-accent);font:bold 17px var(--title);vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:66ch}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.rec{display:inline-block;margin-left:10px;padding:1px 7px;font:bold 11px var(--ui);color:var(--on-accent);background:var(--good);vertical-align:5px}
+.pair{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.pair figure{margin:0;display:grid;gap:6px}
+.pair figcaption{font-size:12.5px;color:var(--muted)}
+.stage{position:relative;overflow:hidden;background:#000;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin-top:16px}
+.find{padding:12px 14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font-size:14px;color:var(--text-2)}
+.find h3 .tag{font:bold 10.5px var(--ui);color:var(--on-accent);background:var(--good);padding:1px 6px;margin-left:6px;vertical-align:2px}
+.find h3 .tag.todo{background:var(--accent)}
+.find h3 .tag.warn{background:var(--warn)}
+.find p+p{margin-top:6px}
+.note{margin-top:14px;padding:10px 14px;background:var(--panel);border-left:4px solid var(--accent);color:var(--text-2);font-size:14px;max-width:96ch}
+.note b{color:var(--text)}
+ul.plain{margin:10px 0 0;padding-left:20px;color:var(--text-2);font-size:14.5px;max-width:96ch}
+ul.plain li+li{margin-top:6px}
+ul.plain b{color:var(--text)}
+
+/* ===== The play page, as a mockup ===== */
+.screen{position:absolute;left:0;top:0;transform-origin:0 0;font:12px/1.35 var(--ui);color:var(--text);overflow:hidden;container:screen/inline-size;background:#000}
+.screen button,.screen input{font:inherit;color:inherit}
+.screen svg{flex:none}
+.ld{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgb(0 0 0/12%) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 38%,#4c5844 0%,#2f3529 55%,#1b1f17 100%)}
+.ld .bigmap{position:absolute;inset-inline:16px;top:30%;display:grid;justify-items:center;text-align:center}
+.ld .bigmap b{font:bold 56px/1.1 var(--mono);letter-spacing:.04em;color:#fff;text-shadow:var(--drop)}
+.veil{position:absolute;inset:0;background:rgb(10 12 8/55%)}
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:8px 14px;background:var(--panel-2);color:#fff;border:1px solid var(--accent);box-shadow:var(--drop);white-space:nowrap;font-weight:bold}
+
+/* The window, as built (components/game/setup/PlaySetup.module.scss) */
+.win{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:540px;max-height:calc(100% - 120px);display:flex;flex-direction:column;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:var(--drop)}
+.wt{display:flex;align-items:center;gap:6px;height:26px;padding:0 4px 0 8px;background:var(--accent);color:var(--on-accent);font-weight:bold;flex:none}
+.wt .srv{margin-left:4px;font-weight:normal;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wt .x{margin-left:auto;flex:none;width:20px;height:18px;display:grid;place-items:center;padding:0;color:var(--on-accent);background:color-mix(in srgb,var(--accent) 80%,#fff);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer}
+.wb{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--hi) var(--lo)}
+.wf{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:9px 12px;background:var(--panel-2);border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.wf .sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:26px;padding:0 12px;background:var(--panel-2);color:#fff;white-space:nowrap;cursor:pointer;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.btn:active{border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:var(--on-accent);font-weight:bold;border-color:#efe39a #6e6630 #6e6630 #efe39a}
+.btn.play{height:34px;padding:0 22px;font:bold 14px var(--title)}
+.btn.play kbd{font:10px var(--ui);opacity:.7;border:1px solid rgb(0 0 0/35%);padding:0 3px}
+.btn.danger{color:var(--bad-text);background:var(--bad-bg)}
+.btn.small{height:22px;padding:0 8px;font-size:11px}
+.sec{display:grid;gap:7px;padding:10px 12px}
+.sec+.sec{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.sh{display:flex;align-items:baseline;gap:8px;margin:0;font:bold 11px var(--title);letter-spacing:.08em;text-transform:uppercase;color:var(--accent-text)}
+.sh small{font:11px var(--ui);letter-spacing:0;text-transform:none;color:var(--muted)}
+.field{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.field:focus-within{outline:1px dotted var(--accent-text);outline-offset:-3px}
+.field input{flex:1;min-width:0;height:100%;padding:0;background:none;border:0;outline:0;color:#fff;font-weight:bold;font-size:13px}
+.field small{color:var(--dim);font-size:10.5px}
+.field .eye{background:none;border:0;padding:0 2px;color:var(--accent-text);font-size:10.5px;cursor:pointer}
+.hint{margin:-3px 0 0;color:var(--muted);font-size:10.5px}
+.hint.err{color:var(--warn)}
+.hint b{color:var(--text-2)}
+.check{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);cursor:pointer;font-size:11.5px}
+.check input{accent-color:var(--accent);margin:0}
+
+/* Spray and crosshair chips */
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.chip{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 4px;text-align:left;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer}
+.chip b{display:block;color:#fff}
+.chip small{color:var(--muted);font-size:10.5px}
+.chip .chev{margin-left:auto;color:var(--muted)}
+.wall{width:38px;height:38px;flex:none;display:grid;place-items:center;background:repeating-linear-gradient(0deg,rgb(0 0 0/10%) 0 1px,transparent 1px 22px),linear-gradient(160deg,#b59a6d,#8d7550);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);overflow:hidden}
+.wall svg{width:92%;height:92%}
+.aim{width:38px;height:38px;flex:none;display:grid;place-items:center;background:radial-gradient(circle at 50% 60%,#6f6a55,#3b3a2f 70%);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+
+/* Graphics presets and settings rows */
+.seg3{display:flex;gap:1px}
+.prof{flex:1;display:grid;gap:2px;align-content:start;text-align:left;padding:6px 8px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer}
+.prof b{color:#fff;font:bold 12px var(--title)}
+.prof small{color:var(--muted);font-size:10px;line-height:1.3}
+.prof[aria-pressed=true]{background:var(--sel);border-color:var(--accent)}
+.prof[aria-pressed=true] small{color:var(--sel-text)}
+.rows{display:grid}
+.set{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:30px;padding:2px 4px;border-top:1px solid var(--bg)}
+.set:first-child{border-top:0}
+.pick{display:inline-flex;gap:1px}
+.pick span{height:22px;display:inline-grid;place-items:center;padding:0 8px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);color:var(--text-2);font-size:11px;white-space:nowrap}
+.pick span.on{background:var(--sel);color:#fff;font-weight:bold;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.sw{position:relative;width:36px;height:18px;flex:none;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.sw i{position:absolute;top:1px;left:1px;width:16px;height:14px;background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.sw.on{background:var(--sel)}
+.sw.on i{left:17px;background:var(--accent)}
+
+/* Avatars */
+.av{display:inline-grid;place-items:center;flex:none;width:var(--s);height:var(--s);background:var(--av);color:var(--on-accent);font:bold calc(var(--s) * .4)/1 var(--title);border:1px solid;border-color:color-mix(in srgb,var(--av) 55%,#fff) color-mix(in srgb,var(--av) 45%,#000) color-mix(in srgb,var(--av) 45%,#000) color-mix(in srgb,var(--av) 55%,#fff);overflow:hidden}
+.av svg{width:88%;height:88%}
+
+/* The profile at the top of the You section (A and B) */
+.phead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
+.avbtn{position:relative;padding:0;background:none;border:0;cursor:pointer;line-height:0}
+.avbtn .pen{position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;display:grid;place-items:center;background:var(--panel-2);color:var(--accent-text);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);line-height:1}
+.ask{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;padding:6px 8px;background:var(--row);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.ask .field{height:26px}
+.ask>span{color:var(--accent-text);font-size:11px;font-weight:bold;white-space:nowrap}
+.ask .hint{grid-column:1/-1;margin:0}
+
+/* Option A: the Profiles dropdown */
+.menu{position:absolute;right:12px;top:calc(100% + 2px);z-index:2;width:230px;display:grid;padding:3px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:var(--drop)}
+.menu button{display:flex;align-items:center;gap:8px;padding:4px 6px;background:none;border:0;text-align:left;cursor:pointer;color:var(--text)}
+.menu button:hover{background:var(--row-hover)}
+.menu button[aria-checked=true]{background:var(--sel);color:#fff;font-weight:bold}
+.menu hr{border:0;border-top:1px solid var(--lo);box-shadow:0 1px 0 var(--inner-hi);margin:3px 0;width:100%}
+.menu .cmd{color:var(--accent-text)}
+.relative{position:relative}
+
+/* Option B: Who's playing? */
+.B .who{width:560px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{position:relative;display:grid;justify-items:center;gap:6px;padding:12px 6px 10px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer;text-align:center}
+.tile:hover{background:var(--row-hover)}
+.tile b{color:#fff;font:bold 12px var(--title);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile small{color:var(--muted);font-size:10px;min-height:13px}
+.tile .tag{color:var(--on-accent);background:var(--accent);padding:0 4px;font-weight:bold}
+.tile.add{border-style:dashed;border-color:var(--hi);background:none;color:var(--accent-text)}
+.tile.add .plus{width:64px;height:64px;display:grid;place-items:center;font:bold 30px var(--title);border:1px dashed var(--hi)}
+.tile .edit{position:absolute;right:4px;top:4px;width:20px;height:20px;display:grid;place-items:center;padding:0;background:var(--panel-2);color:var(--accent-text);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer}
+
+/* Option C: the rail */
+.C .win.setup{width:600px}
+.railwrap{display:grid;grid-template-columns:62px minmax(0,1fr);flex:1;min-height:0}
+.rail{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;background:var(--row);border-right:1px solid var(--lo);overflow:auto;scrollbar-width:none}
+.rail button{position:relative;padding:0;background:none;border:0;cursor:pointer;line-height:0}
+.rail button[aria-current=true]::before{content:"";position:absolute;left:-11px;top:6px;bottom:6px;width:4px;background:var(--accent)}
+.rail button[aria-current=true] .av{outline:2px solid #fff;outline-offset:1px}
+.rail button:not([aria-current=true]) .av{opacity:.72;filter:saturate(.7)}
+.rail .plus{width:40px;height:40px;display:grid;place-items:center;font:bold 20px var(--title);color:var(--accent-text);border:1px dashed var(--hi)}
+.rail .pen{position:absolute;right:-4px;bottom:-4px;width:16px;height:16px;display:grid;place-items:center;background:var(--panel-2);color:var(--accent-text);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);line-height:1;font-size:10px}
+.railwrap .wb{border:0}
+
+/* The editor */
+.editor .avbig{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.avgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.avgrid button{aspect-ratio:1;display:grid;place-items:center;padding:2px;background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer;font:bold 12px var(--title);color:var(--text-2)}
+.avgrid button svg{width:100%;height:100%}
+.avgrid button[aria-checked=true]{background:var(--sel);border-color:var(--accent);color:#fff}
+.dots{display:flex;flex-wrap:wrap;gap:4px}
+.dot{width:20px;height:20px;padding:0;background:var(--c);cursor:pointer;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.dot[aria-checked=true]{outline:2px solid #fff;outline-offset:1px}
+.startfrom{display:flex;gap:1px}
+.startfrom button{flex:1;display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer;text-align:left}
+.startfrom button[aria-pressed=true]{background:var(--sel);border-color:var(--accent);color:#fff;font-weight:bold}
+.pwblock{display:grid;gap:6px}
+.warnline{color:var(--warn);font-size:10.5px}
+.confirm{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--bad-text)}
+.confirm b{color:#fff}
+
+/* Phone */
+@container screen (max-width:600px){
+  .ld .bigmap{top:12%}.ld .bigmap b{font-size:34px}
+  .win,.B .who,.C .win.setup{left:8px;right:8px;width:auto;top:50%;transform:translateY(-50%);max-height:calc(100% - 16px)}
+  .chips{grid-template-columns:minmax(0,1fr)}
+  .field{height:36px}
+  .btn{height:34px}
+  .btn.play kbd{display:none}
+  .wf .fps{flex:1 1 100%}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tile .edit{width:30px;height:30px}
+  .railwrap{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .rail{flex-direction:row;padding:8px 10px;border-right:0;border-bottom:1px solid var(--lo);overflow-x:auto}
+  .rail button[aria-current=true]::before{left:6px;right:6px;top:auto;bottom:-9px;width:auto;height:4px}
+  .avgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .editor .avbig{grid-template-columns:minmax(0,1fr)}
+  .dot{width:28px;height:28px}
+  .menu{right:8px;width:calc(100% - 16px)}
+}
+
+/* Password field variants, at true size */
+.variants{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:16px}
+.variant{display:grid;gap:10px;align-content:start}
+.variant .win{position:static;transform:none;width:auto;max-height:none;font:12px/1.35 var(--ui)}
+.variant h3 .letter{width:24px;height:24px;font-size:13px;margin-right:6px}
+
+/* Avatars section */
+.avrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.avcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:16px}
+
+/* Tables */
+.cmp-wrap{overflow-x:auto;margin-top:14px}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel)}
+.cmp th,.cmp td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--row);vertical-align:top}
+.cmp thead th{background:var(--panel-2);color:#fff}
+.cmp td:first-child{font-weight:bold;color:var(--accent-text)}
+.cmp tr.sub td{background:var(--row);color:#fff;font-weight:bold}
+.cmp td.best{color:var(--good)}
+.foot{color:var(--muted);font-size:13px}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp{font-size:13px}.cmp th,.cmp td{padding:7px 6px}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>Play profiles: who's playing</h1>
+  <p class="lead">Several people play from one computer and one browser, sometimes <b>at the same time, in two tabs</b>, and each wants their own setup. A <b>profile</b> is one person on this browser: a nickname, an avatar, their own spray, crosshair, graphics and FPS counter, and an optional <b>admin password</b>. Profiles stay in this browser, for this Frag16 Server.</p>
+  <p class="lead">Below: three places for profiles in the play page's flow, then the parts every option shares (the editor, the password field, avatars), what I found about admin auth, and how profiles are kept. <b>Everything in the mockups works</b>: pick and switch profiles, click a graphics preset, add, edit and delete a profile, type a password. Each option is shown at desktop size (1280 × 800) and phone size (390 × 844) side by side; both run on the same state. Retro Panel is <b>dark only</b> by design (<code>packages/theme/scss/_tokens.scss</code>), so there's no light version.</p>
+  <p class="lead"><b>One word changes:</b> the graphics "profiles" (Performance, Best graphics, Custom) become <b>presets</b> in the window, so "profile" only ever means a person.</p>
+  <p class="note"><b>Chosen on 13 December 2026:</b> option B (Who's playing? first, with Switch beside the name), password P2 (kept, or asked each time, with no lock), avatars from Frag16's sprays, and "presets" for the graphics choices.</p>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>What I found</h2>
+  <div class="findings">
+    <div class="find"><h3>Two tabs at once <span class="tag">built</span></h3><p>Each profile is kept under its <b>own key</b>, with no shared list to rewrite, so tabs playing as different profiles never write the same key. A save changes only the parts it names, read afresh, so one tab saving its setup doesn't undo a password another tab just set.</p><p>Which profile a tab plays as is kept in that tab's <code>sessionStorage</code>: choosing in one tab never changes another, and a reload keeps it.</p></div>
+    <div class="find"><h3>Today's admin secret is per browser <span class="tag todo">fixed with profiles</span></h3><p><code>lib/game/adminKey</code> makes one secret per browser per server and sends it as <code>setinfo _oa</code>. With profiles, that would make <b>everyone in the household the admin</b>. So each profile gets its own (built: <code>adminKey(storage, server, {profile})</code>), and the first profile takes over the browser's, so the owner stays the server's admin.</p></div>
+    <div class="find"><h3>The server already takes passwords <span class="tag">no server change</span></h3><p>The admin plugin (<code>frag16_admin.sma</code>) has <b>name and password</b> admins: the host adds them in Frag16 Server › Settings › Admins, and a player sends <code>setinfo _pw</code>. It matches the name (any case) and the password's SHA-256, and renames anyone else who takes that name. Only desktop clients could use it so far: the web client never sends <code>_pw</code>.</p></div>
+    <div class="find"><h3>A profile isn't an account <span class="tag warn">trade-off</span></h3><p>Anyone using this browser can pick any profile, and play with its admin secret. A kept password is plain text in the browser's storage, and it crosses the network unencrypted when the page is <code>http://</code>. Details and what I'd do, under <a href="#admin" style="color:var(--accent-text)">Admin auth</a>.</p></div>
+  </div>
+</div></section>
+
+<div id="options"></div>
+
+<section class="band opt"><div class="wrap">
+  <h2>Making, editing and deleting a profile</h2>
+  <p class="lead" style="margin-top:8px">One editor, in every option. It opens over the window from <b>+</b> (new) or the avatar's pencil (edit), and comes back to where it was opened. It holds what makes the profile a person: the avatar, the nickname and the admin password. The spray, crosshair and graphics stay in the setup window, where they're seen.</p>
+  <ul class="plain">
+    <li><b>New:</b> starts with initials on a colour no other profile has, and asks whether to start from the default settings or copy the current profile's (a child on the same computer often wants the same graphics). The new profile becomes this tab's.</li>
+    <li><b>Name:</b> the game's name rules, and a warning when another profile has the name: the server would rename one of them, and with a password admin, the name is what the password goes with.</li>
+    <li><b>Delete:</b> in the editor's footer, with a confirmation in place of the buttons. It deletes the profile's setup, spray picture and admin secret from this browser. The only profile can't be deleted. A tab already playing as it plays on; its changes aren't kept.</li>
+    <li><b>Most profiles:</b> 8, which fits the picker without scrolling, with room for a spray picture each in the browser's storage.</li>
+  </ul>
+  <div class="pair" id="editor-demo" style="margin-top:16px"></div>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>The password field</h2>
+  <p class="lead" style="margin-top:8px">Optional, in the editor. Its text says what it's for, since most players won't need it: the server's host has to add the profile's name as an admin with this password first. All three show the line the page adds when it's loaded over <code>http://</code>.</p>
+  <div class="variants" id="variants"></div>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>Avatars</h2>
+  <p class="lead" style="margin-top:8px">An avatar tells profiles apart at a glance, in this browser only: the server and other players see the name and the spray, never the avatar. It shows in the picker or rail, beside the name in the setup window, and beside "You join as" on the loading screen.</p>
+  <div class="avcards">
+    <div class="find"><h3>Initials on a colour <span class="tag">every new profile</span></h3><p>Made from the name, on the first of 8 colours no other profile has. Nothing to choose, and two profiles never look alike.</p><div class="avrow" id="av-initials"></div></div>
+    <div class="find"><h3>A Frag16 spray on a colour <span class="tag">chosen</span></h3><p>Any of Frag16's 12 sprays, drawn from the same paths as the game's (<code>setup/sprays.ts</code>), on any of the 8 colours. Bold shapes that read at 24 pixels, and they fit the game.</p><div class="avrow" id="av-arts"></div></div>
+    <div class="find"><h3>Same as the spray <span class="tag warn">not recommended</span></h3><p>No choice at all, but every new profile starts on the same default spray, so they'd look alike, and a Half-Life logo or a photo is muddy at 24 pixels. A picture of their own would also cost each profile another slice of the browser's storage.</p></div>
+  </div>
+</div></section>
+
+<section class="band opt" id="admin"><div class="wrap">
+  <h2>Admin auth</h2>
+  <p class="lead" style="margin-top:8px"><b>Built this way:</b> a profile's password is the <code>_pw</code> of a "name and password" admin, and it sits <b>beside</b> the profile's own <code>_oa</code> secret rather than replacing it. The secret is what invite codes and "make admin" in the game tie a role to, with nothing to type; the password is for an admin the host adds by hand, and it works from any browser or desktop client with the same name. The join sends <code>setinfo _pw</code> only when the profile has one. No server change is needed.</p>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th></th><th>Today</th><th>With profiles</th></tr></thead>
+    <tbody>
+      <tr><td>Browser secret (<code>_oa</code>)</td><td>One per browser per server: whoever plays in this browser is the same admin</td><td>One per profile per server (built). The first profile keeps the browser's. An invite code redeemed as a profile makes that profile the admin</td></tr>
+      <tr><td>Password (<code>_pw</code>)</td><td>The plugin and Settings › Admins take it; the web client never sends it</td><td>Sent by a profile that has one, with the profile's name; kept, or typed at each Play</td></tr>
+      <tr><td>Who is admin</td><td>Anyone who plays in this browser</td><td>Anyone who plays as the admin's profile, or types the password with the admin's name</td></tr>
+    </tbody>
+  </table></div>
+  <h3 style="margin-top:22px">The trade-offs, plainly</h3>
+  <ul class="plain">
+    <li><b>A kept password is plain text in this browser's storage.</b> It has to be: the game sends it as it is. Anyone using this browser can read it in the developer tools, and so could any script that ran on the play page. "Ask each time" keeps it out of storage.</li>
+    <li><b>It crosses the network unencrypted when the page is <code>http://</code>.</b> <code>_pw</code> is part of the player's userinfo, sent when joining. From the browser to Frag16 Server it travels in the play page's WebSocket: <code>ws://</code> on a plain <code>http://</code> address (the usual LAN or IP address), which anyone on the network path can read, and <code>wss://</code> behind HTTPS. From the bridge to the game it stays inside the container. Desktop CS 1.6 clients have always sent <code>_pw</code> over plain UDP, and the <code>_oa</code> secret travels the same way today.</li>
+    <li><b>Other players never see it.</b> The engine doesn't pass userinfo keys starting with <code>_</code> to other clients. The server and its plugins do see it.</li>
+    <li><b>The server keeps an unsalted SHA-256 of it</b>, and Frag16 Server takes passwords from 4 characters, so a short one could be guessed from a leaked admins file. The editor can say "use a long one".</li>
+    <li><b>Only this server gets it.</b> Browsers keep storage per page address, and one Frag16 Server's play page joins only its own server. If frag16.com's own play page ever gets profiles, passwords would have to be per server there.</li>
+    <li><b>A profile isn't an account.</b> On a shared computer, anyone can pick the admin's profile, with its secret and any kept password. An admin who wants the role to themselves uses a password admin with "ask each time", and doesn't redeem invite codes in that browser. Password option P3, above, would close this, at a cost.</li>
+  </ul>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>How profiles are kept, and the move from one setup</h2>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th>Key</th><th>Kept in</th><th>Holds</th><th>Written by</th></tr></thead>
+    <tbody>
+      <tr><td><code>frag16.play.profile.&lt;id&gt;</code></td><td>localStorage</td><td>Name, avatar, setup (spray, crosshair, preset, settings, FPS counter), password, when made and last played</td><td>The tab playing as it, one part at a time</td></tr>
+      <tr><td><code>frag16.play.profile.&lt;id&gt;.spray</code></td><td>localStorage</td><td>Its own spray picture, a PNG</td><td>The same</td></tr>
+      <tr><td><code>frag16.play.profile.&lt;id&gt;.adminKey.server</code></td><td>localStorage</td><td>Its secret for the admin plugin</td><td>The join</td></tr>
+      <tr><td><code>frag16.play.tab.profile</code></td><td>sessionStorage</td><td>The profile this tab plays as</td><td>This tab only</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="plain">
+    <li><b>Migration:</b> on the first visit with no profiles, the page makes the first profile from what it kept before (<code>frag16.play.name</code>, <code>.setup</code>, <code>.spray</code>) with initials on Sand, and moves the browser's admin secret to it. The old keys go only once the profile is kept, so a full storage loses nothing. With nothing kept before, the first profile is a new guest.</li>
+    <li><b>Two tabs opened at once</b> after the update make one profile: the first one always has the ID <code>first</code>, and a profile is never added over one that exists.</li>
+    <li><b>A new tab</b> starts on the profile played last (A, C), or asks (B, with two or more profiles). A profile deleted in another tab is never brought back by a save.</li>
+    <li><b>Built and tested</b>: <code>lib/game/setup/profiles.ts</code> (model, Zod), <code>profileStore.ts</code> (storage, per-tab choice), <code>apps/play/src/page/profiles.ts</code> (migration), profile secrets in <code>lib/game/adminKey.ts</code>. Nothing on the page uses them yet.</li>
+  </ul>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>Side by side</h2>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th>Option</th><th>Profiles are</th><th>A new tab starts as</th><th>Switching</th><th>One profile only</th><th>Phone</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>A Switcher in the window</td><td>A dropdown beside the name</td><td>The profile played last</td><td>Two clicks</td><td>A Profiles button</td><td>Full-width dropdown</td><td>Low</td></tr>
+      <tr><td>B Who's playing? first</td><td>A picker before the window, Switch in it</td><td class="best">Whoever picks (with two or more)</td><td>Switch, then a tile</td><td class="best">Today's window, avatar beside the name</td><td>Tiles two across</td><td>Medium</td></tr>
+      <tr><td>C Profile rail</td><td>A column down the window's left</td><td>The profile played last</td><td class="best">One click</td><td>A rail with one avatar and +</td><td>A strip across the top</td><td>Medium</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note"><b>My pick, and the owner's: B, with password P2 and avatars from Frag16's sprays.</b> Profiles exist for two people in two tabs at once, and B is the only option where each tab says who's playing before anything else, so no one joins as the admin by accident. A player with one profile sees today's window, with an avatar beside the name. P2 keeps the common case one field, and gives a shared computer a way to keep the password out of storage.</p>
+</div></section>
+
+<template id="logo"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5.5"/><path d="M8 0v4M8 12v4M0 8h4M12 8h4"/></svg></template>
+
+<script>
+{
+// ---------- Frag16's sprays, drawn from lib/game/setup/sprays.ts's paths ----------
+const ART = {"frag16":{"name":"Frag16","svg":"<g fill=\"none\" stroke=\"#15130e\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M18 64A46 46 0 1 0 110 64A46 46 0 1 0 18 64Z\" stroke-width=\"14\"/><path d=\"M64 9L64 28M64 100L64 119M9 64L28 64M100 64L119 64\" stroke-width=\"14\"/><path d=\"M46 42L57 42L57 86L46 86L46 54L39 54L39 49Z\" stroke-width=\"6\"/><path d=\"M90 42L70 42L64 48L64 80L70 86L84 86L90 80L90 64L84 58L73 58L73 51L90 51ZM73 67L81 67L81 77L73 77Z\" stroke-width=\"6\"/></g><g stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M18 64A46 46 0 1 0 110 64A46 46 0 1 0 18 64Z\" fill=\"none\" stroke=\"#c4b550\" stroke-width=\"8\"/><path d=\"M64 9L64 28M64 100L64 119M9 64L28 64M100 64L119 64\" fill=\"none\" stroke=\"#c4b550\" stroke-width=\"8\"/><path d=\"M46 42L57 42L57 86L46 86L46 54L39 54L39 49Z\" fill=\"#f6f2e6\"/><path d=\"M90 42L70 42L64 48L64 80L70 86L84 86L90 80L90 64L84 58L73 58L73 51L90 51ZM73 67L81 67L81 77L73 77Z\" fill=\"#f6f2e6\" fill-rule=\"evenodd\"/></g>"},"winged-ak":{"name":"Winged AK","svg":"<g fill=\"none\" stroke=\"#15130e\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M93.5 39.1L117.4 47.8A3.3 3.3 0 0 0 119.7 41.6L95.7 32.9Z\" stroke-width=\"7.4\"/><path d=\"M88 39.9L108.8 52.3A3.3 3.3 0 0 0 112.2 46.6L91.3 34.3Z\" stroke-width=\"7.4\"/><path d=\"M83 41.2L100.2 56.2A3.3 3.3 0 0 0 104.6 51.3L87.3 36.2Z\" stroke-width=\"7.4\"/><path d=\"M78.5 42.8L91.9 59.8A3.3 3.3 0 0 0 97.1 55.7L83.7 38.7Z\" stroke-width=\"7.4\"/><path d=\"M74.5 44.9L84 62.8A3.3 3.3 0 0 0 89.8 59.8L80.4 41.8Z\" stroke-width=\"7.4\"/><path d=\"M71.1 47.3L76.8 65.5A3.3 3.3 0 0 0 83.1 63.6L77.4 45.4Z\" stroke-width=\"7.4\"/><path d=\"M68.3 50.3L70.4 67.9A3.3 3.3 0 0 0 76.9 67.1L74.9 49.5Z\" stroke-width=\"7.4\"/><path d=\"M66 53.7L64.9 70.1A3.3 3.3 0 0 0 71.5 70.5L72.6 54.1Z\" stroke-width=\"7.4\"/><path d=\"M67 60L71 50.9L76.9 43.8L84.8 38.9L94.6 36\" stroke-width=\"11.399999999999999\"/><path d=\"M32.3 32.9L8.3 41.6A3.3 3.3 0 0 0 10.6 47.8L34.5 39.1Z\" stroke-width=\"7.4\"/><path d=\"M36.7 34.3L15.8 46.6A3.3 3.3 0 0 0 19.2 52.3L40 39.9Z\" stroke-width=\"7.4\"/><path d=\"M40.7 36.2L23.4 51.3A3.3 3.3 0 0 0 27.8 56.2L45 41.2Z\" stroke-width=\"7.4\"/><path d=\"M44.3 38.7L30.9 55.7A3.3 3.3 0 0 0 36.1 59.8L49.5 42.8Z\" stroke-width=\"7.4\"/><path d=\"M47.6 41.8L38.2 59.8A3.3 3.3 0 0 0 44 62.8L53.5 44.9Z\" stroke-width=\"7.4\"/><path d=\"M50.6 45.4L44.9 63.6A3.3 3.3 0 0 0 51.2 65.5L56.9 47.3Z\" stroke-width=\"7.4\"/><path d=\"M53.1 49.5L51.1 67.1A3.3 3.3 0 0 0 57.6 67.9L59.7 50.3Z\" stroke-width=\"7.4\"/><path d=\"M55.4 54.1L56.5 70.5A3.3 3.3 0 0 0 63.1 70.1L62 53.7Z\" stroke-width=\"7.4\"/><path d=\"M61 60L57 50.9L51.1 43.8L43.2 38.9L33.4 36\" stroke-width=\"11.399999999999999\"/><path d=\"M13.7 98.6L29.5 79.9L35.7 87.8L25.8 104.4L21.1 108.1Z\" stroke-width=\"6\"/><path d=\"M42.2 81.4L48.5 76.5L55.4 90.2L48.4 94.3Z\" stroke-width=\"6\"/><path d=\"M52.4 73.4L60.3 67.3L66.8 72.3L74.3 75.4L79.9 76.1L76.5 86.4L68.9 84.7L60.2 80.1Z\" stroke-width=\"6\"/><path d=\"M29.5 79.9L59.5 56.5L65.6 64.4L35.7 87.8Z\" stroke-width=\"6\"/><path d=\"M53.7 57.2L56.9 54.7L59.5 56.5L54.8 60.2Z\" stroke-width=\"6\"/><path d=\"M58.3 54.9L72.4 43.8L74.9 47L60.7 58.1Z\" stroke-width=\"6\"/><path d=\"M60.7 58.1L76.5 45.7L80.8 51.3L67.2 63.1L65.6 64.4Z\" stroke-width=\"6\"/><path d=\"M71.8 43L75.8 40L81.9 47.8L78 50.9Z\" stroke-width=\"6\"/><path d=\"M77.1 46.5L96.8 31.1L98.6 33.5L78.9 48.9Z\" stroke-width=\"6\"/><path d=\"M87.4 32.1L89.8 30.3L93.6 33.6L89.7 36.7Z\" stroke-width=\"6\"/><path d=\"M95.4 31L100.9 26.7L104 30.6L98.5 34.9Z\" stroke-width=\"6\"/></g><g stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M93.5 39.1L117.4 47.8A3.3 3.3 0 0 0 119.7 41.6L95.7 32.9Z\" fill=\"#f6f2e6\"/><path d=\"M93.5 39.1L117.4 47.8A3.3 3.3 0 0 0 119.7 41.6L95.7 32.9Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M88 39.9L108.8 52.3A3.3 3.3 0 0 0 112.2 46.6L91.3 34.3Z\" fill=\"#f6f2e6\"/><path d=\"M88 39.9L108.8 52.3A3.3 3.3 0 0 0 112.2 46.6L91.3 34.3Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M83 41.2L100.2 56.2A3.3 3.3 0 0 0 104.6 51.3L87.3 36.2Z\" fill=\"#f6f2e6\"/><path d=\"M83 41.2L100.2 56.2A3.3 3.3 0 0 0 104.6 51.3L87.3 36.2Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M78.5 42.8L91.9 59.8A3.3 3.3 0 0 0 97.1 55.7L83.7 38.7Z\" fill=\"#f6f2e6\"/><path d=\"M78.5 42.8L91.9 59.8A3.3 3.3 0 0 0 97.1 55.7L83.7 38.7Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M74.5 44.9L84 62.8A3.3 3.3 0 0 0 89.8 59.8L80.4 41.8Z\" fill=\"#f6f2e6\"/><path d=\"M74.5 44.9L84 62.8A3.3 3.3 0 0 0 89.8 59.8L80.4 41.8Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M71.1 47.3L76.8 65.5A3.3 3.3 0 0 0 83.1 63.6L77.4 45.4Z\" fill=\"#f6f2e6\"/><path d=\"M71.1 47.3L76.8 65.5A3.3 3.3 0 0 0 83.1 63.6L77.4 45.4Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M68.3 50.3L70.4 67.9A3.3 3.3 0 0 0 76.9 67.1L74.9 49.5Z\" fill=\"#f6f2e6\"/><path d=\"M68.3 50.3L70.4 67.9A3.3 3.3 0 0 0 76.9 67.1L74.9 49.5Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M66 53.7L64.9 70.1A3.3 3.3 0 0 0 71.5 70.5L72.6 54.1Z\" fill=\"#f6f2e6\"/><path d=\"M66 53.7L64.9 70.1A3.3 3.3 0 0 0 71.5 70.5L72.6 54.1Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M87.8 40.2L96.6 45.4A3.6 3.6 0 0 0 100.3 39.2L91.5 34Z\" fill=\"#d3cab0\"/><path d=\"M87.8 40.2L96.6 45.4A3.6 3.6 0 0 0 100.3 39.2L91.5 34Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M81.2 41.9L87.9 48.5A3.6 3.6 0 0 0 93 43.4L86.3 36.8Z\" fill=\"#d3cab0\"/><path d=\"M81.2 41.9L87.9 48.5A3.6 3.6 0 0 0 93 43.4L86.3 36.8Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M75.5 44.3L80 51.7A3.6 3.6 0 0 0 86.2 48L81.7 40.6Z\" fill=\"#d3cab0\"/><path d=\"M75.5 44.3L80 51.7A3.6 3.6 0 0 0 86.2 48L81.7 40.6Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M70.9 47.4L73.2 55A3.6 3.6 0 0 0 80.1 52.9L77.7 45.3Z\" fill=\"#d3cab0\"/><path d=\"M70.9 47.4L73.2 55A3.6 3.6 0 0 0 80.1 52.9L77.7 45.3Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M67.2 51.4L67.6 58.5A3.6 3.6 0 0 0 74.8 58.1L74.4 51Z\" fill=\"#d3cab0\"/><path d=\"M67.2 51.4L67.6 58.5A3.6 3.6 0 0 0 74.8 58.1L74.4 51Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M64.5 56.2L63.3 62.4A3.6 3.6 0 0 0 70.4 63.8L71.6 57.5Z\" fill=\"#d3cab0\"/><path d=\"M64.5 56.2L63.3 62.4A3.6 3.6 0 0 0 70.4 63.8L71.6 57.5Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M67 60L71 50.9L76.9 43.8L84.8 38.9L94.6 36\" fill=\"none\" stroke=\"#f6f2e6\" stroke-width=\"5.3999999999999995\"/><path d=\"M32.3 32.9L8.3 41.6A3.3 3.3 0 0 0 10.6 47.8L34.5 39.1Z\" fill=\"#f6f2e6\"/><path d=\"M32.3 32.9L8.3 41.6A3.3 3.3 0 0 0 10.6 47.8L34.5 39.1Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M36.7 34.3L15.8 46.6A3.3 3.3 0 0 0 19.2 52.3L40 39.9Z\" fill=\"#f6f2e6\"/><path d=\"M36.7 34.3L15.8 46.6A3.3 3.3 0 0 0 19.2 52.3L40 39.9Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M40.7 36.2L23.4 51.3A3.3 3.3 0 0 0 27.8 56.2L45 41.2Z\" fill=\"#f6f2e6\"/><path d=\"M40.7 36.2L23.4 51.3A3.3 3.3 0 0 0 27.8 56.2L45 41.2Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M44.3 38.7L30.9 55.7A3.3 3.3 0 0 0 36.1 59.8L49.5 42.8Z\" fill=\"#f6f2e6\"/><path d=\"M44.3 38.7L30.9 55.7A3.3 3.3 0 0 0 36.1 59.8L49.5 42.8Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M47.6 41.8L38.2 59.8A3.3 3.3 0 0 0 44 62.8L53.5 44.9Z\" fill=\"#f6f2e6\"/><path d=\"M47.6 41.8L38.2 59.8A3.3 3.3 0 0 0 44 62.8L53.5 44.9Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M50.6 45.4L44.9 63.6A3.3 3.3 0 0 0 51.2 65.5L56.9 47.3Z\" fill=\"#f6f2e6\"/><path d=\"M50.6 45.4L44.9 63.6A3.3 3.3 0 0 0 51.2 65.5L56.9 47.3Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M53.1 49.5L51.1 67.1A3.3 3.3 0 0 0 57.6 67.9L59.7 50.3Z\" fill=\"#f6f2e6\"/><path d=\"M53.1 49.5L51.1 67.1A3.3 3.3 0 0 0 57.6 67.9L59.7 50.3Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M55.4 54.1L56.5 70.5A3.3 3.3 0 0 0 63.1 70.1L62 53.7Z\" fill=\"#f6f2e6\"/><path d=\"M55.4 54.1L56.5 70.5A3.3 3.3 0 0 0 63.1 70.1L62 53.7Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M36.5 34L27.7 39.2A3.6 3.6 0 0 0 31.4 45.4L40.2 40.2Z\" fill=\"#d3cab0\"/><path d=\"M36.5 34L27.7 39.2A3.6 3.6 0 0 0 31.4 45.4L40.2 40.2Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M41.7 36.8L35 43.4A3.6 3.6 0 0 0 40.1 48.5L46.8 41.9Z\" fill=\"#d3cab0\"/><path d=\"M41.7 36.8L35 43.4A3.6 3.6 0 0 0 40.1 48.5L46.8 41.9Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M46.3 40.6L41.8 48A3.6 3.6 0 0 0 48 51.7L52.5 44.3Z\" fill=\"#d3cab0\"/><path d=\"M46.3 40.6L41.8 48A3.6 3.6 0 0 0 48 51.7L52.5 44.3Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M50.3 45.3L47.9 52.9A3.6 3.6 0 0 0 54.8 55L57.1 47.4Z\" fill=\"#d3cab0\"/><path d=\"M50.3 45.3L47.9 52.9A3.6 3.6 0 0 0 54.8 55L57.1 47.4Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M53.6 51L53.2 58.1A3.6 3.6 0 0 0 60.4 58.5L60.8 51.4Z\" fill=\"#d3cab0\"/><path d=\"M53.6 51L53.2 58.1A3.6 3.6 0 0 0 60.4 58.5L60.8 51.4Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M56.4 57.5L57.6 63.8A3.6 3.6 0 0 0 64.7 62.4L63.5 56.2Z\" fill=\"#d3cab0\"/><path d=\"M56.4 57.5L57.6 63.8A3.6 3.6 0 0 0 64.7 62.4L63.5 56.2Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M61 60L57 50.9L51.1 43.8L43.2 38.9L33.4 36\" fill=\"none\" stroke=\"#f6f2e6\" stroke-width=\"5.3999999999999995\"/><path d=\"M13.7 98.6L29.5 79.9L35.7 87.8L25.8 104.4L21.1 108.1Z\" fill=\"#b5652b\"/><path d=\"M42.2 81.4L48.5 76.5L55.4 90.2L48.4 94.3Z\" fill=\"#7c3f17\"/><path d=\"M52.4 73.4L60.3 67.3L66.8 72.3L74.3 75.4L79.9 76.1L76.5 86.4L68.9 84.7L60.2 80.1Z\" fill=\"#4a5058\"/><path d=\"M29.5 79.9L59.5 56.5L65.6 64.4L35.7 87.8Z\" fill=\"#4a5058\"/><path d=\"M53.7 57.2L56.9 54.7L59.5 56.5L54.8 60.2Z\" fill=\"#4a5058\"/><path d=\"M58.3 54.9L72.4 43.8L74.9 47L60.7 58.1Z\" fill=\"#7c3f17\"/><path d=\"M60.7 58.1L76.5 45.7L80.8 51.3L67.2 63.1L65.6 64.4Z\" fill=\"#b5652b\"/><path d=\"M71.8 43L75.8 40L81.9 47.8L78 50.9Z\" fill=\"#4a5058\"/><path d=\"M77.1 46.5L96.8 31.1L98.6 33.5L78.9 48.9Z\" fill=\"#4a5058\"/><path d=\"M87.4 32.1L89.8 30.3L93.6 33.6L89.7 36.7Z\" fill=\"#4a5058\"/><path d=\"M95.4 31L100.9 26.7L104 30.6L98.5 34.9Z\" fill=\"#4a5058\"/></g>"},"headshot":{"name":"Headshot","svg":"<g fill=\"none\" stroke=\"#15130e\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M64 22C38 22 24 40 24 62C24 76 31 86 40 92L40 104Q40 110 46 110L82 110Q88 110 88 104L88 92C97 86 104 76 104 62C104 40 90 22 64 22Z\" stroke-width=\"6\"/><path d=\"M46 42A18 18 0 1 0 82 42A18 18 0 1 0 46 42Z\" stroke-width=\"10.5\"/><path d=\"M64 14L64 31M64 53L64 70M36 42L53 42M75 42L92 42\" stroke-width=\"10.5\"/></g><g stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M64 22C38 22 24 40 24 62C24 76 31 86 40 92L40 104Q40 110 46 110L82 110Q88 110 88 104L88 92C97 86 104 76 104 62C104 40 90 22 64 22Z\" fill=\"#efe6cf\"/><path d=\"M38 64Q38 52 50 54Q58 56 57 66Q55 76 46 75Q38 73 38 64ZM90 64Q90 52 78 54Q70 56 71 66Q73 76 82 75Q90 73 90 64Z\" fill=\"#15130e\"/><path d=\"M64 76L58 88L70 88Z\" fill=\"#15130e\"/><path d=\"M46 98L82 98M54 98L54 110M64 98L64 110M74 98L74 110\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"2.4\"/><path d=\"M46 42A18 18 0 1 0 82 42A18 18 0 1 0 46 42Z\" fill=\"none\" stroke=\"#e2352a\" stroke-width=\"4.5\"/><path d=\"M64 14L64 31M64 53L64 70M36 42L53 42M75 42L92 42\" fill=\"none\" stroke=\"#e2352a\" stroke-width=\"4.5\"/><path d=\"M59.5 42A4.5 4.5 0 1 0 68.5 42A4.5 4.5 0 1 0 59.5 42Z\" fill=\"#15130e\"/><path d=\"M61.5 46L66.5 46L65.6 56Q64 59 62.4 56Z\" fill=\"#e2352a\"/></g>"},"gg":{"name":"GG","svg":"<g fill=\"none\" stroke=\"#15130e\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M22.8 43.9L6.9 49.7A2.2 2.2 0 0 0 8.4 53.9L24.4 48.1Z\" stroke-width=\"7.4\"/><path d=\"M25.8 44.8L11.9 53A2.2 2.2 0 0 0 14.1 56.8L28 48.6Z\" stroke-width=\"7.4\"/><path d=\"M28.5 46.1L17 56.2A2.2 2.2 0 0 0 19.9 59.5L31.4 49.5Z\" stroke-width=\"7.4\"/><path d=\"M30.9 47.8L22 59.1A2.2 2.2 0 0 0 25.4 61.8L34.3 50.5Z\" stroke-width=\"7.4\"/><path d=\"M33.1 49.9L26.8 61.8A2.2 2.2 0 0 0 30.7 63.9L37 51.9Z\" stroke-width=\"7.4\"/><path d=\"M35 52.3L31.3 64.4A2.2 2.2 0 0 0 35.5 65.7L39.2 53.6Z\" stroke-width=\"7.4\"/><path d=\"M36.8 55L35.4 66.7A2.2 2.2 0 0 0 39.8 67.3L41.1 55.5Z\" stroke-width=\"7.4\"/><path d=\"M38.3 58.1L39 69A2.2 2.2 0 0 0 43.4 68.7L42.6 57.8Z\" stroke-width=\"7.4\"/><path d=\"M42 62L39.4 55.9L35.4 51.2L30.2 47.9L23.6 46\" stroke-width=\"9.6\"/><path d=\"M103.6 48.1L119.6 53.9A2.2 2.2 0 0 0 121.1 49.7L105.2 43.9Z\" stroke-width=\"7.4\"/><path d=\"M100 48.6L113.9 56.8A2.2 2.2 0 0 0 116.1 53L102.2 44.8Z\" stroke-width=\"7.4\"/><path d=\"M96.6 49.5L108.1 59.5A2.2 2.2 0 0 0 111 56.2L99.5 46.1Z\" stroke-width=\"7.4\"/><path d=\"M93.7 50.5L102.6 61.8A2.2 2.2 0 0 0 106 59.1L97.1 47.8Z\" stroke-width=\"7.4\"/><path d=\"M91 51.9L97.3 63.9A2.2 2.2 0 0 0 101.2 61.8L94.9 49.9Z\" stroke-width=\"7.4\"/><path d=\"M88.8 53.6L92.5 65.7A2.2 2.2 0 0 0 96.7 64.4L93 52.3Z\" stroke-width=\"7.4\"/><path d=\"M86.9 55.5L88.2 67.3A2.2 2.2 0 0 0 92.6 66.7L91.2 55Z\" stroke-width=\"7.4\"/><path d=\"M85.4 57.8L84.6 68.7A2.2 2.2 0 0 0 89 69L89.7 58.1Z\" stroke-width=\"7.4\"/><path d=\"M86 62L88.7 55.9L92.6 51.2L97.9 47.9L104.4 46\" stroke-width=\"9.6\"/><path d=\"M62.6 44L39.5 44L34 49.5L34 80.3L39.5 85.8L57.1 85.8L62.6 80.3L62.6 62.7L48.3 62.7L48.3 70.4L53.8 70.4L53.8 77L42.8 77L42.8 52.8L62.6 52.8ZM93.6 44L70.5 44L65 49.5L65 80.3L70.5 85.8L88.1 85.8L93.6 80.3L93.6 62.7L79.3 62.7L79.3 70.4L84.8 70.4L84.8 77L73.8 77L73.8 52.8L93.6 52.8Z\" stroke-width=\"6\"/></g><g stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M22.8 43.9L6.9 49.7A2.2 2.2 0 0 0 8.4 53.9L24.4 48.1Z\" fill=\"#f4c23a\"/><path d=\"M22.8 43.9L6.9 49.7A2.2 2.2 0 0 0 8.4 53.9L24.4 48.1Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M25.8 44.8L11.9 53A2.2 2.2 0 0 0 14.1 56.8L28 48.6Z\" fill=\"#f4c23a\"/><path d=\"M25.8 44.8L11.9 53A2.2 2.2 0 0 0 14.1 56.8L28 48.6Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M28.5 46.1L17 56.2A2.2 2.2 0 0 0 19.9 59.5L31.4 49.5Z\" fill=\"#f4c23a\"/><path d=\"M28.5 46.1L17 56.2A2.2 2.2 0 0 0 19.9 59.5L31.4 49.5Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M30.9 47.8L22 59.1A2.2 2.2 0 0 0 25.4 61.8L34.3 50.5Z\" fill=\"#f4c23a\"/><path d=\"M30.9 47.8L22 59.1A2.2 2.2 0 0 0 25.4 61.8L34.3 50.5Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M33.1 49.9L26.8 61.8A2.2 2.2 0 0 0 30.7 63.9L37 51.9Z\" fill=\"#f4c23a\"/><path d=\"M33.1 49.9L26.8 61.8A2.2 2.2 0 0 0 30.7 63.9L37 51.9Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M35 52.3L31.3 64.4A2.2 2.2 0 0 0 35.5 65.7L39.2 53.6Z\" fill=\"#f4c23a\"/><path d=\"M35 52.3L31.3 64.4A2.2 2.2 0 0 0 35.5 65.7L39.2 53.6Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M36.8 55L35.4 66.7A2.2 2.2 0 0 0 39.8 67.3L41.1 55.5Z\" fill=\"#f4c23a\"/><path d=\"M36.8 55L35.4 66.7A2.2 2.2 0 0 0 39.8 67.3L41.1 55.5Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M38.3 58.1L39 69A2.2 2.2 0 0 0 43.4 68.7L42.6 57.8Z\" fill=\"#f4c23a\"/><path d=\"M38.3 58.1L39 69A2.2 2.2 0 0 0 43.4 68.7L42.6 57.8Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M25.7 44.7L19.8 48.1A2.4 2.4 0 0 0 22.3 52.3L28.1 48.8Z\" fill=\"#b98420\"/><path d=\"M25.7 44.7L19.8 48.1A2.4 2.4 0 0 0 22.3 52.3L28.1 48.8Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M29.2 46.5L24.7 50.9A2.4 2.4 0 0 0 28 54.4L32.5 49.9Z\" fill=\"#b98420\"/><path d=\"M29.2 46.5L24.7 50.9A2.4 2.4 0 0 0 28 54.4L32.5 49.9Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M32.2 49L29.2 54A2.4 2.4 0 0 0 33.3 56.5L36.3 51.5Z\" fill=\"#b98420\"/><path d=\"M32.2 49L29.2 54A2.4 2.4 0 0 0 33.3 56.5L36.3 51.5Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M34.8 52.2L33.3 57.2A2.4 2.4 0 0 0 37.9 58.7L39.4 53.6Z\" fill=\"#b98420\"/><path d=\"M34.8 52.2L33.3 57.2A2.4 2.4 0 0 0 37.9 58.7L39.4 53.6Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M37.1 56L36.8 60.7A2.4 2.4 0 0 0 41.6 61L41.9 56.2Z\" fill=\"#b98420\"/><path d=\"M37.1 56L36.8 60.7A2.4 2.4 0 0 0 41.6 61L41.9 56.2Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M38.9 60.4L39.7 64.5A2.4 2.4 0 0 0 44.5 63.6L43.6 59.4Z\" fill=\"#b98420\"/><path d=\"M38.9 60.4L39.7 64.5A2.4 2.4 0 0 0 44.5 63.6L43.6 59.4Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M42 62L39.4 55.9L35.4 51.2L30.2 47.9L23.6 46\" fill=\"none\" stroke=\"#f4c23a\" stroke-width=\"3.6\"/><path d=\"M103.6 48.1L119.6 53.9A2.2 2.2 0 0 0 121.1 49.7L105.2 43.9Z\" fill=\"#f4c23a\"/><path d=\"M103.6 48.1L119.6 53.9A2.2 2.2 0 0 0 121.1 49.7L105.2 43.9Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M100 48.6L113.9 56.8A2.2 2.2 0 0 0 116.1 53L102.2 44.8Z\" fill=\"#f4c23a\"/><path d=\"M100 48.6L113.9 56.8A2.2 2.2 0 0 0 116.1 53L102.2 44.8Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M96.6 49.5L108.1 59.5A2.2 2.2 0 0 0 111 56.2L99.5 46.1Z\" fill=\"#f4c23a\"/><path d=\"M96.6 49.5L108.1 59.5A2.2 2.2 0 0 0 111 56.2L99.5 46.1Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M93.7 50.5L102.6 61.8A2.2 2.2 0 0 0 106 59.1L97.1 47.8Z\" fill=\"#f4c23a\"/><path d=\"M93.7 50.5L102.6 61.8A2.2 2.2 0 0 0 106 59.1L97.1 47.8Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M91 51.9L97.3 63.9A2.2 2.2 0 0 0 101.2 61.8L94.9 49.9Z\" fill=\"#f4c23a\"/><path d=\"M91 51.9L97.3 63.9A2.2 2.2 0 0 0 101.2 61.8L94.9 49.9Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M88.8 53.6L92.5 65.7A2.2 2.2 0 0 0 96.7 64.4L93 52.3Z\" fill=\"#f4c23a\"/><path d=\"M88.8 53.6L92.5 65.7A2.2 2.2 0 0 0 96.7 64.4L93 52.3Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M86.9 55.5L88.2 67.3A2.2 2.2 0 0 0 92.6 66.7L91.2 55Z\" fill=\"#f4c23a\"/><path d=\"M86.9 55.5L88.2 67.3A2.2 2.2 0 0 0 92.6 66.7L91.2 55Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M85.4 57.8L84.6 68.7A2.2 2.2 0 0 0 89 69L89.7 58.1Z\" fill=\"#f4c23a\"/><path d=\"M85.4 57.8L84.6 68.7A2.2 2.2 0 0 0 89 69L89.7 58.1Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M99.9 48.8L105.7 52.3A2.4 2.4 0 0 0 108.2 48.1L102.3 44.7Z\" fill=\"#b98420\"/><path d=\"M99.9 48.8L105.7 52.3A2.4 2.4 0 0 0 108.2 48.1L102.3 44.7Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M95.5 49.9L100 54.4A2.4 2.4 0 0 0 103.3 50.9L98.8 46.5Z\" fill=\"#b98420\"/><path d=\"M95.5 49.9L100 54.4A2.4 2.4 0 0 0 103.3 50.9L98.8 46.5Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M91.7 51.5L94.7 56.5A2.4 2.4 0 0 0 98.8 54L95.8 49Z\" fill=\"#b98420\"/><path d=\"M91.7 51.5L94.7 56.5A2.4 2.4 0 0 0 98.8 54L95.8 49Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M88.6 53.6L90.1 58.7A2.4 2.4 0 0 0 94.7 57.2L93.2 52.2Z\" fill=\"#b98420\"/><path d=\"M88.6 53.6L90.1 58.7A2.4 2.4 0 0 0 94.7 57.2L93.2 52.2Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M86.1 56.2L86.4 61A2.4 2.4 0 0 0 91.2 60.7L90.9 56Z\" fill=\"#b98420\"/><path d=\"M86.1 56.2L86.4 61A2.4 2.4 0 0 0 91.2 60.7L90.9 56Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M84.4 59.4L83.5 63.6A2.4 2.4 0 0 0 88.3 64.5L89.1 60.4Z\" fill=\"#b98420\"/><path d=\"M84.4 59.4L83.5 63.6A2.4 2.4 0 0 0 88.3 64.5L89.1 60.4Z\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"1.4\"/><path d=\"M86 62L88.7 55.9L92.6 51.2L97.9 47.9L104.4 46\" fill=\"none\" stroke=\"#f4c23a\" stroke-width=\"3.6\"/><path d=\"M62.6 44L39.5 44L34 49.5L34 80.3L39.5 85.8L57.1 85.8L62.6 80.3L62.6 62.7L48.3 62.7L48.3 70.4L53.8 70.4L53.8 77L42.8 77L42.8 52.8L62.6 52.8ZM93.6 44L70.5 44L65 49.5L65 80.3L70.5 85.8L88.1 85.8L93.6 80.3L93.6 62.7L79.3 62.7L79.3 70.4L84.8 70.4L84.8 77L73.8 77L73.8 52.8L93.6 52.8Z\" fill=\"#f4c23a\"/></g>"},"c4":{"name":"C4","svg":"<g fill=\"none\" stroke=\"#15130e\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M64 6L72.9 25L89.2 11.7L88.9 32.7L109.3 27.8L100 46.6L120.5 51.1L104 64L120.5 76.9L100 81.4L109.3 100.2L88.9 95.3L89.2 116.3L72.9 103L64 122L55.1 103L38.8 116.3L39.1 95.3L18.7 100.2L28 81.4L7.5 76.9L24 64L7.5 51.1L28 46.6L18.7 27.8L39.1 32.7L38.8 11.7L55.1 25Z\" stroke-width=\"6\"/><path d=\"M40 60C26 52 22 38 32 28\" stroke-width=\"9\"/><path d=\"M88 60C102 52 106 38 96 28\" stroke-width=\"9\"/><path d=\"M16 44L112 44L112 92L16 92Z\" stroke-width=\"6\"/><path d=\"M40 48L88 48L88 88L40 88Z\" stroke-width=\"6\"/></g><g stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M64 6L72.9 25L89.2 11.7L88.9 32.7L109.3 27.8L100 46.6L120.5 51.1L104 64L120.5 76.9L100 81.4L109.3 100.2L88.9 95.3L89.2 116.3L72.9 103L64 122L55.1 103L38.8 116.3L39.1 95.3L18.7 100.2L28 81.4L7.5 76.9L24 64L7.5 51.1L28 46.6L18.7 27.8L39.1 32.7L38.8 11.7L55.1 25Z\" fill=\"#f7861c\"/><path d=\"M68.8 18.3L74.3 33.7L88.2 24.9L86.5 41.2L102.8 39.2L94.1 53.2L109.7 58.5L95.8 67.3L107.5 78.9L91.2 80.8L96.8 96.3L81.2 91L79.5 107.3L67.8 95.8L59.2 109.7L53.7 94.3L39.8 103.1L41.5 86.8L25.2 88.8L33.9 74.8L18.3 69.5L32.2 60.7L20.5 49.1L36.8 47.2L31.2 31.7L46.8 37L48.5 20.7L60.2 32.2Z\" fill=\"#ffd43b\"/><path d=\"M40 60C26 52 22 38 32 28\" fill=\"none\" stroke=\"#e2352a\" stroke-width=\"3\"/><path d=\"M88 60C102 52 106 38 96 28\" fill=\"none\" stroke=\"#2f6de0\" stroke-width=\"3\"/><path d=\"M16 44L112 44L112 92L16 92Z\" fill=\"#9a9256\"/><path d=\"M16 60L40 60M88 60L112 60M16 76L40 76M88 76L112 76\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"2\"/><path d=\"M24 44L32 44L32 92L24 92ZM96 44L104 44L104 92L96 92Z\" fill=\"#35352e\"/><path d=\"M40 48L88 48L88 88L40 88Z\" fill=\"#1d1f1a\"/><path d=\"M44 52L84 52L84 68L44 68Z\" fill=\"#3a0d0a\"/><path d=\"M49.7 53.2L52.9 53.2L52.9 54.8L49.7 54.8ZM53.8 54.8L55.4 54.8L55.4 59.2L53.8 59.2ZM53.8 60.8L55.4 60.8L55.4 65.2L53.8 65.2ZM49.7 65.2L52.9 65.2L52.9 66.8L49.7 66.8ZM47.2 60.8L48.8 60.8L48.8 65.2L47.2 65.2ZM47.2 54.8L48.8 54.8L48.8 59.2L47.2 59.2ZM60 57L62 57L62 59L60 59ZM60 62L62 62L62 64L60 64ZM67.7 53.2L70.9 53.2L70.9 54.8L67.7 54.8ZM71.8 54.8L73.4 54.8L73.4 59.2L71.8 59.2ZM71.8 60.8L73.4 60.8L73.4 65.2L71.8 65.2ZM67.7 65.2L70.9 65.2L70.9 66.8L67.7 66.8ZM65.2 60.8L66.8 60.8L66.8 65.2L65.2 65.2ZM65.2 54.8L66.8 54.8L66.8 59.2L65.2 59.2ZM80.8 54.8L82.4 54.8L82.4 59.2L80.8 59.2ZM80.8 60.8L82.4 60.8L82.4 65.2L80.8 65.2Z\" fill=\"#e2352a\"/><path d=\"M46 72L52 72L52 77L46 77ZM46 80L52 80L52 85L46 85ZM56 72L62 72L62 77L56 77ZM56 80L62 80L62 85L56 85ZM66 72L72 72L72 77L66 77ZM66 80L72 80L72 85L66 85ZM76 72L82 72L82 77L76 77ZM76 80L82 80L82 85L76 85Z\" fill=\"#9aa08a\"/></g>"},"grenade":{"name":"Fire in the hole","svg":"<g fill=\"none\" stroke=\"#15130e\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M64 124C30 124 16 98 24 72C28 84 36 88 40 82C34 62 44 40 60 24C58 42 68 50 74 44C76 32 72 22 70 12C94 28 110 56 104 86C100 80 94 76 90 78C100 96 92 122 64 124Z\" stroke-width=\"6\"/><path d=\"M43 46A7 7 0 1 0 57 46A7 7 0 1 0 43 46Z\" stroke-width=\"9\"/><path d=\"M40 84A24 24 0 1 0 88 84A24 24 0 1 0 40 84Z\" stroke-width=\"6\"/><path d=\"M56 52L72 52L72 62L56 62Z\" stroke-width=\"6\"/><path d=\"M58 46L70 46L70 52L58 52Z\" stroke-width=\"6\"/><path d=\"M70 48L80 50L90 72L85 75L76 56L70 56Z\" stroke-width=\"6\"/><path d=\"M56 50L52 47\" stroke-width=\"8.5\"/></g><g stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M64 124C30 124 16 98 24 72C28 84 36 88 40 82C34 62 44 40 60 24C58 42 68 50 74 44C76 32 72 22 70 12C94 28 110 56 104 86C100 80 94 76 90 78C100 96 92 122 64 124Z\" fill=\"#f7861c\"/><path d=\"M64 118C44 118 36 100 42 86C46 94 52 96 54 92C50 78 56 64 66 56C66 68 72 72 78 68C88 82 88 116 64 118Z\" fill=\"#ffd43b\"/><path d=\"M43 46A7 7 0 1 0 57 46A7 7 0 1 0 43 46Z\" fill=\"none\" stroke=\"#88919b\" stroke-width=\"3\"/><path d=\"M40 84A24 24 0 1 0 88 84A24 24 0 1 0 40 84Z\" fill=\"#55703c\"/><path d=\"M42 84Q64 92 86 84M64 60Q56 84 64 108\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"2\"/><path d=\"M56 52L72 52L72 62L56 62Z\" fill=\"#88919b\"/><path d=\"M58 46L70 46L70 52L58 52Z\" fill=\"#4a5058\"/><path d=\"M70 48L80 50L90 72L85 75L76 56L70 56Z\" fill=\"#88919b\"/><path d=\"M56 50L52 47\" fill=\"none\" stroke=\"#88919b\" stroke-width=\"2.5\"/></g>"},"awp":{"name":"Crossed AWPs","svg":"<g fill=\"none\" stroke=\"#15130e\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M7.3 95.4L11.5 89.2L24.9 77.2L31.3 76.2L35.3 72.6L40.1 78L37.7 88.7L22.9 101.9L19.4 108.8Z\" stroke-width=\"6\"/><path d=\"M44.3 71.8L50.3 66.4L55.1 71.8L49.1 77.2Z\" stroke-width=\"6\"/><path d=\"M32.2 71.8L52.2 53.8L57.6 59.8L37.6 77.8Z\" stroke-width=\"6\"/><path d=\"M53.4 55.1L82.9 28.6L85.3 31.3L55.8 57.8Z\" stroke-width=\"6\"/><path d=\"M80.3 28.5L86.3 23L91.2 28.4L85.1 33.8Z\" stroke-width=\"6\"/><path d=\"M37.8 61.9L40.5 59.5L42.9 62.2L40.2 64.6Z\" stroke-width=\"6\"/><path d=\"M45.1 55.3L47.8 52.9L50.2 55.6L47.5 58Z\" stroke-width=\"6\"/><path d=\"M31.4 61.6L47.5 47.1L51.1 51.1L35 65.6Z\" stroke-width=\"6\"/><path d=\"M27.5 63.9L32.2 59.7L37 65.1L32.3 69.3Z\" stroke-width=\"6\"/><path d=\"M44.9 47L51 41.6L57 48.3L51 53.7Z\" stroke-width=\"6\"/><path d=\"M120.7 95.4L116.5 89.2L103.1 77.2L96.7 76.2L92.7 72.6L87.9 78L90.3 88.7L105.1 101.9L108.6 108.8Z\" stroke-width=\"6\"/><path d=\"M83.7 71.8L77.7 66.4L72.9 71.8L78.9 77.2Z\" stroke-width=\"6\"/><path d=\"M95.8 71.8L75.8 53.8L70.4 59.8L90.4 77.8Z\" stroke-width=\"6\"/><path d=\"M74.6 55.1L45.1 28.6L42.7 31.3L72.2 57.8Z\" stroke-width=\"6\"/><path d=\"M47.7 28.5L41.7 23L36.8 28.4L42.9 33.8Z\" stroke-width=\"6\"/><path d=\"M90.2 61.9L87.5 59.5L85.1 62.2L87.8 64.6Z\" stroke-width=\"6\"/><path d=\"M82.9 55.3L80.2 52.9L77.8 55.6L80.5 58Z\" stroke-width=\"6\"/><path d=\"M96.6 61.6L80.5 47.1L76.9 51.1L93 65.6Z\" stroke-width=\"6\"/><path d=\"M100.5 63.9L95.8 59.7L91 65.1L95.7 69.3Z\" stroke-width=\"6\"/><path d=\"M83.1 47L77 41.6L71 48.3L77 53.7Z\" stroke-width=\"6\"/><path d=\"M64 49.8C52 49.8 45.6 58 45.6 68.2C45.6 74.6 48.8 79.2 53 82L53 87.5Q53 90.2 55.7 90.2L72.3 90.2Q75 90.2 75 87.5L75 82C79.2 79.2 82.4 74.6 82.4 68.2C82.4 58 76 49.8 64 49.8Z\" stroke-width=\"6\"/></g><g stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M7.3 95.4L11.5 89.2L24.9 77.2L31.3 76.2L35.3 72.6L40.1 78L37.7 88.7L22.9 101.9L19.4 108.8Z\" fill=\"#55703c\"/><path d=\"M44.3 71.8L50.3 66.4L55.1 71.8L49.1 77.2Z\" fill=\"#4a5058\"/><path d=\"M32.2 71.8L52.2 53.8L57.6 59.8L37.6 77.8Z\" fill=\"#55703c\"/><path d=\"M53.4 55.1L82.9 28.6L85.3 31.3L55.8 57.8Z\" fill=\"#4a5058\"/><path d=\"M80.3 28.5L86.3 23L91.2 28.4L85.1 33.8Z\" fill=\"#4a5058\"/><path d=\"M37.8 61.9L40.5 59.5L42.9 62.2L40.2 64.6Z\" fill=\"#4a5058\"/><path d=\"M45.1 55.3L47.8 52.9L50.2 55.6L47.5 58Z\" fill=\"#4a5058\"/><path d=\"M31.4 61.6L47.5 47.1L51.1 51.1L35 65.6Z\" fill=\"#4a5058\"/><path d=\"M27.5 63.9L32.2 59.7L37 65.1L32.3 69.3Z\" fill=\"#88919b\"/><path d=\"M44.9 47L51 41.6L57 48.3L51 53.7Z\" fill=\"#88919b\"/><path d=\"M120.7 95.4L116.5 89.2L103.1 77.2L96.7 76.2L92.7 72.6L87.9 78L90.3 88.7L105.1 101.9L108.6 108.8Z\" fill=\"#55703c\"/><path d=\"M83.7 71.8L77.7 66.4L72.9 71.8L78.9 77.2Z\" fill=\"#4a5058\"/><path d=\"M95.8 71.8L75.8 53.8L70.4 59.8L90.4 77.8Z\" fill=\"#55703c\"/><path d=\"M74.6 55.1L45.1 28.6L42.7 31.3L72.2 57.8Z\" fill=\"#4a5058\"/><path d=\"M47.7 28.5L41.7 23L36.8 28.4L42.9 33.8Z\" fill=\"#4a5058\"/><path d=\"M90.2 61.9L87.5 59.5L85.1 62.2L87.8 64.6Z\" fill=\"#4a5058\"/><path d=\"M82.9 55.3L80.2 52.9L77.8 55.6L80.5 58Z\" fill=\"#4a5058\"/><path d=\"M96.6 61.6L80.5 47.1L76.9 51.1L93 65.6Z\" fill=\"#4a5058\"/><path d=\"M100.5 63.9L95.8 59.7L91 65.1L95.7 69.3Z\" fill=\"#88919b\"/><path d=\"M83.1 47L77 41.6L71 48.3L77 53.7Z\" fill=\"#88919b\"/><path d=\"M64 49.8C52 49.8 45.6 58 45.6 68.2C45.6 74.6 48.8 79.2 53 82L53 87.5Q53 90.2 55.7 90.2L72.3 90.2Q75 90.2 75 87.5L75 82C79.2 79.2 82.4 74.6 82.4 68.2C82.4 58 76 49.8 64 49.8Z\" fill=\"#efe6cf\"/><path d=\"M52 69.1Q52 63.6 57.6 64.5Q61.2 65.4 60.8 70Q59.9 74.6 55.7 74.1Q52 73.2 52 69.1ZM76 69.1Q76 63.6 70.4 64.5Q66.8 65.4 67.2 70Q68.1 74.6 72.3 74.1Q76 73.2 76 69.1Z\" fill=\"#15130e\"/><path d=\"M64 74.6L61.2 80.1L66.8 80.1Z\" fill=\"#15130e\"/><path d=\"M55.7 84.7L72.3 84.7M59.4 84.7L59.4 90.2M64 84.7L64 90.2M68.6 84.7L68.6 90.2\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"2.4\"/></g>"},"rush-b":{"name":"Rush B","svg":"<g fill=\"none\" stroke=\"#15130e\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M4 42L22 42M8 86L26 86\" stroke-width=\"10\"/><path d=\"M4 54L36 54L36 38L60 64L36 90L36 74L4 74Z\" stroke-width=\"6\"/><path d=\"M46 64A38 38 0 1 0 122 64A38 38 0 1 0 46 64Z\" stroke-width=\"6\"/><path d=\"M70 44L90 44L97 50L97 59L93 63L98 68L98 78L92 84L70 84ZM78 51L87 51L89 53L89 57L87 59L78 59ZM78 67L88 67L90 69L90 75L88 77L78 77Z\" stroke-width=\"6\"/></g><g stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M4 42L22 42M8 86L26 86\" fill=\"none\" stroke=\"#f7861c\" stroke-width=\"4\"/><path d=\"M4 54L36 54L36 38L60 64L36 90L36 74L4 74Z\" fill=\"#f7861c\"/><path d=\"M46 64A38 38 0 1 0 122 64A38 38 0 1 0 46 64Z\" fill=\"#e2352a\"/><path d=\"M53 64A31 31 0 1 0 115 64A31 31 0 1 0 53 64Z\" fill=\"none\" stroke=\"#f6f2e6\" stroke-width=\"3\"/><path d=\"M70 44L90 44L97 50L97 59L93 63L98 68L98 78L92 84L70 84ZM78 51L87 51L89 53L89 57L87 59L78 59ZM78 67L88 67L90 69L90 75L88 77L78 77Z\" fill=\"#f6f2e6\" fill-rule=\"evenodd\"/></g>"},"ace":{"name":"Ace","svg":"<g fill=\"none\" stroke=\"#15130e\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M32.8 31.2L84 22.2L90.9 27L104.1 101.9L99.2 108.8L48 117.8L41.1 113L27.9 38.1Z\" stroke-width=\"6\"/><path d=\"M61.1 44.4C71.1 54.9 87.9 58 90.3 71.8C92.1 81.6 82.9 87.3 74 82.8C75 88.7 78 94.2 82.7 97.5L59 101.7C62.3 97 63.2 90.8 62.2 84.9C55.3 92.2 44.8 90 43.1 80.1C40.6 66.3 55.3 57.6 61.1 44.4Z\" stroke-width=\"6\"/><path d=\"M28.5 43.8L20.7 26.3L33.4 31.1L34.1 15L46.6 25.3L51.4 12.6L59.2 30.1Z\" stroke-width=\"6\"/></g><g stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M32.8 31.2L84 22.2L90.9 27L104.1 101.9L99.2 108.8L48 117.8L41.1 113L27.9 38.1Z\" fill=\"#f6f2e6\"/><path d=\"M61.1 44.4C71.1 54.9 87.9 58 90.3 71.8C92.1 81.6 82.9 87.3 74 82.8C75 88.7 78 94.2 82.7 97.5L59 101.7C62.3 97 63.2 90.8 62.2 84.9C55.3 92.2 44.8 90 43.1 80.1C40.6 66.3 55.3 57.6 61.1 44.4Z\" fill=\"#15130e\"/><path d=\"M37.7 41.4L39.4 27.9L42.3 27.3L48.5 39.4L45.6 40L44.1 37.2L41.1 37.7L40.7 40.8ZM41.3 35.1L43.1 34.8L41.6 31.5ZM94.3 98.6L92.6 112.1L89.7 112.7L83.5 100.6L86.4 100L87.9 102.8L90.9 102.3L91.3 99.2ZM90.7 104.9L88.9 105.2L90.4 108.5Z\" fill=\"#e2352a\" fill-rule=\"evenodd\"/><path d=\"M28.5 43.8L20.7 26.3L33.4 31.1L34.1 15L46.6 25.3L51.4 12.6L59.2 30.1Z\" fill=\"#f4c23a\"/></g>"},"deagle":{"name":"Golden Deagle","svg":"<g fill=\"none\" stroke=\"#15130e\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M66 34C46 26 32 34 10 28C22 38 24 42 14 48C32 50 34 56 8 66C28 70 34 76 14 90C38 86 48 92 66 96Z\" stroke-width=\"6\"/><path d=\"M39.7 62L61.1 56.7L61.6 67.9L64.2 96.7L40.8 102.5L39.2 78L38.6 66.8Z\" stroke-width=\"6\"/><path d=\"M61.1 56.7Q66.9 71.1 79.2 65.7Q82.9 62.5 80.3 51.9\" stroke-width=\"9\"/><path d=\"M42.4 54.5L102.2 39.6L103.8 46L58.9 57.2L55.2 60.4L44.5 63Z\" stroke-width=\"6\"/><path d=\"M25.9 42.8L104.8 23.1L112.3 25.7L115 36.4L29.6 57.7Z\" stroke-width=\"6\"/></g><g stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M66 34C46 26 32 34 10 28C22 38 24 42 14 48C32 50 34 56 8 66C28 70 34 76 14 90C38 86 48 92 66 96Z\" fill=\"#f7861c\"/><path d=\"M66 44C50 38 42 44 28 40C36 48 34 52 26 56C40 58 42 64 24 72C40 74 46 80 34 88C48 84 54 88 66 90Z\" fill=\"#ffd43b\"/><path d=\"M39.7 62L61.1 56.7L61.6 67.9L64.2 96.7L40.8 102.5L39.2 78L38.6 66.8Z\" fill=\"#2b2620\"/><path d=\"M61.1 56.7Q66.9 71.1 79.2 65.7Q82.9 62.5 80.3 51.9\" fill=\"none\" stroke=\"#b98420\" stroke-width=\"3\"/><path d=\"M42.4 54.5L102.2 39.6L103.8 46L58.9 57.2L55.2 60.4L44.5 63Z\" fill=\"#b98420\"/><path d=\"M25.9 42.8L104.8 23.1L112.3 25.7L115 36.4L29.6 57.7Z\" fill=\"#f4c23a\"/><path d=\"M33.1 44.4L35.2 52.9M37.3 43.3L39.5 51.8M41.6 42.2L43.7 50.8M45.9 41.2L48 49.7\" fill=\"none\" stroke=\"#b98420\" stroke-width=\"1.6\"/><path d=\"M108.3 27.9L112.6 26.8L113.6 31.1L109.4 32.1Z\" fill=\"#15130e\"/></g>"},"1hp":{"name":"1 HP","svg":"<g fill=\"none\" stroke=\"#15130e\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M64 110C40 92 12 74 12 46C12 30 24 18 40 18C52 18 60 26 64 34C68 26 76 18 88 18C104 18 116 30 116 46C116 74 88 92 64 110Z\" stroke-width=\"6\"/><path d=\"M36 56.6L42.9 52L47.5 52L47.5 77.3L40.6 77.3L40.6 60.1L36 61.2ZM53 52L59.9 52L59.9 61.2L66.8 61.2L66.8 52L73.7 52L73.7 77.3L66.8 77.3L66.8 68.1L59.9 68.1L59.9 77.3L53 77.3ZM77 52L94.3 52L98.9 56.6L98.9 64.7L94.3 69.3L83.9 69.3L83.9 77.3L77 77.3ZM83.9 57.8L92 57.8L92 63.5L83.9 63.5Z\" stroke-width=\"6\"/></g><g stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M64 110C40 92 12 74 12 46C12 30 24 18 40 18C52 18 60 26 64 34C68 26 76 18 88 18C104 18 116 30 116 46C116 74 88 92 64 110Z\" fill=\"#e2352a\"/><path d=\"M26 44C26 34 32 28 40 28\" fill=\"none\" stroke=\"#ff8a7e\" stroke-width=\"4\"/><path d=\"M64 34L58 46L68 54L60 64M62 84L68 92L64 100\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"3\"/><path d=\"M36 56.6L42.9 52L47.5 52L47.5 77.3L40.6 77.3L40.6 60.1L36 61.2ZM53 52L59.9 52L59.9 61.2L66.8 61.2L66.8 52L73.7 52L73.7 77.3L66.8 77.3L66.8 68.1L59.9 68.1L59.9 77.3L53 77.3ZM77 52L94.3 52L98.9 56.6L98.9 64.7L94.3 69.3L83.9 69.3L83.9 77.3L77 77.3ZM83.9 57.8L92 57.8L92 63.5L83.9 63.5Z\" fill=\"#f6f2e6\" fill-rule=\"evenodd\"/></g>"},"bhop":{"name":"Bunny hop","svg":"<g fill=\"none\" stroke=\"#15130e\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M46 60C34 40 34 12 44 8C54 6 60 30 58 58Z\" stroke-width=\"6\"/><path d=\"M80 58C78 30 86 6 96 10C106 16 98 42 88 62Z\" stroke-width=\"6\"/><path d=\"M64 46C88 46 104 62 104 82C104 104 86 118 64 118C42 118 24 104 24 82C24 62 40 46 64 46Z\" stroke-width=\"6\"/><path d=\"M28 74L58 71L56 88L48 93L36 91L29 83ZM100 74L70 71L72 88L80 93L92 91L99 83ZM56 72L72 72L72 77L56 77Z\" stroke-width=\"6\"/></g><g stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M46 60C34 40 34 12 44 8C54 6 60 30 58 58Z\" fill=\"#f6f2e6\"/><path d=\"M80 58C78 30 86 6 96 10C106 16 98 42 88 62Z\" fill=\"#f6f2e6\"/><path d=\"M48 52C42 38 42 20 46 16C50 16 54 34 54 52Z\" fill=\"#f2a7b4\"/><path d=\"M84 52C84 34 88 18 94 18C98 22 94 40 88 54Z\" fill=\"#f2a7b4\"/><path d=\"M64 46C88 46 104 62 104 82C104 104 86 118 64 118C42 118 24 104 24 82C24 62 40 46 64 46Z\" fill=\"#f6f2e6\"/><path d=\"M28 74L58 71L56 88L48 93L36 91L29 83ZM100 74L70 71L72 88L80 93L92 91L99 83ZM56 72L72 72L72 77L56 77Z\" fill=\"#15130e\"/><path d=\"M35 78L44 76M77 78L86 76\" fill=\"none\" stroke=\"#f6f2e6\" stroke-width=\"2.5\"/><path d=\"M59 96L69 96L64 102Z\" fill=\"#f2a7b4\"/><path d=\"M64 102Q64 108 57 108M64 102Q64 108 71 108\" fill=\"none\" stroke=\"#15130e\" stroke-width=\"2\"/></g>"}};
+const ART_IDS = Object.keys(ART);
+const COLOURS = { sand: "#c4b550", sky: "#8fb6e0", rust: "#d4623f", moss: "#a9c76c", amber: "#dca44c", lilac: "#a99ad6", rose: "#e39ab0", stone: "#a3ad99" };
+const COLOUR_NAMES = { sand: "Sand", sky: "Sky", rust: "Rust", moss: "Moss", amber: "Amber", lilac: "Lilac", rose: "Rose", stone: "Stone" };
+const AIM = { green: ["Green", "#32fa32"], red: ["Red", "#fa3232"], yellow: ["Yellow", "#fafa32"], lightblue: ["Light blue", "#32fafa"], blue: ["Blue", "#3232fa"] };
+const PRESETS = { performance: ["Performance", "Smoothest in big fights"], best: ["Best graphics", "Native resolution, every effect on"], custom: ["Custom", "Your own mix"] };
+const SETTINGS = [
+  ["Resolution", "pick", ["720p", "1080p", "1440p", "Native"], { performance: "720p", best: "Native", custom: "1080p" }],
+  ["Anti-aliasing", "sw", null, { performance: false, best: true, custom: false }],
+  ["Texture filtering", "pick", ["Off", "4×", "16×"], { performance: "Off", best: "16×", custom: "4×" }],
+  ["Muzzle-flash lighting", "sw", null, { performance: false, best: true, custom: true }],
+  ["Player shadows", "sw", null, { performance: false, best: true, custom: false }],
+  ["Bullet impact sparks and dust", "sw", null, { performance: false, best: true, custom: true }],
+  ["Gun smoke", "sw", null, { performance: false, best: true, custom: false }],
+  ["Rain and snow", "sw", null, { performance: false, best: true, custom: true }],
+  ["Bullet holes and blood", "pick", ["Few", "Some", "All"], { performance: "Few", best: "All", custom: "Some" }],
+  ["Bodies stay", "pick", ["10 s", "1 min", "Round"], { performance: "10 s", best: "Round", custom: "Round" }],
+];
+const START = () => [
+  { id: "viper", name: "Viper", avatar: { kind: "art", art: "headshot", colour: "rust" }, spray: "winged-ak", aim: "green", preset: "best", fps: true, password: { kind: "ask" }, used: 3 },
+  { id: "pixel", name: "Pixel", avatar: { kind: "art", art: "bhop", colour: "sky" }, spray: "rush-b", aim: "yellow", preset: "performance", fps: false, password: { kind: "none" }, used: 2 },
+  { id: "nan", name: "Nan", avatar: { kind: "initials", colour: "moss" }, spray: "gg", aim: "lightblue", preset: "custom", fps: false, password: { kind: "none" }, used: 1 },
+];
+const MAX = 8;
+
+// ---------- Small pieces ----------
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const initials = (name) => (name.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => [...w][0].toUpperCase()).slice(0, 2).join("") || [...name.trim()][0] || "?");
+const artSvg = (id) => `<svg viewBox="0 0 128 128" aria-hidden="true">${ART[id].svg}</svg>`;
+const av = (p, size) => `<span class="av" style="--av:${COLOURS[p.avatar.colour]};--s:${size}px" aria-hidden="true">${p.avatar.kind === "art" ? artSvg(p.avatar.art) : esc(initials(p.name))}</span>`;
+const logo = () => document.getElementById("logo").innerHTML;
+const titleBar = (title, where, closeLabel = "Back") => `<div class="wt">${logo()}<span>${title}</span>${where ? `<span class="srv">${where}</span>` : ""}<button type="button" class="x" data-act="close" aria-label="${closeLabel}"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.6"><path d="M1 1l8 8M9 1 1 9"/></svg></button></div>`;
+const aimSvg = (colour) => `<svg viewBox="0 0 40 40" width="34" height="34"><g fill="${colour}" opacity=".85"><rect x="19" y="7" width="2" height="8"/><rect x="19" y="25" width="2" height="8"/><rect x="7" y="19" width="8" height="2"/><rect x="25" y="19" width="8" height="2"/></g></svg>`;
+const nameProblem = (n) => {
+  const t = n.trim();
+  if (t.length < 3 || t.length > 24) return "Use 3–24 characters.";
+  if (!/^[A-Za-z0-9 _.\-[\]()!*|~^:=+]+$/.test(t)) return "Use letters, digits, spaces and _ . - [ ] ( ) ! * | ~ ^ : = + only.";
+  if (/ {2}/.test(t)) return "No double spaces.";
+  return "";
+};
+const pwProblem = (p) => (p.length < 4 || p.length > 32 ? "Use 4 to 32 characters." : /["\\]/.test(p) ? "No quotes or backslashes." : "");
+const taken = (st, name, except) => st.profiles.some((p) => p.id !== except && p.name.trim().toLowerCase() === name.trim().toLowerCase());
+const current = (st) => st.profiles.find((p) => p.id === st.current);
+
+// ---------- The setup window ----------
+function presetRows(preset) {
+  return `<div class="rows">${SETTINGS.map(([label, type, options, values]) => {
+    const v = values[preset];
+    const control = type === "sw" ? `<span class="sw${v ? " on" : ""}"><i></i></span>` : `<span class="pick">${options.map((o) => `<span class="${o === v ? "on" : ""}">${o}</span>`).join("")}</span>`;
+    return `<div class="set"><span>${label}</span>${control}</div>`;
+  }).join("")}</div>`;
+}
+
+function profileHead(o, st, p) {
+  const pen = `<button type="button" class="avbtn" data-act="edit:${p.id}" aria-label="Edit ${esc(p.name)}'s profile" title="Edit profile">${av(p, 40)}<span class="pen" aria-hidden="true">✎</span></button>`;
+  const name = `<label class="field"><input data-field="name" value="${esc(p.name)}" maxlength="24" aria-label="Name" spellcheck="false" autocomplete="off"><small>${p.name.length}/24</small></label>`;
+  if (o.id === "A")
+    return `<div class="phead">${pen}${name}<button type="button" class="btn" data-act="menu" aria-expanded="${st.menu}" aria-haspopup="menu">Profiles ▾</button></div>${st.menu ? menu(st, p) : ""}`;
+  if (o.id === "B") return `<div class="phead">${pen}${name}<button type="button" class="btn" data-act="switch">Switch</button></div>`;
+  return name;
+}
+
+function menu(st, p) {
+  return `<div class="menu" role="menu">${st.profiles.map((q) => `<button type="button" role="menuitemradio" aria-checked="${q.id === p.id}" data-act="pick:${q.id}">${av(q, 22)}<span>${esc(q.name)}</span></button>`).join("")}<hr><button type="button" role="menuitem" class="cmd" data-act="new" ${st.profiles.length >= MAX ? "disabled" : ""}>＋ New profile</button><button type="button" role="menuitem" class="cmd" data-act="edit:${p.id}">✎ Edit ${esc(p.name)}…</button></div>`;
+}
+
+function askField(p) {
+  if (p.password.kind !== "ask") return "";
+  return `<div class="ask"><span>Admin password</span><label class="field"><input type="password" data-field="askpw" aria-label="Admin password for ${esc(p.name)}" autocomplete="off" placeholder="Type it to be admin"></label><p class="hint">${esc(p.name)} asks for it at each Play; it's never kept. Leave it empty to play without admin.</p></div>`;
+}
+
+function setupWin(o, st) {
+  const p = current(st);
+  const problem = nameProblem(p.name);
+  const head = profileHead(o, st, p);
+  const you = `<section class="sec relative"><h2 class="sh">${o.id === "C" ? `${esc(p.name)}` : "You"}</h2>${head}<p class="hint ${problem ? "err" : ""}">${problem || (taken(st, p.name, p.id) ? "Another profile has this name: the server would rename one of you." : "Everyone on the server sees this.")}</p>${askField(p)}
+    <div class="chips"><button type="button" class="chip"><span class="wall">${artSvg(p.spray)}</span><span><b>Spray</b><small>${ART[p.spray].name}</small></span><span class="chev">▾</span></button><button type="button" class="chip"><span class="aim">${aimSvg(AIM[p.aim][1])}</span><span><b>Crosshair</b><small>${AIM[p.aim][0]}, auto size</small></span><span class="chev">▾</span></button></div></section>`;
+  const graphics = `<section class="sec"><h2 class="sh">Graphics <small>Pick a preset, or change anything below</small></h2><div class="seg3">${Object.entries(PRESETS).map(([k, [n, t]]) => `<button type="button" class="prof" data-act="preset:${k}" aria-pressed="${p.preset === k}"><b>${n}</b><small>${t}</small></button>`).join("")}</div>${presetRows(p.preset)}</section>`;
+  const footer = `<div class="wf"><label class="check fps"><input type="checkbox" data-field="fps" ${p.fps ? "checked" : ""}> FPS counter in game</label><span class="sp"></span><button type="button" class="btn" data-act="close">Back</button><button type="button" class="btn primary play" data-act="play" ${problem ? "disabled" : ""}>Play <kbd>Enter</kbd></button></div>`;
+  const body = o.id === "C"
+    ? `<div class="railwrap"><nav class="rail" aria-label="Profiles">${st.profiles.map((q) => `<button type="button" data-act="${q.id === p.id ? `edit:${q.id}` : `pick:${q.id}`}" aria-current="${q.id === p.id}" aria-label="${q.id === p.id ? `${esc(q.name)}, playing. Edit profile` : `Play as ${esc(q.name)}`}" title="${esc(q.name)}">${av(q, 40)}${q.id === p.id ? '<span class="pen" aria-hidden="true">✎</span>' : ""}</button>`).join("")}${st.profiles.length < MAX ? `<button type="button" data-act="new" aria-label="New profile" title="New profile"><span class="plus">+</span></button>` : ""}</nav><div class="wb">${you}${graphics}</div></div>`
+    : `<div class="wb">${you}${graphics}</div>`;
+  return `<div class="win setup" role="dialog" aria-label="Before you play">${titleBar("Before you play", "My LAN server · de_dust2")}${body}${footer}</div>`;
+}
+
+// ---------- Option B's picker ----------
+function pickerWin(st) {
+  const last = [...st.profiles].sort((a, b) => b.used - a.used)[0];
+  const tiles = st.profiles.map((p) => `<div class="tile" data-act="pick:${p.id}" role="button" tabindex="0" aria-label="Play as ${esc(p.name)}">${av(p, 64)}<b>${esc(p.name)}</b><small>${p.password.kind !== "none" ? '<span class="tag">Admin</span>' : p.id === last.id ? "Played last" : ""}</small><button type="button" class="edit" data-act="edit:${p.id}" aria-label="Edit ${esc(p.name)}'s profile" title="Edit">✎</button></div>`).join("");
+  const add = st.profiles.length < MAX ? `<button type="button" class="tile add" data-act="new"><span class="plus">+</span><b style="color:var(--accent-text)">Add profile</b><small></small></button>` : "";
+  return `<div class="win who" role="dialog" aria-label="Who's playing?">${titleBar("Who's playing?", "My LAN server · de_dust2")}<div class="wb"><section class="sec"><div class="tiles">${tiles}${add}</div><p class="hint" style="margin:2px 0 0">Each tab plays as its own profile: two people can play from this browser at once.</p></section></div></div>`;
+}
+
+// ---------- The editor ----------
+function passwordBlock(e, variant = "P2") {
+  const http = `<p class="warnline">This page is http://, so the password crosses your network unencrypted.</p>`;
+  const forName = `<p class="hint">Only for servers where the host added <b>${esc(e.name.trim() || "this name")}</b> as an admin by name and password. Sent when you join; other players never see it.</p>`;
+  const problem = e.pw && pwProblem(e.pw);
+  const field = `<label class="field"><input type="${e.show ? "text" : "password"}" data-field="edpw" value="${esc(e.pw)}" maxlength="32" autocomplete="new-password" aria-label="Admin password" placeholder="None"><button type="button" class="eye" data-act="show">${e.show ? "Hide" : "Show"}</button></label>${problem ? `<p class="hint err">${problem}</p>` : ""}`;
+  if (variant === "P1") return `<div class="pwblock">${field}${forName}${http}</div>`;
+  if (variant === "P3")
+    return `<div class="pwblock">${field}<label class="check"><input type="checkbox" data-field="edlock" ${e.lock ? "checked" : ""}> Lock this profile with it</label><p class="hint">${e.lock ? "Asked before anyone in this browser can play as this profile. Its admin secret is encrypted with it: forget the password, and the server's host has to make you admin again." : "Anyone using this browser can play as this profile."}</p>${forName}${http}</div>`;
+  return `<div class="pwblock">${e.ask ? `<p class="hint" style="margin:0;color:var(--text-2)">Typed in the window at each Play, and never kept in this browser.</p>` : field}<label class="check"><input type="checkbox" data-field="edask" ${e.ask ? "checked" : ""}> Ask each time I play instead of keeping it</label>${forName}${e.ask ? "" : `<p class="hint">Kept in this browser: anyone using it could read it.</p>`}${http}</div>`;
+}
+
+function editorWin(st) {
+  const e = st.editor;
+  const preview = { name: e.name, avatar: e.avatar };
+  const problem = nameProblem(e.name);
+  const dupe = !problem && taken(st, e.name, e.id);
+  const pwBad = !e.ask && e.pw && pwProblem(e.pw);
+  const from = current(st) || st.profiles[0];
+  const grid = `<div class="avgrid" role="radiogroup" aria-label="Avatar"><button type="button" role="radio" data-act="avinit" aria-checked="${e.avatar.kind === "initials"}" aria-label="Initials">${esc(initials(e.name))}</button>${ART_IDS.map((id) => `<button type="button" role="radio" data-act="avart:${id}" aria-checked="${e.avatar.kind === "art" && e.avatar.art === id}" aria-label="${ART[id].name}" title="${ART[id].name}">${artSvg(id)}</button>`).join("")}</div>`;
+  const dots = `<div class="dots" role="radiogroup" aria-label="Colour">${Object.entries(COLOURS).map(([id, hex]) => `<button type="button" role="radio" class="dot" style="--c:${hex}" data-act="avcol:${id}" aria-checked="${e.avatar.colour === id}" aria-label="${COLOUR_NAMES[id]}" title="${COLOUR_NAMES[id]}"></button>`).join("")}</div>`;
+  const start = e.mode === "new" && from ? `<section class="sec"><h2 class="sh">Settings</h2><div class="startfrom"><button type="button" data-act="start:default" aria-pressed="${e.start === "default"}">Start from the defaults</button><button type="button" data-act="start:copy" aria-pressed="${e.start === "copy"}">${av(from, 18)} Copy ${esc(from.name)}'s</button></div><p class="hint">Spray, crosshair and graphics. Change them in the window after.</p></section>` : "";
+  const only = st.profiles.length <= 1;
+  const footer = e.confirm
+    ? `<div class="wf"><div class="confirm"><span>Delete <b>${esc(e.name)}</b>? Their setup, spray and admin secret go from this browser.</span><span class="sp"></span><button type="button" class="btn" data-act="keep">Keep</button><button type="button" class="btn danger" data-act="really-delete">Delete</button></div></div>`
+    : `<div class="wf">${e.mode === "edit" ? `<button type="button" class="btn danger" data-act="delete" ${only ? 'disabled title="The only profile can\'t be deleted"' : ""}>Delete</button>` : ""}<span class="sp"></span><button type="button" class="btn" data-act="cancel">Cancel</button><button type="button" class="btn primary" data-act="save" ${problem || pwBad ? "disabled" : ""}>${e.mode === "new" ? "Add profile" : "Save"}</button></div>`;
+  return `<div class="win editor" role="dialog" aria-label="${e.mode === "new" ? "New profile" : "Edit profile"}">${titleBar(e.mode === "new" ? "New profile" : `Edit ${esc(st.profiles.find((p) => p.id === e.id)?.name ?? "")}`, "", "Cancel")}<div class="wb">
+    <section class="sec"><h2 class="sh">Avatar <small>Only this browser shows it</small></h2><div class="avbig">${av(preview, 72)}<div style="display:grid;gap:7px">${grid}${dots}</div></div></section>
+    <section class="sec"><h2 class="sh">Name</h2><label class="field"><input data-field="edname" value="${esc(e.name)}" maxlength="24" aria-label="Name" spellcheck="false" autocomplete="off"><small>${e.name.length}/24</small></label><p class="hint ${problem || dupe ? "err" : ""}">${problem || (dupe ? "Another profile has this name: the server would rename one of you." : "Everyone on the server sees this.")}</p></section>
+    ${start}
+    <section class="sec"><h2 class="sh">Admin password <small>Optional</small></h2>${passwordBlock(e)}</section>
+  </div>${footer}</div>`;
+}
+
+// ---------- One option: state, screens and clicks ----------
+const SIZES = { desk: { w: 1280, h: 800, label: "Desktop 1280 × 800" }, phone: { w: 390, h: 844, label: "Phone 390 × 844" } };
+
+function screenHtml(o, st) {
+  const win = st.view === "editor" ? editorWin(st) : st.view === "picker" ? pickerWin(st) : setupWin(o, st);
+  return `<div class="ld" aria-hidden="true"><div class="bigmap"><b>de_dust2</b></div></div><div class="veil"></div>${win}${st.toast ? `<div class="toast">${esc(st.toast)}</div>` : ""}`;
+}
+
+function openEditor(st, mode, id) {
+  const p = st.profiles.find((q) => q.id === id);
+  const used = new Set(st.profiles.map((q) => q.avatar.colour));
+  const free = Object.keys(COLOURS).find((c) => !used.has(c)) || "sand";
+  st.editor = mode === "new"
+    ? { mode, id: null, name: "", avatar: { kind: "initials", colour: free }, start: "default", pw: "", ask: false, lock: false, show: false, confirm: false, back: st.view }
+    : { mode, id, name: p.name, avatar: { ...p.avatar }, start: "default", pw: p.password.kind === "saved" ? p.password.value : "", ask: p.password.kind === "ask", lock: false, show: false, confirm: false, back: st.view };
+  st.menu = false;
+  st.view = "editor";
+}
+
+function saveEditor(st) {
+  const e = st.editor;
+  const password = e.ask ? { kind: "ask" } : e.pw ? { kind: "saved", value: e.pw } : { kind: "none" };
+  if (e.mode === "new") {
+    const from = current(st) || st.profiles[0];
+    const base = e.start === "copy" ? { spray: from.spray, aim: from.aim, preset: from.preset, fps: from.fps } : { spray: "winged-ak", aim: "green", preset: "performance", fps: false };
+    const id = `p${Date.now()}`;
+    st.profiles.push({ id, name: e.name.trim(), avatar: e.avatar, ...base, password, used: Date.now() });
+    st.current = id;
+    st.view = "setup";
+  } else {
+    Object.assign(st.profiles.find((p) => p.id === e.id), { name: e.name.trim(), avatar: e.avatar, password });
+    st.view = e.back === "picker" ? "picker" : "setup";
+  }
+  st.editor = null;
+}
+
+function act(o, st, action) {
+  const [verb, arg] = action.split(":");
+  if (verb !== "menu") st.menu = false;
+  switch (verb) {
+    case "menu": st.menu = !st.menu; break;
+    case "pick": st.current = arg; st.view = "setup"; st.profiles.find((p) => p.id === arg).used = Date.now(); break;
+    case "switch": st.view = "picker"; break;
+    case "new": openEditor(st, "new"); break;
+    case "edit": openEditor(st, "edit", arg); break;
+    case "preset": current(st).preset = arg; break;
+    case "play": st.toast = `Joins de_dust2 as ${current(st).name}`; setTimeout(() => { st.toast = ""; o.draw(); }, 1600); break;
+    case "close":
+      if (st.view === "editor") { st.view = st.editor.back; st.editor = null; }
+      else { st.toast = "Back to Frag16 Server"; setTimeout(() => { st.toast = ""; o.draw(); }, 1200); }
+      break;
+    case "cancel": st.view = st.editor.back; st.editor = null; break;
+    case "save": saveEditor(st); break;
+    case "delete": st.editor.confirm = true; break;
+    case "keep": st.editor.confirm = false; break;
+    case "really-delete": {
+      const id = st.editor.id;
+      st.profiles = st.profiles.filter((p) => p.id !== id);
+      const back = st.editor.back;
+      st.editor = null;
+      if (st.current === id) { st.current = st.profiles[0].id; st.view = o.id === "B" ? "picker" : "setup"; }
+      else st.view = back;
+      break;
+    }
+    case "avinit": st.editor.avatar = { kind: "initials", colour: st.editor.avatar.colour }; break;
+    case "avart": st.editor.avatar = { kind: "art", art: arg, colour: st.editor.avatar.colour }; break;
+    case "avcol": st.editor.avatar = { ...st.editor.avatar, colour: arg }; break;
+    case "start": st.editor.start = arg; break;
+    case "show": st.editor.show = !st.editor.show; break;
+  }
+}
+
+function field(o, st, input) {
+  const f = input.dataset.field;
+  if (f === "name") current(st).name = input.value;
+  else if (f === "fps") current(st).fps = input.checked;
+  else if (f === "edname") st.editor.name = input.value;
+  else if (f === "edpw") st.editor.pw = input.value;
+  else if (f === "edask") st.editor.ask = input.checked;
+  else if (f === "edlock") st.editor.lock = input.checked;
+  else return false;
+  return true;
+}
+
+function mountOption(o, holder, captions = true) {
+  const st = { profiles: START(), current: o.id === "B" ? null : "viper", view: o.start, menu: false, editor: null, toast: "" };
+  if (o.setup) o.setup(st);
+  const stages = Object.entries(SIZES).map(([key, size]) => {
+    const fig = document.createElement("figure");
+    fig.innerHTML = `<div class="stage"></div>${captions ? `<figcaption>${size.label}</figcaption>` : ""}`;
+    holder.append(fig);
+    const stage = fig.querySelector(".stage");
+    const screen = document.createElement("div");
+    screen.className = `screen ${o.id}`;
+    screen.style.width = `${size.w}px`;
+    screen.style.height = `${size.h}px`;
+    stage.append(screen);
+    screen.addEventListener("click", (ev) => {
+      const t = ev.target.closest("[data-act]");
+      if (!t || !screen.contains(t) || t.disabled) return;
+      ev.preventDefault();
+      act(o, st, t.dataset.act);
+      o.draw();
+    });
+    screen.addEventListener("keydown", (ev) => {
+      const t = ev.target.closest("[role=button][data-act]");
+      if (t && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); act(o, st, t.dataset.act); o.draw(); }
+    });
+    const onInput = (ev) => {
+      if (!ev.target.dataset.field || !field(o, st, ev.target)) return;
+      const focused = { name: ev.target.dataset.field, at: ev.target.selectionStart, screen };
+      o.draw(focused);
+    };
+    screen.addEventListener("input", onInput);
+    return { stage, screen, size };
+  });
+  o.draw = (focused) => {
+    for (const { screen } of stages) screen.innerHTML = screenHtml(o, st);
+    if (focused) {
+      const input = focused.screen.querySelector(`[data-field="${focused.name}"]`);
+      if (input) { input.focus(); if (input.setSelectionRange && input.type !== "checkbox") try { input.setSelectionRange(focused.at, focused.at); } catch {} }
+    }
+  };
+  o.fit = () => {
+    const width = holder.clientWidth;
+    const side = width >= 760;
+    // Side by side: both the same height, filling the row. Narrow: each fills the row on its own.
+    const s = side ? Math.min(1, (width - 18) / (1280 + (390 * 800) / 844)) : Math.min(1, width / 1280);
+    for (const { stage, screen, size } of stages) {
+      const scale = size.w === 1280 ? s : side ? (800 * s) / 844 : Math.min(1, Math.min(width, 360) / 390);
+      stage.style.width = `${size.w * scale}px`;
+      stage.style.height = `${size.h * scale}px`;
+      screen.style.transform = `scale(${scale})`;
+    }
+  };
+  o.draw();
+  o.fit();
+  addEventListener("resize", o.fit);
+}
+
+// ---------- The three options ----------
+const OPTIONS = [
+  {
+    id: "A", name: "Switcher in the window", start: "setup",
+    pitch: "The window chosen in play setup option A, with the profile at the top of its You section: the avatar (its pencil edits the profile), the name, and a Profiles button that drops down the other profiles, New profile and Edit. A new tab opens on the profile played last; switching swaps the spray, crosshair, graphics and FPS counter under it.",
+    good: ["No extra step: one Enter still plays", "The smallest change to the window as built"],
+    bad: ["Someone opening a second tab starts as whoever played last, admin included, unless they notice", "Switching is two clicks, inside a dropdown"],
+  },
+  {
+    id: "B", name: "Who's playing? first", start: "picker", rec: true,
+    pitch: "With two or more profiles, a tab that hasn't chosen yet shows a small Who's playing? window first: big avatars, Add profile, and a pencil on each to edit it. Picking one opens the setup window for it, with Switch beside the name to come back. A tab keeps its choice through reloads, and a player with only one profile never sees the picker.",
+    good: ["Each tab says who's playing before anything else: no one joins as someone else by accident", "One profile: today's window, with an avatar beside the name", "Big avatars a child can tell apart"],
+    bad: ["One more click for each new tab in a household", "Two windows to build instead of one"],
+  },
+  {
+    id: "C", name: "Profile rail", start: "setup",
+    pitch: "Avatars in a column down the left of the window, like a game launcher: the current one marked, the others dimmed, + at the bottom. One click switches; the current avatar's pencil edits it. On a phone the rail becomes a strip across the top of the window.",
+    good: ["Every profile always in view; one click to switch", "No dropdown, no second window"],
+    bad: ["A wider window, and a rail even for players with one profile", "A new tab starts on the profile played last, as in A"],
+  },
+];
+
+const root = document.getElementById("options");
+for (const option of OPTIONS) {
+  const band = document.createElement("section");
+  band.className = "band opt";
+  band.innerHTML = `<div class="wrap"><div class="head"><div><h2><span class="letter">${option.id}</span>${option.name}${option.rec ? '<span class="rec">Chosen</span>' : ""}</h2><p class="pitch">${option.pitch}</p></div><div class="verdict">${option.good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${option.bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div></div><div class="pair"></div></div>`;
+  root.append(band);
+  mountOption(option, band.querySelector(".pair"));
+}
+
+// The editor on its own: editing Viper, over option B's window.
+mountOption({ id: "B", start: "setup", setup: (st) => { st.current = "viper"; openEditor(st, "edit", "viper"); st.editor.back = "setup"; } }, document.getElementById("editor-demo"));
+
+// ---------- Password variants, at true size ----------
+const VARIANTS = [
+  ["P1", "One field, kept", "Empty means no password. Kept in this browser and sent at every join.", ["Simplest: one optional field"], ["On a shared computer, the password is in storage for anyone to read or use"]],
+  ["P2", "Kept, or asked each time", "The same field, and a box to keep it out of the browser: then the setup window asks for it before each Play, for that join only.", ["The common case stays one field", "A shared computer can keep it out of storage"], ["Typing it at every Play, for those who tick the box"]],
+  ["P3", "Locks the profile", "The password also locks the profile here: asked before anyone can play as it, with its admin secret encrypted by it (Web Crypto).", ["Only someone with the password can play as the admin"], ["Forget it, and the host has to make you admin again", "Most work, and it reads as an account, which profiles aren't"]],
+];
+const varRoot = document.getElementById("variants");
+for (const [id, name, text, good, bad] of VARIANTS) {
+  const card = document.createElement("div");
+  card.className = "variant";
+  const e = { name: "Viper", pw: "", show: false, ask: false, lock: id === "P3" };
+  const render = () => {
+    card.innerHTML = `<h3><span class="letter">${id}</span>${name}${id === "P2" ? '<span class="rec">Chosen</span>' : ""}</h3><p class="foot" style="color:var(--text-2)">${text}</p><div class="verdict">${good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div><div class="win" style="position:static"><section class="sec"><h2 class="sh">Admin password <small>Optional</small></h2>${passwordBlock(e, id)}</section></div>`;
+  };
+  card.addEventListener("click", (ev) => { if (ev.target.closest('[data-act="show"]')) { e.show = !e.show; render(); } });
+  card.addEventListener("input", (ev) => {
+    const f = ev.target.dataset.field;
+    if (f === "edpw") e.pw = ev.target.value;
+    if (f === "edask") e.ask = ev.target.checked;
+    if (f === "edlock") e.lock = ev.target.checked;
+    const at = ev.target.selectionStart;
+    render();
+    const again = card.querySelector(`[data-field="${f}"]`);
+    if (again) { again.focus(); if (again.type !== "checkbox") try { again.setSelectionRange(at, at); } catch {} }
+  });
+  render();
+  varRoot.append(card);
+}
+
+// ---------- Avatar samples ----------
+const sample = (name, avatar) => av({ name, avatar }, 40);
+document.getElementById("av-initials").innerHTML = ["Viper", "Pixel", "Big Mo", "Nan", "dark knight", "Guest4821", "Ace", "Zed"].map((n, i) => sample(n, { kind: "initials", colour: Object.keys(COLOURS)[i] })).join("");
+document.getElementById("av-arts").innerHTML = ART_IDS.map((id, i) => sample("", { kind: "art", art: id, colour: Object.keys(COLOURS)[i % 8] })).join("");
+}
+</script>
+</body>
+</html>

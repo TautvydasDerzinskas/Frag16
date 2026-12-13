@@ -1,25 +1,40 @@
 "use client";
 
-// The play setup window (design/play-setup.html, option A): before joining, the player's name, spray and crosshair,
-// then a graphics profile and the settings under it. Nothing downloads or connects until Play.
+// The play setup window (design/play-setup.html, option A): before joining, the player profile playing (its avatar,
+// which edits it, its name and Switch; design/play-profiles.html, flow B), its spray and crosshair, then a graphics
+// preset and the settings under it. A profile that asks for its admin password at each Play asks here. Nothing
+// downloads or connects until Play. PlayStart holds what's chosen.
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { type Dispatch, type SetStateAction, useId, useRef, useState } from "react";
+import { passwordProblem, type PlayerProfile } from "@/lib/game/setup/profiles";
 import { nameProblem, type PlaySetup } from "@/lib/game/setup/setup";
 import { LogoIcon } from "../../Icons";
 import type { GameServerInfo } from "../GameScreen";
 import { CrosshairPicker, CrosshairPreview, crosshairSummary } from "./CrosshairPicker";
 import { GraphicsSettings } from "./GraphicsSettings";
+import { reopen, useModal } from "./modal";
 import css from "./PlaySetup.module.scss";
+import { ProfileAvatar } from "./ProfileAvatar";
+import pcss from "./Profiles.module.scss";
 import { SprayPicker, spraySummary, SprayWall } from "./SprayPicker";
 
 type Props = {
   server: GameServerInfo;
-  initial: PlaySetup;
-  /** The player's own spray picture, a PNG data URL, if they chose one before. */
+  /** The profile playing: its avatar, and whether it asks for its admin password. */
+  profile: PlayerProfile;
+  setup: PlaySetup;
+  onSetup: Dispatch<SetStateAction<PlaySetup>>;
+  /** The profile's own spray picture, a PNG data URL, if it chose one before. */
   picture: string | null;
+  onPicture: (picture: string | null) => void;
+  /** Another profile has the name. */
+  nameTaken: boolean;
   contentBase: string;
   exitHref: string;
-  onPlay: (setup: PlaySetup, picture: string | null) => void;
+  onEdit: () => void;
+  onSwitch: () => void;
+  /** Play, with the admin password typed for a profile that asks for it. */
+  onPlay: (password: string | undefined) => void;
 };
 
 function Chevron() {
@@ -30,24 +45,36 @@ function Chevron() {
   );
 }
 
-export function PlaySetupWindow({ server, initial, picture: initialPicture, contentBase, exitHref, onPlay }: Props) {
+export function PlaySetupWindow({
+  server,
+  profile,
+  setup,
+  onSetup: setSetup,
+  picture,
+  onPicture: setPicture,
+  nameTaken,
+  contentBase,
+  exitHref,
+  onEdit,
+  onSwitch,
+  onPlay,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const play = useRef<HTMLButtonElement>(null);
   const played = useRef(false);
-  const [setup, setSetup] = useState(initial);
-  const [picture, setPicture] = useState(initialPicture);
   const [open, setOpen] = useState<"spray" | "crosshair" | null>(null);
+  // Typed for this join only, and never kept.
+  const [password, setPassword] = useState("");
   const id = useId();
-
   // A modal dialog: the page behind it is inert until Play.
-  useEffect(() => {
-    const d = dialog.current;
-    if (!d || d.open) return;
-    d.showModal();
-    play.current?.focus();
-  }, []);
+  useModal(dialog, play);
 
-  const problem = nameProblem(setup.name);
+  const asks = profile.password.kind === "ask";
+  const passwordWrong = asks && password !== "" ? passwordProblem(password) : undefined;
+  const problem = nameProblem(setup.name) ?? passwordWrong;
+  const nameHint =
+    nameProblem(setup.name) ??
+    (nameTaken ? "Another profile has this name: the server would rename one of you." : undefined);
   const toggle = (drawer: "spray" | "crosshair") => setOpen((o) => (o === drawer ? null : drawer));
 
   return (
@@ -58,9 +85,7 @@ export function PlaySetupWindow({ server, initial, picture: initialPicture, cont
       // Esc doesn't close it: Back and the close button leave, and only Play goes on.
       onCancel={(e) => e.preventDefault()}
       // Browsers close a modal dialog on a second Esc regardless; it comes straight back.
-      onClose={() => {
-        if (!played.current) dialog.current?.showModal();
-      }}
+      onClose={() => reopen(dialog.current, played.current)}
     >
       <form
         className={`win raised ${css.window}`}
@@ -69,8 +94,7 @@ export function PlaySetupWindow({ server, initial, picture: initialPicture, cont
           if (problem) return;
           played.current = true;
           dialog.current?.close();
-          // The picture is kept even while a logo is chosen, for choosing it again next time.
-          onPlay({ ...setup, name: setup.name.trim() }, picture);
+          onPlay(asks && password !== "" ? password : undefined);
         }}
       >
         <div className="win-title">
@@ -90,22 +114,61 @@ export function PlaySetupWindow({ server, initial, picture: initialPicture, cont
             <h2 className={css.heading} id={`${id}-you`}>
               You
             </h2>
-            <label className={css.name}>
-              <input
-                value={setup.name}
-                onChange={(e) => setSetup((s) => ({ ...s, name: e.target.value }))}
-                maxLength={24}
-                aria-label="Name"
-                aria-invalid={problem !== undefined}
-                aria-describedby={`${id}-name-hint`}
-                autoComplete="off"
-                spellCheck={false}
-              />
-              <small aria-hidden="true">{setup.name.length}/24</small>
-            </label>
-            <p id={`${id}-name-hint`} className={problem ? `${css.hint} ${css.problem}` : css.hint}>
-              {problem ?? "Everyone on the server sees this."}
+            <div className={pcss.head}>
+              <button
+                type="button"
+                className={pcss.avatarButton}
+                aria-label={`Edit ${profile.setup.name}'s profile`}
+                title="Edit profile"
+                onClick={onEdit}
+              >
+                <ProfileAvatar avatar={profile.avatar} name={setup.name} size={40} />
+                <span className={pcss.pen} aria-hidden="true">
+                  ✎
+                </span>
+              </button>
+              <label className={css.name}>
+                <input
+                  value={setup.name}
+                  onChange={(e) => setSetup((s) => ({ ...s, name: e.target.value }))}
+                  maxLength={24}
+                  aria-label="Name"
+                  aria-invalid={nameProblem(setup.name) !== undefined}
+                  aria-describedby={`${id}-name-hint`}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <small aria-hidden="true">{setup.name.length}/24</small>
+              </label>
+              <button type="button" className="btn" onClick={onSwitch} title="Play as another profile, or add one">
+                Switch
+              </button>
+            </div>
+            <p id={`${id}-name-hint`} className={nameHint ? `${css.hint} ${css.problem}` : css.hint}>
+              {nameHint ?? "Everyone on the server sees this."}
             </p>
+            {asks && (
+              <div className={pcss.ask}>
+                <span id={`${id}-password`}>Admin password</span>
+                <label className={css.name}>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    maxLength={32}
+                    aria-labelledby={`${id}-password`}
+                    aria-invalid={passwordWrong !== undefined}
+                    aria-describedby={`${id}-password-hint`}
+                    placeholder="Type it to be admin"
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </label>
+                <p id={`${id}-password-hint`} className={passwordWrong ? `${css.hint} ${css.problem}` : css.hint}>
+                  {passwordWrong ?? "Asked at each Play and never kept. Leave it empty to play without admin."}
+                </p>
+              </div>
+            )}
             <div className={css.chips}>
               <button
                 type="button"
@@ -156,7 +219,7 @@ export function PlaySetupWindow({ server, initial, picture: initialPicture, cont
           </section>
           <section className={css.section} aria-labelledby={`${id}-graphics`}>
             <h2 className={css.heading} id={`${id}-graphics`}>
-              Graphics <small>Pick a profile, or change anything below</small>
+              Graphics <small>Pick a preset, or change anything below</small>
             </h2>
             <GraphicsSettings setup={setup} onChange={setSetup} />
           </section>

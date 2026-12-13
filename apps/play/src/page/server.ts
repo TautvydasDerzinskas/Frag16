@@ -1,10 +1,12 @@
 // What the play page needs before it opens the game: the server it joins (server.json, from Frag16 Server), the
-// address of the bridge to it, and the player's name and setup. Kept free of the DOM so it is unit tested.
+// address of the bridge to it, and what the page kept in the browser before player profiles (profiles.ts makes the
+// first profile from it). Kept free of the DOM so it is unit tested.
 import { guestNick } from "@frag16/protocol";
 import { z } from "zod";
 import type { GameServerInfo } from "@/components/game/GameScreen";
 import { adminKeyName } from "../../../web/lib/game/adminKey";
-import { type PlaySetup, readSetup, writeSetup } from "../../../web/lib/game/setup/setup";
+import { usablePicture } from "../../../web/lib/game/setup/profileStore";
+import { type PlaySetup, readSetup } from "../../../web/lib/game/setup/setup";
 import { DEFAULT_SPRAY } from "../../../web/lib/game/setup/spray";
 
 /** server.json: apps/server/src/web/play.ts PlayServer. */
@@ -19,7 +21,7 @@ const PlayServer = z.object({
 export type ServerLoad = { kind: "ready"; server: GameServerInfo } | { kind: "offline"; message: string };
 
 /** The one server this page joins, as GameScreen keys what it keeps per server (its admin secret). */
-const SERVER_ID = "server";
+export const SERVER_ID = "server";
 
 const OFFLINE = "The server isn't running. Start it on Frag16 Server's page, then try again.";
 
@@ -48,7 +50,7 @@ export function socketUrl(page: string): string {
   return url.href;
 }
 
-const NAME_KEY = "frag16.play.name";
+export const NAME_KEY = "frag16.play.name";
 
 /** What the page kept in the browser while Frag16 Server was called Outpost, and where it keeps it now. */
 const LEGACY_KEYS: readonly (readonly [string, string])[] = [
@@ -86,34 +88,23 @@ export function playerName(storage: Storage | null, random: () => number = Math.
   return name;
 }
 
-const SETUP_KEY = "frag16.play.setup";
-const PICTURE_KEY = "frag16.play.spray";
-/** A 128 by 128 PNG is a few dozen kilobytes; anything far bigger wasn't written by this page. */
-const PICTURE_MAX = 400_000;
+export const SETUP_KEY = "frag16.play.setup";
+export const PICTURE_KEY = "frag16.play.spray";
 
-/** The setup window's choices from last time (lib/game/setup), with the player's name. */
-export function loadSetup(storage: Storage | null): { setup: PlaySetup; picture: string | null } {
-  const setup = readSetup(storage, SETUP_KEY, playerName(storage));
+/** The one setup the page kept before player profiles (lib/game/setup), with the player's name. */
+export function loadSetup(
+  storage: Storage | null,
+  random: () => number = Math.random,
+): { setup: PlaySetup; picture: string | null } {
+  const setup = readSetup(storage, SETUP_KEY, playerName(storage, random));
   let picture: string | null = null;
   try {
     picture = storage?.getItem(PICTURE_KEY) ?? null;
   } catch {
     // Refused storage: no picture kept.
   }
-  const usable = picture !== null && picture.startsWith("data:image/png;base64,") && picture.length <= PICTURE_MAX;
+  const usable = usablePicture(picture);
   // A picture spray without its picture falls back to the default spray.
   const spray = setup.spray.kind === "picture" && !usable ? DEFAULT_SPRAY : setup.spray;
   return { setup: { ...setup, spray }, picture: usable ? picture : null };
-}
-
-/** Keeps what the player chose for next time: the name, the setup and their own spray picture. */
-export function saveSetup(storage: Storage | null, setup: PlaySetup, picture: string | null): void {
-  writeSetup(storage, SETUP_KEY, setup);
-  try {
-    storage?.setItem(NAME_KEY, setup.name);
-    if (picture) storage?.setItem(PICTURE_KEY, picture);
-    else storage?.removeItem(PICTURE_KEY);
-  } catch {
-    // A full or refused storage only means choosing again next time.
-  }
 }

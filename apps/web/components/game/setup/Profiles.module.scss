@@ -1,0 +1,302 @@
+// Player profiles in the play setup (design/play-profiles.html, flow B and password field P2): the avatar, the
+// profile at the top of the setup window, the Who's playing? picker and the profile editor. The windows themselves
+// are PlaySetup.module.scss's.
+@use "@frag16/theme/scss" as theme;
+
+// Initials, or one of Frag16's sprays, on the profile's colour (set inline, from AVATAR_COLOURS), bevelled in it.
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  overflow: hidden;
+  font: bold calc(var(--size) * 0.4) / 1 var(--title);
+  color: var(--on-accent);
+  background: var(--avatar);
+  border: 1px solid;
+  border-color: color-mix(in srgb, var(--avatar) 55%, #fff) color-mix(in srgb, var(--avatar) 45%, #000)
+    color-mix(in srgb, var(--avatar) 45%, #000) color-mix(in srgb, var(--avatar) 55%, #fff);
+
+  canvas {
+    width: 88%;
+    height: 88%;
+  }
+}
+
+// The setup window's You section: the avatar (it edits the profile), the name, and Switch.
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+
+  // Switch, as tall as the name field beside it.
+  > :global(.btn) {
+    height: 28px;
+
+    @include theme.narrow {
+      height: 36px;
+    }
+  }
+}
+
+.avatarButton {
+  position: relative;
+  padding: 0;
+  line-height: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 1px dotted var(--accent-text);
+    outline-offset: 3px;
+  }
+}
+
+.pen {
+  position: absolute;
+  inset-inline-end: -4px;
+  inset-block-end: -4px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--accent-text);
+  background: var(--panel-2);
+  @include theme.raised;
+}
+
+// The password a profile asks for at each Play.
+.ask {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 8px;
+  background: var(--row);
+  @include theme.sunken;
+
+  > span {
+    font-size: 11px;
+    font-weight: bold;
+    white-space: nowrap;
+    color: var(--accent-text);
+  }
+
+  > p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  @include theme.narrow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// A password field's Show button.
+.reveal {
+  flex: none;
+  padding: 0 2px;
+  font-size: 10.5px;
+  color: var(--accent-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 1px dotted var(--accent-text);
+  }
+}
+
+// Who's playing?
+.who {
+  width: min(560px, calc(100% - 24px));
+
+  @include theme.narrow {
+    width: calc(100% - 16px);
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include theme.narrow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tile {
+  position: relative;
+  display: grid;
+}
+
+.pick {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 6px 10px;
+  text-align: center;
+  color: var(--text);
+  background: var(--row);
+  cursor: pointer;
+  @include theme.raised;
+
+  &:hover {
+    background: var(--row-hover);
+  }
+
+  &:focus-visible {
+    outline: 1px dotted var(--accent-text);
+    outline-offset: -4px;
+  }
+
+  b {
+    max-width: 100%;
+    font: bold 12px var(--title);
+    color: var(--bright);
+    @include theme.ellipsis;
+  }
+
+  small {
+    min-height: 13px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+}
+
+.tag {
+  padding: 0 4px;
+  font-weight: bold;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.add {
+  color: var(--accent-text);
+  background: none;
+  border-style: dashed;
+
+  b {
+    color: var(--accent-text);
+  }
+}
+
+.plus {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  font: bold 30px var(--title);
+  border: 1px dashed var(--hi);
+}
+
+.edit {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 11px;
+  color: var(--accent-text);
+  background: var(--panel-2);
+  cursor: pointer;
+  @include theme.raised;
+
+  &:focus-visible {
+    outline: 1px dotted var(--accent-text);
+    outline-offset: 1px;
+  }
+
+  @include theme.narrow {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+// The profile editor.
+.avatarRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.avatarChoices {
+  display: grid;
+  gap: 7px;
+}
+
+.avatars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+
+  @include theme.narrow {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.avatarChoice {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 2px;
+  font: bold 12px var(--title);
+  color: var(--text-2);
+  background: var(--panel-2);
+  cursor: pointer;
+  @include theme.raised;
+
+  canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  &[aria-checked="true"] {
+    color: var(--bright);
+    background: var(--sel);
+    border-color: var(--accent);
+  }
+
+  &:focus-visible {
+    outline: 1px dotted var(--accent-text);
+    outline-offset: 1px;
+  }
+}
+
+.warn {
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--warn);
+}
+
+.danger {
+  color: var(--bad-text);
+  background: var(--bad-bg);
+}
+
+// Delete's confirmation, in place of the editor's buttons.
+.confirm {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--bad-text);
+
+  b {
+    color: var(--bright);
+  }
+}

@@ -1,5 +1,6 @@
-// Graphics: the three profiles, then every setting under them. Picking a profile sets the rows, and the rows it
-// changed flash; changing a row makes the settings Custom.
+// Graphics: the three presets (graphics.ts calls them profiles; the window says presets, as player profiles are
+// people), then every setting under them. Picking a preset sets the rows, and the rows it changed flash; changing a
+// row makes the settings Custom.
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   ANISOTROPY,
@@ -95,7 +96,7 @@ function Row({
 const NONE: ReadonlySet<keyof Graphics> = new Set();
 
 export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChange: (setup: PlaySetup) => void }) {
-  // The rows a profile just changed, lit for a moment.
+  // The rows a preset just changed, lit for a moment.
   const [flash, setFlash] = useState(NONE);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -119,7 +120,7 @@ export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChan
         className={css.profiles}
         role="radiogroup"
         tabIndex={-1}
-        aria-label="Graphics profile"
+        aria-label="Graphics preset"
         onKeyDown={radioKeys(PROFILE_NAMES, setup.profile, pickProfile)}
       >
         {PROFILE_NAMES.map((p) => (
