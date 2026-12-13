@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
 import { available, bundleName, catalog, gamedata, gamedataMismatch, gameLibrary, gameRevision, mapList, prepare, rulesPlugin, sounds,
-  supported, validateAmxx } from '../src/main/amxx.ts'
+  supported, validateAmxx, war3Config } from '../src/main/amxx.ts'
 import { defaults, maps, saveSettings, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
 import { library, metamodPlatform, moduleFile } from '../src/main/libraries.ts'
@@ -358,6 +358,7 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
     fs.mkdirSync(path.join(bundle, path.dirname(file)), { recursive: true })
     fs.writeFileSync(path.join(bundle, file), 'test')
   }
+  fs.writeFileSync(path.join(bundle, 'war3ft/war3FT.cfg'), 'wc3_show_kill_obj\t0\nwc3_xp_radius\t750\n')
   assert.equal(available(bundle, ['war3ft']), true)
   prepare(root, bundle, settings)
   const amx = path.join(root, 'cstrike/addons/amxmodx')
@@ -370,10 +371,35 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
     assert.ok(fs.existsSync(path.join(amx, file)), file)
   }
   assert.ok(fs.existsSync(path.join(root, 'cstrike/wc3.css')))
+  assert.equal(read('configs/war3ft/war3FT.cfg'), 'wc3_show_kill_obj\t1', 'its config goes in as Outpost sets it')
   // Switching to another mode leaves no War3FT modules behind in the module list.
   prepare(root, bundle, { enabled: true, plugins: ['zombie_plague'] })
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nfun')
   assert.throws(() => validateAmxx({ enabled: true, plugins: ['zombie_plague', 'war3ft'] }), /one gameplay mode/)
+})
+
+// War3FT's config keeps the XP each kill earns quiet (wc3_show_kill_obj 0), so players never saw it, and the web
+// client's XP pop-up had nothing to show for kills. It also sets two settings War3FT doesn't register, which the server
+// warned about at every start. These are its lines as the pinned revision ships them.
+test("War3FT's config tells players the XP kills earn and sets only settings War3FT has", () => {
+  const shipped = [
+    '// Experience Options',
+    '',
+    'wc3_xp_multiplier\t1.0\t\t// set the level required to gain a level as a multiple (default 1.0)',
+    'wc3_xp_weap_multiplier\t1\t\t// Award XP based on the weapon used (default is 1)',
+    'wc3_min_players\t\t2\t\t// Minimum amount of players needed b4 awarding XP (default is 2)',
+    'wc3_show_objectives\t1\t\t// If enabled, will display message in chat to show XP they gain (default is 1)',
+    'wc3_show_kill_obj\t0\t\t// Shows how much XP you gain for killing someone (each kill, default is 0)',
+    'wc3_xp_radius\t\t750\t\t// Radius to give XP to teammates near where the special objective is completed',
+    ''
+  ]
+  assert.deepEqual(war3Config(shipped.join('\r\n')).split('\r\n'), [
+    ...shipped.slice(0, 3), shipped[4], shipped[5],
+    'wc3_show_kill_obj\t1\t\t// Shows how much XP you gain for killing someone (each kill, default is 0)', ''
+  ])
+  assert.equal(war3Config('wc3_show_kill_obj "0"\n'), 'wc3_show_kill_obj 1\n')
+  // Comments that name the settings stay.
+  assert.equal(war3Config('// wc3_xp_radius 750\n// wc3_show_kill_obj 0'), '// wc3_xp_radius 750\n// wc3_show_kill_obj 0')
 })
 
 test('Zombie Plague installs its own plugin list, modules, configs and media', t => {

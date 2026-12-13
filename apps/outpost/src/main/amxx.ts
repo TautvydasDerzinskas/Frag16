@@ -68,6 +68,19 @@ const modes = catalog.filter(plugin => plugin.tier === 1).map(plugin => plugin.i
 // Game modes installed from their own folder with their own plugin list, not as one plugin file.
 const packs = new Set(['zombie_plague'])
 const war3Configs = ['war3FT.cfg', 'disable/item_gloves.cfg', 'disable/skill_orc_nade.cfg']
+// Settings War3FT's config sets but this revision never registers: the server warned about each at every start.
+const war3Unknown = new Set(['wc3_xp_weap_multiplier', 'wc3_xp_radius'])
+
+/**
+ * War3FT's config as Outpost installs it. Players are told the XP each kill, headshot and assist earns (War3FT keeps
+ * that quiet by default), which the web client shows as its XP pop-up, and settings War3FT doesn't have are left out.
+ */
+export function war3Config(text: string): string {
+  return text.split('\n')
+    .filter(line => !war3Unknown.has(line.trim().split(/\s+/)[0] ?? ''))
+    .map(line => line.replace(/^(\s*wc3_show_kill_obj\s+)"?0"?(?=\s|$)/, (_, setting: string) => setting + '1'))
+    .join('\n')
+}
 export const required = catalog.filter(plugin => plugin.required).map(plugin => plugin.id)
 // Outpost's own plugin for the rules the game has no setting for (native/plugins/outpost_rules.sma). Every AMX Mod X
 // server runs it, outside the catalog, with the CStrike module whose buy forward it uses.
@@ -212,7 +225,8 @@ export function prepare(root: string, bundle: string | null, settings: unknown, 
     const target = path.join(addons, 'amxmodx/configs/war3ft')
     fs.mkdirSync(path.join(target, 'disable'), { recursive: true })
     for (const file of war3Configs) {
-      fs.copyFileSync(path.join(bundle, 'war3ft', file), path.join(target, file))
+      const text = fs.readFileSync(path.join(bundle, 'war3ft', file), 'utf8')
+      fs.writeFileSync(path.join(target, file), file === 'war3FT.cfg' ? war3Config(text) : text)
     }
   }
   // Plugin lists from an earlier launch would load their plugins again.
