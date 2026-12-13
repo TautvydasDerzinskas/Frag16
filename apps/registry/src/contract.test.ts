@@ -4,8 +4,13 @@ import http from "node:http";
 import net, { type AddressInfo } from "node:net";
 import { Duplex } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
-import { ServerList } from "@frag16/protocol";
-import { createRegistry, listenForStatus, type Status } from "../../server/src/main/registry";
+import { GAME_MODES, ServerList } from "@frag16/protocol";
+import {
+  createRegistry,
+  GAME_MODES as SERVER_MODES,
+  listenForStatus,
+  type Status,
+} from "../../server/src/main/registry";
 import { type Deps, handle } from "./api";
 import type { Dial } from "./probe";
 import { probe } from "./probe";
@@ -71,6 +76,19 @@ describe("server app and registry", () => {
     cleanups.push(() => listener.close());
     const result = await probe(nodeDial, "127.0.0.1", port, "abcdefghijklmnopqrstuvwx");
     expect(result).toEqual({ ok: true, status: { nonce: "abcdefghijklmnopqrstuvwx", ...status } });
+  });
+
+  it("knows every mode the app reports, by the same ids", async () => {
+    expect(SERVER_MODES).toEqual(GAME_MODES);
+    const port = await freePort();
+    let mode: Status["mode"] = "classic";
+    const listener = await listenForStatus(port, () => ({ ...status, mode }), "127.0.0.1");
+    cleanups.push(() => listener.close());
+    for (const next of SERVER_MODES) {
+      mode = next;
+      const result = await probe(nodeDial, "127.0.0.1", port, "abcdefghijklmnopqrstuvwx");
+      expect(result).toMatchObject({ ok: true, status: { mode: next } });
+    }
   });
 
   it("registers, appears on the list, and leaves it when it stops", async () => {

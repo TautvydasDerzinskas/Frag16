@@ -14,7 +14,18 @@ export const RETRY_MINUTES = [1, 2, 5, 10]
 /** How long to wait before checking again after the registry couldn't reach this server, in minutes. */
 export const UNREACHABLE_RETRY_MINUTES = 10
 
-export type GameMode = 'classic' | 'zombie' | 'war3'
+/**
+ * The game modes this server reports, by the ids frag16.com knows them by (`GAME_MODES` in packages/protocol). Released
+ * servers send them, so an id is never renamed; a new mode goes at the end, there first.
+ */
+export const GAME_MODES = ['classic', 'zombie', 'war3'] as const
+export type GameMode = (typeof GAME_MODES)[number]
+/** The plugins that make a server a game mode (the catalog's tier 1), with that mode. A server with none is classic. */
+export const MODE_PLUGINS: Readonly<Record<string, Exclude<GameMode, 'classic'>>> = {
+  zombie_plague: 'zombie',
+  war3ft: 'war3'
+}
+
 /** What the status reply says, all of it public. */
 export type Status = {
   name: string
@@ -32,11 +43,10 @@ export function registryUrl(value: string | undefined): string | undefined {
   return value === '' || value === '0' ? undefined : value
 }
 
+/** The mode a server runs: its game mode plugin's, when AMX Mod X runs one. Settings allow one at most. */
 export function modeOf(settings: Pick<Settings, 'amxx'>): GameMode {
   if (!settings.amxx.enabled) return 'classic'
-  if (settings.amxx.plugins.includes('zombie_plague')) return 'zombie'
-  if (settings.amxx.plugins.includes('war3ft')) return 'war3'
-  return 'classic'
+  return settings.amxx.plugins.map(id => MODE_PLUGINS[id]).find(mode => mode !== undefined) ?? 'classic'
 }
 
 /** The server's public status while it's online. */
