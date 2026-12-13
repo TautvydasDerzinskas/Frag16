@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2023", "DOM"] },
+  "include": [
+    "src/**/*.test.ts",
+    "src/testing",
+    "src/api.ts",
+    "src/heartbeat.ts",
+    "src/probe.ts",
+    "src/store.ts",
+    "src/ids.ts"
+  ]
+}

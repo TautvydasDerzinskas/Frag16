@@ -6,3 +6,4 @@ export * from "./rounds";
 export * from "./scoring";
 export * from "./servers";
 export * from "./content";
+export * from "./registry";
