@@ -166,6 +166,13 @@ any server, because they read what the server already sends every client:
   anything without one), a bloody head for a headshot, and the victim, in team colours. Our kills are edged gold, our
   death red, a team killer's name is red; five rows at most, six seconds each. Zombie Plague's infections show the
   virus in place of a weapon.
+- **Centre notices** (`match/notices.ts`, `overlay/Notices.tsx`; `design/hud-feed-notices.html`, option B): the
+  game's centre text that comes as one of its tokens ("#Not_Enough_Money", "#Switch_To_BurstFire") shows in our words
+  for 2.5 seconds, beside what it's about. Buying's refusals go above the money, which flashes red and shakes for "Not
+  enough money"; "Buy time is over" also strikes through the BUY flag until the next round's clock. A fire mode goes
+  above the money too, which sits just above the game's own ammunition counter, with the mode as pips. The rest (where
+  to plant, a teammate dropping the bomb, defusing) is a pill under the crosshair; while dead, so is everything. Other
+  tokens, and plugins' own centre text, stay the game's. The game's hints (HudTextPro) are still its own.
 - **Picks** go back as console commands: `jointeam`/`joinclass` for the game's VGUI menus, `menuselect` for text
   menus, the game's buy commands (`ak47`, `vesthelm`…) for the buy screen.
 - **Pictures** of guns and skins are the game's own `gfx/vgui/*.tga`, listed in the manifest
