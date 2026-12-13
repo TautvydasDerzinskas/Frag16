@@ -32,10 +32,15 @@ const modules = Object.fromEntries(engineModules.map((name) => [name, new Uint8A
   Uint8Array
 >;
 type Clearing = { clear: () => void };
-/** A canvas with one WebGL context, which the engine clears in every frame it draws. */
-const fakeCanvas = () => {
+/** A canvas with one WebGL context, which the engine clears in every frame it draws; `asked` keeps what was asked. */
+const fakeCanvas = (asked: (object | undefined)[] = []) => {
   const gl: Clearing = { clear: () => {} };
-  return { getContext: () => gl } as unknown as HTMLCanvasElement;
+  return {
+    getContext: (_type: string, attributes?: object) => {
+      asked.push(attributes);
+      return gl;
+    },
+  } as unknown as HTMLCanvasElement;
 };
 const boot = (net: object, canvas = fakeCanvas()) =>
   bootEngine({ canvas, modules, net: net as never, onLine: () => {}, onFatal: () => {} });
@@ -77,6 +82,14 @@ describe("engine boot", () => {
     context.clear();
     seen.postMainLoop!();
     expect(frames.fps(performance.now())).toBe(2);
+  });
+
+  it("gives the engine an opaque WebGL context, though it asks for alpha", async () => {
+    const asked: (object | undefined)[] = [];
+    const canvas = fakeCanvas(asked);
+    await boot({}, canvas);
+    canvas.getContext("webgl2", { alpha: true });
+    expect(asked).toEqual([{ alpha: false, powerPreference: "high-performance" }]);
   });
 
   it("finishes at once when nothing is left loading", async () => {

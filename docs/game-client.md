@@ -266,6 +266,8 @@ What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl
 - **No GPU error checks** (`gl_check_errors 0`, at every join): the renderer calls `glGetError` around each pass of
   every scene, ten times a frame, and in Chrome each call waits for the GPU process to finish all it was given. A
   fight gives it more, so the waits grew with the fight.
+- **An opaque canvas** (`engine/display.ts`): the renderer asks for an alpha channel it never reads, which made the
+  canvas one the browser blends with the page in every frame. The context also asks for the faster GPU.
 - **Developer mode stays on** (`-dev 1`): the loading screen waits for lines only that mode prints
   (`client connected at`, `SKY:`), at every map change too.
 

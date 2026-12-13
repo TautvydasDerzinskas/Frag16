@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forceAntialias, overridePixelRatio, watchDraws } from "./display";
+import { forceContext, overridePixelRatio, watchDraws } from "./display";
 
 describe("the engine's display", () => {
   it("answers the engine's pixel ratio import with the chosen ratio", () => {
@@ -27,7 +27,7 @@ describe("the engine's display", () => {
     expect(overridePixelRatio({ env: { emscripten_get_device_pixel_ratio: 2 } }, () => 1)).toBe(false);
   });
 
-  it("makes WebGL contexts multisampled or not, whatever their creator asks", () => {
+  const asking = () => {
     const asked: [string, object | undefined][] = [];
     const canvas = {
       getContext: (type: string, attributes?: object) => {
@@ -35,13 +35,26 @@ describe("the engine's display", () => {
         return null;
       },
     };
-    forceAntialias(canvas, false);
-    canvas.getContext("webgl2", { antialias: true, alpha: false });
+    return { asked, canvas };
+  };
+
+  it("makes WebGL contexts opaque, on the faster GPU, and multisampled or not, whatever their creator asks", () => {
+    const { asked, canvas } = asking();
+    forceContext(canvas, false);
+    // The engine asks for 8 bits of alpha, which made the canvas one the browser blends with the page.
+    canvas.getContext("webgl2", { antialias: true, alpha: true, depth: true });
     canvas.getContext("2d", { alpha: true });
     expect(asked).toEqual([
-      ["webgl2", { antialias: false, alpha: false }],
+      ["webgl2", { antialias: false, alpha: false, depth: true, powerPreference: "high-performance" }],
       ["2d", { alpha: true }],
     ]);
+  });
+
+  it("leaves multisampling as asked when the player picked nothing", () => {
+    const { asked, canvas } = asking();
+    forceContext(canvas);
+    canvas.getContext("webgl2", { antialias: true, alpha: true });
+    expect(asked).toEqual([["webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" }]]);
   });
 
   it("tells when the WebGL context is cleared, the engine's sign that it draws", () => {
