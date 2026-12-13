@@ -5,7 +5,9 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
-const FOLDERS = ['packages/theme/scss', 'apps/outpost/src/renderer/styles']
+// The shared theme, Outpost's styles and the website's (its in-game screens, under components/game, keep one dark look
+// over the game and are checked by their own tests).
+const FOLDERS = ['packages/theme/scss', 'apps/outpost/src/renderer/styles', 'apps/web/app', 'apps/web/components']
 
 test('styles take every colour from the theme tokens', () => {
   const literals: string[] = []
@@ -15,8 +17,10 @@ test('styles take every colour from the theme tokens', () => {
       if (file === '_tokens.scss') continue
       const lines = fs.readFileSync(path.join(ROOT, folder, file), 'utf8').split('\n')
       lines.forEach((line, index) => {
-        const code = line.replace(/\/\/.*$/, '')
-        if (/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i.test(code)) literals.push(`${folder}/${file}:${index + 1}: ${line.trim()}`)
+        // A // comment, not the // of a URL.
+        const code = line.replace(/(^|[^:])\/\/.*$/, '$1')
+        // %23 is a # inside a data URL, as in an SVG background.
+        if (/(#|%23)[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i.test(code)) literals.push(`${folder}/${file}:${index + 1}: ${line.trim()}`)
       })
     }
   }
