@@ -4,16 +4,19 @@
 //   OUTPOST_ENGINE or .cache/dev-server/engine   an installed engine (npm run dev:server installs one)
 //   GAME_DATA_DIR or server-data        the folder holding valve/ and cstrike/
 // The engine is copied to a temporary folder, so a running dev server is not touched. Set CHECK_LOG to a file path
-// to keep the whole server log (the Zombie Plague server's goes to the same path with .zombie added).
+// to keep the whole server log (the Zombie Plague server's goes to the same path with .zombie added), and
+// CHECK_CONSOLE=xrcon to read the server's output the Windows way (from the engine's log) on another system.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { bundleName } from '../src/main/amxx.ts'
 import { defaults } from '../src/main/config.ts'
+import { type ConsoleKind, consoleKind, logFile, tailLines } from '../src/main/console.ts'
 import { plan } from '../src/main/launch.ts'
 import { libraryNames } from '../src/main/libraries.ts'
 
@@ -24,6 +27,8 @@ const ENGINE = path.resolve(process.env.OUTPOST_ENGINE ?? path.join(OUTPOST, '..
 const GAME = path.resolve(process.env.GAME_DATA_DIR ?? path.join(OUTPOST, 'server-data'))
 const PORT = Number(process.env.CHECK_PORT ?? 27190)
 const TIMEOUT = 60_000
+// On Windows the engine prints to a console window of its own, not to its standard streams. Its log has every line.
+const FROM_LOG = ((process.env.CHECK_CONSOLE as ConsoleKind | undefined) ?? consoleKind) === 'xrcon'
 
 /** Reads `[check] loaded|expect|pass|fail` lines into the plugins that loaded and a result per check. */
 export function readChecks(log: string): { loaded: string[], expected: string[], passed: string[], failed: Map<string, string> } {
@@ -69,14 +74,17 @@ async function runChecks(plugins: string[], folder: string, setup: (addons: stri
     fs.appendFileSync(path.join(addons, 'configs', 'plugins.ini'), checks.join('\n') + '\n')
     setup(addons)
 
-    const child = spawn(launch.file, launch.args, { ...launch.options, stdio: ['ignore', 'pipe', 'pipe'] })
+    const args = FROM_LOG ? [...launch.args, '-log', 'engine'] : launch.args
+    const child = spawn(launch.file, args, { windowsHide: true, ...launch.options, stdio: ['ignore', 'pipe', 'pipe'] })
+    const exited = new Promise(resolve => child.once('exit', resolve))
     let log = ''
+    let tail: { stop(): Promise<void> } | undefined
     await new Promise<void>(resolve => {
       const timer = setTimeout(resolve, TIMEOUT)
       // Checks announce themselves when plugins load. None after 20 seconds means a plugin failed to load.
       const quiet = setTimeout(() => { if (!readChecks(log).expected.length) resolve() }, 20_000)
-      const read = (chunk: Buffer) => {
-        log += chunk.toString()
+      const read = (text: string) => {
+        log += text
         const { expected, passed, failed } = readChecks(log)
         if (expected.length && expected.every(name => passed.includes(name) || failed.has(name))) {
           clearTimeout(timer)
@@ -84,14 +92,24 @@ async function runChecks(plugins: string[], folder: string, setup: (addons: stri
           resolve()
         }
       }
-      child.stdout.on('data', read)
-      child.stderr.on('data', read)
-      child.on('exit', () => { clearTimeout(timer); clearTimeout(quiet); resolve() })
+      if (FROM_LOG) {
+        // The pipes are still drained, so they never fill.
+        child.stdout.resume()
+        child.stderr.resume()
+        tail = tailLines(path.join(root, logFile), text => read(text + '\n'))
+      } else {
+        child.stdout.on('data', (chunk: Buffer) => read(chunk.toString()))
+        child.stderr.on('data', (chunk: Buffer) => read(chunk.toString()))
+      }
+      void exited.then(() => { clearTimeout(timer); clearTimeout(quiet); resolve() })
     })
     child.kill('SIGKILL')
+    // Windows keeps an exiting program's files open, so the folder is removed once it is gone.
+    await Promise.race([exited, delay(5000)])
+    await tail?.stop()
     return { log, checks }
   } finally {
-    fs.rmSync(root, { recursive: true, force: true })
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
   }
 }
 
