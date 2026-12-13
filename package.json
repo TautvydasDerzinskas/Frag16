@@ -12,6 +12,7 @@
     "apps/worker",
     "apps/play",
     "apps/registry",
+    "apps/site",
     "packages/*",
     "tools/*"
   ],

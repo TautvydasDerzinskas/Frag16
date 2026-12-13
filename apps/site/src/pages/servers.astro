@@ -1,0 +1,78 @@
+---
+// The internet servers that frag16.com checks, like the game's own server browser. The page is static; its script
+// fills the table from /api/servers and keeps it fresh.
+import Site from "../layouts/Site.astro";
+import { CLIENT } from "../lib/site";
+import css from "../styles/servers.module.scss";
+---
+
+<Site
+  title="Servers"
+  section="servers"
+  description="Counter-Strike 1.6 servers hosted with Frag16, checked every few minutes: who's playing, on which map, and the address to join."
+>
+  <section class="panel" aria-labelledby="servers-title">
+    <div class="panel-head">
+      <h1 id="servers-title">Internet servers</h1>
+      <small data-updated>Checked every 3 minutes</small>
+    </div>
+    <div class={css.filters} role="search">
+      <label class={css.search}>
+        <span class="sr-only">Search servers, maps or modes</span>
+        <input class={css.field} type="search" placeholder="Search servers, maps or modes" autocomplete="off" data-query />
+      </label>
+      <label class={css.check}><input type="checkbox" data-hide-empty /> Hide empty</label>
+      <label class={css.check}><input type="checkbox" data-hide-full /> Hide full</label>
+      <button type="button" class="button small" data-refresh>Refresh</button>
+    </div>
+    <div class={css.scroller}>
+      <table class={css.table}>
+        <caption class="sr-only">Servers, most people playing first</caption>
+        <thead>
+          <tr>
+            <th scope="col">Server</th>
+            <th scope="col">Players</th>
+            <th scope="col">Map</th>
+            <th scope="col">Address</th>
+            <th scope="col" class={css.version}>Version</th>
+          </tr>
+        </thead>
+        <tbody data-rows></tbody>
+      </table>
+    </div>
+    <p class={css.message} data-message role="status">
+      <noscript>The server list needs JavaScript.</noscript>
+      <span data-loading>Loading servers…</span>
+    </p>
+  </section>
+
+  <section class={css.join}>
+    <div class="panel">
+      <div class="panel-head"><h2>Join a server</h2></div>
+      <div class="panel-body prose">
+        <p>
+          Use a <a href={CLIENT}>Xash3D FWGS client with CS16Client</a> and your own Counter-Strike 1.6 game files.
+          Copy an address, then type <code>connect</code> and the address in the game's console. Steam's Counter-Strike
+          1.6 can't join Xash3D servers. Playing from this site in the browser is coming.
+        </p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>List your server</h2></div>
+      <div class="panel-body prose">
+        <p>
+          In Frag16 Self-hosted Server choose <b>Settings › Network › Internet, listed publicly</b> (Docker lists by
+          default), and forward port 27015 for <b>UDP and TCP</b>. It shows up here once frag16.com reaches it.
+          <a href="/docs/listing/">How listing works</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <span slot="status" data-live>Loading servers…</span>
+</Site>
+
+<script>
+  import { start } from "../scripts/servers";
+  start();
+</script>

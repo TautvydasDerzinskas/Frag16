@@ -1,0 +1,188 @@
+---
+// How to host: the desktop app, the Docker container, going public and keeping the control page private.
+import Downloads from "../components/Downloads.astro";
+import Site from "../layouts/Site.astro";
+import { IMAGE } from "../lib/site";
+import css from "../styles/guide.module.scss";
+
+const compose = `services:
+  frag16-server:
+    image: ${IMAGE}:latest
+    container_name: frag16-server
+    restart: unless-stopped
+    ports:
+      - "8080:8080"       # the control page: keep it private
+      - "27015:27015/udp" # the game server
+      - "27015:27015/tcp" # frag16.com's check that a listed server is reachable
+    volumes:
+      - frag16-server:/data
+volumes:
+  frag16-server:`;
+
+const run = `docker run -d --name frag16-server --restart unless-stopped \\
+  -p 8080:8080 -p 27015:27015/udp -p 27015:27015/tcp -v frag16-server:/data \\
+  ${IMAGE}:latest`;
+
+const sections = [
+  ["desktop", "The desktop app"],
+  ["docker", "Docker"],
+  ["public", "Make it public"],
+  ["private", "Keep the control page private"],
+  ["update", "Updates and settings"],
+] as const;
+---
+
+<Site
+  title="Host a server"
+  section="host"
+  description="Host a Counter-Strike 1.6 server with Frag16: the desktop app for Windows, macOS and Linux, or one Docker container. Then make it public."
+>
+  <div class={css.layout}>
+    <nav class:list={["panel", css.toc]} aria-label="On this page">
+      <div class="panel-head">On this page</div>
+      <ul>{sections.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}</ul>
+    </nav>
+
+    <div class={css.main}>
+      <section class="panel">
+        <div class="panel-head"><h1>Host a server</h1></div>
+        <div class="panel-body prose">
+          <p>
+            Frag16 Self-hosted Server runs a real Counter-Strike 1.6 server: Xash3D FWGS with ReGameDLL, Metamod-P, AMX
+            Mod X and YaPB bots, with a control page to run it. Install the desktop app on the computer you play on, or
+            run one Docker container on a home server or a small VPS. Both are free and need no account.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel" id="desktop" aria-labelledby="desktop-title">
+        <div class="panel-head"><h2 id="desktop-title">The desktop app</h2><small>Windows · macOS · Linux</small></div>
+        <div class="panel-body prose">
+          <Downloads />
+          <p>
+            The app runs the server on the computer it's installed on, and keeps hosting from the menu bar or system
+            tray when you close its window. On the first run, <b>Set up server</b> downloads the engine; point it at your
+            own Counter-Strike 1.6 game files (a folder holding <code>valve/</code> and <code>cstrike/</code>).
+          </p>
+          <ul>
+            <li>
+              <b>macOS</b> (Apple Silicon): the app isn't notarized yet, so the first time, right-click it and choose
+              <b>Open</b>, or allow it under <b>System Settings › Privacy &amp; Security</b>.
+            </li>
+            <li><b>Windows</b> (x64): if SmartScreen stops the installer, choose <b>More info › Run anyway</b>.</li>
+            <li>
+              <b>Linux</b> (x64): make the AppImage executable (<code>chmod +x frag16-server-linux-x64.AppImage</code>)
+              and run it.
+            </li>
+          </ul>
+          <p>No game files? The Docker image downloads them for you.</p>
+        </div>
+      </section>
+
+      <section class="panel" id="docker" aria-labelledby="docker-title">
+        <div class="panel-head"><h2 id="docker-title">Docker</h2><small>One container</small></div>
+        <div class="panel-body prose">
+          <p>
+            Everything runs in one container: the game server, the control page and the browser play page. There's no
+            database or second service. You need an x64 (amd64) machine with Docker and about 2 GB of free disk. Linux
+            is the supported host; Docker Desktop on Windows and Intel Macs runs it too. Apple Silicon Macs can only
+            emulate it, so use the desktop app there.
+          </p>
+          <h3>1. Start it</h3>
+          <p>Save this as <code>compose.yaml</code> and run <code>docker compose up -d</code>:</p>
+          <pre><code>{compose}</code></pre>
+          <details class={css.more}>
+            <summary>Or with <code>docker run</code></summary>
+            <pre><code>{run}</code></pre>
+          </details>
+          <h3>2. Open the page</h3>
+          <p>
+            Go to <code>http://&lt;the machine's address&gt;:8080/</code>. On the first run it offers to download the game
+            data from Steam (anonymously, about 800 MB) into the volume. If you already have the game files, mount the
+            folder holding <code>valve/</code> and <code>cstrike/</code> at <code>/data/game</code> instead.
+          </p>
+          <h3>3. Start the server</h3>
+          <p>
+            Pick a map, a game mode, plugins and bots, then press <b>Start</b>. Players on your own network can join
+            straight away.
+          </p>
+          <h3>4. Play from the browser</h3>
+          <p>
+            While the server is online, <b>Play</b> in the page's header opens the game in a new tab and joins your
+            server. The first join downloads about 150 MB of game files from the container.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel" id="public" aria-labelledby="public-title">
+        <div class="panel-head"><h2 id="public-title">Make it public</h2><small>Port 27015, UDP and TCP</small></div>
+        <div class="panel-body prose">
+          <p>
+            Your server stays on your own network until you let the game port through. Players join over UDP;
+            frag16.com checks over TCP, on the same port number, that the server answers before it lists it.
+          </p>
+          <ol>
+            <li>
+              <b>Turn on public listing.</b> In the desktop app: <b>Settings › Network › Internet, listed publicly</b>.
+              The Docker image lists by default.
+            </li>
+            <li>
+              <b>Publish the port from the container</b> (Docker only). The setup above already does. Use the same
+              number on both sides.
+            </li>
+            <li><b>Allow it through the firewall</b>, for example <code>sudo ufw allow 27015</code> on Ubuntu.</li>
+            <li>
+              <b>Forward it at your router</b>: port 27015, UDP and TCP, to the machine's address on your network. On a
+              VPS there's no router; check your provider's firewall rules instead.
+            </li>
+          </ol>
+          <p>
+            Once it answers, the server shows up on <a href="/servers/">Servers</a> and in Xash3D's internet server
+            list, and the control page says it's listed, or what to fix. See <a href="/docs/listing/">how listing
+            works</a>.
+          </p>
+          <p class="callout warn">
+            Never forward port 8080: that's the control page. If your router's WAN address differs from your public IP,
+            your provider uses carrier-grade NAT and port forwarding can't reach you; a small VPS works instead.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel" id="private" aria-labelledby="private-title">
+        <div class="panel-head"><h2 id="private-title">Keep the control page private</h2></div>
+        <div class="panel-body prose">
+          <p>
+            The control page has no sign-in yet: anyone who can open port 8080 can start, stop and reconfigure the
+            server, type console commands and play from the browser. Publish it only to a network you trust, or bind it
+            to the machine (<code>"127.0.0.1:8080:8080"</code>) and reach it through an SSH tunnel
+            (<code>ssh -L 8080:localhost:8080 you@server</code>).
+          </p>
+          <p>
+            Behind a reverse proxy (nginx, Caddy, Traefik), proxy to port 8080 and pass WebSocket upgrades through, since
+            browser play uses a WebSocket at <code>/play/socket</code>.
+          </p>
+        </div>
+      </section>
+
+      <section class="panel" id="update" aria-labelledby="update-title">
+        <div class="panel-head"><h2 id="update-title">Updates and settings</h2></div>
+        <div class="panel-body prose">
+          <p>
+            Run <code>docker compose pull &amp;&amp; docker compose up -d</code>. Settings, the engine and the game data stay
+            in the volume. <code>latest</code> is always the newest release; each release is also tagged with its version
+            and its minor line, to stay on one.
+          </p>
+          <table>
+            <thead><tr><th>Variable</th><th>Default</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>FRAG16_LISTED</code></td><td>listed</td><td><code>0</code> keeps the server off frag16.com and Xash3D's master servers</td></tr>
+              <tr><td><code>FRAG16_REGISTRY</code></td><td>frag16.com</td><td><code>0</code> keeps a listed server off frag16.com only</td></tr>
+              <tr><td><code>FRAG16_GAME_DATA</code></td><td>unset</td><td><code>steam</code> downloads missing game data at start</td></tr>
+              <tr><td><code>FRAG16_WEB_PORT</code></td><td><code>8080</code></td><td>The control page's port inside the container</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</Site>

@@ -10,6 +10,7 @@ coverage/
 .cache/
 tools/dev-content/out/
 .wrangler/
+.astro/
 
 # Claude Code per-user settings
 .claude/settings.local.json

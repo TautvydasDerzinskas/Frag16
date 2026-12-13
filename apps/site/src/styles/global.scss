@@ -1,0 +1,23 @@
+// The site's global styles: the shared Retro Panel theme in cascade layers, then the site's own primitives at a
+// reading size (the theme's are sized for the server app's dense controls). Page and component styles live in CSS
+// Modules and are unlayered, so they override these without specificity fights.
+@use "sass:meta";
+@use "@frag16/theme/scss" as theme;
+
+@layer tokens, base, components, site;
+
+@layer tokens {
+  @include theme.custom-properties;
+}
+
+@layer base {
+  @include meta.load-css("@frag16/theme/scss/base");
+}
+
+@layer components {
+  @include meta.load-css("@frag16/theme/scss/components");
+}
+
+@layer site {
+  @include meta.load-css("primitives");
+}

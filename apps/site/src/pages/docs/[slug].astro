@@ -1,0 +1,41 @@
+---
+// One docs page: the list of pages on the left, the page's text on the right.
+import { getCollection, render } from "astro:content";
+import Site from "../../layouts/Site.astro";
+import css from "../../styles/guide.module.scss";
+
+export async function getStaticPaths() {
+  const docs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
+  return docs.map((entry) => ({ params: { slug: entry.id }, props: { entry, docs } }));
+}
+
+const { entry, docs } = Astro.props;
+const { Content } = await render(entry);
+---
+
+<Site title={entry.data.title} section="docs" description={entry.data.description}>
+  <div class={css.layout}>
+    <nav class:list={["panel", css.toc]} aria-label="Docs">
+      <div class="panel-head"><a href="/docs/">Docs</a></div>
+      <ul>
+        {
+          docs.map((doc) => (
+            <li>
+              <a href={`/docs/${doc.id}/`} aria-current={doc.id === entry.id ? "page" : undefined}>
+                {doc.data.title}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <article class={css.main}>
+      <div class="panel">
+        <div class="panel-head"><h1>{entry.data.title}</h1></div>
+        <div class="panel-body prose">
+          <Content />
+        </div>
+      </div>
+    </article>
+  </div>
+</Site>

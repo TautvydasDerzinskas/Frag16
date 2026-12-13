@@ -1,0 +1,159 @@
+// The home page: the slogan beside a screenshot, three steps, features, screenshots of the control page.
+@use "@frag16/theme/scss" as *;
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+
+  @include narrow {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+}
+
+.pitch h1 {
+  font-size: clamp(30px, 4vw, 46px);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+
+  em {
+    font-style: normal;
+    color: var(--accent-text);
+  }
+}
+
+.slogan {
+  margin-top: 10px;
+  font: bold 16px var(--title);
+  color: var(--text);
+}
+
+.about {
+  margin-top: 10px;
+  max-width: 52ch;
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    padding: 12px 14px;
+  }
+
+  b {
+    color: var(--bright);
+  }
+
+  span:not(.n) {
+    color: var(--text-2);
+    font-size: 13.5px;
+  }
+
+  @include narrow {
+    grid-template-columns: 1fr;
+  }
+}
+
+.n {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: bold 12px var(--title);
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--lo);
+    box-shadow: 0 1px 0 var(--inner-hi);
+  }
+
+  b {
+    color: var(--bright);
+  }
+
+  small {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  @include narrow {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tick {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  background: var(--bg);
+  color: var(--accent-text);
+  font: bold 12px/14px var(--ui);
+  text-align: center;
+  @include sunken;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 14px;
+
+  figure {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+
+  figcaption {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  img {
+    width: 100%;
+  }
+
+  @include narrow {
+    grid-template-columns: 1fr;
+    padding: 10px;
+  }
+}
+
+.wide {
+  grid-column: 1 / -1;
+}

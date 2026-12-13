@@ -1,0 +1,110 @@
+---
+// The product page: what Frag16 is, how hosting works, what's in the server, and the downloads.
+import { Image } from "astro:assets";
+import dashboard from "../../../../docs/assets/readme/dashboard.png";
+import play from "../../../../docs/assets/readme/play.jpg";
+import plugins from "../../../../docs/assets/readme/plugins.png";
+import settings from "../../../../docs/assets/readme/settings.png";
+import Downloads from "../components/Downloads.astro";
+import Site from "../layouts/Site.astro";
+import css from "../styles/home.module.scss";
+
+const features = [
+  ["A real CS 1.6 server", "Xash3D FWGS with ReGameDLL, Metamod-P and AMX Mod X, on Windows, macOS, Linux and Docker"],
+  ["One control page", "Start and stop, change the map live, map rotation, the console and the player list, on a phone too"],
+  ["Plugins built in", "Ultimate Sounds, StatsX (/rank, /top15), vote kick, grenade drops and admins"],
+  ["Game modes", "Zombie Plague and Warcraft 3 Frozen Throne, one switch each"],
+  ["Bots that make room", "YaPB bots fill the server to the number you choose and leave as people join"],
+  ["Rules without config files", "Friendly fire, round, freeze and buy time, start money, all talk and more"],
+  ["Admins without Steam", "Owners, admins and moderators by invite code, with an in-game menu to kick, ban and vote"],
+  ["Play in the browser", "The Docker image's page opens the full game in a tab and joins your server, nothing to install"],
+] as const;
+---
+
+<Site description="Host a Counter-Strike 1.6 server in a few clicks, list it on frag16.com, and play. Free, no account.">
+  <section class:list={["panel", css.hero]} aria-labelledby="title">
+    <div class={css.pitch}>
+      <h1 id="title">THE CLASSIC<br />IS <em>BACK.</em></h1>
+      <p class={css.slogan}>Host your server. Open your browser. Play.</p>
+      <p class={css.about}>
+        Frag16 Self-hosted Server runs a real Counter-Strike 1.6 server on your computer, a home server or a small VPS.
+        Pick the map, the rules, the plugins and the bots, and press Start.
+      </p>
+      <div class={css.cta}>
+        <a class="button primary" href="#download">⤓ Download the server</a>
+        <a class="button" href="/servers/">☰ Browse servers</a>
+        <span class="button" aria-disabled="true">▶ Play in browser · soon</span>
+      </div>
+    </div>
+    <div class="shot">
+      <Image src={play} alt="Counter-Strike 1.6 in the browser on de_dust2, with Frag16's HUD" loading="eager" />
+    </div>
+  </section>
+
+  <ol class={css.steps}>
+    <li class="panel">
+      <b><span class={css.n}>1</span>Host</b>
+      <span>Install the server app, or run one Docker container. Pick a map, plugins and bots.</span>
+    </li>
+    <li class="panel">
+      <b><span class={css.n}>2</span>Go public</b>
+      <span>Choose public listing and forward port 27015. Your server shows up on <a href="/servers/">Servers</a>.</span>
+    </li>
+    <li class="panel">
+      <b><span class={css.n}>3</span>Play</b>
+      <span>Join with a Xash3D client, or from the Docker image's page in the browser. From this site: soon.</span>
+    </li>
+  </ol>
+
+  <section class="panel" aria-labelledby="features">
+    <div class="panel-head"><h2 id="features">Features</h2><small>AMX Mod X plugins · 2 game modes · bots</small></div>
+    <ul class={css.features}>
+      {
+        features.map(([title, text]) => (
+          <li>
+            <span class={css.tick} aria-hidden="true">
+              ✓
+            </span>
+            <span>
+              <b>{title}</b>
+              <small>{text}</small>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="control">
+    <div class="panel-head"><h2 id="control">The control page</h2><small>The desktop app and Docker share it</small></div>
+    <div class={css.gallery}>
+      <figure class={css.wide}>
+        <div class="shot"><Image src={dashboard} alt="The control page: map, players, uptime, the live console and the server's status" /></div>
+        <figcaption>Map, players, uptime and the live console.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot"><Image src={plugins} alt="Plugins: Ultimate Sounds, StatsX, vote kick, grenade drops, admins, and the Zombie Plague and Warcraft 3 game modes" /></div>
+        <figcaption>Plugins and game modes, one switch each.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot"><Image src={settings} alt="Game rules: friendly fire, round, freeze and buy time, start money, all talk and more" /></div>
+        <figcaption>Game rules, applied without a restart.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="panel" id="download" aria-labelledby="download-title">
+    <div class="panel-head"><h2 id="download-title">Download</h2><small>Free, no account, works offline</small></div>
+    <div class="panel-body">
+      <Downloads />
+    </div>
+  </section>
+
+  <span slot="status" data-live>Loading servers…</span>
+</Site>
+
+<script>
+  import { fetchServers } from "../scripts/api";
+  import { showLive, showLiveError } from "../scripts/live";
+  fetchServers().then(showLive, showLiveError);
+</script>

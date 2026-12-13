@@ -1,0 +1,56 @@
+// Download cards: one raised button per system, the operating system's mark on the left.
+@use "@frag16/theme/scss" as *;
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--panel-2);
+  color: var(--text);
+  text-decoration: none;
+  @include raised;
+
+  &:hover {
+    background: var(--row-hover);
+
+    b {
+      color: var(--accent-text);
+    }
+  }
+
+  &:active {
+    border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+  }
+
+  svg {
+    width: 30px;
+    height: 30px;
+    color: var(--accent-text);
+  }
+
+  span {
+    display: grid;
+  }
+
+  b {
+    color: var(--bright);
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+}
+
+.more {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}

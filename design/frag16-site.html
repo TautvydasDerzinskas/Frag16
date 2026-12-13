@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frag16 site options</title>
+<meta name="claude:search" content="Three design options for frag16.com, the Frag16 product site and server registry: A Retro Panel, the whole site drawn like Counter-Strike 1.6's menus and the server app; B Cinematic, a full-bleed de_dust2 hero with Retro Panel parts; C Clean product, a light and dark layout like thingport.net. Each shows the home page and the servers page with live registry data.">
+<style>
+/* VOICE a brand decision for a product site: three directions, each shown as the two pages that matter most
+   IDEA the same content in three skins, so the choice is about the feel, not the copy
+   PICTURE each option as a browser window: the home page, then the servers page fed by the registry
+   COLOUR Retro Panel tokens (olive #3e4637, panel #4c5844, accent #c4b550); C adds a light ground
+   TYPE Verdana bold titles, Tahoma UI, Courier New addresses
+   LAYOUT stacked option bands: pitch and verdict, then the two pages in browser frames */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--row-hover:#52604a;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--on-accent:#1e2119;--sel:#958831;--good:#a9c76c;--warn:#dca44c;--console:#20251c;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--title:Verdana,Tahoma,sans-serif;--mono:"Courier New",Courier,monospace;--bar:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+img{display:block;max-width:100%}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 var(--title);letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 var(--title);color:#fff;margin:0}
+p{margin:0}
+.lead{max-width:76ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:12px 32px;align-items:start;margin-bottom:18px}
+@media (max-width:860px){.head{grid-template-columns:1fr}}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:var(--on-accent);font:bold 17px var(--title);vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:66ch}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.rec{display:inline-block;margin-left:10px;padding:1px 7px;font:bold 11px var(--ui);color:var(--on-accent);background:var(--good);vertical-align:5px}
+.seg{display:inline-flex;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg);margin-top:10px}
+.seg button{font:13px var(--ui);color:var(--text-2);background:none;border:0;padding:7px 14px;cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+button:focus-visible,a:focus-visible{outline:1px dotted var(--accent-text);outline-offset:2px}
+.pages{display:grid;gap:18px}
+.frame{border:1px solid var(--lo);background:#1b1e17;box-shadow:3px 3px 0 rgb(0 0 0 / 30%);overflow:hidden}
+.chrome{display:flex;align-items:center;gap:10px;padding:7px 10px;background:#2b3026;border-bottom:1px solid var(--lo);font:12px var(--ui);color:var(--muted)}
+.chrome i{width:10px;height:10px;border-radius:50%;background:#565e4c;flex:none}
+.chrome .url{flex:1;max-width:420px;margin-inline:auto;padding:3px 10px;background:#1b1e17;border:1px solid var(--lo);font:12px var(--mono);color:var(--text-2);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chrome .lbl{font:bold 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.mark{flex:none}
+.cc{display:inline-block;min-width:24px;padding:0 4px;font:bold 10px/16px var(--ui);text-align:center;border:1px solid currentColor;opacity:.75;margin-right:8px;vertical-align:1px}
+.addr{font:13px var(--mono);white-space:nowrap}
+.pb{display:inline-block;width:64px;height:9px;vertical-align:middle;margin-right:8px}
+.pb>span{display:block;height:100%}
+.scroller{overflow-x:auto}
+
+/* ── A: Retro Panel ─────────────────────────────────────────────── */
+.a{background:var(--bg);color:var(--text);font:14px/1.5 var(--ui)}
+.a .top{display:flex;align-items:center;gap:18px;padding:10px 18px 0;background:var(--bg)}
+.a .brand{display:flex;align-items:center;gap:9px;padding-bottom:8px}
+.a .brand b{font:bold 19px/1 var(--title);color:#fff;letter-spacing:.02em}
+.a .brand b em{font-style:normal;color:var(--accent-text)}
+.a .tabs{display:flex;gap:2px;align-self:flex-end;margin-left:8px}
+.a .tabs span{padding:7px 14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) transparent var(--hi);color:var(--text-2);font-size:13px}
+.a .tabs span.on{background:var(--panel-2);color:var(--accent-text);font-weight:bold;padding-top:9px;margin-top:-2px}
+.a .right{margin-left:auto;display:flex;gap:8px;padding-bottom:8px}
+.a .btn{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);color:var(--text);font:bold 13px var(--ui);white-space:nowrap}
+.a .btn.pri{background:var(--accent);color:var(--on-accent);border-color:#e9dc8a #6d6420 #6d6420 #e9dc8a}
+.a .body{background:var(--panel-2);border-top:1px solid var(--hi);padding:18px;display:grid;gap:16px}
+.a .panel{background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.a .ph{padding:6px 12px;background:var(--row);border-bottom:1px solid var(--lo);font:bold 13px var(--ui);color:#fff;display:flex;justify-content:space-between}
+.a .ph small{font-weight:normal;color:var(--muted)}
+.a .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;padding:22px;align-items:center}
+.a .hero h3{font:bold clamp(26px,3.3vw,40px)/1.05 var(--title);color:#fff;margin:0;letter-spacing:.01em}
+.a .hero h3 em{font-style:normal;color:var(--accent-text)}
+.a .hero p{color:var(--text-2);margin-top:10px;font-size:15px}
+.a .hero .cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.a .sunk{border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:#000}
+.a .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.a .step{padding:12px;display:grid;gap:4px}
+.a .step b{color:#fff}
+.a .step .n{display:inline-grid;place-items:center;width:22px;height:22px;background:var(--accent);color:var(--on-accent);font:bold 12px var(--title);margin-right:6px}
+.a .step span{color:var(--muted);font-size:13px}
+.a .feat{display:grid;grid-template-columns:repeat(2,1fr)}
+.a .feat div{display:flex;gap:10px;padding:9px 12px;border-bottom:1px solid var(--lo);box-shadow:0 1px 0 var(--inner-hi)}
+.a .feat .tick{flex:none;width:15px;height:15px;margin-top:3px;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg);color:var(--accent-text);font:bold 12px/13px var(--ui);text-align:center}
+.a .feat b{color:#fff}
+.a .feat small{display:block;color:var(--muted);font-size:12.5px}
+.a .dl{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px}
+.a .status{display:flex;gap:0;background:var(--bg);border-top:1px solid var(--hi);font-size:12.5px;color:var(--text-2)}
+.a .status span{padding:5px 12px;border-right:1px solid var(--lo);box-shadow:1px 0 0 var(--inner-hi)}
+.a .status .live{color:var(--good)}
+.a table{width:100%;border-collapse:collapse;font-size:13px}
+.a th{text-align:left;font:bold 12px var(--ui);color:var(--muted);padding:5px 10px;background:var(--row);border-bottom:1px solid var(--lo);white-space:nowrap}
+.a td{padding:6px 10px;border-bottom:1px solid var(--lo);white-space:nowrap}
+.a tr.sel td{background:var(--sel);color:#fff}
+.a tbody tr:nth-child(even):not(.sel) td{background:var(--row)}
+.a .pb{background:var(--console)}
+.a .pb>span{background:var(--bar)}
+.a .filters{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 12px;border-top:1px solid var(--hi);font-size:13px;color:var(--text-2)}
+.a .box{width:14px;height:14px;display:inline-block;vertical-align:-2px;margin-right:5px;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg);color:var(--accent-text);font:bold 11px/12px var(--ui);text-align:center}
+.a .field{padding:4px 8px;min-width:200px;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);color:var(--dim)}
+@media (max-width:860px){.a .hero,.a .steps,.a .feat,.a .dl{grid-template-columns:1fr}.a .tabs{display:none}}
+
+/* ── B: Cinematic ───────────────────────────────────────────────── */
+.b{background:#121410;color:#dfe5d6;font:15px/1.55 var(--ui)}
+.b .nav{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:22px;padding:14px 28px;z-index:1}
+.b .nav .brand{display:flex;align-items:center;gap:9px}
+.b .nav .brand b{font:bold 19px/1 var(--title);color:#fff}
+.b .nav .brand b em{font-style:normal;color:var(--accent-text)}
+.b .nav a{color:#e9eee2;text-decoration:none;font-size:14px}
+.b .nav .sp{margin-left:auto}
+.b .ghost{padding:6px 14px;border:1px solid rgb(255 255 255 / 35%);color:#fff;font:bold 13px var(--ui);white-space:nowrap}
+.b .gold{padding:10px 20px;background:var(--accent);color:var(--on-accent);font:bold 15px var(--ui);box-shadow:3px 3px 0 rgb(0 0 0 / 40%);white-space:nowrap}
+.b .hero{position:relative;min-height:470px;display:grid;align-content:end;padding:110px 28px 40px;background:linear-gradient(180deg,rgb(18 20 16 / 55%) 0%,rgb(18 20 16 / 15%) 40%,rgb(18 20 16 / 92%) 88%,#121410 100%),url(../docs/assets/readme/play.jpg) center 40%/cover}
+.b .hero h3{font:bold clamp(34px,5.4vw,68px)/.98 var(--title);color:#fff;margin:0;letter-spacing:-.01em;text-shadow:0 3px 18px rgb(0 0 0 / 60%)}
+.b .hero h3 em{font-style:normal;color:var(--accent-text)}
+.b .hero p{font-size:18px;color:#e8eddf;margin-top:12px;text-shadow:0 2px 10px rgb(0 0 0 / 70%)}
+.b .hero .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+.b .pill{justify-self:start;display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:5px 12px;background:rgb(18 20 16 / 70%);border:1px solid #3a4233;font-size:13px;color:#cfd8c4}
+.b .pill i{width:8px;height:8px;background:var(--good);box-shadow:0 0 8px var(--good)}
+.b .sec{padding:34px 28px;display:grid;gap:18px}
+.b .kicker{font:bold 11px var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--accent-text)}
+.b h4{font:bold 26px/1.15 var(--title);color:#fff;margin:4px 0 0}
+.b .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.b .step{padding:16px;border-top:3px solid var(--accent);background:#1a1d16}
+.b .step .n{font:bold 34px/1 var(--title);color:#3b4433}
+.b .step b{display:block;color:#fff;margin-top:6px}
+.b .step span{color:#a7b19c;font-size:13.5px}
+.b .row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:26px;align-items:center}
+.b .shot{border:1px solid #2c3227;box-shadow:6px 6px 0 rgb(0 0 0 / 45%)}
+.b ul{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.b li{padding-left:20px;position:relative;color:#c9d2be}
+.b li::before{content:"";position:absolute;left:0;top:.55em;width:9px;height:9px;background:var(--accent)}
+.b .dl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.b .foot{display:flex;flex-wrap:wrap;gap:10px 24px;padding:18px 28px;border-top:1px solid #262b21;color:#8d977f;font-size:13px}
+.b .foot b{color:var(--accent-text)}
+.b .shead{padding:84px 28px 22px;background:linear-gradient(180deg,rgb(18 20 16 / 70%),#121410),url(../docs/assets/readme/play.jpg) center 30%/cover;position:relative}
+.b .shead h3{font:bold 34px/1 var(--title);color:#fff;margin:0}
+.b .shead p{color:#cfd8c4;margin-top:8px}
+.b .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 28px}
+.b .search{flex:1;min-width:200px;max-width:360px;padding:8px 12px;background:#1a1d16;border:1px solid #333a2d;color:#7d8771}
+.b .chip{padding:5px 12px;border:1px solid #333a2d;font-size:13px;color:#c9d2be}
+.b .chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:bold}
+.b table{width:100%;border-collapse:collapse;font-size:14px}
+.b .scroller{padding-inline:14px}
+.b th{text-align:left;font:bold 11px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:#7d8771;padding:8px 14px;border-bottom:1px solid #2a3025;white-space:nowrap}
+.b td{padding:11px 14px;border-bottom:1px solid #1f241b;white-space:nowrap}
+.b tbody tr:hover td,.b tr.hov td{background:#1b1f17}
+.b td .nm{color:#fff;font-weight:bold}
+.b .pb{background:#262b21}
+.b .pb>span{background:var(--bar)}
+.b .copy{padding:4px 10px;border:1px solid #3a4233;font-size:12px;color:#c9d2be}
+@media (max-width:860px){.b .steps,.b .row,.b .dl{grid-template-columns:1fr}.b .nav a{display:none}}
+
+/* ── C: Clean product ───────────────────────────────────────────── */
+.c{--c-bg:#f7f6f1;--c-surface:#fff;--c-line:#e3e1d6;--c-text:#1f2219;--c-muted:#5f6656;--c-accent:#857818;--c-accent-ink:#fff;--c-soft:#efede2;background:var(--c-bg);color:var(--c-text);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.c.dark{--c-bg:#15170f;--c-surface:#1d2017;--c-line:#2e3326;--c-text:#e8ece0;--c-muted:#9da692;--c-accent:#c4b550;--c-accent-ink:#1e2119;--c-soft:#23271c}
+.c .nav{display:flex;align-items:center;gap:22px;padding:14px 28px;border-bottom:1px solid var(--c-line);background:var(--c-surface)}
+.c .nav .brand{display:flex;align-items:center;gap:9px;font:bold 18px/1 var(--title)}
+.c .nav .brand em{font-style:normal;color:var(--c-accent)}
+.c .nav a{color:var(--c-muted);text-decoration:none;font-size:14px}
+.c .nav .sp{margin-left:auto}
+.c .gh{padding:6px 12px;border:1px solid var(--c-line);border-radius:8px;font-size:13px;color:var(--c-text);white-space:nowrap}
+.c .tog{width:30px;height:30px;border:1px solid var(--c-line);border-radius:8px;display:grid;place-items:center;color:var(--c-muted)}
+.c .hero{padding:52px 28px 0;text-align:center}
+.c .hero h3{font:800 clamp(32px,5vw,58px)/1.02 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.03em;margin:0}
+.c .hero p{font-size:19px;color:var(--c-muted);margin-top:12px}
+.c .cta{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:22px}
+.c .pri{padding:10px 18px;border-radius:10px;background:var(--c-accent);color:var(--c-accent-ink);font-weight:700;white-space:nowrap}
+.c .sec2{padding:10px 18px;border-radius:10px;border:1px solid var(--c-line);background:var(--c-surface);font-weight:600;white-space:nowrap}
+.c .window{max-width:880px;margin:34px auto 0;border:1px solid var(--c-line);border-radius:12px 12px 0 0;overflow:hidden;box-shadow:0 20px 50px rgb(30 33 25 / 18%);border-bottom:0}
+.c .stats{display:flex;justify-content:center;gap:34px;padding:20px 28px;border-block:1px solid var(--c-line);background:var(--c-surface);font-size:14px;color:var(--c-muted)}
+.c .stats b{display:block;font-size:22px;color:var(--c-text)}
+.c .sec{padding:36px 28px;display:grid;gap:18px}
+.c h4{font:800 26px/1.15 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.02em;margin:0;text-align:center}
+.c .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.c .card{padding:16px;border:1px solid var(--c-line);border-radius:12px;background:var(--c-surface)}
+.c .card .ic{width:34px;height:34px;border-radius:9px;background:var(--c-soft);display:grid;place-items:center;color:var(--c-accent);margin-bottom:8px}
+.c .card b{display:block}
+.c .card span{color:var(--c-muted);font-size:14px}
+.c .foot{display:flex;flex-wrap:wrap;gap:10px 24px;padding:18px 28px;border-top:1px solid var(--c-line);color:var(--c-muted);font-size:13px}
+.c .shead{padding:34px 28px 10px}
+.c .shead h3{font:800 32px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.02em;margin:0}
+.c .shead p{color:var(--c-muted);margin-top:8px}
+.c .tools{display:flex;flex-wrap:wrap;gap:10px;padding:10px 28px 16px}
+.c .search{flex:1;min-width:200px;max-width:360px;padding:8px 12px;border:1px solid var(--c-line);border-radius:10px;background:var(--c-surface);color:var(--c-muted)}
+.c .chip{padding:6px 12px;border:1px solid var(--c-line);border-radius:999px;font-size:13px;background:var(--c-surface)}
+.c .chip.on{background:var(--c-text);color:var(--c-bg);border-color:var(--c-text)}
+.c .list{margin:0 28px 28px;border:1px solid var(--c-line);border-radius:12px;overflow:hidden;background:var(--c-surface)}
+.c table{width:100%;border-collapse:collapse;font-size:14px}
+.c th{text-align:left;font-size:12px;font-weight:600;color:var(--c-muted);padding:10px 14px;border-bottom:1px solid var(--c-line);white-space:nowrap;background:var(--c-soft)}
+.c td{padding:12px 14px;border-bottom:1px solid var(--c-line);white-space:nowrap}
+.c tr:last-child td{border-bottom:0}
+.c td .nm{font-weight:650}
+.c .pb{background:var(--c-soft);border-radius:4px;overflow:hidden}
+.c .pb>span{background:var(--c-accent)}
+.c .copy{padding:4px 10px;border:1px solid var(--c-line);border-radius:7px;font-size:12px}
+@media (max-width:860px){.c .grid{grid-template-columns:1fr}.c .nav a{display:none}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="m" viewBox="0 0 128 128"><g fill="none" stroke="#c4b550" stroke-width="8"><circle cx="64" cy="64" r="46"/><path d="M64 4v24M64 100v24M4 64h24M100 64h24"/></g><path fill="#f4f0dc" d="M46 42H57V86H46V54H39V49Z"/><path fill="#f4f0dc" fill-rule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z"/></symbol>
+  <symbol id="m-ink" viewBox="0 0 128 128"><g fill="none" stroke="#857818" stroke-width="8"><circle cx="64" cy="64" r="46"/><path d="M64 4v24M64 100v24M4 64h24M100 64h24"/></g><path fill="currentColor" d="M46 42H57V86H46V54H39V49Z"/><path fill="currentColor" fill-rule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z"/></symbol>
+</svg>
+
+<header class="band">
+  <div class="wrap">
+    <h1>frag16.com: three directions</h1>
+    <p class="lead">The site is the product page, the host guide and the server registry in one. Each option below shows the
+      two pages that matter most: the home page, and <b>Servers</b>, which lists every public server the registry has
+      checked in the last few minutes. Browser play comes later; its button is shown as "soon".</p>
+    <p class="lead">The content is the same in all three, so compare the feel. The site is built with Astro and Starlight
+      (as thingport.net is), so the docs pages follow whichever option you pick.</p>
+  </div>
+</header>
+
+<!-- ═══════════════════════════ A ═══════════════════════════ -->
+<section class="band opt" aria-labelledby="a-t">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h2 id="a-t"><span class="letter">A</span>Retro Panel<span class="rec">Chosen</span></h2>
+        <p class="pitch">The whole site is drawn like Counter-Strike 1.6's own menus and the server app: olive bevelled
+          panels, tabs for navigation, a status bar along the bottom. Servers looks like the game's server browser.</p>
+      </div>
+      <div class="verdict">
+        <div><b>For:</b> instantly recognisable to CS players; the site, the app and the game HUD feel like one product.</div>
+        <div><b>For:</b> cheapest to build: the theme package already has every part.</div>
+        <div class="no"><b>Against:</b> dense and dark-only; long docs and blog pages read less comfortably on panels.</div>
+      </div>
+    </div>
+    <div class="pages">
+      <div class="frame">
+        <div class="chrome"><i></i><i></i><i></i><span class="url">frag16.com</span><span class="lbl">Home</span></div>
+        <div class="a">
+          <div class="top">
+            <div class="brand"><svg class="mark" width="30" height="30"><use href="#m"/></svg><b>FRAG<em>16</em></b></div>
+            <div class="tabs"><span class="on">Home</span><span>Servers</span><span>Host a server</span><span>Docs</span><span>Blog</span></div>
+            <div class="right"><span class="btn">★ GitHub</span><span class="btn">♥ Sponsor</span></div>
+          </div>
+          <div class="body">
+            <div class="panel hero">
+              <div>
+                <h3>THE CLASSIC<br>IS <em>BACK.</em></h3>
+                <p>Host your server. Open your browser. Play.</p>
+                <div class="cta"><span class="btn pri">⤓ Download the server</span><span class="btn">☰ Browse servers</span><span class="btn" style="opacity:.6">▶ Play in browser · soon</span></div>
+              </div>
+              <div class="sunk"><img src="../docs/assets/readme/play.jpg" alt="Counter-Strike 1.6 in the browser on de_dust2"></div>
+            </div>
+            <div class="steps">
+              <div class="panel step"><b><span class="n">1</span>Host</b><span>Install the server app or run one Docker container. Pick a map, plugins and bots.</span></div>
+              <div class="panel step"><b><span class="n">2</span>Go public</b><span>Turn on public listing and forward port 27015. Your server shows up here.</span></div>
+              <div class="panel step"><b><span class="n">3</span>Play</b><span>Join with a Xash3D client today; from the browser soon.</span></div>
+            </div>
+            <div class="panel">
+              <div class="ph">Features <small>9 plugins · 2 game modes · bots</small></div>
+              <div class="feat">
+                <div><span class="tick">✓</span><span><b>A real CS 1.6 server</b><small>Xash3D FWGS, ReGameDLL, Metamod-P, AMX Mod X</small></span></div>
+                <div><span class="tick">✓</span><span><b>One control page</b><small>Maps, rotation, console and players, on desktop and phone</small></span></div>
+                <div><span class="tick">✓</span><span><b>Game modes</b><small>Zombie Plague and Warcraft 3 Frozen Throne, one switch each</small></span></div>
+                <div><span class="tick">✓</span><span><b>Bots that make room</b><small>YaPB fills empty slots and leaves as people join</small></span></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="ph">Download <small>v0.0.1 · free, no account</small></div>
+              <div class="dl">
+                <img src="../docs/assets/readme/download-windows.png" alt="Windows">
+                <img src="../docs/assets/readme/download-macos.png" alt="macOS">
+                <img src="../docs/assets/readme/download-linux.png" alt="Linux">
+                <img src="../docs/assets/readme/download-docker.png" alt="Docker">
+              </div>
+            </div>
+          </div>
+          <div class="status"><span class="live">● 23 servers online</span><span>148 players</span><span>Latest v0.0.1</span><span>© Frag16</span></div>
+        </div>
+      </div>
+
+      <div class="frame">
+        <div class="chrome"><i></i><i></i><i></i><span class="url">frag16.com/servers</span><span class="lbl">Servers</span></div>
+        <div class="a">
+          <div class="top">
+            <div class="brand"><svg class="mark" width="30" height="30"><use href="#m"/></svg><b>FRAG<em>16</em></b></div>
+            <div class="tabs"><span>Home</span><span class="on">Servers</span><span>Host a server</span><span>Docs</span><span>Blog</span></div>
+            <div class="right"><span class="btn">★ GitHub</span></div>
+          </div>
+          <div class="body">
+            <div class="panel">
+              <div class="ph">Internet servers <small>Checked every 3 minutes · updated 40 s ago</small></div>
+              <div class="scroller"><table>
+                <thead><tr><th>Server</th><th>Players</th><th>Map</th><th>Address</th><th>Version</th></tr></thead>
+                <tbody>
+                  <tr class="sel"><td><span class="cc">LT</span>Frag16 Classic</td><td><span class="pb"><span style="width:62%"></span></span>10 / 16</td><td>de_dust2</td><td class="addr">84.15.32.7:27015</td><td>0.0.1</td></tr>
+                  <tr><td><span class="cc">DE</span>Zombie Night 24/7</td><td><span class="pb"><span style="width:85%"></span></span>27 / 32</td><td>zm_ice_attack</td><td class="addr">91.44.120.18:27015</td><td>0.0.1</td></tr>
+                  <tr><td><span class="cc">PL</span>Warcraft 3 Legends</td><td><span class="pb"><span style="width:44%"></span></span>9 / 20</td><td>de_inferno</td><td class="addr">5.173.9.201:27016</td><td>0.0.1</td></tr>
+                  <tr><td><span class="cc">GB</span>Friday LAN crew</td><td><span class="pb"><span style="width:25%"></span></span>4 / 16</td><td>cs_office</td><td class="addr">81.2.69.142:27015</td><td>0.0.1</td></tr>
+                  <tr><td><span class="cc">US</span>Dust2 only, no AWP</td><td><span class="pb"><span style="width:0"></span></span>0 / 12</td><td>de_dust2</td><td class="addr">73.92.18.5:27015</td><td>0.0.1</td></tr>
+                </tbody>
+              </table></div>
+              <div class="filters"><span class="field">Search servers or maps</span><span><span class="box">✓</span>Hide empty</span><span><span class="box"></span>Hide full</span><span style="margin-left:auto;display:flex;gap:8px"><span class="btn">⧉ Copy address</span><span class="btn" style="opacity:.6">▶ Play · soon</span></span></div>
+            </div>
+          </div>
+          <div class="status"><span class="live">● 23 servers</span><span>148 players</span><span>List yours: Settings › Network › Internet, and forward 27015 TCP+UDP</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ B ═══════════════════════════ -->
+<section class="band opt" aria-labelledby="b-t">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h2 id="b-t"><span class="letter">B</span>Cinematic<span class="rec">Recommended</span></h2>
+        <p class="pitch">A full-bleed de_dust2 hero with the slogan big over it, then calm dark sections. Retro Panel
+          shows up in the details (the gold buttons, segmented player bars, square bullets) instead of everywhere.</p>
+      </div>
+      <div class="verdict">
+        <div><b>For:</b> the strongest first impression: the game itself sells it before a word is read.</div>
+        <div><b>For:</b> roomy sections suit long docs and blog posts; still clearly the same brand as the app.</div>
+        <div class="no"><b>Against:</b> dark-only, and the hero needs a great screenshot (we have one; more later).</div>
+      </div>
+    </div>
+    <div class="pages">
+      <div class="frame">
+        <div class="chrome"><i></i><i></i><i></i><span class="url">frag16.com</span><span class="lbl">Home</span></div>
+        <div class="b" style="position:relative">
+          <div class="nav">
+            <div class="brand"><svg class="mark" width="30" height="30"><use href="#m"/></svg><b>FRAG<em>16</em></b></div>
+            <a>Servers</a><a>Host a server</a><a>Docs</a><a>Blog</a>
+            <span class="sp"></span><span class="ghost">★ GitHub</span><span class="ghost">♥ Sponsor</span>
+          </div>
+          <div class="hero">
+            <h3>THE CLASSIC<br>IS <em>BACK.</em></h3>
+            <p>Host your server. Open your browser. Play.</p>
+            <div class="cta"><span class="gold">⤓ Download the server</span><span class="ghost">Browse servers →</span></div>
+            <span class="pill"><i></i>23 servers online · 148 players right now</span>
+          </div>
+          <div class="sec">
+            <div><div class="kicker">How it works</div><h4>From zero to a full server in minutes</h4></div>
+            <div class="steps">
+              <div class="step"><span class="n">01</span><b>Host</b><span>Install the app on Windows, macOS or Linux, or run one Docker container.</span></div>
+              <div class="step"><span class="n">02</span><b>Go public</b><span>Turn on public listing, forward port 27015, and it appears on Servers.</span></div>
+              <div class="step"><span class="n">03</span><b>Play</b><span>Friends join with a Xash3D client today, and from the browser soon.</span></div>
+            </div>
+          </div>
+          <div class="sec">
+            <div class="row">
+              <div><div class="kicker">The server app</div><h4>Everything on one page</h4>
+                <ul><li>Change the map live, set a rotation, read the console</li><li>Zombie Plague and Warcraft 3, one switch each</li><li>Bots fill empty slots and leave as people join</li><li>Admins by invite code, no Steam needed</li></ul>
+              </div>
+              <img class="shot" src="../docs/assets/readme/dashboard.png" alt="The server app's control page">
+            </div>
+          </div>
+          <div class="sec">
+            <div><div class="kicker">Download</div><h4>Free, no account, works offline</h4></div>
+            <div class="dl">
+              <img src="../docs/assets/readme/download-windows.png" alt="Windows">
+              <img src="../docs/assets/readme/download-macos.png" alt="macOS">
+              <img src="../docs/assets/readme/download-linux.png" alt="Linux">
+              <img src="../docs/assets/readme/download-docker.png" alt="Docker">
+            </div>
+          </div>
+          <div class="foot"><span><b>FRAG16</b> · v0.0.1</span><span>Docs</span><span>Blog</span><span>GitHub</span><span>Sponsor</span><span style="margin-left:auto">Counter-Strike is Valve's. Frag16 ships none of its files.</span></div>
+        </div>
+      </div>
+
+      <div class="frame">
+        <div class="chrome"><i></i><i></i><i></i><span class="url">frag16.com/servers</span><span class="lbl">Servers</span></div>
+        <div class="b" style="position:relative">
+          <div class="nav">
+            <div class="brand"><svg class="mark" width="30" height="30"><use href="#m"/></svg><b>FRAG<em>16</em></b></div>
+            <a style="color:var(--accent-text)">Servers</a><a>Host a server</a><a>Docs</a><a>Blog</a>
+            <span class="sp"></span><span class="ghost">★ GitHub</span>
+          </div>
+          <div class="shead"><h3>Servers</h3><p>23 online · 148 players · every server checked in the last 3 minutes</p></div>
+          <div class="tools"><span class="search">Search servers or maps</span><span class="chip on">All</span><span class="chip">Classic</span><span class="chip">Zombie</span><span class="chip">Warcraft 3</span><span class="chip">Hide empty</span></div>
+          <div class="scroller"><table>
+            <thead><tr><th>Server</th><th>Map</th><th>Players</th><th>Address</th><th></th></tr></thead>
+            <tbody>
+              <tr class="hov"><td><span class="cc">LT</span><span class="nm">Frag16 Classic</span></td><td>de_dust2</td><td><span class="pb"><span style="width:62%"></span></span>10 / 16</td><td class="addr">84.15.32.7:27015</td><td><span class="copy">Copy</span></td></tr>
+              <tr><td><span class="cc">DE</span><span class="nm">Zombie Night 24/7</span></td><td>zm_ice_attack</td><td><span class="pb"><span style="width:85%"></span></span>27 / 32</td><td class="addr">91.44.120.18:27015</td><td><span class="copy">Copy</span></td></tr>
+              <tr><td><span class="cc">PL</span><span class="nm">Warcraft 3 Legends</span></td><td>de_inferno</td><td><span class="pb"><span style="width:44%"></span></span>9 / 20</td><td class="addr">5.173.9.201:27016</td><td><span class="copy">Copy</span></td></tr>
+              <tr><td><span class="cc">GB</span><span class="nm">Friday LAN crew</span></td><td>cs_office</td><td><span class="pb"><span style="width:25%"></span></span>4 / 16</td><td class="addr">81.2.69.142:27015</td><td><span class="copy">Copy</span></td></tr>
+            </tbody>
+          </table></div>
+          <div class="foot"><span>List your server: Settings › Network › <b>Internet, listed publicly</b>, then forward port 27015 (TCP and UDP).</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ C ═══════════════════════════ -->
+<section class="band opt" aria-labelledby="c-t">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h2 id="c-t"><span class="letter">C</span>Clean product</h2>
+        <p class="pitch">Like thingport.net: a light page (with a dark mode), a centred hero over a framed screenshot of the
+          app, feature cards and rounded tables. The olive accent and the logo carry the brand.</p>
+        <div class="seg" role="group" aria-label="C's mode"><button type="button" aria-pressed="true" data-c="light">Light</button><button type="button" aria-pressed="false" data-c="dark">Dark</button></div>
+      </div>
+      <div class="verdict">
+        <div><b>For:</b> the easiest to read and to write docs for; light and dark modes; familiar from thingport.net.</div>
+        <div><b>For:</b> looks like a serious product to people who never played CS.</div>
+        <div class="no"><b>Against:</b> the least "Counter-Strike": it could be any app, and it drifts from the server app's look.</div>
+      </div>
+    </div>
+    <div class="pages">
+      <div class="frame">
+        <div class="chrome"><i></i><i></i><i></i><span class="url">frag16.com</span><span class="lbl">Home</span></div>
+        <div class="c js-c">
+          <div class="nav">
+            <div class="brand"><svg class="mark" width="28" height="28"><use href="#m-ink"/></svg><span>FRAG<em>16</em></span></div>
+            <a>Servers</a><a>Host a server</a><a>Docs</a><a>Blog</a>
+            <span class="sp"></span><span class="gh">★ GitHub</span><span class="tog">◐</span>
+          </div>
+          <div class="hero">
+            <h3>THE CLASSIC IS BACK.</h3>
+            <p>Host your server. Open your browser. Play.</p>
+            <div class="cta"><span class="pri">Download the server</span><span class="sec2">Browse servers</span></div>
+            <div class="window"><img src="../docs/assets/readme/dashboard.png" alt="The server app's control page"></div>
+          </div>
+          <div class="stats"><span><b>23</b>servers online</span><span><b>148</b>players now</span><span><b>v0.0.1</b>latest release</span></div>
+          <div class="sec">
+            <h4>Everything a CS 1.6 server needs</h4>
+            <div class="grid">
+              <div class="card"><div class="ic">◎</div><b>A real server</b><span>Xash3D FWGS with ReGameDLL, Metamod-P and AMX Mod X.</span></div>
+              <div class="card"><div class="ic">▤</div><b>One control page</b><span>Maps, rotation, console and players, on any screen.</span></div>
+              <div class="card"><div class="ic">☣</div><b>Game modes</b><span>Zombie Plague and Warcraft 3, one switch each.</span></div>
+            </div>
+          </div>
+          <div class="foot"><span>FRAG16 · v0.0.1</span><span>Docs</span><span>Blog</span><span>GitHub</span><span>Sponsor</span></div>
+        </div>
+      </div>
+
+      <div class="frame">
+        <div class="chrome"><i></i><i></i><i></i><span class="url">frag16.com/servers</span><span class="lbl">Servers</span></div>
+        <div class="c js-c">
+          <div class="nav">
+            <div class="brand"><svg class="mark" width="28" height="28"><use href="#m-ink"/></svg><span>FRAG<em>16</em></span></div>
+            <a style="color:var(--c-text);font-weight:600">Servers</a><a>Host a server</a><a>Docs</a><a>Blog</a>
+            <span class="sp"></span><span class="gh">★ GitHub</span><span class="tog">◐</span>
+          </div>
+          <div class="shead"><h3>Servers</h3><p>23 online · 148 players · checked every 3 minutes</p></div>
+          <div class="tools"><span class="search">Search servers or maps</span><span class="chip on">All</span><span class="chip">Classic</span><span class="chip">Zombie</span><span class="chip">Warcraft 3</span></div>
+          <div class="list scroller"><table>
+            <thead><tr><th>Server</th><th>Map</th><th>Players</th><th>Address</th><th></th></tr></thead>
+            <tbody>
+              <tr><td><span class="cc">LT</span><span class="nm">Frag16 Classic</span></td><td>de_dust2</td><td><span class="pb"><span style="width:62%"></span></span>10 / 16</td><td class="addr">84.15.32.7:27015</td><td><span class="copy">Copy</span></td></tr>
+              <tr><td><span class="cc">DE</span><span class="nm">Zombie Night 24/7</span></td><td>zm_ice_attack</td><td><span class="pb"><span style="width:85%"></span></span>27 / 32</td><td class="addr">91.44.120.18:27015</td><td><span class="copy">Copy</span></td></tr>
+              <tr><td><span class="cc">PL</span><span class="nm">Warcraft 3 Legends</span></td><td>de_inferno</td><td><span class="pb"><span style="width:44%"></span></span>9 / 20</td><td class="addr">5.173.9.201:27016</td><td><span class="copy">Copy</span></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+for (const b of document.querySelectorAll('[data-c]')) {
+  b.addEventListener('click', () => {
+    for (const o of document.querySelectorAll('[data-c]')) o.setAttribute('aria-pressed', String(o === b))
+    for (const el of document.querySelectorAll('.js-c')) el.classList.toggle('dark', b.dataset.c === 'dark')
+  })
+}
+</script>
+</body>
+</html>

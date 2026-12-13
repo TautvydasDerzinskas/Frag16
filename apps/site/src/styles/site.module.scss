@@ -1,0 +1,172 @@
+// The frame around every page: the top bar with the wordmark, tabs and links, the body, and the status bar.
+@use "@frag16/theme/scss" as *;
+
+$width: 1200px;
+
+:global(body) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -40px;
+  z-index: 1;
+  padding: 6px 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: bold;
+
+  &:focus {
+    top: 8px;
+  }
+}
+
+.top {
+  background: var(--bg);
+  padding-inline: max(16px, env(safe-area-inset-left));
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0 18px;
+  max-width: $width;
+  margin-inline: auto;
+  padding-top: 10px;
+
+  @include narrow {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 8px;
+  font: bold 19px/1 var(--title);
+  letter-spacing: 0.02em;
+  color: var(--bright);
+  text-decoration: none;
+
+  em {
+    font-style: normal;
+    color: var(--accent-text);
+  }
+}
+
+// Tabs like the game's options dialog: the current one is lighter and joins the body below.
+.tabs {
+  display: flex;
+  gap: 2px;
+  align-self: flex-end;
+  margin-left: 8px;
+
+  @include narrow {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    overflow-x: auto;
+    @include no-scrollbar;
+  }
+}
+
+.tab {
+  padding: 7px 14px;
+  background: var(--panel);
+  border: 1px solid;
+  border-color: var(--hi) var(--lo) transparent var(--hi);
+  color: var(--text-2);
+  font-size: 13px;
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--bright);
+  }
+
+  &[aria-current="page"] {
+    position: relative;
+    top: 1px;
+    margin-top: -2px;
+    padding-top: 9px;
+    background: var(--panel-2);
+    color: var(--accent-text);
+    font-weight: bold;
+  }
+
+  @include narrow {
+    padding: 9px 14px;
+  }
+}
+
+.right {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  padding-bottom: 8px;
+}
+
+.body {
+  flex: 1;
+  background: var(--panel-2);
+  border-top: 1px solid var(--hi);
+  padding: 18px max(16px, env(safe-area-inset-left)) 28px;
+
+  @include narrow {
+    padding-inline: 10px;
+  }
+}
+
+.wrap {
+  display: grid;
+  // minmax(0, …): a wide table or code block scrolls inside its panel instead of widening the page.
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: $width;
+  margin-inline: auto;
+}
+
+.status {
+  background: var(--bg);
+  border-top: 1px solid var(--hi);
+  padding-inline: max(16px, env(safe-area-inset-left));
+}
+
+.statusBar {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: $width;
+  margin-inline: auto;
+  font-size: 12.5px;
+  color: var(--text-2);
+
+  > :global(*) {
+    padding: 5px 12px;
+    border-right: 1px solid var(--lo);
+    box-shadow: 1px 0 0 var(--inner-hi);
+  }
+
+  > :global(*:first-child) {
+    padding-left: 0;
+  }
+
+  > :global(*:last-child) {
+    margin-left: auto;
+    border-right: 0;
+    box-shadow: none;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  // The live count: green while servers are online.
+  [data-live="on"] {
+    color: var(--good);
+  }
+}

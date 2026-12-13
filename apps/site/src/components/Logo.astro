@@ -1,0 +1,18 @@
+---
+// Frag16's mark: a reticle with 16 at its centre (design/frag16-logo.html, option A).
+interface Props {
+  size?: number;
+}
+const { size = 28 } = Astro.props;
+---
+
+<svg viewBox="0 0 128 128" width={size} height={size} aria-hidden="true">
+  <g fill="none" stroke="var(--accent)" stroke-width="8">
+    <circle cx="64" cy="64" r="46"></circle>
+    <path d="M64 4v24M64 100v24M4 64h24M100 64h24"></path>
+  </g>
+  <g fill="var(--bright)">
+    <path d="M46 42H57V86H46V54H39V49Z"></path>
+    <path fill-rule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z"></path>
+  </g>
+</svg>
