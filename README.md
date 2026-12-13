@@ -7,6 +7,61 @@ The website and backend list Counter-Strike 1.6 servers hosted with Outpost (`ap
 and lets people join them from the browser. Theme: Retro Panel. Layout: launcher tabs (option A in
 `design/layouts.html`). The work Outpost has to do to fit in is tracked in `index-todo.html`.
 
+## Host a server with Docker
+
+Outpost's Docker image runs a Counter-Strike 1.6 server (Xash3D FWGS with AMX Mod X, its plugins and YaPB bots) and
+a web page to control it, in one container. It's free, needs no account, and works offline.
+
+**You need** an x64 (amd64) machine running Docker, about 2 GB of free disk, and a few minutes. Linux is the
+supported host: a home server or a small VPS is plenty. Docker Desktop on Windows and Intel Macs also runs it; Apple
+Silicon Macs can only emulate it and aren't supported.
+
+1. **Start it:**
+
+   ```sh
+   docker run -d --name outpost --restart unless-stopped \
+     -p 8080:8080 -p 27015:27015/udp -v outpost:/data \
+     ghcr.io/tautvydasderzinskas/outpost:latest
+   ```
+
+   Or with Docker Compose, in a `compose.yaml`, then `docker compose up -d`:
+
+   ```yaml
+   services:
+     outpost:
+       image: ghcr.io/tautvydasderzinskas/outpost:latest
+       container_name: outpost
+       restart: unless-stopped
+       ports:
+         - "8080:8080"       # the control page; it has no sign-in yet, so keep it private
+         - "27015:27015/udp" # the game server
+       volumes:
+         - outpost:/data
+   volumes:
+     outpost:
+   ```
+
+2. **Open the page** at `http://<the machine's address>:8080/`. On the first run it offers to download the game
+   data from Steam (anonymously, about 800 MB) into the `outpost` volume. If you already have the game files, mount
+   the folder holding `valve/` and `cstrike/` at `/data/game` instead (`-v /path/to/Half-Life:/data/game:ro`).
+3. **Start the server** from the page: pick a map, a game mode, plugins and bots, then press Start.
+4. **Let players in.** On your own network they can join straight away. For players on the internet, allow UDP
+   port 27015 through the machine's firewall and forward it at your router. The server is listed on Xash3D's
+   master servers unless you set `-e OUTPOST_LISTED=0`. Players join with a Xash3D FWGS client: Steam's
+   Counter-Strike 1.6 can't join Xash3D servers.
+
+**Keep the page private.** Anyone who can open port 8080 can start, stop and reconfigure the server and type
+console commands. Publish it only to a network you trust, or bind it to the machine
+(`-p 127.0.0.1:8080:8080`) and reach it through an SSH tunnel (`ssh -L 8080:localhost:8080 you@server`).
+
+**Updating:** `docker compose pull && docker compose up -d`, or `docker pull` the image and run the `docker run`
+line again after `docker rm -f outpost`. Settings, the engine and the game data stay in the `outpost` volume; back
+up that volume to keep them. Each release is also tagged with its version (`:0.6.0`, `:0.6`), to stay on one.
+
+More settings (other ports, downloading game data without opening the page) are in
+[apps/outpost/README.md](apps/outpost/README.md#docker). Prefer a desktop app? Outpost for Windows, macOS (Apple
+Silicon) and Linux is on the [releases page](https://github.com/TautvydasDerzinskas/project-cstrike/releases).
+
 ## Layout
 
 | Path | What it is |
@@ -99,3 +154,8 @@ Checks: `npm run typecheck`, `npm test` and `npm run test:outpost`.
    replays never double count.
 
 Accounts use Argon2id passwords and server-side sessions (only a hash of the cookie token is stored).
+
+## Licence
+
+Proprietary: all rights reserved (see [LICENSE](LICENSE)). You may run the official Outpost releases to host
+servers; you may not copy, change, reuse or redistribute the code.
