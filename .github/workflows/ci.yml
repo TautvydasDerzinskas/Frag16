@@ -1,5 +1,6 @@
 # Typechecks and tests the repo, and runs Outpost on Linux and Windows: its unit and desktop tests, then a real
-# server with bots on each. Apple Silicon is tested locally (AMX Mod X needs it).
+# server with bots on each. On Linux it also builds AMX Mod X and runs its checks in a server. Apple Silicon is
+# tested locally.
 name: CI
 
 on:
@@ -108,9 +109,34 @@ jobs:
           key: ${{ env.GAME_DATA_KEY }}
           enableCrossOsArchive: true
 
+  amxx:
+    name: AMX Mod X for Linux
+    # The oldest supported runner, so the libraries need no newer C library than most Linux systems have.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/outpost
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq clang zlib1g-dev
+      # The pinned source revisions and Zombie Plague's release archives, fetched once.
+      - uses: actions/cache@v6
+        with:
+          path: apps/outpost/.runtime/amxx-cache
+          key: amxx-sources-${{ hashFiles('apps/outpost/native/build.py', 'apps/outpost/native/zombie.py') }}
+      - run: python3 native/build.py
+      - name: Libraries need only these C library versions
+        run: objdump -T build/amxx-linux-x64/*.so | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: amxx-linux-x64
+          path: apps/outpost/build/amxx-linux-x64
+          retention-days: 7
+
   live:
     name: Live server on ${{ matrix.os }}
-    needs: game-data
+    needs: [game-data, amxx]
     strategy:
       fail-fast: false
       matrix:
@@ -128,7 +154,31 @@ jobs:
           key: ${{ env.GAME_DATA_KEY }}
           enableCrossOsArchive: true
           fail-on-cache-miss: true
-      # Installs the engine, CS server module and YaPB from FWGS's releases, then runs a server with bots.
+      - if: runner.os == 'Linux'
+        uses: actions/download-artifact@v8
+        with:
+          name: amxx-linux-x64
+          path: apps/outpost/build/amxx-linux-x64
+      # The engine, CS server module and YaPB from FWGS's releases.
+      - name: Install the engine
+        shell: bash
+        run: |
+          node --input-type=module -e "const { install } = await import('./apps/outpost/src/main/runtime.ts'); await install(process.argv[1], console.log)" "$RUNNER_TEMP/engine"
+      - name: AMX Mod X checks
+        if: runner.os == 'Linux'
+        run: node apps/outpost/tests/amxx-runtime.ts
+        env:
+          OUTPOST_ENGINE: ${{ runner.temp }}/engine
+          GAME_DATA_DIR: ${{ github.workspace }}/.cache/game-data
+          CHECK_LOG: ${{ runner.temp }}/checks.log
+      # A server with bots, and with AMX Mod X where Outpost runs it.
       - run: node apps/outpost/tests/live-server.ts
         env:
+          OUTPOST_ENGINE: ${{ runner.temp }}/engine
           GAME_DATA_DIR: ${{ github.workspace }}/.cache/game-data
+      - if: failure() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: amxx-checks-log
+          path: ${{ runner.temp }}/checks.log*
+          if-no-files-found: ignore

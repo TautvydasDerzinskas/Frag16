@@ -56,6 +56,10 @@ async function main(): Promise<void> {
     assert.equal(server.state.error, undefined)
     const online = await until('the server to answer queries', 90, () => server.state.status === 'Online' && query(PORT))
     console.log('Online:', online)
+    if (BUNDLE) {
+      await until('AMX Mod X to load', 30, () => server.state.amxxLoaded)
+      console.log('AMX Mod X loaded.')
+    }
 
     // Fill to 4 on an empty server that doesn't wait for a person: 4 bots.
     await until('4 bots', 120, async () => (await query(PORT))?.bots === 4)
