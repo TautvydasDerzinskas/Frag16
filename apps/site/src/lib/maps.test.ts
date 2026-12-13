@@ -1,21 +1,22 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { MAP_PICTURE_SIZES, MAP_PICTURES, mapPicture } from "@frag16/protocol/maps";
 import { describe, expect, it } from "vitest";
-import { MAP_PICTURES, mapPicture, nameTile, THUMB } from "./maps";
+import { nameTile, PICTURES, THUMB } from "./maps";
 
 describe("map pictures", () => {
-  it("finds a map's picture whatever the case the server reports", () => {
-    const pictures = { de_dust2: { src: "/maps/de_dust2.webp" } };
-    expect(mapPicture("de_dust2", pictures)).toEqual({ src: "/maps/de_dust2.webp" });
-    expect(mapPicture("DE_Dust2", pictures)).toEqual({ src: "/maps/de_dust2.webp" });
-    expect(mapPicture("de_nuke", pictures)).toBeUndefined();
-    expect(mapPicture("toString", pictures)).toBeUndefined();
+  it("shows the manifest's thumbnail file in the list's 48 × 30, at twice the pixels", () => {
+    expect(THUMB).toEqual({ width: 48, height: 30 });
+    expect(MAP_PICTURE_SIZES.thumb).toEqual({ width: 2 * THUMB.width, height: 2 * THUMB.height });
   });
 
-  it("keeps every picture under /maps/, named for its map, at the list's size", () => {
-    for (const [map, picture] of Object.entries(MAP_PICTURES)) {
-      expect(map).toMatch(/^[a-z0-9_\-.]{1,32}$/);
-      expect(picture.src).toMatch(new RegExp(`^/maps/${map.replaceAll(".", "\\.")}\\.(webp|png|jpg)$`));
+  it("serves every thumbnail the manifest lists from public/maps/", () => {
+    const pub = fileURLToPath(new URL("../../public", import.meta.url));
+    for (const map of Object.keys(MAP_PICTURES)) {
+      const src = mapPicture(map, "thumb", PICTURES)?.src ?? "";
+      expect(src.startsWith(`${PICTURES}/`)).toBe(true);
+      expect(existsSync(`${pub}${src}`), src).toBe(true);
     }
-    expect(THUMB).toEqual({ width: 48, height: 30 });
   });
 
   it("gives a map without a picture a name tile from its prefix", () => {

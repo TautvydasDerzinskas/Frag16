@@ -157,8 +157,11 @@ static files that the registry Worker serves as assets, so only `/api/*` runs th
 The servers page loads `/api/servers` in the browser and builds its rows with `textContent`, since every field comes
 from a host. It filters by mode and sorts in the page (`design/server-list-modes.html`, option A), from the one cached
 list, and keeps the mode and the sort in its address (`?mode=zombie&sort=map&dir=desc`, defaults left out). Each row
-has a 48 × 30 map thumbnail: a picture listed in `src/lib/maps.ts` (served from `public/maps/`, loaded lazily), or
-the map's name tile. No pictures ship yet: pictures of Valve's maps wait on the owner's decision.
+has a 48 × 30 map thumbnail: a picture listed in the manifest in `packages/protocol/src/maps.ts` (served from
+`public/maps/`, loaded lazily), or the map's name tile. The game's loading screen is to read the same manifest for its
+full-bleed picture, so each map's entry names a file at both sizes, `thumb` (96 × 60) and `backdrop` (1280 × 800),
+and each app passes the folder it serves them from. No pictures ship yet: pictures of Valve's maps wait on the
+owner's decision.
 
 `npm run dev -w @frag16/site` serves it at http://localhost:4321 with live reload, and passes `/api` to the Worker on
 port 8787 when that runs (above). The list's logic is in `src/lib/servers.ts`, tested with the rest. The type check
