@@ -141,6 +141,18 @@ describe("content host", () => {
     expect(sha256(host.trimmedWad(trimmed.sha256)!)).toBe(trimmed.sha256);
   });
 
+  it("takes each pack's files over those of the packs after it, in any case, as the game client lists them", () => {
+    put("own/sound/zm/Wind.wav", "the server's own");
+    put("own/maps/zm_own.bsp", readFileSync(at("game/cstrike/maps/de_test.bsp")));
+    put("pack/sound/zm/wind.wav", "the pack's");
+    put("pack/sound/zm/rain.wav", "rain");
+    const host = createContentHost({ ...sources(), pack: [at("own"), at("pack")] });
+    expect(host.gameFile("cstrike/sound/zm/wind.wav")).toBe(at("own/sound/zm/Wind.wav"));
+    expect(host.gameFile("cstrike/sound/zm/rain.wav")).toBe(at("pack/sound/zm/rain.wav"));
+    // A map only the server has gets a manifest, as a pack's does.
+    expect(host.manifest("zm_own")?.files.some((f) => f.path === "cstrike/maps/zm_own.bsp")).toBe(true);
+  });
+
   it("names the engine's modules and nothing else", () => {
     const host = createContentHost(sources());
     expect(host.engineFile("xash")).toBe(at("engine/xash.wasm"));

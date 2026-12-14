@@ -21,7 +21,7 @@
     "dev:content": "npm run start -w @frag16/dev-content",
     "map-pictures": "npm run render -w @frag16/map-pictures --",
     "map-radar": "npm run radar -w @frag16/map-pictures --",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts && npm run typecheck --prefix apps/server",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts && npm run typecheck --prefix apps/server && npm run typecheck --prefix apps/client",
     "test": "vitest run",
     "build": "npm run build --workspaces --if-present",
     "dev:bridge": "npm run start -w @frag16/dev-bridge",

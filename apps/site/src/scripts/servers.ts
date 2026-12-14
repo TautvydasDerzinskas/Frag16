@@ -1,6 +1,6 @@
 // The servers page: loads the list, renders the rows the filters let through in the chosen order, keeps the mode and
-// the sort in the address, copies addresses, and refreshes while the page is visible. Every server field is
-// host-supplied text, so rows are built with textContent only.
+// the sort in the address, copies addresses, opens each server's Play menu, and refreshes while the page is visible.
+// Every server field is host-supplied text, so rows are built with textContent only.
 import type { ListedMode, ListedServer, ServerList } from "@frag16/protocol";
 import { mapPicture } from "@frag16/protocol/maps";
 import { nameTile, PICTURES, THUMB } from "../lib/maps";
@@ -23,6 +23,7 @@ import {
   viewQuery,
   visible,
 } from "../lib/servers";
+import { CLIENT_DOWNLOADS, clientLink } from "../lib/site";
 import css from "../styles/servers.module.scss";
 import { fetchServers } from "./api";
 import { showLive, showLiveError } from "./live";
@@ -58,16 +59,101 @@ function copyButton(address: string): HTMLButtonElement {
   return button;
 }
 
-/** A mode's icon in its sunken well, from the page's symbols (components/ModeIcons.astro). */
-function modeIcon(mode: ListedMode): HTMLSpanElement {
-  const well = element("span", css.well);
+/** One of the page's symbols (components/ModeIcons.astro, components/PlayIcons.astro), by its id. */
+function symbol(id: string): SVGSVGElement {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("aria-hidden", "true");
   const use = document.createElementNS(SVG, "use");
-  use.setAttribute("href", `#mode-${mode}`);
+  use.setAttribute("href", `#${id}`);
   svg.append(use);
-  well.append(svg);
+  return svg;
+}
+
+/** A mode's icon in its sunken well. */
+function modeIcon(mode: ListedMode): HTMLSpanElement {
+  const well = element("span", css.well);
+  well.append(symbol(`mode-${mode}`));
   return well;
+}
+
+let menus = 0;
+
+/** The menu's items a key moves between: the client's link and the download line's. */
+function moveFocus(menu: HTMLElement, event: KeyboardEvent): void {
+  const items = [...menu.querySelectorAll<HTMLAnchorElement>("a[href]")];
+  const at = items.indexOf(document.activeElement as HTMLAnchorElement);
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  if (step === undefined || items.length === 0) return;
+  event.preventDefault();
+  items[(at + step + items.length) % items.length]!.focus();
+}
+
+/**
+ * Play ▾ and its menu (design/site-play-downloads.html, 1A): Play on web, coming soon, and Play on downloaded client,
+ * the server's frag16:// link, which opens it in Frag16's game client. The menu is a popover, so the table's scroller
+ * never clips it: it opens under the button, its right edge on the button's, or above when there's no room below.
+ */
+function playCell(server: ListedServer, onClosed: () => void): HTMLTableCellElement {
+  const cell = element("td", css.play);
+  const menu = element("div", css.menu);
+  menu.id = `play-menu-${++menus}`;
+  menu.popover = "auto";
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", `Play on ${server.name}`);
+
+  const button = element("button", `button primary small ${css.playButton}`);
+  button.type = "button";
+  button.popoverTargetElement = menu;
+  button.setAttribute("aria-haspopup", "menu");
+  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-label", `Play on ${server.name}`);
+  button.append(symbol("play-go"), "Play", element("span", css.caret, "▾"));
+
+  const web = element("span", `${css.item} ${css.off}`);
+  web.setAttribute("role", "menuitem");
+  web.setAttribute("aria-disabled", "true");
+  web.append(symbol("play-web"), element("span", undefined, "Play on web"), element("em", css.soon, "Coming soon"));
+
+  const client = element("a", css.item);
+  client.href = clientLink(server.address);
+  client.setAttribute("role", "menuitem");
+  client.append(symbol("play-client"), element("span", undefined, "Play on downloaded client"));
+  client.addEventListener("click", () => menu.hidePopover());
+
+  const rule = element("div", css.rule);
+  rule.setAttribute("role", "separator");
+  const foot = element("p", css.foot, "No client yet? ");
+  const get = element("a", undefined, "Download Frag16 ▸");
+  get.href = CLIENT_DOWNLOADS;
+  foot.append(get);
+  menu.append(web, client, rule, foot);
+
+  menu.addEventListener("beforetoggle", (event) => {
+    if (event.newState !== "open") return;
+    const at = button.getBoundingClientRect();
+    menu.style.top = `${at.bottom + 3}px`;
+    menu.style.right = `${Math.max(8, document.documentElement.clientWidth - at.right)}px`;
+  });
+  menu.addEventListener("toggle", (event) => {
+    const open = event.newState === "open";
+    button.setAttribute("aria-expanded", String(open));
+    if (!open) return onClosed();
+    const at = button.getBoundingClientRect();
+    const height = menu.offsetHeight;
+    if (at.bottom + 3 + height > window.innerHeight && at.top - 3 - height > 0) {
+      menu.style.top = `${at.top - 3 - height}px`;
+    }
+    client.focus();
+  });
+  menu.addEventListener("keydown", (event) => moveFocus(menu, event));
+
+  cell.append(button, menu);
+  return cell;
+}
+
+/** Closes any open Play menu: the page scrolled or resized under it. */
+function closeMenus(): void {
+  for (const menu of document.querySelectorAll<HTMLElement>(`.${css.menu}:popover-open`)) menu.hidePopover();
 }
 
 /** The map's name on a tile coloured by its type, for a map without a picture or one that didn't load. */
@@ -97,7 +183,7 @@ function thumbnail(map: string): HTMLElement {
   return image;
 }
 
-function row(server: ListedServer): HTMLTableRowElement {
+function row(server: ListedServer, onMenuClosed: () => void): HTMLTableRowElement {
   const tr = element("tr", isFull(server) ? css.full : undefined);
 
   const name = element("td", css.name);
@@ -131,7 +217,7 @@ function row(server: ListedServer): HTMLTableRowElement {
 
   const version = element("td", css.version, server.version);
 
-  tr.append(name, mode, players, map, address, version);
+  tr.append(name, mode, players, map, address, version, playCell(server, onMenuClosed));
   return tr;
 }
 
@@ -155,6 +241,15 @@ export function start(): void {
   let list: ServerList | undefined;
   let loading: AbortController | undefined;
   let view: View = readView(location.search);
+  // A refresh that came while a Play menu was open, shown once it closes, so the menu isn't pulled from under the
+  // player.
+  let held = false;
+  const menuOpen = () => rows.querySelector(":popover-open") !== null;
+  const afterMenu = () => {
+    if (!held) return;
+    held = false;
+    render();
+  };
 
   const say = (text: string, error = false) => {
     message.textContent = text;
@@ -198,7 +293,7 @@ export function start(): void {
     showModes();
     if (!list) return;
     const shown = visible(list.servers, filters(), view.sort);
-    rows.replaceChildren(...shown.map(row));
+    rows.replaceChildren(...shown.map((server) => row(server, afterMenu)));
     if (list.servers.length === 0) say("No servers online right now. Host one, and it shows up here.");
     else if (shown.length === 0) say(`None of the ${count(list.servers.length, "server")} match.`);
     else say("");
@@ -223,7 +318,8 @@ export function start(): void {
     try {
       list = await fetchServers(controller.signal);
       showLive(list);
-      render();
+      if (menuOpen()) held = true;
+      else render();
       tick();
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -252,6 +348,8 @@ export function start(): void {
     });
   }
   refresh.addEventListener("click", () => void load());
+  window.addEventListener("scroll", closeMenus, { capture: true, passive: true });
+  window.addEventListener("resize", closeMenus);
   setInterval(tick, 10_000);
   setInterval(() => {
     if (document.visibilityState === "visible") void load();

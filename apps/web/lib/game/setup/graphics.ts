@@ -1,5 +1,5 @@
-// The graphics settings of the play setup (design/play-setup.html, option A): the Performance and Best graphics
-// profiles, the resolution the engine draws at, and the console commands for the rest. Pure, so it is unit tested.
+// The graphics settings of the play setup (design/play-setup.html, option A): the Recommended, Performance and Best
+// graphics profiles, the resolution the engine draws at, and the console commands for the rest. Pure, so it is unit tested.
 import { z } from "zod";
 
 /** Heights the engine can draw at; "native" is every pixel the screen has. */
@@ -40,6 +40,24 @@ export type Graphics = z.infer<typeof Graphics>;
 export type Resolution = Graphics["resolution"];
 
 export const PROFILES = {
+  /**
+   * What a new profile starts on: Performance's effects off, for smooth crowded fights, at 1080p with the sharpest
+   * texture filtering, and every player in their own model. Picked by Frag16's owner from play on the official servers.
+   */
+  recommended: {
+    resolution: "1080",
+    antialias: false,
+    anisotropy: 16,
+    dynamicLights: false,
+    shadows: false,
+    impacts: false,
+    smoke: false,
+    weather: false,
+    decals: 50,
+    bodies: 10,
+    minModels: false,
+    blood: "server",
+  },
   /** The smoothest crowded fights: 720p, and every effect that grows with the fight off. */
   performance: {
     resolution: "720",
@@ -74,7 +92,7 @@ export const PROFILES = {
   },
 } as const satisfies Record<string, Graphics>;
 
-export const PROFILE_NAMES = ["performance", "best", "custom"] as const;
+export const PROFILE_NAMES = ["recommended", "performance", "best", "custom"] as const;
 export type Profile = (typeof PROFILE_NAMES)[number];
 
 /** A first custom mix, between the two profiles, for a player who picks Custom before changing anything. */
@@ -155,10 +173,8 @@ export function graphicsCommands(g: Graphics): string[] {
   ];
 }
 
-/** The profile these settings are, or "custom" when they are neither. */
+/** The profile these settings are, or "custom" when they are none of them. */
 export function profileOf(g: Graphics): Profile {
   const same = (p: Graphics) => (Object.keys(p) as (keyof Graphics)[]).every((k) => p[k] === g[k]);
-  if (same(PROFILES.performance)) return "performance";
-  if (same(PROFILES.best)) return "best";
-  return "custom";
+  return (Object.keys(PROFILES) as (keyof typeof PROFILES)[]).find((name) => same(PROFILES[name])) ?? "custom";
 }

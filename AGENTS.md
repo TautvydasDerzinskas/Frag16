@@ -77,6 +77,7 @@ to change or reuse it as above. Running the official Frag16 Self-hosted Server r
 | `apps/site` | frag16.com's pages: Astro, built to static files (home, servers, host guide, docs) |
 | `apps/registry` | frag16.com's Cloudflare Worker: the server list API and heartbeat (D1), and the site's files |
 | `apps/server` | Frag16 Self-hosted Server: the desktop app (Electron) and Docker image that run a CS 1.6 server (Xash3D, ReGameDLL, Metamod-P, AMX Mod X); its own lockfile |
+| `apps/client` | Frag16's game client: a desktop app (Electron) that plays frag16.com's servers in our WebAssembly engine, UDP from its main process; its own lockfile |
 | `packages/*` | Shared contracts (registry, content manifest, maps, names), game content helpers, the theme |
 | `tools/*` | Development tools: content server, dev bridge and dev game server, map pictures |
 | `docs/` | Design notes (`docs/game-client.md` for the browser client) |

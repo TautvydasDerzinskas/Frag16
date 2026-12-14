@@ -26,6 +26,11 @@ export const LOCKED_KEYS = ["Escape"];
 export type Fullscreen = {
   /** Enters full screen with Esc locked to the page, or leaves it. The browser allows it only from a click or a key. */
   toggle(): Promise<void>;
+  /**
+   * Enters full screen with Esc locked to the page, unless the page is full screen already. The browser allows it only
+   * from a click or a key; Frag16's game client gives its game page one as it opens. Refused, the page stays as it was.
+   */
+  enter(): Promise<void>;
   /** Esc is locked to the page now: a press of it stays with the page, and holding it down leaves full screen. */
   readonly locksEsc: boolean;
   /**
@@ -49,29 +54,31 @@ export function fullscreenControl(host: FullscreenHost): Fullscreen {
     locked = false;
     for (const left of listeners) left(ours);
   });
+  async function enter(): Promise<void> {
+    if (doc.fullscreenElement) return;
+    try {
+      await doc.documentElement.requestFullscreen();
+    } catch {
+      return;
+    }
+    // Without the lock, Esc leaves full screen as it always has.
+    await keyboard
+      ?.lock(LOCKED_KEYS)
+      .then(() => {
+        locked = doc.fullscreenElement !== null;
+      })
+      .catch(() => {});
+  }
   return {
     async toggle() {
-      if (doc.fullscreenElement) {
-        leaving = true;
-        keyboard?.unlock();
-        await doc.exitFullscreen().catch(() => {
-          leaving = false;
-        });
-        return;
-      }
-      try {
-        await doc.documentElement.requestFullscreen();
-      } catch {
-        return;
-      }
-      // Without the lock, Esc leaves full screen as it always has.
-      await keyboard
-        ?.lock(LOCKED_KEYS)
-        .then(() => {
-          locked = doc.fullscreenElement !== null;
-        })
-        .catch(() => {});
+      if (!doc.fullscreenElement) return enter();
+      leaving = true;
+      keyboard?.unlock();
+      await doc.exitFullscreen().catch(() => {
+        leaving = false;
+      });
     },
+    enter,
     get locksEsc() {
       return locked;
     },

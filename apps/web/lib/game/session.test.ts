@@ -67,8 +67,8 @@ vi.mock("./engine/net", () => ({
   },
 }));
 vi.mock("./content/store", () => ({
-  openStore: async () => ({ hashes: async () => new Set(), get: async () => undefined, put: async () => {} }),
-  keepOnDevice: async () => true,
+  openStore: vi.fn(async () => ({ hashes: async () => new Set(), get: async () => undefined, put: async () => {} })),
+  keepOnDevice: vi.fn(async () => true),
 }));
 vi.mock("./content/download", () => ({
   download: async (items: { target: { kind: string; path?: string } }[], opts: { onItem: Function }) => {
@@ -244,6 +244,26 @@ describe("joining a full server", () => {
       }),
     ).rejects.toThrow("The server turned the join down: You are banned.");
     expect(fake.quit).toBe(1);
+  });
+});
+
+describe("game files kept elsewhere", () => {
+  it("come from the store the page gives, and the browser's own cache is left alone", async () => {
+    fake.answers = () => IN;
+    const held = new Set([...engineModules.map((_, i) => hash(String(i))), hash("a"), hash("b")]);
+    const store = vi.fn(async () => ({
+      hashes: async () => held,
+      get: async () => new Uint8Array(4),
+      put: async () => {},
+    }));
+    const statuses: JoinStatus[] = [];
+    await joinServer({ ...options(), store, onStatus: (s) => statuses.push(structuredClone(s)) });
+    expect(store).toHaveBeenCalledOnce();
+    const { openStore, keepOnDevice } = await import("./content/store");
+    expect(openStore).not.toHaveBeenCalled();
+    expect(keepOnDevice).not.toHaveBeenCalled();
+    // Everything was on the device: nothing to download.
+    expect(statuses.find((s) => s.detail === "Loading game files from this device")?.toDownload).toBe(0);
   });
 });
 

@@ -3,7 +3,8 @@
 // The play setup window (design/play-setup.html, option A): before joining, the player profile playing (its avatar,
 // which edits it, its name and Switch; design/play-profiles.html, flow B), its spray and crosshair, its mouse
 // sensitivity (design/picture-settings.html, option A), then a graphics preset and the settings under it. A profile that asks for its admin password at each Play asks here. Nothing
-// downloads or connects until Play. PlayStart holds what's chosen.
+// downloads or connects until Play. PlayStart holds what's chosen. With `onCancel` it is a profile's settings outside
+// a join instead (Frag16's game client, whose profiles hold their setup): Done keeps them, Cancel or Esc doesn't.
 import Link from "next/link";
 import { type Dispatch, type SetStateAction, useId, useRef, useState } from "react";
 import { BOB, type Hands, showBob } from "@/lib/game/setup/hands";
@@ -22,7 +23,8 @@ import pcss from "./Profiles.module.scss";
 import { SprayPicker, spraySummary, SprayWall } from "./SprayPicker";
 
 type Props = {
-  server: GameServerInfo;
+  /** The server Play joins; none for a profile's settings. */
+  server?: GameServerInfo;
   /** The profile playing: its avatar, and whether it asks for its admin password. */
   profile: PlayerProfile;
   setup: PlaySetup;
@@ -33,12 +35,24 @@ type Props = {
   /** Another profile has the name. */
   nameTaken: boolean;
   contentBase: string;
-  exitHref: string;
+  /** Where Back goes, on the play page. */
+  exitHref?: string;
   onEdit: () => void;
-  onSwitch: () => void;
-  /** Play, with the admin password typed for a profile that asks for it. */
+  /** Plays as another profile; without it, no Switch. */
+  onSwitch?: () => void;
+  /** Play, with the admin password typed for a profile that asks for it; for a profile's settings, Done. */
   onPlay: (password: string | undefined) => void;
+  /** The window is a profile's settings, outside a join: Cancel, the close button and Esc leave without keeping. */
+  onCancel?: () => void;
 };
+
+function CloseMark() {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M1 1l8 8M9 1 1 9" />
+    </svg>
+  );
+}
 
 function Chevron() {
   return (
@@ -61,6 +75,7 @@ export function PlaySetupWindow({
   onEdit,
   onSwitch,
   onPlay,
+  onCancel,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const play = useRef<HTMLButtonElement>(null);
@@ -72,7 +87,9 @@ export function PlaySetupWindow({
   // A modal dialog: the page behind it is inert until Play.
   useModal(dialog, play);
 
-  const asks = profile.password.kind === "ask";
+  const settings = onCancel !== undefined;
+  // The password a profile asks for is typed at each join, never in its settings.
+  const asks = profile.password.kind === "ask" && !settings;
   const passwordWrong = asks && password !== "" ? passwordProblem(password) : undefined;
   const problem = nameProblem(setup.name) ?? passwordWrong;
   const nameHint =
@@ -87,8 +104,11 @@ export function PlaySetupWindow({
       ref={dialog}
       className={css.setup}
       aria-labelledby={`${id}-title`}
-      // Esc doesn't close it: Back and the close button leave, and only Play goes on.
-      onCancel={(e) => e.preventDefault()}
+      // Esc doesn't close it: Back and the close button leave, and only Play goes on. Settings take Esc as Cancel.
+      onCancel={(e) => {
+        e.preventDefault();
+        onCancel?.();
+      }}
       // Browsers close a modal dialog on a second Esc regardless; it comes straight back.
       onClose={() => reopen(dialog.current, played.current)}
     >
@@ -104,15 +124,21 @@ export function PlaySetupWindow({
       >
         <div className="win-title">
           <LogoIcon />
-          <span id={`${id}-title`}>Before you play</span>
-          <span className={css.where}>
-            {server.name} · {server.map}
-          </span>
-          <Link className={css.close} href={exitHref} aria-label="Back" title="Back">
-            <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-              <path d="M1 1l8 8M9 1 1 9" />
-            </svg>
-          </Link>
+          <span id={`${id}-title`}>{settings ? "Profile settings" : "Before you play"}</span>
+          {server && (
+            <span className={css.where}>
+              {server.name} · {server.map}
+            </span>
+          )}
+          {settings ? (
+            <button type="button" className={css.close} onClick={onCancel} aria-label="Cancel" title="Cancel">
+              <CloseMark />
+            </button>
+          ) : (
+            <Link className={css.close} href={exitHref ?? "/"} aria-label="Back" title="Back">
+              <CloseMark />
+            </Link>
+          )}
         </div>
         <div className={css.body}>
           <section className={css.section} aria-labelledby={`${id}-you`}>
@@ -145,9 +171,11 @@ export function PlaySetupWindow({
                 />
                 <small aria-hidden="true">{setup.name.length}/24</small>
               </label>
-              <button type="button" className="btn" onClick={onSwitch} title="Play as another profile, or add one">
-                Switch
-              </button>
+              {onSwitch && (
+                <button type="button" className="btn" onClick={onSwitch} title="Play as another profile, or add one">
+                  Switch
+                </button>
+              )}
             </div>
             <p id={`${id}-name-hint`} className={nameHint ? `${css.hint} ${css.problem}` : css.hint}>
               {nameHint ?? "Everyone on the server sees this."}
@@ -282,11 +310,17 @@ export function PlaySetupWindow({
             Luck roulette between rounds
           </label>
           <span className={css.spacer} />
-          <Link className="btn" href={exitHref}>
-            Back
-          </Link>
+          {settings ? (
+            <button type="button" className="btn" onClick={onCancel}>
+              Cancel
+            </button>
+          ) : (
+            <Link className="btn" href={exitHref ?? "/"}>
+              Back
+            </Link>
+          )}
           <button ref={play} type="submit" className={`btn primary lg ${css.play}`} disabled={problem !== undefined}>
-            Play <kbd>Enter</kbd>
+            {settings ? "Done" : "Play"} <kbd>Enter</kbd>
           </button>
         </div>
       </form>

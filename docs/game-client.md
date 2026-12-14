@@ -82,9 +82,11 @@ in the player profile, read back with Zod part by part.
   with "Ask each time I play", typed in the window at each Play and never kept. The editor warns when the page is on
   `http://` away from this computer, where the password crosses the network unencrypted. A profile isn't an account:
   anyone at the browser can play as any profile.
-- **Presets:** Performance (720p, no anti-aliasing or texture filtering, every effect that grows with a fight off)
-  and Best graphics (native resolution, every effect on, no anti-aliasing: see Frame rate). Changing any setting makes the settings Custom, which is kept
-  for the next time Custom is picked.
+- **Presets:** Recommended, where a new profile starts (Performance's effects off at 1080p, 16× texture filtering, every
+  player in their own model), Performance (720p, no anti-aliasing or texture filtering, every effect that grows with a
+  fight off) and Best graphics (native resolution, every effect on, no anti-aliasing: see Frame rate). Changing any
+  setting makes the settings Custom, which is kept for the next time Custom is picked. A new profile also starts at
+  the brightest brightness with an unlimited frame rate, which the presets leave alone.
 - **Resolution:** set by answering the engine's `emscripten_get_device_pixel_ratio` import (`engine/display.ts`),
   which sizes its canvas; the browser stretches the picture to the window. `vid_scale` doesn't work with the WebGL
   renderer, and `r_scene_scale` is newer than our build. Anti-aliasing is the WebGL context's `antialias`.
@@ -112,7 +114,7 @@ in the player profile, read back with Zod part by part.
 - **Crosshair:** cs16-client's `cl_crosshair_color`, `cl_crosshair_size`, `cl_crosshair_translucent` and
   `cl_dynamiccrosshair`.
 - **Mouse, brightness and frame rate** (`setup/picture.ts`): cs16-client's `sensitivity` (0.5 to 10, Half-Life's 3 to
-  start), the engine's `brightness` (0 to 2, 0.5 to start; it rebuilds the lightmaps once, so it lights the world's
+  start), the engine's `brightness` (0 to 2, 2 to start; it rebuilds the lightmaps once, so it lights the world's
   shadows and not the HUD, and costs nothing per frame), and the frame rate: with the screen (`gl_vsync 1`) or unlimited (see Frame
   rate). They are taste, so a preset leaves them as they are. Colours and sharpness aren't offered: see Frame rate.
 - **Weapon** (`setup/hands.ts`): the engine's `r_drawviewmodel` (Show weapons in hands), cs16-client's
@@ -124,6 +126,44 @@ in the player profile, read back with Zod part by part.
   off in game, kept in the player profile. It counts the ticks of the engine's main loop (`Module.postMainLoop`) in
   which the engine drew, which its WebGL context's `clear` tells (`engine/display.ts`, `engine/frames.ts`): with an
   unlimited frame rate (`gl_vsync 0`), a tick that comes sooner than `fps_max` allows draws nothing (see Frame rate).
+
+## Frag16's game client (`apps/client`)
+
+A desktop app for playing on frag16.com's servers, decided on 2026-12-14: **Electron with our WebAssembly engine**, not
+native Xash3D, so every Frag16 overlay (HUD, scoreboard, menus, radar) comes along unchanged. `apps/client/README.md`
+has how it's built and run.
+
+- **Page:** the web app's game screen, bundled as the play page's is, on a page of its own per join (`game.html`): the
+  engine starts once a page. The launcher (`index.html`) gets a join ready and leaves a ticket for the game page in the
+  window's `sessionStorage` (`src/renderer/join.ts`); leaving goes back to it, with why the match ended.
+- **Network:** the game screen's transport (`BridgeTarget` `link`) hands each datagram to the main process, which sends
+  it over a UDP socket connected to the server (`src/main/udp.ts`, `links.ts`): a native client's path, with no
+  WebSocket and no bridge. A link may open only to a server the player got ready to join. A datagram crosses to the
+  preload and the main process as a copy of its own bytes: the engine's is a view into its whole memory, and the
+  context bridge and Electron's IPC copy a view's entire buffer. Sending the view held a match to 4 to 6 frames a second
+  on an M1 MacBook Air; the copy, 145 to 159 (2026-12-14).
+- **Content:** the same protocol as the play page, answered by the main process under `app://frag16/content/<server>/`
+  from this computer: Valve's game data, then Frag16's map pack, then the server's own files above both, as that
+  server's engine reads them (`src/main/content.ts`). Two more paths make it the join's store: `hashes.json` and
+  `by-hash/<sha256>`, so the loading screen loads everything from this device.
+- **Server files:** a Frag16 Server lists its own client files on its game port (`GET /frag16/files`,
+  `apps/server/src/main/client-files.ts`); the client fetches what changed before each join, checked by size and
+  SHA-256, and drops what the server no longer has. A server without the list leaves the engine's own downloads to
+  fill the gaps.
+- **Server list:** frag16.com's `GET /api/servers`, at most every 30 seconds (Cloudflare counts each fetch against the
+  Worker's daily requests), with Refresh no sooner than 10 seconds after the last fetch. Ping and players come from
+  the servers themselves over UDP (A2S_INFO, A2S_PLAYER), which a browser can't send.
+- **Links:** `frag16://<address>:<port>` opens the client on that server, which joins only when the player presses
+  Join. The link is read strictly (an IPv4 address or a host name, and a port) and never reaches the engine as text.
+- **Game files:** Steam's Half-Life where it's installed, read only, or SteamCMD's app 90 downloaded into the app's
+  folder, then the map pack Frag16 Server pins (`src/main/game-files.ts`).
+- **Launcher** (`design/game-client.html`, option B, with pinned servers): glass panels over a map's picture. The first
+  run shows **Game files** until the game and the map pack are here; then **Who's playing?**, the profiles as tiles:
+  pick one and press Next (or Enter). The pencil opens the play page's setup window for that profile's settings
+  outside a join. **Servers** lists frag16.com's servers on the left, pinned ones first (kept in `localStorage`,
+  `frag16.client.pinned`, at most 50, and still asked for their ping when the list no longer has them), then by ping;
+  the picked server's map fills the window behind, with **Join**. A frag16:// link opened mid-match asks before it
+  leaves the match (`src/renderer/launcher`).
 
 ## Targets
 

@@ -1,4 +1,4 @@
-// Graphics: the three presets (graphics.ts calls them profiles; the window says presets, as player profiles are
+// Graphics: the four presets (graphics.ts calls them profiles; the window says presets, as player profiles are
 // people), then every setting under them. Picking a preset sets the rows, and the rows it changed flash; changing a
 // row makes the settings Custom. The frame rate and brightness (design/picture-settings.html, option A, without its
 // colours and sharpness: see docs/game-client.md, Frame rate) are taste, not speed against looks, so presets leave
@@ -24,6 +24,7 @@ import { Pick, radioKeys, Setting, Slider, Switch } from "./controls";
 import css from "./PlaySetup.module.scss";
 
 const PROFILE_TEXT: Record<Profile, { name: string; text: string }> = {
+  recommended: { name: "Recommended", text: "Smooth fights in sharp 1080p, effects off" },
   performance: { name: "Performance", text: "Smoothest in big fights: 720p, effects off" },
   best: { name: "Best graphics", text: "Native resolution, every effect on" },
   custom: { name: "Custom", text: "Your own mix of the settings below" },

@@ -38,6 +38,11 @@ describe("bridge transports", () => {
     await expect(dev.ready).rejects.toThrow("npm run dev:bridge");
   });
 
+  it("use the link a page opens itself, as Frag16's game client does", () => {
+    const link = { ready: Promise.resolve(), send: () => {}, onDatagram: () => {}, onClose: () => {}, close: () => {} };
+    expect(openTransport({ kind: "link", open: () => link })).toBe(link);
+  });
+
   it("keep datagrams the engine sends before the socket opens, copied, and send them once it does", async () => {
     vi.stubGlobal("WebSocket", FakeSocket);
     const link = openTransport({ kind: "server", url: "ws://frag16/play/socket" });

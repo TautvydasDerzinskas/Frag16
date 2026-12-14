@@ -27,6 +27,9 @@ export const KEY_BINDS: readonly { key: string; command: string }[] = [
 /** The most bytes a second the client asks the server for; the server caps it at its own sv_maxrate. */
 export const RATE = 100_000;
 
+/** Seconds the engine's HTTP download waits for a file before it asks the server for it instead. */
+export const HTTP_TIMEOUT = 2;
+
 export type JoinCommandOptions = {
   /** In-game name, already validated. */
   name: string;
@@ -57,6 +60,10 @@ export function joinCommands({
     // The loader put the manifest's files on disk; the engine's own downloader fills any gap (a stock file a plugin
     // precaches, say). Turned off, a gap sends its resource check into a loop that runs out of memory.
     "cl_allowdownload 1",
+    // A server may name an HTTP address for those downloads (sv_downloadurl), but this engine's HTTP goes out as a
+    // WebSocket, which no HTTP server answers: each file waited out the 45-second timeout before the engine asked the
+    // server itself, and a join with a few such files looked stuck. Now it asks the server after two seconds.
+    `http_timeout ${HTTP_TIMEOUT}`,
     // The engine runs in developer mode so its log names what it's doing (see console.ts), and that mode prints its
     // warnings over the game as notify lines. This hides them; the log still gets them. (Its debug lines at the top
     // right, such as "delta frame is too old", aren't notify lines and still show in developer mode.)

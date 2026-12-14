@@ -3,6 +3,8 @@ import { serverCommits, serverPlugin, ships } from "./server-release.ts";
 
 const files: Record<string, string[]> = {
   server: ["apps/server/src/main/server.ts"],
+  gameClient: ["apps/client/src/main/main.ts"],
+  modeNames: ["apps/site/src/lib/servers.ts"],
   client: ["apps/web/components/game/overlay/Hud.tsx", "docs/game-client.md"],
   play: ["apps/play/src/page/main.tsx"],
   icons: ["apps/web/components/Icons.tsx"],
@@ -32,6 +34,11 @@ describe("Frag16 Server's releases", () => {
     expect(ships(files.icons!)).toBe(true);
     expect(ships(files.theme!)).toBe(true);
     expect(ships(files.licence!)).toBe(true);
+  });
+
+  it("counts commits to Frag16's game client, released with it, and the list helpers it shares with the site", () => {
+    expect(ships(files.gameClient!)).toBe(true);
+    expect(ships(files.modeNames!)).toBe(true);
   });
 
   it("leaves out the site, the registry and the docs", () => {

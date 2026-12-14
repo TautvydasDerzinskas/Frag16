@@ -10,6 +10,7 @@ import { flushSync } from "react-dom";
 import { adminKey } from "@/lib/game/adminKey";
 import { keepGuns, readGuns } from "@/lib/game/csdmGuns";
 import type { Loadout } from "@/lib/game/match/csdm";
+import type { ContentStore } from "@/lib/game/content/store";
 import { type Engine, stopEngine } from "@/lib/game/engine/boot";
 import { freeMouse } from "@/lib/game/engine/pointerLock";
 import { pageFullscreen, toggleFullscreen } from "@/lib/game/fullscreen";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/game/session";
 import { joinSetupFor, sprayPng } from "@/lib/game/setup/join";
 import { keepFps, type ProfileBook } from "@/lib/game/setup/profileBook";
+import { joinPassword } from "@/lib/game/setup/profiles";
 import type { PlaySetup } from "@/lib/game/setup/setup";
 import type { SlotCount, WaitStatus } from "@/lib/game/slotWait";
 import { openTransport, type BridgeTarget } from "@/lib/game/transport/open";
@@ -65,9 +67,11 @@ export type GameExit = {
 /**
  * The play setup, shown before joining (the play page): the player profiles kept in this browser, from which the
  * player picks who's playing and sets up the game (components/game/setup/PlayStart). Nothing loads or connects until
- * its Play. Without it the screen joins straight away as `name`.
+ * its Play. Without it the screen joins straight away as `name`. With `profile`, who's playing was picked before the
+ * screen opened (Frag16's game client, whose profiles hold their setup): it joins straight away as that profile, with
+ * `password` for a profile that asks for it each time.
  */
-export type GameSetup = { book: ProfileBook };
+export type GameSetup = { book: ProfileBook; profile?: { id: string; password?: string } };
 
 type Props = {
   server: GameServerInfo;
@@ -80,6 +84,8 @@ type Props = {
   countPlayers?: (signal: AbortSignal) => Promise<SlotCount | null>;
   /** Where the page serves map pictures from (@frag16/protocol/maps and /radar), for loading and the radar; or none. */
   pictures?: string;
+  /** Where game files are kept between joins: the browser's Cache Storage unless given (lib/game/session). */
+  store?: () => Promise<ContentStore>;
 };
 
 type Phase =
@@ -142,7 +148,7 @@ function FullscreenToggle() {
   );
 }
 
-export function GameScreen({ server, name, contentBase, bridge, exit, setup, countPlayers, pictures }: Props) {
+export function GameScreen({ server, name, contentBase, bridge, exit, setup, countPlayers, pictures, store }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | undefined>(undefined);
   const [match, setMatch] = useState<MatchLink | undefined>(undefined);
@@ -245,6 +251,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
       transport: link,
       setup: ready,
       adminKey: adminKey(pageStorage(), server.id),
+      store,
       signal: abort.signal,
       onStatus,
       // The engine left the match and shows its own console next. Our window covers the game at once, and the player
@@ -277,7 +284,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
         setPhase({ kind: "failed", message: describe(error) });
       },
     );
-  }, [bridge, contentBase, onMapChange, onStatus, ready, server.id, server.map, showFull]);
+  }, [bridge, contentBase, onMapChange, onStatus, ready, server.id, server.map, showFull, store]);
 
   // The profile's admin secret and password join with it, in place of the browser's secret.
   const onPlay = (picked: PlaySetup, picture: string | null, admin: JoinAdmin, profile: string) => {
@@ -297,6 +304,26 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
       ),
     );
   };
+
+  // Who's playing was picked before the screen opened: join as that profile, once, with its setup.
+  const startAs = useRef(setup?.profile);
+  useEffect(() => {
+    const as = startAs.current;
+    startAs.current = undefined;
+    if (!as || !setup) return;
+    const open = setup.book.open(as.id);
+    if (!open) {
+      setPhase({ kind: "failed", message: "That player profile is gone. Pick who's playing again." });
+      return;
+    }
+    onPlay(
+      open.setup,
+      open.picture,
+      { key: setup.book.adminKey(as.id), password: joinPassword(open.profile, as.password) },
+      as.id,
+    );
+    // oxlint-disable-next-line react/exhaustive-deps -- runs once, on the first render's canvas
+  }, []);
 
   const keepTrying = (refusal: ServerFull, count: SlotCount | null) => {
     const stop = new AbortController();
@@ -477,7 +504,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
           pictures={pictures}
         />
       )}
-      {phase.kind === "loading" && !ready && setup && (
+      {phase.kind === "loading" && !ready && setup && !setup.profile && (
         <PlayStart server={server} book={setup.book} contentBase={contentBase} exitHref={exit.href} onPlay={onPlay} />
       )}
       {phase.kind === "playing" && paused && (

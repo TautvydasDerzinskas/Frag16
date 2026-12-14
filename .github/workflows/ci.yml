@@ -2,8 +2,9 @@
 # tests, then a real server with bots on each. On both it also builds AMX Mod X and runs its checks in a server. Apple
 # Silicon is tested locally. It builds and checks Frag16 Server's Docker image too. On main, once all of that passed, it
 # releases Frag16 Server when the commits call for a new version (.releaserc.json): the desktop apps on a GitHub release
-# and the image, under one version, the image as latest too. Without a new version nothing is published. On main it also
-# deploys frag16.com once the checks pass.
+# and the image, under one version, the image as latest too. Frag16's game client (apps/client) goes on the same
+# release, with the same version, for Windows, macOS and Linux. Without a new version nothing is published. On main it
+# also deploys frag16.com once the checks pass.
 name: CI
 
 on:
@@ -11,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       desktop:
-        description: Also build the desktop apps (kept as workflow artifacts, not released)
+        description: Also build the desktop apps and the game client (kept as workflow artifacts, not released)
         type: boolean
         default: false
 
@@ -41,8 +42,12 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             apps/server/package-lock.json
+            apps/client/package-lock.json
       - run: npm ci
       - run: npm ci --prefix apps/server
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - run: npm ci --prefix apps/client
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
       - run: npm run lint
@@ -415,6 +420,71 @@ jobs:
           path: apps/server/${{ matrix.app }}
           retention-days: 7
 
+  # Frag16's game client, built from the release's tag with its version and added to the same draft release as the
+  # server apps, so releases/latest/download/ serves both. Its pages bundle the web app's game screen, so it needs the
+  # root's packages as well as its own. On a manual run with "desktop" ticked it's built from the branch and kept as
+  # workflow artifacts instead.
+  client:
+    name: Game client for ${{ matrix.system }}
+    needs: release
+    if: ${{ !cancelled() && (needs.release.outputs.version != '' || inputs.desktop) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: macOS
+            os: macos-15
+            app: release/*.dmg
+          - system: Windows
+            os: windows-latest
+            app: release/*.exe
+          - system: Linux
+            os: ubuntu-22.04
+            app: release/*.AppImage
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+    defaults:
+      run:
+        working-directory: apps/client
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.VERSION != '' && format('v{0}', env.VERSION) || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/client/package-lock.json
+      - run: npm ci
+        working-directory: .
+        env:
+          HUSKY: 0
+      - run: npm ci
+      - if: env.VERSION != ''
+        run: npm pkg set "version=$VERSION"
+      # Builds dist/ (the engine and the Counter-Strike client build come from npm and jsDelivr), then the installer;
+      # it isn't signed yet.
+      - run: npm run dist -- --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - if: env.VERSION != ''
+        run: gh release upload "v$VERSION" ${{ matrix.app }} --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: env.VERSION == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: frag16-client-${{ runner.os }}
+          path: apps/client/${{ matrix.app }}
+          retention-days: 7
+
   # The image of a release: its version, its minor and major lines, and latest.
   publish:
     name: Publish the Docker image
@@ -483,10 +553,10 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=frag16-server
 
-  # The release goes public once the apps and the image are in it.
+  # The release goes public once the apps, the game client and the image are in it.
   finish:
     name: Publish the release
-    needs: [release, desktop, publish]
+    needs: [release, desktop, client, publish]
     if: needs.release.outputs.version != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5

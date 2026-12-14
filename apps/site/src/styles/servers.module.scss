@@ -1,5 +1,5 @@
 // The server browser (design/server-list-modes.html, A): filters, the table with its sortable headers, mode icons and
-// map thumbnails, and the rows that become cards on phones.
+// map thumbnails, each row's Play menu (design/site-play-downloads.html, 1A), and the rows that become cards on phones.
 @use "@frag16/theme/scss" as *;
 
 $thumb-width: 48px;
@@ -151,7 +151,8 @@ $thumb-height: 30px;
         "name name"
         "map mode"
         "players players"
-        "address version";
+        "address version"
+        "play play";
       gap: 4px 12px;
       padding: 10px 12px;
       border-bottom: 1px solid var(--lo);
@@ -370,6 +371,118 @@ $thumb-height: 30px;
     align-self: center;
     justify-self: end;
   }
+}
+
+// Play ▾ ends each row, and each phone card at its full width.
+.play {
+  grid-area: play;
+  width: 1%;
+  text-align: right;
+
+  @include narrow {
+    width: auto;
+    padding-top: 4px !important;
+  }
+}
+
+.playButton {
+  svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  &[aria-expanded="true"] {
+    border-color: color-mix(in srgb, var(--accent) 55%, black) color-mix(in srgb, var(--accent) 55%, white)
+      color-mix(in srgb, var(--accent) 55%, white) color-mix(in srgb, var(--accent) 55%, black);
+    background: color-mix(in srgb, var(--accent) 88%, black);
+  }
+
+  @include narrow {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+.caret {
+  margin-left: -2px;
+  font-size: 9px;
+}
+
+// The menu: a popover, drawn like the game's drop-downs. The script places it under its button.
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 250px;
+  padding: 3px;
+  overflow: visible;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  box-shadow: var(--drop);
+  @include raised;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 10px;
+  color: var(--text);
+  text-decoration: none;
+
+  svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+
+  @include narrow {
+    padding-block: 10px;
+  }
+}
+
+a.item:hover,
+a.item:focus-visible {
+  background: var(--sel);
+  color: var(--sel-text);
+  outline: none;
+}
+
+.off {
+  color: var(--dim);
+  cursor: default;
+}
+
+.soon {
+  margin-left: auto;
+  padding: 0 5px;
+  background: var(--dim);
+  color: var(--on-accent);
+  font: bold 10px/15px var(--ui);
+  font-style: normal;
+}
+
+.rule {
+  margin: 3px 2px;
+  border-top: 1px solid var(--lo);
+  border-bottom: 1px solid var(--inner-hi);
+}
+
+.foot {
+  margin: 0;
+  padding: 5px 10px 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+// The client's downloads in the Join panel.
+.get {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .message {

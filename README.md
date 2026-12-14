@@ -5,9 +5,9 @@
   <img src="docs/assets/readme/logo-light.png" alt="Frag16" width="360">
 </picture>
 
-<h3>THE CLASSIC IS BACK.</h3>
+<h3>YOUR OWN CS 1.6 SERVER.</h3>
 
-<p>Host your server. Open your browser. Play.</p>
+<p>Self-hosted. Free. No account. The classic is back.</p>
 
 <p>
   <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest"><img src="https://img.shields.io/github/v/release/TautvydasDerzinskas/Frag16?label=release&color=857818" alt="Latest release"></a>
@@ -24,10 +24,12 @@
 Counter-Strike 1.6 is still one of the best shooters ever made, but hosting it used to mean dedicated server
 tools, config files and a plugin manager. Frag16 does that part for you.
 
-**Frag16 Self-hosted Server** runs a real Counter-Strike 1.6 server on your computer, a home server or a small VPS.
-You pick the map, the rules, the plugins and the bots on a clean control page, and press Start. Then press **Play**:
-the game opens in a browser tab and joins your server, with nothing to install. Friends on your network can join
-from their browsers too, and anyone can join with a Xash3D client once you open the game port.
+**Frag16 Self-hosted Server** runs a real Counter-Strike 1.6 server in one Docker container on a home server or a
+small VPS, or as a desktop app on your own computer. You pick the map, the rules, the plugins and the bots on a clean
+control page, and press Start. Then press **Play**: the game opens in a browser tab and joins your server, with
+nothing to install. Friends on your network can join from their browsers too. Once you open the game port, your
+server is listed on [frag16.com](https://frag16.com/servers) and anyone can join it with **Frag16's game client** or
+another Xash3D client.
 
 It's free, needs no account, and keeps working offline.
 
@@ -49,28 +51,26 @@ It's free, needs no account, and keeps working offline.
 ## Download
 
 <p align="center">
-  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-windows-x64.exe"><img src="docs/assets/readme/download-windows.png" width="196" alt="Download for Windows (x64 installer)"></a>
-  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-macos-arm64.dmg"><img src="docs/assets/readme/download-macos.png" width="196" alt="Download for macOS (Apple Silicon)"></a>
-  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-linux-x64.AppImage"><img src="docs/assets/readme/download-linux.png" width="196" alt="Download for Linux (x64 AppImage)"></a>
-  <a href="#host-with-docker"><img src="docs/assets/readme/download-docker.png" width="196" alt="Host with Docker: one container"></a>
+  <a href="#host-with-docker"><img src="docs/assets/readme/host-with-docker.png" width="600" alt="Host with Docker: self-hosted, recommended. One container: up to 8 servers, the control page and the browser play page"></a>
+</p>
+
+<p align="center"><b>Or run the server on your computer</b></p>
+
+<p align="center">
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-windows-x64.exe"><img src="docs/assets/readme/download-windows.png" width="196" alt="Download Frag16 Server for Windows (x64 installer)"></a>
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-macos-arm64.dmg"><img src="docs/assets/readme/download-macos.png" width="196" alt="Download Frag16 Server for macOS (Apple Silicon)"></a>
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-linux-x64.AppImage"><img src="docs/assets/readme/download-linux.png" width="196" alt="Download Frag16 Server for Linux (x64 AppImage)"></a>
+</p>
+
+<p align="center"><b>Play: Frag16's game client</b></p>
+
+<p align="center">
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-client-windows-x64.exe"><img src="docs/assets/readme/download-client-windows.png" width="196" alt="Download Frag16's game client for Windows (x64 installer)"></a>
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-client-macos-arm64.dmg"><img src="docs/assets/readme/download-client-macos.png" width="196" alt="Download Frag16's game client for macOS (Apple Silicon)"></a>
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-client-linux-x64.AppImage"><img src="docs/assets/readme/download-client-linux.png" width="196" alt="Download Frag16's game client for Linux (x64 AppImage)"></a>
 </p>
 
 <p align="center">All downloads, with release notes, are on the <a href="https://github.com/TautvydasDerzinskas/Frag16/releases">releases page</a>.</p>
-
-The desktop app runs the server on the computer it's installed on, and keeps hosting from the menu bar or system tray
-when you close its window. On the first run, **Set up server** downloads the engine; you point it at your own
-Counter-Strike 1.6 game files (a folder holding `valve/` and `cstrike/`).
-
-- **macOS** (Apple Silicon): the app isn't notarized yet, so the first time, right-click it and choose **Open**, or
-  allow it under **System Settings › Privacy & Security**.
-- **Windows** (x64): if SmartScreen stops the installer, choose **More info › Run anyway**.
-- **Linux** (x64): make the AppImage executable (`chmod +x frag16-server-linux-x64.AppImage`) and run it.
-
-The app doesn't update itself. When a new release is out, its **Updates** drawer (the bell, or the version in the
-status bar) offers this system's installer: quit the app and install the new one over it. The server's settings,
-engine and admins stay.
-
-No game files? The Docker image downloads them for you.
 
 ## Host with Docker
 
@@ -150,7 +150,8 @@ UDP; frag16.com checks over TCP that a server answers before it lists it.
    internet server list (its master servers) unless you set `FRAG16_LISTED=0`. frag16.com lists one only once it
    answers from the internet, checks it again every few minutes, and drops it when it stops; the list and the
    server's page say whether it's listed, or why not. Unlisted, friends still join by address.
-5. **Join from anywhere** with a [Xash3D FWGS client with CS16Client](https://github.com/FWGS/cs16-client#installation):
+5. **Join from anywhere** with [Frag16's game client](#play-with-frag16s-game-client): **Play** on your server on
+   frag16.com's list. Or with a [Xash3D FWGS client with CS16Client](https://github.com/FWGS/cs16-client#installation):
    `connect <your public IP>:27015` in its console, with the server's own port. Steam's Counter-Strike 1.6 can't
    join Xash3D servers.
 
@@ -187,10 +188,38 @@ up to keep them. The servers that were running when the container stopped start 
 
 More detail is in [apps/server/README.md](apps/server/README.md#docker).
 
+## The desktop app
+
+The desktop app runs the server on the computer it's installed on, and keeps hosting from the menu bar or system tray
+when you close its window. On the first run, **Set up server** downloads the engine; you point it at your own
+Counter-Strike 1.6 game files (a folder holding `valve/` and `cstrike/`).
+
+- **macOS** (Apple Silicon): the app isn't notarized yet, so the first time, right-click it and choose **Open**, or
+  allow it under **System Settings › Privacy & Security**.
+- **Windows** (x64): if SmartScreen stops the installer, choose **More info › Run anyway**.
+- **Linux** (x64): make the AppImage executable (`chmod +x frag16-server-linux-x64.AppImage`) and run it.
+
+The app doesn't update itself. When a new release is out, its **Updates** drawer (the bell, or the version in the
+status bar) offers this system's installer: quit the app and install the new one over it. The server's settings,
+engine and admins stay.
+
+No game files? The Docker image downloads them for you.
+
+## Play with Frag16's game client
+
+Frag16's game client plays on every server on [frag16.com's list](https://frag16.com/servers), with Frag16's own HUD,
+scoreboard, menus and radar. On its first run it uses Half-Life from your Steam library, or downloads the game files
+from Steam (anonymously, about 600 MB), then Frag16's map pack. Pick your profile, press **Next**, and join a server.
+On frag16.com, **Play › Play on downloaded client** on any server opens it in the client
+(`frag16://<address>:<port>`).
+
+Its installers aren't signed yet either, so the same first-run steps as the desktop app's apply. More in
+[the client's docs](https://frag16.com/docs/client/) and [apps/client/README.md](apps/client/README.md).
+
 ## Features
 
-- **A real Counter-Strike 1.6 server**: Xash3D FWGS with ReGameDLL, Metamod-P and AMX Mod X, on Windows, macOS,
-  Linux and Docker
+- **A real Counter-Strike 1.6 server**: Xash3D FWGS with ReGameDLL, Metamod-P and AMX Mod X, in Docker or on
+  Windows, macOS and Linux
 - **One control page**: start and stop, change the map live, map rotation, the console and the player list, with a
   phone layout
 - **Plugins built in**: Ultimate Sounds, StatsX (`/rank`, `/top15`), vote kick, grenade drops and admins, plus a
@@ -202,7 +231,8 @@ More detail is in [apps/server/README.md](apps/server/README.md#docker).
   applied without a restart
 - **Admins without Steam**: owners, admins and moderators by invite code, with an in-game menu (F2) to kick, ban,
   slap, change the map and start votes
-- **Play in the browser**: the full game in a tab, joined to your server, nothing to install
+- **Play anywhere**: the full game in a browser tab, joined to your server with nothing to install, or Frag16's
+  game client on any server frag16.com lists
 - **Private, local or listed**: this computer only, your network, or the internet on frag16.com's server list and
   Xash3D's master servers
 

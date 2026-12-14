@@ -1,7 +1,7 @@
 // Valve's game data when one container runs several servers: one folder, read only to each, downloaded from Steam once
 // for all of them. A server's page that asks while the download runs waits for that one rather than starting another.
 import type { LogLevel, Progress } from '../shared/types.ts'
-import { hasGameData } from './launch.ts'
+import { hasGameData } from './game-folder.ts'
 import { downloadGame } from './steam.ts'
 
 type Log = (message: string, level?: LogLevel) => void

@@ -107,6 +107,34 @@ describe("full screen", () => {
     expect(left).toEqual([false]);
   });
 
+  it("enters full screen with Esc kept, and leaves a page that's full screen already as it is", async () => {
+    const p = page();
+    const full = fullscreenControl(p.host);
+    await full.enter();
+    expect(p.doc.fullscreenElement).not.toBeNull();
+    expect(full.locksEsc).toBe(true);
+    let asked = 0;
+    p.doc.documentElement.requestFullscreen = async () => void asked++;
+    const left: boolean[] = [];
+    full.onLeave((ours) => left.push(ours));
+    await full.enter();
+    // Where toggle would have left full screen, enter neither leaves nor asks again.
+    expect(p.doc.fullscreenElement).not.toBeNull();
+    expect(asked).toBe(0);
+    expect(left).toEqual([]);
+    expect(p.locks).toEqual([LOCKED_KEYS]);
+    expect(p.unlocks()).toBe(0);
+  });
+
+  it("stays out of full screen, unlocked, when the browser refuses to enter", async () => {
+    const p = page({ refuse: true });
+    const full = fullscreenControl(p.host);
+    await expect(full.enter()).resolves.toBeUndefined();
+    expect(p.doc.fullscreenElement).toBeNull();
+    expect(p.locks).toEqual([]);
+    expect(full.locksEsc).toBe(false);
+  });
+
   it("doesn't count a refused exit as ours the next time full screen ends", async () => {
     const p = page();
     const full = fullscreenControl(p.host);
