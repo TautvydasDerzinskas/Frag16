@@ -26,7 +26,6 @@ reviews:
   path_filters:
     # Generated or tool-owned files
     - "!**/package-lock.json"
-    - "!packages/protocol/json-schema/**"
     # Design option pages: one-off HTML mock-ups with embedded images and fonts, not product code.
     - "!design/**"
 
@@ -67,9 +66,9 @@ reviews:
 
     - path: "packages/protocol/**"
       instructions: |
-        The wire contract between the web platform and Frag16 Server hosts, also exported as JSON Schema for Frag16 Server.
-        Flag changes that break hosts already running an older Frag16 Server (removed or renamed fields, narrowed types,
-        new required fields) unless the change versions the message.
+        The contracts between Frag16 Server, frag16.com's registry Worker and site, and the web client (the content
+        manifest, player names). Flag changes that break servers already running an older Frag16 Server (removed or
+        renamed fields, narrowed types, new required fields) unless the change versions the message.
 
     - path: "apps/server/**"
       instructions: |

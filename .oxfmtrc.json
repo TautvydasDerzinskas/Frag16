@@ -2,14 +2,7 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 120,
   "sortPackageJson": false,
-  "ignorePatterns": [
-    "design/**",
-    "**/*.md",
-    "**/*.html",
-    "apps/server/native/**",
-    "apps/server/build/**",
-    "packages/protocol/json-schema/**"
-  ],
+  "ignorePatterns": ["design/**", "**/*.md", "**/*.html", "apps/server/native/**", "apps/server/build/**"],
   "overrides": [
     {
       "files": ["apps/server/**"],

@@ -14,7 +14,7 @@ to do to fit in is tracked in `index-todo.html`. Rules for changing the code are
 | `apps/play` | The play page the Docker image serves at `/play/`: the web client's game screen joining the image's server, and its server side (content and the WebSocket bridge). |
 | `apps/registry` | frag16.com's server list: a Cloudflare Worker with D1 that listed servers register with, and that checks them every few minutes. It serves the site too. |
 | `apps/site` | frag16.com's pages: an Astro site built to static files (Home, Servers, Host a server, Docs). |
-| `packages/protocol` | Zod schemas and constants shared by everything, plus the JSON Schema export for the server app. |
+| `packages/protocol` | Zod schemas and constants shared by everything: the registry's routes and payloads, the content manifest, player names. |
 | `packages/theme` | The Retro Panel theme in SCSS (tokens, mixins, primitives, the app shell), and the festive logo (`src/festive`): the days, their drawings and the card, shared by Frag16 Server and the site. |
 | `tools/dev-content`, `tools/dev-bridge` | Development-only file server, game server launcher and WebSocket-to-UDP bridge for the web client. |
 | `tools/map-pictures` | Renders the stock maps' pictures for the server list and the loading screen from a game folder (below). |

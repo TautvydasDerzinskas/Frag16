@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { MapName } from "./host";
+
+/** A map's name, as a server sends it: letters, digits, `_`, `-` and `.`, at most 32. */
+export const MapName = z.string().regex(/^[A-Za-z0-9_\-.]{1,32}$/);
 
 /**
  * A game file path under the engine's read-only root: `valve/...` or `cstrike/...`, forward slashes, no `..`,
