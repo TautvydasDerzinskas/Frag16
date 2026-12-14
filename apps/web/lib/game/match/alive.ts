@@ -45,3 +45,24 @@ export function aliveCount(
   }
   return { zombie: false, T, CT };
 }
+
+/** Past this many players a team's count joins its pips, which would take counting otherwise. */
+export const PIPS_COUNTED = 8;
+/** Past this many the pips draw thinner, so a full side stays beside its score. */
+export const PIPS_THIN = 10;
+
+/**
+ * A team's pips beside its score (design/hud-scale-alive.html, look B): one a player, lit while alive and an outline
+ * once dead, the living nearest the clock; the count beside them past PIPS_COUNTED players.
+ */
+export type Pips = { lit: number; out: number; count: number | null; thin: boolean };
+
+export function pips(side: Side): Pips {
+  const lit = Math.max(0, Math.min(side.alive, side.players));
+  return {
+    lit,
+    out: Math.max(0, side.players - lit),
+    count: side.players > PIPS_COUNTED ? lit : null,
+    thin: side.players > PIPS_THIN,
+  };
+}

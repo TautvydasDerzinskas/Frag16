@@ -453,6 +453,36 @@ $game-orange: rgb(255 160 0);
     text-shadow: none;
   }
 
+  // Each team's players beside its score (design/hud-scale-alive.html, look B): a pip each, lit while alive and an
+  // outline once dead, the living nearest the clock; the count joins them on a big team, and a full side's are thinner.
+  .alivePips {
+    display: flex;
+    gap: hud(2);
+    align-items: center;
+  }
+
+  .alivePip {
+    inline-size: hud(5);
+    block-size: hud(13);
+    border-radius: hud(1.5);
+    background: currentcolor;
+  }
+
+  .alivePipOut {
+    background: none;
+    box-shadow: inset 0 0 0 hud(1) currentcolor;
+    opacity: 0.45;
+  }
+
+  .alivePipsThin .alivePip {
+    inline-size: hud(3);
+  }
+
+  .aliveCount {
+    margin-inline: hud(2);
+    font-size: hud(12);
+  }
+
   .clock {
     font-size: hud(13);
     min-inline-size: 3.2em;

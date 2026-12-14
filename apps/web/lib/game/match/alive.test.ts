@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aliveCount } from "./alive";
+import { aliveCount, pips, PIPS_COUNTED, PIPS_THIN } from "./alive";
 import type { TeamName } from "./messages";
 import { apply, initialState, type MatchState } from "./state";
 import { SLOTS } from "./zombie";
@@ -93,5 +93,33 @@ describe("the players alive on each side", () => {
     // A zombie killed for good.
     s = run(s, death(5, 2), attrib(2, true), slot(SLOTS.zombies, 1));
     expect(count(s)).toMatchObject({ T: { alive: 1, players: 1 }, CT: { alive: 3, players: 3 } });
+  });
+});
+
+describe("a team's pips beside its score", () => {
+  it("lights one for each living player and outlines the dead", () => {
+    expect(pips({ alive: 3, players: 5 })).toEqual({ lit: 3, out: 2, count: null, thin: false });
+    expect(pips({ alive: 0, players: 4 })).toEqual({ lit: 0, out: 4, count: null, thin: false });
+    expect(pips({ alive: 0, players: 0 })).toEqual({ lit: 0, out: 0, count: null, thin: false });
+  });
+
+  it("adds the count past eight players, and draws thinner past ten", () => {
+    expect(pips({ alive: 8, players: PIPS_COUNTED })).toMatchObject({ count: null });
+    expect(pips({ alive: 6, players: PIPS_COUNTED + 1 })).toMatchObject({ lit: 6, out: 3, count: 6, thin: false });
+    expect(pips({ alive: 12, players: 15 })).toEqual({ lit: 12, out: 3, count: 12, thin: true });
+    expect(pips({ alive: 10, players: PIPS_THIN })).toMatchObject({ thin: false });
+  });
+
+  it("never lights more pips than the side has players", () => {
+    // Zombie Plague counts only the living, and a count can run ahead of the scoreboard for a moment.
+    expect(pips({ alive: 6, players: 5 })).toEqual({ lit: 5, out: 0, count: null, thin: false });
+  });
+
+  it("gives the round's sides from the match", () => {
+    const { T, CT } = aliveCount(run(round(), death(4, 2)).players, null);
+    expect([pips(T), pips(CT)]).toEqual([
+      { lit: 2, out: 1, count: null, thin: false },
+      { lit: 2, out: 0, count: null, thin: false },
+    ]);
   });
 });
