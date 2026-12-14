@@ -1,0 +1,14 @@
+{
+  "name": "@frag16/readme-art",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Makes the README's screenshot slideshows, their thumbnails and its cards from the site's screenshots (apps/site/src/assets/shots), and writes the screenshot tables into README.md.",
+  "scripts": {
+    "art": "tsx src/cli.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "sharp": "0.35.6"
+  }
+}

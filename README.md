@@ -10,11 +10,23 @@
 <p>Self-hosted. Free. No account. The classic is back.</p>
 
 <p>
-  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest"><img src="https://img.shields.io/github/v/release/TautvydasDerzinskas/Frag16?label=release&color=857818" alt="Latest release"></a>
+  <a href="https://frag16.com/"><img src="https://img.shields.io/badge/Frag16.com-857818?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMTAiPjxjaXJjbGUgY3g9IjY0IiBjeT0iNjQiIHI9IjQ2Ii8%2BPHBhdGggZD0iTTY0IDR2MjRNNjQgMTAwdjI0TTQgNjRoMjRNMTAwIDY0aDI0Ii8%2BPC9nPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik00NiA0Mkg1N1Y4Nkg0NlY1NEgzOVY0OVoiLz48cGF0aCBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik05MCA0Mkg3MEw2NCA0OFY4MEw3MCA4Nkg4NEw5MCA4MFY2NEw4NCA1OEg3M1Y1MUg5MFpNNzMgNjdIODFWNzdINzNaIi8%2BPC9zdmc%2B" alt="Frag16.com"></a>
+  <a href="https://frag16.com/servers/"><img src="https://img.shields.io/badge/Servers-4c5844" alt="Servers"></a>
+  <a href="https://frag16.com/downloads/"><img src="https://img.shields.io/badge/Downloads-4c5844" alt="Downloads"></a>
+  <a href="https://frag16.com/docs/"><img src="https://img.shields.io/badge/Docs-4c5844" alt="Docs"></a>
+  <a href="docs/FEATURES.md"><img src="https://img.shields.io/badge/Features-4c5844" alt="Features"></a>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chip-divider-dark.svg"><img src="docs/assets/readme/chip-divider-light.svg" width="13" height="20" alt=""></picture>
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest"><img src="https://img.shields.io/github/v/release/TautvydasDerzinskas/Frag16?label=Release&color=857818" alt="Latest release"></a>
   <a href="https://github.com/TautvydasDerzinskas/Frag16/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/TautvydasDerzinskas/Frag16/ci.yml?branch=main&label=CI" alt="CI on main"></a>
-  <a href="https://github.com/TautvydasDerzinskas/Frag16/pkgs/container/frag16-server"><img src="https://img.shields.io/badge/Docker-frag16--server-4c5844?logo=docker&logoColor=white" alt="Docker image"></a>
-  <img src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-4c5844" alt="Windows, macOS and Linux">
+  <a href="https://github.com/TautvydasDerzinskas/Frag16/pkgs/container/frag16-server"><img src="https://img.shields.io/badge/Docker-frag16--server-4c5844?logo=docker&logoColor=white" alt="Docker image: frag16-server"></a>
+  <a href="https://frag16.com/downloads/"><img src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-4c5844" alt="Windows, macOS and Linux"></a>
   <a href="https://github.com/sponsors/TautvydasDerzinskas"><img src="https://img.shields.io/badge/Sponsor-c4b550?logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
+</p>
+
+<p>
+  <a href="https://frag16.com/servers/"><img src="https://img.shields.io/badge/%E2%96%B6%20Play%20CS%201.6%20in%20your%20browser-958831" alt="Play CS 1.6 in your browser, on frag16.com"></a>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/chip-divider-dark.svg"><img src="docs/assets/readme/chip-divider-light.svg" width="13" height="20" alt=""></picture>
+  Nothing to install: pick a server on frag16.com and press <b>Play</b>
 </p>
 
 </div>
@@ -28,58 +40,112 @@ tools, config files and a plugin manager. Frag16 does that part for you.
 small VPS, or as a desktop app on your own computer. You pick the map, the rules, the plugins and the bots on a clean
 control page, and press Start. Then press **Play**: the game opens in a browser tab and joins your server, with
 nothing to install. Friends on your network can join from their browsers too. Once you open the game port, your
-server is listed on [frag16.com](https://frag16.com/servers) and anyone can join it with **Frag16's game client** or
-another Xash3D client.
+server is listed on [frag16.com](https://frag16.com/servers/), where anyone can play it in the browser, in
+[Frag16's game client](docs/client-app.md) or in another Xash3D client.
 
 It's free, needs no account, and keeps working offline.
 
 ## Screenshots
 
+Each slideshow goes through the pictures beside it. Click a picture to open it full size.
+
+### Docker: the control page
+
+<!-- readme-art:docker -->
+<table>
+  <tr>
+    <td><img src="docs/assets/readme/slides/docker.webp" width="485" alt="The control page, a screen at a time: Servers, Server, Console, Players, Maps, Plugins, Settings and Play"></td>
+    <td align="center">
+      <a href="apps/site/src/assets/shots/control/servers.webp"><img src="docs/assets/readme/thumbs/docker-servers.webp" width="133" alt="Servers: Every server in the container, with its map, players and port"></a>
+      <a href="apps/site/src/assets/shots/control/server.webp"><img src="docs/assets/readme/thumbs/docker-server.webp" width="133" alt="Server: Change the map live; players, uptime and the console's latest lines"></a><br>
+      <a href="apps/site/src/assets/shots/control/console.webp"><img src="docs/assets/readme/thumbs/docker-console.webp" width="133" alt="Console: The live console, and any server command"></a>
+      <a href="apps/site/src/assets/shots/control/players.webp"><img src="docs/assets/readme/thumbs/docker-players.webp" width="133" alt="Players: Who's on, their role and score; kick, ban or make someone an admin"></a><br>
+      <a href="apps/site/src/assets/shots/control/maps.webp"><img src="docs/assets/readme/thumbs/docker-maps.webp" width="133" alt="Maps: The map rotation, in order, with minutes for each map"></a>
+      <a href="apps/site/src/assets/shots/control/plugins.webp"><img src="docs/assets/readme/thumbs/docker-plugins.webp" width="133" alt="Plugins: Ultimate Sounds, StatsX, vote kick and the game modes, one switch each"></a><br>
+      <a href="apps/site/src/assets/shots/control/settings.webp"><img src="docs/assets/readme/thumbs/docker-settings.webp" width="133" alt="Settings: Name, starting map, players, game rules, bots and admins"></a>
+      <a href="apps/site/src/assets/shots/control/play.webp"><img src="docs/assets/readme/thumbs/docker-play.webp" width="133" alt="Play: Play it in a browser tab, after choosing a name, spray, crosshair and graphics"></a>
+    </td>
+  </tr>
+</table>
+<!-- /readme-art:docker -->
+
+### Server app
+
+<!-- readme-art:server-app -->
+<table>
+  <tr>
+    <td><img src="docs/assets/readme/slides/server-app.webp" width="555" alt="Frag16 Server's desktop app on Windows, macOS and Linux: the Server tab, Plugins and Bots"></td>
+    <td align="center">
+      <a href="apps/site/src/assets/shots/apps/server-windows.webp"><img src="docs/assets/readme/thumbs/server-app-server.webp" width="200" alt="Server (Windows): Online on de_dust2 with 12 bots: uptime, the next map and the console"></a><br>
+      <a href="apps/site/src/assets/shots/apps/server-macos.webp"><img src="docs/assets/readme/thumbs/server-app-plugins.webp" width="200" alt="Plugins (macOS): Ultimate Sounds, StatsX, vote kick and the game modes, one switch each"></a><br>
+      <a href="apps/site/src/assets/shots/apps/server-linux.webp"><img src="docs/assets/readme/thumbs/server-app-bots.webp" width="200" alt="Bots (Linux): Bots fill the server to 12 and leave as people join; their skill and team"></a>
+    </td>
+  </tr>
+</table>
+<!-- /readme-art:server-app -->
+
+### Game client
+
+<!-- readme-art:client -->
+<table>
+  <tr>
+    <td><img src="docs/assets/readme/slides/client.webp" width="527" alt="Frag16's game client: profiles, a profile's settings and frag16.com's servers, then Classic, Zombie Plague and Warcraft 3 in game"></td>
+    <td align="center">
+      <a href="apps/site/src/assets/shots/apps/client-macos.webp"><img src="docs/assets/readme/thumbs/client-profiles.webp" width="112" alt="Who's playing? (macOS): Each player on the computer has a profile: pick yours, then Next"></a>
+      <a href="apps/site/src/assets/shots/apps/client-linux.webp"><img src="docs/assets/readme/thumbs/client-profile-settings.webp" width="112" alt="Profile settings (Linux): A profile's spray, crosshair, controls and graphics"></a><br>
+      <a href="apps/site/src/assets/shots/apps/client-windows.webp"><img src="docs/assets/readme/thumbs/client-servers.webp" width="112" alt="Servers (Windows): Every server on frag16.com, by game mode, with its ping"></a>
+      <a href="apps/site/src/assets/shots/game/classic-mega-kill.webp"><img src="docs/assets/readme/thumbs/client-classic-mega-kill.webp" width="112" alt="Classic (de_dust2): Ultimate Sounds calls a mega kill as a teammate fires an M4A1"></a><br>
+      <a href="apps/site/src/assets/shots/game/classic-bomb-planted.webp"><img src="docs/assets/readme/thumbs/client-classic-bomb-planted.webp" width="112" alt="Classic (de_dust2): The bomb is planted at A, dual Elites drawn"></a>
+      <a href="apps/site/src/assets/shots/game/classic-multi-kill.webp"><img src="docs/assets/readme/thumbs/client-classic-multi-kill.webp" width="112" alt="Classic (de_dust2): A multi kill, a Steyr AUG and the round timer counting the bomb"></a><br>
+      <a href="apps/site/src/assets/shots/game/zombie-infected.webp"><img src="docs/assets/readme/thumbs/client-zombie-infected.webp" width="112" alt="Zombie Plague: You're infected: choose a zombie class"></a>
+      <a href="apps/site/src/assets/shots/game/zombie-night-vision.webp"><img src="docs/assets/readme/thumbs/client-zombie-night-vision.webp" width="112" alt="Zombie Plague: Zombies charge the last human, seen through night vision"></a><br>
+      <a href="apps/site/src/assets/shots/game/war3-killing-spree.webp"><img src="docs/assets/readme/thumbs/client-war3-killing-spree.webp" width="112" alt="Warcraft 3: A killing spree wins the round, and the Orcish Horde earns 20 XP"></a>
+      <a href="apps/site/src/assets/shots/game/war3-select-race.webp"><img src="docs/assets/readme/thumbs/client-war3-select-race.webp" width="112" alt="Warcraft 3: Choosing a race: Undead, Human, Orc or Night Elf, or a hero"></a>
+    </td>
+  </tr>
+</table>
+<!-- /readme-art:client -->
+
+## Features
+
+- **[A real CS 1.6 server](docs/FEATURES.md#a-real-counter-strike-16-server)**: Xash3D FWGS with ReGameDLL, Metamod-P
+  and AMX Mod X, in Docker or on your computer
+- **[One control page](docs/FEATURES.md#the-control-page)**: up to 8 servers, the map live, the console and the
+  players, on a phone too
+- **[Game modes](docs/FEATURES.md#game-modes)**: Zombie Plague, Warcraft 3, CSDM and GunGame, one switch each
+- **[Plugins built in](docs/FEATURES.md#plugins)**: Ultimate Sounds, StatsX, vote kick, grenade drops and more
+- **[Bots that make room](docs/FEATURES.md#bots-and-game-rules)**: they fill the server and leave as people join
+- **[Admins without Steam](docs/FEATURES.md#admins-without-steam)**: invite codes, and a menu in the game
+- **[Play anywhere](docs/FEATURES.md#play-in-the-browser)**: in a browser tab, or in
+  [Frag16's game client](docs/FEATURES.md#frag16s-game-client)
+- **[Private, local or listed](docs/FEATURES.md#private-local-or-listed)**: your computer, your network, or
+  frag16.com's server list
+
+**[More features…](docs/FEATURES.md)**
+
+## Installation
+
+<!-- readme-art:cards-install -->
 <p align="center">
-  <img src="docs/assets/readme/dashboard.png" width="810" alt="The control page: map, players, uptime, the live console and the server's status">
+  <a href="#host-with-docker"><img src="docs/assets/readme/cards/docker.webp" width="263" alt="Host with Docker: recommended. One container: up to 8 servers, the control page and browser play. The steps are below"></a>
+  <a href="docs/server-app.md"><img src="docs/assets/readme/cards/server-app.webp" width="263" alt="Frag16 Server app for Windows, macOS and Linux: host from your own computer. Downloads and guide"></a>
+  <a href="docs/client-app.md"><img src="docs/assets/readme/cards/client.webp" width="263" alt="Frag16's game client for Windows, macOS and Linux: play any server on frag16.com. Downloads and guide"></a>
 </p>
+<!-- /readme-art:cards-install -->
 
-<p align="center">
-  <img src="docs/assets/readme/plugins.png" width="400" alt="Plugins: Ultimate Sounds, StatsX, vote kick, grenade drops, admins, and the Zombie Plague and Warcraft 3 game modes">
-  <img src="docs/assets/readme/settings.png" width="400" alt="Game rules: friendly fire, round, freeze and buy time, start money, all talk and more">
-</p>
+Docker is the way to host: one container runs up to 8 servers, the control page and browser play. The
+[server app](docs/server-app.md) hosts one server from your own computer, and the [game client](docs/client-app.md)
+plays any server frag16.com lists. Every download is also on [frag16.com](https://frag16.com/downloads/) and the
+[releases page](https://github.com/TautvydasDerzinskas/Frag16/releases).
 
-<p align="center">
-  <img src="docs/assets/readme/play.jpg" width="810" alt="Counter-Strike 1.6 in the browser on de_dust2, with Frag16's HUD">
-</p>
-
-## Download
-
-<p align="center">
-  <a href="#host-with-docker"><img src="docs/assets/readme/host-with-docker.png" width="600" alt="Host with Docker: self-hosted, recommended. One container: up to 8 servers, the control page and the browser play page"></a>
-</p>
-
-<p align="center"><b>Or run the server on your computer</b></p>
-
-<p align="center">
-  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-windows-x64.exe"><img src="docs/assets/readme/download-windows.png" width="196" alt="Download Frag16 Server for Windows (x64 installer)"></a>
-  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-macos-arm64.dmg"><img src="docs/assets/readme/download-macos.png" width="196" alt="Download Frag16 Server for macOS (Apple Silicon)"></a>
-  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-linux-x64.AppImage"><img src="docs/assets/readme/download-linux.png" width="196" alt="Download Frag16 Server for Linux (x64 AppImage)"></a>
-</p>
-
-<p align="center"><b>Play: Frag16's game client</b></p>
-
-<p align="center">
-  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-client-windows-x64.exe"><img src="docs/assets/readme/download-client-windows.png" width="196" alt="Download Frag16's game client for Windows (x64 installer)"></a>
-  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-client-macos-arm64.dmg"><img src="docs/assets/readme/download-client-macos.png" width="196" alt="Download Frag16's game client for macOS (Apple Silicon)"></a>
-  <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-client-linux-x64.AppImage"><img src="docs/assets/readme/download-client-linux.png" width="196" alt="Download Frag16's game client for Linux (x64 AppImage)"></a>
-</p>
-
-<p align="center">All downloads, with release notes, are on the <a href="https://github.com/TautvydasDerzinskas/Frag16/releases">releases page</a>.</p>
-
-## Host with Docker
+### Host with Docker
 
 Everything runs in **one container**: up to 8 game servers (Xash3D FWGS with ReGameDLL, Metamod-P, AMX Mod X and
 YaPB bots), the control page and the browser play page. There's no database or second service to set up.
 
 **You need** an x64 (amd64) machine with Docker and about 2 GB of free disk. Linux is the supported host: a home
 server or a small VPS is plenty. Docker Desktop on Windows and Intel Macs runs it too; Apple Silicon Macs can only
-emulate it, so use the desktop app there.
+emulate it, so use the [server app](docs/server-app.md) there.
 
 1. **Start it.** Run the install script on the machine: it checks for Docker and its Compose plugin, writes the
    `compose.yaml` below into `./frag16` and starts it ([read it](apps/site/public/install.sh)).
@@ -128,7 +194,7 @@ emulate it, so use the desktop app there.
    150 MB of game files from the container. The browser keeps them for next time when the page is on `localhost` or
    HTTPS; over plain HTTP on another address it downloads them again on each join.
 
-### Run several servers
+#### Run several servers
 
 One container runs up to 8 servers, say a Classic, a War3FT and a Zombie Plague one, all on the same page.
 **Add a server** on the list: choose its mode, name, port and players, and whether its rules, bots and maps start
@@ -141,7 +207,7 @@ publish** gives the lines for every server you have, then `docker compose up -d`
 servers share the game data and the version check; each keeps its own settings, maps, plugins, admins and console,
 the first where it always was in the volume and the others under `/data/servers/<number>/`.
 
-### Make it public
+#### Make it public
 
 Your servers stay on your own network until you let their game ports through. To let players on the internet in,
 open **only the game ports, 27015 to 27022 (or just those your servers use), for UDP and TCP**. Players join over
@@ -153,12 +219,13 @@ UDP; frag16.com checks over TCP that a server answers before it lists it.
    `sudo ufw allow 27015:27022/tcp` on Ubuntu.
 3. **Forward them at your router**: ports 27015 to 27022, UDP and TCP, to the machine's address on your network. On
    a VPS there's no router; check your provider's firewall rules instead.
-4. **Get listed.** Each server shows up on [frag16.com's server list](https://frag16.com/servers) and in Xash3D's
+4. **Get listed.** Each server shows up on [frag16.com's server list](https://frag16.com/servers/) and in Xash3D's
    internet server list (its master servers) unless you set `FRAG16_LISTED=0`. frag16.com lists one only once it
    answers from the internet, checks it again every few minutes, and drops it when it stops; the list and the
    server's page say whether it's listed, or why not. Unlisted, friends still join by address.
-5. **Join from anywhere** with [Frag16's game client](#play-with-frag16s-game-client): **Play** on your server on
-   frag16.com's list. Or with a [Xash3D FWGS client with CS16Client](https://github.com/FWGS/cs16-client#installation):
+5. **Join from anywhere**: **Play** on your server on frag16.com's list plays it in the browser or in
+   [Frag16's game client](docs/client-app.md). Or use a
+   [Xash3D FWGS client with CS16Client](https://github.com/FWGS/cs16-client#installation):
    `connect <your public IP>:27015` in its console, with the server's own port. Steam's Counter-Strike 1.6 can't
    join Xash3D servers.
 
@@ -166,82 +233,18 @@ Never forward port 8080: that's the control page. If your router's WAN address d
 provider uses carrier-grade NAT and port forwarding can't reach you; a small VPS works instead. A server on a port
 outside 27015 to 27022 needs that port published, allowed and forwarded too, on UDP and TCP.
 
-### Keep the control page private
+#### Security and updates
 
-The control page has no sign-in yet: anyone who can open port 8080 can add, start, stop and reconfigure servers, type
-console commands and play from the browser. Publish it only to a network you trust, or bind it to the machine
-(`"127.0.0.1:8080:8080"`) and reach it through an SSH tunnel (`ssh -L 8080:localhost:8080 you@server`).
+The control page has no sign-in: anyone who can open port 8080 controls your servers. Keep it to a network you trust.
 
-Behind a reverse proxy (nginx, Caddy, Traefik), proxy to port 8080 and pass WebSocket upgrades through, since browser
-play uses a WebSocket at each server's `/servers/<number>/play/socket`. HTTPS on the proxy also lets the browser keep
-the game files between joins.
-
-### Updating and settings
-
-Frag16 Server checks GitHub for a new release at start and every 6 hours. The bell in the header, and the version at
-the end of the status bar, open **Updates**: whether a newer release is out, how to update, and what each release
-brought. Offline or on a LAN it says it couldn't check, and still shows the notes it read before.
-
-Run `docker compose pull && docker compose up -d`. Settings, the engine and the game data stay in the volume; back it
-up to keep them. The servers that were running when the container stopped start again with the new one. `latest` is always the newest release, and each release is also tagged with its version (such as
-`:0.1.0`) and its minor line (`:0.1`, which takes that line's fixes) to stay on one.
-
-| Variable | Default | What it does |
-| --- | --- | --- |
-| `FRAG16_LISTED` | listed | `0` keeps every server off frag16.com's list and Xash3D's master servers |
-| `FRAG16_REGISTRY` | frag16.com | `0` keeps a listed server off frag16.com's list only |
-| `FRAG16_GAME_DATA` | unset | `steam` downloads missing game data at start, for hosts that never open the page |
-| `FRAG16_WEB_PORT` | `8080` | The control page's TCP port inside the container |
+<!-- readme-art:cards-docker -->
+<p align="center">
+  <a href="docs/control-page-private.md"><img src="docs/assets/readme/cards/private.webp" width="400" alt="Keep the control page private: it has no sign-in. An SSH tunnel, or a reverse proxy with HTTPS"></a>
+  <a href="docs/updating-and-settings.md"><img src="docs/assets/readme/cards/updates.webp" width="400" alt="Updating and settings: how Frag16 Server tells you about a new release, how to update, and the container's variables"></a>
+</p>
+<!-- /readme-art:cards-docker -->
 
 More detail is in [apps/server/README.md](apps/server/README.md#docker).
-
-## The desktop app
-
-The desktop app runs the server on the computer it's installed on, and keeps hosting from the menu bar or system tray
-when you close its window. On the first run, **Set up server** downloads the engine; you point it at your own
-Counter-Strike 1.6 game files (a folder holding `valve/` and `cstrike/`).
-
-- **macOS** (Apple Silicon): the app isn't notarized yet, so the first time, right-click it and choose **Open**, or
-  allow it under **System Settings › Privacy & Security**.
-- **Windows** (x64): if SmartScreen stops the installer, choose **More info › Run anyway**.
-- **Linux** (x64): make the AppImage executable (`chmod +x frag16-server-linux-x64.AppImage`) and run it.
-
-The app doesn't update itself. When a new release is out, its **Updates** drawer (the bell, or the version in the
-status bar) offers this system's installer: quit the app and install the new one over it. The server's settings,
-engine and admins stay.
-
-No game files? The Docker image downloads them for you.
-
-## Play with Frag16's game client
-
-Frag16's game client plays on every server on [frag16.com's list](https://frag16.com/servers), with Frag16's own HUD,
-scoreboard, menus and radar. On its first run it uses Half-Life from your Steam library, or downloads the game files
-from Steam (anonymously, about 600 MB), then Frag16's map pack. Pick your profile, press **Next**, and join a server.
-On frag16.com, **Play › Play on downloaded client** on any server opens it in the client
-(`frag16://<address>:<port>`).
-
-Its installers aren't signed yet either, so the same first-run steps as the desktop app's apply. More in
-[the client's docs](https://frag16.com/docs/client/) and [apps/client/README.md](apps/client/README.md).
-
-## Features
-
-- **A real Counter-Strike 1.6 server**: Xash3D FWGS with ReGameDLL, Metamod-P and AMX Mod X, in Docker or on
-  Windows, macOS and Linux
-- **One control page**: start and stop, change the map live, map rotation, the console and the player list, with a
-  phone layout
-- **Plugins built in**: Ultimate Sounds, StatsX (`/rank`, `/top15`), vote kick, grenade drops and admins, plus a
-  welcome message and `/server` info
-- **Game modes**: Zombie Plague, Warcraft 3 Frozen Throne, CSDM (deathmatch) and GunGame, one switch each
-- **Bots that make room**: YaPB bots fill the server to the number you choose and leave as people join, from Newbie
-  to Godlike
-- **Game rules without config files**: friendly fire, round, freeze and buy time, start money, all talk and more,
-  applied without a restart
-- **Admins without Steam**: owners, admins and moderators by invite code, with an in-game menu (F2) to kick, ban,
-  slap, change the map and start votes
-- **Play anywhere**: the full game in a browser tab, joined to your server with nothing to install, or Frag16's
-  game client on any server frag16.com lists
-- **Private, local or listed**: this computer only, your network, or the internet on frag16.com's server list and
-  Xash3D's master servers
 
 ## Contributing
 
