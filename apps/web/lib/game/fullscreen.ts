@@ -1,9 +1,9 @@
 // Full screen for the game, and Esc inside it. A browser leaves full screen on Esc before the page hears the key, so
-// Esc closing a screen of ours (the admin bar, a menu) or opening the pause bar dropped the player out of full screen.
+// Esc closing a screen of ours (the admin bar, a menu) or opening the Esc menu dropped the player out of full screen.
 // Where the browser has the Keyboard Lock API (Chrome, Edge and Opera on a computer), entering full screen from the page
 // locks Esc to it: a press reaches our key handlers like any other key, and holding it down for two seconds still
 // leaves full screen, as the browser says on the way in. Elsewhere (Firefox, Safari) Esc still leaves full screen,
-// unheard; the game screen then opens its pause bar, since the player was most likely after a menu. Platform code with
+// unheard; the game screen then opens its Esc menu, since the player was most likely after a menu. Platform code with
 // the document and the keyboard passed in, so it is unit tested.
 
 /** The Keyboard Lock API (navigator.keyboard), which TypeScript's DOM library leaves out. */
@@ -35,9 +35,11 @@ export type Fullscreen = {
   readonly locksEsc: boolean;
   /**
    * Calls `left` each time full screen ends, with whether `toggle` left it: false when the player left some other way
-   * (Esc where it isn't locked, holding Esc where it is, the browser's own controls). Returns the unsubscribe.
+   * (Esc where it isn't locked, holding Esc where it is, the browser's own controls). `locked` says whether Esc was
+   * locked to the page until then: a press of it couldn't have ended full screen, so holding it, or the browser's
+   * controls, did. Returns the unsubscribe.
    */
-  onLeave(left: (ours: boolean) => void): () => void;
+  onLeave(left: (ours: boolean, locked: boolean) => void): () => void;
 };
 
 /** Full screen for a page; it watches the page's full screen from the start, for as long as the page lives. */
@@ -46,13 +48,14 @@ export function fullscreenControl(host: FullscreenHost): Fullscreen {
   // Set as `toggle` asks to leave, and cleared as full screen ends, whoever listens.
   let leaving = false;
   let locked = false;
-  const listeners = new Set<(ours: boolean) => void>();
+  const listeners = new Set<(ours: boolean, locked: boolean) => void>();
   doc.addEventListener("fullscreenchange", () => {
     if (doc.fullscreenElement) return;
     const ours = leaving;
+    const wasLocked = locked;
     leaving = false;
     locked = false;
-    for (const left of listeners) left(ours);
+    for (const left of listeners) left(ours, wasLocked);
   });
   async function enter(): Promise<void> {
     if (doc.fullscreenElement) return;

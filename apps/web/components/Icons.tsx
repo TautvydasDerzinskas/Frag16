@@ -27,6 +27,52 @@ export const FullscreenIcon = (p: P) => (
     <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
   </svg>
 );
+// The corner's Menu chip (design/pause-menu.html, corner option 1).
+export const MenuIcon = (p: P) => (
+  <svg {...base} strokeWidth={2} strokeLinecap="round" {...p}>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);
+// The Esc menu's icons (design/pause-menu.html, C).
+export const ExitFullscreenIcon = (p: P) => (
+  <svg {...base} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4" />
+  </svg>
+);
+export const PlayIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" />
+  </svg>
+);
+export const ShieldIcon = (p: P) => (
+  <svg {...base} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9.5-4.1-1.9-7-5.3-7-9.5V6z" />
+    <path d="M9 12l2 2 4-4" />
+  </svg>
+);
+export const LinkIcon = (p: P) => (
+  <svg {...base} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.2 1.2" />
+    <path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.2-1.2" />
+  </svg>
+);
+export const CheckIcon = (p: P) => (
+  <svg {...base} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+export const LeaveIcon = (p: P) => (
+  <svg {...base} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <path d="M13 4H5v16h8" />
+    <path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5" />
+  </svg>
+);
+export const PowerIcon = (p: P) => (
+  <svg {...base} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...p}>
+    <path d="M12 3.5v8" />
+    <path d="M6.6 7a7.5 7.5 0 1 0 10.8 0" />
+  </svg>
+);
 export const SearchIcon = (p: P) => (
   <svg {...base} strokeWidth={2} strokeLinecap="round" {...p}>
     <circle cx="11" cy="11" r="6" />

@@ -1,15 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { fullscreenShortcutLabel, isFullscreenShortcut, showFullscreenButton } from "./FullscreenButton";
+import { cornerChips, fullscreenShortcutLabel, isFullscreenShortcut } from "./CornerButtons";
 
 const keys = { code: "Enter", altKey: true, ctrlKey: false, metaKey: false, shiftKey: false };
 
-describe("full screen", () => {
-  it("shows the corner button only while the page isn't full screen, where the browser allows it", () => {
-    expect(showFullscreenButton(true, null)).toBe(true);
-    expect(showFullscreenButton(true, {} as Element)).toBe(false);
-    expect(showFullscreenButton(false, null)).toBe(false);
+describe("the corner buttons", () => {
+  const at = { fullscreen: false, canFullscreen: true, menu: true };
+
+  it("shows Menu and Full screen while the game is in a window", () => {
+    expect(cornerChips(at)).toEqual({ menu: true, fullscreen: true });
   });
 
+  it("shows neither while the page is full screen", () => {
+    expect(cornerChips({ ...at, fullscreen: true })).toEqual({ menu: false, fullscreen: false });
+  });
+
+  it("keeps Menu where the browser can't go full screen, as on an iPhone", () => {
+    expect(cornerChips({ ...at, canFullscreen: false })).toEqual({ menu: true, fullscreen: false });
+  });
+
+  it("shows only Full screen while there's no menu to open, as while the map loads", () => {
+    expect(cornerChips({ ...at, menu: false })).toEqual({ menu: false, fullscreen: true });
+  });
+});
+
+describe("full screen", () => {
   it("toggles on Alt+Enter alone, from either Enter key", () => {
     expect(isFullscreenShortcut(keys)).toBe(true);
     expect(isFullscreenShortcut({ ...keys, code: "NumpadEnter" })).toBe(true);

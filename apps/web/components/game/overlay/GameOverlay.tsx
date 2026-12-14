@@ -51,7 +51,7 @@ type Props = {
   radar?: RadarPicture;
   paused: boolean;
   onPause: () => void;
-  /** Counts the pause bar's Admin menu presses: each one opens the admin bar. */
+  /** Counts the Esc menu's Admin menu presses: each one opens the admin bar. */
   adminAsk: number;
   /** Gives the game the keyboard and the mouse back, as the admin bar closes. */
   onResume: () => void;
@@ -313,14 +313,14 @@ export function GameOverlay({
     };
   }, [link, openAdmin, run, step, store, toChat]);
 
-  // Pausing drops the line being typed; the pause bar has the keyboard.
+  // The Esc menu drops the line being typed; the menu has the keyboard.
   useEffect(() => {
     if (!paused || !chatRef.current) return;
     chatRef.current = null;
     setChat(null);
   }, [paused]);
 
-  // The pause bar's Admin menu button.
+  // The Esc menu's Admin menu tile.
   const asked = useRef(adminAsk);
   useEffect(() => {
     if (adminAsk === asked.current) return;

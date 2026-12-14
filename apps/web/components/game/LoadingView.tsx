@@ -25,7 +25,7 @@ type Props = {
   name: string;
   /** The map loading; null while a map change hasn't said which map is next. */
   map: string | null;
-  /** Joining: Cancel goes back to `href`. A map change mid-match: Leave server, as on the pause bar. */
+  /** Joining: Cancel goes back to `href`. A map change mid-match: Leave server, as in the Esc menu. */
   leave: { kind: "cancel"; href: string } | { kind: "leave"; onLeave: () => void };
   /** Where the page serves map pictures from (@frag16/protocol/maps); without it, the plain field. */
   pictures?: string;

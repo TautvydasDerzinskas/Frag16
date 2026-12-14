@@ -54,7 +54,7 @@ export type KeyResult = {
   scoreboard?: boolean;
   /** Open our chat box, saying to everyone or to the team. */
   chat?: ChatAudience;
-  /** Esc with nothing of ours open: the game screen's pause bar. */
+  /** Esc with nothing of ours open: the game screen's Esc menu. */
   pause?: boolean;
   /** Skin step: move the preview by this many looks. */
   preview?: -1 | 1;
@@ -90,8 +90,8 @@ export function digitOf(code: string): number | null {
 }
 
 /**
- * Esc as the pause bar has it, while it shows or where nothing of ours is open: a press opens or closes the bar, and
- * its repeats do nothing (holding Esc down is how a player leaves full screen where the page keeps Esc, and the bar
+ * Esc as the Esc menu has it, while it shows or where nothing of ours is open: a press opens or closes the menu, and
+ * its repeats do nothing (holding Esc down is how a player leaves full screen where the page keeps Esc, and the menu
  * stays open as they do). Neither reaches the game. Null for any other key, or a key up.
  */
 export function pauseEsc(code: string, type: string, repeat: boolean): "toggle" | "hold" | null {

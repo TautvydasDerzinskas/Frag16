@@ -1,5 +1,5 @@
 // Game screen, design C (design/game-screen.html): full-window canvas, loading view with the map name in
-// Courier New Bold and a bottom strip, a pause bar on Esc, and a window when joining fails.
+// Courier New Bold and a bottom strip, and a window when joining fails. The Esc menu has its own (GameMenu.module.scss).
 @use "@frag16/theme/scss" as theme;
 
 .game {
@@ -225,20 +225,25 @@
   }
 }
 
-// Esc: a small bar at the top, like design C's minibar, with the actions.
-// Top right, over the game and the loading view, while the page isn't full screen.
-$fullscreen-edge: 10px;
-$fullscreen-size: 34px;
+// The corner's chips, Menu and Full screen (CornerButtons.tsx): top right, over the game and the loading view, while
+// the page isn't full screen.
+$corner-edge: 10px;
+$corner-size: 34px;
 
-.fullscreen {
+.corner {
   position: absolute;
-  inset-block-start: $fullscreen-edge;
-  inset-inline-end: $fullscreen-edge;
+  inset-block-start: $corner-edge;
+  inset-inline-end: $corner-edge;
   z-index: 2;
+  display: flex;
+  gap: 8px;
+}
+
+.chip {
   display: flex;
   align-items: center;
   gap: 8px;
-  block-size: $fullscreen-size;
+  block-size: $corner-size;
   padding: 0 10px 0 8px;
   border: 0;
   border-radius: 6px;
@@ -246,8 +251,10 @@ $fullscreen-size: 34px;
   background: rgb(14 16 12 / 72%);
   box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
   color: #f2f4ee;
+  font: bold 12px var(--ui);
+  white-space: nowrap;
   cursor: pointer;
-  opacity: 0.8;
+  opacity: 0.85;
   transition:
     opacity 0.15s,
     background-color 0.15s;
@@ -257,65 +264,58 @@ $fullscreen-size: 34px;
     block-size: 18px;
   }
 
-  // The shortcut, so players can press it instead of aiming the mouse at the corner.
+  // The keys, so players can press them instead of aiming the mouse at the corner.
   kbd {
     padding: 1px 6px;
     border-radius: 4px;
     background: rgb(255 255 255 / 14%);
     font: bold 11px var(--mono);
-    white-space: nowrap;
-  }
-
-  &:hover,
-  &:focus-visible {
-    background: rgb(14 16 12 / 80%);
-    opacity: 1;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--accent-text);
-    outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
-}
 
-// While the button shows, it takes the game's top right corner: the HUD's kill feed starts under it
-// (overlay/Overlay.module.scss).
-.game:has(> .fullscreen) {
-  --corner-taken: #{$fullscreen-edge + $fullscreen-size + 8px};
-}
+  // No keys on a touch screen.
+  @media (hover: none) {
+    kbd {
+      display: none;
+    }
+  }
 
-.pause {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: calc(100% - 32px);
-  padding: 6px 8px 6px 12px;
-  transform: translateX(-50%);
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  box-shadow: var(--drop);
-  @include theme.raised;
-
-  @include theme.narrow {
-    flex-wrap: wrap;
+  // A narrow game (the HUD's own narrow width, the game filling the window): just the icons, clear of the score bar
+  // in the middle. Each chip keeps its name for screen readers and in its tooltip.
+  @media (max-width: 760px) {
+    inline-size: $corner-size;
     justify-content: center;
+    padding: 0;
+
+    span,
+    kbd {
+      display: none;
+    }
   }
 }
 
-.where {
-  min-width: 0;
-  color: var(--text-2);
-  @include theme.ellipsis;
+// While the game has the mouse, the chips can't be clicked: they stay, dimmer.
+.corner[data-taken] .chip {
+  opacity: 0.55;
+}
 
-  b {
-    color: #fff;
-  }
+.corner .chip:is(:hover, :focus-visible) {
+  background: rgb(14 16 12 / 86%);
+  opacity: 1;
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+// While the chips show, they take the game's top right corner: the HUD's kill feed starts under them
+// (overlay/Overlay.module.scss).
+.game:has(> .corner) {
+  --corner-taken: #{$corner-edge + $corner-size + 8px};
 }
 
 .end {

@@ -34,13 +34,13 @@ describe("game screen styles", () => {
     expect(rule(".picture")).toMatch(/object-fit:\s*cover/);
   });
 
-  it("keeps the HUD's kill feed under the full screen button while the button shows", () => {
-    const rule = (text: string, selector: string) =>
-      [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s?.trim() === selector)?.[2] ?? "";
-    const button = rule(css, ".fullscreen");
-    const top = Number(button.match(/inset-block-start:\s*(\d+)px/)?.[1]);
-    const height = Number(button.match(/block-size:\s*(\d+)px/)?.[1]);
-    const taken = Number(rule(css, ".game:has(> .fullscreen)").match(/--corner-taken:\s*(\d+)px/)?.[1]);
+  const rule = (text: string, selector: string) =>
+    [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s?.trim() === selector)?.[2] ?? "";
+
+  it("keeps the HUD's kill feed under the corner's chips while they show", () => {
+    const top = Number(rule(css, ".corner").match(/inset-block-start:\s*(\d+)px/)?.[1]);
+    const height = Number(rule(css, ".chip").match(/block-size:\s*(\d+)px/)?.[1]);
+    const taken = Number(rule(css, ".game:has(> .corner)").match(/--corner-taken:\s*(\d+)px/)?.[1]);
     expect(taken).toBeGreaterThan(top + height);
     const overlay = compile(join(import.meta.dirname, "overlay/Overlay.module.scss"), {
       loadPaths: [join(root, "node_modules"), join(root, "packages/theme/scss")],
@@ -49,9 +49,26 @@ describe("game screen styles", () => {
     expect(rule(overlay, ".feed")).toMatch(/inset-block-start:\s*max\([^;]*var\(--corner-taken\b/);
   });
 
-  it("puts no blur behind the full screen button, which sits over the game while it's played", () => {
-    const fullscreen = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s?.trim() === ".fullscreen")?.[2];
-    expect(fullscreen).toMatch(/background:/);
-    expect(fullscreen).not.toMatch(/backdrop-filter/);
+  it("puts no blur behind the corner's chips, which sit over the game while it's played", () => {
+    expect(rule(css, ".chip")).toMatch(/background:/);
+    expect(css).not.toMatch(/\.(corner|chip)[^{]*\{[^}]*backdrop-filter/);
+  });
+
+  it("dims the chips while the game has the mouse, and lights the one pointed at", () => {
+    const dim = Number(rule(css, ".corner[data-taken] .chip").match(/opacity:\s*([\d.]+)/)?.[1]);
+    const rest = Number(rule(css, ".chip").match(/opacity:\s*([\d.]+)/)?.[1]);
+    expect(dim).toBeLessThan(rest);
+    expect(rule(css, ".corner .chip:is(:hover, :focus-visible)")).toMatch(/opacity:\s*1;/);
+  });
+
+  it("shrinks the chips to their icons in a narrow game, clear of the score bar", () => {
+    const narrow = css.slice(css.indexOf("@media (max-width: 760px)"));
+    expect(narrow).toMatch(/\.chip\s*\{[^}]*inline-size:\s*34px/);
+    expect(narrow).toMatch(/\.chip span,\s*\.chip kbd\s*\{\s*display:\s*none/);
+  });
+
+  it("names no keys on the chips on a touch screen", () => {
+    const touch = css.slice(css.indexOf("@media (hover: none)"));
+    expect(touch).toMatch(/\.chip kbd\s*\{\s*display:\s*none/);
   });
 });
