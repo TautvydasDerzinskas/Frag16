@@ -54,8 +54,6 @@ else {
     <GameScreen
       server={load.server}
       name={book.tab().profile?.setup.name ?? "Player"}
-      guest={false}
-      loginHref=""
       contentBase="content/"
       bridge={{ kind: "server", url: socketUrl(location.href) }}
       exit={exit}

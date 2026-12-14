@@ -1,36 +1,27 @@
-import { LIMITS } from "./limits";
+/** An in-game name's length, in characters. */
+const NAME_MIN = 3;
+const NAME_MAX = 24;
 
 /**
- * In-game nick rules. GoldSrc keeps names in a 256-byte userinfo string and old plugins
- * mis-handle `%`, `"`, `\` and `;`, so nicks are printable ASCII from a safe set, with single
- * inner spaces. Case-insensitively unique across accounts.
+ * In-game name rules. GoldSrc keeps names in a 256-byte userinfo string and old plugins mis-handle `%`, `"`, `\` and
+ * `;`, so names are printable ASCII from a safe set, with single inner spaces.
  */
-const NICK_CHARS = /^[A-Za-z0-9 _.\-[\]()!*|~^:=+]+$/;
-const RESERVED = /^(guest|player|admin|console|server|frag16|unnamed)/i;
+const NAME_CHARS = /^[A-Za-z0-9 _.\-[\]()!*|~^:=+]+$/;
 
-export type NickCheck = { ok: true; nick: string } | { ok: false; error: string };
+export type NameCheck = { ok: true; nick: string } | { ok: false; error: string };
 
-export function checkNick(input: string): NickCheck {
-  const check = checkPlayerName(input);
-  if (check.ok && RESERVED.test(check.nick)) return { ok: false, error: "That name is reserved." };
-  return check;
-}
-
-/**
- * An in-game name typed where there are no accounts (Frag16 Server's play page): the nick rules without the reserved
- * words, so a guest name stays a valid name.
- */
-export function checkPlayerName(input: string): NickCheck {
+/** A name a player typed (Frag16 Server's play page), trimmed, or why it won't do. */
+export function checkPlayerName(input: string): NameCheck {
   const nick = input.trim();
-  if (nick.length < LIMITS.nickMin || nick.length > LIMITS.nickMax)
-    return { ok: false, error: `Use ${LIMITS.nickMin}–${LIMITS.nickMax} characters.` };
-  if (!NICK_CHARS.test(nick))
+  if (nick.length < NAME_MIN || nick.length > NAME_MAX)
+    return { ok: false, error: `Use ${NAME_MIN}–${NAME_MAX} characters.` };
+  if (!NAME_CHARS.test(nick))
     return { ok: false, error: "Use letters, digits, spaces and _ . - [ ] ( ) ! * | ~ ^ : = + only." };
   if (/ {2}/.test(nick)) return { ok: false, error: "No double spaces." };
   return { ok: true, nick };
 }
 
-/** Name for players who are not logged in: Guest1000–Guest9999. */
+/** A name for a player who hasn't picked one: Guest1000–Guest9999. */
 export function guestNick(random: () => number = Math.random): string {
   return `Guest${1000 + Math.floor(random() * 9000)}`;
 }

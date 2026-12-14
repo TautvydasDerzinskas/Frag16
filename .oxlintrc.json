@@ -6,7 +6,7 @@
     "suspicious": "warn"
   },
   "env": { "browser": true, "node": true, "es2024": true },
-  "ignorePatterns": ["design/**", "apps/server/native/**", "apps/server/build/**", "packages/db/drizzle/**"],
+  "ignorePatterns": ["design/**", "apps/server/native/**", "apps/server/build/**"],
   "rules": {
     "react/react-in-jsx-scope": "off",
     "react/rules-of-hooks": "error",

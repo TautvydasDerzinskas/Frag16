@@ -8,8 +8,8 @@ const files: Record<string, string[]> = {
   icons: ["apps/web/components/Icons.tsx"],
   theme: ["packages/theme/scss/_tokens.scss"],
   pictures: ["apps/site/public/maps/de_dust2.backdrop.jpg"],
-  site: ["apps/web/app/page.tsx", "apps/gateway/src/server.ts", "apps/site/src/pages/index.astro"],
-  db: ["packages/db/src/schema.ts"],
+  site: ["apps/web/app/page.tsx", "apps/site/src/pages/index.astro"],
+  registry: ["apps/registry/src/api.ts"],
   docs: ["README.md"],
   licence: ["LICENSE"],
 };
@@ -34,9 +34,9 @@ describe("Frag16 Server's releases", () => {
     expect(ships(files.licence!)).toBe(true);
   });
 
-  it("leaves out the site, its services and database, and the docs", () => {
+  it("leaves out the site, the registry and the docs", () => {
     expect(ships(files.site!)).toBe(false);
-    expect(ships(files.db!)).toBe(false);
+    expect(ships(files.registry!)).toBe(false);
     expect(ships(files.docs!)).toBe(false);
     // A folder name that only starts like a shipped one.
     expect(ships(["apps/servers/x.ts", "LICENSE.md"])).toBe(false);
