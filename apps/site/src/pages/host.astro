@@ -11,16 +11,16 @@ const compose = `services:
     container_name: frag16-server
     restart: unless-stopped
     ports:
-      - "8080:8080"       # the control page: keep it private
-      - "27015:27015/udp" # the game server
-      - "27015:27015/tcp" # frag16.com's check that a listed server is reachable
+      - "8080:8080"                   # the control page: keep it private
+      - "27015-27022:27015-27022/udp" # the game servers, a port each
+      - "27015-27022:27015-27022/tcp" # frag16.com's check that a listed server is reachable
     volumes:
       - frag16-server:/data
 volumes:
   frag16-server:`;
 
 const run = `docker run -d --name frag16-server --restart unless-stopped \\
-  -p 8080:8080 -p 27015:27015/udp -p 27015:27015/tcp -v frag16-server:/data \\
+  -p 8080:8080 -p 27015-27022:27015-27022/udp -p 27015-27022:27015-27022/tcp -v frag16-server:/data \\
   ${IMAGE}:latest`;
 
 const sections = [
@@ -50,7 +50,8 @@ const sections = [
           <p>
             Frag16 Self-hosted Server runs a real Counter-Strike 1.6 server: Xash3D FWGS with ReGameDLL, Metamod-P, AMX
             Mod X and YaPB bots, with a control page to run it. Install the desktop app on the computer you play on, or
-            run one Docker container on a home server or a small VPS. Both are free and need no account.
+            run one Docker container, with up to 8 servers in it, on a home server or a small VPS. Both are free and
+            need no account.
           </p>
         </div>
       </section>
@@ -80,10 +81,10 @@ const sections = [
       </section>
 
       <section class="panel" id="docker" aria-labelledby="docker-title">
-        <div class="panel-head"><h2 id="docker-title">Docker</h2><small>One container</small></div>
+        <div class="panel-head"><h2 id="docker-title">Docker</h2><small>One container, up to 8 servers</small></div>
         <div class="panel-body prose">
           <p>
-            Everything runs in one container: the game server, the control page and the browser play page. There's no
+            Everything runs in one container: the game servers, the control page and the browser play page. There's no
             database or second service. You need an x64 (amd64) machine with Docker and about 2 GB of free disk. Linux
             is the supported host; Docker Desktop on Windows and Intel Macs runs it too. Apple Silicon Macs can only
             emulate it, so use the desktop app there.
@@ -97,29 +98,41 @@ const sections = [
           </details>
           <h3>2. Open the page</h3>
           <p>
-            Go to <code>http://&lt;the machine's address&gt;:8080/</code>. On the first run it offers to download the game
-            data from Steam (anonymously, about 800 MB) into the volume. If you already have the game files, mount the
-            folder holding <code>valve/</code> and <code>cstrike/</code> at <code>/data/game</code> instead.
+            Go to <code>http://&lt;the machine's address&gt;:8080/</code>. It lists the container's servers: one to start
+            with. On the first run it offers to download the game data from Steam (anonymously, about 800 MB) into the
+            volume. If you already have the game files, mount the folder holding <code>valve/</code> and
+            <code>cstrike/</code> at <code>/data/game</code> instead.
           </p>
           <h3>3. Start the server</h3>
           <p>
-            Pick a map, a game mode, plugins and bots, then press <b>Start</b>. Players on your own network can join
-            straight away.
+            <b>Open</b> it from the list, pick a map, a game mode, plugins and bots, then press <b>Start</b>. Players on
+            your own network can join straight away.
           </p>
           <h3>4. Play from the browser</h3>
           <p>
-            While the server is online, <b>Play</b> in the page's header opens the game in a new tab and joins your
-            server. The first join downloads about 150 MB of game files from the container.
+            While a server is online, <b>Play</b> on its row, or in its page's header, opens the game in a new tab and
+            joins that server. The first join downloads about 150 MB of game files from the container.
+          </p>
+          <h3>Several servers</h3>
+          <p>
+            One container runs up to 8 servers, say a Classic, a War3FT and a Zombie Plague one. <b>Add a server</b> on
+            the list: choose its mode, name, port and players, and whether its rules, bots and maps start from the
+            mode's defaults or from a server you have. Each needs a port of its own; the page checks as you type and
+            offers the next free one. The setup above publishes 27015 to 27022, a port for each. Docker passes on only
+            the ports it published when the container started, so a server on any other port needs it published too:
+            the list's <b>Ports to publish</b> gives the lines, then <code>docker compose up -d</code> recreates the
+            container. The servers share the game data; each keeps its own settings, maps, plugins and admins.
           </p>
         </div>
       </section>
 
       <section class="panel" id="public" aria-labelledby="public-title">
-        <div class="panel-head"><h2 id="public-title">Make it public</h2><small>Port 27015, UDP and TCP</small></div>
+        <div class="panel-head"><h2 id="public-title">Make it public</h2><small>Ports 27015–27022, UDP and TCP</small></div>
         <div class="panel-body prose">
           <p>
-            Your server stays on your own network until you let the game port through. Players join over UDP;
-            frag16.com checks over TCP, on the same port number, that the server answers before it lists it.
+            Your server stays on your own network until you let its game port through: 27015 unless you chose another,
+            or 27015 to 27022 for a container's servers. Players join over UDP; frag16.com checks over TCP, on the same
+            port number, that the server answers before it lists it.
           </p>
           <ol>
             <li>
@@ -127,13 +140,16 @@ const sections = [
               The Docker image lists by default.
             </li>
             <li>
-              <b>Publish the port from the container</b> (Docker only). The setup above already does. Use the same
-              number on both sides.
+              <b>Publish the ports from the container</b> (Docker only). The setup above already does. Use the same
+              numbers on both sides.
             </li>
-            <li><b>Allow it through the firewall</b>, for example <code>sudo ufw allow 27015</code> on Ubuntu.</li>
             <li>
-              <b>Forward it at your router</b>: port 27015, UDP and TCP, to the machine's address on your network. On a
-              VPS there's no router; check your provider's firewall rules instead.
+              <b>Allow it through the firewall</b>, for example <code>sudo ufw allow 27015</code> on Ubuntu, or
+              <code>sudo ufw allow 27015:27022/udp</code> and <code>/tcp</code> for a container's servers.
+            </li>
+            <li>
+              <b>Forward it at your router</b>: port 27015 (or 27015 to 27022), UDP and TCP, to the machine's address on
+              your network. On a VPS there's no router; check your provider's firewall rules instead.
             </li>
           </ol>
           <p>
@@ -152,14 +168,14 @@ const sections = [
         <div class="panel-head"><h2 id="private-title">Keep the control page private</h2></div>
         <div class="panel-body prose">
           <p>
-            The control page has no sign-in yet: anyone who can open port 8080 can start, stop and reconfigure the
-            server, type console commands and play from the browser. Publish it only to a network you trust, or bind it
+            The control page has no sign-in yet: anyone who can open port 8080 can add, start, stop and reconfigure
+            servers, type console commands and play from the browser. Publish it only to a network you trust, or bind it
             to the machine (<code>"127.0.0.1:8080:8080"</code>) and reach it through an SSH tunnel
             (<code>ssh -L 8080:localhost:8080 you@server</code>).
           </p>
           <p>
             Behind a reverse proxy (nginx, Caddy, Traefik), proxy to port 8080 and pass WebSocket upgrades through, since
-            browser play uses a WebSocket at <code>/play/socket</code>.
+            browser play uses a WebSocket at each server's <code>/servers/&lt;number&gt;/play/socket</code>.
           </p>
         </div>
       </section>
@@ -185,7 +201,7 @@ const sections = [
           <table>
             <thead><tr><th>Variable</th><th>Default</th><th>What it does</th></tr></thead>
             <tbody>
-              <tr><td><code>FRAG16_LISTED</code></td><td>listed</td><td><code>0</code> keeps the server off frag16.com and Xash3D's master servers</td></tr>
+              <tr><td><code>FRAG16_LISTED</code></td><td>listed</td><td><code>0</code> keeps every server off frag16.com and Xash3D's master servers</td></tr>
               <tr><td><code>FRAG16_REGISTRY</code></td><td>frag16.com</td><td><code>0</code> keeps a listed server off frag16.com only</td></tr>
               <tr><td><code>FRAG16_GAME_DATA</code></td><td>unset</td><td><code>steam</code> downloads missing game data at start</td></tr>
               <tr><td><code>FRAG16_WEB_PORT</code></td><td><code>8080</code></td><td>The control page's port inside the container</td></tr>

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
 import test from 'node:test'
 import { modeOf, withMode } from '../src/shared/modes.ts'
 import {
@@ -62,4 +64,17 @@ test("a server's mode is its game mode plugin, swapped for another's or taken aw
   assert.deepEqual(withMode(plugins, 'war3'), ['ultimate_sounds', 'statsx', 'welcome', 'war3ft'])
   for (const mode of ['classic', 'zombie', 'war3'] as const)
     assert.equal(modeOf({ amxx: { enabled: true, plugins: withMode(plugins, mode) } }), mode)
+})
+
+// Docker passes on only the ports published when a container starts, so the image and every example have to agree.
+test('the image exposes, and every Docker example publishes, the game ports for every server', () => {
+  const read = (file: string) => fs.readFileSync(path.join(import.meta.dirname, '../../..', file), 'utf8')
+  const range = `${PUBLISHED_PORTS.first}-${PUBLISHED_PORTS.last}`
+  assert.match(read('apps/server/Dockerfile'), new RegExp(`^EXPOSE 8080/tcp ${range}/udp ${range}/tcp$`, 'm'))
+  for (const file of ['README.md', 'apps/server/README.md', 'apps/site/src/pages/host.astro']) {
+    const text = read(file)
+    for (const protocol of ['udp', 'tcp'])
+      assert.ok(text.includes(`${range}:${range}/${protocol}`), `${file} publishes ${range}/${protocol}`)
+    assert.doesNotMatch(text, /27015:27015\//, `${file} publishes no single port`)
+  }
 })
