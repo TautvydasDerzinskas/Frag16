@@ -6,6 +6,7 @@ import { prepare, writeAmxxConfig } from './amxx.ts'
 import { prepareBots, writeBotConfig } from './bots.ts'
 import { saveSettings, validate } from './config.ts'
 import { type ConsoleKind, consoleKind } from './console.ts'
+import { gameFiles, isFile } from './game-folder.ts'
 import { installGraphs, linkPack, packMap, runnable } from './map-pack.ts'
 import { ruleCvars } from './rules.ts'
 import { build, botsInstalled, installed } from './runtime.ts'
@@ -23,14 +24,6 @@ export type Launch = {
   bots?: boolean
   console?: ConsoleKind
 }
-
-/** Files that show a folder holds Half-Life's and Counter-Strike's game data. */
-const gameFiles = ['valve/gfx.wad', 'cstrike/liblist.gam']
-const isFile = (file: string) => !!fs.statSync(file, { throwIfNoEntry: false })?.isFile()
-
-/** The folder holds valve and cstrike. */
-export const hasGameData = (folder: string): boolean =>
-  !!folder && gameFiles.every(file => isFile(path.join(folder, file)))
 
 /** Checks the game data is in `folder`, and `map` there or, for a map of Frag16's map pack, in `pack`. */
 export function checkData(folder: string, map: string, pack: string | null = null): void {
