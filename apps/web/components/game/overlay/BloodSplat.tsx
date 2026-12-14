@@ -2,6 +2,7 @@
 // round it, drips running down. The drips draw themselves in with motion and stand complete without it.
 import { useId } from "react";
 import { splat, type SplatSpec } from "@/lib/game/match/blood";
+import { hudLength } from "@/lib/game/hudSize";
 import css from "./Overlay.module.scss";
 
 /** `shown` draws the box that many pixels wide instead of its own size. */
@@ -11,12 +12,12 @@ export function BloodSplat({ spec, className, shown }: { spec: SplatSpec; classN
   const width = shown ?? s.width;
   const height = (width * s.height) / s.width;
   return (
-    // Sized inline: the theme's own svg rule would beat the width and height attributes.
+    // Sized inline, in the HUD's designed pixels: the theme's own svg rule would beat the width and height attributes.
     <svg
       className={className}
       width={width}
       height={height}
-      style={{ inlineSize: width, blockSize: height }}
+      style={{ inlineSize: hudLength(width), blockSize: hudLength(height) }}
       viewBox={`0 0 ${s.width} ${s.height}`}
       aria-hidden
       focusable={false}

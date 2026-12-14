@@ -22,3 +22,11 @@ export function hudSize({ width, height }: { width: number; height: number }): n
   const steps = Math.floor(fit * 100 + 1e-9) / 100;
   return Math.min(HUD_SIZE_RANGE.max, Math.max(HUD_SIZE_RANGE.min, steps));
 }
+
+/**
+ * A length of `n` of the HUD's designed pixels, for sizes set from code: CSS that grows with the HUD as the
+ * stylesheets' hud(n) does, through the overlay's --hud-px (to a tenth of a pixel, as the radar's marks move).
+ */
+export function hudLength(n: number): string {
+  return `calc(${Number.isFinite(n) ? Math.round(n * 10) / 10 : 0} * var(--hud-px, 1px))`;
+}

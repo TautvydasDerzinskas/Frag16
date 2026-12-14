@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HUD_BASE, HUD_SIZE_RANGE, hudSize } from "./hudSize";
+import { HUD_BASE, HUD_SIZE_RANGE, hudLength, hudSize } from "./hudSize";
 
 describe("the HUD's size for the game picture", () => {
   it("keeps its share of the picture from 720p to 4K", () => {
@@ -54,5 +54,16 @@ describe("the HUD's size for the game picture", () => {
     expect(hudSize({ width: 0, height: 0 })).toBe(1);
     expect(hudSize({ width: Number.NaN, height: 720 })).toBe(1);
     expect(hudSize({ width: -5, height: 900 })).toBe(1);
+  });
+});
+
+describe("a HUD length set from code", () => {
+  it("grows with the HUD as the stylesheets' hud(n) does, to a tenth of a pixel", () => {
+    expect(hudLength(118)).toBe("calc(118 * var(--hud-px, 1px))");
+    expect(hudLength(59.04)).toBe("calc(59 * var(--hud-px, 1px))");
+    expect(hudLength(-3.25)).toBe("calc(-3.2 * var(--hud-px, 1px))");
+    // Nothing a browser would drop the whole declaration for.
+    expect(hudLength(Number.NaN)).toBe("calc(0 * var(--hud-px, 1px))");
+    expect(hudLength(Number.POSITIVE_INFINITY)).toBe("calc(0 * var(--hud-px, 1px))");
   });
 });

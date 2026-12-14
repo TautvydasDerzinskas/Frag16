@@ -8,9 +8,18 @@ import { NOTICE_SHOW_MS } from "../../../lib/game/match/notices";
 
 describe("in-game overlay styles", () => {
   const root = join(import.meta.dirname, "../../../../..");
-  const css = compile(join(import.meta.dirname, "Overlay.module.scss"), {
-    loadPaths: [join(root, "node_modules"), join(root, "packages/theme/scss")],
-  }).css;
+  const compiled = (file: string) =>
+    compile(join(import.meta.dirname, file), {
+      loadPaths: [join(root, "node_modules"), join(root, "packages/theme/scss")],
+    }).css;
+  const raw = compiled("Overlay.module.scss");
+  // Lengths are in the HUD's own pixels, hud(n) in _kit.scss: n times --hud-px, which is 1px at the HUD's designed
+  // size. The checks below read them at that size.
+  const atSizeOne = (text: string) =>
+    text
+      .replace(/calc\((-?[\d.]+) \* var\(--hud-px, 1px\)\)/g, "$1px")
+      .replace(/(-?[\d.]+) \* var\(--hud-px, 1px\)/g, "$1px");
+  const css = atSizeOne(raw);
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
     selector: selector!.trim(),
     body: body!,
@@ -179,6 +188,20 @@ describe("in-game overlay styles", () => {
     expect(fade, ".splat mask-image").not.toBeNull();
     expect(Number(fade![1])).toBe(middle - Number(clip![1]));
     expect(Number(fade![2])).toBeLessThan(Number(fade![1]));
+  });
+
+  it("sizes everything in the HUD's own pixels, so it all grows with the game picture", () => {
+    // --hud-size comes from the overlay's size (useHudSize); the rest is hud(n), and only the queries on the picture's
+    // own size are in plain pixels.
+    expect(rule(".overlay")).toMatch(/--hud-px:\s*calc\(var\(--hud-size, 1\) \* 1px\)/);
+    for (const file of ["Overlay.module.scss", "AdminBar.module.scss"]) {
+      const bare = compiled(file)
+        .replace(/var\(--hud-px, 1px\)/g, "")
+        .replace("--hud-px: calc(var(--hud-size, 1) * 1px)", "")
+        .split("\n")
+        .filter((line) => !/^\s*@(container|media)\b/.test(line) && /\d(?:px|pt)\b/.test(line));
+      expect(bare, file).toEqual([]);
+    }
   });
 
   it("leaves room for a slanted or clipped word's last letter, so a closing \"!\" isn't cut", () => {

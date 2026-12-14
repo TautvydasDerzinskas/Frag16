@@ -11,10 +11,11 @@ import type { Player } from "@/lib/game/match/state";
 import { markAt, type Point, type RadarMark, radarSpot } from "@/lib/game/match/radar";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
+import { hudLength } from "@/lib/game/hudSize";
 import css from "./Overlay.module.scss";
 import { teamClass } from "./teams";
 
-/** The radar's side in CSS pixels, as .radar has it; marks keep MARGIN clear of its sides. */
+/** The radar's side in the HUD's designed pixels, as .radar has it; marks keep MARGIN clear of its sides. */
 const SIZE = 118;
 const HALF = SIZE / 2;
 const MARGIN = 7;
@@ -28,7 +29,7 @@ function place(el: HTMLElement | undefined, camera: View, p: Point): void {
   if (!el) return;
   const spot = radarSpot(camera, p);
   const reach = HALF - MARGIN;
-  el.style.transform = `translate3d(${(HALF + spot.x * reach).toFixed(1)}px, ${(HALF + spot.y * reach).toFixed(1)}px, 0)`;
+  el.style.transform = `translate3d(${hudLength(HALF + spot.x * reach)}, ${hudLength(HALF + spot.y * reach)}, 0)`;
   if (el.dataset.level !== spot.level) el.dataset.level = spot.level;
   const edge = spot.edge ? "true" : "false";
   if (el.dataset.edge !== edge) el.dataset.edge = edge;
