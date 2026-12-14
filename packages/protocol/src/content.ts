@@ -67,6 +67,42 @@ export const contentUrl = {
 } as const;
 
 /**
+ * GET http://<address>/frag16/files, on a Frag16 Server's game port while it's online: the files it adds to Valve's
+ * game data and Frag16's map pack (plugins' sounds, models and sprites, its own maps), for Frag16's game client to
+ * fetch before it joins. Each file downloads from the same port at its path (`/sound/…`), as the engine's own HTTP
+ * download asks for it. apps/server/src/main/client-files.ts answers it.
+ */
+export const SERVER_FILES_PATH = "/frag16/files";
+
+/** One of a server's own files: its path relative to cstrike/, which must make a GamePath under it. */
+export const ServerFile = z.object({
+  path: z
+    .string()
+    .max(152)
+    .refine((p) => GamePath.safeParse(`cstrike/${p}`).success, "not a game path"),
+  size: ContentFile.shape.size,
+  sha256: Sha256,
+});
+export type ServerFile = z.infer<typeof ServerFile>;
+
+export const ServerFiles = z.object({
+  version: z.literal(1),
+  /** The SHA-256 of the map pack's archive the server runs (frag16-maps), or null without one. */
+  pack: Sha256.nullable(),
+  /** A file whose name the client can't write is left out, and the engine's own download fetches it if it's needed. */
+  files: z
+    .array(z.unknown())
+    .max(4000)
+    .transform((entries) =>
+      entries.flatMap((entry) => {
+        const file = ServerFile.safeParse(entry);
+        return file.success ? [file.data] : [];
+      }),
+    ),
+});
+export type ServerFiles = z.infer<typeof ServerFiles>;
+
+/**
  * Game images the web client's own in-game screens show (buy menu guns and gear, team skins). They are stock game
  * files, so a manifest lists them with the other game files, for every map.
  */

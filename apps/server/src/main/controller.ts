@@ -18,6 +18,7 @@ import { defaults, lanAddress, saveSettings, validate } from './config.ts'
 import { NO_STEAM, type SharedGameData } from './game-data.ts'
 import { checkData, checkMaps, hasGameData, plan, saveAndRefresh } from './launch.ts'
 import { renameLegacyFiles } from './legacy.ts'
+import { createClientFiles } from './client-files.ts'
 import { createDownloads, downloadUrl } from './downloads.ts'
 import { createGamePort } from './game-port.ts'
 import { PACK_FILES, runnable } from './map-pack.ts'
@@ -112,10 +113,14 @@ export function createController(host: Host) {
     }
   })
   // While the server is online, its game port's number over TCP answers frag16.com's check and gives players' games
-  // the files a map needs, from the server's game folder or the map pack: much faster than the engine sends them.
+  // the files a map needs, from the server's game folder or the map pack: much faster than the engine sends them. It
+  // also lists the server's own files, which Frag16's game client fetches before it joins.
+  const status = () => statusOf(server.state, settings, host.version ?? 'dev')
+  const ownFiles = createClientFiles(path.join(root, 'cstrike'), () => pack)
   const gamePort = createGamePort({
-    status: () => statusOf(server.state, settings, host.version ?? 'dev'),
-    file: createDownloads([path.join(root, 'cstrike'), ...(pack ? [path.join(pack, PACK_FILES)] : [])])
+    status,
+    file: createDownloads([path.join(root, 'cstrike'), ...(pack ? [path.join(pack, PACK_FILES)] : [])]),
+    files: () => (status() ? ownFiles() : undefined)
   })
   /** The settings the engine runs with, which saved ones change only at its next start. */
   const running = () => server.run?.settings ?? settings
