@@ -1,5 +1,6 @@
 ---
-// How to host: the desktop app, the Docker container, going public and keeping the control page private.
+// How to host: the Docker container first (design/site-play-downloads.html, 2B), then the desktop app, going public and
+// keeping the control page private.
 import Downloads from "../components/Downloads.astro";
 import Site from "../layouts/Site.astro";
 import { IMAGE } from "../lib/site";
@@ -24,8 +25,8 @@ const run = `docker run -d --name frag16-server --restart unless-stopped \\
   ${IMAGE}:latest`;
 
 const sections = [
-  ["desktop", "The desktop app"],
   ["docker", "Docker"],
+  ["desktop", "The desktop app"],
   ["public", "Make it public"],
   ["private", "Keep the control page private"],
   ["update", "Updates and settings"],
@@ -35,7 +36,7 @@ const sections = [
 <Site
   title="Host a server"
   section="host"
-  description="Host a Counter-Strike 1.6 server with Frag16: the desktop app for Windows, macOS and Linux, or one Docker container. Then make it public."
+  description="Host your own Counter-Strike 1.6 server with Frag16: one Docker container, or the desktop app for Windows, macOS and Linux. Then make it public."
 >
   <div class={css.layout}>
     <nav class:list={["panel", css.toc]} aria-label="On this page">
@@ -49,34 +50,13 @@ const sections = [
         <div class="panel-body prose">
           <p>
             Frag16 Self-hosted Server runs a real Counter-Strike 1.6 server: Xash3D FWGS with ReGameDLL, Metamod-P, AMX
-            Mod X and YaPB bots, with a control page to run it. Install the desktop app on the computer you play on, or
-            run one Docker container, with up to 8 servers in it, on a home server or a small VPS. Both are free and
+            Mod X and YaPB bots, with a control page to run it. Run one Docker container, with up to 8 servers in it, on
+            a home server or a small VPS, or install the desktop app on the computer you play on. Both are free and
             need no account.
           </p>
         </div>
-      </section>
-
-      <section class="panel" id="desktop" aria-labelledby="desktop-title">
-        <div class="panel-head"><h2 id="desktop-title">The desktop app</h2><small>Windows · macOS · Linux</small></div>
-        <div class="panel-body prose">
-          <Downloads />
-          <p>
-            The app runs the server on the computer it's installed on, and keeps hosting from the menu bar or system
-            tray when you close its window. On the first run, <b>Set up server</b> downloads the engine; point it at your
-            own Counter-Strike 1.6 game files (a folder holding <code>valve/</code> and <code>cstrike/</code>).
-          </p>
-          <ul>
-            <li>
-              <b>macOS</b> (Apple Silicon): the app isn't notarized yet, so the first time, right-click it and choose
-              <b>Open</b>, or allow it under <b>System Settings › Privacy &amp; Security</b>.
-            </li>
-            <li><b>Windows</b> (x64): if SmartScreen stops the installer, choose <b>More info › Run anyway</b>.</li>
-            <li>
-              <b>Linux</b> (x64): make the AppImage executable (<code>chmod +x frag16-server-linux-x64.AppImage</code>)
-              and run it.
-            </li>
-          </ul>
-          <p>No game files? The Docker image downloads them for you.</p>
+        <div class={`panel-body ${css.downloads}`}>
+          <Downloads client={false} />
         </div>
       </section>
 
@@ -123,6 +103,29 @@ const sections = [
             the list's <b>Ports to publish</b> gives the lines, then <code>docker compose up -d</code> recreates the
             container. The servers share the game data; each keeps its own settings, maps, plugins and admins.
           </p>
+        </div>
+      </section>
+
+      <section class="panel" id="desktop" aria-labelledby="desktop-title">
+        <div class="panel-head"><h2 id="desktop-title">The desktop app</h2><small>Windows · macOS · Linux</small></div>
+        <div class="panel-body prose">
+          <p>
+            The app runs the server on the computer it's installed on, and keeps hosting from the menu bar or system
+            tray when you close its window. On the first run, <b>Set up server</b> downloads the engine; point it at your
+            own Counter-Strike 1.6 game files (a folder holding <code>valve/</code> and <code>cstrike/</code>).
+          </p>
+          <ul>
+            <li>
+              <b>macOS</b> (Apple Silicon): the app isn't notarized yet, so the first time, right-click it and choose
+              <b>Open</b>, or allow it under <b>System Settings › Privacy &amp; Security</b>.
+            </li>
+            <li><b>Windows</b> (x64): if SmartScreen stops the installer, choose <b>More info › Run anyway</b>.</li>
+            <li>
+              <b>Linux</b> (x64): make the AppImage executable (<code>chmod +x frag16-server-linux-x64.AppImage</code>)
+              and run it.
+            </li>
+          </ul>
+          <p>No game files? The Docker image downloads them for you.</p>
         </div>
       </section>
 
@@ -197,7 +200,7 @@ const sections = [
           </p>
           <p>
             <b>The desktop app:</b> quit it, then install the new release over it from the download in <b>Updates</b>, or
-            from the buttons above. The server's settings, engine and admins stay.
+            from the downloads at the top of this page. The server's settings, engine and admins stay.
           </p>
           <table>
             <thead><tr><th>Variable</th><th>Default</th><th>What it does</th></tr></thead>

@@ -1,19 +1,122 @@
-// Download cards: one raised button per system, the operating system's mark on the left.
+// The downloads (design/site-play-downloads.html, 2B): Docker as a big gold button, a rule, then the desktop apps and
+// the game client as slim raised rows, each with the operating system's mark on the left.
 @use "@frag16/theme/scss" as *;
 
-.grid {
+$gold-hi: color-mix(in srgb, var(--accent) 55%, white);
+$gold-lo: color-mix(in srgb, var(--accent) 55%, black);
+
+.split {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 10px;
+  grid-template-columns: minmax(0, 5fr) auto minmax(0, 6fr);
+  gap: 18px;
+  align-items: stretch;
+
+  @include narrow {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-.card {
-  display: flex;
-  align-items: center;
+// Docker: the theme's gold button, at the size of a card.
+.docker {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 18px;
+  background: var(--accent);
+  color: var(--on-accent);
+  text-decoration: none;
+  border: 1px solid;
+  border-color: $gold-hi $gold-lo $gold-lo $gold-hi;
+  box-shadow: var(--drop);
+
+  &:hover {
+    background: color-mix(in srgb, var(--accent) 88%, white);
+  }
+
+  &:active {
+    border-color: $gold-lo $gold-hi $gold-hi $gold-lo;
+  }
+
+  &:focus-visible {
+    outline: 1px dotted var(--on-accent);
+    outline-offset: -5px;
+  }
+
+  svg {
+    width: 46px;
+    height: 46px;
+  }
+
+  small {
+    font: bold 11px var(--ui);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.75;
+  }
+
+  b {
+    font: bold 22px/1.1 var(--title);
+  }
+
+  span {
+    font-size: 13.5px;
+  }
+
+  .go {
+    margin-top: 6px;
+    font: bold 13.5px var(--ui);
+  }
+}
+
+// The separator between Docker and the rest: an etched line, as the game's dialogs divide their parts.
+.rule {
+  width: 0;
+  border-left: 1px solid var(--lo);
+  border-right: 1px solid var(--inner-hi);
+
+  @include narrow {
+    display: none;
+  }
+}
+
+.lists {
+  display: grid;
+  align-content: start;
   gap: 12px;
-  padding: 10px 14px;
+
+  h3 {
+    position: relative;
+    margin: 0 0 6px;
+    font: bold 12px var(--ui);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  ul {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+// Where /#client lands: a little above the heading, so the line before it shows too.
+.anchor {
+  position: absolute;
+  top: -24px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
   background: var(--panel-2);
   color: var(--text);
+  font-size: 13.5px;
   text-decoration: none;
   @include raised;
 
@@ -30,13 +133,9 @@
   }
 
   svg {
-    width: 30px;
-    height: 30px;
+    width: 22px;
+    height: 22px;
     color: var(--accent-text);
-  }
-
-  span {
-    display: grid;
   }
 
   b {
@@ -46,6 +145,16 @@
   small {
     color: var(--muted);
     font-size: 12.5px;
+  }
+
+  i {
+    font-style: normal;
+    font-weight: bold;
+    color: var(--accent-text);
+  }
+
+  @include narrow {
+    padding-block: 10px;
   }
 }
 

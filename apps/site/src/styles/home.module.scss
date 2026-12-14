@@ -38,11 +38,36 @@
   color: var(--text-2);
 }
 
+// Short facts under the text, each with the features' tick.
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--text-2);
+
+  li::before {
+    content: "✓ ";
+    color: var(--good);
+    font-weight: bold;
+  }
+}
+
 .cta {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 20px;
+}
+
+// The game client, for people who only play: a quiet line under the buttons.
+.playing {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .steps {

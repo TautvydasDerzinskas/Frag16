@@ -1,10 +1,18 @@
 ---
-// The four ways to run the server: the desktop installers from the latest release, and the Docker image.
-import { DOWNLOADS, RELEASES } from "../lib/site";
+// The ways to get Frag16 (design/site-play-downloads.html, 2B): Docker first and highlighted, the way to host, then
+// the server as a desktop app, then Frag16's game client, each from the latest release. The Host page leaves the
+// client out.
+import { CLIENT_APPS, DOCKER, type Download, RELEASES, SERVER_APPS } from "../lib/site";
 import css from "../styles/downloads.module.scss";
 
+interface Props {
+  /** Whether to list the game client's downloads too. */
+  client?: boolean;
+}
+const { client = true } = Astro.props;
+
 // The same marks as the README's download cards, in the accent colour.
-const icons: Record<string, string> = {
+const icons: Record<Download["os"] | "Docker", string> = {
   Windows:
     '<g fill="currentColor"><rect x="3" y="3" width="8.2" height="8.2"/><rect x="12.8" y="3" width="8.2" height="8.2"/><rect x="3" y="12.8" width="8.2" height="8.2"/><rect x="12.8" y="12.8" width="8.2" height="8.2"/></g>',
   macOS:
@@ -14,20 +22,51 @@ const icons: Record<string, string> = {
   Docker:
     '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8l8.5 4.6v9.2L12 21.2l-8.5-4.6V7.4z"/><path d="M3.5 7.4L12 12l8.5-4.6M12 12v9.2"/></g>',
 };
+
+const groups = [
+  { id: "server", title: "The server, as a desktop app", what: "Frag16 Server", apps: SERVER_APPS },
+  ...(client ? [{ id: "client", title: "Play: Frag16's game client", what: "Frag16's game client", apps: CLIENT_APPS }] : []),
+];
 ---
 
-<div class={css.grid}>
-  {
-    DOWNLOADS.map((download) => (
-      <a class={css.card} href={download.href}>
-        <svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons[download.os]} />
-        <span>
-          <b>{download.file ? `Download for ${download.os}` : `Host with ${download.os}`}</b>
-          <small>{download.detail}</small>
-        </span>
-      </a>
-    ))
-  }
+<div class={css.split}>
+  <a class={css.docker} href={DOCKER}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons.Docker} />
+    <small>Self-hosted · recommended</small>
+    <b>Host with Docker</b>
+    <span>One container: up to 8 servers, the control page and the browser play page, on a home server or a small VPS.</span>
+    <span class={css.go}>Set it up ▸</span>
+  </a>
+  <div class={css.rule} aria-hidden="true"></div>
+  <div class={css.lists}>
+    {
+      groups.map((group) => (
+        <section aria-labelledby={`downloads-${group.id}`}>
+          <h3 id={`downloads-${group.id}`}>
+            {group.id === "client" && <span id="client" class={css.anchor} />}
+            {group.title}
+          </h3>
+          <ul>
+            {group.apps.map((download) => (
+              <li>
+                <a
+                  class={css.row}
+                  href={download.href}
+                  aria-label={`Download ${group.what} for ${download.os}, ${download.detail}`}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons[download.os]} />
+                  <span>
+                    <b>{download.os}</b> <small>{download.detail}</small>
+                  </span>
+                  <i aria-hidden="true">⤓</i>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
 </div>
 <p class={css.more}>
   Free, no account. Release notes and every file are on the <a href={RELEASES}>releases page</a>.
