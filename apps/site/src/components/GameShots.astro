@@ -1,0 +1,76 @@
+---
+// The home page's game pictures (design/site-slides-downloads.html, part 1, option A): one at a time beside the pitch,
+// arrows on its edges, its game mode in the corner in the mode's colour, and dots under it grouped by mode. It moves on
+// every 6 seconds (scripts/slides.ts).
+import { Image } from "astro:assets";
+import classicBomb from "../assets/shots/game/classic-bomb-planted.webp";
+import classicMega from "../assets/shots/game/classic-mega-kill.webp";
+import classicMulti from "../assets/shots/game/classic-multi-kill.webp";
+import war3Race from "../assets/shots/game/war3-select-race.webp";
+import war3Spree from "../assets/shots/game/war3-killing-spree.webp";
+import zombieInfected from "../assets/shots/game/zombie-infected.webp";
+import zombieNight from "../assets/shots/game/zombie-night-vision.webp";
+import css from "../styles/shots.module.scss";
+
+const MODES = { classic: "Classic", zombie: "Zombie Plague", war3: "Warcraft 3" } as const;
+type Shot = { mode: keyof typeof MODES; src: ImageMetadata; alt: string };
+
+const shots: Shot[] = [
+  { mode: "classic", src: classicMega, alt: "de_dust2: Ultimate Sounds calls a mega kill as a teammate fires an M4A1" },
+  { mode: "classic", src: classicBomb, alt: "de_dust2: the bomb is planted at A, dual Elites drawn" },
+  { mode: "classic", src: classicMulti, alt: "de_dust2: a multi kill, a Steyr AUG and the round timer counting the bomb" },
+  { mode: "zombie", src: zombieInfected, alt: "Zombie Plague: you're infected, and choose a zombie class" },
+  { mode: "zombie", src: zombieNight, alt: "Zombie Plague: zombies charge the last human, seen through night vision" },
+  { mode: "war3", src: war3Spree, alt: "Warcraft 3: a killing spree wins the round, and the Orcish Horde earns 20 XP" },
+  { mode: "war3", src: war3Race, alt: "Warcraft 3: choosing a race, Undead, Human, Orc or Night Elf, or a hero" },
+];
+---
+
+<section class={css.game} data-slides data-auto="6000" aria-roledescription="carousel" aria-label="Frag16 in game">
+  <div class={css.stage} data-stage>
+    {
+      shots.map((shot, i) => (
+        <figure
+          class={css.slide}
+          data-slide
+          data-mode={shot.mode}
+          hidden={i > 0}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${i + 1} of ${shots.length}: ${MODES[shot.mode]}`}
+        >
+          <div class="shot">
+            <Image
+              src={shot.src}
+              alt={shot.alt}
+              widths={[800, 1600]}
+              sizes="(max-width: 900px) 100vw, 680px"
+              loading={i === 0 ? "eager" : "lazy"}
+            />
+          </div>
+          <figcaption class={css.chip}>{MODES[shot.mode]}</figcaption>
+        </figure>
+      ))
+    }
+    <button class:list={[css.arrow, css.prev]} type="button" data-step="-1" aria-label="Previous picture">◀</button>
+    <button class:list={[css.arrow, css.next]} type="button" data-step="1" aria-label="Next picture">▶</button>
+  </div>
+  <div class={css.pips}>
+    {
+      shots.map((shot, i) => (
+        <button
+          class:list={[css.pip, { [css.group!]: i > 0 && shot.mode !== shots[i - 1]!.mode }]}
+          type="button"
+          data-go={i}
+          data-mode={shot.mode}
+          aria-label={`Picture ${i + 1}: ${MODES[shot.mode]}`}
+          aria-current={i === 0 ? "true" : "false"}
+        />
+      ))
+    }
+  </div>
+</section>
+
+<script>
+  import "../scripts/slides";
+</script>

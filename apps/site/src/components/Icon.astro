@@ -1,0 +1,12 @@
+---
+// A system's or Docker's mark (lib/icons.ts), sized and coloured by its parent's CSS.
+import { ICONS, type IconName } from "../lib/icons";
+
+interface Props {
+  name: IconName;
+  class?: string;
+}
+const { name, class: className } = Astro.props;
+---
+
+<svg class={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false" set:html={ICONS[name]} />

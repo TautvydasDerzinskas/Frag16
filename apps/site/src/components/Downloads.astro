@@ -2,7 +2,9 @@
 // The ways to get Frag16 (design/site-play-downloads.html, 2B): Docker first and highlighted, the way to host, then
 // the server as a desktop app, then Frag16's game client, each from the latest release. The Host page leaves the
 // client out.
-import { CLIENT_APPS, DOCKER, type Download, RELEASES, SERVER_APPS } from "../lib/site";
+import { SYSTEM_ICONS } from "../lib/icons";
+import { CLIENT_APPS, DOCKER, RELEASES, SERVER_APPS } from "../lib/site";
+import Icon from "./Icon.astro";
 import css from "../styles/downloads.module.scss";
 
 interface Props {
@@ -10,18 +12,6 @@ interface Props {
   client?: boolean;
 }
 const { client = true } = Astro.props;
-
-// The same marks as the README's download cards, in the accent colour.
-const icons: Record<Download["os"] | "Docker", string> = {
-  Windows:
-    '<g fill="currentColor"><rect x="3" y="3" width="8.2" height="8.2"/><rect x="12.8" y="3" width="8.2" height="8.2"/><rect x="3" y="12.8" width="8.2" height="8.2"/><rect x="12.8" y="12.8" width="8.2" height="8.2"/></g>',
-  macOS:
-    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4.5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></g>',
-  Linux:
-    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="17" rx="1.5"/><path d="M6.5 9l3.5 3-3.5 3M12 15.5h5"/></g>',
-  Docker:
-    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8l8.5 4.6v9.2L12 21.2l-8.5-4.6V7.4z"/><path d="M3.5 7.4L12 12l8.5-4.6M12 12v9.2"/></g>',
-};
 
 const groups = [
   { id: "server", title: "The server, as a desktop app", what: "Frag16 Server", apps: SERVER_APPS },
@@ -31,7 +21,7 @@ const groups = [
 
 <div class={css.split}>
   <a class={css.docker} href={DOCKER}>
-    <svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons.Docker} />
+    <Icon name="docker" />
     <small>Self-hosted · recommended</small>
     <b>Host with Docker</b>
     <span>One container: up to 8 servers, the control page and the browser play page, on a home server or a small VPS.</span>
@@ -54,7 +44,7 @@ const groups = [
                   href={download.href}
                   aria-label={`Download ${group.what} for ${download.os}, ${download.detail}`}
                 >
-                  <svg viewBox="0 0 24 24" aria-hidden="true" set:html={icons[download.os]} />
+                  <Icon name={SYSTEM_ICONS[download.os]} />
                   <span>
                     <b>{download.os}</b> <small>{download.detail}</small>
                   </span>

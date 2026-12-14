@@ -70,7 +70,12 @@ const sections = [
             emulate it, so use the desktop app there.
           </p>
           <h3>1. Start it</h3>
-          <p>Save this as <code>compose.yaml</code> and run <code>docker compose up -d</code>:</p>
+          <p>
+            Run the install script on the machine. It checks for Docker and its Compose plugin, writes the
+            <code>compose.yaml</code> below into <code>./frag16</code> and starts it (<a href="/install.sh">read it</a>):
+          </p>
+          <pre><code>curl -fsSL https://frag16.com/install.sh | sh</code></pre>
+          <p>Or by hand: save this as <code>compose.yaml</code> and run <code>docker compose up -d</code>:</p>
           <pre><code>{compose}</code></pre>
           <details class={css.more}>
             <summary>Or with <code>docker run</code></summary>

@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>frag16.com: screenshot slideshows and a Downloads page</title>
+<meta name="claude:search" content="Options for frag16.com: an in-game screenshot slideshow at the top of the home page (Classic, Zombie Plague, Warcraft 3, with Ultimate Sounds messages), a control page tour slideshow (Servers, a server, each tab, the Play window), a Downloads page with the Docker install.sh one-liner first, then the server apps and the game client for Windows, macOS and Linux with screenshots, and OS and Docker icons.">
+<style>
+/* VOICE a product decision: three looks for each of four site changes, before anything is built
+   PICTURE each option as frag16.com draws it: Retro Panel panels, bevelled buttons, the shot in a sunken frame
+   COLOUR Retro Panel dark tokens: olive ground #3e4637, panel #4c5844, accent #c4b550; modes keep their HUD colours
+   TYPE Verdana bold titles, Tahoma UI, Courier New for commands and addresses */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--on-accent:#1e2119;--sel:#958831;--sel-text:#f6f0cc;--good:#a9c76c;--warn:#dca44c;--zombie:#8edb5a;--war3:#b79cf0;--console:#20251c;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--title:Verdana,Tahoma,sans-serif;--mono:"Courier New",Courier,monospace;--drop:3px 3px 0 rgb(0 0 0/30%)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+a{color:var(--accent-text)}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,40px)/1.05 var(--title);color:#fff;margin:0 0 12px}
+h2{font:bold 24px/1.15 var(--title);color:#fff;margin:0}
+h3{font:bold 17px/1.2 var(--title);color:#fff;margin:0}
+p{margin:0}
+.lead{max-width:92ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.lead b,.verdict b,.note b{color:var(--text)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:1px dotted var(--accent-text);outline-offset:2px}
+.part{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.partHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font:bold 18px var(--title);color:var(--accent-text)}
+.opt{margin-top:28px}
+.optHead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:10px 30px;align-items:start;margin-bottom:12px}
+@media(max-width:900px){.optHead{grid-template-columns:minmax(0,1fr)}}
+.letter{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:10px;background:var(--accent);color:var(--on-accent);font:bold 16px var(--title);vertical-align:2px}
+.pitch{color:var(--text-2);margin-top:6px;max-width:70ch;font-size:14.5px}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);color:var(--text-2)}
+.verdict .yes b{color:var(--good)}
+.verdict .no b{color:var(--warn)}
+.note{margin-top:20px;padding:10px 14px;background:var(--panel);border-left:4px solid var(--accent);color:var(--text-2);font-size:14px;max-width:110ch}
+.note+.note{margin-top:10px}
+.note ul{margin:6px 0 0;padding-left:20px}
+.stage{background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);padding:14px}
+
+/* Site primitives */
+.panel{background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:var(--drop)}
+.phead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:7px 12px;background:var(--panel-2);border-bottom:1px solid var(--lo)}
+.phead h4{margin:0;font:bold 15px var(--title);color:#fff}
+.phead small{color:var(--muted);font-size:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);color:var(--text);font:bold 13px var(--ui);text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:active{border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:#ddd49a #6c6430 #6c6430 #ddd49a}
+.btn svg{width:15px;height:15px}
+.shot{position:relative;background:#000;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);overflow:hidden}
+.shot img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.shot.tall img{aspect-ratio:16/10;object-fit:cover;object-position:top left}
+.standin{position:absolute;right:6px;bottom:6px;padding:1px 6px;background:rgb(0 0 0/60%);color:#ddd;font:11px var(--ui)}
+
+/* Hero pitch, as the home page has it */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px;align-items:center;padding:20px}
+@media(max-width:820px){.hero{grid-template-columns:1fr}}
+.hero h5{margin:0;font:bold clamp(24px,3vw,36px)/1.05 var(--title);color:#fff}
+.hero h5 em{font-style:normal;color:var(--accent-text)}
+.hero .slogan{margin-top:8px;font:bold 14px var(--title)}
+.hero .about{margin-top:8px;font-size:13.5px;color:var(--text-2)}
+.hero .cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+/* Slideshows */
+.slides{position:relative}
+.slide{display:none}
+.slide.on{display:block}
+.arrow{position:absolute;top:50%;translate:0 -50%;z-index:2;display:grid;place-items:center;width:34px;height:46px;padding:0;background:rgb(30 33 25/72%);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);color:#fff;font:bold 18px var(--ui);cursor:pointer}
+.arrow:hover{background:var(--accent);color:var(--on-accent)}
+.arrow.prev{left:6px}.arrow.next{right:6px}
+.chip{position:absolute;left:8px;top:8px;z-index:2;padding:2px 8px;font:bold 11px/16px var(--title);letter-spacing:.04em;color:var(--on-accent);background:var(--c,var(--accent))}
+.pips{display:flex;justify-content:center;gap:5px;margin-top:8px;flex-wrap:wrap}
+.pip{width:22px;height:8px;padding:0;background:var(--lo);border:1px solid var(--inner-hi);cursor:pointer}
+.pip.on{background:var(--c,var(--accent))}
+.pipgap{width:8px}
+.cap{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:12.5px;color:var(--text-2)}
+.cap b{color:var(--text)}
+.tabs{display:flex;gap:2px;flex-wrap:wrap}
+.tab{padding:5px 12px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) transparent var(--hi);color:var(--text-2);font:bold 12.5px var(--ui);cursor:pointer}
+.tab.on{background:var(--panel-2);color:var(--c,var(--accent-text));position:relative;top:1px}
+.tabbody{border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);background:var(--panel-2);padding:8px}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:120px;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:4px}
+.thumb{position:relative;padding:0;border:2px solid transparent;background:#000;cursor:pointer}
+.thumb img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;opacity:.75}
+.thumb.on{border-color:var(--c,var(--accent))}
+.thumb.on img{opacity:1}
+.thumb i{position:absolute;left:0;bottom:0;padding:0 4px;font:bold 9px/13px var(--title);font-style:normal;color:var(--on-accent);background:var(--c,var(--accent))}
+.classic{--c:var(--accent)}.zombie{--c:var(--zombie)}.war3{--c:var(--war3)}
+.zombie-img{filter:hue-rotate(60deg) saturate(1.4) brightness(.85)}
+.war3-img{filter:hue-rotate(215deg) saturate(1.2)}
+.toast{position:absolute;left:50%;top:22%;translate:-50% 0;z-index:1;padding:2px 10px;font:bold clamp(11px,1.6vw,18px) var(--title);color:#ff4a3a;text-shadow:1px 1px 0 #000;white-space:nowrap}
+.toast.z{color:var(--zombie)}.toast.w{color:var(--war3)}
+
+/* Tour */
+.tour{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px}
+@media(max-width:760px){.tour{grid-template-columns:1fr}}
+.steps{display:grid;gap:3px;align-content:start;margin:0;padding:0;list-style:none}
+.steps button{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);color:var(--text-2);font:bold 12.5px var(--ui);text-align:left;cursor:pointer}
+.steps button b{display:inline-grid;place-items:center;width:20px;height:20px;background:var(--lo);color:var(--text);font:bold 11px var(--title)}
+.steps button.on{background:var(--sel);color:var(--sel-text)}
+.steps button.on b{background:var(--accent);color:var(--on-accent)}
+@media(max-width:760px){.steps{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto}}
+.win{border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);background:var(--panel)}
+.wintitle{display:flex;align-items:center;gap:8px;padding:4px 8px;background:linear-gradient(90deg,#5d6a52,#4c5844);font:bold 12px var(--title);color:#fff}
+.wintitle i{margin-left:auto;font-style:normal;color:var(--muted);font-weight:normal}
+.dots{display:flex;gap:5px}.dots span{width:10px;height:10px;border-radius:50%;background:var(--lo)}
+.bars{display:grid;grid-auto-flow:column;gap:3px;margin-bottom:8px}
+.bars span{height:5px;background:var(--lo)}
+.bars span.done{background:var(--accent)}
+.bars span.on{background:linear-gradient(90deg,var(--accent) 50%,var(--lo) 50%)}
+.tourfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.tourfoot p{font-size:13px;color:var(--text-2)}
+.tourfoot p b{color:var(--text)}
+
+/* Downloads page */
+.nav{display:flex;align-items:center;gap:14px;padding:8px 12px;background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);margin-bottom:12px}
+.nav b{font:bold 15px var(--title);color:#fff}
+.nav span{font:bold 12.5px var(--ui);color:var(--text-2);padding:3px 8px}
+.nav span.on{background:var(--sel);color:var(--sel-text)}
+.dpage h5{margin:0 0 4px;font:bold 26px var(--title);color:#fff}
+.dpage .sub{color:var(--text-2);font-size:13.5px;margin-bottom:12px}
+.docker{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;align-items:center;padding:16px;border:2px solid var(--accent)}
+.docker .mark{grid-row:span 3;display:grid;place-items:center;width:64px;height:64px;background:var(--accent);color:var(--on-accent)}
+.docker .mark svg{width:40px;height:40px}
+.docker small{color:var(--accent-text);font:bold 11px var(--title);letter-spacing:.06em;text-transform:uppercase}
+.docker h6{margin:0;font:bold 19px var(--title);color:#fff}
+.cmd{grid-column:2;display:flex;gap:6px;align-items:stretch}
+.cmd code{flex:1;display:block;padding:7px 10px;background:var(--console);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);color:#e6edd8;font:bold 14px var(--mono);overflow-x:auto;white-space:nowrap}
+.docker p{grid-column:2;font-size:12.5px;color:var(--text-2)}
+.docker.compact{grid-template-columns:auto minmax(0,1fr) auto}
+.section{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:16px;padding:14px;margin-top:12px}
+.section.flip{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+.section.flip .shotcol{order:2}
+@media(max-width:820px){.section,.section.flip{grid-template-columns:1fr}.section.flip .shotcol{order:0}}
+.section h6{margin:0 0 4px;font:bold 17px var(--title);color:#fff}
+.section .what{font-size:13px;color:var(--text-2);margin-bottom:10px}
+.osrow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;margin-top:5px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);text-decoration:none;color:var(--text)}
+.osrow:hover{background:var(--sel);color:var(--sel-text)}
+.osrow svg{width:26px;height:26px;color:var(--accent-text)}
+.osrow small{display:block;color:var(--muted);font-size:12px}
+.osrow:hover small{color:var(--sel-text)}
+.oscards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+@media(max-width:620px){.oscards{grid-template-columns:1fr}}
+.oscard{display:grid;justify-items:center;gap:4px;padding:14px 8px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);text-align:center;text-decoration:none;color:var(--text)}
+.oscard svg{width:40px;height:40px;color:var(--accent-text)}
+.oscard b{font:bold 15px var(--title)}
+.oscard small{color:var(--muted);font-size:12px}
+.oscard .btn{margin-top:6px}
+.picker{display:flex;gap:2px;margin:12px 0 0}
+.picker button{padding:7px 16px;display:flex;align-items:center;gap:8px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) transparent var(--hi);color:var(--text-2);font:bold 13px var(--ui);cursor:pointer}
+.picker button svg{width:18px;height:18px}
+.picker button.on{background:var(--panel-2);color:var(--accent-text)}
+.pickbody{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+@media(max-width:720px){.pickbody{grid-template-columns:1fr}}
+.pickbody .btn{margin-top:8px}
+.detected{font-size:12px;color:var(--good);margin-top:4px}
+
+/* Icons */
+.icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:560px}
+.icons div{display:grid;justify-items:center;gap:6px;padding:12px 6px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font-size:12px;color:var(--text-2)}
+.icons svg{width:40px;height:40px;color:var(--accent-text)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Brand marks: Docker, Windows and Apple from Simple Icons 16.41 (CC0), a penguin drawn here for Linux; trademarks
+         of their owners, used only to say which system a download is for. -->
+    <symbol id="b-docker" viewBox="0 0 24 24"><path fill="currentColor" d="M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z"/></symbol>
+    <symbol id="b-windows" viewBox="0 0 24 24"><path fill="currentColor" d="M0,0H11.377V11.372H0ZM12.623,0H24V11.372H12.623ZM0,12.623H11.377V24H0Zm12.623,0H24V24H12.623"/></symbol>
+    <symbol id="b-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+    <symbol id="b-linux" viewBox="0 0 24 24"><g fill="currentColor"><ellipse cx="12" cy="14.5" rx="6.2" ry="8"/><circle cx="12" cy="6" r="4.6"/></g><g fill="var(--panel)"><ellipse cx="12" cy="15.5" rx="4" ry="6"/><circle cx="10.3" cy="5.4" r="1.1"/><circle cx="13.7" cy="5.4" r="1.1"/></g><path fill="var(--warn)" d="M10.2 7.4h3.6L12 9.4zM5.2 21.6c1-2.2 2.4-2.6 3.8-2.2l.6 2.6c-1.4.6-3 .5-4.4-.4zM18.8 21.6c-1-2.2-2.4-2.6-3.8-2.2l-.6 2.6c1.4.6 3 .5 4.4-.4z"/></symbol>
+    <!-- The site's own drawn marks today (Downloads.astro). -->
+    <symbol id="d-windows" viewBox="0 0 24 24"><g fill="currentColor"><rect x="3" y="3" width="8.2" height="8.2"/><rect x="12.8" y="3" width="8.2" height="8.2"/><rect x="3" y="12.8" width="8.2" height="8.2"/><rect x="12.8" y="12.8" width="8.2" height="8.2"/></g></symbol>
+    <symbol id="d-macos" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4.5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></g></symbol>
+    <symbol id="d-linux" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="17" rx="1.5"/><path d="M6.5 9l3.5 3-3.5 3M12 15.5h5"/></g></symbol>
+    <symbol id="d-docker" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8l8.5 4.6v9.2L12 21.2l-8.5-4.6V7.4z"/><path d="M3.5 7.4L12 12l8.5-4.6M12 12v9.2"/></g></symbol>
+  </defs>
+</svg>
+
+<header class="band">
+  <div class="wrap">
+    <h1>Screenshot slideshows and a Downloads page</h1>
+    <p class="lead">Four changes to pick a look for. <b>1</b>: the home page's top screenshot becomes a slideshow of game screenshots: a few from the Classic server, a couple each from Zombie Plague and Warcraft 3, with Ultimate Sounds messages on screen. <b>2</b>: the control page's three pictures become a tour: Servers, one server, each of its tabs, then the Play window. <b>3</b>: a new <b>Downloads</b> page: the Docker one-liner first (<code>install.sh</code>, as Thingport has), then the server app and the game client for Windows, macOS and Linux, each with a screenshot. <b>4</b>: the icons for each system and for Docker.</p>
+    <p class="lead">The pictures here are today's, as stand-ins (tinted for the other modes). The real ones get taken once you've picked: each option uses them the same way. Every slideshow works with the arrows, the dots, the keyboard (← →, when it has focus) and a swipe; with reduced motion it never moves by itself.</p>
+  </div>
+</header>
+
+<!-- ============================== 1 HERO ============================== -->
+<section class="band part">
+  <div class="wrap">
+    <div class="partHead"><span class="num">1</span><h2>The home page's top: game screenshots</h2></div>
+    <p class="lead">Seven pictures: three Classic, two Zombie Plague, two Warcraft 3. Each says which mode it shows in that mode's colour (gold, green, purple), as the server list does.</p>
+
+    <div class="opt">
+      <div class="optHead">
+        <div><h3><span class="letter">A</span>Screen with arrows</h3>
+          <p class="pitch">The hero stays as it is: the pitch on the left, the picture on the right. Arrows sit on the picture's edges, the mode in its corner, and a row of dots under it, grouped by mode. It moves on every 6 seconds, and stops while the pointer or focus is on it.</p></div>
+        <div class="verdict"><span class="yes"><b>For:</b> the page keeps its shape; the smallest change; the arrows are where people look for them.</span><span class="no"><b>Against:</b> the picture stays half the width, so HUD text is small.</span></div>
+      </div>
+      <div class="stage">
+        <div class="panel hero">
+          <div><h5>YOUR OWN<br>CS 1.6 <em>SERVER.</em></h5><p class="slogan">Self-hosted. Free. No account.</p><p class="about">Frag16 runs a real Counter-Strike 1.6 server in one Docker container, or as a desktop app.</p><div class="cta"><a class="btn primary"><svg><use href="#b-docker"/></svg>Host with Docker</a><a class="btn">⤓ Downloads</a></div></div>
+          <div class="slides" data-show="game" data-auto>
+            <div data-track></div>
+            <div class="pips" data-pips></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="optHead">
+        <div><h3><span class="letter">B</span>Mode tabs over the screen</h3>
+          <p class="pitch">The picture sits in a Retro Panel window with a tab for each mode: Classic, Zombie Plague, Warcraft 3. The arrows step through a mode and on to the next. A caption under the picture says what's on it.</p></div>
+        <div class="verdict"><span class="yes"><b>For:</b> says up front that there are three game modes; one click shows the mode you care about.</span><span class="no"><b>Against:</b> more chrome around the picture; the tabs say little on a phone.</span></div>
+      </div>
+      <div class="stage">
+        <div class="panel hero">
+          <div><h5>YOUR OWN<br>CS 1.6 <em>SERVER.</em></h5><p class="slogan">Self-hosted. Free. No account.</p><p class="about">Frag16 runs a real Counter-Strike 1.6 server in one Docker container, or as a desktop app.</p><div class="cta"><a class="btn primary"><svg><use href="#b-docker"/></svg>Host with Docker</a><a class="btn">⤓ Downloads</a></div></div>
+          <div data-show="game" data-tabs>
+            <div class="tabs" data-modetabs></div>
+            <div class="tabbody"><div class="slides" data-track></div><div class="cap" data-cap></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="optHead">
+        <div><h3><span class="letter">C</span>Wide screen and filmstrip</h3>
+          <p class="pitch">The pitch goes on top, in one line with its buttons, and the picture takes the page's full width under it, with a strip of small pictures to pick from.</p></div>
+        <div class="verdict"><span class="yes"><b>For:</b> the game at its biggest; HUD and messages readable; every picture visible at once.</span><span class="no"><b>Against:</b> the first screen is mostly picture: the pitch and buttons get less room, and the page gets longer.</span></div>
+      </div>
+      <div class="stage">
+        <div class="panel" style="padding:16px">
+          <div style="display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px;margin-bottom:12px"><div class="hero" style="padding:0;display:block"><h5>YOUR OWN CS 1.6 <em>SERVER.</em></h5><p class="slogan">Self-hosted. Free. No account.</p></div><div class="cta" style="display:flex;gap:8px"><a class="btn primary"><svg><use href="#b-docker"/></svg>Host with Docker</a><a class="btn">⤓ Downloads</a></div></div>
+          <div class="slides" data-show="game" data-strip>
+            <div data-track></div>
+            <div class="strip" data-thumbs></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 2 TOUR ============================== -->
+<section class="band part">
+  <div class="wrap">
+    <div class="partHead"><span class="num">2</span><h2>The control page: a tour</h2></div>
+    <p class="lead">Eight pictures in order: <b>Servers</b>, one server's <b>Server</b> tab, then <b>Console</b>, <b>Players</b>, <b>Maps</b>, <b>Plugins</b>, <b>Settings</b>, and the <b>Play</b> window. Taken from frag16.mylan, with real players' names and addresses swapped for bot names and example addresses first.</p>
+
+    <div class="opt">
+      <div class="optHead">
+        <div><h3><span class="letter">A</span>Steps beside the picture</h3>
+          <p class="pitch">A list of the eight steps on the left, the picture on the right with arrows. The step you're on is highlighted; any step is one click away. On a phone the steps become a scrolling row above.</p></div>
+        <div class="verdict"><span class="yes"><b>For:</b> shows the whole tour at a glance; reads like the control page's own menus.</span><span class="no"><b>Against:</b> the list takes width from the picture.</span></div>
+      </div>
+      <div class="stage"><div class="panel"><div class="phead"><h4>The control page</h4><small>The desktop app and Docker share it</small></div>
+        <div style="padding:12px" class="tour" data-show="tour" data-steps>
+          <ol class="steps" data-steplist></ol>
+          <div class="slides"><div data-track></div><div class="cap" data-cap></div></div>
+        </div></div></div>
+    </div>
+
+    <div class="opt">
+      <div class="optHead">
+        <div><h3><span class="letter">B</span>A window that plays through</h3>
+          <p class="pitch">The picture fills a window titled with the step. A bar of eight segments on top shows how far along it is, like stories, and moves on by itself; a caption and the arrows sit under it.</p></div>
+        <div class="verdict"><span class="yes"><b>For:</b> the biggest picture; feels like watching someone use it.</span><span class="no"><b>Against:</b> a step is only reachable by stepping to it; moving by itself can be missed.</span></div>
+      </div>
+      <div class="stage"><div class="panel"><div class="phead"><h4>The control page</h4><small>The desktop app and Docker share it</small></div>
+        <div style="padding:12px" data-show="tour" data-auto data-bars>
+          <div class="bars" data-barlist></div>
+          <div class="win"><div class="wintitle"><span class="dots"><span></span><span></span><span></span></span><span data-title></span><i>frag16.mylan</i></div><div class="slides" data-track></div></div>
+          <div class="tourfoot"><p data-capline></p><span style="display:flex;gap:6px"><button class="btn" data-prev>◀</button><button class="btn" data-next>▶</button></span></div>
+        </div></div></div>
+    </div>
+
+    <div class="opt">
+      <div class="optHead">
+        <div><h3><span class="letter">C</span>The control page's own tabs</h3>
+          <p class="pitch">A tab strip over the picture copies the control page's: Servers, Server, Console, Players, Maps, Plugins, Settings, Play. It reads like trying the real thing.</p></div>
+        <div class="verdict"><span class="yes"><b>For:</b> looks like the product itself; compact.</span><span class="no"><b>Against:</b> it looks clickable like the real page, which it only half is; eight tabs wrap on phones.</span></div>
+      </div>
+      <div class="stage"><div class="panel"><div class="phead"><h4>The control page</h4><small>The desktop app and Docker share it</small></div>
+        <div style="padding:12px" data-show="tour" data-tabs>
+          <div class="tabs" data-modetabs></div>
+          <div class="tabbody"><div class="slides" data-track></div><div class="cap" data-cap></div></div>
+        </div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 3 DOWNLOADS ============================== -->
+<section class="band part">
+  <div class="wrap">
+    <div class="partHead"><span class="num">3</span><h2>A Downloads page</h2></div>
+    <p class="lead">A new <b>Downloads</b> tab in the site's menu, at <code>/downloads/</code>. The home page's Download panel and the Play menus' "Download Frag16" link there. Docker comes first, with the one line that installs it; then the server app; then the game client. The server app's picture is its control page in a desktop window; the client's is its server list.</p>
+
+    <div class="opt">
+      <div class="optHead">
+        <div><h3><span class="letter">A</span>Stacked sections, pictures alternating</h3>
+          <p class="pitch">A Docker panel across the page, with its icon, the command and a Copy button. Under it, a section for the server app (picture left, Windows, macOS and Linux right) and one for the game client (the other way round).</p></div>
+        <div class="verdict"><span class="yes"><b>For:</b> reads top to bottom in the order we recommend; pictures and buttons side by side.</span><span class="no"><b>Against:</b> the longest page of the three.</span></div>
+      </div>
+      <div class="stage">
+        <div class="nav"><b>FRAG16</b><span>Home</span><span>Servers</span><span>Host</span><span class="on">Downloads</span><span>Docs</span></div>
+        <div class="dpage"><h5>Downloads</h5><p class="sub">Free, no account. Every file and the release notes are on the releases page.</p>
+          <div class="panel docker"><span class="mark"><svg><use href="#b-docker"/></svg></span><small>Self-hosted · recommended</small><h6>Host with Docker</h6>
+            <div class="cmd"><code>curl -fsSL https://frag16.com/install.sh | sh</code><button class="btn primary">Copy</button></div>
+            <p>On Linux with Docker: it sets up <code>./frag16</code> and starts the control page on port 8080, with up to 8 servers. Rather do it by hand? <a href="#">docker run and compose ▸</a></p></div>
+          <div class="panel section"><div class="shotcol"><div class="shot tall"><img src="../docs/assets/readme/dashboard.png" alt=""><span class="standin">stand-in</span></div></div>
+            <div><h6>The server, as a desktop app</h6><p class="what">The same control page and servers, on your computer. Stops when you close it.</p>
+              <a class="osrow"><svg><use href="#b-windows"/></svg><span><b>Windows</b><small>x64 installer</small></span><span>⤓</span></a>
+              <a class="osrow"><svg><use href="#b-apple"/></svg><span><b>macOS</b><small>Apple Silicon</small></span><span>⤓</span></a>
+              <a class="osrow"><svg><use href="#b-linux"/></svg><span><b>Linux</b><small>x64 AppImage</small></span><span>⤓</span></a></div></div>
+          <div class="panel section flip"><div class="shotcol"><div class="shot"><img src="../docs/assets/readme/play.jpg" alt=""><span class="standin">stand-in</span></div></div>
+            <div><h6>Play: Frag16's game client</h6><p class="what">Joins any server on the list straight over UDP. Gets the game files on its first run.</p>
+              <a class="osrow"><svg><use href="#b-windows"/></svg><span><b>Windows</b><small>x64 installer</small></span><span>⤓</span></a>
+              <a class="osrow"><svg><use href="#b-apple"/></svg><span><b>macOS</b><small>Apple Silicon</small></span><span>⤓</span></a>
+              <a class="osrow"><svg><use href="#b-linux"/></svg><span><b>Linux</b><small>x64 AppImage</small></span><span>⤓</span></a></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="optHead">
+        <div><h3><span class="letter">B</span>Big system cards</h3>
+          <p class="pitch">The same order, but each section's picture spans the top and three big cards sit under it, one for each system, each with a Download button.</p></div>
+        <div class="verdict"><span class="yes"><b>For:</b> the systems are the biggest thing on the page; easy to hit on a phone.</span><span class="no"><b>Against:</b> the pictures get wide and short; more scrolling per section.</span></div>
+      </div>
+      <div class="stage">
+        <div class="nav"><b>FRAG16</b><span>Home</span><span>Servers</span><span>Host</span><span class="on">Downloads</span><span>Docs</span></div>
+        <div class="dpage"><h5>Downloads</h5><p class="sub">Free, no account. Every file and the release notes are on the releases page.</p>
+          <div class="panel docker compact"><span class="mark" style="grid-row:auto"><svg><use href="#b-docker"/></svg></span><div><small>Self-hosted · recommended</small><h6>Host with Docker</h6><div class="cmd" style="margin-top:6px"><code>curl -fsSL https://frag16.com/install.sh | sh</code><button class="btn primary">Copy</button></div></div><a class="btn" href="#">By hand ▸</a></div>
+          <div class="panel" style="margin-top:12px"><div class="phead"><h4>The server, as a desktop app</h4><small>Frag16 Server</small></div><div style="padding:12px"><div class="shot"><img src="../docs/assets/readme/dashboard.png" alt="" style="aspect-ratio:21/9;object-position:top"><span class="standin">stand-in</span></div>
+            <div class="oscards"><a class="oscard"><svg><use href="#b-windows"/></svg><b>Windows</b><small>x64 installer</small><span class="btn primary">⤓ Download</span></a><a class="oscard"><svg><use href="#b-apple"/></svg><b>macOS</b><small>Apple Silicon</small><span class="btn primary">⤓ Download</span></a><a class="oscard"><svg><use href="#b-linux"/></svg><b>Linux</b><small>x64 AppImage</small><span class="btn primary">⤓ Download</span></a></div></div></div>
+          <div class="panel" style="margin-top:12px"><div class="phead"><h4>Play: Frag16's game client</h4><small>Joins any listed server</small></div><div style="padding:12px"><div class="shot"><img src="../docs/assets/readme/play.jpg" alt="" style="aspect-ratio:21/9"><span class="standin">stand-in</span></div>
+            <div class="oscards"><a class="oscard"><svg><use href="#b-windows"/></svg><b>Windows</b><small>x64 installer</small><span class="btn primary">⤓ Download</span></a><a class="oscard"><svg><use href="#b-apple"/></svg><b>macOS</b><small>Apple Silicon</small><span class="btn primary">⤓ Download</span></a><a class="oscard"><svg><use href="#b-linux"/></svg><b>Linux</b><small>x64 AppImage</small><span class="btn primary">⤓ Download</span></a></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="optHead">
+        <div><h3><span class="letter">C</span>Your system first</h3>
+          <p class="pitch">Docker on top as in A. Under it, a tab for each system, opened on the visitor's own (from the browser), showing that system's server app and game client side by side, each with its picture.</p></div>
+        <div class="verdict"><span class="yes"><b>For:</b> the shortest page; the right file is one click away.</span><span class="no"><b>Against:</b> the other systems hide behind tabs; guessing the system can be wrong (and on phones, it's neither).</span></div>
+      </div>
+      <div class="stage">
+        <div class="nav"><b>FRAG16</b><span>Home</span><span>Servers</span><span>Host</span><span class="on">Downloads</span><span>Docs</span></div>
+        <div class="dpage"><h5>Downloads</h5><p class="sub">Free, no account. Every file and the release notes are on the releases page.</p>
+          <div class="panel docker"><span class="mark"><svg><use href="#b-docker"/></svg></span><small>Self-hosted · recommended</small><h6>Host with Docker</h6>
+            <div class="cmd"><code>curl -fsSL https://frag16.com/install.sh | sh</code><button class="btn primary">Copy</button></div>
+            <p>On Linux with Docker. Rather do it by hand? <a href="#">docker run and compose ▸</a></p></div>
+          <div class="picker" data-os><button class="on"><svg><use href="#b-apple"/></svg>macOS</button><button><svg><use href="#b-windows"/></svg>Windows</button><button><svg><use href="#b-linux"/></svg>Linux</button></div>
+          <div class="pickbody"><div><div class="shot tall"><img src="../docs/assets/readme/dashboard.png" alt=""><span class="standin">stand-in</span></div><h6 style="margin:8px 0 2px;font:bold 15px var(--title);color:#fff">Frag16 Server</h6><small style="color:var(--muted)" data-detail>Apple Silicon · .dmg</small><br><span class="btn primary">⤓ Download the server</span></div>
+            <div><div class="shot tall"><img src="../docs/assets/readme/play.jpg" alt=""><span class="standin">stand-in</span></div><h6 style="margin:8px 0 2px;font:bold 15px var(--title);color:#fff">Frag16 game client</h6><small style="color:var(--muted)" data-detail>Apple Silicon · .dmg</small><br><span class="btn primary">⤓ Download the client</span></div></div>
+          <p class="detected">✓ Your system looks like macOS.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 4 ICONS ============================== -->
+<section class="band part">
+  <div class="wrap">
+    <div class="partHead"><span class="num">4</span><h2>Icons for each system and for Docker</h2></div>
+    <p class="lead">Used on the Downloads page, the home page's download panel and the Host with Docker button, in the accent colour.</p>
+    <div class="opt">
+      <div class="optHead"><div><h3><span class="letter">I</span>The brands' own marks</h3><p class="pitch">Docker's whale, the Windows window, Apple's apple and Linux's penguin, in one colour. Docker's, Windows' and Apple's come from Simple Icons (public domain); the penguin is drawn for us. They only say which system a download is for.</p></div>
+        <div class="verdict"><span class="yes"><b>For:</b> recognised at a glance; what every download page uses.</span><span class="no"><b>Against:</b> four outside styles next to the site's pixel-flat look.</span></div></div>
+      <div class="icons"><div><svg><use href="#b-docker"/></svg>Docker</div><div><svg><use href="#b-windows"/></svg>Windows</div><div><svg><use href="#b-apple"/></svg>macOS</div><div><svg><use href="#b-linux"/></svg>Linux</div></div>
+    </div>
+    <div class="opt">
+      <div class="optHead"><div><h3><span class="letter">II</span>The site's own drawn marks</h3><p class="pitch">Today's marks, drawn in the site's line style: a cube for Docker, four panes, a laptop and a terminal.</p></div>
+        <div class="verdict"><span class="yes"><b>For:</b> one consistent style with the rest of the site.</span><span class="no"><b>Against:</b> only Windows reads as its brand; the cube doesn't say Docker.</span></div></div>
+      <div class="icons"><div><svg><use href="#d-docker"/></svg>Docker</div><div><svg><use href="#d-windows"/></svg>Windows</div><div><svg><use href="#d-macos"/></svg>macOS</div><div><svg><use href="#d-linux"/></svg>Linux</div></div>
+    </div>
+
+    <div class="note"><b>The installer.</b> <code>install.sh</code> goes on frag16.com (<code>/install.sh</code>), as Thingport's does: it checks for Docker and Docker Compose, writes a <code>compose.yaml</code> for the <code>frag16-server</code> image into <code>./frag16</code> (or a folder you name), with the control page's port and the game ports, starts it, and prints the control page's address and how to update. It never installs Docker itself: it says how, and stops.</div>
+    <div class="note"><b>Taking the game screenshots.</b> They need the game running with bots and Ultimate Sounds messages on screen, and Warcraft 3 ultimates. Two ways:
+      <ul><li><b>I take them:</b> I add a temporary server on frag16.mylan, not listed and LAN only, with bots, switch it between Classic, Zombie Plague and Warcraft 3, watch as a spectator in software rendering (no GPU, so the Mac stays safe), save a picture every few seconds and pick the best. Then I remove the server.</li>
+      <li><b>You take them:</b> you play and press your screenshot key; I crop, compress and place them.</li></ul></div>
+  </div>
+</section>
+
+<script>
+// Stand-in slides: today's pictures, tinted for the other modes.
+const GAME = [
+  { mode: "classic", label: "CLASSIC", img: "../docs/assets/readme/play.jpg", toast: "HEADSHOT", cap: "<b>de_dust2</b> · Ultimate Sounds: Headshot" },
+  { mode: "classic", label: "CLASSIC", img: "../docs/assets/readme/play.jpg", toast: "MULTI KILL", cap: "<b>de_inferno</b> · Multi kill, kill feed and radar" },
+  { mode: "classic", label: "CLASSIC", img: "../docs/assets/readme/play.jpg", toast: "", cap: "<b>de_nuke</b> · Round stats at round end" },
+  { mode: "zombie", label: "ZOMBIE PLAGUE", img: "../docs/assets/readme/play.jpg", toast: "NEMESIS ROUND", cap: "<b>zm_dust2</b> · A Nemesis round" },
+  { mode: "zombie", label: "ZOMBIE PLAGUE", img: "../docs/assets/readme/play.jpg", toast: "", cap: "<b>zm_ice</b> · Humans hold out" },
+  { mode: "war3", label: "WARCRAFT 3", img: "../docs/assets/readme/play.jpg", toast: "CHAIN LIGHTNING", cap: "<b>de_dust2</b> · An Orc's ultimate" },
+  { mode: "war3", label: "WARCRAFT 3", img: "../docs/assets/readme/play.jpg", toast: "", cap: "<b>de_aztec</b> · Race, level and skills HUD" },
+];
+const TOUR = [
+  { label: "Servers", title: "Servers", img: "../docs/assets/readme/dashboard.png", cap: "<b>Servers</b>: every server in the container, with its map, players and port" },
+  { label: "Server", title: "Server", img: "../docs/assets/readme/dashboard.png", cap: "<b>Server</b>: change the map live, players, uptime and the latest console lines" },
+  { label: "Console", title: "Console", img: "../docs/assets/readme/dashboard.png", cap: "<b>Console</b>: the live console, and any server command" },
+  { label: "Players", title: "Players", img: "../docs/assets/readme/dashboard.png", cap: "<b>Players</b>: who's on, their score and ping; kick, ban or make an admin" },
+  { label: "Maps", title: "Maps", img: "../docs/assets/readme/settings.png", cap: "<b>Maps</b>: the rotation, and which maps it plays" },
+  { label: "Plugins", title: "Plugins", img: "../docs/assets/readme/plugins.png", cap: "<b>Plugins</b>: Ultimate Sounds, StatsX, vote kick and the game modes, one switch each" },
+  { label: "Settings", title: "Settings", img: "../docs/assets/readme/settings.png", cap: "<b>Settings</b>: name, game rules, bots and admins" },
+  { label: "Play", title: "Play", img: "../docs/assets/readme/play.jpg", cap: "<b>Play</b>: play the server in this browser tab" },
+];
+const tint = (mode) => (mode === "zombie" ? "zombie-img" : mode === "war3" ? "war3-img" : "");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+for (const show of document.querySelectorAll("[data-show]")) {
+  const game = show.dataset.show === "game";
+  const list = game ? GAME : TOUR;
+  const track = show.querySelector("[data-track]");
+  let at = 0;
+  const slides = list.map((s) => {
+    const el = document.createElement("div");
+    el.className = `slide ${s.mode ?? ""}`;
+    el.innerHTML = `<div class="shot${game ? "" : " tall"}"><img src="${s.img}" alt="" class="${tint(s.mode)}">${game ? `<span class="chip">${s.label}</span>${s.toast ? `<span class="toast ${s.mode === "zombie" ? "z" : s.mode === "war3" ? "w" : ""}">${s.toast}</span>` : ""}` : ""}<span class="standin">stand-in</span></div>`;
+    track.append(el);
+    return el;
+  });
+  const inner = !show.hasAttribute("data-bars");
+  if (inner) {
+    const shotParent = track.closest(".slides") ?? track;
+    shotParent.style.position = "relative";
+    for (const [cls, step, text] of [["prev", -1, "◀"], ["next", 1, "▶"]]) {
+      const b = document.createElement("button");
+      b.className = `arrow ${cls}`;
+      b.textContent = text;
+      b.setAttribute("aria-label", step < 0 ? "Previous picture" : "Next picture");
+      b.onclick = () => go(at + step);
+      track.append(b);
+    }
+  }
+  const pips = show.querySelector("[data-pips]");
+  const pipEls = pips ? list.map((s, i) => {
+    if (i > 0 && list[i - 1].mode !== s.mode) pips.append(Object.assign(document.createElement("span"), { className: "pipgap" }));
+    const p = document.createElement("button");
+    p.className = `pip ${s.mode}`;
+    p.setAttribute("aria-label", `Picture ${i + 1}`);
+    p.onclick = () => go(i);
+    pips.append(p);
+    return p;
+  }) : [];
+  const tabsEl = show.querySelector("[data-modetabs]");
+  const tabEls = [];
+  if (tabsEl) {
+    const groups = game ? [["classic", "Classic"], ["zombie", "Zombie Plague"], ["war3", "Warcraft 3"]] : list.map((s, i) => [i, s.label]);
+    for (const [key, label] of groups) {
+      const t = document.createElement("button");
+      t.className = `tab ${game ? key : ""}`;
+      t.textContent = label;
+      t.onclick = () => go(game ? list.findIndex((s) => s.mode === key) : key);
+      t.dataset.key = key;
+      tabsEl.append(t);
+      tabEls.push(t);
+    }
+  }
+  const thumbs = show.querySelector("[data-thumbs]");
+  const thumbEls = thumbs ? list.map((s, i) => {
+    const t = document.createElement("button");
+    t.className = `thumb ${s.mode}`;
+    t.innerHTML = `<img src="${s.img}" alt="" class="${tint(s.mode)}"><i>${s.label}</i>`;
+    t.onclick = () => go(i);
+    thumbs.append(t);
+    return t;
+  }) : [];
+  const steps = show.querySelector("[data-steplist]");
+  const stepEls = steps ? list.map((s, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<button><b>${i + 1}</b>${s.label}</button>`;
+    li.firstChild.onclick = () => go(i);
+    steps.append(li);
+    return li.firstChild;
+  }) : [];
+  const bars = show.querySelector("[data-barlist]");
+  const barEls = bars ? list.map(() => bars.appendChild(document.createElement("span"))) : [];
+  const cap = show.querySelector("[data-cap]");
+  const capline = show.querySelector("[data-capline]");
+  const title = show.querySelector("[data-title]");
+  show.querySelector("[data-prev]")?.addEventListener("click", () => go(at - 1));
+  show.querySelector("[data-next]")?.addEventListener("click", () => go(at + 1));
+  function go(i) {
+    at = (i + list.length) % list.length;
+    slides.forEach((s, j) => s.classList.toggle("on", j === at));
+    pipEls.forEach((p, j) => p.classList.toggle("on", j === at));
+    thumbEls.forEach((t, j) => t.classList.toggle("on", j === at));
+    stepEls.forEach((t, j) => t.classList.toggle("on", j === at));
+    barEls.forEach((b, j) => b.className = j < at ? "done" : j === at ? "on" : "");
+    tabEls.forEach((t) => t.classList.toggle("on", game ? t.dataset.key === list[at].mode : Number(t.dataset.key) === at));
+    if (cap) cap.innerHTML = `<span>${list[at].cap}</span><span>${at + 1} / ${list.length}</span>`;
+    if (capline) capline.innerHTML = list[at].cap;
+    if (title) title.textContent = `${at + 1}. ${list[at].title}`;
+  }
+  go(0);
+  show.tabIndex = 0;
+  show.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") go(at - 1); if (e.key === "ArrowRight") go(at + 1); });
+  if (show.hasAttribute("data-auto") && !reduced) {
+    let paused = false;
+    show.addEventListener("pointerenter", () => (paused = true));
+    show.addEventListener("pointerleave", () => (paused = false));
+    show.addEventListener("focusin", () => (paused = true));
+    show.addEventListener("focusout", () => (paused = false));
+    setInterval(() => { if (!paused) go(at + 1); }, 6000);
+  }
+}
+for (const picker of document.querySelectorAll("[data-os]")) {
+  const detail = { macOS: "Apple Silicon · .dmg", Windows: "x64 installer · .exe", Linux: "x64 AppImage" };
+  for (const b of picker.querySelectorAll("button")) b.onclick = () => {
+    picker.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    picker.nextElementSibling.querySelectorAll("[data-detail]").forEach((d) => (d.textContent = detail[b.textContent.trim()]));
+  };
+}
+</script>
+</body>
+</html>

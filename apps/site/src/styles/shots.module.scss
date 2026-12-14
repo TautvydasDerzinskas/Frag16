@@ -1,0 +1,203 @@
+// The site's slideshows (design/site-slides-downloads.html): the home page's game pictures (1A) and the control page
+// tour (2C). scripts/slides.ts moves them; without it the first picture shows and the rest stay hidden.
+@use "@frag16/theme/scss" as *;
+
+// Each game mode in its own colour, as the server list shows it.
+[data-mode] {
+  --mode: var(--accent);
+}
+
+[data-mode="zombie"] {
+  --mode: var(--zombie);
+}
+
+[data-mode="war3"] {
+  --mode: var(--war3);
+}
+
+.game {
+  min-width: 0;
+}
+
+// Where the pictures are, and the arrows over them. A sideways swipe here is the slideshow's.
+.stage {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.slide {
+  margin: 0;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 46px;
+  padding: 0;
+  background: rgb(30 33 25 / 72%);
+  color: var(--bright);
+  font: bold 16px var(--ui);
+  cursor: pointer;
+  @include raised;
+
+  &:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 1px;
+  }
+}
+
+.prev {
+  inset-inline-start: 6px;
+}
+
+.next {
+  inset-inline-end: 6px;
+}
+
+// The tour's arrows sit lower, over the picture and clear of its caption.
+.tour .arrow {
+  top: calc(50% - 16px);
+}
+
+// The game mode, in the picture's corner.
+.chip {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  z-index: 1;
+  padding: 2px 8px;
+  background: var(--mode);
+  color: var(--on-accent);
+  font: bold 11px/16px var(--title);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.game .slide {
+  position: relative;
+}
+
+// One dot a picture, a gap where the game mode changes, the shown one in its mode's colour.
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.pip {
+  width: 22px;
+  height: 10px;
+  padding: 0;
+  background: var(--lo);
+  cursor: pointer;
+  @include sunken;
+
+  &[aria-current="true"] {
+    background: var(--mode);
+  }
+
+  &:hover:not([aria-current="true"]) {
+    background: color-mix(in srgb, var(--mode) 40%, var(--lo));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+}
+
+.group {
+  margin-inline-start: 8px;
+}
+
+// The tour: tabs like the control page's own over a sunken picture, a caption under it.
+.tour {
+  padding: 14px;
+
+  @include narrow {
+    padding: 10px;
+  }
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  @include no-scrollbar;
+  overflow-x: auto;
+}
+
+.tab {
+  flex: none;
+  padding: 6px 14px;
+  background: var(--row);
+  color: var(--text-2);
+  font: bold 13px var(--ui);
+  cursor: pointer;
+  border: 1px solid;
+  border-color: var(--hi) var(--lo) transparent var(--hi);
+
+  &:hover:not([aria-selected="true"]) {
+    background: var(--row-hover);
+  }
+
+  &[aria-selected="true"] {
+    position: relative;
+    inset-block-start: 1px;
+    background: var(--panel-2);
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: -3px;
+  }
+}
+
+.tourBody {
+  padding: 10px;
+  background: var(--panel-2);
+  border: 1px solid;
+  border-color: var(--hi) var(--lo) var(--lo) var(--hi);
+
+  @include narrow {
+    padding: 6px;
+  }
+}
+
+.caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+
+  b {
+    color: var(--bright);
+  }
+
+  > span:last-child {
+    flex: none;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+}

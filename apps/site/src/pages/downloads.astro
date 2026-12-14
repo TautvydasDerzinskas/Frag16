@@ -1,0 +1,171 @@
+---
+// Downloads (design/site-slides-downloads.html, 3C): Docker's one-line install first, the way to host; then a tab for
+// each system, opened on the visitor's own (scripts/downloads.ts), with its server app and game client side by side.
+import clientLinux from "../assets/shots/apps/client-linux.webp";
+import clientMac from "../assets/shots/apps/client-macos.webp";
+import clientWindows from "../assets/shots/apps/client-windows.webp";
+import serverLinux from "../assets/shots/apps/server-linux.webp";
+import serverMac from "../assets/shots/apps/server-macos.webp";
+import serverWindows from "../assets/shots/apps/server-windows.webp";
+import AppWindow from "../components/AppWindow.astro";
+import Icon from "../components/Icon.astro";
+import Site from "../layouts/Site.astro";
+import { SYSTEM_ICONS } from "../lib/icons";
+import { CLIENT_APPS, DOCKER, RELEASES, SERVER_APPS } from "../lib/site";
+import type { System } from "../lib/system";
+import css from "../styles/download-page.module.scss";
+
+const INSTALL = "curl -fsSL https://frag16.com/install.sh | sh";
+
+// What's different about installing on each system, as the Host page and the client's doc say it.
+const first: Record<System, string> = {
+  Windows: "If SmartScreen stops the installer, choose <b>More info › Run anyway</b>.",
+  macOS:
+    "Not notarized yet: the first time, right-click the app and choose <b>Open</b>, or allow it under <b>System Settings › Privacy &amp; Security</b>.",
+  Linux: "Make the AppImage executable (<code>chmod +x</code>) and run it.",
+};
+// The released apps (0.22.2), a different screen on each system, so switching systems shows more of both.
+type Shot = { src: ImageMetadata; alt: string };
+const shots: Record<System, { serverShot: Shot; clientShot: Shot }> = {
+  Windows: {
+    serverShot: { src: serverWindows, alt: "Frag16 Server running on de_dust2 with 12 bots: uptime, next map and console" },
+    clientShot: { src: clientWindows, alt: "Frag16's game client: the servers on frag16.com, by game mode, with ping" },
+  },
+  macOS: {
+    serverShot: { src: serverMac, alt: "Frag16 Server's plugins: Ultimate Sounds, StatsX, vote kick and the game modes" },
+    clientShot: { src: clientMac, alt: "Frag16's game client: picking who's playing from the profiles" },
+  },
+  Linux: {
+    serverShot: { src: serverLinux, alt: "Frag16 Server's bots: filling the server to 12, their skill and team" },
+    clientShot: { src: clientLinux, alt: "Frag16's game client: a profile's spray, crosshair, controls and graphics" },
+  },
+};
+
+const systems = SERVER_APPS.map((serverApp) => ({
+  os: serverApp.os,
+  serverApp,
+  clientApp: CLIENT_APPS.find((clientApp) => clientApp.os === serverApp.os)!,
+  ...shots[serverApp.os],
+}));
+---
+
+<Site
+  title="Downloads"
+  section="downloads"
+  description="Download Frag16: install the self-hosted Counter-Strike 1.6 server with one Docker command, or get the server app and the game client for Windows, macOS and Linux. Free, no account."
+>
+  <section class:list={["panel", css.intro]}>
+    <div class="panel-head"><h1>Downloads</h1><small>Free, no account</small></div>
+
+    <div class={css.docker}>
+      <span class={css.mark}><Icon name="docker" /></span>
+      <small class={css.kicker}>Self-hosted · recommended</small>
+      <h2>Host with Docker</h2>
+      <p class={css.lead}>
+        One container: up to 8 servers, the control page and the browser play page, on a home server or a small VPS. Run
+        this on the machine:
+      </p>
+      <div class={css.command}>
+        <code id="install-command">{INSTALL}</code>
+        <button class="button primary" type="button" data-copy="install-command" hidden>Copy</button>
+        <span class={css.status} role="status" data-copied></span>
+      </div>
+      <p class={css.fine}>
+        Needs Docker with its Compose plugin, on an x64 machine. It writes <code>compose.yaml</code> into
+        <code>./frag16</code> and starts it; <a href="/install.sh">read the script</a> first if you like. Rather do it by
+        hand? <a href={DOCKER}>docker compose and docker run ▸</a>
+      </p>
+    </div>
+  </section>
+
+  <section class:list={["panel", css.apps]} aria-labelledby="apps-title" data-systems>
+    <div class="panel-head">
+      <h2 id="apps-title">Desktop apps</h2><small data-detected>Windows, macOS and Linux</small>
+    </div>
+    <div class={css.systems} role="tablist" aria-label="Systems">
+      {
+        systems.map(({ os }, i) => (
+          <button
+            class={css.system}
+            type="button"
+            role="tab"
+            id={`system-tab-${os}`}
+            aria-controls={`system-${os}`}
+            aria-selected={i === 0 ? "true" : "false"}
+            tabindex={i === 0 ? 0 : -1}
+            data-go={i}
+            data-os={os}
+          >
+            <Icon name={SYSTEM_ICONS[os]} />
+            {os}
+          </button>
+        ))
+      }
+    </div>
+    {
+      systems.map(({ os, serverApp, clientApp, serverShot, clientShot }, i) => (
+        <div
+          class={css.panelBody}
+          id={`system-${os}`}
+          role="tabpanel"
+          aria-labelledby={`system-tab-${os}`}
+          data-slide
+          hidden={i > 0}
+        >
+          <h3 class={css.heading} data-heading>
+            <Icon name={SYSTEM_ICONS[os]} />
+            {os}
+          </h3>
+          <div class={css.pair}>
+            <article class={css.app}>
+              <AppWindow
+                os={os}
+                title="Frag16 Self-hosted Server"
+                src={serverShot.src}
+                alt={serverShot.alt}
+                inset={os === "macOS"}
+              />
+              <h4>Frag16 Server</h4>
+              <p>The server as a desktop app: runs Counter-Strike 1.6 servers on this computer, from the control page.</p>
+              <a class="button primary" href={serverApp.href}>
+                ⤓ Download the server <small>{serverApp.detail}</small>
+              </a>
+            </article>
+            <article class={css.app}>
+              <AppWindow os={os} title="Frag16" src={clientShot.src} alt={clientShot.alt} />
+              <h4>Frag16 game client</h4>
+              <p>Plays every server on frag16.com's list, with Frag16's HUD, scoreboard and menus.</p>
+              <a class="button primary" href={clientApp.href}>
+                ⤓ Download the client <small>{clientApp.detail}</small>
+              </a>
+            </article>
+          </div>
+          <p class={css.fine} set:html={`<b>${os}:</b> ${first[os]}`} />
+        </div>
+      ))
+    }
+  </section>
+
+  <p class={css.more}>
+    Just want to play? Every server on <a href="/servers/">the list</a> also plays in a browser tab. Release notes and
+    every file are on the <a href={RELEASES}>releases page</a>.
+  </p>
+
+  <noscript>
+    <style>
+      [data-systems] [role="tabpanel"] {
+        display: block !important;
+      }
+      [data-systems] [role="tablist"] {
+        display: none;
+      }
+      [data-systems] [data-heading] {
+        display: flex !important;
+      }
+    </style>
+  </noscript>
+</Site>
+
+<script>
+  import "../scripts/downloads";
+</script>

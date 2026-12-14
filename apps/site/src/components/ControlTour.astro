@@ -1,0 +1,80 @@
+---
+// The control page, a screen at a time (design/site-slides-downloads.html, part 2, option C): a strip of tabs like the
+// control page's own, from the list of servers through each of a server's tabs to the Play window, with arrows on the
+// picture (scripts/slides.ts). Taken from the official servers' container, real players' names and addresses swapped.
+import { Image } from "astro:assets";
+import consoleShot from "../assets/shots/control/console.webp";
+import maps from "../assets/shots/control/maps.webp";
+import play from "../assets/shots/control/play.webp";
+import players from "../assets/shots/control/players.webp";
+import plugins from "../assets/shots/control/plugins.webp";
+import server from "../assets/shots/control/server.webp";
+import servers from "../assets/shots/control/servers.webp";
+import settings from "../assets/shots/control/settings.webp";
+import css from "../styles/shots.module.scss";
+
+const steps = [
+  { label: "Servers", src: servers, text: "every server in the container, with its map, players and port" },
+  { label: "Server", src: server, text: "change the map live; players, uptime and the console's latest lines" },
+  { label: "Console", src: consoleShot, text: "the live console, and any server command" },
+  { label: "Players", src: players, text: "who's on, their role and score; kick, ban or make someone an admin" },
+  { label: "Maps", src: maps, text: "the map rotation, in order, with minutes for each map" },
+  { label: "Plugins", src: plugins, text: "Ultimate Sounds, StatsX, vote kick and the game modes, one switch each" },
+  { label: "Settings", src: settings, text: "name, starting map, players, game rules, bots and admins" },
+  { label: "Play", src: play, text: "play it in a browser tab, after choosing a name, spray, crosshair and graphics" },
+];
+---
+
+<div class={css.tour} data-slides>
+  <div class={css.tabs} role="tablist" aria-label="The control page's screens">
+    {
+      steps.map((step, i) => (
+        <button
+          class={css.tab}
+          type="button"
+          role="tab"
+          id={`tour-tab-${i}`}
+          aria-controls={`tour-${i}`}
+          aria-selected={i === 0 ? "true" : "false"}
+          tabindex={i === 0 ? 0 : -1}
+          data-go={i}
+        >
+          {step.label}
+        </button>
+      ))
+    }
+  </div>
+  <div class={css.tourBody}>
+    <div class={css.stage} data-stage>
+      {
+        steps.map((step, i) => (
+          <figure class={css.slide} data-slide hidden={i > 0} role="tabpanel" id={`tour-${i}`} aria-labelledby={`tour-tab-${i}`}>
+            <div class="shot">
+              <Image
+                src={step.src}
+                alt={`The control page's ${step.label} ${i === 0 ? "list" : i === 7 ? "window" : "tab"}: ${step.text}`}
+                widths={[1080, 2160]}
+                sizes="(max-width: 1240px) 100vw, 1200px"
+                loading="lazy"
+              />
+            </div>
+            <figcaption class={css.caption}>
+              <span>
+                <b>{step.label}</b>: {step.text}.
+              </span>
+              <span aria-hidden="true">
+                {i + 1} / {steps.length}
+              </span>
+            </figcaption>
+          </figure>
+        ))
+      }
+      <button class:list={[css.arrow, css.prev]} type="button" data-step="-1" aria-label="Previous screen">◀</button>
+      <button class:list={[css.arrow, css.next]} type="button" data-step="1" aria-label="Next screen">▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import "../scripts/slides";
+</script>
