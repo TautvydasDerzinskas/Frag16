@@ -88,12 +88,14 @@ export type Plugin = {
   options?: readonly PluginOption[]
 }
 
-/** One of a plugin's settings: a choice of a few values, the first of them the default. */
+/** One of a plugin's settings: a choice of a few values, one of them the default. */
 export type PluginOption = {
   id: string
   name: string
   description: string
   choices: readonly PluginChoice[]
+  /** The id of the choice a server has until its host picks one. Without it, the first choice. */
+  default?: string
 }
 
 export type PluginChoice = {

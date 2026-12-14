@@ -246,10 +246,16 @@ test('server rejects arbitrary commands and duplicate starts, and cleans up on s
   assert.equal(server.run, null)
 })
 
+// The plugin settings a new server has: each setting's default.
+const defaultOptions = {
+  war3ft: { xp: 'quick' },
+  ping_kicker: { limit: '200' }
+}
+
 test('new and existing profiles enforce required plugins and only known plugin IDs are accepted', () => {
   const { amxx, ...old } = defaults()
   const expected = supported ? ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'frag16_admin'] : []
-  assert.deepEqual(amxx, { enabled: supported, plugins: expected, options: { war3ft: { xp: 'quick' } } })
+  assert.deepEqual(amxx, { enabled: supported, plugins: expected, options: defaultOptions })
   assert.deepEqual(validate(old).amxx, amxx)
   assert.deepEqual(validate({ ...old, amxx: { enabled: false, plugins: [] } }).amxx, amxx)
   assert.deepEqual(validate({ ...old, amxx: { enabled: true, plugins: ['zombie_plague'] } }).amxx.plugins, [
@@ -302,10 +308,18 @@ test('the high ping kicker is off until chosen, and tells the limits its plugin 
   assert.match(fs.readFileSync(path.join(amx, 'configs/plugins.ini'), 'utf8'), /^ping_kicker\.amxx$/m)
   assert.ok(fs.existsSync(path.join(amx, 'plugins/ping_kicker.amxx')))
 
-  // The plugin's defaults: the description gives the limit, and the seconds from the first warning to the kick.
+  // The plugin's defaults: the limit the host has until they choose one, and the seconds the description gives from
+  // the first warning to the kick.
   const rules = fs.readFileSync(new URL('../native/plugins/ping_kicker.inc', import.meta.url), 'utf8')
   const define = (name: string) => Number(new RegExp(`^#define ${name} (\\d+)`, 'm').exec(rules)?.[1])
-  assert.match(plugin.description, new RegExp(`above ${define('HP_MAX_PING')} ms`))
+  const limit = plugin.options?.find(setting => setting.id === 'limit')
+  assert.ok(limit)
+  assert.equal(chosen(limit, undefined)?.cvars?.frag16_maxping, String(define('HP_MAX_PING')))
+  assert.match(fs.readFileSync(path.join(amx, 'configs/amxx.cfg'), 'utf8'), /^frag16_maxping 200$/m)
+  assert.deepEqual(
+    limit.choices.map(choice => choice.cvars),
+    [{ frag16_maxping: '150' }, { frag16_maxping: '200' }, { frag16_maxping: '300' }]
+  )
   assert.match(plugin.description, new RegExp(`for ${(define('HP_CHECKS') - 1) * define('HP_INTERVAL')} seconds`))
   // It says nothing of packet loss, which has no limit until the host sets one.
   assert.equal(define('HP_MAX_LOSS'), 0)
@@ -563,7 +577,7 @@ test("War3FT's XP tables come to the kills each level takes in either mode", () 
 // War3FT's XP is quick and lasts a map unless the host chooses saved XP, which War3FT keeps in SQLite between maps and
 // restarts. Its config gets wc3_save_xp from the choice, and the SQLite module loads with it.
 test("War3FT's XP is quick until the host chooses saved XP, which loads the SQLite module", t => {
-  assert.deepEqual(defaults().amxx.options, { war3ft: { xp: 'quick' } })
+  assert.deepEqual(defaults().amxx.options.war3ft, { xp: 'quick' })
   const war3 = catalog.find(p => p.id === 'war3ft')?.options?.find(o => o.id === 'xp')
   assert.deepEqual(
     war3?.choices.map(choice => [choice.id, choice.modules ?? []]),
@@ -572,17 +586,19 @@ test("War3FT's XP is quick until the host chooses saved XP, which loads the SQLi
       ['saved', ['sqlite']]
     ]
   )
-  const options = (value: unknown) => validateAmxx({ enabled: true, plugins: ['war3ft'], options: value }).options
-  assert.deepEqual(options({ war3ft: { xp: 'saved' } }), { war3ft: { xp: 'saved' } })
+  const war3ft = (value: unknown) => validateAmxx({ enabled: true, plugins: ['war3ft'], options: value }).options.war3ft
+  const quick = { xp: 'quick' }
   // Settings from older or newer versions: missing ones get their default, unknown ones are dropped.
-  assert.deepEqual(options(undefined), { war3ft: { xp: 'quick' } })
-  assert.deepEqual(options({ war3ft: { xp: 'slow' } }), { war3ft: { xp: 'quick' } })
-  assert.deepEqual(options({ war3ft: { xp: 'saved', pace: 2 }, other: { a: 'b' } }), { war3ft: { xp: 'saved' } })
-  assert.deepEqual(options({ war3ft: 'saved' }), { war3ft: { xp: 'quick' } })
-  for (const bad of [null, 'saved', ['saved']]) assert.throws(() => options(bad), /Invalid AMX Mod X settings/)
+  assert.deepEqual(war3ft({ war3ft: { xp: 'saved' } }), { ...quick, xp: 'saved' })
+  assert.deepEqual(war3ft(undefined), quick)
+  assert.deepEqual(war3ft({ war3ft: { xp: 'slow' } }), quick)
+  assert.deepEqual(validateAmxx({ enabled: true, plugins: [], options: { other: { a: 'b' } } }).options, defaultOptions)
+  assert.deepEqual(war3ft({ war3ft: { xp: 'saved', pace: 2 } }), { ...quick, xp: 'saved' })
+  assert.deepEqual(war3ft({ war3ft: 'saved' }), quick)
+  for (const bad of [null, 'saved', ['saved']]) assert.throws(() => war3ft(bad), /Invalid AMX Mod X settings/)
   // The choice stays while War3FT is off, for when it's on again.
   const off = validateAmxx({ enabled: true, plugins: [], options: { war3ft: { xp: 'saved' } } })
-  assert.deepEqual(off.options, { war3ft: { xp: 'saved' } })
+  assert.deepEqual(off.options.war3ft, { ...quick, xp: 'saved' })
 
   const bundle = fakeBundle(t)
   for (const file of [moduleFile('engine'), moduleFile('fun'), moduleFile('sqlite'), 'war3FT.txt', 'wc3.css']) {
@@ -626,6 +642,13 @@ test("a plugin's settings read the host's choice, else the default, and change o
   assert.deepEqual(
     pluginSettings(war3, {}).map(({ choice }) => choice.id),
     ['quick']
+  )
+  // A setting's default needn't be its first choice.
+  const limit = catalog.find(p => p.id === 'ping_kicker')?.options?.find(o => o.id === 'limit')
+  assert.ok(limit)
+  assert.deepEqual(
+    [chosen(limit, undefined)?.id, chosen(limit, '300')?.id, chosen(limit, 'x')?.id],
+    ['200', '300', '200']
   )
   // The console variables the choices set.
   assert.deepEqual(choiceCvars(war3, { war3ft: { xp: 'saved' } }), { wc3_save_xp: '1' })

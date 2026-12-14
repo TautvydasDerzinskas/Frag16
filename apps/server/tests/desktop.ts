@@ -248,7 +248,8 @@ async function test(): Promise<void> {
       }
       // War3FT's cog opens its settings in the list's place: a card for each XP choice, each drawing both climbs. A
       // choice saves at once, by click or arrow key; Escape goes back to the cog.
-      assert.equal(await page.innerText('#pluginOptions .badge.value'), 'XP: Quick')
+      const summary = '#pluginOptions .plugin-row:has(.cog[data-plugin="war3ft"]) .badge.value'
+      assert.equal(await page.innerText(summary), 'XP: Quick')
       await page.click('.cog[data-plugin="war3ft"]')
       assert.equal(await page.isVisible('#pluginList'), false)
       assert.equal(await page.evaluate(() => document.activeElement?.id), 'pluginBack')
@@ -284,12 +285,12 @@ async function test(): Promise<void> {
         window.frag16.snapshot().then(({ settings }) => settings.amxx.options.war3ft?.xp === 'saved')
       )
       const { settings } = await page.evaluate(() => window.frag16.snapshot())
-      assert.deepEqual(settings.amxx.options, { war3ft: { xp: 'saved' } })
+      assert.deepEqual(settings.amxx.options.war3ft, { xp: 'saved' })
       await page.waitForSelector(card('saved') + '[aria-checked="true"]:enabled')
       await page.keyboard.press('Escape')
       assert.equal(await page.isVisible('#pluginList'), true)
       assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-plugin')), 'war3ft')
-      assert.equal(await page.innerText('#pluginOptions .badge.value'), 'XP: Saved')
+      assert.equal(await page.innerText(summary), 'XP: Saved')
     }
     await page.click('[data-panel="terminal"]')
     await page.reload()
@@ -299,7 +300,10 @@ async function test(): Promise<void> {
     if (amxx) {
       assert.equal(await page.isChecked('input[value="zombie_plague"]'), true)
       assert.equal(await page.isChecked('input[value="welcome"]'), true)
-      assert.equal(await page.innerText('#pluginOptions .badge.value'), 'XP: Saved')
+      assert.equal(
+        await page.innerText('#pluginOptions .plugin-row:has(.cog[data-plugin="war3ft"]) .badge.value'),
+        'XP: Saved'
+      )
     }
     if (process.env.LIVE) {
       if (tray) await trayClick(app, 'start')

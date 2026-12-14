@@ -197,7 +197,25 @@ export const catalog: Plugin[] = [
     id: 'ping_kicker',
     name: 'High ping kicker',
     description:
-      'Warn players in chat while their ping is above 200 ms, and kick them if it stays there for 30 seconds. Admins are never kicked.'
+      'Warn players in chat while their ping is above the limit, and kick them if it stays there for 30 seconds. Admins are never kicked.',
+    options: [
+      {
+        id: 'limit',
+        name: 'Ping limit',
+        description: 'The ping above which players are warned, then kicked.',
+        default: '200',
+        choices: [
+          { ping: 150, description: 'Strict: for players near the server.' },
+          { ping: 200, description: 'For most servers.' },
+          { ping: 300, description: 'Lenient: for players far away or on slow connections.' }
+        ].map(({ ping, description }) => ({
+          id: String(ping),
+          name: `${ping} ms`,
+          description,
+          cvars: { frag16_maxping: String(ping) }
+        }))
+      }
+    ]
   }
 ]
 

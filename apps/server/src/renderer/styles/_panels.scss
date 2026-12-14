@@ -504,11 +504,16 @@ $choice-colours: (var(--accent), var(--war3), var(--good));
 .card {
   --pc: var(--accent);
   display: grid;
+  // Its name, its sentence, then its chart and caption if it has them, lined up with its neighbours'.
   grid-row: span 4;
   grid-template-rows: subgrid;
   row-gap: 5px;
   align-content: start;
   padding: 8px 9px;
+
+  &:not(:has(> .climb)) {
+    grid-row: span 2;
+  }
   background: var(--panel-2);
   color: var(--text-2);
   font-size: 11px;
