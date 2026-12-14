@@ -27,7 +27,6 @@ function fakeGame(open: (address: string) => Promise<number>) {
     close: (id) => void closes.push(id),
     onDatagram: subscribe(datagram),
     onClosed: subscribe(closed),
-    allowFullscreen: async () => {},
   };
   return { game, datagram, closed, sent, buffers, closes };
 }

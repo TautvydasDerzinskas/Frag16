@@ -11,6 +11,11 @@ import type { ServerContent } from "./content";
 export const APP_SCHEME = "app";
 export const APP_HOST = "frag16";
 export const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`;
+/** The game page, which plays full screen; the launcher is index.html. */
+export const GAME_PAGE = `${APP_ORIGIN}/game.html`;
+
+/** Whether the window is on the game page at `url`, whatever its query or hash. */
+export const isGamePage = (url: string): boolean => url.split(/[?#]/, 1)[0] === GAME_PAGE;
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",

@@ -15,6 +15,8 @@ const Ticket = z.object({
   profile: z.string().min(1).max(100),
   /** The profile's password, for a profile that asks for it each time. */
   password: z.string().max(200).optional(),
+  /** frag16.com lists the server, so its web play opens it too (the Esc menu's invite link). */
+  listed: z.boolean().optional(),
   server: z.object({
     name: z.string().max(200),
     map: z.string().max(100),
@@ -116,6 +118,7 @@ export async function prepareJoin(
       contentBase: prepared.contentBase,
       profile: request.profile,
       password: request.password,
+      listed: request.listed !== undefined,
       server: {
         name: probe?.name || request.listed?.name || prepared.address,
         map: probe?.map ?? "",
@@ -128,4 +131,15 @@ export async function prepareJoin(
   } finally {
     stop();
   }
+}
+
+/** frag16.com's web play, which opens any server frag16.com lists: `?server=<ip>:<port>`. */
+export const WEB_PLAY = "https://frag16.com/play/";
+
+/**
+ * The link the Esc menu's Copy invite link copies: frag16.com's web play for a server frag16.com lists, which anyone
+ * can open in a browser; otherwise a frag16:// link, which opens the server in this app.
+ */
+export function inviteLink(ticket: Pick<JoinTicket, "address" | "listed">): string {
+  return ticket.listed ? `${WEB_PLAY}?server=${ticket.address}` : `frag16://${ticket.address}`;
 }

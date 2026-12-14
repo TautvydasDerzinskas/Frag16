@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { ServerContent } from "./content";
-import { APP_ORIGIN, createAppScheme, PAGE_POLICY, pageFile } from "./scheme";
+import { APP_ORIGIN, createAppScheme, isGamePage, PAGE_POLICY, pageFile } from "./scheme";
 
 const root = mkdtempSync(join(tmpdir(), "frag16-scheme-"));
 const ui = join(root, "ui");
@@ -64,5 +64,15 @@ describe("app://frag16", () => {
 
     expect((await get("/content/203.0.113.5_27015/custom/none.wav")).status).toBe(404);
     expect((await get("/content/198.51.100.1_27015/manifest.json?map=de_dust2")).status).toBe(404);
+  });
+});
+
+describe("the game page", () => {
+  it("is game.html of the app's own origin, whatever its query or hash", () => {
+    expect(isGamePage("app://frag16/game.html")).toBe(true);
+    expect(isGamePage("app://frag16/game.html?x=1#y")).toBe(true);
+    expect(isGamePage(`${APP_ORIGIN}/index.html`)).toBe(false);
+    expect(isGamePage("app://frag16/game.html.evil")).toBe(false);
+    expect(isGamePage("https://frag16.com/game.html")).toBe(false);
   });
 });

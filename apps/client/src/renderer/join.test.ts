@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { ClientApi, Prepared, SyncProgress } from "../shared/api";
-import { JOIN_KEY, leaveNote, LINK_KEY, passLink, prepareJoin, readTicket, takeNote, takePassedLink } from "./join";
+import { parseLink } from "../main/link";
+import {
+  inviteLink,
+  JOIN_KEY,
+  leaveNote,
+  LINK_KEY,
+  passLink,
+  prepareJoin,
+  readTicket,
+  takeNote,
+  takePassedLink,
+} from "./join";
 
 function memory(): Storage & { items: Map<string, string> } {
   const items = new Map<string, string>();
@@ -58,6 +69,7 @@ describe("a join, from the launcher to the game page", () => {
       contentBase: "content/198.51.100.7_27016/",
       profile: "p1",
       password: "hunter2",
+      listed: true,
       server: { name: "Zombie night", map: "zm_pack", players: 5, slots: 24, region: "LT" },
     });
   });
@@ -73,6 +85,7 @@ describe("a join, from the launcher to the game page", () => {
     expect(readTicket(session)?.server).toEqual({ name: "Listed", map: "", players: 0, slots: 0, region: null });
     await prepareJoin(api(quiet).api, session, { address: "a", profile: "p1" });
     expect(readTicket(session)?.server.name).toBe("198.51.100.7:27016");
+    expect(readTicket(session)?.listed).toBe(false);
   });
 
   it("reads no ticket that isn't one", () => {
@@ -114,5 +127,21 @@ describe("a link handed back from a match", () => {
     storage.setItem(LINK_KEY, "javascript:alert(1)");
     expect(takePassedLink(storage)).toBeUndefined();
     expect(storage.items.has(LINK_KEY)).toBe(false);
+  });
+});
+
+describe("the Esc menu's invite link", () => {
+  it("is frag16.com's web play for a listed server, which anyone can open in a browser", () => {
+    expect(inviteLink({ address: "198.51.100.7:27016", listed: true })).toBe(
+      "https://frag16.com/play/?server=198.51.100.7:27016",
+    );
+  });
+
+  it("is a frag16:// link this app opens for a server frag16.com doesn't list, or a ticket from before", () => {
+    for (const listed of [false, undefined]) {
+      const link = inviteLink({ address: "198.51.100.7:27016", listed });
+      expect(link).toBe("frag16://198.51.100.7:27016");
+      expect(parseLink(link)).toEqual({ host: "198.51.100.7", port: 27016 });
+    }
   });
 });
