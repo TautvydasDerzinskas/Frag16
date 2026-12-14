@@ -15,6 +15,9 @@ export const supported = builtFor.includes(process.platform + '-' + process.arch
 /** The bundle's folder under build/ in a checkout and under the app's resources: amxx-darwin-arm64, amxx-win32-x64… */
 export const bundleName = 'amxx-' + process.platform + '-' + process.arch
 
+/** GunGame's gun levels (native/plugins/gungame.inc): every level of its ladder but the grenade and the knife. */
+export const gunLevels = 21
+
 /** CSDM's and GunGame's choice of sides. The game library's free for all makes everyone an enemy. */
 const freeForAll: PluginOption = {
   id: 'mode',
@@ -210,9 +213,23 @@ export const catalog: Plugin[] = [
     name: 'GunGame',
     tier: 1,
     modules: ['fun', 'fakemeta', 'hamsandwich'],
-    description:
-      'Climb a ladder of 23 weapons, two kills each. A knife kill steals a level; one on the last level wins.',
-    options: [freeForAll]
+    description: `Climb a ladder of ${gunLevels + 2} weapons. A knife kill steals a level; one on the last level wins.`,
+    options: [
+      freeForAll,
+      {
+        id: 'kills',
+        name: 'Kills per level',
+        description: 'The kills each gun takes. The grenade and the knife take one each.',
+        default: '2',
+        choices: [1, 2, 3].map(kills => ({
+          id: String(kills),
+          name: String(kills),
+          description: ['A quick race.', 'The usual race.', 'A long race.'][kills - 1] ?? '',
+          tag: `${gunLevels * kills + 2} kills to win`,
+          cvars: { frag16_gg_kills: String(kills) }
+        }))
+      }
+    ]
   },
   { id: 'welcome', name: 'Welcome message', description: 'Greet players in chat when they join.' },
   { id: 'serverinfo', name: 'Server info', description: 'Show the map and player count with /server in chat.' },

@@ -15,6 +15,7 @@ import {
   gamedataMismatch,
   gameLibrary,
   gameRevision,
+  gunLevels,
   mapList,
   optionCvars,
   prepare,
@@ -251,7 +252,7 @@ test('server rejects arbitrary commands and duplicate starts, and cleans up on s
 const defaultOptions = {
   war3ft: { xp: 'quick' },
   frag16_csdm: { mode: 'ffa' },
-  frag16_gungame: { mode: 'ffa' },
+  frag16_gungame: { mode: 'ffa', kills: '2' },
   ping_kicker: { limit: '200' }
 }
 
@@ -693,8 +694,8 @@ test('CSDM and GunGame are game modes of our own that load the modules they use,
   }
 })
 
-// CSDM and GunGame are free for all unless the host chooses teams. amxx.cfg sets it once the plugins have registered
-// their settings, on every map.
+// CSDM and GunGame are free for all unless the host chooses teams, and GunGame's guns take two kills unless the host
+// chooses one or three. amxx.cfg sets them once the plugins have registered their settings, on every map.
 test("CSDM's and GunGame's settings go to amxx.cfg, for the mode that's on", t => {
   const bundle = fakeBundle(t)
   for (const name of ['fun', 'fakemeta', 'hamsandwich']) fs.writeFileSync(path.join(bundle, moduleFile(name)), 'test')
@@ -710,14 +711,39 @@ test("CSDM's and GunGame's settings go to amxx.cfg, for the mode that's on", t =
     validateAmxx({ enabled: true, plugins: ['frag16_csdm'], options: { frag16_csdm: { mode: 'teams' } } })
   )
   assert.deepEqual(config(), ['mp_freeforall 0'])
-  const gungame = { frag16_gungame: { mode: 'teams' }, frag16_csdm: { mode: 'ffa' } }
+  const gungame = { frag16_gungame: { mode: 'teams', kills: '3' }, frag16_csdm: { mode: 'ffa' } }
   prepare(root, bundle, validateAmxx({ enabled: true, plugins: ['frag16_gungame'], options: gungame }))
-  assert.deepEqual(config(), ['mp_freeforall 0'])
+  assert.deepEqual(config(), ['mp_freeforall 0', 'frag16_gg_kills 3'])
   // Without AMX Mod X, nothing.
   assert.deepEqual(optionCvars({ enabled: false, plugins: ['frag16_gungame'], options: gungame }), [])
-  // A save while the server runs rewrites it with the rest, for the next map.
-  refreshConfig(root, { ...defaults(), amxx: validateAmxx({ enabled: true, plugins: ['frag16_gungame'] }) })
-  assert.deepEqual(config(), ['mp_freeforall 1'])
+  // A save while the server runs rewrites them with the rest, for the next map.
+  refreshConfig(root, {
+    ...defaults(),
+    amxx: validateAmxx({ enabled: true, plugins: ['frag16_gungame'], options: { frag16_gungame: { kills: '1' } } })
+  })
+  assert.deepEqual(config(), ['mp_freeforall 1', 'frag16_gg_kills 1'])
+
+  // The tags count the kills a race takes: each gun's, then one for the grenade and one for the knife.
+  const kills = catalog.find(p => p.id === 'frag16_gungame')?.options?.find(o => o.id === 'kills')
+  assert.deepEqual(
+    kills?.choices.map(({ id, tag }) => [id, tag]),
+    [
+      ['1', '23 kills to win'],
+      ['2', '44 kills to win'],
+      ['3', '65 kills to win']
+    ]
+  )
+})
+
+// GunGame's plugin and its settings agree: the ladder's guns, and the setting it reads the kills from.
+test("GunGame's settings match its plugin", () => {
+  const read = (file: string) => fs.readFileSync(new URL(`../native/plugins/${file}`, import.meta.url), 'utf8')
+  const ladder = /GG_LADDER\[\]\[\] = \{([^}]*)\}/.exec(read('gungame.inc'))?.[1] ?? ''
+  const weapons = [...ladder.matchAll(/"weapon_(\w+)"/g)].map(match => match[1])
+  assert.deepEqual(weapons.slice(-2), ['hegrenade', 'knife'])
+  assert.equal(weapons.length, gunLevels + 2)
+  assert.match(read('gungame.inc'), /^#define GG_GUN_KILLS 2$/m)
+  assert.match(read('frag16_gungame.sma'), /create_cvar\("frag16_gg_kills", "2",.*true, 1\.0, true, 3\.0\)/)
 })
 
 // Every console variable a plugin's choice sets is one that plugin, the game library or War3FT has: one of Frag16
