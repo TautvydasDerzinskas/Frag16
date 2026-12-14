@@ -26,8 +26,8 @@ describe("plainLaunch", () => {
     expect(config).toContain("mp_friendlyfire 1");
     expect(config).toMatch(/^sv_lan 1$/m);
     expect(config).toMatch(/^public 0$/m);
-    // Browser players all come through the bridge from 127.0.0.1, so a group of them may join together.
-    expect(config).toMatch(/^sv_connect_max_per_ip 6$/m);
+    // Browser players all come through the bridge from 127.0.0.1, so any number may join together.
+    expect(config).toMatch(/^sv_connect_max_per_ip 0$/m);
     expect(launch.args).toEqual(
       expect.arrayContaining(["-port", "27116", "-rodir", "/games/hl", "+maxplayers", "12", "+map", "de_inferno"]),
     );
