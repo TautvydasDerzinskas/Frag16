@@ -11,6 +11,7 @@ import { accessNote, accessOf, downloadLabel, isActive, networkOf } from '../vie
 import * as game from './game.ts'
 import { initSections } from './sections.ts'
 import { fillMaps } from '../map-select.ts'
+import { modeOf } from '../../shared/modes.ts'
 
 const api = () => window.frag16
 const code = (text: string) => Object.assign(document.createElement('code'), { textContent: text })
@@ -52,7 +53,7 @@ function fill(keep = false): void {
   // A game mode change changes the maps on offer: an edited map the server no longer offers gives way to the saved one.
   const mapChoice = choice('mapChoice')
   const chosen = mapChoice.value
-  if (fillMaps(mapChoice, maps) && mapChoice.value !== chosen) edited.delete('map')
+  if (fillMaps(mapChoice, maps, modeOf(settings)) && mapChoice.value !== chosen) edited.delete('map')
   const set = (key: keyof Settings, write: () => void) => {
     if (!edited.has(key)) write()
   }

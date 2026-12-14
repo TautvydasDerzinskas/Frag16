@@ -47,17 +47,20 @@ export const inPack = (map: string): boolean => ALL_PACK_MAPS.includes(map)
 /** A labelled part of a map list. */
 export type MapGroup = { label: string; maps: string[] }
 
+/** The pack's maps a server running `mode` lists first, under the mode's name: none for a mode without its own. */
+const modeMaps = (mode: GameMode): readonly string[] =>
+  Object.hasOwn(MODE_MAPS, mode) ? MODE_MAPS[mode as keyof typeof MODE_MAPS] : []
+
 /**
- * `maps` (a server's list, from mapsFor) in the groups the map selectors show: a game mode's own maps under its name,
- * the maps the game comes with, then the map pack's others. Empty groups are left out.
+ * `maps` (the list of a server running `mode`, from mapsFor) in the groups the map selectors show, each map in one:
+ * the mode's own maps under its name, the maps the game comes with, then the map pack's others. Empty groups are left
+ * out.
  */
-export function mapGroups(maps: readonly string[]): MapGroup[] {
-  const of = (list: readonly string[]) => maps.filter(map => list.includes(map))
+export function mapGroups(maps: readonly string[], mode: GameMode): MapGroup[] {
+  const own = modeMaps(mode)
+  const of = (list: readonly string[]) => maps.filter(map => list.includes(map) && !own.includes(map))
   return [
-    ...Object.entries(MODE_MAPS).map(([mode, list]) => ({
-      label: `${MODE_NAMES[mode as GameMode]} maps`,
-      maps: of(list)
-    })),
+    { label: `${MODE_NAMES[mode]} maps`, maps: maps.filter(map => own.includes(map)) },
     { label: 'Counter-Strike 1.6', maps: of(STOCK_MAPS) },
     { label: 'Frag16 map pack', maps: of(PACK_MAPS) }
   ].filter(group => group.maps.length > 0)

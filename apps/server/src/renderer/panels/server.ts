@@ -5,13 +5,14 @@ import { notify } from '../notify.ts'
 import { type AppData, apply, current } from '../store.ts'
 import { duration } from '../format.ts'
 import { fillMaps } from '../map-select.ts'
+import { modeOf } from '../../shared/modes.ts'
 import { isActive, isBusy, nextMap, uptime } from '../view.ts'
 
 const api = () => window.frag16
 
 export function init({ maps, settings }: AppData): void {
   const select = $<HTMLSelectElement>('#map')
-  fillMaps(select, maps)
+  fillMaps(select, maps, modeOf(settings))
   select.value = settings.map
   on(
     '#map',
@@ -32,7 +33,7 @@ export function render({ state, settings, maps }: AppData): void {
   const select = $<HTMLSelectElement>('#map')
   select.disabled = isBusy(state.status)
   if (document.activeElement !== select) {
-    fillMaps(select, maps)
+    fillMaps(select, maps, modeOf(settings))
     select.value = state.map || settings.map
   }
   $('#players').textContent = String(state.players ?? 0)

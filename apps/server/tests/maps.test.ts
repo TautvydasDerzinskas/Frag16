@@ -58,21 +58,29 @@ test('Zombie Plague and GunGame maps show only on their mode, and first there', 
 })
 
 test('the map selectors group a mode’s maps, the stock maps and the pack’s', () => {
-  const groups = mapGroups(mapsFor('zombie'))
+  for (const mode of GAME_MODES) {
+    const maps = mapsFor(mode)
+    assert.deepEqual(
+      mapGroups(maps, mode).flatMap(group => group.maps),
+      maps,
+      `${mode}: the groups keep every map once, in order`
+    )
+  }
+  const groups = mapGroups(mapsFor('zombie'), 'zombie')
   assert.deepEqual(
     groups.map(group => group.label),
     ['Zombie Plague maps', 'Counter-Strike 1.6', 'Frag16 map pack']
   )
+  assert.deepEqual(groups[0]?.maps, ['zm_dust2', 'zm_gorod_new', 'de_kievpass', 'de_pripyat'])
   assert.deepEqual(
-    groups.flatMap(group => group.maps),
-    mapsFor('zombie'),
-    'the groups keep every map, in order'
-  )
-  assert.deepEqual(
-    mapGroups(mapsFor('classic')).map(group => group.label),
+    mapGroups(mapsFor('classic'), 'classic').map(group => group.label),
     ['Counter-Strike 1.6', 'Frag16 map pack']
   )
-  assert.deepEqual(mapGroups(STOCK_MAPS), [{ label: 'Counter-Strike 1.6', maps: [...STOCK_MAPS] }])
+  const pack = (mode: (typeof GAME_MODES)[number]) =>
+    mapGroups(mapsFor(mode), mode).find(group => group.label === 'Frag16 map pack')?.maps ?? []
+  assert.ok(pack('classic').includes('cs_deathmatch'), 'a map that suits GunGame is the pack’s elsewhere')
+  assert.ok(!pack('gungame').includes('cs_deathmatch'), 'and under GunGame’s name there')
+  assert.deepEqual(mapGroups(STOCK_MAPS, 'classic'), [{ label: 'Counter-Strike 1.6', maps: [...STOCK_MAPS] }])
 })
 
 test('a new server starts on its mode’s maps', { skip: !supported }, () => {

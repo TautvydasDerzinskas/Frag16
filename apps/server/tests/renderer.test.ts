@@ -571,17 +571,22 @@ test('a map selector refills when the maps on offer change, and keeps its choice
   const choice = select as unknown as HTMLSelectElement
   const listed = () => select.groups.map(group => [group.label, group.children.map(option => option.value)])
 
-  assert.equal(fillMaps(choice, mapsFor('classic')), true)
+  assert.equal(fillMaps(choice, mapsFor('classic'), 'classic'), true)
   assert.deepEqual(listed(), [
     ['Counter-Strike 1.6', [...STOCK_MAPS]],
     ['Frag16 map pack', mapsFor('classic').filter(map => !STOCK_MAPS.includes(map))]
   ])
   select.value = 'de_mirage'
-  assert.equal(fillMaps(choice, mapsFor('classic')), false, 'the same maps: nothing to do')
-  assert.equal(fillMaps(choice, mapsFor('zombie')), true)
+  assert.equal(fillMaps(choice, mapsFor('classic'), 'classic'), false, 'the same maps: nothing to do')
+  assert.equal(fillMaps(choice, mapsFor('csdm'), 'csdm'), false, 'another mode with the same maps and groups')
+  assert.equal(fillMaps(choice, mapsFor('zombie'), 'zombie'), true)
   assert.equal(listed()[0]?.[0], 'Zombie Plague maps')
   assert.equal(select.value, 'de_mirage', 'a map both modes offer stays chosen')
   select.value = 'zm_dust2'
-  fillMaps(choice, mapsFor('gungame'))
+  fillMaps(choice, mapsFor('gungame'), 'gungame')
   assert.equal(select.value, mapsFor('gungame')[0], 'a map the new mode lacks gives way')
+  const groupOf = (map: string) => listed().find(([, maps]) => maps?.includes(map))?.[0]
+  assert.equal(groupOf('cs_deathmatch'), 'GunGame maps', 'a map that suits GunGame shows under it there')
+  fillMaps(choice, mapsFor('classic'), 'classic')
+  assert.equal(groupOf('cs_deathmatch'), 'Frag16 map pack', 'and with the pack elsewhere')
 })

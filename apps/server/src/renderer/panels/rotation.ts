@@ -3,6 +3,7 @@
 import type { PoolEntry } from '../../shared/types.ts'
 import { $, $$, element, on } from '../dom.ts'
 import { fillMaps } from '../map-select.ts'
+import { modeOf } from '../../shared/modes.ts'
 import { notify } from '../notify.ts'
 import { type AppData, apply, current } from '../store.ts'
 import { isBusy } from '../view.ts'
@@ -13,7 +14,8 @@ function addRow({ map, minutes }: PoolEntry): void {
   const row = element('li')
   const choice = element('select', undefined, 'field mono')
   choice.ariaLabel = 'Map in rotation'
-  fillMaps(choice, current().maps)
+  const { maps, settings } = current()
+  fillMaps(choice, maps, modeOf(settings))
   choice.value = map
   const time = element('input', undefined, 'field')
   Object.assign(time, {

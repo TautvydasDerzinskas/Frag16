@@ -76,30 +76,36 @@ export const PACK_MAPS = [
   "fy_iceworld",
   "fy_pool_day",
   "cs_swetofor",
+  "csgo_mirage",
+  "cs_deathmatch",
+  "de_kievpass",
+  "de_pripyat",
 ] as const;
 
 /** The game modes whose own maps the pack has: their ids in GAME_MODES (registry.ts). */
 export type MapPackMode = "zombie" | "gungame";
 
 /**
- * The pack's maps made for one game mode, by that mode: Zombie Plague's zm_ maps and GunGame's gg_ maps. Only servers
- * running the mode offer them, and they list them first.
+ * The pack's maps for one game mode, by that mode, which servers running it list first. Those named for the mode
+ * (Zombie Plague's zm_ maps, GunGame's gg_ maps) are made for it, and only its servers offer them; the rest are
+ * PACK_MAPS, which every server offers, that suit the mode too.
  */
 export const MODE_MAPS: Readonly<Record<MapPackMode, readonly string[]>> = {
-  zombie: ["zm_dust2", "zm_gorod_new"],
-  gungame: ["gg_bikini", "gg_adrenalin"],
+  zombie: ["zm_dust2", "zm_gorod_new", "de_kievpass", "de_pripyat"],
+  gungame: ["gg_bikini", "gg_adrenalin", "gg_dust", "gg_simpsons", "cs_deathmatch", "de_dust2_xmas"],
 };
 
-/** Every map in the pack, those made for one mode too. */
-export const ALL_PACK_MAPS: readonly string[] = [...PACK_MAPS, ...Object.values(MODE_MAPS).flat()];
+/** Every map in the pack, once: the maps for every mode, then those only one mode offers. */
+export const ALL_PACK_MAPS: readonly string[] = [...new Set([...PACK_MAPS, ...Object.values(MODE_MAPS).flat()])];
 
 /**
- * The maps a server running `mode` (an id in GAME_MODES) offers: the mode's own maps first, then `stock` (the stock
- * maps, in the order the app lists them) and the pack's maps for every mode. Other modes' own maps are never offered.
+ * The maps a server running `mode` (an id in GAME_MODES) offers, each once: the mode's own maps first, then `stock`
+ * (the stock maps, in the order the app lists them) and the pack's maps for every mode. The maps only another mode
+ * offers never show.
  */
 export function mapsForMode(mode: string, stock: readonly string[] = STOCK_MAPS): string[] {
   const own = Object.hasOwn(MODE_MAPS, mode) ? MODE_MAPS[mode as MapPackMode] : [];
-  return [...own, ...stock, ...PACK_MAPS];
+  return [...own, ...[...stock, ...PACK_MAPS].filter((map) => !own.includes(map))];
 }
 
 export const MAP_PICTURES: MapPictureManifest = Object.fromEntries(

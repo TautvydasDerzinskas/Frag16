@@ -19,10 +19,10 @@ export type PackRelease = { version: string; url: string; size: number; sha256: 
 
 /** The release this build ships. A new release of the pack is a new pin here, and its maps in packages/protocol. */
 export const MAP_PACK: PackRelease = {
-  version: '1.0.0',
-  url: 'https://github.com/TautvydasDerzinskas/frag16-maps/releases/download/v1.0.0/frag16-maps-1.0.0.tar.gz',
-  size: 62_011_831,
-  sha256: '99cec2a5fb54b312f003b9dafbe419a86815bf8a6ad1dfbc32b62f7dcaa6d003'
+  version: '1.1.0',
+  url: 'https://github.com/TautvydasDerzinskas/frag16-maps/releases/download/v1.1.0/frag16-maps-1.1.0.tar.gz',
+  size: 105_723_544,
+  sha256: 'df28d4d8ac287ae551ed53b618b6bbfe770d50c0bef4508e65eae71b8562c7bd'
 }
 
 /** In a fetched pack's folder, the SHA-256 of the archive it came from. */
