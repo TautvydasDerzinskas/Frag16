@@ -1,8 +1,13 @@
+import { createHash } from "node:crypto";
+import { mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, request, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { ListedServer } from "@frag16/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, serverRoute } from "./app";
+import { FRESH, KEEP } from "./cache";
 import type { RemoteContent } from "./content";
 import type { Relay } from "./relay";
 
@@ -11,9 +16,14 @@ let server: Server | undefined;
 let base: string;
 let ready = true;
 const upgrades: string[] = [];
+/** The game's files the stand-in content has: a sound, and a texture WAD trimmed for a map. */
+let files: string;
+const WAD = new TextEncoder().encode("trimmed");
 
-async function start() {
+async function start({ origins = ["https://frag16.com"] } = {}) {
   ready = true;
+  files = mkdtempSync(join(tmpdir(), "frag16-play-app-"));
+  writeFileSync(join(files, "go.wav"), "go");
   upgrades.length = 0;
   const relay = {
     size: 0,
@@ -23,15 +33,18 @@ async function start() {
     },
   } as Pick<Relay, "size" | "upgrade"> as Relay;
   const app = createApp({
-    origins: ["https://frag16.com"],
+    origins,
     site: "https://frag16.com",
     clientIpHeader: "x-real-ip",
     listed: { find: async (address) => (address.host === "85.12.34.56" ? listed : undefined) },
     status: { of: async () => ({ ...listed, map: "zm_ice", players: 4, slots: 20, mode: "zombie" as const }) },
     content: {
-      reply: vi.fn(async (_address, path: string) =>
-        path === "manifest.json" ? { kind: "json" as const, body: { map: "zm_ice" } } : { kind: "missing" as const },
-      ),
+      reply: vi.fn(async (_address, path: string) => {
+        if (path === "manifest.json") return { kind: "json" as const, body: { map: "zm_ice" } };
+        if (path === "files/cstrike/sound/go.wav") return { kind: "file" as const, file: join(files, "go.wav") };
+        if (path === "files/cstrike/zm_ice.wad") return { kind: "bytes" as const, data: WAD };
+        return { kind: "missing" as const };
+      }),
       sweep: async () => [],
     } as RemoteContent,
     relay,
@@ -49,10 +62,15 @@ afterEach(async () => {
   server = undefined;
   running?.closeAllConnections();
   if (running) await new Promise((resolve) => running.close(resolve));
+  if (files) rmSync(files, { recursive: true, force: true });
 });
 
 const get = (path: string, origin?: string) =>
   fetch(base + path, { redirect: "manual", headers: origin ? { origin } : {} });
+
+const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
+const PAGE = "https://frag16.com";
+const SOUND = "/servers/85.12.34.56:27015/content/files/cstrike/sound/go.wav";
 
 /** Asks to open the game's link at `path`, and gives the status line the service answered with. */
 function upgrade(path: string, origin?: string): Promise<string> {
@@ -120,6 +138,55 @@ describe("the service", () => {
     expect(early.status).toBe(503);
     expect((await early.json()).error).toMatch(/getting the game's files ready/);
     expect((await get("/servers/85.12.34.56:27015/other")).status).toBe(404);
+  });
+
+  it("lets a shared cache keep a game file that is what its address names, for the play page", async () => {
+    await start();
+    const sound = await get(`${SOUND}?h=${sha256("go")}`, PAGE);
+    expect(sound.headers.get("cache-control")).toBe(KEEP);
+    expect(sound.headers.get("access-control-allow-origin")).toBe(PAGE);
+    expect(await sound.text()).toBe("go");
+    // Asked again, the file is sent from its hash worked out already.
+    const again = await get(`${SOUND}?h=${sha256("go")}`, PAGE);
+    expect([again.headers.get("cache-control"), again.headers.get("content-length"), await again.text()]).toEqual([
+      KEEP,
+      "2",
+      "go",
+    ]);
+    const wad = await get(`/servers/85.12.34.56:27015/content/files/cstrike/zm_ice.wad?h=${sha256(WAD)}`, PAGE);
+    expect(wad.headers.get("cache-control")).toBe(KEEP);
+  });
+
+  it("keeps fresh a file at the wrong hash, a file asked for by anyone else, and a map's file list", async () => {
+    await start();
+    const wrong = await get(`${SOUND}?h=${sha256("old")}`, PAGE);
+    expect([wrong.headers.get("cache-control"), await wrong.text()]).toEqual([FRESH, "go"]);
+    expect((await get(`${SOUND}?h=${sha256("go")}`)).headers.get("cache-control")).toBe(FRESH);
+    expect((await get(`${SOUND}?h=${sha256("go")}`, "https://elsewhere.example")).headers.get("cache-control")).toBe(
+      FRESH,
+    );
+    const manifest = await get("/servers/85.12.34.56:27015/content/manifest.json?map=zm_ice", PAGE);
+    expect(manifest.headers.get("cache-control")).toBe(FRESH);
+    const missing = await get("/servers/85.12.34.56:27015/content/files/cstrike/none.wav?h=x", PAGE);
+    expect([missing.status, missing.headers.get("cache-control")]).toEqual([404, FRESH]);
+  });
+
+  it("sends a server's file replaced since its list was made, but not for keeping under the old hash", async () => {
+    await start();
+    expect((await get(`${SOUND}?h=${sha256("go")}`, PAGE)).headers.get("cache-control")).toBe(KEEP);
+    writeFileSync(join(files, "go.wav.part"), "GO");
+    renameSync(join(files, "go.wav.part"), join(files, "go.wav"));
+    const stale = await get(`${SOUND}?h=${sha256("go")}`, PAGE);
+    expect([stale.headers.get("cache-control"), await stale.text()]).toEqual([FRESH, "GO"]);
+  });
+
+  it("keeps nothing for a shared cache when more than one page plays through it", async () => {
+    await start({ origins: [PAGE, "http://localhost:4321"] });
+    const sound = await get(`${SOUND}?h=${sha256("go")}`, PAGE);
+    expect([sound.headers.get("cache-control"), sound.headers.get("access-control-allow-origin")]).toEqual([
+      FRESH,
+      PAGE,
+    ]);
   });
 
   it("links the play page to a listed server, from the address the proxy names", async () => {
