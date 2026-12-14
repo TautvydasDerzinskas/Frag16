@@ -94,6 +94,10 @@ in the player profile, read back with Zod part by part.
   settings that would break it. Zombie Plague turns on `r_dynamic`, which its flares and flashlights light the dark
   maps with, and both Zombie Plague and War3FT turn off `cl_minmodels`: it would draw zombies as plain terrorists,
   and show through War3FT's Chameleon and Mole, which dress a player as the enemy.
+- **Blood:** the server's choice, On or Off, sent as the userinfo `_blood` (`setinfo _blood 0`, `1`, or `""` for the
+  server's). Frag16 Server's blood plugin (`apps/server/native/README.md`, Blood) sends blood only to the players who
+  want it, so with Off the engine gets none to draw. Setting `violence_hblood` on the client would do nothing: the game
+  reads it on the server.
 - **Network:** every join sets `rate 100000`; the default 25000 chokes in a crowded fight, which looks like stutter.
 - **Spray:** the page writes a PNG to `cstrike/logos/remapped.png` and sets `cl_logoext png`; the engine sends it to
   the server as the player's decal and keeps its detail up to `cl_logomaxdim` (96 units across). Frag16's own sprays
