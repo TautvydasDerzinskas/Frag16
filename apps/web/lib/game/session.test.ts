@@ -35,6 +35,7 @@ const engine = {
       chdir: () => {},
       mkdirTree: () => {},
       writeFile: (path: string, data: Uint8Array) => fake.files.set(path, data.length),
+      open: (_path: string, _flags: unknown, _mode?: number): unknown => ({}),
     },
   },
   main: () => {},
@@ -47,6 +48,9 @@ const engine = {
     queueMicrotask(() => lines.forEach((line) => fake.onLine(line)));
   },
 };
+
+/** The file system's own open(): a join watches it for the maps the engine opens (engine/mapLoads), until it stops. */
+const fsOpen = engine.em.FS.open;
 
 vi.mock("./engine/boot", async (original) => ({
   ...(await original<typeof import("./engine/boot")>()),
@@ -116,6 +120,8 @@ const connects = () => fake.commands.filter((c) => c.startsWith("connect "));
 
 beforeEach(() => {
   Object.assign(fake, { boots: 0, connects: 0, commands: [], files: new Map(), downloaded: [], quit: 0 });
+  // The tests' joins don't stop, so each would go on watching the engine's file opens.
+  engine.em.FS.open = fsOpen;
   vi.stubGlobal("window", { alert: () => {}, devicePixelRatio: 1, addEventListener: () => {} });
   // The page's frames, each long enough for the engine's grace after it leaves (engine/leaving).
   vi.stubGlobal("requestAnimationFrame", (callback: (now: number) => void) =>
@@ -261,6 +267,71 @@ describe("the game's own HUD", () => {
     Object.assign(canvas, { clientWidth: 1280, clientHeight: 720 });
     resize();
     expect(fake.commands.at(-1)).toBe("hud_scale 2");
+  });
+});
+
+describe("what each map needs from the engine's settings", () => {
+  /** The engine opening a map's BSP to read it, as it does to load the map, and to list the maps it holds. */
+  const opens = (map: string) => engine.em.FS.open(`/rodir/cstrike/maps/${map}.bsp`, 0);
+  const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+  const connect = () => fake.commands.indexOf("connect 10.0.0.1:27015");
+
+  it("sets them before connecting, for the map the join expects, after the player's own", async () => {
+    fake.answers = () => IN;
+    await joinServer({ ...options({ name: "Viper", commands: ["gl_vbo 0"] }), map: "de_dust2_extra" });
+    const before = fake.commands.slice(0, connect());
+    expect(before.lastIndexOf("gl_vbo 1")).toBeGreaterThan(before.indexOf("gl_vbo 0"));
+  });
+
+  it("sets them back for a map with no needs of its own", async () => {
+    fake.answers = () => IN;
+    await joinServer(options());
+    expect(fake.commands.slice(0, connect())).toContain("gl_vbo 0");
+  });
+
+  it("sets them for the map the engine loads, if the server changed map before the join got there", async () => {
+    fake.answers = () => {
+      opens("de_dust2_extra");
+      return IN;
+    };
+    await joinServer(options());
+    await settled();
+    expect(fake.commands.slice(connect())).toContain("gl_vbo 1");
+  });
+
+  it("sets them for each map the engine loads at a map change, once the engine's call is over", async () => {
+    fake.answers = () => IN;
+    await joinServer(options());
+    fake.commands.length = 0;
+    fake.onLine("reconnecting...");
+    opens("de_dust2_extra");
+    expect(fake.commands).toEqual([]);
+    IN.forEach((line) => fake.onLine(line));
+    await settled();
+    expect(fake.commands).toEqual(["gl_vbo 1"]);
+    fake.onLine("reconnecting...");
+    opens("de_dust2");
+    IN.forEach((line) => fake.onLine(line));
+    await settled();
+    expect(fake.commands).toEqual(["gl_vbo 1", "gl_vbo 0"]);
+  });
+
+  it("leaves them be when the engine reads the maps it holds to list them, in the match", async () => {
+    fake.answers = () => IN;
+    await joinServer(options());
+    fake.commands.length = 0;
+    opens("de_dust2_extra");
+    await settled();
+    expect(fake.commands).toEqual([]);
+  });
+
+  it("stops watching once the page stops the join", async () => {
+    fake.answers = () => IN;
+    const stop = new AbortController();
+    await joinServer({ ...options(), signal: stop.signal });
+    expect(engine.em.FS.open).not.toBe(fsOpen);
+    stop.abort();
+    expect(engine.em.FS.open).toBe(fsOpen);
   });
 });
 

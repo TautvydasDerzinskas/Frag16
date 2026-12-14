@@ -17,10 +17,12 @@ import {
 import { classify, describeRejection, type Rejection } from "./engine/console";
 import { JoinWatch, type JoinStep } from "./engine/joinWatch";
 import { LeaveWatch } from "./engine/leaving";
+import { watchMapLoads } from "./engine/mapLoads";
 import { ResourceCheck } from "./engine/resourceCheck";
 import type { Display } from "./engine/display";
 import { hudScale, joinCommands } from "./engine/startup";
 import { hudSize } from "./hudSize";
+import { mapCommands } from "./mapSettings";
 import { GameNet } from "./engine/net";
 import { type SlotCount, waitForSlot, type WaitStatus } from "./slotWait";
 import type { Transport } from "./transport/types";
@@ -379,6 +381,17 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   await Promise.race([opts.transport.ready, failures.promise]);
   engine.em!.FS.chdir("/rodir");
   for (const file of setup.files ?? []) writeGameFile(engine.em!.FS, file.path, file.data);
+  // What each map needs from the engine's settings (mapSettings.ts), as the engine loads it: the join sets them for the
+  // map it expects, and this catches any other, as at a map change. The renderer takes them at its next frame. A map
+  // opened in the match is only being listed (engine/mapLoads), so it's left alone; the lines that start and end a
+  // load come through as they're printed, so `playing` and `changing` are up to date at each open.
+  const stopWatchingMaps = watchMapLoads(engine.em!.FS, (map) => {
+    if (playing && !changing) return;
+    queueMicrotask(() => {
+      for (const command of mapCommands(map)) engine.Cmd_ExecuteString(command);
+    });
+  });
+  signal.addEventListener("abort", stopWatchingMaps, { once: true });
   engine.main();
   try {
     opts.onStarted?.(booted);
@@ -464,7 +477,8 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
         hudSize: size(),
         adminKey: setup.admin?.key ?? opts.adminKey,
         adminPassword: setup.admin?.password,
-        settings: setup.commands,
+        // The map's needs win over the player's settings, and are set before the map loads, so it loads as it needs.
+        settings: [...(setup.commands ?? []), ...mapCommands(opts.map)],
       }),
     );
   } catch (error) {

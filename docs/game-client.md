@@ -488,7 +488,22 @@ What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl
   which runs the calls, but their number isn't what holds it up: merging the primitives into a seventh of the draws
   (a test, not shipped) left the GPU process as busy and made the page slower. At native resolution on a Retina
   screen, multisampling took a fight from 116 to 80 frames a second (its slowest 1% from 20 to 29 ms), so Best leaves
-  it off; the effects switches cost 3% or less. `gl_vbo 1` halved the calls but was slower.
+  it off; the effects switches cost 3% or less. `gl_vbo 1` cut the calls to about a seventh but was slower: see the
+  next point.
+- **Vertex buffers only for maps that leave thousands of surfaces in view** (`mapSettings.ts`, measured 2026-12-14 on
+  an M1 MacBook Air, Chrome, at 1280 × 800). de_dust2_extra is built inside one big sky box, so its visibility data
+  leaves about 7,500 of its 11,081 world surfaces in view from the average place (de_dust2 590 of 5,130; the pack's
+  other maps 400–1,200, csgo_mirage the most at 2,100). The renderer draws each surface twice, its texture and then
+  its lightmap, each as a `glBegin`/`glEnd` primitive: about 58,000 WebGL calls a frame there, and 44 frames a second
+  on the intro cameras where de_dust2 ran at 156. `gl_vbo 1` builds the world into vertex buffers as the map loads and
+  draws it with a call per texture and lightmap page in view: 11,000 calls, and 156 frames a second (145 from 40 at
+  native resolution on a Retina screen). On de_dust2 it costs: 156 to 125 on the cameras, and the fight from 80 and 79
+  to 67 and 71, two runs each. And with it the renderer leaves out bullet holes on walls: it draws them from arrays in
+  its own memory (`DECAL_VERTS_CUT`), which `gl2_shim` skips. So only the maps in `VBO_MAPS` turn it on. The join sets
+  it before connecting, and `engine/mapLoads.ts` sees the engine open each map's BSP as it loads it, so a map change
+  sets it for the next map (the engine also opens every map it holds to list them, which the session ignores in the
+  match). Changed in the console, it takes effect at the next frame with the same brightness (`gl_overbright` is 0
+  here), so to add a map: compare its frame rate with `gl_vbo 0` and `gl_vbo 1`, and add its name if it gains.
 - **Developer mode stays on** (`-dev 1`): the loading screen waits for lines only that mode prints
   (`client connected at`, `SKY:`), at every map change too.
 
