@@ -8,9 +8,10 @@ export type Range = { readonly min: number; readonly max: number; readonly step:
 
 /**
  * The engine's `brightness` (FWGS `gamma.c`, 0 to 3): it rebuilds the lightmaps once when it changes, so it lights up
- * the world's shadows and leaves the HUD alone, as in the original game. It starts a little above the engine's 0.
+ * the world's shadows and leaves the HUD alone, as in the original game. It starts at the slider's brightest, where
+ * players in the dark corners of a map still show.
  */
-export const BRIGHTNESS: Range = { min: 0, max: 2, step: 0.25, start: 0.5 };
+export const BRIGHTNESS: Range = { min: 0, max: 2, step: 0.25, start: 2 };
 
 /** cs16-client's `sensitivity`: how far the view turns for a move of the mouse. Half-Life starts it at 3. */
 export const SENSITIVITY: Range = { min: 0.5, max: 10, step: 0.1, start: 3 };
@@ -38,7 +39,8 @@ export const Sensitivity = stepped(SENSITIVITY);
 export const Picture = z.object({ brightness: Brightness, frameRate: z.enum(FRAME_RATES) });
 export type Picture = z.infer<typeof Picture>;
 
-export const DEFAULT_PICTURE: Picture = { brightness: BRIGHTNESS.start, frameRate: "screen" };
+/** Where a new profile starts: the brightest, and frames as fast as the computer draws them, for the newest view. */
+export const DEFAULT_PICTURE: Picture = { brightness: BRIGHTNESS.start, frameRate: "unlimited" };
 
 /** `value` moved onto the nearest step of `range`, inside it, without the float noise steps add up to. */
 export function snap(range: Range, value: number): number {

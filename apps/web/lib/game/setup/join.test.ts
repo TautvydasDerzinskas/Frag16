@@ -19,9 +19,9 @@ describe("joining with the setup", () => {
     });
     expect(join.name).toBe("Viper");
     expect(join.display?.antialias).toBe(false);
-    // Performance draws 720 lines on a 900-pixel window, however many the screen has.
-    expect(join.display?.pixelRatio?.()).toBe(0.8);
-    canvas.clientHeight = 1440;
+    // Recommended draws 1080 lines on a 900-pixel window, however many the screen has.
+    expect(join.display?.pixelRatio?.()).toBe(1.2);
+    canvas.clientHeight = 2160;
     ratio = 1;
     expect(join.display?.pixelRatio?.()).toBe(0.5);
     expect(join.files).toEqual([{ path: SPRAY_FILE, data: png }]);

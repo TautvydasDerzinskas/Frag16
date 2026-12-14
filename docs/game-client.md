@@ -82,9 +82,11 @@ in the player profile, read back with Zod part by part.
   with "Ask each time I play", typed in the window at each Play and never kept. The editor warns when the page is on
   `http://` away from this computer, where the password crosses the network unencrypted. A profile isn't an account:
   anyone at the browser can play as any profile.
-- **Presets:** Performance (720p, no anti-aliasing or texture filtering, every effect that grows with a fight off)
-  and Best graphics (native resolution, every effect on, no anti-aliasing: see Frame rate). Changing any setting makes the settings Custom, which is kept
-  for the next time Custom is picked.
+- **Presets:** Recommended, where a new profile starts (Performance's effects off at 1080p, 16× texture filtering, every
+  player in their own model), Performance (720p, no anti-aliasing or texture filtering, every effect that grows with a
+  fight off) and Best graphics (native resolution, every effect on, no anti-aliasing: see Frame rate). Changing any
+  setting makes the settings Custom, which is kept for the next time Custom is picked. A new profile also starts at
+  the brightest brightness with an unlimited frame rate, which the presets leave alone.
 - **Resolution:** set by answering the engine's `emscripten_get_device_pixel_ratio` import (`engine/display.ts`),
   which sizes its canvas; the browser stretches the picture to the window. `vid_scale` doesn't work with the WebGL
   renderer, and `r_scene_scale` is newer than our build. Anti-aliasing is the WebGL context's `antialias`.

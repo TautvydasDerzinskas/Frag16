@@ -189,7 +189,7 @@ describe("the profile a tab plays as", () => {
     expect(readProfile(local, "dad")?.setup.profile).toBe("best");
     expect(readProfile(local, "dad")?.setup.fps).toBe(false);
     expect(readProfile(local, "kid")?.setup.fps).toBe(true);
-    expect(readProfile(local, "kid")?.setup.profile).toBe("performance");
+    expect(readProfile(local, "kid")?.setup.profile).toBe("recommended");
   });
 
   it("starts a new tab on the profile played last, until it chooses", () => {

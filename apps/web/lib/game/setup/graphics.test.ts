@@ -7,6 +7,7 @@ import {
   Graphics,
   graphicsCommands,
   pixelRatioFor,
+  PROFILE_NAMES,
   profileOf,
   PROFILES,
 } from "./graphics";
@@ -71,6 +72,31 @@ describe("graphics settings", () => {
     ]);
   });
 
+  it("recommends Performance's effects off at 1080p, with sharp textures and every player in their own model", () => {
+    expect(graphicsCommands(PROFILES.recommended)).toEqual([
+      "gl_msaa 0",
+      "gl_anisotropy 16",
+      "r_dynamic 0",
+      "cl_shadows 0",
+      "cl_weapon_sparks 0",
+      "cl_weapon_wallpuff 0",
+      "cl_gunsmoke 0",
+      "cl_weather 0",
+      "r_decals 50",
+      "cl_corpsestay 10",
+      "cl_minmodels 0",
+      'setinfo _blood ""',
+    ]);
+    expect(PROFILES.recommended).toEqual({
+      ...PROFILES.performance,
+      resolution: "1080",
+      anisotropy: 16,
+      minModels: false,
+    });
+    // The first card, and the one a new profile starts on.
+    expect(PROFILE_NAMES[0]).toBe("recommended");
+  });
+
   it("draws Best at every pixel without multisampling, which cost a third of a fight's frames on a sharp screen", () => {
     expect(PROFILES.best).toMatchObject({ resolution: "native", antialias: false });
   });
@@ -100,7 +126,8 @@ describe("graphics settings", () => {
   });
 
   it("leaves blood to the server in every profile, and reads older settings without it as the server's choice", () => {
-    expect([PROFILES.performance.blood, PROFILES.best.blood, CUSTOM_START.blood]).toEqual([
+    expect([PROFILES.recommended.blood, PROFILES.performance.blood, PROFILES.best.blood, CUSTOM_START.blood]).toEqual([
+      "server",
       "server",
       "server",
       "server",
@@ -112,6 +139,8 @@ describe("graphics settings", () => {
   });
 
   it("names the profile a mix of settings is", () => {
+    expect(profileOf({ ...PROFILES.recommended })).toBe("recommended");
+    expect(profileOf({ ...PROFILES.recommended, anisotropy: 4 })).toBe("custom");
     expect(profileOf({ ...PROFILES.performance })).toBe("performance");
     expect(profileOf({ ...PROFILES.best })).toBe("best");
     expect(profileOf(CUSTOM_START)).toBe("custom");
