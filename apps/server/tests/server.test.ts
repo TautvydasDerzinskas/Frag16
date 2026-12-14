@@ -284,6 +284,29 @@ test("Metamod loads this platform's game library and AMX Mod X core", t => {
   assert.equal(metamod('plugins.ini'), `${metamodPlatform()} addons/amxmodx/dlls/${library('amxmodx')}`)
 })
 
+test('the high ping kicker is off until chosen, and tells the limits its plugin starts with', t => {
+  const plugin = catalog.find(p => p.id === 'ping_kicker')
+  assert.ok(plugin)
+  assert.equal(plugin.required ?? false, false)
+  assert.equal(plugin.tier, undefined)
+  assert.equal(defaults().amxx.plugins.includes('ping_kicker'), false)
+
+  const root = temp(t)
+  fakeGame(root)
+  prepare(root, fakeBundle(t), validateAmxx({ enabled: true, plugins: ['ping_kicker'] }))
+  const amx = path.join(root, 'cstrike/addons/amxmodx')
+  assert.match(fs.readFileSync(path.join(amx, 'configs/plugins.ini'), 'utf8'), /^ping_kicker\.amxx$/m)
+  assert.ok(fs.existsSync(path.join(amx, 'plugins/ping_kicker.amxx')))
+
+  // The plugin's defaults: the description gives the limit, and the seconds from the first warning to the kick.
+  const rules = fs.readFileSync(new URL('../native/plugins/ping_kicker.inc', import.meta.url), 'utf8')
+  const define = (name: string) => Number(new RegExp(`^#define ${name} (\\d+)`, 'm').exec(rules)?.[1])
+  assert.match(plugin.description, new RegExp(`above ${define('HP_MAX_PING')} ms`))
+  assert.match(plugin.description, new RegExp(`for ${(define('HP_CHECKS') - 1) * define('HP_INTERVAL')} seconds`))
+  // It says nothing of packet loss, which has no limit until the host sets one.
+  assert.equal(define('HP_MAX_LOSS'), 0)
+})
+
 test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kick and their resources', t => {
   const bundle = fakeBundle(t)
   const first = temp(t)
