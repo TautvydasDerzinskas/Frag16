@@ -10,6 +10,7 @@ to do to fit in is tracked in `index-todo.html`. Rules for changing the code are
 | Path | What it is |
 | --- | --- |
 | `apps/server` | Frag16 Self-hosted Server: the Electron desktop app that runs CS 1.6 dedicated servers with AMX Mod X, and the Docker image with its web page. Own `package.json` and lockfile; not an npm workspace yet. See [apps/server/README.md](../apps/server/README.md). |
+| `apps/client` | Frag16's game client: an Electron app that plays on frag16.com's servers with the web client's game screen, over UDP from its main process, and opens `frag16://` links. Own `package.json` and lockfile. See [apps/client/README.md](../apps/client/README.md). |
 | `apps/web` | The browser game client (`components/game`, `lib/game`), which the play page builds, and its development pages on Next.js 16. |
 | `apps/play` | The play page the Docker image serves at `/play/`: the web client's game screen joining the image's server, and its server side (content and the WebSocket bridge). |
 | `apps/registry` | frag16.com's server list: a Cloudflare Worker with D1 that listed servers register with, and that checks them every few minutes. It serves the site too. |
@@ -78,18 +79,20 @@ The server app's version comes from the commits on `main` (semantic-release, `.r
 that change what it ships: `apps/server`, the play page (`apps/play`) and the browser client it builds from
 (`apps/web/lib/game`, `apps/web/components/game`, the web app's icons and global styles, and the stock maps'
 pictures in `apps/site/public/maps`), `packages/content`,
-`packages/protocol`, `packages/theme`, the engine action and the licence (`SHIPPED` in
-`scripts/server-release.ts`). A `feat` makes a minor release, a `fix` or `perf` a patch, a breaking change
+`packages/protocol`, `packages/theme`, the engine action and the licence, and Frag16's game client (`apps/client`,
+with the site's list helpers it shares, `apps/site/src/lib/servers.ts`) (`SHIPPED` in `scripts/server-release.ts`). A `feat` makes a minor release, a `fix` or `perf` a patch, a breaking change
 (`feat!:` or `BREAKING CHANGE:`) a major one. After every check on main passes, CI tags the version, builds the
-desktop apps for macOS (Apple Silicon), Windows and Linux on a draft GitHub release, publishes the Docker image
-under the same version and as `latest`, then publishes the release. Commits that make no release publish no image,
+desktop apps for macOS (Apple Silicon), Windows and Linux on a draft GitHub release, adds the game client's
+installers for the same three systems (`frag16-client-windows-x64.exe`, `frag16-client-macos-arm64.dmg`,
+`frag16-client-linux-x64.AppImage`), publishes the Docker image under the same version and as `latest`, then
+publishes the release. Commits that make no release publish no image,
 so `latest` stays on the newest release. The installers keep the same file names on every release
 (`frag16-server-windows-x64.exe` and so on), so the README's `releases/latest/download/` links always fetch the
 newest. The server app's version check reads the published releases from GitHub's API and shows their notes in its
 Updates drawer (`apps/server/src/main/updates.ts`), so a release's notes are what hosts read there: the subjects of
 its `feat`, `fix`, `perf` and `revert` commits and its breaking changes, as semantic-release writes them. Renaming a
 release on GitHub gives it a headline there. The site and its services aren't versioned yet. A manual CI run with
-**desktop** ticked builds the apps from any branch without releasing them.
+**desktop** ticked builds the apps and the game client from any branch without releasing them.
 
 ## The server list
 

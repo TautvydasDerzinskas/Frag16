@@ -5,6 +5,20 @@ web app's game screen (`apps/web` `components/game`), every Frag16 overlay inclu
 to the server over UDP from the main process, with no WebSocket bridge, so it joins any server in the list across the
 internet.
 
+## Download
+
+From the [latest release](https://github.com/TautvydasDerzinskas/Frag16/releases/latest), with Frag16 Server:
+
+| System | Installer |
+|---|---|
+| Windows (x64) | [frag16-client-windows-x64.exe](https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-client-windows-x64.exe) |
+| macOS (Apple Silicon) | [frag16-client-macos-arm64.dmg](https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-client-macos-arm64.dmg) |
+| Linux (x64) | [frag16-client-linux-x64.AppImage](https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-client-linux-x64.AppImage) |
+
+The installers aren't signed yet: on macOS right-click the app and choose **Open** the first time, on Windows choose
+**More info › Run anyway** if SmartScreen stops the installer, and on Linux make the AppImage executable. CI builds
+them for every release of Frag16 Server, under the same version (`.github/workflows/ci.yml`, the `client` job).
+
 ## What it does
 
 - **Game files.** On the first run it uses Half-Life from Steam where it's installed: Steam's own folders and every
@@ -52,3 +66,6 @@ In a checkout the app doesn't register itself for frag16:// links, which would o
 
 Its files go in Electron's userData folder (on macOS `~/Library/Application Support/Frag16`): `game/` and
 `steamcmd/` (when Steam's Half-Life isn't used), `map-pack/`, `servers/<ip>_<port>/` and `client.json`.
+
+The app's icon, `build/icon.png`, is `build/icon.svg` rendered at 1024 pixels: the Frag16 mark on a gold tile, where
+Frag16 Server's is olive.

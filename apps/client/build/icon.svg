@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Frag16's game client: the mark on a gold tile, where Frag16 Server's is olive (apps/server/scripts/icons.ts). -->
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#d6c862"/>
+      <stop offset="1" stop-color="#a6983a"/>
+    </linearGradient>
+  </defs>
+  <rect x="76" y="82" width="872" height="872" rx="200" fill="#1a1e16" opacity=".3"/>
+  <rect x="76" y="76" width="872" height="872" rx="200" fill="url(#gold)" stroke="#e6dc96" stroke-width="5"/>
+  <svg x="148" y="148" width="728" height="728" viewBox="0 0 128 128">
+    <g fill="none" stroke="#2f3628" stroke-width="8">
+      <circle cx="64" cy="64" r="46"/>
+      <path d="M64 4v24M64 100v24M4 64h24M100 64h24"/>
+    </g>
+    <path fill="#1e2119" d="M46 42H57V86H46V54H39V49Z"/>
+    <path fill="#1e2119" fill-rule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z"/>
+  </svg>
+</svg>

@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-type Step = { uses?: string; with?: Record<string, string> };
-type Job = { needs?: string[]; if?: string; steps: Step[] };
+type Step = { uses?: string; run?: string; with?: Record<string, string> };
+type Job = { needs?: string[]; if?: string; steps: Step[]; strategy?: { matrix: { include: { app: string }[] } } };
 const ci = parse(readFileSync(join(import.meta.dirname, "..", ".github", "workflows", "ci.yml"), "utf8")) as {
   jobs: Record<string, Job>;
 };
@@ -38,5 +38,24 @@ describe("Frag16 Server's Docker image on GHCR", () => {
 
   it("is one image per release, without a separate attestation entry", () => {
     expect(step("docker/build-push-action").with!.provenance).toBe(false);
+  });
+});
+
+describe("Frag16's game client", () => {
+  const client = ci.jobs.client!;
+
+  it("is built for Windows, macOS and Linux", () => {
+    expect(client.strategy!.matrix.include.map((system) => system.app).sort()).toEqual([
+      "release/*.AppImage",
+      "release/*.dmg",
+      "release/*.exe",
+    ]);
+  });
+
+  it("goes on the release's draft with the release's version, before the release is published", () => {
+    expect(client.needs).toContain("release");
+    expect(client.steps.some((s) => s.run?.includes('npm pkg set "version=$VERSION"'))).toBe(true);
+    expect(client.steps.some((s) => s.run?.startsWith('gh release upload "v$VERSION"'))).toBe(true);
+    expect(ci.jobs.finish!.needs).toContain("client");
   });
 });
