@@ -171,7 +171,7 @@ export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChan
         <div className={css.group}>Effects</div>
         <Setting
           label="Muzzle-flash lighting"
-          hint="Shots and blasts light up the walls"
+          hint="Shots and blasts light up the walls. Always on in Zombie Plague, for its flares"
           cost="CPU"
           changed={lit("dynamicLights")}
         >

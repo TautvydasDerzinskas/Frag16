@@ -115,7 +115,8 @@ export function graphicsCommands(g: Graphics): string[] {
   return [
     `gl_msaa ${flag(g.antialias)}`,
     `gl_anisotropy ${g.anisotropy}`,
-    // Every shot re-lights and re-uploads the lightmaps of the walls near it.
+    // Every shot re-lights and re-uploads the lightmaps of the walls near it. Zombie Plague's flares need it, so its
+    // servers turn it back on (match/zombieLights.ts).
     `r_dynamic ${flag(g.dynamicLights)}`,
     // cs16-client traces the ground under every player, every frame, for their shadow.
     `cl_shadows ${flag(g.shadows)}`,
