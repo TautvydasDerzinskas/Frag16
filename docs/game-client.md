@@ -125,6 +125,34 @@ in the player profile, read back with Zod part by part.
   which the engine drew, which its WebGL context's `clear` tells (`engine/display.ts`, `engine/frames.ts`): with an
   unlimited frame rate (`gl_vsync 0`), a tick that comes sooner than `fps_max` allows draws nothing (see Frame rate).
 
+## Frag16's game client (`apps/client`)
+
+A desktop app for playing on frag16.com's servers, decided on 2026-12-14: **Electron with our WebAssembly engine**, not
+native Xash3D, so every Frag16 overlay (HUD, scoreboard, menus, radar) comes along unchanged. `apps/client/README.md`
+has how it's built and run.
+
+- **Page:** the web app's game screen, bundled as the play page's is, on a page of its own per join (`game.html`): the
+  engine starts once a page. The launcher (`index.html`) gets a join ready and leaves a ticket for the game page in the
+  window's `sessionStorage` (`src/renderer/join.ts`); leaving goes back to it, with why the match ended.
+- **Network:** the game screen's transport (`BridgeTarget` `link`) hands each datagram to the main process, which sends
+  it over a UDP socket connected to the server (`src/main/udp.ts`, `links.ts`): a native client's path, with no
+  WebSocket and no bridge. A link may open only to a server the player got ready to join.
+- **Content:** the same protocol as the play page, answered by the main process under `app://frag16/content/<server>/`
+  from this computer: Valve's game data, then Frag16's map pack, then the server's own files above both, as that
+  server's engine reads them (`src/main/content.ts`). Two more paths make it the join's store: `hashes.json` and
+  `by-hash/<sha256>`, so the loading screen loads everything from this device.
+- **Server files:** a Frag16 Server lists its own client files on its game port (`GET /frag16/files`,
+  `apps/server/src/main/client-files.ts`); the client fetches what changed before each join, checked by size and
+  SHA-256, and drops what the server no longer has. A server without the list leaves the engine's own downloads to
+  fill the gaps.
+- **Server list:** frag16.com's `GET /api/servers`, at most every 30 seconds (Cloudflare counts each fetch against the
+  Worker's daily requests), with Refresh no sooner than 10 seconds after the last fetch. Ping and players come from
+  the servers themselves over UDP (A2S_INFO, A2S_PLAYER), which a browser can't send.
+- **Links:** `frag16://<address>:<port>` opens the client on that server, which joins only when the player presses
+  Join. The link is read strictly (an IPv4 address or a host name, and a port) and never reaches the engine as text.
+- **Game files:** Steam's Half-Life where it's installed, read only, or SteamCMD's app 90 downloaded into the app's
+  folder, then the map pack Frag16 Server pins (`src/main/game-files.ts`).
+
 ## Targets
 
 | Moment | Target | How |

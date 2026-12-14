@@ -1,0 +1,65 @@
+{
+  "name": "frag16-client",
+  "productName": "Frag16",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Frag16's game client: Counter-Strike 1.6 servers from frag16.com's list, played in Frag16's WebAssembly engine",
+  "author": "Frag16",
+  "main": "dist/main.mjs",
+  "scripts": {
+    "build": "tsx scripts/build.ts",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc -p .",
+    "dist": "npm run build && electron-builder"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "sass": "1.108.2",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3"
+  },
+  "build": {
+    "appId": "app.frag16.client",
+    "productName": "Frag16",
+    "files": [
+      "dist/**/*"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "protocols": [
+      {
+        "name": "Frag16 server",
+        "schemes": [
+          "frag16"
+        ]
+      }
+    ],
+    "extraResources": [
+      {
+        "from": "../../LICENSE",
+        "to": "LICENSE.txt"
+      }
+    ],
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.action-games",
+      "identity": "-",
+      "artifactName": "frag16-client-macos-arm64.${ext}"
+    },
+    "win": {
+      "target": "nsis",
+      "artifactName": "frag16-client-windows-x64.${ext}"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Game",
+      "artifactName": "frag16-client-linux-x64.${ext}"
+    }
+  }
+}

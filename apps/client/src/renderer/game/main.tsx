@@ -1,0 +1,64 @@
+// The game page (game.html): the web app's game screen (apps/web GameScreen, every Frag16 overlay with it), joining the
+// server the launcher got ready, as the profile picked there (join.ts's ticket). Datagrams go over UDP from the main
+// process (transport.ts), and the game files come from this computer (store.ts). Leaving goes back to the launcher.
+import { createRoot } from "react-dom/client";
+import "@/app/globals.scss";
+import { GameScreen } from "@/components/game/GameScreen";
+import { memoryStorage, openProfileBook } from "@/lib/game/setup/profileBook";
+import { touchesProfiles } from "@/lib/game/setup/profileStore";
+import { leaveNote, readTicket } from "../join";
+import { PICTURES } from "../pictures";
+import { localStore } from "../store";
+import { linkTransport } from "../transport";
+
+const LAUNCHER = "index.html";
+const api = window.frag16;
+
+function storage(kind: "localStorage" | "sessionStorage"): Storage | null {
+  try {
+    return window[kind];
+  } catch {
+    return null;
+  }
+}
+
+const session = storage("sessionStorage");
+const ticket = readTicket(session);
+if (!ticket) location.replace(LAUNCHER);
+else {
+  const { address, contentBase, profile, password, server } = ticket;
+  document.title = `${server.name} · Frag16`;
+  const book = openProfileBook({
+    local: storage("localStorage") ?? memoryStorage(),
+    session: session ?? memoryStorage(),
+    // A profile's admin secret is its own on each server, as on frag16.com.
+    server: address,
+    watch: (onChange) => {
+      const onStorage = (e: StorageEvent) => {
+        if (e.storageArea === window.localStorage && touchesProfiles(e.key)) onChange();
+      };
+      window.addEventListener("storage", onStorage);
+      return () => window.removeEventListener("storage", onStorage);
+    },
+  });
+  createRoot(document.getElementById("root")!).render(
+    <GameScreen
+      server={{ id: address, amxx: false, ...server }}
+      name={book.open(profile)?.setup.name ?? "Player"}
+      contentBase={contentBase}
+      bridge={{ kind: "link", open: () => linkTransport(api.game, address) }}
+      exit={{
+        href: LAUNCHER,
+        label: "Back to servers",
+        onEnded: (reason) => leaveNote(session, { server: server.name, reason }),
+      }}
+      countPlayers={async () => {
+        const probe = await api.servers.probe(address);
+        return probe && { players: probe.players, slots: probe.slots, map: probe.map };
+      }}
+      setup={{ book, profile: { id: profile, password } }}
+      pictures={PICTURES}
+      store={async () => localStore(contentBase)}
+    />,
+  );
+}
