@@ -114,7 +114,7 @@ in the player profile, read back with Zod part by part.
 - **Crosshair:** cs16-client's `cl_crosshair_color`, `cl_crosshair_size`, `cl_crosshair_translucent` and
   `cl_dynamiccrosshair`.
 - **Mouse, brightness and frame rate** (`setup/picture.ts`): cs16-client's `sensitivity` (0.5 to 10, Half-Life's 3 to
-  start), the engine's `brightness` (0 to 2, 0.5 to start; it rebuilds the lightmaps once, so it lights the world's
+  start), the engine's `brightness` (0 to 2, 2 to start; it rebuilds the lightmaps once, so it lights the world's
   shadows and not the HUD, and costs nothing per frame), and the frame rate: with the screen (`gl_vsync 1`) or unlimited (see Frame
   rate). They are taste, so a preset leaves them as they are. Colours and sharpness aren't offered: see Frame rate.
 - **Weapon** (`setup/hands.ts`): the engine's `r_drawviewmodel` (Show weapons in hands), cs16-client's
