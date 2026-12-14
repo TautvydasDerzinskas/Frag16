@@ -427,7 +427,7 @@ public cmd_map(id)
 		return PLUGIN_HANDLED
 	new map[32]
 	read_argv(1, map, charsmax(map))
-	if (!is_map_valid(map)) {
+	if (!offered(map)) {
 		tell(id, "There's no map called %s on this server.", map)
 		return PLUGIN_HANDLED
 	}
@@ -451,7 +451,7 @@ public cmd_vote(id)
 	g_VoteCount = 0
 	for (new i = 1; i < read_argc() && g_VoteCount < OA_VOTE_MAPS; i++) {
 		read_argv(i, map, charsmax(map))
-		if (is_map_valid(map) && !equali(map, current) && !on_vote(map))
+		if (offered(map) && !equali(map, current) && !on_vote(map))
 			copy(g_VoteMaps[g_VoteCount++], 31, map)
 	}
 	// Without two maps of the admin's, the maps that haven't run for longest.
@@ -476,6 +476,20 @@ public cmd_vote(id)
 	announce("%s started a map vote: %d seconds to pick.", actor, OA_VOTE_TIME)
 	set_task(float(OA_VOTE_TIME), "end_vote", TASK_VOTE)
 	return PLUGIN_HANDLED
+}
+
+// The map is on the server's map list: its game mode's maps, so a Zombie Plague map never runs on another mode. Without
+// a list, any map the server has.
+bool:offered(const map[])
+{
+	if (!is_map_valid(map))
+		return false
+	if (!g_MapCount)
+		return true
+	for (new i = 0; i < g_MapCount; i++)
+		if (equali(g_Maps[i], map))
+			return true
+	return false
 }
 
 bool:on_vote(const map[])

@@ -1,11 +1,11 @@
-// The server app and the registry together, over real loopback TCP: the app's status listener answers the Worker's
-// probe, and the app's registration goes through the Worker's API to its SQL, and back out on the list.
+// The server app and the registry together, over real loopback TCP: the app's game port answers the Worker's probe, and the app's registration goes through the Worker's API to its SQL, and back out on the list.
 import http from "node:http";
 import net, { type AddressInfo } from "node:net";
 import { Duplex } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
 import { GAME_MODES, ServerList } from "@frag16/protocol";
-import { createRegistry, listenForStatus, type Status } from "../../server/src/main/registry";
+import { listenOnGamePort } from "../../server/src/main/game-port";
+import { createRegistry, type Status } from "../../server/src/main/registry";
 import { GAME_MODES as SERVER_MODES } from "../../server/src/shared/modes";
 import { type Deps, handle } from "./api";
 import type { Dial } from "./probe";
@@ -32,6 +32,10 @@ const nodeDial: Dial = (hostname, port) => {
     close: async () => void socket.destroy(),
   };
 };
+
+/** The app's game port on loopback, answering with `status`. */
+const listenForStatus = (port: number, status: () => Status) =>
+  listenOnGamePort(port, { status, file: () => undefined }, "127.0.0.1");
 
 async function freePort(): Promise<number> {
   const server = net.createServer();
@@ -68,7 +72,7 @@ afterEach(async () => {
 describe("server app and registry", () => {
   it("the Worker's probe accepts the app's status reply", async () => {
     const port = await freePort();
-    const listener = await listenForStatus(port, () => status, "127.0.0.1");
+    const listener = await listenForStatus(port, () => status);
     cleanups.push(() => listener.close());
     const result = await probe(nodeDial, "127.0.0.1", port, "abcdefghijklmnopqrstuvwx");
     expect(result).toEqual({ ok: true, status: { nonce: "abcdefghijklmnopqrstuvwx", ...status } });
@@ -78,7 +82,7 @@ describe("server app and registry", () => {
     expect(SERVER_MODES).toEqual(GAME_MODES);
     const port = await freePort();
     let mode: Status["mode"] = "classic";
-    const listener = await listenForStatus(port, () => ({ ...status, mode }), "127.0.0.1");
+    const listener = await listenForStatus(port, () => ({ ...status, mode }));
     cleanups.push(() => listener.close());
     for (const next of SERVER_MODES) {
       mode = next;
@@ -98,16 +102,14 @@ describe("server app and registry", () => {
     const worker = await serveWorker(deps);
     cleanups.push(worker.close);
     const port = await freePort();
-    const app = createRegistry({
-      url: `${worker.base}/api/servers`,
-      log: () => {},
-      status: () => status,
-      listenHost: "127.0.0.1",
-    });
+    const listener = await listenForStatus(port, () => status);
+    cleanups.push(() => listener.close());
+    const app = createRegistry({ url: `${worker.base}/api/servers`, log: () => {} });
     cleanups.push(app.offline);
 
     await app.online(port);
     expect(app.listing()).toEqual({ status: "listed", text: "Listed on frag16.com" });
+    expect(app.address()).toBe("127.0.0.1");
     const listed = ServerList.parse(await (await fetch(`${worker.base}/api/servers`)).json());
     expect(listed.servers).toEqual([
       expect.objectContaining({ address: `127.0.0.1:${port}`, name: "Frag16 Classic", mode: "war3", players: 10 }),

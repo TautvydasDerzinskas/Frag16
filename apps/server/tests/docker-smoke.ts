@@ -69,8 +69,12 @@ async function queryThroughBridge(): Promise<Buffer> {
 async function checkPlay(map: string): Promise<void> {
   const play = `http://127.0.0.1:${WEB}/servers/1/play/`
   assert.match(await (await fetch(play)).text(), /play\.js/, 'the play page is in the image')
-  const server = (await (await fetch(play + 'server.json')).json()) as { map: string }
-  assert.equal(server.map, map)
+  // The page names the map the server's state has, which its next status check (every 2 s) brings up to date after a
+  // map change: a query can answer with the new map first.
+  await until(`the play page to name ${map}`, 10, async () => {
+    const server = (await (await fetch(play + 'server.json')).json()) as { map: string }
+    return server.map === map
+  })
   const manifest = (await (await fetch(`${play}content/manifest.json?map=${map}`)).json()) as {
     engine: Record<string, { size: number }>
     files: { path: string }[]
@@ -189,7 +193,12 @@ async function main(): Promise<void> {
       ],
       "the second server has the image's engine and the shared game data"
     )
-    assert.equal((await call<Snapshot>('snapshot', undefined, '/servers/2/')).settings.name, 'Zombies')
+    const zombies = await call<Snapshot>('snapshot', undefined, '/servers/2/')
+    assert.equal(zombies.settings.name, 'Zombies')
+    // The image's map pack: a new Zombie server starts on Zombie Plague's maps, which only a Zombie server offers.
+    assert.equal(zombies.settings.map, 'zm_dust2')
+    assert.ok(zombies.maps.includes('de_mirage'), "the image has Frag16's map pack")
+    assert.ok(!snapshot.maps.some(map => map.startsWith('zm_')), 'a Classic server offers no Zombie Plague maps')
     await call('removeServer', 2, '/')
     console.log('A second server is added on a port of its own, and deleted.')
     await call('start')
@@ -207,6 +216,10 @@ async function main(): Promise<void> {
     )
     console.log(`Online: ${info.name} on ${info.map}, AMX Mod X loaded.`)
     await checkPlay(info.map)
+    // A map of the pack, which the engine reads through its cstrike_downloads, and the play page sends with its files.
+    await call('changeMap', 'de_mirage')
+    await until('the server on de_mirage', 60, async () => (await query(PORT))?.map === 'de_mirage')
+    await checkPlay('de_mirage')
     await call('stop')
     await until('the server to stop', 20, async () => (await call<Snapshot>('snapshot')).state.status === 'Offline')
     await call('start')

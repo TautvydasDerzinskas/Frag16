@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { supported } from '../src/main/amxx.ts'
 import { defaults } from '../src/main/config.ts'
 import {
   createFleet,
@@ -100,6 +101,9 @@ test("a new server starts from the defaults or another's rules, bots and maps, w
   assert.deepEqual(settings.pool, base.pool)
   assert.ok(settings.amxx.plugins.includes('zombie_plague'))
   assert.ok(!settings.amxx.plugins.includes('war3ft'), 'one game mode at a time')
+  // Made from the defaults, a Zombie server starts on Zombie Plague's maps; from another server, on what fits of its.
+  const zombie = newSettings(defaults('zombie'), { name: 'Zombies', mode: 'zombie', port: 27017, slots: 10 })
+  if (supported) assert.equal(zombie.map, 'zm_dust2')
   assert.throws(() => newSettings(defaults(), { name: '-bad', mode: 'classic', port: 27017, slots: 10 }), /name/)
   const edited = editedSettings(base, { name: 'Renamed', mode: 'classic', port: 27020, slots: 12 })
   assert.deepEqual({ ...edited, name: base.name, port: base.port, slots: base.slots, amxx: base.amxx }, base)

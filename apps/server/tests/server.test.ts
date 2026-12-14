@@ -25,7 +25,7 @@ import {
   validateAmxx,
   war3Config
 } from '../src/main/amxx.ts'
-import { defaults, maps, saveSettings, validate } from '../src/main/config.ts'
+import { defaults, saveSettings, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
 import { library, metamodPlatform, moduleFile } from '../src/main/libraries.ts'
 import { plan, refreshConfig, saveAndRefresh } from '../src/main/launch.ts'
@@ -35,6 +35,7 @@ import { type Run, schedule, Server } from '../src/main/server.ts'
 import { climb, climbs, killXp, quickXp, savedXp } from '../src/main/war3.ts'
 import * as zombie from '../src/main/zombie.ts'
 import { defaultRules } from '../src/shared/game.ts'
+import { STOCK_MAPS } from '../src/shared/maps.ts'
 import { choiceClimbs, choiceCvars, chosen, climbKey, pluginSettings, withOption } from '../src/shared/plugins.ts'
 
 const REVISION = '29594522d2426af66cf18f9e5a0f4b3aee21bd95'
@@ -122,12 +123,13 @@ test('Xash launch binds locally, writes only its own config and checks every map
   const launch = plan(settings, root, bundle)
   assert.equal(launch.args.includes('-dll'), supported)
   if (supported) {
-    // The admin plugin's map list: the maps Frag16 Server can run, after a comment.
+    // The admin plugin's map list: the maps a Classic server offers that this build can run, after a comment. Without
+    // the map pack, that's the stock maps.
     const list = fs
       .readFileSync(path.join(root, 'cstrike/addons/amxmodx/data', mapList), 'utf8')
       .trim()
       .split('\n')
-    assert.deepEqual(list.slice(1), maps)
+    assert.deepEqual(list.slice(1), STOCK_MAPS)
     assert.match(list[0] ?? '', /^;/)
   }
   assert.ok(launch.args.includes('127.0.0.1'))
@@ -967,6 +969,26 @@ test('plugin diagnostics are read-only and available only for AMX servers', () =
   assert.throws(() => server.command('amxx plugins\nquit'))
   assert.throws(() => server.command('meta load anything'))
   assert.deepEqual(sent, ['amxx plugins\n'])
+})
+
+test('the download address reaches an online server once, and one that would break the command never does', () => {
+  const server = new Server(() => {
+    throw Error('Not launched in this test.')
+  })
+  const sent: string[] = []
+  const child = { stdin: { write: (cmd: string) => sent.push(cmd) } } as unknown as ChildProcessWithoutNullStreams
+  server.downloadFrom('http://203.0.113.7:27015/')
+  server.run = { settings: defaults(), child, link: stdioLink(child) } as unknown as Run
+  server.downloadFrom('http://203.0.113.7:27015/')
+  assert.deepEqual(sent, [], 'not before the server is online')
+
+  server.update('Online')
+  server.downloadFrom('http://203.0.113.7:27015/')
+  server.downloadFrom('http://203.0.113.7:27015/')
+  server.downloadFrom('http://x/"; rcon_password "x"; "/')
+  server.downloadFrom('')
+  assert.deepEqual(sent, ['sv_downloadurl "http://203.0.113.7:27015/"\n', 'sv_downloadurl ""\n'])
+  assert.match(server.logs.at(-1)?.message ?? '', /Ignoring the download address/)
 })
 
 test('War3FT lists every stock sound its patch uses, so browser players get them with the map', () => {

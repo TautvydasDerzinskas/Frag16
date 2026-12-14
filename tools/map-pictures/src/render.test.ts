@@ -2,8 +2,8 @@ import { MAP_PICTURE_SIZES } from "@frag16/protocol/maps";
 import { describe, expect, it } from "vitest";
 import { angledCamera, bestYaw, fill } from "./camera";
 import { fixtureBsp, floor } from "./fixture";
-import { readLevel } from "./level";
-import { renderMap, UNSEEN } from "./pictures";
+import { readLevel, unlit } from "./level";
+import { renderMap, TWEAKS } from "./pictures";
 import { brighten, rasterize } from "./raster";
 import { resample } from "./resample";
 import { embeddedTextures } from "./textures";
@@ -119,7 +119,31 @@ describe("drawing a map", () => {
   });
 
   it("leaves out a stock map's unseen filler", () => {
-    expect(renderMap(bsp, [], ["sand"]).faces).toBe(0);
-    expect(UNSEEN.de_inferno).toEqual(["babtech_wall03"]);
+    expect(renderMap(bsp, [], { unseen: ["sand"] }).faces).toBe(0);
+    expect(TWEAKS.de_inferno?.unseen).toEqual(["babtech_wall03"]);
+  });
+
+  it("leaves out what a map has far above or below its play area", () => {
+    expect(renderMap(bsp, [], { heights: [-16, 16] }).faces).toBe(1);
+    expect(renderMap(bsp, [], { heights: [-64, 0] }).faces).toBe(2);
+    expect(renderMap(bsp, [], { heights: [100, 200] }).faces).toBe(0);
+  });
+
+  it("can draw the faces no light reaches at their textures' own brightness", () => {
+    const dark = fixtureBsp(
+      [
+        { points: floor(0, 0, 256, 0), normal: [0, 0, 1], texture: "sand", light: [0, 0, 0] },
+        { points: floor(512, 0, 256, 0), normal: [0, 0, 1], texture: "sand", light: [128, 128, 128] },
+      ],
+      textures,
+      entities,
+    );
+    const level = readLevel(dark);
+    expect(level.faces.map((face) => unlit(face, level.lighting))).toEqual([true, false]);
+    // The same map drawn both ways: brighter where the lightmap was black, the same where it wasn't.
+    const plain = renderMap(dark, []).pictures.backdrop;
+    const lit = renderMap(dark, [], { lightUnlit: true }).pictures.backdrop;
+    expect(lit).not.toEqual(plain);
+    expect(lit.length).toBeGreaterThan(0);
   });
 });

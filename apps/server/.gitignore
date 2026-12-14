@@ -5,5 +5,7 @@ release/
 .runtime/
 server-data/
 build/amxx-darwin-arm64/
+build/map-pack/
+build/map-pack.part-*/
 dist/
 dist-web/

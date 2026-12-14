@@ -163,7 +163,9 @@ async function fakeRegistry() {
       if (request.method === 'DELETE') response.writeHead(204).end()
       else {
         response.writeHead(201, { 'Content-Type': 'application/json' })
-        response.end(JSON.stringify({ id: 'k3x9k3x9k3', token: 'secret-token-0123456789', interval: 1800 }))
+        response.end(
+          JSON.stringify({ id: 'k3x9k3x9k3', token: 'secret-token-0123456789', interval: 1800, address: '203.0.113.7' })
+        )
       }
     })
   })
@@ -212,5 +214,86 @@ test('only a server set to be listed goes on frag16.com, while it is online', as
     // Closing takes a server off the list and closes its status listener, so a failed check can't leave one open.
     await Promise.all([quiet.close(), controller.close()])
     await registry.close()
+  }
+})
+
+/** A listed server's controller on a free port, with a map pack, a console that notes what it's sent, and the registry. */
+async function listedServer() {
+  const registry = await fakeRegistry()
+  const setup = host({ registry: registry.url, version: '0.1.0' })
+  const pack = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-pack-'))
+  fs.mkdirSync(path.join(pack, 'cstrike', 'maps'), { recursive: true })
+  fs.writeFileSync(path.join(pack, 'cstrike', 'maps', 'csgo_mirage.bsp'), 'mirage')
+  const port = await freePort()
+  fs.writeFileSync(setup.file, JSON.stringify({ ...defaults(), lan: true, listed: true, port }))
+  const controller = createController({ ...setup, pack })
+  const sent: string[] = []
+  controller.server.run = {
+    settings: controller.settings(),
+    link: { send: (line: string) => sent.push(line), close: () => {} }
+  } as never
+  return {
+    controller,
+    registry,
+    port,
+    sent,
+    close: async () => {
+      await controller.close()
+      await registry.close()
+      fs.rmSync(pack, { recursive: true, force: true })
+    }
+  }
+}
+
+test("an online server gives players' games its maps' files on its game port, at the address it's listed at", async () => {
+  const { controller, registry, port, sent, close } = await listedServer()
+  try {
+    controller.server.update('Online', online)
+    await until(() => sent.length > 0)
+    assert.deepEqual(sent, [`sv_downloadurl "http://203.0.113.7:${port}/"`], 'once frag16.com says the address')
+    assert.deepEqual(registry.methods, ['POST'])
+    assert.equal(await (await fetch(`http://127.0.0.1:${port}/maps/csgo_mirage.bsp`)).text(), 'mirage')
+    assert.equal((await fetch(`http://127.0.0.1:${port}/server.cfg`)).status, 404)
+
+    controller.server.update('Offline')
+    await until(() => registry.methods.length === 2)
+    await assert.rejects(fetch(`http://127.0.0.1:${port}/maps/csgo_mirage.bsp`), 'the game port closed with the server')
+  } finally {
+    await close()
+  }
+})
+
+test("a game port another program holds is reported, and the server isn't listed", async () => {
+  const { controller, registry, port, sent, close } = await listedServer()
+  const blocker = net.createServer()
+  await new Promise<void>(resolve => blocker.listen(port, '0.0.0.0', resolve))
+  try {
+    controller.server.update('Online', online)
+    await until(() => controller.snapshot().listing?.status === 'problem')
+    const messages = controller.server.logs.map(entry => entry.message)
+    assert.ok(messages.includes(`TCP port ${port} is in use, so players' games download maps from the server slowly.`))
+    assert.ok(messages.includes(`TCP port ${port} is in use, so frag16.com can't check this server.`))
+    assert.deepEqual(registry.methods, [])
+    assert.deepEqual(sent, [], 'the engine sends the files itself')
+  } finally {
+    blocker.close()
+    await close()
+  }
+})
+
+test('the game port opens on the port the engine runs on, not one saved since', async () => {
+  const { controller, port: saved, sent, close } = await listedServer()
+  const port = await freePort()
+  const run = controller.server.run
+  assert.ok(run)
+  run.settings = { ...run.settings, port }
+  try {
+    controller.server.update('Online', online)
+    await until(() => sent.length > 0)
+    assert.deepEqual(sent, [`sv_downloadurl "http://203.0.113.7:${port}/"`])
+    assert.equal(await (await fetch(`http://127.0.0.1:${port}/maps/csgo_mirage.bsp`)).text(), 'mirage')
+    await assert.rejects(fetch(`http://127.0.0.1:${saved}/maps/csgo_mirage.bsp`))
+  } finally {
+    await close()
   }
 })

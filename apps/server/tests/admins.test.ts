@@ -249,11 +249,15 @@ test('the controller edits the file while stopped, and sends the plugin its comm
   const removed = (await controller.handlers.adminAction({ kind: 'remove', id: entries[0]?.id })) as {
     invites: unknown[]
   }
-  assert.deepEqual(sent, [`oa_remove ${entries[0]?.id}`])
+  assert.deepEqual(
+    sent.filter(line => line.startsWith('oa_')),
+    [`oa_remove ${entries[0]?.id}`]
+  )
   assert.equal(removed.invites.length, 0)
   controller.server.update('Starting')
   await assert.rejects(async () => controller.handlers.adminAction({ kind: 'kick', userid: 3 }), /come online/)
   controller.server.run = null
+  await controller.close()
 })
 
 test('a wait for the plugin gives up after its limit', async () => {

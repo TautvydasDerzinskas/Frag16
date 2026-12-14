@@ -4,6 +4,7 @@ import { labelled, path, scale, size, startLevel, x, y } from '../src/renderer/c
 import { keyStep, setStepper, type Stepper } from '../src/renderer/controls.ts'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
+import { fillMaps } from '../src/renderer/map-select.ts'
 import {
   type AmxxState,
   amxxBlocked,
@@ -21,6 +22,7 @@ import {
   whenLabel
 } from '../src/renderer/settings-view.ts'
 import { defaultBots } from '../src/shared/game.ts'
+import { mapsFor, STOCK_MAPS } from '../src/shared/maps.ts'
 import {
   accessNote,
   accessOf,
@@ -616,4 +618,64 @@ test('the Network choice turns into the LAN and listing settings and back, with 
 test("a server's page in a container is named after the server, so its tab stands out from the others", () => {
   assert.equal(pageTitle('Frag16 Zombie '), 'Frag16 Zombie · Frag16 Server')
   assert.equal(pageTitle('  '), 'Frag16 Server')
+})
+
+// The map selectors list the maps the server's game mode offers, so a mode change refills them.
+test('a map selector refills when the maps on offer change, and keeps its choice while it is still offered', t => {
+  type FakeGroup = { label: string; children: { value: string }[]; append: (...options: { value: string }[]) => void }
+  const fakeDocument = {
+    createElement: (): FakeGroup => ({
+      label: '',
+      children: [],
+      append(...options) {
+        this.children.push(...options)
+      }
+    })
+  }
+  const globals = globalThis as unknown as Record<string, unknown>
+  const saved = { document: globals.document, Option: globals.Option }
+  Object.assign(globals, {
+    document: fakeDocument,
+    Option: function (text: string, value: string) {
+      return { text, value }
+    }
+  })
+  t.after(() => Object.assign(globals, saved))
+  // A select shows its first option when the one chosen is gone, and takes only a value it lists.
+  const select = {
+    dataset: {} as Record<string, string>,
+    groups: [] as FakeGroup[],
+    chosen: '',
+    get value() {
+      return this.chosen
+    },
+    set value(map: string) {
+      if (this.groups.some(group => group.children.some(option => option.value === map))) this.chosen = map
+    },
+    replaceChildren(...groups: FakeGroup[]) {
+      this.groups = groups
+      this.chosen = groups[0]?.children[0]?.value ?? ''
+    }
+  }
+  const choice = select as unknown as HTMLSelectElement
+  const listed = () => select.groups.map(group => [group.label, group.children.map(option => option.value)])
+
+  assert.equal(fillMaps(choice, mapsFor('classic'), 'classic'), true)
+  assert.deepEqual(listed(), [
+    ['Counter-Strike 1.6', [...STOCK_MAPS]],
+    ['Frag16 map pack', mapsFor('classic').filter(map => !STOCK_MAPS.includes(map))]
+  ])
+  select.value = 'de_mirage'
+  assert.equal(fillMaps(choice, mapsFor('classic'), 'classic'), false, 'the same maps: nothing to do')
+  assert.equal(fillMaps(choice, mapsFor('csdm'), 'csdm'), false, 'another mode with the same maps and groups')
+  assert.equal(fillMaps(choice, mapsFor('zombie'), 'zombie'), true)
+  assert.equal(listed()[0]?.[0], 'Zombie Plague maps')
+  assert.equal(select.value, 'de_mirage', 'a map both modes offer stays chosen')
+  select.value = 'zm_dust2'
+  fillMaps(choice, mapsFor('gungame'), 'gungame')
+  assert.equal(select.value, mapsFor('gungame')[0], 'a map the new mode lacks gives way')
+  const groupOf = (map: string) => listed().find(([, maps]) => maps?.includes(map))?.[0]
+  assert.equal(groupOf('cs_deathmatch'), 'GunGame maps', 'a map that suits GunGame shows under it there')
+  fillMaps(choice, mapsFor('classic'), 'classic')
+  assert.equal(groupOf('cs_deathmatch'), 'Frag16 map pack', 'and with the pack elsewhere')
 })
