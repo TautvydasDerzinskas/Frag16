@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buyMenu, DEFAULT_RULES, findItem, SCREEN_IMAGES } from "./buy";
 import { screenImages } from "@frag16/protocol";
 import { grenadeCommand, grenadesCarried } from "./grenades";
-import { digitOf, type KeyContext, routeKey } from "./keys";
+import { digitOf, type KeyContext, pauseEsc, routeKey } from "./keys";
 import { gameMenu, keyAllowed, nativeMenu, parseTextMenu, radioMenu, withMenuWords } from "./menu";
 import { KEY_BINDS } from "../engine/startup";
 import { RADIO_TABS, radioCalls } from "./radio";
@@ -385,6 +385,14 @@ describe("in-game keys", () => {
     expect(routeKey("Tab", false, ctx())).toEqual({ take: true, scoreboard: false });
     expect(routeKey("KeyW", true, ctx())).toEqual({ take: false });
     expect(digitOf("Numpad0")).toBe(10);
+  });
+
+  it("opens or closes the pause bar once for each Esc press, however long it is held", () => {
+    expect(pauseEsc("Escape", "keydown", false)).toBe("toggle");
+    // Held down to leave full screen where the page keeps Esc: the bar stays as it opened, and the game hears nothing.
+    expect(pauseEsc("Escape", "keydown", true)).toBe("hold");
+    expect(pauseEsc("Escape", "keyup", false)).toBeNull();
+    expect(pauseEsc("KeyW", "keydown", false)).toBeNull();
   });
 
   it("brings out a grenade with 4 at once, even with more than one kind carried", () => {

@@ -16,3 +16,13 @@ export function catchPointerLockRefusals(canvas: Lockable): void {
     return answer;
   };
 }
+
+type Locked = Pick<Document, "pointerLockElement" | "exitPointerLock">;
+
+/**
+ * Frees the mouse for a screen of ours that is clicked, like the pause bar. Esc frees it on its own, except in full
+ * screen where the page keeps Esc (lib/game/fullscreen): there the game still has it as the bar opens.
+ */
+export function freeMouse(doc: Locked): void {
+  if (doc.pointerLockElement) doc.exitPointerLock();
+}

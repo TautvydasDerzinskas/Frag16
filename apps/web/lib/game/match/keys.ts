@@ -7,7 +7,7 @@
 //   F2 opens the admin command bar on servers with Frag16 Server's admins (adminBar.ts), which then has the keyboard
 //   ` (~) never opens the game's console: it opens the admin bar for admins, and does nothing for anyone else
 //   In the buy screen, 6 / 7 fill up on ammo, , / . buy a magazine, Backspace goes back to the categories
-//   1–0 pick in an open menu · Esc closes ours, or pauses when none is open
+//   1–0 pick in an open menu · Esc closes ours, or pauses when none is open; held down, it pauses once
 //   In the skin step, ↑↓ preview a look and Enter picks it
 //   Shift+F or F8 shows or hides the FPS counter, over anything of ours (F alone stays the flashlight)
 //   Y and U open our chat box, to say to everyone or to the team (chatBox.ts), which then has the keyboard
@@ -87,6 +87,16 @@ export function digitOf(code: string): number | null {
   if (!m) return null;
   const n = Number(m[1]);
   return n === 0 ? 10 : n;
+}
+
+/**
+ * Esc as the pause bar has it, while it shows or where nothing of ours is open: a press opens or closes the bar, and
+ * its repeats do nothing (holding Esc down is how a player leaves full screen where the page keeps Esc, and the bar
+ * stays open as they do). Neither reaches the game. Null for any other key, or a key up.
+ */
+export function pauseEsc(code: string, type: string, repeat: boolean): "toggle" | "hold" | null {
+  if (code !== "Escape" || type !== "keydown") return null;
+  return repeat ? "hold" : "toggle";
 }
 
 /** Shift+F or F8: the FPS counter's keys (design/hud-fps.html). */

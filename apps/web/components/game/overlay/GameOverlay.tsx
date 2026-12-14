@@ -24,7 +24,7 @@ import {
   QUICK_MS,
 } from "@/lib/game/match/csdm";
 import { grenadeCommand } from "@/lib/game/match/grenades";
-import { isConsoleKey, type KeyContext, routeKey } from "@/lib/game/match/keys";
+import { isConsoleKey, type KeyContext, pauseEsc, routeKey } from "@/lib/game/match/keys";
 import { closeMenu, playing } from "@/lib/game/match/state";
 import { useCamera } from "@/lib/game/match/useCamera";
 import { useMatch } from "@/lib/game/match/useMatch";
@@ -223,10 +223,11 @@ export function GameOverlay({
         return;
       }
       if (pauseRef.current.paused) {
-        if (e.type === "keydown" && e.code === "Escape") {
+        const esc = pauseEsc(e.code, e.type, e.repeat);
+        if (esc) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          pauseRef.current.onPause();
+          if (esc === "toggle") pauseRef.current.onPause();
         }
         return;
       }

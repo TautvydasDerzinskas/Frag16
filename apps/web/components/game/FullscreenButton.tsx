@@ -1,8 +1,10 @@
 "use client";
 
 // Full screen for the game: a button in the top-right corner, shown only while the page isn't full screen, and a
-// keyboard shortcut (Alt+Enter, as in PC games) that toggles it from anywhere in the game.
+// keyboard shortcut (Alt+Enter, as in PC games) that toggles it from anywhere in the game. Either keeps Esc for the
+// game where the browser allows it (lib/game/fullscreen).
 import { useEffect, useSyncExternalStore } from "react";
+import { toggleFullscreen } from "../../lib/game/fullscreen";
 import { FullscreenIcon } from "../Icons";
 import css from "./GameScreen.module.scss";
 
@@ -23,17 +25,18 @@ const isMac = () =>
     (navigator as Navigator & { userAgentData?: { platform: string } }).userAgentData?.platform ?? navigator.platform,
   );
 
-/** Enters full screen, or leaves it. The browser allows it only from a click or a key press. */
-export function toggleFullscreen(): Promise<void> {
-  return (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(
-    () => {},
-  );
-}
-
 const subscribe = (changed: () => void) => {
   document.addEventListener("fullscreenchange", changed);
   return () => document.removeEventListener("fullscreenchange", changed);
 };
+
+/** Whether the page is full screen now. */
+export const useIsFullscreen = (): boolean =>
+  useSyncExternalStore(
+    subscribe,
+    () => document.fullscreenElement !== null,
+    () => false,
+  );
 
 export function FullscreenButton({ onEnter }: { onEnter?: () => void }) {
   const show = useSyncExternalStore(

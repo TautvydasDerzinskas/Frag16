@@ -358,6 +358,13 @@ any server, because they read what the server already sends every client:
   4 brings out the first grenade carried and each further press the next. Y and U open our chat box (below), and
   never reach the game. Shift+F and F8 turn the FPS counter on or off. The game's console never opens: its key (`, ~) never reaches the game. Every join also binds C to crouch and V to the report radio
   menu (`engine/startup.ts`): crouching forward on the game's own Ctrl is Ctrl+W, which closes the tab.
+- **Esc in full screen** (`lib/game/fullscreen.ts`): a browser leaves full screen on Esc before the page hears it, so
+  Esc closing the admin bar or a menu, or opening the pause bar, dropped the player out of full screen. Entering full
+  screen from the corner button, Alt+Enter or the pause bar now keeps Esc for the page with the Keyboard Lock API
+  (Chrome, Edge and Opera on a computer): a press reaches our key handler like any other key, and holding it down for
+  two seconds leaves full screen, as the browser says on the way in. The pause bar frees the mouse as it opens, which
+  Esc no longer does there, and its button reads Exit full screen while full screen. Where Esc can't be kept (Firefox,
+  Safari), full screen ending any way but our own button or Alt+Enter opens the pause bar.
 - **Under the clock** one band shows, in our style, what the game and plugins would print over the middle of the
   screen: Ultimate Sounds' announcements (`match/announce.ts`), the game's "bomb planted", and a round's end, its
   result from the game's centre message with StatsX's awards and team numbers from its HUD text (`match/roundEnd.ts`).
