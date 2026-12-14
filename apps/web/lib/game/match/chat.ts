@@ -4,7 +4,7 @@
 import { fill, type Lexicon, localise, NO_WORDS } from "./lexicon";
 import { MessageReader, type TeamName } from "./messages";
 
-/** TextMsg destinations (the game DLL's HUD_PRINT*): only chat and radio lines are ours. */
+/** TextMsg destinations (the game DLL's HUD_PRINT*): chat, radio and the corner notices are ours. */
 export const PRINT = { notify: 1, console: 2, talk: 3, center: 4, radio: 5 } as const;
 
 export type ChatTag = "radio" | "team" | "dead" | "spec";
@@ -102,6 +102,14 @@ export function chatSpans(text: string): ChatSpan[] {
   return spans.filter((s) => s.text !== "");
 }
 
+/** The game's notices of a player joining a team, by token, with the team they join. */
+const JOIN_NOTICES: Record<string, TeamName> = {
+  "#game_join_terrorist": "T",
+  "#game_join_terrorist_auto": "T",
+  "#game_join_ct": "CT",
+  "#game_join_ct_auto": "CT",
+};
+
 const plain = (text: string): ChatSpan[] => chatSpans(text).map((s) => ({ ...s, tone: "plain" as const }));
 
 /** A player's chat (SayText), or a plugin's coloured text sent the same way; null for nothing to show. */
@@ -121,8 +129,8 @@ export function sayTextLine(message: SayText, context: ChatContext): ChatDraft |
 }
 
 /**
- * A radio call or a chat line from the server or a plugin (TextMsg); null for the other destinations (the centre of
- * the screen, the console, the corner notices), which stay the game's.
+ * A radio call, a chat line from the server or a plugin, or a notice the game would draw in its corner, such as a player
+ * joining a team (TextMsg); null for the centre of the screen and the console, which stay the game's.
  */
 export function textMsgLine(message: TextMsg, context: ChatContext): ChatDraft | null {
   const { dest, text, args } = message;
@@ -134,6 +142,16 @@ export function textMsgLine(message: TextMsg, context: ChatContext): ChatDraft |
     if (!spans.length) return null;
     const name = (args[1] || context.nameOf(sender) || "").trim();
     return { sender, name, team: context.teamOf(sender) ?? null, tags: ["radio"], spans };
+  }
+  if (dest === PRINT.notify) {
+    const template = localise(context.words, text);
+    // A token without words would show as "#Token": the game, which has its own, draws that notice.
+    if (template.startsWith("#")) return null;
+    // A player joining a team is named in that team's colour (the game's colour code 3, the line's team).
+    const team = JOIN_NOTICES[text.toLowerCase()] ?? null;
+    const values = team ? args.map((arg, i) => (i === 0 ? `\u0003${arg}\u0001` : arg)) : args;
+    const spans = chatSpans(fill(context.words, template, values));
+    return spans.length ? { sender: 0, name: "", team, tags: [], spans } : null;
   }
   if (dest !== PRINT.talk) return null;
   const spans = chatSpans(fill(context.words, localise(context.words, text), args));
@@ -148,6 +166,10 @@ export const CHAT_SHOW_MS = 8000;
 /** The lines to show at `now`: the last few still fresh, oldest first. */
 export const freshLines = (lines: readonly ChatLine[], now: number): ChatLine[] =>
   lines.filter((l) => now - l.at < CHAT_SHOW_MS).slice(-CHAT_SHOWN);
+
+/** The lines the HUD shows: the fresh ones, or while the chat box is open, every line kept, however old. */
+export const shownLines = (lines: readonly ChatLine[], now: number, boxOpen: boolean): ChatLine[] =>
+  boxOpen ? lines.slice(-CHAT_KEPT) : freshLines(lines, now);
 
 /** When the next shown line goes stale, for the HUD to redraw then; null with none shown. */
 export function nextStale(lines: readonly ChatLine[], now: number): number | null {

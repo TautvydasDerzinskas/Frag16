@@ -58,6 +58,8 @@ type Props = {
   setup?: GameSetup;
   /** Reads the server's player count now, for waiting out a full server; without it, the wait tries on a backoff. */
   countPlayers?: (signal: AbortSignal) => Promise<SlotCount | null>;
+  /** Where the page serves map pictures from (@frag16/protocol/maps), for the loading screen; without it, none. */
+  pictures?: string;
 };
 
 type Phase =
@@ -101,7 +103,18 @@ function AdminMenuButton({ store, onOpen }: { store: MatchStore; onOpen: () => v
   );
 }
 
-export function GameScreen({ server, name, guest, loginHref, contentBase, bridge, exit, setup, countPlayers }: Props) {
+export function GameScreen({
+  server,
+  name,
+  guest,
+  loginHref,
+  contentBase,
+  bridge,
+  exit,
+  setup,
+  countPlayers,
+  pictures,
+}: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | undefined>(undefined);
   const [match, setMatch] = useState<MatchLink | undefined>(undefined);
@@ -322,7 +335,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
           onFps={onFps}
         />
       )}
-      {phase.kind === "loading" && !ready && <MapBackdrop map={server.map} />}
+      {phase.kind === "loading" && !ready && <MapBackdrop map={server.map} pictures={pictures} />}
       {(phase.kind === "loading" || phase.kind === "full" || phase.kind === "waiting") && ready && (
         <LoadingView
           server={server}
@@ -331,6 +344,7 @@ export function GameScreen({ server, name, guest, loginHref, contentBase, bridge
           guest={guest}
           loginHref={loginHref}
           exitHref={exit.href}
+          pictures={pictures}
         />
       )}
       {phase.kind === "loading" && !ready && setup && (

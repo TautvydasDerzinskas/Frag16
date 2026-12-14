@@ -45,6 +45,55 @@ export function forceContext(canvas: ContextCanvas, antialias?: boolean): void {
     original(type, /webgl/.test(type) ? { ...attributes, ...forced } : attributes);
 }
 
+type IndexWriting = {
+  readonly ELEMENT_ARRAY_BUFFER: number;
+  readonly ELEMENT_ARRAY_BUFFER_BINDING: number;
+  readonly DYNAMIC_DRAW: number;
+  getParameter: (name: number) => unknown;
+  bufferData: (target: number, data: ArrayBufferView, usage: number) => void;
+  bufferSubData: (target: number, offset: number, data: ArrayBufferView, ...rest: number[]) => void;
+};
+
+/**
+ * Whether `buffer` is one of Emscripten's own temporary buffers: it names every buffer the engine makes
+ * (glGenBuffers), and makes its temporary ones with createBuffer alone.
+ */
+export function isTemporaryBuffer(buffer: unknown): boolean {
+  return typeof buffer === "object" && buffer !== null && !("name" in buffer);
+}
+
+/**
+ * Gives Emscripten's temporary index buffer new storage at every write, on every WebGL context `canvas` gives out.
+ * The renderer draws studio models (players, weapons) from index arrays in its own memory, which Emscripten copies into
+ * one reused buffer before each draw (bufferSubData). The GPU is usually still drawing the model before from that
+ * buffer, and Chrome's Metal backend then waits for the GPU to finish everything it was given (waitUntilCompleted):
+ * a third of its time in a fight. New storage (bufferData) leaves the old to finish on its own.
+ */
+export function renewTemporaryIndexStorage(canvas: ContextCanvas): void {
+  const original = canvas.getContext.bind(canvas);
+  const renewed = new WeakSet<object>();
+  canvas.getContext = (type: string, attributes?: object) => {
+    const context = original(type, attributes);
+    if (/webgl/.test(type) && context && typeof context === "object" && !renewed.has(context)) {
+      renewed.add(context);
+      const gl = context as IndexWriting;
+      const write = gl.bufferSubData.bind(gl);
+      gl.bufferSubData = (target, offset, data, ...rest) => {
+        // Emscripten writes a whole index array from the start, with no source offset or length.
+        if (
+          target === gl.ELEMENT_ARRAY_BUFFER &&
+          offset === 0 &&
+          rest.length === 0 &&
+          isTemporaryBuffer(gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING))
+        )
+          gl.bufferData(target, data, gl.DYNAMIC_DRAW);
+        else write(target, offset, data, ...rest);
+      };
+    }
+    return context;
+  };
+}
+
 type Clearing = { clear: (mask: number) => void };
 
 /**

@@ -94,6 +94,12 @@ $announce-widest: 290;
     max-inline-size: min(hud(460), 62cqw);
   }
 
+  .chatLines {
+    display: grid;
+    gap: hud(3);
+    justify-items: start;
+  }
+
   .chatLine {
     margin: 0;
     padding-block: hud(2);
@@ -159,6 +165,79 @@ $announce-widest: 290;
   .tagSpec {
     background: rgb(255 255 255 / 10%);
     color: rgb(255 255 255 / 75%);
+  }
+
+  // The chat box (Y, U; chatBox.ts), a line of its own under the rest, a little more solid, edged in the accent for
+  // everyone and in the team's colour for the team (Chat.tsx adds .t or .ct).
+  .chatBox {
+    display: flex;
+    align-items: center;
+    gap: hud(6);
+    inline-size: min(hud(460), 62cqw);
+    border-inline-start-color: var(--accent);
+    background: linear-gradient(90deg, rgb(20 22 18 / 92%) 70%, rgb(20 22 18 / 55%));
+    pointer-events: auto;
+
+    // It shows only while it has the focus; this outline says so.
+    &:focus-within {
+      box-shadow: inset 0 0 0 hud(1) rgb(255 255 255 / 16%);
+    }
+
+    &.t .tagTeam,
+    &.ct .tagTeam {
+      color: #1e2119;
+    }
+
+    &.t {
+      border-inline-start-color: var(--team-t);
+    }
+
+    &.ct {
+      border-inline-start-color: var(--team-ct);
+    }
+
+    &.t .tagTeam {
+      background: var(--team-t);
+    }
+
+    &.ct .tagTeam {
+      background: var(--team-ct);
+    }
+
+    .chatTag {
+      margin-inline-end: 0;
+    }
+  }
+
+  .tagAll {
+    background: rgb(242 244 238 / 90%);
+    color: #1e2119;
+  }
+
+  .chatInput {
+    flex: 1;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: #f2f4ee;
+    caret-color: var(--accent);
+    text-shadow: $shadow;
+    user-select: text;
+    // The box's own outline (:focus-within) shows the focus.
+    outline: none;
+
+    &::placeholder {
+      color: rgb(242 244 238 / 45%);
+    }
+  }
+
+  .chatKeys {
+    flex: none;
+    font-size: hud(11);
+    color: rgb(242 244 238 / 55%);
+    white-space: nowrap;
   }
 
   .status {
@@ -1302,6 +1381,11 @@ $announce-widest: 290;
     .bannerTitle {
       font-size: hud(17);
     }
+
+    // A narrow chat box keeps its room for the typing.
+    .chatKeys {
+      display: none;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -1403,6 +1487,11 @@ $announce-widest: 290;
       to {
         opacity: 0;
       }
+    }
+
+    // While the chat box is open, the lines stay as they were said, and the box slides in like a line.
+    .chatOpen .chatLine {
+      animation: chat-in 0.25s ease-out;
     }
 
     // A new death slides into the kill feed from the right.

@@ -23,7 +23,7 @@ import { watching } from "@/lib/game/match/watching";
 import { BombIcon, CartIcon, DefuserIcon, KickIcon, ShieldIcon } from "./icons";
 import { BoltIcon, ItemIcon, LevelUpIcon, RaceEmblem, XpIcon } from "./war3Icons";
 import { AnnounceFlash, Announcer } from "./Announcer";
-import { Chat } from "./Chat";
+import { Chat, type ChatBoxProps } from "./Chat";
 import { Clock } from "./Clock";
 import { FpsNote, FpsTag, type FpsToggle } from "./FpsCounter";
 import { FuseEdge } from "./FuseEdge";
@@ -401,10 +401,24 @@ type HudProps = {
   fps?: boolean;
   /** The last press of the counter's key, for its note. */
   fpsToggle?: FpsToggle | null;
+  /** The chat box, while open (Y, U). */
+  chatBox?: ChatBoxProps | null;
 };
 
 /** Health, money and the rest while we're alive on a team; for spectators and the dead, whom they watch. */
-export function Hud({ store, me, players, pictures, command, onAdmin, view, frames, fps, fpsToggle }: HudProps) {
+export function Hud({
+  store,
+  me,
+  players,
+  pictures,
+  command,
+  onAdmin,
+  view,
+  frames,
+  fps,
+  fpsToggle,
+  chatBox,
+}: HudProps) {
   const zombie = useMatch(store, (s) => s.zombie !== null);
   const alive = useMatch(store, (s) => playing(s, me));
   return (
@@ -427,7 +441,7 @@ export function Hud({ store, me, players, pictures, command, onAdmin, view, fram
       {zombie && <ZombieBanner store={store} me={me} players={players} pictures={pictures} />}
       <KillFeed store={store} me={me} players={players} pictures={pictures} />
       <div className={css.corner}>
-        <Chat store={store} />
+        <Chat store={store} box={chatBox ?? null} />
         <StatusLine store={store} players={players} />
         {alive ? (
           <>

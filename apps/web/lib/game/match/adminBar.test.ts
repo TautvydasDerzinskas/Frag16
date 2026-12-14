@@ -400,7 +400,6 @@ describe("admin bar: an invite code", () => {
     team: "T",
     rules: DEFAULT_RULES,
     buyZone: true,
-    typing: false,
     preview: 0,
     grenade: null,
     voteKick: false,
@@ -408,7 +407,7 @@ describe("admin bar: an invite code", () => {
     ...over,
   });
 
-  it("opens with F2 on a server with Frag16 Server's admins, over the buy screen, but not while typing", () => {
+  it("opens with F2 on a server with Frag16 Server's admins, over the buy screen", () => {
     expect(routeKey("F2", true, ctx({}))).toEqual({ take: true, admin: true, buy: undefined });
     expect(routeKey("F2", true, ctx({ buy: { open: true, first: 2 } }))).toMatchObject({
       admin: true,
@@ -416,7 +415,6 @@ describe("admin bar: an invite code", () => {
     });
     expect(routeKey("F2", false, ctx({}))).toEqual({ take: true });
     expect(routeKey("F2", true, ctx({ admin: null }))).toEqual({ take: false });
-    expect(routeKey("F2", true, ctx({ typing: true })).take).toBe(false);
     // A player without a role gets the box for an admin code.
     expect(routeKey("F2", true, ctx({ admin: "none" }))).toMatchObject({ take: true, admin: true });
   });
@@ -434,8 +432,6 @@ describe("admin bar: an invite code", () => {
     for (const admin of [null, "none"] as const)
       expect(routeKey("Backquote", true, ctx({ admin }))).toEqual({ take: true });
     expect(routeKey("Backquote", false, ctx({}))).toEqual({ take: true });
-    // While typing in the chat it neither opens the console nor the bar, and the line stays open.
-    expect(routeKey("Backquote", true, ctx({ typing: true }))).toEqual({ take: true });
     expect(
       routeKey(
         "Backquote",

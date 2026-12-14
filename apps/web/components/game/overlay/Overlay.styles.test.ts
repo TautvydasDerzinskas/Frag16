@@ -158,6 +158,10 @@ describe("in-game overlay styles", () => {
     expect(fade, "chat-out in the motion block").not.toBeNull();
     expect((Number(fade![1]) + Number(fade![2])) * 1000).toBeCloseTo(CHAT_SHOW_MS);
     expect(rule(".chatLine")).not.toMatch(/animation/);
+    // While the chat box is open, the old lines stay up (Chat.tsx), so they slide in and never fade.
+    const open = motion.match(/\.chatOpen \.chatLine\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(open).toMatch(/animation:\s*chat-in/);
+    expect(open).not.toMatch(/chat-out/);
   });
 
   it("fades a notice out just as it ends, shakes the money only with motion, and keeps buying's notices above the money", () => {

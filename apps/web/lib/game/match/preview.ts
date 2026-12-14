@@ -7,6 +7,7 @@ import { parseAnnouncement } from "./announce";
 import { ADMIN_SLOT, type AdminLists, type Role } from "./admin";
 import { type Bar, CLOSED_BAR, openBar, withQuery } from "./adminBar";
 import { type ChatDraft } from "./chat";
+import type { ChatAudience } from "./chatBox";
 import { parseRoundStats, roundResult } from "./roundEnd";
 import { centreNotice } from "./notices";
 import {
@@ -70,6 +71,7 @@ export const MOMENTS = {
   deadWar3: "War3FT: dead, watching a teammate",
   voteKick: "Vote kick: your team votes",
   chat: "War3FT: chat and radio",
+  chatBox: "Chat box: saying to the team (U)",
   xpGain: "War3FT: XP for a kill and its headshot",
   levelUp: "War3FT: a level gained",
   xpLost: "War3FT: XP lost for a team kill",
@@ -269,6 +271,7 @@ function script(moment: Moment): [Message[], Message[]] {
   const zombie = team(PREVIEW_ME, "T");
   switch (moment) {
     case "classic":
+    case "chatBox":
       return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } }], []];
     case "killFeed":
       // Viper shoots Moss, a teammate; we take Ghost with a headshot; Viper falls to his death.
@@ -572,10 +575,16 @@ export function previewState(moment: Moment, now: number): MatchState {
   if (notice) return withNotice(played, notice, now);
   const gains = XP_GAINS[moment];
   if (gains) return gains.reduce((s, part) => withXpGain(s, part, now), played);
-  return moment === "chat"
-    ? CHAT.reduce((s, line, i) => withChat(s, line, now - (CHAT.length - i) * 900), played)
+  // With the chat box open, the lines stay up however old: these were said a while ago.
+  const ago = moment === "chatBox" ? 20_000 : 0;
+  return moment === "chat" || moment === "chatBox"
+    ? CHAT.reduce((s, line, i) => withChat(s, line, now - ago - (CHAT.length - i) * 900), played)
     : played;
 }
+
+/** The chat box each chat box moment shows open, half typed; null where it's closed. */
+export const previewChatBox = (moment: Moment): { audience: ChatAudience; text: string } | null =>
+  moment === "chatBox" ? { audience: "team", text: "rush B, I have the bomb" } : null;
 
 export const isMoment = (value: string | undefined): value is Moment =>
   value !== undefined && Object.hasOwn(MOMENTS, value);

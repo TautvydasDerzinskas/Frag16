@@ -22,6 +22,18 @@ describe("game screen styles", () => {
     }
   });
 
+  it("fades the map's picture in only where motion is welcome, under a scrim", () => {
+    const rule = (selector: string) =>
+      [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s?.trim() === selector)?.[2] ?? "";
+    expect(rule(".art")).toMatch(/opacity:\s*0;/);
+    expect(rule(".art[data-shown]")).toMatch(/opacity:\s*1;/);
+    expect(rule(".art")).not.toMatch(/transition/);
+    const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    expect(motion).toMatch(/\.art\s*\{\s*transition:\s*opacity/);
+    expect(rule(".scrim")).toMatch(/radial-gradient/);
+    expect(rule(".picture")).toMatch(/object-fit:\s*cover/);
+  });
+
   it("puts no blur behind the full screen button, which sits over the game while it's played", () => {
     const fullscreen = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s?.trim() === ".fullscreen")?.[2];
     expect(fullscreen).toMatch(/background:/);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAP_PICTURE_SIZES, MAP_PICTURES, type MapPictureManifest, mapPicture } from "./maps";
+import { MAP_PICTURE_SIZES, MAP_PICTURES, type MapPictureManifest, mapPicture, STOCK_MAPS } from "./maps";
 
 const pictures: MapPictureManifest = {
   de_dust2: { thumb: "de_dust2.thumb.webp", backdrop: "de_dust2.backdrop.webp" },
@@ -36,6 +36,16 @@ describe("map pictures", () => {
   it("sizes the thumbnail for the list's 48 × 30 at twice the pixels, and the backdrop at 16:10", () => {
     expect(MAP_PICTURE_SIZES.thumb).toEqual({ width: 2 * 48, height: 2 * 30 });
     expect(MAP_PICTURE_SIZES.backdrop.width / MAP_PICTURE_SIZES.backdrop.height).toBe(16 / 10);
+  });
+
+  it("has a picture of every stock map, and the server list finds it", () => {
+    expect(STOCK_MAPS).toHaveLength(25);
+    expect(Object.keys(MAP_PICTURES).toSorted()).toEqual([...STOCK_MAPS].toSorted());
+    expect(mapPicture("de_dust2", "thumb", "/maps")).toEqual({
+      src: "/maps/de_dust2.thumb.jpg",
+      width: 96,
+      height: 60,
+    });
   });
 
   it("lists each map in lower case, with a plain file at every size named for the map", () => {

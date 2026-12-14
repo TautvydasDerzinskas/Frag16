@@ -1,8 +1,8 @@
 // Runs the Docker image the way a host would and checks it end to end. It exposes the game port on UDP and TCP, and
 // SteamCMD runs. With no game data, the page offers the download and the server would be listed. With game data in
 // the volume (and unlisted, for a check), a server started from the page's API answers queries with AMX Mod X loaded,
-// the play page lists the map's files and its bridge reaches the server, the server stops cleanly, and the container
-// stops on SIGTERM. CI runs it on the image it built.
+// the play page lists the map's files, serves the map pictures and its bridge reaches the server, the server stops
+// cleanly, and the container stops on SIGTERM. CI runs it on the image it built.
 //   node tests/docker-smoke.ts <image> <folder holding valve and cstrike>
 import assert from 'node:assert/strict'
 import { execFile as execFileCallback } from 'node:child_process'
@@ -76,6 +76,9 @@ async function checkPlay(map: string): Promise<void> {
     manifest.files.some(file => file.path === `cstrike/maps/${map}.bsp`),
     'the manifest lists the map'
   )
+  const picture = await fetch(play + 'maps/de_dust2.backdrop.jpg')
+  assert.equal(picture.headers.get('content-type'), 'image/jpeg', 'the map pictures are in the image')
+  assert.ok((await picture.arrayBuffer()).byteLength > 0)
   const engine = await fetch(play + 'content/engine/xash.wasm')
   assert.equal((await engine.arrayBuffer()).byteLength, manifest.engine.xash?.size, 'the engine downloads')
   const info = await until('an answer through the bridge', 15, async () => parseInfo(await queryThroughBridge()))

@@ -10,6 +10,7 @@ import {
   readSayText,
   readTextMsg,
   sayTextLine,
+  shownLines,
   textMsgLine,
 } from "./chat";
 import { lexicon } from "./lexicon";
@@ -30,6 +31,8 @@ const context: ChatContext = {
       ["game_radio", "%s1 (RADIO): %s2"],
       ["cstrike_name_change", "\u0001* \u0003%s1\u0001 changed name to \u0003%s2"],
       ["game_teammate_attack", "%s attacked a teammate"],
+      ["game_join_terrorist", "%s1 is joining the Terrorist force"],
+      ["game_join_ct_auto", "%s1 is joining the Counter-Terrorist force (auto)"],
     ]),
   ),
   nameOf: (i) => NAMES[i],
@@ -126,8 +129,39 @@ describe("chat messages", () => {
     expect(textMsgLine({ dest: PRINT.talk, text: "#Game_teammate_attack", args: ["Moss"] }, context)?.spans).toEqual([
       { text: "Moss attacked a teammate", tone: "plain" },
     ]);
-    for (const dest of [PRINT.notify, PRINT.console, PRINT.center])
+    for (const dest of [PRINT.console, PRINT.center])
       expect(textMsgLine({ dest, text: "#Game_join_ct", args: ["Moss"] }, context)).toBeNull();
+  });
+
+  it("moves the game's corner notices into the chat, naming a player who joins a team in its colour", () => {
+    expect(textMsgLine(readTextMsg(message(PRINT.notify, "#Game_join_terrorist", "Ghost")), context)).toEqual({
+      sender: 0,
+      name: "",
+      team: "T",
+      tags: [],
+      spans: [
+        { text: "Ghost", tone: "team" },
+        { text: " is joining the Terrorist force", tone: "plain" },
+      ],
+    });
+    expect(textMsgLine({ dest: PRINT.notify, text: "#Game_join_ct_auto", args: ["Moss"] }, context)).toMatchObject({
+      team: "CT",
+      spans: [
+        { text: "Moss", tone: "team" },
+        { text: " is joining the Counter-Terrorist force (auto)", tone: "plain" },
+      ],
+    });
+    // Any other notice, a plugin's included, is a plain server line.
+    expect(textMsgLine({ dest: PRINT.notify, text: "#Game_teammate_attack", args: ["Moss"] }, context)).toEqual({
+      sender: 0,
+      name: "",
+      team: null,
+      tags: [],
+      spans: [{ text: "Moss attacked a teammate", tone: "plain" }],
+    });
+    expect(textMsgLine({ dest: PRINT.notify, text: "", args: [] }, context)).toBeNull();
+    // A token without words stays the game's, which has its own.
+    expect(textMsgLine({ dest: PRINT.notify, text: "#Game_unknown", args: ["Moss"] }, context)).toBeNull();
   });
 
   it("splits colour codes into runs and trims the line", () => {
@@ -154,5 +188,9 @@ describe("chat messages", () => {
     expect(freshLines(lines, 1000 + CHAT_SHOW_MS).map((l) => l.id)).toEqual([3, 4, 5, 6]);
     expect(nextStale(lines, 5000)).toBe(1000 + CHAT_SHOW_MS);
     expect(nextStale(lines, 5000 + CHAT_SHOW_MS)).toBeNull();
+    // While the chat box is open, every line kept shows, however old; as it closes, only the fresh ones again.
+    const later = 60_000;
+    expect(shownLines(lines, later, true).map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(shownLines(lines, later, false)).toEqual([]);
   });
 });

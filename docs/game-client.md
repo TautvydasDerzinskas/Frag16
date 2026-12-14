@@ -33,6 +33,21 @@ a browser, without the site. **Play** in the image's page header opens it while 
   passes back only the server's datagrams.
 - **Plain HTTP:** a page on another address than `localhost` without HTTPS has no Web Crypto and no Cache Storage. The
   SHA-256 check falls back to `@noble/hashes`, and the files stay in memory, so they download again on each join.
+- **Map pictures:** the build copies the stock maps' pictures from `apps/site/public/maps` into the page's `maps/`
+  folder (`scripts/pictures.ts`, every file the manifest lists, or the build fails), and the page passes that folder to
+  the game screen as `pictures`. They ship in the image, so the loading screen needs no internet.
+
+### The map's picture (`components/game/LoadingView.tsx`, `mapArt.ts`)
+
+Behind the setup window and the loading screen is the map's full-screen picture, the `backdrop` (1280 × 800) the
+manifest in `@frag16/protocol/maps` lists for it: our own renders of the 25 stock maps (`tools/map-pictures`, see
+docs/DEVELOPMENT.md), the same files as frag16.com's server list. It's cropped to fill the window (`object-fit:
+cover`) and fades in over 0.4 s once it has loaded, only where `prefers-reduced-motion` allows it; otherwise it
+appears at once. A scrim (scanlines, a dark ellipse behind the name and a gradient that deepens at the bottom) keeps
+the map's name and the progress strip readable on any picture. A map without a picture, a page that passes no
+`pictures` folder (the web app's `/dev/play`, for now), or a picture that fails to load leaves today's dark field.
+The setup window's backdrop and the loading screen are separate views; the second shows a picture the first already
+loaded without fading it in again (`mapArt.ts` remembers what the page has shown).
 
 The image ships the engine and client WebAssembly, so the GPL source offer for our build applies to it as it does to
 the site.
@@ -255,8 +270,8 @@ any server, because they read what the server already sends every client:
 - **Keys** are routed in one place (`match/keys.ts`), ahead of the engine's own handler: Tab, M, B plus two digits
   (codes numbered per team, so B 4 3 is the AK-47 or M4A1), F3/F4, 1–0 in menus, Esc, and 4 for grenades
   (`match/grenades.ts`): the game's fast switch shows its weapon list when slot 4 holds more than one grenade, so
-  4 brings out the first grenade carried and each further press the next. While the player types in the chat
-  (Y, U), every key goes to the game. Shift+F and F8 turn the FPS counter on or off. The game's console never opens: its key (`, ~) never reaches the game. Every join also binds C to crouch and V to the report radio
+  4 brings out the first grenade carried and each further press the next. Y and U open our chat box (below), and
+  never reach the game. Shift+F and F8 turn the FPS counter on or off. The game's console never opens: its key (`, ~) never reaches the game. Every join also binds C to crouch and V to the report radio
   menu (`engine/startup.ts`): crouching forward on the game's own Ctrl is Ctrl+W, which closes the tab.
 - **Under the clock** one band shows, in our style, what the game and plugins would print over the middle of the
   screen: Ultimate Sounds' announcements (`match/announce.ts`), the game's "bomb planted", and a round's end, its
@@ -289,6 +304,12 @@ any server, because they read what the server already sends every client:
   with the ring, and "+35 XP · Kill · Headshot" shows beside the count (red for XP lost; gold, with the level badge
   popping, for a level). Frag16 Server turns on War3FT's kill XP lines (`wc3_show_kill_obj`). While dead the panel shows the
   player watched, so the lines stay in the chat then.
+- **Chat box** (`match/chatBox.ts`, `overlay/Chat.tsx`): Y says to everyone and U to the team, in a box under our
+  chat lines in the bottom-left stack, in place of the game's own "say:" line, which it drew small and faint at the
+  top of the screen. It opens over any screen. While it's open it has the keyboard (key ups still reach the game, so a
+  key held as it opened is let go), every line kept stays up, and Tab switches between everyone and the team. Enter
+  runs `say "…"` or `say_team "…"`, with double quotes made single and control characters dropped so the line
+  stays one argument, cut to the game's 127 bytes; Esc drops it.
 - **Kill feed** (`match/killFeed.ts`, `overlay/KillFeed.tsx`; `design/hud-feed-notices.html`, option A): ours on
   every server, so the game never draws its own. A glass row per death: the killer, the game's own weapon picture
   drawn white from its HUD sprites (`model/sprite.ts` reads `sprites/hud.txt` and the `.spr` sheets; the skull for
@@ -302,6 +323,9 @@ any server, because they read what the server already sends every client:
   above the money too, which sits just above the game's own ammunition counter, with the mode as pips. The rest (where
   to plant, a teammate dropping the bomb, defusing) is a pill under the crosshair; while dead, so is everything. Other
   tokens, and plugins' own centre text, stay the game's. The game's hints (HudTextPro) are still its own.
+- **Corner notices** (`match/chat.ts` textMsgLine): the notices the game draws in a corner (TextMsg to
+  `HUD_PRINTNOTIFY`), such as "Moss is joining the Counter-Terrorist force", show in our chat as server lines, a
+  player joining a team named in that team's colour. A token we have no words for stays the game's.
 - **Picks** go back as console commands: `jointeam`/`joinclass` for the game's VGUI menus, `menuselect` for text
   menus, the game's buy commands (`ak47`, `vesthelm`…) for the buy screen.
 - **Pictures** of guns and skins are the game's own `gfx/vgui/*.tga`, listed in the manifest
@@ -334,13 +358,22 @@ What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl
 - **No blur over the game while it's played:** a `backdrop-filter` over the canvas is worked out again with every
   frame the game draws. The HUD (kill feed, notices, banners, awards, radar, FPS counter) and the full screen button
   use a darker glass instead; the menus keep their blur.
+- **New storage for model indices** (`engine/display.ts`): the renderer draws studio models (players, weapons) from
+  index arrays in its own memory, and Emscripten copies each into one reused buffer before the draw (`bufferSubData`).
+  The GPU was usually still drawing the model before from that buffer, so Chrome's Metal backend waited for the GPU to
+  finish all it was given (`waitUntilCompleted`, seen with macOS `sample` on the GPU process): a third of the GPU
+  process's time in a fight, with more waits the more players are on screen. Each copy now gets new storage
+  (`bufferData`). On the fight below at native resolution on a Retina screen with Best, measured back to back: 78 to 97
+  frames a second, frames slower than a 60 Hz refresh from 476 to 25, its slowest 1% from 25 to 16 ms.
 - **What a fight costs** (measured 2026-12-14, a demo of 20 bots fighting on de_dust2, an M1 MacBook Air, Chrome):
   the native client played it at 563 frames a second, ours at about 134, so the server, its plugins and the bots
-  aren't what slows a frame. Almost all our time is WebGL calls, about 10,700 a frame: the renderer emulates OpenGL's
-  `glBegin`/`glEnd` (FWGS `gl2_shim`), and WebGL has no `glMapBufferRange`, so each small primitive re-uploads its
-  vertices and re-binds its attributes, about 16 calls each. More players on screen means more calls. At native
-  resolution on a Retina screen, multisampling took a fight from 116 to 80 frames a second (its slowest 1% from 20 to
-  29 ms), so Best leaves it off; the effects switches cost 3% or less. `gl_vbo 1` halved the calls but was slower.
+  aren't what slows a frame. A frame is about 10,700 WebGL calls: the renderer emulates OpenGL's `glBegin`/`glEnd`
+  (FWGS `gl2_shim`), and WebGL has no `glMapBufferRange`, so each small primitive re-uploads its vertices and re-binds
+  its attributes, about 16 calls each. Chrome's trace shows the page waiting most of a frame for its GPU process,
+  which runs the calls, but their number isn't what holds it up: merging the primitives into a seventh of the draws
+  (a test, not shipped) left the GPU process as busy and made the page slower. At native resolution on a Retina
+  screen, multisampling took a fight from 116 to 80 frames a second (its slowest 1% from 20 to 29 ms), so Best leaves
+  it off; the effects switches cost 3% or less. `gl_vbo 1` halved the calls but was slower.
 - **Developer mode stays on** (`-dev 1`): the loading screen waits for lines only that mode prints
   (`client connected at`, `SKY:`), at every map change too.
 

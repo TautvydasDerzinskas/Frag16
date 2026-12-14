@@ -7,6 +7,7 @@ import {
   readMapInfo,
   readWad,
   resolve,
+  modelTextureFile,
   resolvePrecache,
   selectMapFiles,
   trimWad,
@@ -90,6 +91,7 @@ describe("map file selection", () => {
       "valve/sprites/glow01.spr",
       "cstrike/models/player/gign/gign.mdl",
       "valve/models/scientist.mdl",
+      "valve/models/scientistt.mdl",
       "cstrike/sprites/custom.spr",
       "valve/sound/scientist/hello.wav",
     ].map((path) => ({ path, size: 1 })),
@@ -121,6 +123,7 @@ describe("map file selection", () => {
       "valve/decals.wad",
       "valve/gfx.wad",
       "valve/models/scientist.mdl",
+      "valve/models/scientistt.mdl",
       "valve/sound/ambience/wind1.wav",
       "valve/sprites/glow01.spr",
     ]);
@@ -145,6 +148,18 @@ describe("map file selection", () => {
       files: ["valve/sprites/glow01.spr", "cstrike/sprites/custom.spr"],
       missing: ["wc3.css", "../x.spr"],
     });
+  });
+
+  it("ships a model's texture file with it, from the game data or as the server's own", () => {
+    // The game data's hostage keeps its skins in scientistt.mdl; gign.mdl keeps its own inside.
+    expect(resolvePrecache(index, ["models/scientist.mdl", "models/player/gign/gign.mdl"])).toEqual({
+      files: ["valve/models/scientist.mdl", "valve/models/scientistt.mdl", "cstrike/models/player/gign/gign.mdl"],
+      missing: [],
+    });
+    // A plugin's own model may have one too: the host ships it if the server has it.
+    expect(resolvePrecache(index, ["models/zombie.mdl"]).missing).toEqual(["models/zombie.mdl", "models/zombieT.mdl"]);
+    expect(modelTextureFile("models/Scientist.MDL")).toBe("models/ScientistT.mdl");
+    expect(modelTextureFile("sprites/glow01.spr")).toBeUndefined();
   });
 
   it("builds the base list from a file-open log", () => {

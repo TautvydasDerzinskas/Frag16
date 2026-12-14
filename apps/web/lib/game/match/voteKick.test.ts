@@ -32,7 +32,6 @@ const ctx = (voteKick: boolean): KeyContext => ({
   team: "T",
   rules: DEFAULT_RULES,
   buyZone: false,
-  typing: false,
   preview: 0,
   grenade: null,
   voteKick,
@@ -92,7 +91,6 @@ describe("vote kick", () => {
   it("starts a vote with K only while the button is ready", () => {
     expect(routeKey("KeyK", true, ctx(true))).toEqual({ take: true, commands: [VOTE_KICK_COMMAND] });
     expect(routeKey("KeyK", true, ctx(false))).toEqual({ take: false });
-    expect(routeKey("KeyK", true, { ...ctx(true), typing: true })).toEqual({ take: false });
   });
 
   it("is in the HUD preview: ready, waiting, needing kills, and the team's vote", () => {

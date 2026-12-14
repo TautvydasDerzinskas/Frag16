@@ -31,10 +31,27 @@ const modules = Object.fromEntries(engineModules.map((name) => [name, new Uint8A
   EngineModuleName,
   Uint8Array
 >;
-type Clearing = { clear: () => void };
-/** A canvas with one WebGL context, which the engine clears in every frame it draws; `asked` keeps what was asked. */
+type Clearing = {
+  clear: () => void;
+  bufferSubData: (target: number, offset: number, data: ArrayBufferView) => void;
+  writes: string[];
+};
+/**
+ * A canvas with one WebGL context, which the engine clears in every frame it draws, with one of Emscripten's
+ * temporary (unnamed) index buffers bound; `asked` keeps what was asked, `writes` the buffer calls that went through.
+ */
 const fakeCanvas = (asked: (object | undefined)[] = []) => {
-  const gl: Clearing = { clear: () => {} };
+  const writes: string[] = [];
+  const gl = {
+    ELEMENT_ARRAY_BUFFER: 0x8893,
+    ELEMENT_ARRAY_BUFFER_BINDING: 0x8895,
+    DYNAMIC_DRAW: 0x88e8,
+    writes,
+    clear: () => {},
+    getParameter: () => ({}),
+    bufferData: () => void writes.push("bufferData"),
+    bufferSubData: () => void writes.push("bufferSubData"),
+  };
   return {
     getContext: (_type: string, attributes?: object) => {
       asked.push(attributes);
@@ -90,6 +107,14 @@ describe("engine boot", () => {
     await boot({}, canvas);
     canvas.getContext("webgl2", { alpha: true });
     expect(asked).toEqual([{ alpha: false, powerPreference: "high-performance" }]);
+  });
+
+  it("gives model indices new storage at each write, so Chrome doesn't wait for the GPU before drawing them", async () => {
+    const canvas = fakeCanvas();
+    await boot({}, canvas);
+    const context = canvas.getContext("webgl2") as unknown as Clearing;
+    context.bufferSubData(0x8893, 0, new Uint8Array(6));
+    expect(context.writes).toEqual(["bufferData"]);
   });
 
   it("finishes at once when nothing is left loading", async () => {

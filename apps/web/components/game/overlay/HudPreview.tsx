@@ -4,14 +4,16 @@
 // Picking a moment plays its messages again, so its banner and feed show from the start. Game pictures come from the
 // dev content server (tools/dev-content): its game files, then the dev game server's own. It renders only in the
 // browser: every moment depends on the time it's shown at. The admin moments open the command bar, which takes its keys
-// here as it does in the game (lib/game/match/adminBar); its commands go nowhere. A picture size lays the game out at a
-// screen's size and shows it smaller, so the HUD grows as it would there (design/hud-scale-alive.html).
+// here as it does in the game (lib/game/match/adminBar); its commands go nowhere. So does the chat box's line. A picture
+// size lays the game out at a screen's size and shows it smaller, so the HUD grows as it would there
+// (design/hud-scale-alive.html).
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type { FrameCounter } from "@/lib/game/engine/frames";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { ViewSource } from "@/lib/game/engine/view";
 import { blobUrl, picturesFrom } from "@/lib/game/model/pictures";
 import { type Bar, barKey, barView, CLOSED_BAR, openBar } from "@/lib/game/match/adminBar";
+import { type ChatAudience, chatBoxKey } from "@/lib/game/match/chatBox";
 import {
   MOMENTS,
   type Moment,
@@ -21,6 +23,7 @@ import {
   PREVIEW_PLAYERS,
   PREVIEW_VIEW,
   previewBar,
+  previewChatBox,
   previewPlayers,
   previewState,
 } from "@/lib/game/match/preview";
@@ -95,6 +98,7 @@ export function HudPreview({
   useHudSize(overlayRef);
   const [store, setStore] = useState<MatchStore | null>(null);
   const [bar, setBar] = useState<Bar>(() => previewBar(initial) ?? CLOSED_BAR);
+  const [chat, setChat] = useState<{ audience: ChatAudience; text: string } | null>(() => previewChatBox(initial));
   const pictures = useMemo(
     () =>
       picturesFrom(async (path) => {
@@ -115,7 +119,21 @@ export function HudPreview({
     setMoment(next);
     store?.update(() => previewState(next, Date.now()));
     setBar(previewBar(next) ?? CLOSED_BAR);
+    setChat(previewChatBox(next));
   };
+  // The open chat box's keys, as the game's overlay gives them to it.
+  useEffect(() => {
+    if (!chat) return;
+    const onKey = (e: KeyboardEvent) => {
+      const action = chatBoxKey(e.code);
+      if (action === "type") return;
+      e.preventDefault();
+      if (action === "switch") setChat({ ...chat, audience: chat.audience === "all" ? "team" : "all" });
+      else setChat(null);
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [chat]);
   // The open bar's keys, as the game's overlay gives them to it.
   useEffect(() => {
     if (!bar.open || !store) return;
@@ -188,6 +206,7 @@ export function HudPreview({
                   view={view}
                   frames={frames}
                   fps
+                  chatBox={chat ? { ...chat, team: "CT", onText: (text) => setChat({ ...chat, text }) } : null}
                 />
                 <PreviewShop store={store} pictures={pictures} />
                 {bar.open && <AdminBar store={store} players={players} bar={bar} onStep={(step) => setBar(step.bar)} />}
