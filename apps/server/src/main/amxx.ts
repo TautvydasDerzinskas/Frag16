@@ -1,10 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { defaultRules } from '../shared/game.ts'
-import type { AmxxSettings, Plugin, Rules } from '../shared/types.ts'
+import { chosen, pluginSettings } from '../shared/plugins.ts'
+import type { AmxxSettings, Plugin, PluginOption, PluginOptions, Rules } from '../shared/types.ts'
 import { managedAddons } from './addons.ts'
 import { library, metamodPlatform, moduleFile } from './libraries.ts'
 import { build } from './runtime.ts'
+import { climb, killXp, quickXp, savedXp } from './war3.ts'
 import * as zombie from './zombie.ts'
 
 /** The systems native/build.py builds AMX Mod X for, as platform-arch. */
@@ -125,6 +127,33 @@ export const catalog: Plugin[] = [
     tier: 1,
     modules: ['engine', 'fun'],
     description: 'Choose a race, earn XP and unlock skills. Type /war3menu in chat.',
+    // War3FT's own two XP modes (wc3_save_xp): each has its own levels and XP for a kill, measured against a victim of
+    // the same level. Saved XP goes to AMX Mod X's SQLite database in the server's engine folder.
+    options: [
+      {
+        id: 'xp',
+        name: 'XP',
+        description: 'How fast players level up, and whether their levels last.',
+        choices: [
+          {
+            id: 'quick',
+            name: 'Quick',
+            description: 'Levels last until the player leaves or the map changes.',
+            tag: killXp(quickXp),
+            climb: climb(quickXp)
+          },
+          {
+            id: 'saved',
+            name: 'Saved',
+            description:
+              'Each race keeps its XP between maps, restarts and visits, for 31 days after a player was last here.',
+            tag: killXp(savedXp),
+            climb: climb(savedXp),
+            modules: ['sqlite']
+          }
+        ]
+      }
+    ],
     precache: [
       'wc3.css',
       'models/rpgrocket.mdl',
@@ -180,15 +209,53 @@ const war3Unknown = new Set(['wc3_xp_weap_multiplier', 'wc3_xp_radius'])
 /**
  * War3FT's config as Frag16 Server installs it. Players are told the XP each kill, headshot and assist earns (War3FT
  * keeps that quiet by default), which the web client shows as its XP pop-up, and settings War3FT doesn't have are left
- * out.
+ * out. `saved` turns on saving XP, with its slower levels.
  */
-export function war3Config(text: string): string {
+export function war3Config(text: string, saved = false): string {
   return text
     .split('\n')
     .filter(line => !war3Unknown.has(line.trim().split(/\s+/)[0] ?? ''))
     .map(line => line.replace(/^(\s*wc3_show_kill_obj\s+)"?0"?(?=\s|$)/, (_, setting: string) => setting + '1'))
+    .map(line =>
+      line.replace(/^(\s*wc3_save_xp\s+)"?[01]"?(?=\s|$)/, (_, setting: string) => setting + (saved ? '1' : '0'))
+    )
     .join('\n')
 }
+
+const choose = (setting: PluginOption, value: unknown): string => chosen(setting, value)?.id ?? ''
+
+/** The value a plugin's setting has: the host's choice, or the setting's default. */
+export function option(options: PluginOptions, plugin: string, setting: string): string {
+  const found = catalog.find(p => p.id === plugin)?.options?.find(o => o.id === setting)
+  return found ? choose(found, options[plugin]?.[setting]) : ''
+}
+
+/**
+ * A value for every setting in the catalog: the one given where it's one of the setting's choices, else the default.
+ * Settings the catalog doesn't have are dropped.
+ */
+function normalizeOptions(input: unknown): PluginOptions {
+  if (input !== undefined && (typeof input !== 'object' || input === null || Array.isArray(input))) {
+    throw Error('Invalid AMX Mod X settings.')
+  }
+  const given = (input ?? {}) as Record<string, unknown>
+  const options: PluginOptions = {}
+  for (const plugin of catalog.filter(p => p.options?.length)) {
+    const values = given[plugin.id]
+    const chosen = typeof values === 'object' && values !== null ? (values as Record<string, unknown>) : {}
+    options[plugin.id] = Object.fromEntries(
+      (plugin.options ?? []).map(setting => [setting.id, choose(setting, chosen[setting.id])])
+    )
+  }
+  return options
+}
+
+/** The modules a plugin needs: its own, and those of every choice its settings have, whichever is chosen. */
+function pluginModules(plugin: Plugin): string[] {
+  const chosen = (plugin.options ?? []).flatMap(setting => setting.choices.flatMap(choice => choice.modules ?? []))
+  return [...new Set([...(plugin.modules ?? []), ...chosen])]
+}
+
 export const required = catalog.filter(plugin => plugin.required).map(plugin => plugin.id)
 // Frag16 Server's own plugin for the rules the game has no setting for (native/plugins/frag16_rules.sma). Every AMX Mod
 // X server runs it, outside the catalog, with the CStrike module whose buy forward it uses.
@@ -226,7 +293,10 @@ export const sounds = [
   'wickedsick'
 ].map(name => name + '.wav')
 
-/** Checks AMX Mod X settings from disk or IPC and normalises them: required plugins are always on. */
+/**
+ * Checks AMX Mod X settings from disk or IPC and normalises them: required plugins are always on, and every plugin
+ * setting has a value.
+ */
 export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): AmxxSettings {
   const value = input as Partial<AmxxSettings> | null
   if (
@@ -247,7 +317,7 @@ export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): 
   // Required entries cannot be removed by editing the JSON or disabling the core.
   const enabled = supported || value.enabled
   const plugins = catalog.filter(p => (enabled && p.required) || chosen.includes(p.id)).map(p => p.id)
-  return { enabled, plugins }
+  return { enabled, plugins, options: normalizeOptions(value.options) }
 }
 
 // War3FT's and Zombie Plague's files are checked only when a server selects them, so a bundle built
@@ -265,7 +335,7 @@ export function available(bundle: string | null, plugins: readonly string[] = []
       moduleFile('cstrike'),
       moduleFile('fakemeta'),
       ...checked.map(p => p.id + '.amxx'),
-      ...checked.flatMap(p => (p.modules ?? []).map(moduleFile)),
+      ...checked.flatMap(p => pluginModules(p).map(moduleFile)),
       ...(plugins.includes('zombie_plague') ? zombie.required(bundle) : []),
       moduleFile('csx'),
       'csstats.amxx',
@@ -335,7 +405,7 @@ export function prepare(
   rules: Rules = defaultRules(),
   maps: readonly string[] = []
 ): string[] {
-  const { enabled, plugins } = validateAmxx(settings)
+  const { enabled, plugins, options } = validateAmxx(settings)
   if (!enabled) return []
   if (!bundle || !available(bundle))
     throw Error('Required AMX Mod X files are missing. Reinstall Frag16 Server or run npm run build:amxx.')
@@ -384,7 +454,8 @@ export function prepare(
   )
   const modules = [...coreModules]
   for (const plugin of catalog.filter(p => plugins.includes(p.id))) {
-    for (const name of plugin.modules ?? []) {
+    const extra = pluginSettings(plugin, options).flatMap(({ choice }) => choice.modules ?? [])
+    for (const name of [...(plugin.modules ?? []), ...extra]) {
       modules.push(name)
       copy(moduleFile(name), 'amxmodx/modules')
     }
@@ -396,7 +467,8 @@ export function prepare(
     fs.mkdirSync(path.join(target, 'disable'), { recursive: true })
     for (const file of war3Configs) {
       const text = fs.readFileSync(path.join(bundle, 'war3ft', file), 'utf8')
-      fs.writeFileSync(path.join(target, file), file === 'war3FT.cfg' ? war3Config(text) : text)
+      const saved = option(options, 'war3ft', 'xp') === 'saved'
+      fs.writeFileSync(path.join(target, file), file === 'war3FT.cfg' ? war3Config(text, saved) : text)
     }
   }
   // Plugin lists from an earlier launch would load their plugins again.

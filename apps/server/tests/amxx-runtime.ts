@@ -7,7 +7,7 @@
 // to keep the whole server log (the Zombie Plague server's goes to the same path with .zombie added), and
 // CHECK_CONSOLE=xrcon to read the server's output the Windows way (from the engine's log) on another system.
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -19,6 +19,8 @@ import { defaults } from '../src/main/config.ts'
 import { type ConsoleKind, consoleKind, logFile, tailLines } from '../src/main/console.ts'
 import { plan } from '../src/main/launch.ts'
 import { libraryNames } from '../src/main/libraries.ts'
+import { quickXp, savedXp } from '../src/main/war3.ts'
+import type { PluginOptions } from '../src/shared/types.ts'
 
 const SERVER_APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BUNDLE = path.join(SERVER_APP, 'build', bundleName)
@@ -67,10 +69,15 @@ const missing = [
 type Run = { log: string; checks: string[]; exit?: string }
 
 /**
- * Starts a headless server with these plugins and the check plugins in a folder of the bundle, and returns its log
- * once every check has reported, the server has exited or the time is up.
+ * Starts a headless server with these plugins, set as `options` says, and the check plugins in a folder of the bundle,
+ * and returns its log once every check has reported, the server has exited or the time is up.
  */
-async function runChecks(plugins: string[], folder: string, setup: (addons: string) => void = () => {}): Promise<Run> {
+async function runChecks(
+  plugins: string[],
+  folder: string,
+  setup: (addons: string) => void = () => {},
+  options: PluginOptions = {}
+): Promise<Run> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-checks-'))
   try {
     fs.cpSync(ENGINE, root, {
@@ -88,7 +95,7 @@ async function runChecks(plugins: string[], folder: string, setup: (addons: stri
         slots: 10,
         port: PORT,
         folder: GAME,
-        amxx: { enabled: true, plugins }
+        amxx: { enabled: true, plugins, options }
       },
       root,
       BUNDLE
@@ -233,3 +240,37 @@ for (const [name, plugin, folder] of [
     }
   )
 }
+
+test(
+  "War3FT keeps saved XP in SQLite under Frag16 Server's player keys in a headless server",
+  { skip, timeout: TIMEOUT + 15_000 },
+  async () => {
+    // As Frag16 Server installs War3FT when its host chooses saved XP: with the SQLite module.
+    const run = await runChecks(['war3ft'], path.join(CHECKS, 'war3ft'), undefined, { war3ft: { xp: 'saved' } })
+    if (process.env.CHECK_LOG) fs.writeFileSync(process.env.CHECK_LOG + '.war3ft', run.log)
+    assertChecks(run, modeProblems(run.log, 'War3FT', '[WAR3FT] SQLite database connection successful'))
+  }
+)
+
+/** One of a Pawn source's number arrays, `new name[11] = {0,150,…}`, as numbers. */
+export function pawnArray(source: string, name: string): number[] {
+  const found = new RegExp(String.raw`\b${name}\[\d*\]\s*=\s*\{([^}]*)\}`).exec(source)
+  if (!found) throw Error(`No array ${name} in the source.`)
+  return (found[1] ?? '').split(',').map(Number)
+}
+
+// The Plugins tab draws War3FT's climbs from a copy of its XP tables (src/main/war3.ts). They must be the ones in the
+// source the bundle was built from. Needs only the bundle, not a server.
+const sources = path.join(BUNDLE, 'source', 'native-sources.tar.gz')
+test(
+  "War3FT's XP tables are the ones in the source the bundle was built from",
+  { skip: fs.existsSync(sources) ? false : 'the AMX Mod X bundle (npm run build:amxx)' },
+  () => {
+    const header = execFileSync('tar', ['-xzOf', sources, 'war3ft/war3ft/XP.h'], { encoding: 'utf8' })
+    assert.deepEqual(quickXp, {
+      needs: pawnArray(header, 'iXPLevelShortTerm'),
+      gives: pawnArray(header, 'iXPGivenShortTerm')
+    })
+    assert.deepEqual(savedXp, { needs: pawnArray(header, 'iXPLevelSaved'), gives: pawnArray(header, 'iXPGivenSaved') })
+  }
+)

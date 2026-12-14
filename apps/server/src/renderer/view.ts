@@ -54,6 +54,27 @@ export function pluginHint({ available, state }: Pick<AmxxView, 'available' | 's
   return 'Changes save straight away and apply on the next start. One game mode at a time.'
 }
 
+export type PluginSettingsView = Pick<AmxxView, 'available' | 'state'> & { name: string; on: boolean }
+
+/** The hint under a plugin's settings: why they can't change, or what a change does. */
+export function settingsHint({ available, state, name, on }: PluginSettingsView): string {
+  if (!available) return pluginHint({ available, state })
+  if (isActive(state.status)) return `Stop the server to change ${name}'s settings.`
+  if (!on) return `${name} is off. Its settings are kept for when it's on.`
+  return 'Changes save straight away and apply on the next start.'
+}
+
+/** A count to two significant figures, as words show it: 119 is "120", 2,186 is "2,200". */
+const roughly = (count: number): string => Number(count.toPrecision(2)).toLocaleString('en')
+
+/** What a climb comes to, under its chart: "Level 10 after about 120 kills". */
+export const climbCaption = (climb: readonly number[]): string =>
+  `Level ${climb.length} after about ${roughly(climb.at(-1) ?? 0)} kills`
+
+/** A plugin's settings in a few words, for its row and its cog: "XP: Saved". */
+export const settingsSummary = (settings: readonly { setting: { name: string }; choice: { name: string } }[]): string =>
+  settings.map(({ setting, choice }) => `${setting.name}: ${choice.name}`).join(', ')
+
 export function rosterEmpty(state: ServerState): string {
   if (state.players) return 'Waiting for player details…'
   return state.status === 'Online' ? 'No players connected yet.' : 'Players will appear here when the server is online.'

@@ -134,9 +134,12 @@
         </form>
 
         <section class="panel" id="plugins" role="tabpanel" aria-labelledby="tab-plugins" hidden>
-          <div class="sunken plugin-list">
+          <div class="sunken plugin-list" id="pluginList">
             <div class="hdr"><span>AMX Mod X <small id="amxxStatus" role="status"></small></span><span class="lbl" id="pluginCount"></span></div>
             <div id="pluginOptions"></div>
+          </div>
+          <div class="plugin-config" id="pluginConfig" hidden>
+            <div class="config-bar"><button class="btn" id="pluginBack" type="button"><svg><use href="#i-back"/></svg>Plugins</button></div>
           </div>
           <div class="actions">
             <span class="muted" id="pluginHint"></span>
