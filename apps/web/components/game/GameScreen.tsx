@@ -1,8 +1,9 @@
 "use client";
 
 // The game screen (design C): the game fills the window; a loading view covers it until we're in the match, and again
-// while the server changes map. Esc opens a small pause bar instead of the engine's own menu, in full screen too where
-// the browser lets the page keep Esc; where it doesn't, leaving full screen opens the bar (lib/game/fullscreen). A full
+// while the server changes map. Esc opens our menu (GameMenu) instead of the engine's own, the game under glass, in
+// full screen too where the browser lets the page keep Esc; where it doesn't, leaving full screen opens the menu
+// (lib/game/fullscreen). The desktop app keeps the game full screen itself, so there it offers no way in or out. A full
 // server offers Keep trying, which waits for a slot in the engine already running (design/join-full-server.html, A).
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -15,10 +16,9 @@ import type { ContentStore } from "@/lib/game/content/store";
 import { type Engine, stopEngine } from "@/lib/game/engine/boot";
 import { freeMouse } from "@/lib/game/engine/pointerLock";
 import { pageFullscreen, toggleFullscreen } from "@/lib/game/fullscreen";
+import { type LeftBy, leftBy, menuNote } from "@/lib/game/gameMenu";
 import { pauseEsc } from "@/lib/game/match/keys";
 import { attachMatch, type MatchLink } from "@/lib/game/match/attach";
-import type { MatchStore } from "@/lib/game/match/store";
-import { useMatch } from "@/lib/game/match/useMatch";
 import { type Chime, prepareChime } from "@/lib/game/chime";
 import { holdEsc, holdKey, type MapWatch, watchNextMap } from "@/lib/game/mapChange";
 import {
@@ -38,8 +38,9 @@ import type { SlotCount, WaitStatus } from "@/lib/game/slotWait";
 import { openTransport, type BridgeTarget } from "@/lib/game/transport/open";
 import { titleUntilSeen, waitTitle } from "@/lib/game/waitView";
 import { LogoIcon } from "../Icons";
-import { FullscreenButton, useIsFullscreen } from "./FullscreenButton";
+import { CornerButtons, fullscreenKeys, useIsFullscreen } from "./CornerButtons";
 import { FullServerWindow } from "./FullServerWindow";
+import { GameMenu, type GameMenuExtras, type MenuPick } from "./GameMenu";
 import { LoadingView, MapBackdrop } from "./LoadingView";
 import { radarOf } from "./mapArt";
 import { GameOverlay } from "./overlay/GameOverlay";
@@ -89,6 +90,13 @@ type Props = {
   store?: () => Promise<ContentStore>;
   /** The engine and its packs from the page's own build, not the content host (lib/game/content/plan Builds). */
   builds?: Builds;
+  /** What this client adds to the Esc menu: an invite link, Quit, where the desktop app downloads. */
+  menu?: GameMenuExtras;
+  /**
+   * The page's host keeps the game full screen, as the desktop app's window does: the screen offers no way in or out
+   * of full screen, and Esc is always the page's.
+   */
+  keptFullscreen?: boolean;
 };
 
 type Phase =
@@ -123,34 +131,6 @@ function pageStorage(): Storage | null {
   }
 }
 
-/** The pause bar's way into the admin command bar, for admins (Frag16 Server's admin plugin). */
-function AdminMenuButton({ store, onOpen }: { store: MatchStore; onOpen: () => void }) {
-  const admin = useMatch(store, (s) => s.admin !== null && s.admin.role !== "none");
-  if (!admin) return null;
-  return (
-    <button type="button" className="btn" onClick={onOpen} aria-keyshortcuts="F2" title="F2">
-      Admin menu
-    </button>
-  );
-}
-
-/** The pause bar's way into full screen, and out of it: holding Esc leaves too, where the page keeps Esc. */
-function FullscreenToggle() {
-  const full = useIsFullscreen();
-  const keys = full && pageFullscreen().locksEsc ? "Alt+Enter, or hold Esc" : "Alt+Enter";
-  return (
-    <button
-      type="button"
-      className="btn"
-      onClick={() => void toggleFullscreen()}
-      aria-keyshortcuts="Alt+Enter"
-      title={keys}
-    >
-      {full ? "Exit full screen" : "Full screen"}
-    </button>
-  );
-}
-
 export function GameScreen({
   server,
   name,
@@ -162,6 +142,8 @@ export function GameScreen({
   pictures,
   store,
   builds,
+  menu = {},
+  keptFullscreen = false,
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | undefined>(undefined);
@@ -169,7 +151,10 @@ export function GameScreen({
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [status, setStatus] = useState(initial);
   const [paused, setPaused] = useState(false);
-  // Each press of the pause bar's Admin menu button, for the overlay to open its admin bar.
+  // How full screen ended, when it ended without our button and opened the menu: what the line under it says.
+  const [left, setLeft] = useState<LeftBy | null>(null);
+  const isFullscreen = useIsFullscreen();
+  // Each press of the menu's Admin menu tile, for the overlay to open its admin bar.
   const [adminAsk, setAdminAsk] = useState(0);
   const pending = useRef<JoinStatus | undefined>(undefined);
   const frame = useRef(0);
@@ -406,17 +391,21 @@ export function GameScreen({
   }, [match, phase.kind]);
 
   // Full screen ended without our Full screen button or Alt+Enter: by Esc where the browser keeps it, or by holding it
-  // down where it doesn't. The player was after a menu, or on their way out: the pause bar has both.
+  // down where it doesn't. The player was after a menu, or on their way out: the menu has both, and says why.
   useEffect(() => {
-    if (phase.kind !== "playing") return;
-    return pageFullscreen().onLeave((ours) => {
-      if (!ours) setPaused(true);
+    if (phase.kind !== "playing" || keptFullscreen) return;
+    return pageFullscreen().onLeave((ours, locked) => {
+      if (ours) return;
+      setLeft(leftBy(locked));
+      setPaused(true);
     });
-  }, [phase.kind]);
+  }, [phase.kind, keptFullscreen]);
 
-  // The pause bar is clicked: the mouse comes free. Esc frees it on its own, except where the page keeps Esc.
+  // The menu is clicked: the mouse comes free. Esc frees it on its own, except where the page keeps Esc. Closed, it
+  // forgets how full screen ended.
   useEffect(() => {
     if (paused) freeMouse(document);
+    else setLeft(null);
   }, [paused]);
 
   // While the first map loads, Esc never reaches the engine, where it would open the engine's own menu.
@@ -441,11 +430,11 @@ export function GameScreen({
     };
   }, [phase.kind]);
 
-  const resume = () => {
+  const resume = useCallback(() => {
     setPaused(false);
     canvas.current?.focus();
     void canvas.current?.requestPointerLock?.();
-  };
+  }, []);
   // The engine says goodbye to the server as it stops; the join's end then reports nothing.
   const leave = () => {
     stopEngine(engine.current);
@@ -453,6 +442,10 @@ export function GameScreen({
     window.location.assign(exit.href);
   };
   const focusGame = useCallback(() => canvas.current?.focus(), []);
+  // Full screen from Alt+Enter or the corner button: with the menu open, it's the way back into the game.
+  const pausedNow = useRef(paused);
+  pausedNow.current = paused;
+  const onFullscreen = useCallback(() => (pausedNow.current ? resume() : focusGame()), [resume, focusGame]);
   // The admin bar closed: the game gets the keyboard back, and the mouse where the browser allows it (a key or a click
   // closed the bar; after Esc, the next click on the game takes it).
   const backToGame = useCallback(() => {
@@ -470,6 +463,15 @@ export function GameScreen({
   const openAdmin = () => {
     setPaused(false);
     setAdminAsk((n) => n + 1);
+  };
+  const onMenu = (item: MenuPick) => {
+    if (item === "resume") resume();
+    // One click: full screen, and the mouse back to the game.
+    else if (item === "fullscreen") void pageFullscreen().enter().then(resume);
+    // The menu stays, in the window.
+    else if (item === "exitFullscreen") void toggleFullscreen();
+    else if (item === "admin") openAdmin();
+    else leave();
   };
 
   return (
@@ -523,28 +525,26 @@ export function GameScreen({
         <PlayStart server={server} book={setup.book} contentBase={contentBase} exitHref={exit.href} onPlay={onPlay} />
       )}
       {phase.kind === "playing" && paused && (
-        <div className={css.pause} role="dialog" aria-label="Paused">
-          <span className="logo">
-            <LogoIcon />
-            <span>
-              FRAG<b>16</b>
-            </span>
-          </span>
-          <span className={css.where}>
-            <b>{server.name}</b> <span className="mono">{map}</span>
-          </span>
-          <button type="button" className="btn primary" onClick={resume} autoFocus>
-            Resume
-          </button>
-          {match && <AdminMenuButton store={match.store} onOpen={openAdmin} />}
-          <FullscreenToggle />
-          <button type="button" className="btn" onClick={leave}>
-            Leave server
-          </button>
-        </div>
+        <GameMenu
+          server={server.name}
+          map={map}
+          fullscreen={keptFullscreen || !document.fullscreenEnabled ? null : isFullscreen}
+          note={
+            keptFullscreen ? null : menuNote({ fullscreen: isFullscreen, locksEsc: pageFullscreen().locksEsc, left })
+          }
+          extras={menu}
+          leaveTo={exit.label}
+          fullscreenKeys={fullscreenKeys()}
+          onPick={onMenu}
+          store={match?.store}
+        />
       )}
-      {(phase.kind === "loading" || phase.kind === "playing" || phase.kind === "changing") && (
-        <FullscreenButton onEnter={focusGame} />
+      {!keptFullscreen && (phase.kind === "loading" || phase.kind === "playing" || phase.kind === "changing") && (
+        <CornerButtons
+          onEnter={onFullscreen}
+          onMenu={phase.kind === "playing" ? () => setPaused(true) : undefined}
+          hidden={paused}
+        />
       )}
       {(phase.kind === "full" || phase.kind === "waiting") && (
         <div className={css.end}>

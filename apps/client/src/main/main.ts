@@ -21,7 +21,7 @@ import { createClientHost } from "./host";
 import { formatAddress, linkInArgs, parseAddress, parseLink, SCHEME } from "./link";
 import { createLinks } from "./links";
 import { clientPaths } from "./paths";
-import { APP_ORIGIN, APP_SCHEME, createAppScheme } from "./scheme";
+import { APP_ORIGIN, APP_SCHEME, createAppScheme, isGamePage } from "./scheme";
 import { createServerList } from "./servers";
 import { loadSettings, saveSettings } from "./settings";
 
@@ -158,6 +158,9 @@ function wire(): void {
   ipcMain.on(SEND.gameClose, (event, id: unknown) => {
     if (typeof id === "number" && fromWindow(event)) links.close(id);
   });
+  ipcMain.on(SEND.appQuit, (event) => {
+    if (fromWindow(event)) app.quit();
+  });
 }
 
 /** Pages the window may open in the browser: frag16.com's own. */
@@ -170,8 +173,11 @@ function outsideLink(url: string): string | undefined {
   }
 }
 
-/** What the game asks of the browser: the mouse to itself, the full screen, every key. Nothing else. */
-const GAME_PERMISSIONS = new Set(["pointerLock", "fullscreen", "keyboardLock", "clipboard-sanitized-write"]);
+/**
+ * What the game asks of the browser: the mouse to itself, and the clipboard for its invite link. Nothing else: the
+ * window, not the page, makes the game full screen.
+ */
+const GAME_PERMISSIONS = new Set(["pointerLock", "clipboard-sanitized-write"]);
 
 async function openWindow(): Promise<void> {
   win = new BrowserWindow({
@@ -213,6 +219,13 @@ async function openWindow(): Promise<void> {
     if (isMainFrame && !isSameDocument) links.closeAll();
   });
   contents.on("render-process-gone", () => links.closeAll());
+  // The game page plays full screen, and stays so: the player leaves it through the game's menu, back to the launcher,
+  // which has its window back. The window is full screen rather than the page, so Esc is always the game's (it opens
+  // the game's menu) and holding it leaves nothing.
+  contents.on("did-navigate", (_event, url) => win?.setFullScreen(isGamePage(url)));
+  win.on("leave-full-screen", () => {
+    if (win && isGamePage(contents.getURL())) win.setFullScreen(true);
+  });
   contents.session.setPermissionRequestHandler((_contents, permission, callback, details) =>
     callback(GAME_PERMISSIONS.has(permission) && details.requestingUrl.startsWith(APP_ORIGIN + "/")),
   );

@@ -1,16 +1,15 @@
 // The game page (game.html): the web app's game screen (apps/web GameScreen, every Frag16 overlay with it), joining the
 // server the launcher got ready, as the profile picked there (join.ts's ticket). Datagrams go over UDP from the main
 // process (transport.ts), and the game files come from this computer (store.ts), the engine's own downloads too
-// (downloads.ts). It opens in full screen (fullscreen.ts); leaving goes back to the launcher, in its window.
+// (downloads.ts). The window plays it full screen, and keeps it so (src/main/main.ts): its Esc menu has no way out of
+// full screen, but Quit; leaving goes back to the launcher, in its window.
 import { createRoot } from "react-dom/client";
 import "@/app/globals.scss";
 import { GameScreen } from "@/components/game/GameScreen";
-import { pageFullscreen } from "@/lib/game/fullscreen";
 import { memoryStorage, openProfileBook } from "@/lib/game/setup/profileBook";
 import { touchesProfiles } from "@/lib/game/setup/profileStore";
 import { contentReader, downloadSocket } from "../downloads";
-import { openInFullscreen } from "../fullscreen";
-import { leaveNote, passLink, readTicket } from "../join";
+import { inviteLink, leaveNote, passLink, readTicket } from "../join";
 import { PICTURES } from "../pictures";
 import { localStore } from "../store";
 import { linkTransport } from "../transport";
@@ -32,7 +31,6 @@ if (!ticket) location.replace(LAUNCHER);
 else {
   const { address, contentBase, profile, password, server } = ticket;
   document.title = `${server.name} · Frag16`;
-  void openInFullscreen(api.game, pageFullscreen());
   // The engine's own downloads come from this computer (downloads.ts). Its class stands in for the browser's: SOCKFS
   // asks only for what DownloadSocket has.
   window.WebSocket = downloadSocket(
@@ -78,6 +76,11 @@ else {
       setup={{ book, profile: { id: profile, password } }}
       pictures={PICTURES}
       store={async () => localStore(contentBase)}
+      keptFullscreen
+      menu={{
+        invite: inviteLink(ticket),
+        quit: { run: () => api.app.quit(), keys: api.platform === "darwin" ? "⌘Q" : undefined },
+      }}
     />,
   );
 }

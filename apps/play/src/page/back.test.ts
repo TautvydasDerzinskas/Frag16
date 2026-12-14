@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backTo, LEFT_KEY, leaveNote } from "./back";
+import { backTo, inviteLink, LEFT_KEY, leaveNote } from "./back";
 
 describe("backTo", () => {
   const from = (search: string) => new URL(backTo(search).href, `http://host/servers/2/play/${search}`).pathname;
@@ -37,5 +37,14 @@ describe("leaveNote", () => {
       },
     };
     expect(() => leaveNote(full, { server: "Dust", reason: "x" })).not.toThrow();
+  });
+});
+
+describe("inviteLink", () => {
+  it("is the play page itself, without the tab's own way back", () => {
+    expect(inviteLink("http://192.168.1.20:8080/servers/2/play/?from=list#x")).toBe(
+      "http://192.168.1.20:8080/servers/2/play/",
+    );
+    expect(inviteLink("https://host/frag16/servers/2/play/")).toBe("https://host/frag16/servers/2/play/");
   });
 });

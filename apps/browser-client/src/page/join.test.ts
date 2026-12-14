@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { countPlayers, joinPlace, loadServer } from "./join";
+import { countPlayers, inviteLink, joinPlace, loadServer } from "./join";
 
 const place = joinPlace("?server=85.12.34.56:27015", "https://play.frag16.com")!;
 
@@ -74,5 +74,14 @@ describe("the server the play page joins", () => {
       kind: "offline",
       message: "Web play couldn't load the server (502).",
     });
+  });
+});
+
+describe("inviteLink", () => {
+  it("is this page for the same server, which the page reads back as it opens", () => {
+    const link = inviteLink("https://frag16.com/play/", "85.12.34.56:27015");
+    expect(link).toBe("https://frag16.com/play/?server=85.12.34.56:27015");
+    const url = new URL(link);
+    expect(joinPlace(url.search, "https://play.frag16.com")?.address).toBe("85.12.34.56:27015");
   });
 });

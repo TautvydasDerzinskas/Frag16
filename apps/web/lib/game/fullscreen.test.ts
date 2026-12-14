@@ -94,6 +94,31 @@ describe("full screen", () => {
     expect(left).toEqual([true, false]);
   });
 
+  it("says whether Esc was the page's as full screen ended", async () => {
+    const kept = page();
+    const full = fullscreenControl(kept.host);
+    const left: [boolean, boolean][] = [];
+    full.onLeave((ours, locked) => left.push([ours, locked]));
+    // Esc was the page's: holding it, or the browser's own controls, ended full screen.
+    await full.toggle();
+    kept.leaveByBrowser();
+    // Our own way out says so too, before Esc goes back to the browser.
+    await full.toggle();
+    await full.toggle();
+    expect(left).toEqual([
+      [false, true],
+      [true, true],
+    ]);
+    // Where the browser keeps Esc (Firefox, Safari), a press of it ends full screen.
+    const browser = page({ keyboard: false });
+    const free = fullscreenControl(browser.host);
+    const freeLeft: [boolean, boolean][] = [];
+    free.onLeave((ours, locked) => freeLeft.push([ours, locked]));
+    await free.toggle();
+    browser.leaveByBrowser();
+    expect(freeLeft).toEqual([[false, false]]);
+  });
+
   it("forgets our way out once full screen has ended, even with nobody listening then", async () => {
     const p = page();
     const full = fullscreenControl(p.host);

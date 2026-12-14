@@ -4,7 +4,7 @@
 
 type Lockable = Partial<Pick<HTMLCanvasElement, "requestPointerLock">>;
 
-/** Makes `canvas.requestPointerLock()` swallow refusals, for every caller (the engine and our pause bar). */
+/** Makes `canvas.requestPointerLock()` swallow refusals, for every caller (the engine and our Esc menu). */
 export function catchPointerLockRefusals(canvas: Lockable): void {
   // Browsers without pointer lock have nothing to guard.
   if (typeof canvas.requestPointerLock !== "function") return;
@@ -20,7 +20,7 @@ export function catchPointerLockRefusals(canvas: Lockable): void {
 type Locked = Pick<Document, "pointerLockElement" | "exitPointerLock">;
 
 /**
- * Frees the mouse for a screen of ours that is clicked, like the pause bar. Esc frees it on its own, except in full
+ * Frees the mouse for a screen of ours that is clicked, like the Esc menu. Esc frees it on its own, except in full
  * screen where the page keeps Esc (lib/game/fullscreen): there the game still has it as the bar opens.
  */
 export function freeMouse(doc: Locked): void {

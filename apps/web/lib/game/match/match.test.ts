@@ -387,7 +387,7 @@ describe("in-game keys", () => {
     expect(digitOf("Numpad0")).toBe(10);
   });
 
-  it("opens or closes the pause bar once for each Esc press, however long it is held", () => {
+  it("opens or closes the Esc menu once for each Esc press, however long it is held", () => {
     expect(pauseEsc("Escape", "keydown", false)).toBe("toggle");
     // Held down to leave full screen where the page keeps Esc: the bar stays as it opened, and the game hears nothing.
     expect(pauseEsc("Escape", "keydown", true)).toBe("hold");

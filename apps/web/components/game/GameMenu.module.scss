@@ -1,0 +1,262 @@
+// The Esc menu (design/pause-menu.html, C): the game under darkened glass, a live line, the server, a big Resume and
+// the rest as tiles.
+@use "@frag16/theme/scss" as theme;
+
+$scanlines: repeating-linear-gradient(0deg, rgb(0 0 0 / 16%) 0 1px, transparent 1px 3px);
+
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  overflow: auto;
+  padding: 16px;
+  // The glass: the game blurred under an olive-black shade, with the loading view's scanlines. The browser works the
+  // blur out again with every frame the game draws, but only while the menu is open; the canvas itself stays visible.
+  background: $scanlines, radial-gradient(ellipse at 50% 46%, rgb(24 28 19 / 38%) 0%, rgb(8 10 6 / 72%) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(0.7);
+  backdrop-filter: blur(14px) saturate(0.7);
+
+  // Asked for less transparency: dark glass, with only a little of the game showing through and no blur.
+  @media (prefers-reduced-transparency: reduce) {
+    background: $scanlines, radial-gradient(ellipse at 50% 46%, rgb(24 28 19 / 76%) 0%, rgb(8 10 6 / 90%) 100%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cover {
+    animation: shown 0.16s ease-out;
+  }
+
+  .dot {
+    animation: beat 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes shown {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes beat {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.menu {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  inline-size: min(540px, 100%);
+  margin: auto;
+  color: var(--text);
+  font: 12px/1.35 var(--ui);
+  text-align: center;
+
+  kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgb(255 255 255 / 13%);
+    color: var(--text-2);
+    font: bold 10.5px var(--mono);
+    white-space: nowrap;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--bright);
+    outline-offset: 2px;
+  }
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 5px 14px;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 42%);
+  color: var(--text-2);
+  font: 12px var(--mono);
+  white-space: nowrap;
+
+  b {
+    color: var(--bright);
+  }
+
+  .t {
+    color: var(--team-t);
+  }
+
+  .ct {
+    color: var(--team-ct);
+  }
+
+  @include theme.narrow {
+    gap: 8px;
+    padding-inline: 10px;
+
+    .say {
+      display: none;
+    }
+  }
+}
+
+.dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--bad);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 25%, transparent);
+}
+
+.who {
+  max-inline-size: 100%;
+  margin: 0;
+  font: inherit;
+  @include theme.ellipsis;
+
+  b {
+    color: var(--bright);
+    font: bold 22px var(--title);
+    text-shadow: var(--drop);
+  }
+
+  span {
+    margin-inline-start: 8px;
+    color: var(--text-2);
+    font: 14px var(--mono);
+  }
+}
+
+.resume {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 14px;
+  inline-size: min(440px, 100%);
+  padding: 14px 22px;
+  border: 2px solid;
+  border-color: #efe39a #6e6630 #6e6630 #efe39a;
+  background: var(--accent);
+  box-shadow: var(--drop);
+  color: var(--on-accent);
+  text-align: start;
+  cursor: pointer;
+
+  svg {
+    grid-row: span 2;
+    inline-size: 30px;
+    block-size: 30px;
+  }
+
+  small {
+    grid-column: 2;
+    font-size: 12px;
+    opacity: 0.8;
+  }
+
+  kbd {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+    background: rgb(0 0 0 / 14%);
+    color: var(--on-accent);
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--bright));
+  }
+
+  &:active {
+    border-color: #6e6630 #efe39a #efe39a #6e6630;
+  }
+}
+
+.label {
+  font: bold 26px/1.1 var(--title);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  inline-size: 100%;
+
+  @include theme.narrow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// Tiles start at the top, so icons and labels line up across a row where some tiles show a key and some don't.
+.tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  min-block-size: 86px;
+  padding: 16px 6px 10px;
+  background: color-mix(in srgb, var(--panel-2) 90%, transparent);
+  color: var(--bright);
+  font: 12px/1.2 var(--ui);
+  cursor: pointer;
+  @include theme.raised;
+
+  svg {
+    inline-size: 22px;
+    block-size: 22px;
+    color: var(--accent-text);
+  }
+
+  kbd {
+    font-size: 9.5px;
+  }
+
+  &:hover {
+    background: var(--row-hover);
+  }
+
+  &:active {
+    @include theme.sunken;
+  }
+}
+
+// What the invite link's copy did, for screen readers; the tile itself says it to everyone else.
+.said {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.note {
+  max-inline-size: 460px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.45;
+
+  a {
+    color: var(--accent-text);
+  }
+}
+
+// Touch screens have no keys to name, and no Esc to explain.
+@media (hover: none) {
+  .menu kbd,
+  .note {
+    display: none;
+  }
+
+  // No keys on a touch screen, so every tile is just an icon and a label: centre them.
+  .tile {
+    align-content: center;
+    padding-block-start: 12px;
+  }
+}
