@@ -15,6 +15,7 @@ import css from "./Launcher.module.scss";
 import type { ServerRow } from "./list";
 import { readPins, togglePin } from "./pins";
 import { ServersScreen } from "./ServersScreen";
+import { UpdatesDrawer, useUpdates, VersionButton } from "./Updates";
 import { type LinkTarget, WhoScreen } from "./WhoScreen";
 
 /** A server to join, with what the list says about it when it's listed. */
@@ -91,6 +92,9 @@ export function Launcher({ api, local, session }: Props) {
     return api.links.onLink(() => take());
   }, [api, session]);
 
+  const updates = useUpdates(api);
+  const [showUpdates, setShowUpdates] = useState(false);
+
   const [toast, setToast] = useState<string | null>(() => {
     const note = takeNote(session);
     return note ? `${note.server}: ${note.reason}` : null;
@@ -140,7 +144,11 @@ export function Launcher({ api, local, session }: Props) {
       <header className={css.top}>
         <LogoIcon width={18} height={18} />
         <span>FRAG16</span>
-        <span className={css.version}>{api.version}</span>
+        {updates ? (
+          <VersionButton view={updates} onOpen={() => setShowUpdates(true)} />
+        ) : (
+          <span className={css.version}>{api.version}</span>
+        )}
       </header>
       {!files ? (
         <Backdrop map="de_dust2" dim />
@@ -177,6 +185,14 @@ export function Launcher({ api, local, session }: Props) {
           phase={joining.phase}
           onPassword={(password) => prepare(joining.target, joining.who, password)}
           onBack={() => setJoining(null)}
+        />
+      )}
+      {showUpdates && updates && (
+        <UpdatesDrawer
+          view={updates}
+          // The answer comes back through onChange, as every check's does.
+          onCheck={() => void api.updates.check().catch(() => {})}
+          onClose={() => setShowUpdates(false)}
         />
       )}
       {toast && (
