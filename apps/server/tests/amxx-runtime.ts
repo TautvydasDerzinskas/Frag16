@@ -83,7 +83,8 @@ async function runChecks(plugins: string[], folder: string, setup: (addons: stri
         ...defaults(),
         name: 'Frag16 Server checks',
         map: 'de_dust2',
-        slots: 4,
+        // A slot for every fake client the checks add at once: CStrike's, CSX's two, the menus', the shield's and War3FT's.
+        slots: 8,
         port: PORT,
         folder: GAME,
         amxx: { enabled: true, plugins }

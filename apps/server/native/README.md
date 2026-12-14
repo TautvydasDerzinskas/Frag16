@@ -40,7 +40,7 @@ The host supplied 12 audio files in `sounds/misc`. Frag16 Server includes copies
 
 The AMX Mod X Development Team supplies StatsX, its language file, the CSX module and the CSStats ranking formula in the same pinned revision as the core. The build compiles both Pawn programs for 64-bit cells and places the score calculator in the data folder. CSX loads through `modules.ini`.
 
-The patch uses the CS `ResetHUD` spawn message in place of the Ham Sandwich hook, defines the default HUD and chat options in the script and omits the optional Stats Configuration menu. The core converts engine cvar values to Pawn's 64-bit floating-point format for round and HUD timers. Each server keeps its own name-based rankings across launches.
+The patch uses the CS `ResetHUD` spawn message in place of the Ham Sandwich hook, defines the default HUD and chat options in the script and omits the optional Stats Configuration menu. The core converts engine cvar values to Pawn's 64-bit floating-point format for round and HUD timers. Each server keeps its own name-based rankings across launches. CSX records every hit, kill and shot, bots' too, so StatsX has round awards on a server of bots; upstream leaves out anything a bot takes part in unless bots are ranked (`csstats_rankbots`). Bots still get no ranking entry, and their round stats start afresh at each spawn as a player's do.
 
 ## Vote kick
 

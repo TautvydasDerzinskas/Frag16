@@ -476,7 +476,7 @@ index c9a3c4f..0716076 100644
  
              "base"
 diff --git a/modules/cstrike/csx/CMisc.cpp b/modules/cstrike/csx/CMisc.cpp
-index 97f15a0..fc25246 100644
+index 97f15a0..d6a3344 100644
 --- a/modules/cstrike/csx/CMisc.cpp
 +++ b/modules/cstrike/csx/CMisc.cpp
 @@ -111,7 +111,7 @@ void CPlayer::PutInServer(){
@@ -488,6 +488,39 @@ index 97f15a0..fc25246 100644
  	// Strip the port from the ip
  	for (size_t i = 0; i < sizeof(ip); i++)
  	{
+@@ -148,8 +148,8 @@ void CPlayer::saveKill(CPlayer* pVictim, int wweapon, int hhs, int ttk)
+ 	if ( !isModuleActive() )
+ 		return;
+ 
+-	if ( ignoreBots(pEdict,pVictim->pEdict) )
+-		return;
++	// Frag16 Server: recorded with bots too, so a round against them has its awards. Bots get no rank entry
++	// (PutInServer), so the ranking still leaves them out.
+ 
+ 	if ( pVictim->index == index ){ // killed self
+ 		pVictim->weapons[0].deaths++;
+@@ -205,8 +205,8 @@ void CPlayer::saveHit(CPlayer* pVictim, int wweapon, int ddamage, int bbody)
+ 	if ( !isModuleActive() )
+ 		return;
+ 
+-	if ( ignoreBots(pEdict,pVictim->pEdict) )
+-		return;
++	// Frag16 Server: recorded with bots too, so a round against them has its awards. Bots get no rank entry
++	// (PutInServer), so the ranking still leaves them out.
+ 
+ 	if ( index == pVictim->index ) return;
+ 
+@@ -251,9 +251,7 @@ void CPlayer::saveShot(int weapon)
+ 	if ( !isModuleActive() )
+ 		return;
+ 
+-	if ( ignoreBots(pEdict) )
+-		return;
+-
++	// Frag16 Server: a bot's shots count too, for its accuracy in the round's awards.
+ 	victims[0].shots++;
+ 	weapons[weapon].shots++;
+ 	weapons[0].shots++;
 diff --git a/modules/cstrike/csx/CRank.cpp b/modules/cstrike/csx/CRank.cpp
 index 433b581..e82ce93 100644
 --- a/modules/cstrike/csx/CRank.cpp
@@ -524,6 +557,42 @@ index 433b581..e82ce93 100644
  			TRYREAD(&d.tks, 1, sizeof(int), bfp);
  			TRYREAD(&d.damage, 1, sizeof(int), bfp);
  			TRYREAD(&d.deaths, 1, sizeof(int), bfp);
+diff --git a/modules/cstrike/csx/meta_api.cpp b/modules/cstrike/csx/meta_api.cpp
+index ca0ff23..9f34957 100644
+--- a/modules/cstrike/csx/meta_api.cpp
++++ b/modules/cstrike/csx/meta_api.cpp
+@@ -168,12 +168,11 @@ void PlayerPreThink_Post( edict_t *pEntity ) {
+ 	CPlayer *pPlayer = GET_PLAYER_POINTER(pEntity);
+ 	if (pPlayer->clearStats && pPlayer->clearStats < gpGlobals->time ){
+ 
+-		if ( !ignoreBots(pEntity) ){
+-			pPlayer->clearStats = 0.0f;
+-			if (pPlayer->rank)
+-				pPlayer->rank->updatePosition( &pPlayer->life );
+-			pPlayer->restartStats(false);
+-		}
++		// Frag16 Server: a bot's round starts afresh too. Only a ranked player adds it to the ranking.
++		pPlayer->clearStats = 0.0f;
++		if (pPlayer->rank)
++			pPlayer->rank->updatePosition( &pPlayer->life );
++		pPlayer->restartStats(false);
+ 	}
+ 	RETURN_META(MRES_IGNORED);
+ }
+diff --git a/modules/cstrike/csx/rank.cpp b/modules/cstrike/csx/rank.cpp
+index e721318..cc29d17 100644
+--- a/modules/cstrike/csx/rank.cpp
++++ b/modules/cstrike/csx/rank.cpp
+@@ -138,7 +138,8 @@ static cell AMX_NATIVE_CALL get_user_rstats(AMX *amx, cell *params) /* 3 param *
+ 	int index = params[1];
+ 	CHECK_PLAYERRANGE(index);
+ 	CPlayer* pPlayer = GET_PLAYER_POINTER_I(index);
+-	if (pPlayer->rank){
++	// Frag16 Server: a bot's round too, which has no rank entry.
++	if (pPlayer->rank || (pPlayer->pEdict && pPlayer->IsBot())){
+ 		cell *cpStats = MF_GetAmxAddr(amx,params[2]);
+ 		cell *cpBodyHits = MF_GetAmxAddr(amx,params[3]);
+ 		cpStats[0] = pPlayer->life.kills;
 diff --git a/modules/engine/amxxapi.cpp b/modules/engine/amxxapi.cpp
 index b92e710..dd4dc1b 100644
 --- a/modules/engine/amxxapi.cpp
