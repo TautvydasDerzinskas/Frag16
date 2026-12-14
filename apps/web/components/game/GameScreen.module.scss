@@ -192,15 +192,18 @@
 
 // Esc: a small bar at the top, like design C's minibar, with the actions.
 // Top right, over the game and the loading view, while the page isn't full screen.
+$fullscreen-edge: 10px;
+$fullscreen-size: 34px;
+
 .fullscreen {
   position: absolute;
-  inset-block-start: 10px;
-  inset-inline-end: 10px;
+  inset-block-start: $fullscreen-edge;
+  inset-inline-end: $fullscreen-edge;
   z-index: 2;
   display: flex;
   align-items: center;
   gap: 8px;
-  block-size: 34px;
+  block-size: $fullscreen-size;
   padding: 0 10px 0 8px;
   border: 0;
   border-radius: 6px;
@@ -242,6 +245,12 @@
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+}
+
+// While the button shows, it takes the game's top right corner: the HUD's kill feed starts under it
+// (overlay/Overlay.module.scss).
+.game:has(> .fullscreen) {
+  --corner-taken: #{$fullscreen-edge + $fullscreen-size + 8px};
 }
 
 .pause {

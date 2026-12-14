@@ -34,6 +34,21 @@ describe("game screen styles", () => {
     expect(rule(".picture")).toMatch(/object-fit:\s*cover/);
   });
 
+  it("keeps the HUD's kill feed under the full screen button while the button shows", () => {
+    const rule = (text: string, selector: string) =>
+      [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s?.trim() === selector)?.[2] ?? "";
+    const button = rule(css, ".fullscreen");
+    const top = Number(button.match(/inset-block-start:\s*(\d+)px/)?.[1]);
+    const height = Number(button.match(/block-size:\s*(\d+)px/)?.[1]);
+    const taken = Number(rule(css, ".game:has(> .fullscreen)").match(/--corner-taken:\s*(\d+)px/)?.[1]);
+    expect(taken).toBeGreaterThan(top + height);
+    const overlay = compile(join(import.meta.dirname, "overlay/Overlay.module.scss"), {
+      loadPaths: [join(root, "node_modules"), join(root, "packages/theme/scss")],
+    }).css;
+    // The feed starts at whichever is lower: its own place, or under the button.
+    expect(rule(overlay, ".feed")).toMatch(/inset-block-start:\s*max\([^;]*var\(--corner-taken\b/);
+  });
+
   it("puts no blur behind the full screen button, which sits over the game while it's played", () => {
     const fullscreen = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s?.trim() === ".fullscreen")?.[2];
     expect(fullscreen).toMatch(/background:/);
