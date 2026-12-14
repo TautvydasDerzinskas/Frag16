@@ -166,7 +166,8 @@ async function main(): Promise<void> {
   })
 
   // A check run has no place on the public server lists.
-  await container('frag16-server-smoke', volume(true), ['FRAG16_LISTED=0'], async () => {
+  const data = volume(true)
+  await container('frag16-server-smoke', data, ['FRAG16_LISTED=0'], async () => {
     const snapshot = await call<Snapshot>('snapshot')
     assert.equal(snapshot.settings.listed, false)
     assert.equal(snapshot.gameData.found, true)
@@ -220,6 +221,17 @@ async function main(): Promise<void> {
     assert.equal(await docker('inspect', '-f', '{{.State.ExitCode}}', 'frag16-server-smoke'), '0')
     assert.ok(Date.now() - started < 9000, 'the container stopped before Docker had to kill it')
     console.log('The container stops cleanly on SIGTERM.')
+  })
+  // As after docker compose down and up: a new container on the same volume starts the server that was running.
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(data, 'servers.json'), 'utf8')).running, [1])
+  await container('frag16-server-smoke-again', data, ['FRAG16_LISTED=0'], async () => {
+    await until(
+      'the server to come online with the new container',
+      90,
+      async () => (await call<Snapshot>('snapshot')).state.status === 'Online'
+    )
+    await until('an answer to a query', 30, () => query(PORT))
+    console.log('A new container starts the server that was running when the last one stopped.')
   })
   console.log('Docker image checks passed.')
 }

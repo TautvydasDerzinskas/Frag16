@@ -90,6 +90,8 @@ server.listen(port, () =>
       (fs.existsSync(path.join(__dirname, 'play', 'host.cjs')) ? ', with a play page for each server.' : '.')
   )
 )
+// The servers that were running when the container stopped start again, before a download that would hold them back.
+void fleet.resume()
 if (process.env.FRAG16_GAME_DATA === 'steam' && !hasGameData(game)) {
   // A failed download is in the log already; the page offers it again.
   void Promise.resolve(fleet.handlers.downloadGame(undefined)).catch(() => {})

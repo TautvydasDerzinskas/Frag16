@@ -175,7 +175,7 @@ the end of the status bar, open **Updates**: whether a newer release is out, how
 brought. Offline or on a LAN it says it couldn't check, and still shows the notes it read before.
 
 Run `docker compose pull && docker compose up -d`. Settings, the engine and the game data stay in the volume; back it
-up to keep them. `latest` is always the newest release, and each release is also tagged with its version (such as
+up to keep them. The servers that were running when the container stopped start again with the new one. `latest` is always the newest release, and each release is also tagged with its version (such as
 `:0.1.0`) and its minor line (`:0.1`, which takes that line's fixes) to stay on one.
 
 | Variable | Default | What it does |

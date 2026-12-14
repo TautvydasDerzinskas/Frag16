@@ -14,11 +14,12 @@ import {
   newSettings,
   parseDraft,
   parseList,
+  parseRunning,
   serverPaths
 } from '../src/main/fleet.ts'
 import { createGameData } from '../src/main/game-data.ts'
 import type { downloadGame } from '../src/main/steam.ts'
-import type { Fleet, FleetServer, Progress } from '../src/shared/types.ts'
+import type { Fleet, FleetServer, Progress, ServerStatus } from '../src/shared/types.ts'
 
 const temp = (name: string) => fs.mkdtempSync(path.join(os.tmpdir(), `frag16-${name}-`))
 
@@ -63,6 +64,8 @@ test('the list of servers keeps whole ids from 1 to 8, each once, and falls back
   assert.deepEqual(parseList({ servers: [1, 3, 2] }), [1, 3, 2])
   assert.deepEqual(parseList({ servers: [2, 2, 0, 9, 1.5, '4', 5] }), [2, 5])
   for (const broken of [null, {}, { servers: [] }, { servers: 'all' }, []]) assert.deepEqual(parseList(broken), [1])
+  assert.deepEqual(parseRunning({ servers: [1, 3, 2], running: [2, 9, '1', 3, 2] }, [1, 3, 2]), [3, 2])
+  for (const none of [null, { servers: [1] }, { running: 'all' }]) assert.deepEqual(parseRunning(none, [1]), [])
   assert.equal(freeId([1, 2, 4]), 3)
   assert.equal(freeId([2]), 1)
 })
@@ -142,7 +145,7 @@ test('an added server gets its own folder and settings, and is on the list after
     )
     assert.equal(view.nextPort, 27017)
     assert.deepEqual(seeded, [path.join(data, 'engine-v1'), path.join(data, 'servers/2/engine-v1')])
-    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(data, LIST_FILE), 'utf8')), { servers: [1, 2] })
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(data, LIST_FILE), 'utf8')), { servers: [1, 2], running: [] })
     assert.equal(JSON.parse(fs.readFileSync(path.join(data, 'servers/2/server.json'), 'utf8')).name, 'Frag16 Zombie')
   } finally {
     await reopened.close()
@@ -160,6 +163,56 @@ test('an added server gets its own folder and settings, and is on the list after
     )
   } finally {
     await again.close()
+  }
+})
+
+test('the servers running when the container stops start again with it, and only those', async () => {
+  const { data, game, fleet: instance } = fleet()
+  const saved = () => JSON.parse(fs.readFileSync(path.join(data, LIST_FILE), 'utf8')).running
+  await add(instance, draft)
+  await add(instance, { ...draft, port: 27017 })
+  const [first, second, third] = [1, 2, 3].map(id => instance.get(id)!.server)
+  // Running in any form counts, and is saved as it changes, so a container killed without warning has it too.
+  first!.update('Starting')
+  assert.deepEqual(saved(), [1])
+  first!.update('Online', { map: 'de_dust2' })
+  second!.update('Starting')
+  second!.update('Stopping')
+  second!.update('Offline')
+  third!.update('Starting')
+  third!.fail('Server exited (SIGSEGV).')
+  assert.deepEqual(saved(), [1])
+  // Servers the container stops as it closes stay on the list to start again.
+  const closed = instance.close()
+  first!.update('Stopping')
+  first!.update('Offline')
+  await closed
+  assert.deepEqual(saved(), [1])
+
+  const reopened = createFleet({
+    data,
+    game,
+    webPort: 8080,
+    host: { bundle: null, hasTray: false, fixed: { folder: game, lan: true, listed: false }, install: 'docker' }
+  })
+  const states: ServerStatus[] = []
+  reopened.get(1)!.server.on('state', ({ status }: { status: ServerStatus }) => states.push(status))
+  try {
+    await reopened.resume()
+    // It starts again, and without game data here it fails, so the next start leaves it off.
+    assert.deepEqual(states, ['Starting', 'Failed'])
+    assert.match(
+      reopened
+        .get(1)!
+        .server.logs.map(entry => entry.message)
+        .join('\n'),
+      /Starting again: it was running when Frag16 Server stopped\.\n[^]*Missing valve\/gfx\.wad/
+    )
+    assert.equal(reopened.get(2)!.server.state.status, 'Offline')
+    assert.equal(reopened.get(3)!.server.state.status, 'Offline')
+    assert.deepEqual(saved(), [])
+  } finally {
+    await reopened.close()
   }
 })
 
@@ -241,7 +294,7 @@ test('a deleted server takes its folder with it, and the last one stays', async 
     await add(instance, draft)
     await instance.handlers.removeServer(1)
     assert.equal(fs.existsSync(path.join(data, 'server.json')), false, "server 1's files go from where they were")
-    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(data, LIST_FILE), 'utf8')), { servers: [2] })
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(data, LIST_FILE), 'utf8')), { servers: [2], running: [] })
   } finally {
     await instance.close()
   }
