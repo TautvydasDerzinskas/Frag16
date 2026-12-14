@@ -1,12 +1,12 @@
 ---
 // Downloads (design/site-slides-downloads.html, 3C): Docker's one-line install first, the way to host; then a tab for
 // each system, opened on the visitor's own (scripts/downloads.ts), with its server app and game client side by side.
-import server from "../assets/shots/control/server.webp";
-import servers from "../assets/shots/control/servers.webp";
-import settings from "../assets/shots/control/settings.webp";
-import bomb from "../assets/shots/game/classic-bomb-planted.webp";
-import mega from "../assets/shots/game/classic-mega-kill.webp";
-import night from "../assets/shots/game/zombie-night-vision.webp";
+import clientLinux from "../assets/shots/apps/client-linux.webp";
+import clientMac from "../assets/shots/apps/client-macos.webp";
+import clientWindows from "../assets/shots/apps/client-windows.webp";
+import serverLinux from "../assets/shots/apps/server-linux.webp";
+import serverMac from "../assets/shots/apps/server-macos.webp";
+import serverWindows from "../assets/shots/apps/server-windows.webp";
 import AppWindow from "../components/AppWindow.astro";
 import Icon from "../components/Icon.astro";
 import Site from "../layouts/Site.astro";
@@ -24,11 +24,21 @@ const first: Record<System, string> = {
     "Not notarized yet: the first time, right-click the app and choose <b>Open</b>, or allow it under <b>System Settings › Privacy &amp; Security</b>.",
   Linux: "Make the AppImage executable (<code>chmod +x</code>) and run it.",
 };
-// A different picture on each, so switching systems shows a bit more of both apps.
-const shots: Record<System, { serverShot: ImageMetadata; clientShot: ImageMetadata }> = {
-  Windows: { serverShot: server, clientShot: mega },
-  macOS: { serverShot: servers, clientShot: night },
-  Linux: { serverShot: settings, clientShot: bomb },
+// The released apps (0.22.2), a different screen on each system, so switching systems shows more of both.
+type Shot = { src: ImageMetadata; alt: string };
+const shots: Record<System, { serverShot: Shot; clientShot: Shot }> = {
+  Windows: {
+    serverShot: { src: serverWindows, alt: "Frag16 Server running on de_dust2 with 12 bots: uptime, next map and console" },
+    clientShot: { src: clientWindows, alt: "Frag16's game client: the servers on frag16.com, by game mode, with ping" },
+  },
+  macOS: {
+    serverShot: { src: serverMac, alt: "Frag16 Server's plugins: Ultimate Sounds, StatsX, vote kick and the game modes" },
+    clientShot: { src: clientMac, alt: "Frag16's game client: picking who's playing from the profiles" },
+  },
+  Linux: {
+    serverShot: { src: serverLinux, alt: "Frag16 Server's bots: filling the server to 12, their skill and team" },
+    clientShot: { src: clientLinux, alt: "Frag16's game client: a profile's spray, crosshair, controls and graphics" },
+  },
 };
 
 const systems = SERVER_APPS.map((serverApp) => ({
@@ -110,9 +120,10 @@ const systems = SERVER_APPS.map((serverApp) => ({
             <article class={css.app}>
               <AppWindow
                 os={os}
-                title="Frag16 Server"
-                src={serverShot}
-                alt={`Frag16 Server on ${os}: the control page in its window`}
+                title="Frag16 Self-hosted Server"
+                src={serverShot.src}
+                alt={serverShot.alt}
+                inset={os === "macOS"}
               />
               <h4>Frag16 Server</h4>
               <p>The server as a desktop app: runs Counter-Strike 1.6 servers on this computer, from the control page.</p>
@@ -121,7 +132,7 @@ const systems = SERVER_APPS.map((serverApp) => ({
               </a>
             </article>
             <article class={css.app}>
-              <AppWindow os={os} title="Frag16" src={clientShot} alt={`Frag16's game client on ${os}, in a game`} />
+              <AppWindow os={os} title="Frag16" src={clientShot.src} alt={clientShot.alt} />
               <h4>Frag16 game client</h4>
               <p>Plays every server on frag16.com's list, with Frag16's HUD, scoreboard and menus.</p>
               <a class="button primary" href={clientApp.href}>
