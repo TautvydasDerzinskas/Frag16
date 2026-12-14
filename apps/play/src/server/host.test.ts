@@ -85,6 +85,18 @@ describe("the play page's server side", () => {
     expect(pageFile("/play/page", "")).toBe("/play/page/index.html");
   });
 
+  it("serves the radar's pictures: the map's colours and its mask", async () => {
+    const base = await serve();
+    put("play/page/maps/de_dust2.radar.jpg", "colours");
+    put("play/page/maps/de_dust2.radar-mask.png", "mask");
+    const colours = await fetch(`http://${base}maps/de_dust2.radar.jpg`);
+    expect(colours.headers.get("content-type")).toBe("image/jpeg");
+    const mask = await fetch(`http://${base}maps/de_dust2.radar-mask.png`);
+    expect(mask.status).toBe(200);
+    expect(mask.headers.get("content-type")).toBe("image/png");
+    expect(await mask.text()).toBe("mask");
+  });
+
   it("says which server to join while it is online, and that it isn't otherwise", async () => {
     const base = await serve();
     expect((await fetch(`http://${base}server.json`)).status).toBe(503);
