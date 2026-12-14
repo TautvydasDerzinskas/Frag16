@@ -58,4 +58,18 @@ describe("round end", () => {
     const next = withRoundEnd(one, { result: roundResult("#CTs_Win")! }, 1000 + ROUND_END_JOIN_MS);
     expect(next.roundEnd).toMatchObject({ id: 2, at: 1000 + ROUND_END_JOIN_MS, result: { winner: "CT" }, stats: null });
   });
+
+  it("keeps the round's end when StatsX shows its block again at the next spawn", () => {
+    const result = roundResult("#Terrorists_Win")!;
+    const ended = withRoundEnd(
+      withRoundEnd(initialState(), { result }, 1000),
+      { stats: parseRoundStats(BLOCK)! },
+      1300,
+    );
+    // Players spawn five seconds on, and StatsX shows each the same block for the rest of its time.
+    expect(withRoundEnd(ended, { stats: parseRoundStats(BLOCK)! }, 6300)).toBe(ended);
+    // The next round's block has the new score, and is that round's end.
+    const next = parseRoundStats(BLOCK.replace("TERRORIST 4", "TERRORIST 5"))!;
+    expect(withRoundEnd(ended, { stats: next }, 60_000).roundEnd).toMatchObject({ id: 2, result: null, stats: next });
+  });
 });

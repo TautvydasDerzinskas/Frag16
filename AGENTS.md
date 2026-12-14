@@ -27,8 +27,8 @@ to change or reuse it as above. Running the official Frag16 Self-hosted Server r
 ## Code
 
 - **Modular, well-structured code with clear separations.** One responsibility per module. Keep UI, state,
-  data access, protocol and platform code in separate layers. Shared contracts live in `packages/protocol`, database
-  code in `packages/db`. Prefer small pure functions that can be tested without the network, a database or Electron.
+  data access, protocol and platform code in separate layers. Shared contracts live in `packages/protocol`. Prefer
+  small pure functions that can be tested without the network, a database or Electron.
 - **TypeScript first.** Write `.ts`/`.tsx`, never new `.js`/`.mjs`/`.cjs`. When you touch a JavaScript file, convert
   it or leave it no worse; whole-module conversions get their own commit. The exceptions are build output, and config
   files a tool can only read as JavaScript. Scripts that must run before `npm install` (like `scripts/setup.ts`) use
@@ -72,14 +72,12 @@ to change or reuse it as above. Running the official Frag16 Self-hosted Server r
 
 | Path | What |
 |---|---|
-| `apps/web` | Next.js site: server list, accounts, clans, chat, game client page |
+| `apps/web` | The browser game client (`components/game`, `lib/game`) and its development pages (Next.js) |
 | `apps/play` | The play page Frag16 Server's Docker image serves at `/play/`: the web app's game screen and its server side |
-| `apps/gateway` | Fastify host API and WebSockets (Frag16 Server registration, heartbeats, round reports) |
-| `apps/worker` | Stats pipeline: Redis stream to Postgres in batches |
 | `apps/site` | frag16.com's pages: Astro, built to static files (home, servers, host guide, docs) |
 | `apps/registry` | frag16.com's Cloudflare Worker: the server list API and heartbeat (D1), and the site's files |
 | `apps/server` | Frag16 Self-hosted Server: the desktop app (Electron) and Docker image that run a CS 1.6 server (Xash3D, ReGameDLL, Metamod-P, AMX Mod X); its own lockfile |
-| `packages/*` | Shared protocol types, database schema |
-| `tools/*` | Development tools: host simulator, content server, dev bridge and dev game server |
+| `packages/*` | Shared contracts (registry, content manifest, maps, names), game content helpers, the theme |
+| `tools/*` | Development tools: content server, dev bridge and dev game server, map pictures |
 | `docs/` | Design notes (`docs/game-client.md` for the browser client) |
 | `design/` | UI option pages and chosen designs |

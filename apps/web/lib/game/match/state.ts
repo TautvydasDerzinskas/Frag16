@@ -440,7 +440,9 @@ export function withWar3Xp(state: MatchState, xp: War3Xp): MatchState {
 
 /**
  * Takes the round's result or StatsX's block into the round's end. They come a moment apart, in either order: a part
- * within ROUND_END_JOIN_MS of the last joins it, anything later starts the next round's end.
+ * within ROUND_END_JOIN_MS of the last joins it, anything later starts the next round's end. StatsX shows its block
+ * again to each player who spawns while it would still be up (statsx.sma delay_spawn): the same block, which stays the
+ * round's end it came with. The next round's block differs, if only in the team scores.
  */
 export function withRoundEnd(
   state: MatchState,
@@ -448,6 +450,7 @@ export function withRoundEnd(
   now: number,
 ): MatchState {
   const last = state.roundEnd;
+  if ("stats" in part && last?.stats && JSON.stringify(last.stats) === JSON.stringify(part.stats)) return state;
   if (last && now - last.at < ROUND_END_JOIN_MS) return { ...state, roundEnd: { ...last, ...part } };
   return { ...state, roundEnd: { id: (last?.id ?? 0) + 1, at: now, result: null, stats: null, ...part } };
 }

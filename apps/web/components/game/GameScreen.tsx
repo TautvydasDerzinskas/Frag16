@@ -56,8 +56,6 @@ export type GameSetup = { book: ProfileBook };
 type Props = {
   server: GameServerInfo;
   name: string;
-  guest: boolean;
-  loginHref: string;
   contentBase: string;
   bridge: BridgeTarget;
   exit: GameExit;
@@ -109,18 +107,7 @@ function AdminMenuButton({ store, onOpen }: { store: MatchStore; onOpen: () => v
   );
 }
 
-export function GameScreen({
-  server,
-  name,
-  guest,
-  loginHref,
-  contentBase,
-  bridge,
-  exit,
-  setup,
-  countPlayers,
-  pictures,
-}: Props) {
+export function GameScreen({ server, name, contentBase, bridge, exit, setup, countPlayers, pictures }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | undefined>(undefined);
   const [match, setMatch] = useState<MatchLink | undefined>(undefined);
@@ -354,15 +341,7 @@ export function GameScreen({
       )}
       {phase.kind === "loading" && !ready && <MapBackdrop map={server.map} pictures={pictures} />}
       {(phase.kind === "loading" || phase.kind === "full" || phase.kind === "waiting") && ready && (
-        <LoadingView
-          server={server}
-          status={status}
-          name={player}
-          guest={guest}
-          loginHref={loginHref}
-          exitHref={exit.href}
-          pictures={pictures}
-        />
+        <LoadingView server={server} status={status} name={player} exitHref={exit.href} pictures={pictures} />
       )}
       {phase.kind === "loading" && !ready && setup && (
         <PlayStart server={server} book={setup.book} contentBase={contentBase} exitHref={exit.href} onPlay={onPlay} />

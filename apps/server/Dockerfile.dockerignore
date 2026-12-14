@@ -17,8 +17,6 @@
 !apps/web/components/Icons.tsx
 !apps/web/components/game
 !apps/web/lib/game
-!apps/gateway/package.json
-!apps/worker/package.json
 !apps/play
 !packages
 !tools/*/package.json

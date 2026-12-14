@@ -20,8 +20,6 @@ type Props = {
   server: GameServerInfo;
   status: JoinStatus;
   name: string;
-  guest: boolean;
-  loginHref: string;
   /** Where Cancel goes. */
   exitHref: string;
   /** Where the page serves map pictures from (@frag16/protocol/maps); without it, the plain field. */
@@ -70,7 +68,7 @@ export function MapBackdrop({ map, pictures }: { map: string; pictures?: string 
   );
 }
 
-export function LoadingView({ server, status, name, guest, loginHref, exitHref, pictures }: Props) {
+export function LoadingView({ server, status, name, exitHref, pictures }: Props) {
   const tip = tips[server.map.length % tips.length];
   const current = status.stage === "playing" ? "connect" : status.stage;
   const detail =
@@ -126,11 +124,6 @@ export function LoadingView({ server, status, name, guest, loginHref, exitHref, 
         <div className={css.who}>
           <small>You join as</small>
           <b>{name}</b>
-          {guest && (
-            <a className="btn" href={loginHref}>
-              Log in
-            </a>
-          )}
           <Link className="btn" href={exitHref}>
             Cancel
           </Link>

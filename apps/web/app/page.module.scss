@@ -1,0 +1,39 @@
+// The development index (/): a window listing the web client's development pages.
+
+.index {
+  display: grid;
+  place-items: center;
+  min-block-size: 100dvh;
+  padding: 16px;
+}
+
+.window {
+  inline-size: min(100%, 520px);
+
+  h1 {
+    margin: 0;
+    font-size: inherit;
+  }
+}
+
+.pages {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+
+  @media (width <= 520px) {
+    li {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+  }
+}
