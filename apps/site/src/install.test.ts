@@ -28,17 +28,20 @@ beforeEach(() => {
   bin = join(root, "bin");
   log = join(root, "docker.log");
   mkdirSync(bin);
+  mkdirSync(join(root, "empty"));
   writeFileSync(join(bin, "docker"), DOCKER);
   chmodSync(join(bin, "docker"), 0o755);
 });
 
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
+/** Runs the script with the stand-in docker first on PATH; `docker: false` runs it with nothing on PATH, since a real
+ * docker may be in /usr/bin (it is on CI's runners) and must never run. */
 function install(args: string[] = [], env: Record<string, string> = {}, docker = true) {
-  const result = spawnSync("sh", [SCRIPT, ...args], {
+  const result = spawnSync("/bin/sh", [SCRIPT, ...args], {
     cwd: root,
     encoding: "utf8",
-    env: { PATH: `${docker ? `${bin}:` : ""}/usr/bin:/bin`, DOCKER_LOG: log, ...env },
+    env: { PATH: docker ? `${bin}:/usr/bin:/bin` : join(root, "empty"), DOCKER_LOG: log, ...env },
   });
   const calls = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : [];
   return { ...result, calls };
@@ -96,7 +99,10 @@ describe.skipIf(process.platform === "win32")("install.sh", () => {
   });
 
   it("says what's missing: Docker, its Compose plugin, or a running Docker", () => {
-    expect(install([], {}, false).stderr).toContain("Install Docker first");
+    const none = install([], {}, false);
+    expect(none.stderr).toContain("Install Docker first");
+    expect(none.calls).toEqual([]);
+    expect(existsSync(join(root, "frag16"))).toBe(false);
     expect(install([], { FAIL_ON: "compose version" }).stderr).toContain("Install Docker's Compose plugin first");
     expect(install([], { FAIL_ON: "info" }).stderr).toContain("Docker isn't reachable");
   });
