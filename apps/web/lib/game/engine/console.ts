@@ -69,6 +69,9 @@ export function classify(raw: string): EngineEvent | undefined {
   if (/^Verifying and downloading resources/i.test(line)) return { kind: "verifying" };
   const downloaded = /^processing downloaded\/(\S+)$/.exec(line);
   if (downloaded?.[1]) return { kind: "downloaded", name: downloaded[1] };
+  // The server went quiet for cl_timeout seconds: the engine drops the connection and opens its console over the game.
+  if (/^Server connection timed out\b/i.test(line))
+    return { kind: "disconnected", reason: "The server stopped answering." };
   if (/^Disconnected\b|^Server disconnected|^Dropped\b|connection refused|You have been (kicked|banned)/i.test(line)) {
     return { kind: "disconnected", reason: line };
   }
