@@ -6,7 +6,7 @@ import test from 'node:test'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { defaults, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
-import { joinLimit, writeConfig } from '../src/main/launch.ts'
+import { JOINS_PER_ADDRESS, writeConfig } from '../src/main/launch.ts'
 import { changes, ruleCvars, validateRules } from '../src/main/rules.ts'
 import { Server } from '../src/main/server.ts'
 import { defaultRules, formatMinutes, formatMoney, ruleApplies, setByMode, step, steps } from '../src/shared/game.ts'
@@ -137,7 +137,6 @@ test('server.cfg holds the rules, so each new map keeps them', t => {
   writeConfig(root, {
     name: 'Rules',
     listed: false,
-    slots: 22,
     rules: { ...defaultRules(), allTalk: true, startMoney: 16000 }
   })
   const config = fs.readFileSync(path.join(root, 'cstrike/server.cfg'), 'utf8').split('\n')
@@ -146,15 +145,15 @@ test('server.cfg holds the rules, so each new map keeps them', t => {
   assert.ok(config.includes('mp_startmoney 16000'))
 })
 
-test('a group of browser players can join at once, though the bridge gives them all one address', t => {
-  // Xash3D FWGS turns away a join from an address with sv_connect_max_per_ip joins still loading (3 by default).
-  assert.deepEqual([2, 6, 7, 16, 22, 32].map(joinLimit), [3, 3, 4, 8, 11, 16])
+test('players from one address all join, however many load at once', t => {
+  // Web players all come from one address (the play page's bridge or frag16.com's relay), as a school's do.
+  assert.equal(JOINS_PER_ADDRESS, 0, "Xash3D FWGS's sv_connect_max_per_ip: 0 for no limit")
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-joins-'))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
   fs.mkdirSync(path.join(root, 'cstrike'))
-  writeConfig(root, { name: 'Joins', listed: true, slots: 22, rules: defaultRules() })
+  writeConfig(root, { name: 'Joins', listed: true, rules: defaultRules() })
   const config = fs.readFileSync(path.join(root, 'cstrike/server.cfg'), 'utf8').split('\n')
-  assert.ok(config.includes('sv_connect_max_per_ip 11'), 'a new map keeps the limit')
+  assert.ok(config.includes('sv_connect_max_per_ip 0'), 'a new map keeps it off')
 })
 
 test('saving rules while the server runs sends the changes to its console', () => {

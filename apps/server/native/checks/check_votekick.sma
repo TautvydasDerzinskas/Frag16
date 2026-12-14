@@ -18,8 +18,9 @@ public plugin_init()
 	check_expect("vote kick needs 3 on the team")
 	check_expect("vote kick needs someone to kick")
 	check_expect("vote kick when ready")
+	check_expect("vote kick keys by browser secret")
 	check_expect("vote kick keys by ID")
-	check_expect("vote kick keys by address")
+	check_expect("vote kick never keys by address")
 	check_expect("vote kick keys by name")
 }
 
@@ -48,13 +49,16 @@ public plugin_cfg()
 	check_int("vote kick needs someone to kick", vk_state(true, false, 7, 0, false, 3, 0, value) * 100 + value, VK_TEAM * 100)
 	check_int("vote kick when ready", vk_state(true, false, 5, 0, false, 3, 2, value) * 10 + vk_state(true, false, 5, 0, true, 3, 2, value), VK_READY * 10 + VK_RUNNING)
 
-	new key[48]
-	vk_key("ID_0a1b2c3d", "127.0.0.1", "Web player", key, charsmax(key))
+	new key[72]
+	vk_key("9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", "ID_0a1b2c3d", "Web player", key, charsmax(key))
+	check_string("vote kick keys by browser secret", key, "key 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
+	vk_key("", "ID_0a1b2c3d", "Desktop player", key, charsmax(key))
 	check_string("vote kick keys by ID", key, "id ID_0a1b2c3d")
-	vk_key("ID_LAN", "192.168.1.20", "LAN player", key, charsmax(key))
-	check_string("vote kick keys by address", key, "ip 192.168.1.20")
-	vk_key("ID_", "127.0.0.1", "Say ^"hi^"", key, charsmax(key))
-	check_string("vote kick keys by name", key, "name Say 'hi'")
+	// A LAN player's ID names no one, and neither does an address: web players share one.
+	vk_key("", "ID_LAN", "LAN Player", key, charsmax(key))
+	check_string("vote kick never keys by address", key, "name lan player")
+	vk_key("", "ID_", "Say ^"Hi^"", key, charsmax(key))
+	check_string("vote kick keys by name", key, "name say 'hi'")
 }
 
 // Among the listed client commands: the plugin lists its own, where commands registered with the default access aren't.

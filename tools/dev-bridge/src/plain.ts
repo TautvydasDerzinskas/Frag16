@@ -12,12 +12,12 @@ type PrepareBots = (root: string, settings: Pick<Settings, "bots">, metamod: boo
 
 /**
  * `writeConfig` is Frag16 Server's own (launch.writeConfig): it writes server.cfg, which sets the hostname, the game rules
- * and how many players may join from one address at once.
+ * and no limit on joins from one address, where the bridge's players all come from.
  * `prepareBots` is too; without Metamod, YaPB loads as the game library and loads the game.
  */
 export function plainLaunch(
   server: PlainServer,
-  writeConfig: (root: string, config: Pick<Settings, "name" | "rules" | "listed" | "slots">) => void,
+  writeConfig: (root: string, config: Pick<Settings, "name" | "rules" | "listed">) => void,
   prepareBots: PrepareBots,
 ): Launch {
   // A development server is never listed on the master servers.

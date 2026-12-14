@@ -278,8 +278,8 @@ server; Frag16 Server will serve the same over the bridge (index-todo D7, D9).
    `engine/console.ts` reads the engine's log for the loading screen: `BUILD … SERVER` (connected),
    `Setting up renderer` (map loading), `client connected at` (in the match), and files it fetched itself. It also
    reads a server turning the join down (`Server was reject the connection: …`, Xash3D FWGS's wording) as `full`,
-   `busy` (too many joins still loading from one address: `sv_connect_max_per_ip`, and every bridge player comes from
-   127.0.0.1) or `other`. A full or busy server leaves the engine up (below); any other refusal ends the join at
+   `busy` (too many joins still loading from one address: `sv_connect_max_per_ip`, which Frag16 Server turns off, as
+   every web player comes from one address) or `other`. A full or busy server leaves the engine up (below); any other refusal ends the join at
    once with what the server said.
 6. The join gives up after 30 s without progress, not after a fixed time, so a slow but moving join finishes.
 
@@ -309,8 +309,9 @@ which brings the window back with the engine still up.
   (`lib/game/chime.ts`, `lib/game/waitView.ts`). A background tab's timers run slower, so a hidden tab may look less
   often than every 4 s.
 - **Busy:** Xash3D FWGS turns away a join from an address that already has `sv_connect_max_per_ip` joins loading (3 by
-  default), and every play page player comes through the bridge from 127.0.0.1. Frag16 Server raises it to half the
-  slots (at least 3; `joinLimit` in `apps/server/src/main/launch.ts`).
+  default). Every play page player comes through the bridge from 127.0.0.1, and every web play player through
+  frag16.com's relay, so Frag16 Server turns the limit off (`JOINS_PER_ADDRESS` in `apps/server/src/main/launch.ts`).
+  Other Xash3D servers may still be busy.
 
 ### When a match ends
 
