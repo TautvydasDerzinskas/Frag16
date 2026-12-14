@@ -59,6 +59,7 @@ export function createPlayHost(context: PlayContext): PlayHost {
   const content = createContentHost({
     game: context.game,
     server: context.server,
+    ...(context.pack ? { pack: context.pack } : {}),
     ...buildFiles({ engine: join(dir, LAYOUT.engine), client: join(dir, LAYOUT.client) }),
     base: parseFileList(readFileSync(join(dir, LAYOUT.baseList), "utf8")),
     precache: () => pluginPrecache(context.server, catalog),

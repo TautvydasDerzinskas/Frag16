@@ -102,6 +102,45 @@ describe("content host", () => {
     expect(custom).not.toContain("cstrike/dlls/cs.so");
   });
 
+  it("sends a map pack's map with its own files, and no other pack map's files with any map", () => {
+    const zombie = bsp(
+      '{\n"classname" "worldspawn"\n"wad" "zm_test.wad"\n"skyname" "night"\n}\n' +
+        '{\n"classname" "ambient_generic"\n"message" "zm/wind.wav"\n}\n',
+      [{ name: "brick" }],
+    );
+    put("pack/maps/zm_test.bsp", zombie);
+    put("pack/zm_test.wad", wad(["brick", "unused"]));
+    put("pack/gfx/env/nightup.tga", "sky");
+    put("pack/sound/zm/wind.wav", "wind");
+    put("pack/sound/gg/music.wav", "music");
+    put("game/cstrike/sound/radio/go.wav", "go");
+    const host = createContentHost({ ...sources(), pack: at("pack") });
+
+    const paths = host.manifest("zm_test")!.files.map((f) => f.path);
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        "cstrike/maps/zm_test.bsp",
+        "cstrike/zm_test.wad",
+        "cstrike/gfx/env/nightup.tga",
+        "cstrike/sound/zm/wind.wav",
+        "cstrike/sound/radio/go.wav",
+      ]),
+    );
+    expect(paths).not.toContain("cstrike/sound/gg/music.wav");
+    const stock = host.manifest("de_test")!.files.map((f) => f.path);
+    expect(stock.filter((path) => path.includes("zm") || path.includes("gg"))).toEqual([]);
+    expect(host.gameFile("cstrike/maps/zm_test.bsp")).toBe(at("pack/maps/zm_test.bsp"));
+    expect(host.gameFile("cstrike/sound/zm/wind.wav")).toBe(at("pack/sound/zm/wind.wav"));
+  });
+
+  it("takes a map pack's file over the game's of the same name, as the server's engine does", () => {
+    put("pack/cs_test.wad", wad(["brick"]));
+    const host = createContentHost({ ...sources(), pack: at("pack") });
+    expect(host.gameFile("cstrike/cs_test.wad")).toBe(at("pack/cs_test.wad"));
+    const trimmed = host.manifest("de_test")!.files.find((f) => f.path === "cstrike/cs_test.wad")!;
+    expect(sha256(host.trimmedWad(trimmed.sha256)!)).toBe(trimmed.sha256);
+  });
+
   it("names the engine's modules and nothing else", () => {
     const host = createContentHost(sources());
     expect(host.engineFile("xash")).toBe(at("engine/xash.wasm"));
