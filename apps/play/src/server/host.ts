@@ -37,6 +37,7 @@ const TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".map": "application/json; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
+  ".jpg": "image/jpeg",
 };
 
 /** The page file a decoded request path names, or undefined for one outside the page folder. */

@@ -6,6 +6,7 @@ import { GameScreen, type GameExit } from "@/components/game/GameScreen";
 import { memoryStorage, openProfileBook } from "../../../web/lib/game/setup/profileBook";
 import { touchesProfiles } from "../../../web/lib/game/setup/profileStore";
 import { Offline } from "./Offline";
+import { PICTURES } from "./pictures";
 import { profileStorage } from "./profiles";
 import { countPlayers, loadServer, renameLegacyKeys, SERVER_ID, socketUrl } from "./server";
 
@@ -60,6 +61,7 @@ else {
       exit={exit}
       countPlayers={(signal) => countPlayers((url, init) => fetch(url, init), signal)}
       setup={{ book }}
+      pictures={PICTURES}
     />,
   );
 }

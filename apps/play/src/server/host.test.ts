@@ -78,6 +78,10 @@ describe("the play page's server side", () => {
     expect((await fetch(`http://${base}..%2fbase-files.txt`)).status).toBe(404);
     expect((await fetch(`http://${base}missing.js`)).status).toBe(404);
     expect(pageFile("/play/page", "../host.cjs")).toBeUndefined();
+    put("play/page/maps/de_dust2.backdrop.jpg", "jpeg");
+    const picture = await fetch(`http://${base}maps/de_dust2.backdrop.jpg`);
+    expect(picture.headers.get("content-type")).toBe("image/jpeg");
+    expect(await picture.text()).toBe("jpeg");
     expect(pageFile("/play/page", "")).toBe("/play/page/index.html");
   });
 

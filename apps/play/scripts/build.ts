@@ -1,7 +1,8 @@
 // Builds the play folder Frag16 Server's Docker image serves at /play/ (apps/server/src/web/play.ts), into dist/ or the
 // folder given:
 //   host.cjs        the server side (src/server/host.ts), which Frag16 Server loads
-//   page/           the page: index.html, play.js and play.css, with the bundled packages' licences in *.LEGAL.txt
+//   page/           the page: index.html, play.js and play.css, with the bundled packages' licences in *.LEGAL.txt,
+//                   and maps/, the map pictures for its loading screen (apps/site/public/maps)
 //   engine/         the engine's files from xash3d-fwgs (npm)
 //   client/         the Counter-Strike client build, downloaded from jsDelivr and checked against its pins
 //   base-files.txt  game files any match opens (packages/content)
@@ -10,8 +11,10 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { build } from "esbuild";
 import { CS16_VERSION, ENGINE_MODULES, EXTRA_PACKS, fetchClient } from "@frag16/content/node";
+import { PICTURES } from "../src/page/pictures";
 import { LAYOUT } from "../src/server/host";
 import { pageBundle } from "./page";
+import { copyMapPictures } from "./pictures";
 
 const app = resolve(import.meta.dirname, "..");
 const repo = resolve(app, "../..");
@@ -38,6 +41,7 @@ await Promise.all([
   }),
 ]);
 copyFileSync(join(app, "src", "page", "index.html"), join(page, "index.html"));
+copyMapPictures(join(repo, "apps", "site", "public", "maps"), join(page, PICTURES));
 copyFileSync(join(repo, "packages", "content", "data", "base-files.txt"), join(out, LAYOUT.baseList));
 
 // The engine's and the client's files, in the folders the host reads them from (packages/content buildFiles).

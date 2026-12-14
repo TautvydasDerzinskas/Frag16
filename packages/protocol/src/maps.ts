@@ -1,8 +1,8 @@
 // Map pictures: which maps have one, and its file at each size. frag16.com's server list (apps/site) and the game's
-// loading screen (apps/web, and the play page Frag16 Server serves) read this one manifest; each app serves the
-// files from a folder of its own and passes that folder as `base`. No pictures ship yet: which pictures of maps may
-// be shown is the owner's call (design/server-list-modes.html). Imported as `@frag16/protocol/maps`, apart from the
-// package's index, so pages can use it without bundling Zod.
+// loading screen (apps/web, on the play page Frag16 Server serves) read this one manifest; each app serves the files
+// from a folder of its own and passes that folder as `base`. The pictures are our own renders of the stock maps
+// (tools/map-pictures), in apps/site/public/maps. Imported as `@frag16/protocol/maps`, apart from the package's
+// index, so pages can use it without bundling Zod.
 
 /** The sizes a map picture comes in, in image pixels. */
 export const MAP_PICTURE_SIZES = {
@@ -15,15 +15,46 @@ export const MAP_PICTURE_SIZES = {
 export type MapPictureSize = keyof typeof MAP_PICTURE_SIZES;
 
 /**
- * A map's picture, one file per size, named relative to the app's pictures folder ("de_dust2.thumb.webp"). The
- * files are cached for long, so a changed picture gets a new file name.
+ * A map's picture, one file per size, named relative to the app's pictures folder ("de_dust2.thumb.jpg"). Browsers
+ * may keep the files, so a picture that changes gets a new file name.
  */
 export type MapPictureFiles = Readonly<Record<MapPictureSize, string>>;
 
 /** Map name, in lower case, to its picture files. */
 export type MapPictureManifest = Readonly<Record<string, MapPictureFiles>>;
 
-export const MAP_PICTURES: MapPictureManifest = {};
+/** The maps Counter-Strike 1.6 comes with, each of which has a picture. */
+export const STOCK_MAPS = [
+  "as_oilrig",
+  "cs_747",
+  "cs_assault",
+  "cs_backalley",
+  "cs_estate",
+  "cs_havana",
+  "cs_italy",
+  "cs_militia",
+  "cs_office",
+  "cs_siege",
+  "de_airstrip",
+  "de_aztec",
+  "de_cbble",
+  "de_chateau",
+  "de_dust",
+  "de_dust2",
+  "de_inferno",
+  "de_nuke",
+  "de_piranesi",
+  "de_prodigy",
+  "de_storm",
+  "de_survivor",
+  "de_torn",
+  "de_train",
+  "de_vertigo",
+] as const;
+
+export const MAP_PICTURES: MapPictureManifest = Object.fromEntries(
+  STOCK_MAPS.map((map) => [map, { thumb: `${map}.thumb.jpg`, backdrop: `${map}.backdrop.jpg` }]),
+);
 
 export type MapPicture = {
   src: string;

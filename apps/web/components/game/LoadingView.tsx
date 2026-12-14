@@ -1,10 +1,12 @@
-// Design C's loading screen: the map's name large over a dark field, and a strip along the bottom with
-// the server, a segmented progress bar per stage, and who you join as.
+// Design C's loading screen: the map's name large over a dark field, or over the map's picture where the page has
+// one, and a strip along the bottom with the server, a segmented progress bar per stage, and who you join as.
 import Link from "next/link";
+import { useState } from "react";
 import { megabytes, type Stage, stages, stageWeights } from "@/lib/game/content/plan";
 import type { JoinStatus } from "@/lib/game/session";
 import type { GameServerInfo } from "./GameScreen";
 import css from "./GameScreen.module.scss";
+import { backdropOf, markShown, wasShown } from "./mapArt";
 
 const labels: Record<Stage, string> = { engine: "Engine", files: "Game files", map: "Map", connect: "Connect" };
 
@@ -22,12 +24,45 @@ type Props = {
   loginHref: string;
   /** Where Cancel goes. */
   exitHref: string;
+  /** Where the page serves map pictures from (@frag16/protocol/maps); without it, the plain field. */
+  pictures?: string;
 };
 
+/**
+ * The map's picture behind the name, under a scrim that keeps the name and the strip readable. It fades in once it
+ * has loaded (at once if this page has shown it already); for a map without one, or if it fails, the plain field.
+ */
+function MapArt({ map, pictures }: { map: string; pictures?: string }) {
+  const picture = backdropOf(map, pictures);
+  const [state, setState] = useState<"loading" | "shown" | "failed">(() =>
+    picture && wasShown(picture.src) ? "shown" : "loading",
+  );
+  if (!picture || state === "failed") return null;
+  return (
+    <div className={css.art} data-shown={state === "shown" ? "" : undefined}>
+      <img
+        className={css.picture}
+        src={picture.src}
+        width={picture.width}
+        height={picture.height}
+        alt=""
+        decoding="async"
+        onLoad={() => {
+          markShown(picture.src);
+          setState("shown");
+        }}
+        onError={() => setState("failed")}
+      />
+      <div className={css.scrim} />
+    </div>
+  );
+}
+
 /** The loading screen's field and map name alone: what shows behind the play setup window, before anything loads. */
-export function MapBackdrop({ map }: { map: string }) {
+export function MapBackdrop({ map, pictures }: { map: string; pictures?: string }) {
   return (
     <div className={css.loading} aria-hidden="true">
+      <MapArt map={map} pictures={pictures} />
       <div className={css.bigmap}>
         <b>{map}</b>
       </div>
@@ -35,7 +70,7 @@ export function MapBackdrop({ map }: { map: string }) {
   );
 }
 
-export function LoadingView({ server, status, name, guest, loginHref, exitHref }: Props) {
+export function LoadingView({ server, status, name, guest, loginHref, exitHref, pictures }: Props) {
   const tip = tips[server.map.length % tips.length];
   const current = status.stage === "playing" ? "connect" : status.stage;
   const detail =
@@ -44,6 +79,7 @@ export function LoadingView({ server, status, name, guest, loginHref, exitHref }
       : status.detail;
   return (
     <div className={css.loading} role="status" aria-live="polite" aria-label={`Joining ${server.name}`}>
+      <MapArt map={server.map} pictures={pictures} />
       <div className={css.bigmap}>
         <b>{server.map}</b>
         <span>{tip}</span>
