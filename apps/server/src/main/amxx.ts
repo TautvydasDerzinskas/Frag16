@@ -1,12 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { defaultRules } from '../shared/game.ts'
-import { chosen, pluginSettings } from '../shared/plugins.ts'
+import { choiceCvars, chosen, pluginSettings } from '../shared/plugins.ts'
 import type { AmxxSettings, Plugin, PluginOption, PluginOptions, Rules } from '../shared/types.ts'
 import { managedAddons } from './addons.ts'
 import { library, metamodPlatform, moduleFile } from './libraries.ts'
 import { build } from './runtime.ts'
-import { climb, killXp, quickXp, savedXp } from './war3.ts'
+import { climbs, killXp, quickXp, savedXp, startLevels, xpRates } from './war3.ts'
 import * as zombie from './zombie.ts'
 
 /** The systems native/build.py builds AMX Mod X for, as platform-arch. */
@@ -14,6 +14,30 @@ export const builtFor = ['darwin-arm64', 'linux-x64', 'win32-x64']
 export const supported = builtFor.includes(process.platform + '-' + process.arch)
 /** The bundle's folder under build/ in a checkout and under the app's resources: amxx-darwin-arm64, amxx-win32-x64… */
 export const bundleName = 'amxx-' + process.platform + '-' + process.arch
+
+/** GunGame's gun levels (native/plugins/gungame.inc): every level of its ladder but the grenade and the knife. */
+export const gunLevels = 21
+
+/** CSDM's and GunGame's choice of sides. The game library's free for all makes everyone an enemy. */
+const freeForAll: PluginOption = {
+  id: 'mode',
+  name: 'Mode',
+  description: 'Whether everyone fights everyone, or two teams fight each other.',
+  choices: [
+    {
+      id: 'ffa',
+      name: 'Free for all',
+      description: 'Everyone is an enemy. Players come back at a spawn of either side, away from the others.',
+      cvars: { mp_freeforall: '1' }
+    },
+    {
+      id: 'teams',
+      name: 'Teams',
+      description: 'Terrorists against counter-terrorists, each back at their own spawns.',
+      cvars: { mp_freeforall: '0' }
+    }
+  ]
+}
 
 // IDs double as filenames. Only plugins built with this runtime can be selected.
 export const catalog: Plugin[] = [
@@ -49,7 +73,32 @@ export const catalog: Plugin[] = [
     name: 'Zombie Plague 5.0.8',
     tier: 1,
     description:
-      'Zombies infect humans in seven game modes, with classes, ammo packs and extra items. Press M for the menu.',
+      'Zombies infect humans in up to seven game modes, with classes, ammo packs and extra items. Press M for the menu.',
+    // Its modes are plugins of its own list (zp50_gamemode_*). Infection is the one zp50_gamemodes falls back to, so it
+    // stays; the others each come up now and then.
+    options: [
+      {
+        id: 'modes',
+        name: 'Modes',
+        description: 'Which of its rounds can come up.',
+        choices: [
+          {
+            id: 'all',
+            name: 'All seven',
+            description:
+              'Mostly infection, and now and then multiple infection, swarm, nemesis, survivor, plague or armageddon.'
+          },
+          {
+            id: 'infection',
+            name: 'Infection only',
+            description: 'Every round starts with one zombie, who infects the humans.',
+            without: ['multi', 'swarm', 'nemesis', 'survivor', 'plague', 'armageddon'].map(
+              mode => `zp50_gamemode_${mode}.amxx`
+            )
+          }
+        ]
+      }
+    ],
     // Its media pack, the stock sounds and models its plugins and configs name, and the sky it switches to. Also
     // Half-Life's zombie, the default model zp50_class_zombie always precaches, and the hostage model with its
     // textures and the smoke sprite the game library precaches with it, for the hidden hostage
@@ -128,19 +177,22 @@ export const catalog: Plugin[] = [
     modules: ['engine', 'fun'],
     description: 'Choose a race, earn XP and unlock skills. Type /war3menu in chat.',
     // War3FT's own two XP modes (wc3_save_xp): each has its own levels and XP for a kill, measured against a victim of
-    // the same level. Saved XP goes to AMX Mod X's SQLite database in the server's engine folder.
+    // the same level. Saved XP goes to AMX Mod X's SQLite database in the server's engine folder. Their climbs follow
+    // the XP rate and the start level.
     options: [
       {
         id: 'xp',
         name: 'XP',
         description: 'How fast players level up, and whether their levels last.',
+        climbsBy: ['rate', 'start'],
         choices: [
           {
             id: 'quick',
             name: 'Quick',
             description: 'Levels last until the player leaves or the map changes.',
             tag: killXp(quickXp),
-            climb: climb(quickXp)
+            climbs: climbs(quickXp),
+            cvars: { wc3_save_xp: '0' }
           },
           {
             id: 'saved',
@@ -148,10 +200,38 @@ export const catalog: Plugin[] = [
             description:
               'Each race keeps its XP between maps, restarts and visits, for 31 days after a player was last here.',
             tag: killXp(savedXp),
-            climb: climb(savedXp),
+            climbs: climbs(savedXp),
+            cvars: { wc3_save_xp: '1' },
             modules: ['sqlite']
           }
         ]
+      },
+      {
+        id: 'rate',
+        name: 'XP rate',
+        description: 'How much XP each level needs.',
+        choices: xpRates.map(({ id, name, multiplier }) => ({
+          id,
+          name,
+          description: {
+            normal: 'Each level needs the XP War3FT sets.',
+            double: 'Each level needs half the XP, so players level up twice as fast.'
+          }[id],
+          cvars: { wc3_xp_multiplier: multiplier.toFixed(1) }
+        }))
+      },
+      {
+        id: 'start',
+        name: 'Start level',
+        description: 'The level each race starts at. With saved XP, a race a player already has XP for keeps it.',
+        choices: startLevels.map(level => ({
+          id: String(level),
+          name: String(level),
+          description: level
+            ? `Each race starts with ${level} skill points to spend.`
+            : 'Each race starts at level 0, with no skills.',
+          cvars: { wc3_start_level: String(level) }
+        }))
       }
     ],
     precache: [
@@ -179,15 +259,31 @@ export const catalog: Plugin[] = [
     name: 'CSDM',
     tier: 1,
     modules: ['fun', 'fakemeta', 'hamsandwich'],
-    description: 'Deathmatch: no rounds, back a second after dying with free guns of your choice. Type /guns in chat.'
+    description: 'Deathmatch: no rounds, back a second after dying with free guns of your choice. Type /guns in chat.',
+    options: [freeForAll]
   },
   {
     id: 'frag16_gungame',
     name: 'GunGame',
     tier: 1,
-    modules: ['fun', 'hamsandwich'],
-    description:
-      'Climb a ladder of 23 weapons, two kills each. A knife kill steals a level; one on the last level wins.'
+    modules: ['fun', 'fakemeta', 'hamsandwich'],
+    description: `Climb a ladder of ${gunLevels + 2} weapons. A knife kill steals a level; one on the last level wins.`,
+    options: [
+      freeForAll,
+      {
+        id: 'kills',
+        name: 'Kills per level',
+        description: 'The kills each gun takes. The grenade and the knife take one each.',
+        default: '2',
+        choices: [1, 2, 3].map(kills => ({
+          id: String(kills),
+          name: String(kills),
+          description: ['A quick race.', 'The usual race.', 'A long race.'][kills - 1] ?? '',
+          tag: `${gunLevels * kills + 2} kills to win`,
+          cvars: { frag16_gg_kills: String(kills) }
+        }))
+      }
+    ]
   },
   { id: 'welcome', name: 'Welcome message', description: 'Greet players in chat when they join.' },
   { id: 'serverinfo', name: 'Server info', description: 'Show the map and player count with /server in chat.' },
@@ -195,7 +291,25 @@ export const catalog: Plugin[] = [
     id: 'ping_kicker',
     name: 'High ping kicker',
     description:
-      'Warn players in chat while their ping is above 200 ms, and kick them if it stays there for 30 seconds. Admins are never kicked.'
+      'Warn players in chat while their ping is above the limit, and kick them if it stays there for 30 seconds. Admins are never kicked.',
+    options: [
+      {
+        id: 'limit',
+        name: 'Ping limit',
+        description: 'The ping above which players are warned, then kicked.',
+        default: '200',
+        choices: [
+          { ping: 150, description: 'Strict: for players near the server.' },
+          { ping: 200, description: 'For most servers.' },
+          { ping: 300, description: 'Lenient: for players far away or on slow connections.' }
+        ].map(({ ping, description }) => ({
+          id: String(ping),
+          name: `${ping} ms`,
+          description,
+          cvars: { frag16_maxping: String(ping) }
+        }))
+      }
+    ]
   }
 ]
 
@@ -209,26 +323,36 @@ const war3Unknown = new Set(['wc3_xp_weap_multiplier', 'wc3_xp_radius'])
 /**
  * War3FT's config as Frag16 Server installs it. Players are told the XP each kill, headshot and assist earns (War3FT
  * keeps that quiet by default), which the web client shows as its XP pop-up, and settings War3FT doesn't have are left
- * out. `saved` turns on saving XP, with its slower levels.
+ * out. `cvars`, the host's choices, replace the values of the lines that set them: War3FT runs its config itself, after
+ * amxx.cfg, so the choices have to be in it.
  */
-export function war3Config(text: string, saved = false): string {
+export function war3Config(text: string, cvars: Readonly<Record<string, string>> = {}): string {
   return text
     .split('\n')
     .filter(line => !war3Unknown.has(line.trim().split(/\s+/)[0] ?? ''))
     .map(line => line.replace(/^(\s*wc3_show_kill_obj\s+)"?0"?(?=\s|$)/, (_, setting: string) => setting + '1'))
     .map(line =>
-      line.replace(/^(\s*wc3_save_xp\s+)"?[01]"?(?=\s|$)/, (_, setting: string) => setting + (saved ? '1' : '0'))
+      line.replace(/^(\s*)(\w+)(\s+)("[^"]*"|\S+)/, (whole, space: string, name: string, gap: string) => {
+        const value = cvars[name]
+        return value === undefined ? whole : space + name + gap + value
+      })
     )
     .join('\n')
 }
 
+/** The console variables the host's choices set for the plugins that are on, as amxx.cfg lines. */
+export function optionCvars({ enabled, plugins, options }: AmxxSettings): string[] {
+  if (!enabled) return []
+  return catalog
+    .filter(plugin => plugins.includes(plugin.id))
+    .flatMap(plugin => Object.entries(choiceCvars(plugin, options)).map(([name, value]) => `${name} ${value}`))
+}
+
 const choose = (setting: PluginOption, value: unknown): string => chosen(setting, value)?.id ?? ''
 
-/** The value a plugin's setting has: the host's choice, or the setting's default. */
-export function option(options: PluginOptions, plugin: string, setting: string): string {
-  const found = catalog.find(p => p.id === plugin)?.options?.find(o => o.id === setting)
-  return found ? choose(found, options[plugin]?.[setting]) : ''
-}
+/** The catalog's plugin with this id. An id the catalog doesn't have gets a plugin with no settings. */
+const fromCatalog = (id: string): Plugin =>
+  catalog.find(plugin => plugin.id === id) ?? { id, name: id, description: '' }
 
 /**
  * A value for every setting in the catalog: the one given where it's one of the setting's choices, else the default.
@@ -386,11 +510,11 @@ export function pluginCvars(rules: Pick<Rules, 'shield' | 'bombTimer'>): string[
 }
 
 /** amxx.cfg, which AMX Mod X runs on every map once its plugins have registered their variables. */
-export function writeAmxxConfig(root: string, rules: Pick<Rules, 'shield' | 'bombTimer'>): void {
+export function writeAmxxConfig(root: string, rules: Pick<Rules, 'shield' | 'bombTimer'>, amxx: AmxxSettings): void {
   // Identify players by name on servers without Steam IDs.
   fs.writeFileSync(
     path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'),
-    ['csstats_rank 0', ...pluginCvars(rules), ''].join('\n')
+    ['csstats_rank 0', ...pluginCvars(rules), ...optionCvars(amxx), ''].join('\n')
   )
 }
 
@@ -405,7 +529,8 @@ export function prepare(
   rules: Rules = defaultRules(),
   maps: readonly string[] = []
 ): string[] {
-  const { enabled, plugins, options } = validateAmxx(settings)
+  const amxx = validateAmxx(settings)
+  const { enabled, plugins, options } = amxx
   if (!enabled) return []
   if (!bundle || !available(bundle))
     throw Error('Required AMX Mod X files are missing. Reinstall Frag16 Server or run npm run build:amxx.')
@@ -465,10 +590,10 @@ export function prepare(
     fs.copyFileSync(path.join(bundle, 'wc3.css'), path.join(root, 'cstrike/wc3.css'))
     const target = path.join(addons, 'amxmodx/configs/war3ft')
     fs.mkdirSync(path.join(target, 'disable'), { recursive: true })
+    const cvars = choiceCvars(fromCatalog('war3ft'), options)
     for (const file of war3Configs) {
       const text = fs.readFileSync(path.join(bundle, 'war3ft', file), 'utf8')
-      const saved = option(options, 'war3ft', 'xp') === 'saved'
-      fs.writeFileSync(path.join(target, file), file === 'war3FT.cfg' ? war3Config(text, saved) : text)
+      fs.writeFileSync(path.join(target, file), file === 'war3FT.cfg' ? war3Config(text, cvars) : text)
     }
   }
   // Plugin lists from an earlier launch would load their plugins again.
@@ -478,10 +603,11 @@ export function prepare(
   if (plugins.includes('zombie_plague')) {
     modules.push(...zombie.modules)
     for (const name of zombie.modules) copy(moduleFile(name), 'amxmodx/modules')
-    zombie.install(root, bundle)
+    const leftOut = pluginSettings(fromCatalog('zombie_plague'), options).flatMap(({ choice }) => choice.without ?? [])
+    zombie.install(root, bundle, leftOut)
   }
   write('amxmodx/configs/modules.ini', [...new Set(modules)].join('\n'))
-  writeAmxxConfig(root, rules)
+  writeAmxxConfig(root, rules, amxx)
   const files = plugins.filter(id => !packs.has(id)).map(id => id + '.amxx')
   for (const file of files) copy(file, 'amxmodx/plugins')
   write('amxmodx/configs/plugins.ini', [rulesPlugin, bloodPlugin, ...files].join('\n'))

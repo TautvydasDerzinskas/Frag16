@@ -1,5 +1,6 @@
 // GunGame's rules, shared by frag16_gungame.sma and its runtime check (checks/check_gungame.sma): the ladder of
-// weapons, the kills each level needs, and what a kill does to the killer's and the victim's levels.
+// weapons, the kills each level needs, and what a kill does to the killer's and the victim's levels. `guns` is the
+// kills a gun level takes, as the host chooses (frag16_gg_kills): 1 to 3.
 #if defined _frag16_gungame_included
 	#endinput
 #endif
@@ -25,11 +26,14 @@ enum
 	GG_WIN        // A knife kill on the last level.
 }
 
-// Kills a level needs: one for the grenade and the knife, two for a gun.
-stock gg_need(level)
+// The kills a gun level takes unless the host chooses otherwise.
+#define GG_GUN_KILLS 2
+
+// Kills a level needs: one for the grenade and the knife, `guns` for a gun.
+stock gg_need(level, guns = GG_GUN_KILLS)
 {
 	if (level >= GG_LEVELS - 1) return 1
-	return 2
+	return guns
 }
 
 // The weapon's name as DeathMsg gives it for a kill on `level` (1 to GG_LEVELS): "ak47", "grenade" for the HE grenade.
@@ -41,7 +45,7 @@ stock gg_kill_name(level, name[], len)
 
 // What a kill with `weapon` (DeathMsg's name) does: changes the killer's `level` and `kills` and the victim's
 // `victimLevel` as it says, and returns GG_NOTHING to GG_WIN.
-stock gg_kill(&level, &kills, &victimLevel, const weapon[])
+stock gg_kill(&level, &kills, &victimLevel, const weapon[], guns = GG_GUN_KILLS)
 {
 	new knife = equal(weapon, "knife")
 	if (level >= GG_LEVELS) return knife ? GG_WIN : GG_NOTHING
@@ -54,7 +58,7 @@ stock gg_kill(&level, &kills, &victimLevel, const weapon[])
 	new name[16]
 	gg_kill_name(level, name, charsmax(name))
 	if (!equal(weapon, name)) return GG_NOTHING
-	if (++kills < gg_need(level)) return GG_KILL
+	if (++kills < gg_need(level, guns)) return GG_KILL
 	level++
 	kills = 0
 	return GG_LEVEL_UP

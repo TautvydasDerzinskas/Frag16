@@ -4,8 +4,9 @@
 //   FRAG16_ENGINE or .cache/dev-server/engine   an installed engine (npm run dev:server installs one)
 //   GAME_DATA_DIR or server-data        the folder holding valve/ and cstrike/
 // The engine is copied to a temporary folder, so a running dev server is not touched. Set CHECK_LOG to a file path
-// to keep the whole server log (the Zombie Plague server's goes to the same path with .zombie added), and
-// CHECK_CONSOLE=xrcon to read the server's output the Windows way (from the engine's log) on another system.
+// to keep the whole server log (each game mode's server goes to the same path with its own ending, such as
+// .zombie-infection), and CHECK_CONSOLE=xrcon to read the server's output the Windows way (from the engine's log) on
+// another system.
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -215,12 +216,21 @@ function modeProblems(log: string, name: string, ready: string): string[] {
   ]
 }
 
-test('Zombie Plague runs and infects a player in a headless server', { skip, timeout: TIMEOUT + 15_000 }, async () => {
-  // Frag16 Server installs Zombie Plague with only the modules it needs.
-  const run = await runChecks(['zombie_plague'], path.join(CHECKS, 'zombie_plague'))
-  if (process.env.CHECK_LOG) fs.writeFileSync(process.env.CHECK_LOG + '.zombie', run.log)
-  assertChecks(run, modeProblems(run.log, 'Zombie Plague', '[Frag16] Zombie Plague 5.0.8 ready'))
-})
+// With either choice of rounds: all seven game modes, or infection alone.
+for (const modes of ['all', 'infection']) {
+  test(
+    `Zombie Plague runs and infects a player in a headless server, with ${modes} rounds`,
+    { skip, timeout: TIMEOUT + 15_000 },
+    async () => {
+      // Frag16 Server installs Zombie Plague with only the modules it needs.
+      const run = await runChecks(['zombie_plague'], path.join(CHECKS, 'zombie_plague'), undefined, {
+        zombie_plague: { modes }
+      })
+      if (process.env.CHECK_LOG) fs.writeFileSync(`${process.env.CHECK_LOG}.zombie-${modes}`, run.log)
+      assertChecks(run, modeProblems(run.log, 'Zombie Plague', '[Frag16] Zombie Plague 5.0.8 ready'))
+    }
+  )
+}
 
 // Frag16 Server's own game modes, each installed with only the modules it needs, against two fake clients.
 for (const [name, plugin, folder] of [

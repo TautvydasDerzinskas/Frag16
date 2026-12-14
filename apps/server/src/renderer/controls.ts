@@ -126,14 +126,16 @@ export function choice<T extends string | number>(
   return root
 }
 
+/** A picture hidden from screen readers, and a caption that says what it shows. */
+export type Picture = { image: SVGSVGElement; caption: string }
+
 /** One choice drawn as a card: its name, a figure beside it, a sentence, and perhaps a picture with a caption. */
 export type Card<T extends string> = {
   value: T
   name: string
   tag?: string
   text: string
-  /** A picture hidden from screen readers, and a caption that says what it shows. */
-  picture?: { image: SVGSVGElement; caption: string }
+  picture?: Picture | undefined
 }
 
 let cardCount = 0
@@ -184,6 +186,15 @@ export function cards<T extends string>(
     node.setAttribute('aria-describedby', described.join(' '))
   })
   return root
+}
+
+/** Swaps the picture and caption of a card that has one for another. */
+export function setPicture(root: HTMLElement, value: string, { image, caption }: Picture): void {
+  const card = [...root.querySelectorAll<HTMLElement>('[role="radio"]')].find(node => node.dataset.value === value)
+  const text = card?.querySelector(':scope > .caption')
+  if (!text) return
+  card?.querySelector(':scope > svg')?.replaceWith(image)
+  text.textContent = caption
 }
 
 export function setChoice(root: HTMLElement, value: string | number, disabled: boolean): void {
