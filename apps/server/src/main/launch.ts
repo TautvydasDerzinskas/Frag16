@@ -54,10 +54,7 @@ export const networkCvars = (listed: boolean): string[] => [
  */
 export const JOINS_PER_ADDRESS = 0
 
-export function writeConfig(
-  root: string,
-  { name, rules, listed }: Pick<Settings, 'name' | 'rules' | 'listed'>
-): void {
+export function writeConfig(root: string, { name, rules, listed }: Pick<Settings, 'name' | 'rules' | 'listed'>): void {
   // Xash executes server.cfg after command-line cvars. Shadow the stock file
   // in our writable overlay so a map change also keeps these settings.
   fs.writeFileSync(
