@@ -320,13 +320,22 @@ What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl
 - **No blur over the game while it's played:** a `backdrop-filter` over the canvas is worked out again with every
   frame the game draws. The HUD (kill feed, notices, banners, awards, radar, FPS counter) and the full screen button
   use a darker glass instead; the menus keep their blur.
+- **New storage for model indices** (`engine/display.ts`): the renderer draws studio models (players, weapons) from
+  index arrays in its own memory, and Emscripten copies each into one reused buffer before the draw (`bufferSubData`).
+  The GPU was usually still drawing the model before from that buffer, so Chrome's Metal backend waited for the GPU to
+  finish all it was given (`waitUntilCompleted`, seen with macOS `sample` on the GPU process): a third of the GPU
+  process's time in a fight, with more waits the more players are on screen. Each copy now gets new storage
+  (`bufferData`). On the fight below at native resolution on a Retina screen with Best, measured back to back: 78 to 97
+  frames a second, frames slower than a 60 Hz refresh from 476 to 25, its slowest 1% from 25 to 16 ms.
 - **What a fight costs** (measured 2026-12-14, a demo of 20 bots fighting on de_dust2, an M1 MacBook Air, Chrome):
   the native client played it at 563 frames a second, ours at about 134, so the server, its plugins and the bots
-  aren't what slows a frame. Almost all our time is WebGL calls, about 10,700 a frame: the renderer emulates OpenGL's
-  `glBegin`/`glEnd` (FWGS `gl2_shim`), and WebGL has no `glMapBufferRange`, so each small primitive re-uploads its
-  vertices and re-binds its attributes, about 16 calls each. More players on screen means more calls. At native
-  resolution on a Retina screen, multisampling took a fight from 116 to 80 frames a second (its slowest 1% from 20 to
-  29 ms), so Best leaves it off; the effects switches cost 3% or less. `gl_vbo 1` halved the calls but was slower.
+  aren't what slows a frame. A frame is about 10,700 WebGL calls: the renderer emulates OpenGL's `glBegin`/`glEnd`
+  (FWGS `gl2_shim`), and WebGL has no `glMapBufferRange`, so each small primitive re-uploads its vertices and re-binds
+  its attributes, about 16 calls each. Chrome's trace shows the page waiting most of a frame for its GPU process,
+  which runs the calls, but their number isn't what holds it up: merging the primitives into a seventh of the draws
+  (a test, not shipped) left the GPU process as busy and made the page slower. At native resolution on a Retina
+  screen, multisampling took a fight from 116 to 80 frames a second (its slowest 1% from 20 to 29 ms), so Best leaves
+  it off; the effects switches cost 3% or less. `gl_vbo 1` halved the calls but was slower.
 - **Developer mode stays on** (`-dev 1`): the loading screen waits for lines only that mode prints
   (`client connected at`, `SKY:`), at every map change too.
 
