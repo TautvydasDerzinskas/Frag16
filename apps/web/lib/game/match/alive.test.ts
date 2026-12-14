@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { aliveCount, pips, PIPS_COUNTED, PIPS_THIN } from "./alive";
+import { type Moment, previewPlayers, previewState } from "./preview";
 import type { TeamName } from "./messages";
 import { apply, initialState, type MatchState } from "./state";
 import { SLOTS } from "./zombie";
@@ -121,5 +122,24 @@ describe("a team's pips beside its score", () => {
       { lit: 2, out: 1, count: null, thin: false },
       { lit: 2, out: 0, count: null, thin: false },
     ]);
+  });
+});
+
+describe("in the HUD preview", () => {
+  const count = (moment: Moment) => {
+    const s = previewState(moment, 100_000);
+    return aliveCount(s.players, s.zombie, previewPlayers(moment));
+  };
+
+  it("puts out the pips of the players the kill feed shows dying", () => {
+    expect(count("classic")).toEqual({ zombie: false, T: { alive: 1, players: 1 }, CT: { alive: 3, players: 3 } });
+    expect(count("killFeed")).toEqual({ zombie: false, T: { alive: 0, players: 1 }, CT: { alive: 1, players: 3 } });
+    expect(count("dead").CT).toEqual({ alive: 2, players: 3 });
+  });
+
+  it("fills both teams, so each side's count joins its pips", () => {
+    const full = count("fullTeams");
+    expect(full).toEqual({ zombie: false, T: { alive: 11, players: 16 }, CT: { alive: 14, players: 16 } });
+    expect(pips(full.T)).toEqual({ lit: 11, out: 5, count: 11, thin: true });
   });
 });

@@ -35,6 +35,22 @@ export const PREVIEW_PLAYERS: PlayerInfo[] = [
   { index: 7, name: "Moss", ping: 60, loss: 0, me: false, spectator: false, model: "sas" },
   { index: 8, name: "Viper", ping: 35, loss: 0, me: false, spectator: false, model: "leet" },
 ];
+/** The full teams moment's other 28 players, in the slots left (1 to 32): 16 a side, so each side's count shows. */
+const CROWD_T = 15;
+const CROWD: PlayerInfo[] = Array.from({ length: 32 }, (_, i) => i + 1)
+  .filter((index) => !PREVIEW_PLAYERS.some((p) => p.index === index))
+  .map((index, i) => ({
+    index,
+    name: `Recruit ${i + 1}`,
+    ping: 30 + i,
+    loss: 0,
+    me: false,
+    spectator: false,
+    model: i < CROWD_T ? "terror" : "urban",
+  }));
+/** The game's player list in a moment. */
+export const previewPlayers = (moment: Moment): PlayerInfo[] =>
+  moment === "fullTeams" ? [...PREVIEW_PLAYERS, ...CROWD] : PREVIEW_PLAYERS;
 
 /** The camera the preview's radar turns with: at the map's middle, facing north. */
 export const PREVIEW_VIEW: View = { x: 0, y: 0, z: 0, yaw: 90 };
@@ -42,6 +58,7 @@ export const PREVIEW_VIEW: View = { x: 0, y: 0, z: 0, yaw: 90 };
 export const MOMENTS = {
   classic: "Classic round",
   killFeed: "Kill feed: a team kill, your headshot, a fall",
+  fullTeams: "Full teams: 16 a side, some down",
   noticeMoney: "Notice: not enough money",
   noticeBuyTime: "Notice: buy time is over",
   noticeFire: "Notice: burst fire",
@@ -61,6 +78,7 @@ export const MOMENTS = {
   monsterKill: "Announcer: Monster-Kill",
   godlike: "Announcer: Godlike",
   holyShit: "Announcer: Holy Shit",
+  ludacriss: "Announcer: Ludacriss-Kill, the widest",
   headshot: "Announcer: headshot",
   knife: "Announcer: knife kill",
   lastStanding: "Announcer: last one standing",
@@ -90,6 +108,11 @@ export const MOMENTS = {
 export type Moment = keyof typeof MOMENTS;
 
 const team = (player: number, t: "T" | "CT"): Message => ({ name: "TeamInfo", data: { player, team: t } });
+// The server marks a player dead on the scoreboard as they die (the alive count beside the clock reads it).
+const down = (player: number): Message => ({
+  name: "ScoreAttrib",
+  data: { player, dead: true, bomb: false, vip: false },
+});
 const slot = (index: number, value: number): Message => ({ name: "StatusValue", data: { index, value } });
 const infect = (killer: number, victim: number): Message => ({
   name: "DeathMsg",
@@ -253,9 +276,29 @@ function script(moment: Moment): [Message[], Message[]] {
         [...base, human],
         [
           { name: "DeathMsg", data: { killer: 8, victim: 7, headshot: false, weapon: "m4a1" } },
+          down(7),
           { name: "DeathMsg", data: { killer: PREVIEW_ME, victim: 3, headshot: true, weapon: "deagle" } },
+          down(3),
           { name: "DeathMsg", data: { killer: 0, victim: 8, headshot: false, weapon: "worldspawn" } },
+          down(8),
         ],
+      ];
+    case "ludacriss":
+      // Beside the kill that made it, in the feed: the widest announcement against the feed's widest kind of row.
+      return [
+        [...base, human],
+        [{ name: "DeathMsg", data: { killer: 8, victim: 3, headshot: true, weapon: "m4a1" } }, down(3)],
+      ];
+    case "fullTeams":
+      // 16 a side: five Terrorists down and two Counter-Terrorists.
+      return [
+        [
+          ...base,
+          human,
+          ...CROWD.map((p, i) => team(p.index, i < CROWD_T ? "T" : "CT")),
+          ...[0, 2, 4, 6, 8, CROWD_T + 1, CROWD_T + 3].map((i) => down(CROWD[i]!.index)),
+        ],
+        [],
       ];
     case "noticeMoney":
     case "noticeBuyTime":
@@ -302,6 +345,7 @@ function script(moment: Moment): [Message[], Message[]] {
         [...base, human],
         [
           { name: "DeathMsg", data: { killer: 3, victim: PREVIEW_ME, headshot: true, weapon: "ak47" } },
+          down(PREVIEW_ME),
           { name: "SpecHealth2", data: { health: 100, player: 7 } },
           { name: "SpecHealth", data: { health: 64 } },
           ...voteKick(VOTE_KICK_STATES[moment]),
@@ -448,6 +492,7 @@ const SHOUTS: Partial<Record<Moment, string>> = {
   monsterKill: "Ghost: Monster-Kill!",
   godlike: "Moss: Godlike!",
   holyShit: "Ghost: Holy Shit!",
+  ludacriss: "Viper: Ludacriss-Kill",
   headshot: "::HEADSHOT::\nYou Owned Ghost !!",
   knife: "Moss caught Ghost by surprise!",
   lastStanding: "3 T vs 1 CT | It's up to Moss with 42 HP",
@@ -534,3 +579,20 @@ export function previewState(moment: Moment, now: number): MatchState {
 
 export const isMoment = (value: string | undefined): value is Moment =>
   value !== undefined && Object.hasOwn(MOMENTS, value);
+
+/**
+ * The game picture the preview draws on: the page's own stand-in, or a screen's size in CSS pixels, shown smaller to
+ * fit, so the HUD grows as it does on that screen (lib/game/hudSize.ts).
+ */
+export type Picture = "fit" | "phone" | "hd" | "fullHd" | "uhd";
+export type PictureSize = { label: string; width?: number; height?: number };
+export const PICTURES: Readonly<Record<Picture, PictureSize>> = {
+  fit: { label: "Fit the page" },
+  phone: { label: "Phone, 844 × 390", width: 844, height: 390 },
+  hd: { label: "1280 × 720", width: 1280, height: 720 },
+  fullHd: { label: "1920 × 1080", width: 1920, height: 1080 },
+  uhd: { label: "3840 × 2160", width: 3840, height: 2160 },
+};
+
+export const isPicture = (value: string | undefined): value is Picture =>
+  value !== undefined && Object.hasOwn(PICTURES, value);

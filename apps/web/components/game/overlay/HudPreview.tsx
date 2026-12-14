@@ -4,8 +4,9 @@
 // Picking a moment plays its messages again, so its banner and feed show from the start. Game pictures come from the
 // dev content server (tools/dev-content): its game files, then the dev game server's own. It renders only in the
 // browser: every moment depends on the time it's shown at. The admin moments open the command bar, which takes its keys
-// here as it does in the game (lib/game/match/adminBar); its commands go nowhere.
-import { useEffect, useMemo, useState } from "react";
+// here as it does in the game (lib/game/match/adminBar); its commands go nowhere. A picture size lays the game out at a
+// screen's size and shows it smaller, so the HUD grows as it would there (design/hud-scale-alive.html).
+import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type { FrameCounter } from "@/lib/game/engine/frames";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { ViewSource } from "@/lib/game/engine/view";
@@ -14,10 +15,13 @@ import { type Bar, barKey, barView, CLOSED_BAR, openBar } from "@/lib/game/match
 import {
   MOMENTS,
   type Moment,
+  type Picture,
+  PICTURES,
   PREVIEW_ME,
   PREVIEW_PLAYERS,
   PREVIEW_VIEW,
   previewBar,
+  previewPlayers,
   previewState,
 } from "@/lib/game/match/preview";
 import { MatchStore } from "@/lib/game/match/store";
@@ -27,11 +31,11 @@ import { AdminBar } from "./AdminBar";
 import { Hud } from "./Hud";
 import { TextMenu } from "./Menus";
 import { RadioCard } from "./RadioCard";
+import { useHudSize } from "./useHudSize";
 import { ZombieShop } from "./ZombieShop";
 import overlay from "./Overlay.module.scss";
 import css from "./HudPreview.module.scss";
 
-const players: PlayerSource = { read: () => PREVIEW_PLAYERS };
 // A still camera for the radar, and a steady frame rate for the FPS counter.
 const view: ViewSource = { read: () => PREVIEW_VIEW };
 const frames: FrameCounter = { drew: () => {}, tick: () => {}, fps: () => 62 };
@@ -57,8 +61,38 @@ function PreviewShop({ store, pictures }: { store: MatchStore; pictures: ReturnT
   );
 }
 
-export function HudPreview({ initial, content }: { initial: Moment; content: string }) {
+/** How much smaller than its picture the game shows, to fit the stage's width; 1 for the page's own stand-in. */
+function useFit(stage: RefObject<HTMLElement | null>, width: number | undefined): number {
+  const [fit, setFit] = useState(1);
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || !width) return setFit(1);
+    const measure = () => setFit(el.clientWidth / width);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [stage, width]);
+  return fit;
+}
+
+export function HudPreview({
+  initial,
+  content,
+  picture: firstPicture = "fit",
+}: {
+  initial: Moment;
+  content: string;
+  picture?: Picture;
+}) {
   const [moment, setMoment] = useState(initial);
+  const players: PlayerSource = useMemo(() => ({ read: () => previewPlayers(moment) }), [moment]);
+  const [picture, setPicture] = useState<Picture>(firstPicture);
+  const size = PICTURES[picture];
+  const stage = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const fit = useFit(stage, size.width);
+  useHudSize(overlayRef);
   const [store, setStore] = useState<MatchStore | null>(null);
   const [bar, setBar] = useState<Bar>(() => previewBar(initial) ?? CLOSED_BAR);
   const pictures = useMemo(
@@ -91,14 +125,14 @@ export function HudPreview({ initial, content }: { initial: Moment; content: str
       const step = barKey(
         bar,
         { code: e.code, key: e.key, shift: e.shiftKey, caretAtEnd: !box || box.selectionEnd === box.value.length },
-        barView(s.admin, PREVIEW_PLAYERS, s.players),
+        barView(s.admin, previewPlayers(moment), s.players),
       );
       if (step.take) e.preventDefault();
       setBar(step.bar);
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [bar, store]);
+  }, [bar, store, moment]);
   return (
     <main className={css.page}>
       <h1 className={css.title}>HUD preview</h1>
@@ -115,24 +149,52 @@ export function HudPreview({ initial, content }: { initial: Moment; content: str
           </button>
         ))}
       </div>
-      <div className={css.stage}>
-        {store && (
-          <div className={overlay.overlay}>
-            <Hud
-              store={store}
-              me={PREVIEW_ME}
-              players={players}
-              pictures={pictures}
-              command={() => {}}
-              onAdmin={() => setBar((b) => openBar(b, store.get().admin?.role ?? "none"))}
-              view={view}
-              frames={frames}
-              fps
-            />
-            <PreviewShop store={store} pictures={pictures} />
-            {bar.open && <AdminBar store={store} players={players} bar={bar} onStep={(step) => setBar(step.bar)} />}
+      <div className={css.moments} role="group" aria-label="Picture">
+        {(Object.keys(PICTURES) as Picture[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            className={`btn sm ${key === picture ? "primary" : ""}`}
+            aria-pressed={key === picture}
+            onClick={() => setPicture(key)}
+          >
+            {PICTURES[key].label}
+          </button>
+        ))}
+      </div>
+      <div
+        ref={stage}
+        className={css.stage}
+        style={size.width && size.height ? { aspectRatio: `${size.width} / ${size.height}` } : undefined}
+      >
+        <div
+          className={size.width ? css.screen : css.fill}
+          style={
+            size.width && size.height
+              ? ({ inlineSize: size.width, blockSize: size.height, transform: `scale(${fit})` } as CSSProperties)
+              : undefined
+          }
+        >
+          <div ref={overlayRef} className={overlay.overlay}>
+            {store && (
+              <>
+                <Hud
+                  store={store}
+                  me={PREVIEW_ME}
+                  players={players}
+                  pictures={pictures}
+                  command={() => {}}
+                  onAdmin={() => setBar((b) => openBar(b, store.get().admin?.role ?? "none"))}
+                  view={view}
+                  frames={frames}
+                  fps
+                />
+                <PreviewShop store={store} pictures={pictures} />
+                {bar.open && <AdminBar store={store} players={players} bar={bar} onStep={(step) => setBar(step.bar)} />}
+              </>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </main>
   );
