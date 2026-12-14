@@ -1224,7 +1224,8 @@ $announce-widest: 290;
   // gold, our death edged red, a team killer's name in red.
   .feed {
     position: absolute;
-    inset-block-start: hud(12);
+    // Under the full screen button while it shows (--corner-taken, GameScreen.module.scss).
+    inset-block-start: max(hud(12), var(--corner-taken, #{hud(12)}));
     inset-inline-end: hud(14);
     display: grid;
     gap: hud(4);

@@ -44,18 +44,21 @@ import { isVoteKickSlot } from "./voteKick";
 import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
 import { isZombieSlot } from "./zombie";
 
-/** HideWeapon bits the game's HUD obeys. `health` hides the radar and the scenario icon with health and armour. */
-export const HIDE = { health: 8, timer: 16, money: 32 } as const;
+/**
+ * The HideWeapon bit the game's HUD obeys for the parts ours replaces. cs16-client hides its health, armour, clock,
+ * money, scenario icon and radar with it; its own bits for the clock and money (16, 32) do nothing.
+ */
+export const HIDE = { health: 8 } as const;
 /** The game's HUD elements ours replaces that are switched off by their Draw, so the radar can stay. */
-export const STOCK_ELEMENTS: readonly HudElement[] = ["health", "armour", "scenario"];
+export const STOCK_ELEMENTS: readonly HudElement[] = ["health", "armour", "scenario", "timer", "money"];
 
 /**
- * The HideWeapon bits that keep the game's HUD out of the way of ours: its clock and money always. Its health and
- * armour go too unless their Draws are already switched off (`drawsOff`, STOCK_ELEMENTS), since that bit also hides
- * the radar (cs16-client's CHudRadar::Draw), which our HUD doesn't replace.
+ * The HideWeapon bits that keep the game's HUD out of the way of ours: none when its Draws are switched off
+ * (`drawsOff`, STOCK_ELEMENTS). Otherwise the health bit, which takes the game's radar with it (cs16-client's
+ * CHudRadar::Draw), the one part it keeps when ours can't run.
  */
 export function stockHudBits(drawsOff: boolean): number {
-  return HIDE.timer | HIDE.money | (drawsOff ? 0 : HIDE.health);
+  return drawsOff ? 0 : HIDE.health;
 }
 /** Status icons our HUD draws instead of the game. */
 const OUR_ICONS = new Set(["c4", "buyzone", "defuser"]);
@@ -221,7 +224,7 @@ export function attachMatch(booted: Booted): MatchLink {
   const drawsOff = hideHudElements(runtime, STOCK_ELEMENTS);
   if (!drawsOff) console.warn("[game] The game's radar is hidden: its health and armour Draws weren't found.");
   const stockBits = stockHudBits(drawsOff);
-  const hideStock = () => hooks?.inject("HideWeapon", Uint8Array.of(stockBits));
+  const hideStock = () => stockBits && hooks?.inject("HideWeapon", Uint8Array.of(stockBits));
 
   // The game's words for chat, radio and the radio menus, read from its files the first time something needs them.
   const players = playerSource(runtime);

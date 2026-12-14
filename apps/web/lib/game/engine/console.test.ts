@@ -92,6 +92,13 @@ describe("engine console", () => {
     expect(classify("Rookie : the server is full again")).toBeUndefined();
   });
 
+  it("ends the match when the server stops answering, which the engine says only once", () => {
+    expect(classify("[07:01:02] Server connection timed out.")).toEqual({
+      kind: "disconnected",
+      reason: "The server stopped answering.",
+    });
+  });
+
   it("ignores ordinary engine errors that don't stop a join", () => {
     expect(classify("[21:58:24] Error: hpk_maxsize is deprecated, use hpk_max_size")).toBeUndefined();
     expect(

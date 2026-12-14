@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { STOCK_ELEMENTS } from "../match/attach";
 import { HUD_DRAWS, hideHudElements } from "./hudElements";
 import { readCString, type EngineRuntime } from "./runtime";
 
@@ -80,16 +81,21 @@ function fakeRuntime(symbols: Record<string, number>, table: WebAssembly.Table):
   };
 }
 
-/** A client whose HUD has the stock elements' Draws in slots 2, 3 and 4 (each drawing, returning 7) and the radar's in 5. */
+/**
+ * A client whose HUD has the stock elements' Draws in slots 2, 3, 4, 7 and 8 (each drawing, returning 7) and the
+ * radar's in 5.
+ */
 function client() {
-  const table = new WebAssembly.Table({ initial: 8, element: "anyfunc" });
-  for (const slot of [2, 3, 4, 5]) table.set(slot, drawReturning(7));
+  const table = new WebAssembly.Table({ initial: 10, element: "anyfunc" });
+  for (const slot of [2, 3, 4, 5, 7, 8]) table.set(slot, drawReturning(7));
   const symbols = {
     [HUD_DRAWS.health]: 2,
     [HUD_DRAWS.armour]: 3,
     [HUD_DRAWS.scenario]: 4,
     _ZN9CHudRadar4DrawEf: 5,
     [HUD_DRAWS.spectator]: 6,
+    _ZN9CHudTimer4DrawEf: 7,
+    _ZN9CHudMoney4DrawEf: 8,
   };
   return { table, draw: hudCaller(table), rt: fakeRuntime(symbols, table) };
 }
@@ -101,6 +107,14 @@ describe("switching off the game's HUD elements", () => {
     // The HUD's calls through the slots still type-check, and now draw nothing.
     expect([draw(2), draw(3), draw(4)]).toEqual([1, 1, 1]);
     // The radar is left alone.
+    expect(draw(5)).toBe(7);
+  });
+
+  it("switches off all of the game's HUD that ours replaces, its clock and money too, and leaves its radar", () => {
+    // cs16-client hides its clock and money only with the HideWeapon bit that also hides its radar, which stays.
+    const { draw, rt } = client();
+    expect(hideHudElements(rt, STOCK_ELEMENTS)).toBe(true);
+    expect([2, 3, 4, 7, 8].map(draw)).toEqual([1, 1, 1, 1, 1]);
     expect(draw(5)).toBe(7);
   });
 
