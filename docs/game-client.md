@@ -136,6 +136,10 @@ has how it's built and run.
 - **Page:** the web app's game screen, bundled as the play page's is, on a page of its own per join (`game.html`): the
   engine starts once a page. The launcher (`index.html`) gets a join ready and leaves a ticket for the game page in the
   window's `sessionStorage` (`src/renderer/join.ts`); leaving goes back to it, with why the match ended.
+- **Full screen:** the window, not the page, goes full screen as the game page opens and back as the launcher returns
+  (`did-navigate` in `src/main/main.ts`, `isGamePage` in `src/main/scheme.ts`), and goes straight back if anything ends
+  it during a game. The page never asks for full screen, so Esc always reaches the game and holding it does nothing.
+  The Esc menu there has no full screen item and no corner buttons, and adds Quit Frag16 (`app:quit`).
 - **Network:** the game screen's transport (`BridgeTarget` `link`) hands each datagram to the main process, which sends
   it over a UDP socket connected to the server (`src/main/udp.ts`, `links.ts`): a native client's path, with no
   WebSocket and no bridge. A link may open only to a server the player got ready to join. A datagram crosses to the
@@ -328,7 +332,7 @@ opening its console over the game. The player sees ours instead, and goes back t
   it calls the match over. The first reason heard is the one reported, once.
 - **Going back** (`components/game/GameScreen.tsx`): the Left window covers the game at once, over the map's picture
   rather than a shade, so the engine's last picture never shows, and the page goes to the exit's address. Leave
-  server on the pause bar goes there too. Frag16 Server's list of servers opens the play page with `?from=list`, and
+  server in the Esc menu goes there too. Frag16 Server's list of servers opens the play page with `?from=list`, and
   it goes back to the list; from a server's own page, back to that page (`apps/play/src/page/back.ts`). It leaves why
   in the tab's session storage (`frag16.play.left`), and the page there shows it in its toast for 9 s
   (`apps/server/src/renderer/left-note.ts`).
@@ -432,12 +436,28 @@ any server, because they read what the server already sends every client:
   never reach the game. Shift+F and F8 turn the FPS counter on or off. The game's console never opens: its key (`, ~) never reaches the game. Every join also binds C to crouch and V to the report radio
   menu (`engine/startup.ts`): crouching forward on the game's own Ctrl is Ctrl+W, which closes the tab.
 - **Esc in full screen** (`lib/game/fullscreen.ts`): a browser leaves full screen on Esc before the page hears it, so
-  Esc closing the admin bar or a menu, or opening the pause bar, dropped the player out of full screen. Entering full
-  screen from the corner button, Alt+Enter or the pause bar now keeps Esc for the page with the Keyboard Lock API
+  Esc closing the admin bar or a menu, or opening the Esc menu, dropped the player out of full screen. Entering full
+  screen from the corner's Full screen chip, Alt+Enter or the Esc menu now keeps Esc for the page with the Keyboard Lock API
   (Chrome, Edge and Opera on a computer): a press reaches our key handler like any other key, and holding it down for
-  two seconds leaves full screen, as the browser says on the way in. The pause bar frees the mouse as it opens, which
-  Esc no longer does there, and its button reads Exit full screen while full screen. Where Esc can't be kept (Firefox,
-  Safari), full screen ending any way but our own button or Alt+Enter opens the pause bar.
+  two seconds leaves full screen, as the browser says on the way in. The Esc menu frees the mouse as it opens, which
+  Esc no longer does there, and its tile reads Exit full screen while full screen. Where Esc can't be kept (Firefox,
+  Safari), full screen ending any way but our own button or Alt+Enter opens the Esc menu, with a line saying the
+  browser did it (`menuNote` in `lib/game/gameMenu.ts`).
+- **Esc menu** (`components/game/GameMenu.tsx`, `lib/game/gameMenu.ts`; `design/pause-menu.html`, option C): the whole
+  game, HUD included, goes under darkened, blurred glass, with a live line (the round's clock, the score, your health:
+  the match goes on), the server and map, a big Resume, and the rest as tiles: Full screen (Exit full screen while in
+  it), Admin menu for admins, Copy invite link, Leave server, and Quit Frag16 in the desktop app. Each client passes
+  its own extras through `GameScreen`'s `menu` prop: the invite link (frag16.com's `/play/?server=…` from web play and
+  the app, the play page's own address from Frag16 Server) and, in the app, Quit. Focus starts on Resume and stays
+  in the menu, arrows and Tab move it, and keys other than Esc and F2 don't reach the game while it's open. Full
+  screen puts the game back in full screen and takes the mouse in one click, as browsers won't enter full screen on
+  an Esc press. Players who ask for less transparency get the glass without blur, and nothing moves for reduced
+  motion.
+- **Corner chips** (`components/game/CornerButtons.tsx`; `design/pause-menu.html`, corner option 1): while the page
+  isn't full screen, however it got there, the top right corner shows Menu (opens the Esc menu) and Full screen (back
+  into full screen and the game, Alt+Enter), each with its key. Menu stays where the browser has no full screen (an
+  iPhone), and shows only in the match. They hide while the menu is open, dim while the game has the mouse, shrink to
+  their icons in a narrow game, and the HUD's kill feed starts under them. The desktop app shows neither.
 - **Under the clock** one band shows, in our style, what the game and plugins would print over the middle of the
   screen: Ultimate Sounds' announcements (`match/announce.ts`), the game's "bomb planted", and a round's end, its
   result from the game's centre message with StatsX's awards and team numbers from its HUD text (`match/roundEnd.ts`).
@@ -450,8 +470,8 @@ any server, because they read what the server already sends every client:
   The vote itself is the plugin's menu, 1 yes or 2 no.
 - **Admin command bar** (`match/admin.ts`, `match/adminBar.ts`, `overlay/AdminBar.tsx`; `design/admin-menu.html`,
   option C): on servers with Frag16 Server's admin plugin, F2 opens one search box at the top of the screen, and so does the
-  console key (`, ~) for admins (for anyone else it does nothing); the pause bar's
-  Admin menu button and an F2 key in the spectator bar open it too. With nothing typed it lists what the admin may
+  console key (`, ~) for admins (for anyone else it does nothing); the Esc menu's
+  Admin menu tile and an F2 key in the spectator bar open it too. With nothing typed it lists what the admin may
   do: commands (restart the round, a map vote, bots), players, then maps, each map with when it last ran. Typing
   finds any of them; Enter or → opens a player or a map, whose actions sit on letter keys (S slap, Y slay, T/C/P
   move, K kick, B ban, A make a moderator), with a ban's length or a role on digits one level further. V puts maps
@@ -537,7 +557,7 @@ What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl
 - **An opaque canvas** (`engine/display.ts`): the renderer asks for an alpha channel it never reads, which made the
   canvas one the browser blends with the page in every frame. The context also asks for the faster GPU.
 - **No blur over the game while it's played:** a `backdrop-filter` over the canvas is worked out again with every
-  frame the game draws. The HUD (kill feed, notices, banners, awards, radar, FPS counter) and the full screen button
+  frame the game draws. The HUD (kill feed, notices, banners, awards, radar, FPS counter) and the corner's chips
   use a darker glass instead; the menus keep their blur.
 - **New storage for model indices** (`engine/display.ts`): the renderer draws studio models (players, weapons) from
   index arrays in its own memory, and Emscripten copies each into one reused buffer before the draw (`bufferSubData`).

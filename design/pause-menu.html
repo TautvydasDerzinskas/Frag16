@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esc menu: the game under glass</title>
+<meta name="claude:search" content="Four options for the in-game Esc menu that replaces the pause bar in every Frag16 game client (frag16.com web play, Frag16 Server's play page, the desktop app): the game under darkened glass with a menu in the middle, items per client, as working mockups in the Retro Panel theme.">
+<style>
+/* VOICE a product decision: how the Esc menu looks, as four working game screens
+   IDEA Esc in a browser drops full screen; the game should go under glass with one clear way back
+   PICTURE each option is the game screen at true size (1280x800, or a 390x844 phone), scaled to fit; the game drifts behind
+   COLOUR Retro Panel tokens: olive panel #4c5844, accent #c4b550, glass = blur + olive-black shade + scanlines
+   TYPE Verdana bold titles, Tahoma 12px UI, Courier New for maps and links
+   LAYOUT intro + sticky switches, option bands (pitch left, verdict right, mockup below), client table, comparison, findings */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--on-accent:#1e2119;--sel:#958831;--good:#a9c76c;--good-bg:#46553a;--warn:#dca44c;--bad:#d4623f;--team-t:#e0a35f;--team-ct:#8fb6e0;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--title:Verdana,Tahoma,sans-serif;--mono:"Courier New",Courier,monospace;--drop:3px 3px 0 rgb(0 0 0/30%)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 var(--title);letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 var(--title);color:#fff;margin:0}
+h3{font:bold 16px/1.2 var(--title);color:#fff;margin:0 0 6px}
+p{margin:0}
+a{color:var(--accent-text)}
+.lead{max-width:80ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.lead b{color:var(--text)}
+code{font:12.5px var(--mono);color:var(--text)}
+.dock{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 96%,transparent);border-bottom:1px solid var(--lo);box-shadow:0 1px 0 var(--inner-hi);padding:10px max(5vw,16px)}
+.controls{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.ctl{display:flex;align-items:center;gap:8px}
+.ctl>span{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg)}
+.seg button{font:12.5px var(--ui);color:var(--text-2);background:none;border:0;padding:6px 10px;cursor:pointer;min-height:32px}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,a:focus-visible{outline:1px dotted var(--accent-text);outline-offset:-3px}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:12px 32px;align-items:start;margin-bottom:16px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:var(--on-accent);font:bold 17px var(--title);vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:66ch}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.rec{display:inline-block;margin-left:10px;padding:1px 7px;font:bold 11px var(--ui);color:var(--on-accent);background:var(--accent);vertical-align:5px}
+.stage{position:relative;overflow:hidden;background:#000;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);margin-inline:auto}
+.tryit{margin-top:8px;font-size:12.5px;color:var(--muted);text-align:center}
+.findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:16px}
+.find{padding:12px 14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font-size:14px;color:var(--text-2)}
+.find p+p{margin-top:6px}
+.how{display:grid;gap:6px;margin:14px 0 0;padding-left:20px;color:var(--text-2);max-width:96ch}
+.how b{color:var(--text)}
+.cmp-wrap{overflow-x:auto}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel)}
+.cmp th,.cmp td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--row);vertical-align:top}
+.cmp thead th{background:var(--panel-2);color:#fff}
+.cmp td:first-child{font-weight:bold;color:var(--accent-text)}
+.cmp tr.pick td{background:var(--good-bg)}
+.cmp .no{color:var(--dim)}
+.foot{color:var(--muted);font-size:13px;max-width:100ch}
+.foot b{color:var(--text)}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp{font-size:13px}.cmp th,.cmp td{padding:7px 6px}}
+
+/* ===== The game screen, as a mockup ===== */
+.screen{position:absolute;left:0;top:0;transform-origin:0 0;font:12px/1.35 var(--ui);color:var(--text);overflow:hidden;container:screen/inline-size;background:#000}
+.screen button{font:inherit;color:inherit}
+.screen svg{flex:none}
+.screen :focus-visible{outline:2px solid #fff;outline-offset:-2px}
+
+/* The window around the game when it isn't full screen: a browser, or the app's own window */
+.chrome{position:absolute;inset-inline:0;top:0;font:12px system-ui,-apple-system,"Segoe UI",sans-serif;color:#d6d8db;background:#232527;user-select:none}
+.chrome .dots{display:inline-flex;gap:7px;padding:0 14px}
+.chrome .dots i{width:11px;height:11px;border-radius:50%;background:#55585d}
+.chrome.browser{height:74px}
+.chrome .tabs{display:flex;align-items:flex-end;height:38px}
+.chrome .tabs .dots{align-self:center}
+.chrome .tab{display:flex;align-items:center;gap:8px;width:250px;height:30px;padding:0 12px;background:#36393d;border-radius:8px 8px 0 0;white-space:nowrap;overflow:hidden}
+.chrome .tab .lg{color:var(--accent)}
+.chrome .tab .x{margin-left:auto;opacity:.55}
+.chrome .addr{display:flex;align-items:center;gap:14px;height:36px;padding:0 12px;background:#36393d}
+.chrome .nav{display:flex;gap:16px;opacity:.6;font-size:15px}
+.chrome .url{flex:1;height:26px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:13px;background:#232527;color:#e8eaed;white-space:nowrap;overflow:hidden}
+.chrome .url svg{opacity:.6}
+.chrome.app{height:30px;display:flex;align-items:center}
+.chrome.app b{position:absolute;inset-inline:0;text-align:center;font-weight:600;pointer-events:none}
+.view{position:absolute;inset:0;overflow:hidden}
+.wbr .view{top:74px}
+.wap .view{top:30px}
+
+/* The game behind: it keeps going, so it drifts while the stage is on screen */
+.game{position:absolute;left:-3%;top:-3%;width:106%;height:106%;object-fit:cover;display:block;user-select:none}
+@media(prefers-reduced-motion:no-preference){.stage.on .game{animation:drift 7s ease-in-out infinite alternate}}
+@keyframes drift{from{transform:translate(-1.2%,.5%) rotate(-.2deg)}to{transform:translate(1.4%,-.7%) rotate(.25deg)}}
+
+/* The glass: blur and an olive-black shade with the loading view's scanlines; dark only without the blur */
+.glass{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgb(0 0 0/16%) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 46%,rgb(24 28 19/38%) 0%,rgb(8 10 6/72%) 100%);-webkit-backdrop-filter:blur(14px) saturate(.7);backdrop-filter:blur(14px) saturate(.7)}
+.tint .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:repeating-linear-gradient(0deg,rgb(0 0 0/16%) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 46%,rgb(24 28 19/76%) 0%,rgb(8 10 6/90%) 100%)}
+@media(prefers-reduced-motion:no-preference){.glass,.menuroot{animation:fade .16s ease-out}}
+@keyframes fade{from{opacity:0}}
+
+.k{display:inline-block;padding:1px 6px;border-radius:4px;background:rgb(255 255 255/13%);color:var(--text-2);font:bold 10.5px var(--mono);white-space:nowrap}
+.new{display:inline-block;margin-left:8px;padding:1px 5px;font:bold 9px/1.4 var(--ui);font-style:normal;text-transform:uppercase;letter-spacing:.06em;color:var(--on-accent);background:var(--good);vertical-align:2px}
+.mnote{color:var(--text-2);font-size:12px;line-height:1.45}
+.mnote a{color:var(--accent-text)}
+.closed{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);padding:7px 12px;border:0;border-radius:6px;background:rgb(14 16 12/78%);color:#f2f4ee;cursor:pointer;white-space:nowrap}
+.toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:5;padding:8px 14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:var(--drop);color:#fff;white-space:nowrap}
+@container screen (max-width:600px){.k{display:none}}
+
+/* Retro Panel pieces */
+.win{position:absolute;display:flex;flex-direction:column;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:var(--drop),inset 1px 1px 0 var(--inner-hi)}
+.wt{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;background:var(--panel-2);border-bottom:1px solid var(--lo);flex:none}
+.wt b{color:#fff;font:bold 12.5px var(--title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb{display:grid;gap:10px;padding:12px}
+.wf{padding:9px 12px;background:var(--panel-2);border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;padding:0 12px;background:var(--panel-2);color:#fff;white-space:nowrap;cursor:pointer;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.btn:active{border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.btn.primary{font:bold 13px var(--title);color:var(--on-accent);background:var(--accent);border-color:#efe39a #6e6630 #6e6630 #efe39a}
+.lg{color:var(--accent)}
+
+/* Option A: a Retro Panel window */
+.A .win{left:50%;top:50%;transform:translate(-50%,-50%);width:384px}
+.A .wt .map{margin-left:auto;font:12px var(--mono);color:var(--muted);white-space:nowrap}
+.A .wb{gap:6px;padding:14px}
+.A .mi{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 12px;background:var(--panel-2);color:#fff;text-align:left;cursor:pointer;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font-size:13px}
+.A .mi svg{color:var(--accent-text)}
+.A .mi:hover{background:#5e6b55}
+.A .mi:active{border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.A .mi .k{margin-left:auto}
+.A .mi.primary{height:44px;font:bold 15px var(--title);color:var(--on-accent);background:var(--accent);border-color:#efe39a #6e6630 #6e6630 #efe39a}
+.A .mi.primary svg{color:var(--on-accent)}
+.A .mi.primary .k{background:rgb(0 0 0/14%);color:var(--on-accent)}
+.A .sep{display:block;height:2px;margin:4px 0;border-top:1px solid var(--lo);border-bottom:1px solid var(--inner-hi)}
+.A .wf{font-size:11.5px}
+@container screen (max-width:600px){.A .win{width:calc(100% - 24px)}.A .mi{height:42px}}
+
+/* Option B: a big list straight on the glass */
+.B .menuroot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:470px}
+.B .who{display:flex;align-items:center;gap:14px;margin:0 0 18px;padding-left:16px}
+.B .who b{display:block;font:bold 28px/1.1 var(--title);color:#fff;text-shadow:var(--drop);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.B .who span{font:14px var(--mono);color:var(--text-2)}
+.B .list{display:grid;border-block:1px solid rgb(255 255 255/14%)}
+.B .row{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:14px;padding:11px 16px;background:none;border:0;border-bottom:1px solid rgb(255 255 255/7%);text-align:left;cursor:pointer;color:var(--text)}
+.B .row:last-child{border-bottom:0}
+.B .row.gap{margin-top:12px;border-top:1px solid rgb(255 255 255/14%)}
+.B .row svg{color:var(--text-2)}
+.B .row b{display:block;font:bold 17px/1.25 var(--title);color:#fff}
+.B .row small{display:block;margin-top:2px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.B .row small.mono{font:12px var(--mono)}
+.B .row.primary b,.B .row.primary svg{color:var(--accent-text)}
+.B .row:is(:hover,:focus-visible){outline:none;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 26%,transparent),color-mix(in srgb,var(--accent) 3%,transparent))}
+.B .row:is(:hover,:focus-visible)::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
+.B .row:is(:hover,:focus-visible) svg{color:var(--accent-text)}
+.B .mnote{margin:14px 0 0;padding-left:16px}
+@container screen (max-width:600px){.B .menuroot{width:calc(100% - 24px)}.B .who{padding-left:12px}.B .who b{font-size:22px}.B .row{padding:12px}.B .mnote{padding-left:12px}}
+
+/* Option C: a big Resume, the round's numbers, the rest as tiles */
+.C .menuroot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:540px;display:grid;justify-items:center;gap:14px;text-align:center}
+.C .live{display:inline-flex;align-items:center;gap:12px;padding:5px 14px;background:rgb(0 0 0/42%);border-radius:14px;font:12px var(--mono);color:var(--text-2);white-space:nowrap}
+.C .live .dot{width:8px;height:8px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 3px rgb(212 98 63/25%)}
+.C .live b{color:#fff}
+.C .live .t{color:var(--team-t)}
+.C .live .ct{color:var(--team-ct)}
+.C .who b{font:bold 22px var(--title);color:#fff;text-shadow:var(--drop)}
+.C .who span{margin-left:8px;font:14px var(--mono);color:var(--text-2)}
+.C .big{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 14px;width:440px;padding:14px 22px;text-align:left;cursor:pointer;background:var(--accent);color:var(--on-accent);border:2px solid;border-color:#efe39a #6e6630 #6e6630 #efe39a;box-shadow:var(--drop)}
+.C .big svg{grid-row:span 2}
+.C .big .lbl{font:bold 26px/1.1 var(--title)}
+.C .big small{grid-column:2;font-size:12px;opacity:.8}
+.C .big .k{grid-row:1/span 2;grid-column:3;background:rgb(0 0 0/14%);color:var(--on-accent)}
+.C .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;width:100%}
+.C .tile{position:relative;display:grid;justify-items:center;align-content:center;gap:6px;min-height:86px;padding:12px 6px 10px;background:color-mix(in srgb,var(--panel-2) 90%,transparent);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);cursor:pointer;color:#fff;font-size:12px;line-height:1.2}
+.C .tile svg{color:var(--accent-text)}
+.C .tile .k{font-size:9.5px}
+.C .tile .new{position:absolute;top:4px;right:4px;margin:0}
+.C .tile:hover{background:#5e6b55}
+.C .big:focus-visible,.C .tile:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.C .live .dot{animation:blink 1.4s ease-in-out infinite}}
+@keyframes blink{50%{opacity:.3}}
+@container screen (max-width:600px){.C .menuroot{width:calc(100% - 24px)}.C .big{width:100%}.C .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.C .live{gap:8px;padding:5px 10px}.C .live .say{display:none}}
+
+/* Option D: today's bar, in the middle, on glass */
+.D .menuroot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:12px;width:max-content;max-width:calc(100% - 32px)}
+.D .bar{display:flex;align-items:center;gap:10px;padding:7px 8px 7px 12px;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:var(--drop);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.D .logo{display:inline-flex;align-items:center;gap:6px;font:bold 14px var(--title);color:#fff;white-space:nowrap}
+.D .logo b{color:var(--accent)}
+.D .where{color:var(--text-2);white-space:nowrap}
+.D .where b{color:#fff}
+.D .where span{font-family:var(--mono)}
+.D .bar .btn{height:30px}
+.D .mnote{text-align:center;max-width:620px}
+@container screen (max-width:600px){.D .menuroot{width:calc(100% - 24px);justify-items:stretch}.D .bar{flex-direction:column;align-items:stretch;padding:12px}.D .bar .btn{height:40px}.D .logo,.D .where{justify-content:center;text-align:center}}
+/* ===== The corner buttons, outside full screen ===== */
+.screen{--ch:34px}
+.kill{position:absolute;right:10px;top:calc(18px + var(--ch));display:grid;justify-items:end;gap:4px;font:bold 12px var(--ui)}
+.kill.top{top:10px}
+.kill span{display:flex;gap:8px;align-items:center;padding:3px 8px;background:rgb(0 0 0/45%);border-radius:3px;color:#fff;white-space:nowrap}
+.kill .t{color:var(--team-t)}
+.kill .ct{color:var(--team-ct)}
+.kill i{font-style:normal;font-weight:normal;color:var(--text-2)}
+.corner{position:absolute;top:10px;right:10px;z-index:2;display:flex;align-items:center;gap:8px}
+@media(prefers-reduced-motion:no-preference){.corner{transition:opacity .15s}}
+.taken .corner{opacity:.55}
+.taken .corner:hover{opacity:1}
+.corner .cb{cursor:pointer}
+.corner .cb svg{width:18px;height:18px}
+.corner .cb:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.K1 .cb{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px 0 8px;border:0;border-radius:6px;background:rgb(14 16 12/72%);box-shadow:0 6px 18px rgb(0 0 0/35%);color:#f2f4ee;font:bold 12px var(--ui)}
+.K1 .cb .k{background:rgb(255 255 255/14%);color:#f2f4ee}
+.K1 .cb:hover{background:rgb(14 16 12/86%)}
+.K2{--ch:38px}
+.K2 .corner{gap:3px;padding:3px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:var(--drop),inset 1px 1px 0 var(--inner-hi)}
+.K2 .cb{display:flex;align-items:center;gap:7px;height:30px;padding:0 12px 0 9px;background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);color:#fff;font:bold 12px var(--title)}
+.K2 .cb svg{color:var(--accent-text)}
+.K2 .cb:hover{background:#5e6b55}
+.K2 .cb:active{border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.K2 .cb .k{display:none}
+.K3{--ch:38px}
+.K3 .cb{position:relative;display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:8px;background:rgb(14 16 12/72%);box-shadow:0 6px 18px rgb(0 0 0/35%);color:#f2f4ee}
+.K3 .cb svg{width:20px;height:20px}
+.K3 .cb .lab{position:absolute;top:calc(100% + 6px);right:0;display:flex;gap:6px;align-items:center;padding:5px 9px;border-radius:6px;background:rgb(14 16 12/90%);font:bold 12px var(--ui);white-space:nowrap;opacity:0;transform:translateY(-4px);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.K3 .cb .lab{transition:opacity .12s,transform .12s}}
+.K3 .cb:is(:hover,:focus-visible) .lab{opacity:1;transform:none}
+.K3 .cb:hover{background:rgb(14 16 12/86%)}
+.K4 .corner{gap:2px;height:34px;padding:0 4px 0 10px;border-radius:17px;background:rgb(14 16 12/74%);box-shadow:0 6px 18px rgb(0 0 0/35%)}
+.K4 .corner .lg{margin-right:4px}
+.K4 .corner .div{width:1px;height:18px;margin-right:2px;background:rgb(255 255 255/18%)}
+.K4 .cb{display:flex;align-items:center;gap:7px;height:26px;padding:0 10px;border:0;border-radius:13px;background:none;color:#f2f4ee;font:bold 12px var(--ui)}
+.K4 .cb:hover{background:rgb(255 255 255/12%)}
+.K4 .cb .k{display:none}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>Esc menu: the game under glass</h1>
+  <p class="lead">In the browser, Esc takes the game out of full screen: Firefox and Safari do it on every press, and Chrome and Edge do it when Esc is held down. Today the game then shows a <b>small pause bar at the top</b>, while the game carries on, sharp, behind it.</p>
+  <p class="lead">This replaces that bar with <b>one menu for every client</b>: the whole game, HUD included, goes under <b>darkened glass</b>, with the menu in the middle. There are four options below, and they all work: click their items, or press Esc in them. The switches show each client and situation in every option. Items marked <span class="new" style="margin:0">new</span> don't exist today.</p>
+  <p class="lead"><b>Chosen: C, a big Resume with the match going on</b> (2026-12-14), with Full screen as its own item, as asked. Its live line now says <i>The match goes on</i>, since CSDM and GunGame have no rounds.</p>
+  <p class="lead"><b>Chosen: C for the menu, and <a href="#corner-1">glass chips</a> for the corner buttons</b>, Menu and Full screen, shown top right whenever the game isn't full screen.</p>
+  <p class="lead"><b>The desktop app keeps its game full screen.</b> The app's window goes full screen as a game starts and back to how it was on the server list, and nothing in between takes it out: Esc always reaches the game, and holding it does nothing. So the app's menu has no Full screen item and no line under it, and the corner buttons never show there. Pick Desktop app in the switches to see it.</p>
+</div></section>
+
+<div class="dock"><div class="controls" id="controls">
+  <div class="ctl"><span>Client</span><div class="seg" role="group" aria-label="Client" data-ctl="client"><button type="button" data-v="web">frag16.com web play</button><button type="button" data-v="self">Frag16 Server play page</button><button type="button" data-v="app">Desktop app</button></div></div>
+  <div class="ctl"><span>Opened by</span><div class="seg" role="group" aria-label="What opened the menu" data-ctl="state"><button type="button" data-v="left">Full screen ended</button><button type="button" data-v="kept">Esc in full screen</button><button type="button" data-v="window">Esc in a window</button></div></div>
+  <div class="ctl"><span>Player</span><div class="seg" role="group" aria-label="Player" data-ctl="admin"><button type="button" data-v="no">Player</button><button type="button" data-v="yes">Admin</button></div></div>
+  <div class="ctl"><span>Glass</span><div class="seg" role="group" aria-label="Glass" data-ctl="glass"><button type="button" data-v="blur">Blur and dark</button><button type="button" data-v="tint">Dark only</button></div></div>
+  <div class="ctl"><span>Size</span><div class="seg" role="group" aria-label="Preview size" data-ctl="size"><button type="button" data-v="desk">Desktop 1280 × 800</button><button type="button" data-v="phone">Phone 390 × 844</button></div></div>
+  <div class="ctl"><span>After full screen ends</span><div class="seg" role="group" aria-label="What Resume does after full screen ends" data-ctl="resume"><button type="button" data-v="own">Resume, and Full screen as its own item</button><button type="button" data-v="back">Resume goes back to full screen</button></div></div>
+</div></div>
+
+<div id="options"></div>
+
+<section class="band opt" id="corner"><div class="wrap">
+  <h2>The corner buttons, outside full screen</h2>
+  <p class="lead" style="margin-top:8px">Whenever the game isn't full screen, however it got there (Esc, the browser's own controls, Exit full screen), the top right corner shows <b>Menu</b>, which opens C, and <b>Full screen</b>, which puts the game back in full screen and takes the mouse. They replace today's lone Full screen button and hide while the menu is open. The HUD's kill feed stays below them, as it does today. They never show in the desktop app, whose game is always full screen. Pick <b>how the pair looks</b>. Each works: Menu opens the menu, Full screen goes full screen, and Esc comes back out.</p>
+  <div class="controls" id="cornerControls" style="margin-top:14px">
+    <div class="ctl"><span>Menu icon</span><div class="seg" role="group" aria-label="Menu icon" data-ctl="icon"><button type="button" data-v="lines">Three lines</button><button type="button" data-v="pause">Pause bars</button><button type="button" data-v="dots">Three dots</button><button type="button" data-v="reticle">Reticle</button></div></div>
+    <div class="ctl"><span>While the game has the mouse</span><div class="seg" role="group" aria-label="While the game has the mouse" data-ctl="locked"><button type="button" data-v="dim">Show them dimmed</button><button type="button" data-v="hide">Hide them</button><button type="button" data-v="free">(Mouse free)</button></div></div>
+  </div>
+  <p class="foot" style="margin-top:8px">While the game has the mouse, the buttons can't be clicked anyway: the cursor is the game's. Dimmed keeps them where players expect them, as today; hidden keeps the corner clear and brings them back as the mouse comes free (Esc in a window, or switching apps).</p>
+</div></section>
+<div id="corners"></div>
+
+<section class="band opt"><div class="wrap">
+  <h2 style="margin-bottom:14px">What each client puts in the menu</h2>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th>Item</th><th>frag16.com web play</th><th>Frag16 Server play page</th><th>Desktop app</th></tr></thead>
+    <tbody>
+      <tr><td>Resume <span class="k">Esc</span></td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Full screen <span class="k">Alt+Enter</span>, or Exit full screen <span class="k">hold Esc</span> while in it</td><td>Yes; hidden where the browser has no full screen (Safari on iPhone)</td><td>Yes</td><td class="no">No: the game is always full screen</td></tr>
+      <tr><td>Admin menu <span class="k">F2</span></td><td>Admins only, as today</td><td>Admins only</td><td>Admins only</td></tr>
+      <tr><td>Copy invite link <span class="new">new</span></td><td><code>frag16.com/play/?server=…</code></td><td>The play page's own address</td><td><code>frag16.com/play/?server=…</code>, which anyone can open in a browser</td></tr>
+      <tr><td>Leave server</td><td>Back to frag16.com's servers</td><td>Back to Frag16 Server, or to all servers when the list opened it</td><td>Back to the app's server list</td></tr>
+      <tr><td>Quit Frag16 <span class="new">new</span></td><td class="no">No</td><td class="no">No</td><td>Closes the app; <span class="k">⌘Q</span> on a Mac</td></tr>
+      <tr><td>A line under the menu</td><td>After Esc ended full screen: this browser does that; Chrome, Edge and the Frag16 app keep the game in. Links to the app's download</td><td>The same, without the app link</td><td class="no">None: Esc never takes the game out</td></tr>
+      <tr><td>Corner buttons, Menu and Full screen</td><td>While the game isn't full screen</td><td>While the game isn't full screen</td><td class="no">Never: the window stays full screen while you play</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot" style="margin-top:10px">Not in this change: in-game settings (mouse, sound, HUD size). A Settings item would go between Admin menu and Copy invite link once those exist.</p>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2 style="margin-bottom:14px">Side by side</h2>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th>Option</th><th>Look</th><th>Keys</th><th>Room for each client's items</th><th>Phone</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>A Window</td><td>A Retro Panel window, like Couldn't join and the setup window</td><td>Tab and Enter</td><td>Buttons only; the client's line goes in the footer</td><td>Full-width window</td><td>Low</td></tr>
+      <tr><td>B Menu list (my pick)</td><td>A big list right on the glass; each item says what it does</td><td>Arrows and Enter, or Tab</td><td>A line under every item: where Leave goes, which link Copy copies</td><td>Full-width list, big rows to tap</td><td>Low to medium</td></tr>
+      <tr class="pick"><td>C Big Resume (chosen)</td><td>A huge Resume, the round's clock, score and your health above it, the rest as tiles</td><td>Tab and Enter</td><td>Tiles get cramped past five items</td><td>Two columns of tiles</td><td>Medium: reads the HUD's numbers</td></tr>
+      <tr><td>D Today's bar, centred</td><td>The bar you have now, moved to the middle of the glass</td><td>Tab and Enter</td><td>Gets wide: up to six buttons in a row</td><td>Stacked buttons</td><td>Lowest</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot" style="margin-top:12px"><b>My pick was B; C was chosen.</b> My reasoning for B: you asked for the glass, and B puts nothing between the glass and the menu. It reads as the game's own menu rather than a dialog on top of it. The line under each item is what makes it fit each client without more UI: Leave says where it goes, Copy invite link shows the link, and Exit full screen says how. Arrows and Enter work the way players expect in game menus, and on a phone the rows are big enough to tap. If you like C's live line (the round's clock, the score, your health), it fits under B's server name too.</p>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>How it works, in every option</h2>
+  <ol class="how">
+    <li><b>Esc opens it, in every client.</b> It opens in full screen or not, and whenever full screen ends without our own button: Esc in Firefox and Safari, or holding Esc in Chrome and Edge. In the desktop app, Esc only ever opens it. It replaces today's pause bar, and the corner Full screen button hides while it is open.</li>
+    <li><b>One step back into the game.</b> Esc again, or Resume, closes it and takes the mouse. Full screen puts the game back in full screen <i>and</i> takes the mouse, in one click. Browsers won't enter full screen on an Esc press, so Esc on its own resumes in the window. The other switch shows Resume going straight back to full screen instead, with Resume in a window as the second item.</li>
+    <li><b>The match goes on.</b> It's online, so nothing pauses: the glass covers the game and the HUD, and the game keeps moving behind it. That's why the menu leads with the server's name instead of "Paused".</li>
+    <li><b>Keyboard first.</b> Focus starts on Resume and stays inside the menu, always visible. Screen readers hear a dialog named after the server.</li>
+    <li><b>The glass.</b> It's a blur plus an olive-black shade with the loading view's scanlines. Players whose system asks for less transparency get the dark-only version, and there's no fade for reduced motion.</li>
+  </ol>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>What I found</h2>
+  <div class="findings">
+    <div class="find"><h3>Esc already opens a menu</h3><p>It's the pause bar at the top of the screen: Resume, Admin menu, Full screen and Leave server (<code>GameScreen.tsx</code>). The new menu takes its place, opening on the same triggers, so the change is mostly how it looks plus the per-client items.</p></div>
+    <div class="find"><h3>Firefox and Safari take Esc first</h3><p>Chrome and Edge lock Esc to the page in full screen (the Keyboard Lock API, already in <code>lib/game/fullscreen.ts</code>). A press opens our menu and the game stays full screen; holding Esc for two seconds leaves. Firefox and Safari don't have Keyboard Lock, so Esc leaves full screen before the page hears it. The page sees full screen end and opens the menu then. A web page can't do better in those browsers.</p></div>
+    <div class="find"><h3>The app's window holds full screen</h3><p>The desktop app used the browser's full screen too, so holding Esc took its game out. Now the window itself goes full screen when the game page opens, and back when the app returns to its server list (<code>apps/client/src/main/main.ts</code>). The page never asks for full screen there, so Esc always reaches the game, and if anything else ends full screen during a game, the window goes straight back.</p></div>
+    <div class="find"><h3>Esc can't bring full screen back</h3><p>A page may enter full screen only straight after a click or a key press, and browsers don't count an Esc press. The way back is a click on the menu, or Enter or Alt+Enter. That's why Full screen (or Resume, if you pick the other switch) also takes the mouse: one click and you're playing again.</p></div>
+    <div class="find"><h3>One menu covers every client</h3><p>frag16.com web play (<code>apps/browser-client</code>), Frag16 Server's play page (<code>apps/play</code>) and the desktop app (<code>apps/client</code>) all render the web app's <code>GameScreen</code>. The menu is built once there, its items worked out by a small tested function, and each client passes its extras (invite link, Quit) through <code>GameScreen</code>'s props.</p></div>
+    <div class="find"><h3>Blur over the game has a cost</h3><p>A blur behind the menu is worked out again for every frame the engine draws, which is why the corner Full screen button has none. A desktop GPU won't notice, but before shipping I'll check the frame rate with the menu open on your 8 GB Mac, with you playing (not a headless run). If it costs too much, the fallbacks are Dark only (the switch above), or freezing one blurred frame as the menu opens.</p></div>
+  </div>
+</div></section>
+
+<script>
+{
+const PIC = "../docs/assets/readme/play.jpg";
+const CLIENTS = {
+  web: { server: "EU Dust2 Pub", chrome: "browser", url: "frag16.com/play/?server=203.0.113.7:27015", tab: "EU Dust2 Pub · Frag16", invite: "frag16.com/play/?server=203.0.113.7:27015", leave: "Back to frag16.com's servers" },
+  self: { server: "Friday LAN", chrome: "browser", url: "192.168.1.20:8080/servers/main/play/", tab: "Friday LAN · Frag16 Server", invite: "192.168.1.20:8080/servers/main/play/", leave: "Back to Frag16 Server" },
+  app: { server: "EU Dust2 Pub", chrome: "app", tab: "EU Dust2 Pub · Frag16", invite: "frag16.com/play/?server=203.0.113.7:27015", leave: "Back to the app's server list" },
+};
+const MATCH = { map: "de_dust2", players: 14, slots: 22, t: 3, ct: 5, hp: 100 };
+const SIZES = { desk: { w: 1280, h: 800 }, phone: { w: 390, h: 844 } };
+const ctl = { client: "web", state: "left", admin: "no", glass: "blur", size: "desk", resume: "own" };
+let clock = 142;
+
+const ICON = {
+  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
+  expand: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  shrink: '<path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/>',
+  window: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 9h18"/>',
+  shield: '<path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9.5-4.1-1.9-7-5.3-7-9.5V6z"/><path d="M9 12l2 2 4-4"/>',
+  link: '<path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.2 1.2"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.2-1.2"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  door: '<path d="M13 4H5v16h8"/><path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"/>',
+  power: '<path d="M12 3.5v8"/><path d="M6.6 7a7.5 7.5 0 1 0 10.8 0"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+};
+const icon = (k, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const logo = (s) => `<svg class="lg" width="${s}" height="${s}" viewBox="0 0 128 128" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="8"><circle cx="64" cy="64" r="46"/><path d="M64 4v24M64 100v24M4 64h24M100 64h24"/></g><g fill="#fff"><path d="M46 42H57V86H46V54H39V49Z"/><path fill-rule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z"/></g></svg>`;
+const NEW = '<em class="new">new</em>';
+const kbd = (k) => (k ? `<span class="k">${k}</span>` : "");
+const time = () => `${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, "0")}`;
+const client = () => CLIENTS[ctl.client];
+
+/** The menu's items for a client and situation: what the real menu would work out in a pure, tested function. */
+function items(sim) {
+  const c = client();
+  const app = ctl.client === "app";
+  const where = "the browser window";
+  const list = [];
+  if (app) {
+    // The app's game is always full screen: Resume only, nothing about full screen.
+    list.push({ do: "resume", icon: "play", label: "Resume", desc: "Back to the game", key: "Esc", primary: true });
+  } else if (sim.state === "left" && ctl.resume === "back") {
+    list.push({ do: "resumeFull", icon: "play", label: "Resume", desc: "Back to the game, in full screen again", key: "Enter", primary: true });
+    list.push({ do: "resume", icon: "window", label: "Resume in a window", desc: `Keep playing in ${where}`, key: "Esc" });
+  } else {
+    list.push({ do: "resume", icon: "play", label: "Resume", desc: "Back to the game", key: "Esc", primary: true });
+    list.push(
+      sim.state === "kept"
+        ? { do: "exitFull", icon: "shrink", label: "Exit full screen", desc: `Play in ${where}`, key: "Hold Esc" }
+        : { do: "resumeFull", icon: "expand", label: "Full screen", desc: "Back to the game, in full screen", key: "Alt+Enter" },
+    );
+  }
+  if (ctl.admin === "yes") list.push({ do: "admin", icon: "shield", label: "Admin menu", desc: "Kick, ban, change the map", key: "F2" });
+  list.push({ do: "invite", icon: sim.copied ? "check" : "link", label: sim.copied ? "Link copied" : "Copy invite link", desc: c.invite, mono: true, isNew: true });
+  list.push({ do: "leave", icon: "door", label: "Leave server", desc: c.leave, gap: true });
+  if (app) list.push({ do: "quit", icon: "power", label: "Quit Frag16", desc: "Close the app", key: "⌘Q", isNew: true });
+  return list;
+}
+
+/** The line under the menu: why the game left full screen, and the way to keep it. */
+function note(sim) {
+  if (ctl.client === "app" || ctl.size === "phone" || sim.state === "window") return "";
+  if (sim.state === "kept") return `Still in full screen. Hold ${kbd("Esc")} to leave it.`;
+  const keep = ctl.client === "web" ? 'Chrome, Edge and the <a href="#" data-do="getapp">Frag16 app</a> keep the game in.' : "Chrome and Edge keep the game in.";
+  return `This browser takes the game out of full screen on Esc. ${keep}`;
+}
+
+const dialog = (cls) => `class="menuroot ${cls}" role="dialog" aria-modal="true" aria-label="Menu: ${client().server}"`;
+
+const OPTIONS = [
+  {
+    id: "A",
+    name: "A Retro Panel window",
+    pitch: "The menu is a window, like Couldn't join and the setup window: title bar with the server and map, then one button per item, Resume on top in the accent, Leave set apart at the bottom. The client's line sits in the window's footer.",
+    good: ["The same window as every other game screen", "Buttons and shortcuts are plain to see", "Least new styling"],
+    bad: ["A window on glass is two layers: it feels like a dialog, not the game's menu", "No room to say where Leave goes or what Copy copies"],
+    render(sim) {
+      const n = note(sim);
+      return `<section ${dialog("win")}>
+        <div class="wt">${logo(16)}<b>${client().server}</b><span class="map">${MATCH.map}</span></div>
+        <div class="wb">${items(sim).map((it) => `${it.gap ? '<i class="sep"></i>' : ""}<button type="button" class="mi${it.primary ? " primary" : ""}" data-do="${it.do}" title="${it.desc}">${icon(it.icon, 18)}<span>${it.label}</span>${it.isNew ? NEW : ""}${kbd(it.key)}</button>`).join("")}</div>
+        ${n ? `<div class="wf mnote">${n}</div>` : ""}
+      </section>`;
+    },
+  },
+  {
+    id: "B",
+    name: "A menu list on the glass",
+    pick: true,
+    pitch: "No window: the server's name in big type, then a list of big rows straight on the glass. Each row has an icon, the item, and a line saying what it does, with its key at the end. The row under the mouse or the keyboard lights up with the accent bar. Arrows move, Enter picks.",
+    good: ["Shows off the glass; reads as the game's own menu", "Each item explains itself, so client items need no extra UI", "Arrows and Enter, like game menus; big rows on a phone"],
+    bad: ["A new look for the theme: no bevelled window", "More text on screen than A or D"],
+    render(sim) {
+      const n = note(sim);
+      return `<section ${dialog("")}>
+        <header class="who">${logo(42)}<div><b>${client().server}</b><span>${MATCH.map} · ${MATCH.players}/${MATCH.slots} players</span></div></header>
+        <div class="list">${items(sim).map((it) => `<button type="button" class="row${it.primary ? " primary" : ""}${it.gap ? " gap" : ""}" data-do="${it.do}">${icon(it.icon, 22)}<span><b>${it.label}${it.isNew ? NEW : ""}</b><small${it.mono ? ' class="mono"' : ""}>${it.desc}</small></span>${kbd(it.key)}</button>`).join("")}</div>
+        ${n ? `<p class="mnote">${n}</p>` : ""}
+      </section>`;
+    },
+  },
+  {
+    id: "C",
+    name: "A big Resume, the match going on",
+    chosen: true,
+    pitch: "Above the menu, a live line says the match goes on, with the round clock, the score and your health, read from the HUD. Then one huge Resume you can't miss, and every other item as a tile beneath it.",
+    good: ["Resume is impossible to miss", "Says plainly that the match goes on, with your health and the clock", "Tiles are easy to hit with a mouse or a thumb"],
+    bad: ["Tiles get cramped past five items (four at most today)", "Reads the HUD's numbers: more to build and test", "Busier than the others"],
+    render(sim) {
+      const [first, ...rest] = items(sim);
+      const n = note(sim);
+      return `<section ${dialog("")}>
+        <div class="live"><i class="dot"></i><span class="say">The match goes on</span><b data-clock>${time()}</b><span><b class="t">T ${MATCH.t}</b> : <b class="ct">${MATCH.ct} CT</b></span><b>${MATCH.hp} HP</b></div>
+        <div class="who"><b>${client().server}</b><span>${MATCH.map}</span></div>
+        <button type="button" class="big" data-do="${first.do}">${icon("play", 30)}<span class="lbl">${first.label}</span><small>${first.desc}</small>${kbd(first.key)}</button>
+        <div class="tiles">${rest.map((it) => `<button type="button" class="tile" data-do="${it.do}" title="${it.desc}">${icon(it.icon, 22)}<span>${it.label}</span>${kbd(it.key)}${it.isNew ? NEW : ""}</button>`).join("")}</div>
+        ${n ? `<p class="mnote">${n}</p>` : ""}
+      </section>`;
+    },
+  },
+  {
+    id: "D",
+    name: "Today's bar, centred on glass",
+    pitch: "The pause bar you have now, unchanged inside: logo, server and map, then a button per item. It moves from the top edge to the middle, and the glass goes behind it. The client's line sits under the bar.",
+    good: ["Players already know it", "Smallest change"],
+    bad: ["Gets wide with an admin: five buttons in a row", "Small targets for a menu that covers the whole screen", "Nothing says what Copy copies or where Leave goes"],
+    render(sim) {
+      const n = note(sim);
+      return `<div ${dialog("")}>
+        <div class="bar"><span class="logo">${logo(20)}<span>FRAG<b>16</b></span></span><span class="where"><b>${client().server}</b> <span>${MATCH.map}</span></span>
+        ${items(sim).map((it) => `<button type="button" class="btn${it.primary ? " primary" : ""}" data-do="${it.do}" title="${it.desc}">${it.label}${it.isNew ? NEW : ""}</button>`).join("")}</div>
+        ${n ? `<p class="mnote">${n}</p>` : ""}
+      </div>`;
+    },
+  },
+];
+
+const fresh = () => ({ state: ctl.client === "app" ? "kept" : ctl.state, open: true, copied: false, toast: "" });
+const sims = new Map(OPTIONS.map((o) => [o.id, fresh()]));
+
+function chromeOf(sim) {
+  if (ctl.size === "phone" || sim.state === "kept") return "";
+  const c = client();
+  if (c.chrome === "app") return `<div class="chrome app"><span class="dots"><i></i><i></i><i></i></span><b>${c.tab}</b></div>`;
+  return `<div class="chrome browser"><div class="tabs"><span class="dots"><i></i><i></i><i></i></span><span class="tab">${logo(14)}${c.tab}<span class="x">×</span></span></div><div class="addr"><span class="nav"><span>‹</span><span>›</span><span>↻</span></span><span class="url">${icon(ctl.client === "web" ? "lock" : "window", 13)}${c.url}</span></div></div>`;
+}
+
+function mount(option, stage, focusFirst) {
+  const sim = sims.get(option.id);
+  const had = stage.contains(document.activeElement) ? document.activeElement.dataset.do : undefined;
+  const c = client();
+  const chrome = ctl.size === "phone" || sim.state === "kept" ? "" : c.chrome;
+  const screen = document.createElement("div");
+  const taken = option.corner && cornerCtl.locked === "dim";
+  screen.className = `screen ${option.id}${ctl.glass === "tint" ? " tint" : ""}${chrome === "browser" ? " wbr" : chrome === "app" ? " wap" : ""}${taken ? " taken" : ""}${option.corner ? ` ${CHOSEN.id}` : ""}`;
+  const closedSay =
+    ctl.client === "app" && option.corner
+      ? "The app: always full screen, so no corner buttons · press Esc for the menu"
+      : sim.state === "kept" ? "Full screen · press Esc for the menu" : "Press Esc, or click here, for the menu";
+  const hint = `<button type="button" class="closed" data-do="open">${closedSay}</button>`;
+  const closed = !option.corner
+    ? hint
+    : sim.state === "kept"
+      ? KILLS(true) + hint
+      : cornerCtl.locked === "hide"
+        ? KILLS(true)
+        : KILLS(false) + option.corner(sim);
+  screen.innerHTML = `${chromeOf(sim)}<div class="view"><img class="game" src="${PIC}" alt="" draggable="false">${
+    sim.open ? `<div class="glass"></div>${option.render(sim)}` : closed
+  }${sim.toast ? `<div class="toast" role="status">${sim.toast}</div>` : ""}</div>`;
+  stage.replaceChildren(screen);
+  fit(stage);
+  const target = focusFirst ? stage.querySelector(".menuroot [data-do], .closed") : had && stage.querySelector(`[data-do="${had}"]`);
+  target?.focus({ preventScroll: true });
+}
+
+function fit(stage) {
+  const { w, h } = SIZES[ctl.size];
+  const max = Math.min(stage.parentElement.clientWidth, ctl.size === "phone" ? 420 : 1240);
+  const scale = Math.min(1, max / w);
+  stage.style.width = `${w * scale}px`;
+  stage.style.height = `${h * scale}px`;
+  const screen = stage.firstElementChild;
+  screen.style.width = `${w}px`;
+  screen.style.height = `${h}px`;
+  screen.style.transform = `scale(${scale})`;
+}
+
+function toast(option, stage, text) {
+  const sim = sims.get(option.id);
+  sim.toast = text;
+  clearTimeout(sim.toastTimer);
+  sim.toastTimer = setTimeout(() => {
+    sim.toast = "";
+    mount(option, stage, false);
+  }, 2200);
+}
+
+function act(option, stage, what) {
+  const sim = sims.get(option.id);
+  let focusFirst = true;
+  switch (what) {
+    case "open":
+      sim.open = true;
+      break;
+    case "resume":
+      sim.open = false;
+      if (sim.state === "left") sim.state = "window";
+      break;
+    case "resumeFull":
+      sim.open = false;
+      sim.state = "kept";
+      break;
+    case "exitFull":
+      sim.state = "window";
+      break;
+    case "invite":
+      sim.copied = true;
+      focusFirst = false;
+      clearTimeout(sim.copyTimer);
+      sim.copyTimer = setTimeout(() => {
+        sim.copied = false;
+        mount(option, stage, false);
+      }, 1800);
+      break;
+    case "admin":
+      sim.open = false;
+      toast(option, stage, "The admin command bar opens, as it does on F2 today");
+      break;
+    case "leave":
+      toast(option, stage, `Leaves the server: ${client().leave.toLowerCase()}`);
+      focusFirst = false;
+      break;
+    case "quit":
+      toast(option, stage, "Closes the Frag16 app");
+      focusFirst = false;
+      break;
+    case "getapp":
+      toast(option, stage, "Opens frag16.com/downloads/ in a new tab");
+      focusFirst = false;
+      break;
+    default:
+      return;
+  }
+  mount(option, stage, focusFirst);
+}
+
+const root = document.getElementById("options");
+const stages = [];
+for (const option of OPTIONS) {
+  const band = document.createElement("section");
+  band.className = "band opt";
+  band.id = `option-${option.id}`;
+  band.innerHTML = `<div class="wrap"><div class="head"><div><h2><span class="letter">${option.id}</span>${option.name}${option.chosen ? '<span class="rec" style="background:var(--good)">Chosen</span>' : ""}${option.pick ? '<span class="rec">My pick</span>' : ""}</h2><p class="pitch">${option.pitch}</p></div><div class="verdict">${option.good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${option.bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div></div><div class="stage"></div><p class="tryit">Click the items. Esc opens and closes the menu while the mockup has focus.</p></div>`;
+  root.append(band);
+  wire(option, band.querySelector(".stage"));
+}
+
+function wire(option, stage) {
+  stages.push([option, stage]);
+  stage.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-do]");
+    if (!el) return;
+    e.preventDefault();
+    act(option, stage, el.dataset.do);
+  });
+  stage.addEventListener("keydown", (e) => {
+    const sim = sims.get(option.id);
+    if (e.key === "Escape") {
+      e.preventDefault();
+      act(option, stage, sim.open ? "resume" : "open");
+      return;
+    }
+    if (!sim.open || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    // Arrows move through the items, as game menus do (B's list; the others take them too).
+    const all = [...stage.querySelectorAll(".menuroot button[data-do]")];
+    const at = all.indexOf(document.activeElement);
+    const next = e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : (at + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length;
+    e.preventDefault();
+    all[next]?.focus({ preventScroll: true });
+  });
+}
+
+// The corner buttons: four looks for Menu and Full screen, on the game in a window, with C's menu behind Menu.
+const MENU_ICONS = {
+  lines: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  pause: '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>',
+  dots: '<circle cx="5.5" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.9" fill="currentColor" stroke="none"/>',
+  reticle: '<circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/>',
+};
+const cornerCtl = { icon: "lines", locked: "dim" };
+const KILLS = (top) => `<div class="kill${top ? " top" : ""}"><span><b class="t">Viper</b><i>AK-47</i><b class="ct">Orcish Horde</b></span><span><b class="ct">Ghost</b><i>M4A1, headshot</i><b class="t">Raven</b></span></div>`;
+const pair = (inner) => [
+  { do: "open", icon: "menu", label: "Menu", key: "Esc" },
+  { do: "resumeFull", icon: "expand", label: "Full screen", key: "Alt+Enter" },
+].map(inner).join("");
+const CHOSEN = OPTIONS.find((o) => o.chosen);
+const CORNERS = [
+  {
+    id: "K1", n: 1, name: "Glass chips", chosen: true,
+    pitch: "Today's button, grown into a pair: two dark chips, each with its icon, its name and its key. The same shade and shadow as now, no blur behind.",
+    good: ["Closest to what players know", "Names and keys always in view", "Clear on any part of the map"],
+    bad: ["The widest of the four", "Plain: little of the theme in it"],
+    corner: () => `<div class="corner">${pair((b) => `<button type="button" class="cb" data-do="${b.do}" title="${b.label} (${b.key})">${icon(b.icon)}<span>${b.label}</span>${kbd(b.key)}</button>`)}</div>`,
+  },
+  {
+    id: "K2", n: 2, name: "Retro Panel pair",
+    pitch: "The two as bevelled olive buttons in one raised frame, the icons in the accent, like the menu's tiles behind them. Keys show in their tooltips.",
+    good: ["Matches the menu (C's tiles) and the rest of the theme", "Reads as one control"],
+    bad: ["Olive on a sandy map stands out more", "Keys only on hover"],
+    corner: () => `<div class="corner">${pair((b) => `<button type="button" class="cb" data-do="${b.do}" title="${b.label} (${b.key})">${icon(b.icon)}<span>${b.label}</span>${kbd(b.key)}</button>`)}</div>`,
+  },
+  {
+    id: "K3", n: 3, name: "Icons that open out",
+    pitch: "Two dark squares with just their icons. Pointing at one, or tabbing to it, opens its name and key beneath it.",
+    good: ["Smallest over the game", "Still says what each does, on hover and focus"],
+    bad: ["Nothing to read until you point at it", "Leans on the icons being clear"],
+    corner: () => `<div class="corner">${pair((b) => `<button type="button" class="cb" data-do="${b.do}" aria-label="${b.label}">${icon(b.icon, 20)}<span class="lab">${b.label}${kbd(b.key)}</span></button>`)}</div>`,
+  },
+  {
+    id: "K4", n: 4, name: "One bar with the logo",
+    pitch: "A single rounded dark bar: the Frag16 reticle, then Menu and Full screen as text buttons that light up under the pointer.",
+    good: ["Brands the corner, so it reads as ours, not the browser's", "Tidy: one shape"],
+    bad: ["The logo takes room and does nothing", "Keys only on hover"],
+    corner: () => `<div class="corner">${logo(18)}<i class="div"></i>${pair((b) => `<button type="button" class="cb" data-do="${b.do}" title="${b.label} (${b.key})">${icon(b.icon)}<span>${b.label}</span>${kbd(b.key)}</button>`)}</div>`,
+  },
+];
+for (const c of CORNERS) c.render = CHOSEN.render;
+const freshCorner = () => ({ state: ctl.client === "app" ? "kept" : "window", open: false, copied: false, toast: "" });
+for (const c of CORNERS) sims.set(c.id, freshCorner());
+const cornerRoot = document.getElementById("corners");
+for (const option of CORNERS) {
+  const band = document.createElement("section");
+  band.className = "band opt";
+  band.id = `corner-${option.n}`;
+  band.innerHTML = `<div class="wrap"><div class="head"><div><h2><span class="letter">${option.n}</span>${option.name}${option.chosen ? '<span class="rec" style="background:var(--good)">Chosen</span>' : ""}</h2><p class="pitch">${option.pitch}</p></div><div class="verdict">${option.good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${option.bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div></div><div class="stage"></div><p class="tryit">Menu opens the menu, Full screen goes full screen, and Esc opens the menu from either.</p></div>`;
+  cornerRoot.append(band);
+  wire(option, band.querySelector(".stage"));
+}
+const cornerControls = document.getElementById("cornerControls");
+const pressCorner = () => {
+  for (const seg of cornerControls.querySelectorAll("[data-ctl]"))
+    for (const b of seg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(cornerCtl[seg.dataset.ctl] === b.dataset.v));
+};
+pressCorner();
+ICON.menu = MENU_ICONS[cornerCtl.icon];
+cornerControls.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-v]");
+  if (!b) return;
+  cornerCtl[b.closest("[data-ctl]").dataset.ctl] = b.dataset.v;
+  ICON.menu = MENU_ICONS[cornerCtl.icon];
+  pressCorner();
+  stages.filter(([o]) => o.corner).forEach(([option, stage]) => mount(option, stage, false));
+});
+
+const renderAll = () => stages.forEach(([option, stage]) => mount(option, stage, false));
+renderAll();
+addEventListener("resize", () => stages.forEach(([, stage]) => fit(stage)));
+
+// The switches: each sets one thing for every mockup, and starts them all again with the menu open.
+const controls = document.getElementById("controls");
+const press = () => {
+  const app = ctl.client === "app";
+  for (const seg of controls.querySelectorAll("[data-ctl]"))
+    for (const b of seg.querySelectorAll("button")) {
+      const fixed = app && seg.dataset.ctl === "state";
+      b.setAttribute("aria-pressed", String(fixed ? b.dataset.v === "kept" : ctl[seg.dataset.ctl] === b.dataset.v));
+      b.disabled = fixed && b.dataset.v !== "kept";
+      b.title = b.disabled ? "Not in the desktop app: its game is always full screen" : "";
+    }
+};
+press();
+controls.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-v]");
+  if (!b) return;
+  ctl[b.closest("[data-ctl]").dataset.ctl] = b.dataset.v;
+  press();
+  for (const o of OPTIONS) sims.set(o.id, fresh());
+  for (const o of CORNERS) sims.set(o.id, freshCorner());
+  renderAll();
+});
+
+// The game behind drifts only while its mockup is on screen: the blur over it is redone every frame, as in the game.
+const seen = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle("on", e.isIntersecting)));
+stages.forEach(([, stage]) => seen.observe(stage));
+
+// The round's clock in C counts down, as the HUD's does.
+setInterval(() => {
+  clock = clock > 0 ? clock - 1 : 175;
+  for (const e of document.querySelectorAll("[data-clock]")) e.textContent = time();
+}, 1000);
+}
+</script>
+</body>
+</html>
