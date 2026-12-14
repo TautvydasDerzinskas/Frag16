@@ -40,7 +40,8 @@ the site.
 ### Play setup (`lib/game/setup`, `components/game/setup`)
 
 Before joining, the play page opens a window over the map's name (design/play-setup.html, option A): the player
-profile's avatar and name, the spray, the crosshair, a graphics preset and the settings under it, and the FPS counter.
+profile's avatar and name, the spray, the crosshair, mouse sensitivity, a graphics preset and the settings under it,
+the frame rate and brightness (design/picture-settings.html, option A), and the FPS counter.
 Nothing downloads or connects until **Play**, which starts the join with what was chosen. The browser keeps the choices
 in the player profile, read back with Zod part by part.
 
@@ -81,11 +82,15 @@ in the player profile, read back with Zod part by part.
   512 bytes to 256 KB (`HPAK_ENTRY_MIN_SIZE`, `HPAK_ENTRY_MAX_SIZE`); the join leaves out one outside them.
 - **Crosshair:** cs16-client's `cl_crosshair_color`, `cl_crosshair_size`, `cl_crosshair_translucent` and
   `cl_dynamiccrosshair`.
+- **Mouse, brightness and frame rate** (`setup/picture.ts`): cs16-client's `sensitivity` (0.5 to 10, Half-Life's 3 to
+  start), the engine's `brightness` (0 to 2; it rebuilds the lightmaps once, so it lights the world's shadows and not
+  the HUD, and costs nothing per frame), and the frame rate: with the screen (`gl_vsync 1`) or unlimited (see Frame
+  rate). They are taste, so a preset leaves them as they are. Colours and sharpness aren't offered: see Frame rate.
 - **FPS counter:** ours, a tag under the radar (`overlay/FpsCounter.tsx`; `design/hud-fps.html`, option A), not the
   engine's `cl_showfps` text, which sat over the kill feed: every join sets `cl_showfps 0`. Shift+F or F8 turns it on or
   off in game, kept in the player profile. It counts the ticks of the engine's main loop (`Module.postMainLoop`) in
-  which the engine drew, which its WebGL context's `clear` tells (`engine/display.ts`, `engine/frames.ts`): should
-  `gl_vsync` ever be off, a tick that comes sooner than `fps_max` allows draws nothing (see Frame rate below).
+  which the engine drew, which its WebGL context's `clear` tells (`engine/display.ts`, `engine/frames.ts`): with an
+  unlimited frame rate (`gl_vsync 0`), a tick that comes sooner than `fps_max` allows draws nothing (see Frame rate).
 
 ## Targets
 
@@ -308,10 +313,17 @@ any server, because they read what the server already sends every client:
 
 What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl`) and the browser:
 
-- **The main loop follows the screen.** The game's `config.cfg` keeps `gl_vsync 1`, so SDL runs Emscripten's main
-  loop on `requestAnimationFrame` and the engine ignores `fps_max` (`Host_CalcFPS`): every tick draws, and a rate
-  under the screen's means frames take longer than a refresh. With `gl_vsync 0` the loop would run on `setTimeout`,
-  out of step with the screen, and every tick `fps_max` held back would spin for a millisecond (`sleeptime`).
+- **The main loop follows the screen, unless the player picks Unlimited** (`setup/picture.ts`). With the screen,
+  every join sets `gl_vsync 1`, so SDL runs Emscripten's main loop on `requestAnimationFrame` and the engine ignores
+  `fps_max` (`Host_CalcFPS`): every tick draws, and a rate under the screen's means frames take longer than a refresh.
+  Unlimited sets `gl_vsync 0`: the loop runs on `setTimeout`, out of step with the screen, up to the engine's 200
+  frames a second online (`fps_max 0`). Its `sleeptime 0` makes a tick that comes too soon draw nothing at once: with
+  the default 1, the engine sleeps in it, and Emscripten's `nanosleep` spins on the page's thread.
+- **No pass over the finished frame.** Colours (richer, filmic) and sharpness would need one: the engine has no
+  setting for either. Drawing each frame through a small shader of ours (copy the canvas into a texture, draw it back
+  with colours and sharpening) took the fight below at native resolution on a Retina screen with Best from 98–104 to
+  77 frames a second, two runs each, and frames slower than a 60 Hz refresh from 14–71 to 297–324. So the setup
+  doesn't offer them (design/picture-settings.html). Brightness is the engine's own and costs nothing per frame.
 - **No GPU error checks** (`gl_check_errors 0`, at every join): the renderer calls `glGetError` around each pass of
   every scene, ten times a frame, and in Chrome each call waits for the GPU process to finish all it was given. A
   fight gives it more, so the waits grew with the fight.

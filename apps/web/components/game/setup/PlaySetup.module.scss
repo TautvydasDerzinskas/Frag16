@@ -523,9 +523,9 @@
     transition: none;
   }
 
-  // Button groups take the row's width on a phone; switches stay beside their label.
+  // Button groups and sliders take the row's width on a phone; switches stay beside their label.
   @include theme.narrow {
-    &:has(.pick) {
+    &:has(.pick, .slider) {
       grid-template-columns: minmax(0, 1fr);
     }
   }
@@ -648,6 +648,91 @@
 
     &[aria-checked="true"] i {
       left: 22px;
+    }
+  }
+}
+
+// A slider, its value beside it: a sunken groove and a raised accent grip, as the switch.
+.slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  input {
+    width: 132px;
+    height: 20px;
+    margin: 0;
+    background: none;
+    cursor: pointer;
+    appearance: none;
+
+    &::-webkit-slider-runnable-track {
+      box-sizing: border-box;
+      height: 6px;
+      background: var(--bg);
+      @include theme.sunken;
+    }
+
+    &::-moz-range-track {
+      box-sizing: border-box;
+      height: 6px;
+      background: var(--bg);
+      @include theme.sunken;
+    }
+
+    &::-webkit-slider-thumb {
+      box-sizing: border-box;
+      width: 10px;
+      height: 16px;
+      // Centred on the groove's 4 pixels inside its edges.
+      margin-top: -6px;
+      background: var(--accent);
+      appearance: none;
+      @include theme.raised;
+    }
+
+    &::-moz-range-thumb {
+      box-sizing: border-box;
+      width: 10px;
+      height: 16px;
+      border-radius: 0;
+      background: var(--accent);
+      @include theme.raised;
+    }
+
+    &:focus-visible {
+      outline: 1px dotted var(--accent-text);
+      outline-offset: 2px;
+    }
+  }
+
+  output {
+    min-width: 4ch;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    color: var(--text);
+  }
+
+  // The row's width on a phone, and a grip a thumb can hold.
+  @include theme.narrow {
+    display: flex;
+
+    input {
+      flex: 1;
+      width: auto;
+      height: 32px;
+
+      &::-webkit-slider-thumb {
+        width: 16px;
+        height: 24px;
+        margin-top: -10px;
+      }
+
+      &::-moz-range-thumb {
+        width: 16px;
+        height: 24px;
+      }
     }
   }
 }

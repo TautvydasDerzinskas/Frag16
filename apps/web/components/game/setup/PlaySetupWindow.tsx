@@ -1,15 +1,17 @@
 "use client";
 
 // The play setup window (design/play-setup.html, option A): before joining, the player profile playing (its avatar,
-// which edits it, its name and Switch; design/play-profiles.html, flow B), its spray and crosshair, then a graphics
-// preset and the settings under it. A profile that asks for its admin password at each Play asks here. Nothing
+// which edits it, its name and Switch; design/play-profiles.html, flow B), its spray and crosshair, its mouse
+// sensitivity (design/picture-settings.html, option A), then a graphics preset and the settings under it. A profile that asks for its admin password at each Play asks here. Nothing
 // downloads or connects until Play. PlayStart holds what's chosen.
 import Link from "next/link";
 import { type Dispatch, type SetStateAction, useId, useRef, useState } from "react";
+import { SENSITIVITY, showSensitivity, snap } from "@/lib/game/setup/picture";
 import { passwordProblem, type PlayerProfile } from "@/lib/game/setup/profiles";
 import { nameProblem, type PlaySetup } from "@/lib/game/setup/setup";
 import { LogoIcon } from "../../Icons";
 import type { GameServerInfo } from "../GameScreen";
+import { Setting, Slider } from "./controls";
 import { CrosshairPicker, CrosshairPreview, crosshairSummary } from "./CrosshairPicker";
 import { GraphicsSettings } from "./GraphicsSettings";
 import { reopen, useModal } from "./modal";
@@ -216,6 +218,20 @@ export function PlaySetupWindow({
                 onChange={(crosshair) => setSetup((s) => ({ ...s, crosshair }))}
               />
             )}
+            <div className={css.settings}>
+              <div className={css.group}>Controls</div>
+              <Setting label="Mouse sensitivity" hint="How far the view turns for a move of the mouse">
+                <Slider
+                  label="Mouse sensitivity"
+                  min={SENSITIVITY.min}
+                  max={SENSITIVITY.max}
+                  step={SENSITIVITY.step}
+                  value={setup.sensitivity}
+                  onChange={(v) => setSetup((s) => ({ ...s, sensitivity: snap(SENSITIVITY, v) }))}
+                  show={showSensitivity}
+                />
+              </Setting>
+            </div>
           </section>
           <section className={css.section} aria-labelledby={`${id}-graphics`}>
             <h2 className={css.heading} id={`${id}-graphics`}>
