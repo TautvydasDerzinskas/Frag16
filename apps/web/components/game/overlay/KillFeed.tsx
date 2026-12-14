@@ -23,8 +23,21 @@ const TONES: Record<FeedTone, string | undefined> = {
   teamKill: css.teamKill,
 };
 
-/** The game's picture of the weapon, or the skull when it has none for it; the weapon's name until either loads. */
-function Weapon({ weapon, pictures }: { weapon: string; pictures: Pictures | undefined }) {
+/**
+ * The game's picture of the weapon, or the skull when it has none for it; the weapon's name until either loads. GunGame's
+ * level card uses it too, in its own size, with the name beside it (`named` false).
+ */
+export function WeaponPicture({
+  weapon,
+  pictures,
+  className = css.feedPicture,
+  named = true,
+}: {
+  weapon: string;
+  pictures: Pictures | undefined;
+  className?: string;
+  named?: boolean;
+}) {
   const [url, setUrl] = useState<string | undefined>();
   useEffect(() => {
     let live = true;
@@ -37,10 +50,11 @@ function Weapon({ weapon, pictures }: { weapon: string; pictures: Pictures | und
     };
   }, [pictures, weapon]);
   const name = weaponName(weapon);
-  return url ? (
-    <img className={css.feedPicture} src={url} alt={name} title={name} />
+  if (!url) return named ? <span className={css.feedWeapon}>{name}</span> : null;
+  return named ? (
+    <img className={className} src={url} alt={name} title={name} />
   ) : (
-    <span className={css.feedWeapon}>{name}</span>
+    <img className={className} src={url} alt="" />
   );
 }
 
@@ -81,7 +95,7 @@ export function KillFeed({
                 <VirusIcon />
               </span>
             ) : (
-              <Weapon weapon={row.weapon} pictures={pictures} />
+              <WeaponPicture weapon={row.weapon} pictures={pictures} />
             )}
             {row.headshot && (
               <span className={css.headshot} title="Headshot">

@@ -3,13 +3,25 @@
 // Our screens over the running game: the HUD, the scoreboard (Tab), the team and skin pickers, the buy screen (B)
 // and plugin menus, with Zombie Plague's as a shop board, the admin command bar (F2, or ~ for admins) and the chat box
 // (Y, U). One key handler, ahead of the game's, decides which keys are ours (lib/game/match/keys); while the admin bar
-// or the chat box is open, it has the keyboard. The game's console never opens.
+// or the chat box is open, it has the keyboard. The game's console never opens. On CSDM servers B opens the loadout
+// screen in place of the buy screen, and each spawn shows the quick bar with the guns (lib/game/match/csdm).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LIST_COMMAND } from "@/lib/game/match/admin";
 import { type Bar, barKey, type BarStep, barView, CLOSED_BAR, openBar } from "@/lib/game/match/adminBar";
 import type { MatchLink } from "@/lib/game/match/attach";
 import { type BuyTeam, DEFAULT_RULES } from "@/lib/game/match/buy";
 import { type ChatAudience, chatBoxKey, sayCommand } from "@/lib/game/match/chatBox";
+import {
+  gunsCommand,
+  type Loadout,
+  loadoutKey,
+  type LoadoutKey,
+  type LoadoutScreen as Screen,
+  onSpawn,
+  openLoadout,
+  pickGun,
+  QUICK_MS,
+} from "@/lib/game/match/csdm";
 import { grenadeCommand } from "@/lib/game/match/grenades";
 import { isConsoleKey, type KeyContext, routeKey } from "@/lib/game/match/keys";
 import { closeMenu, playing } from "@/lib/game/match/state";
@@ -19,10 +31,13 @@ import { zombieShop } from "@/lib/game/match/zombieShop";
 import { AdminBar } from "./AdminBar";
 import type { FpsToggle } from "./FpsCounter";
 import { Hud } from "./Hud";
+import { LoadoutScreen } from "./Loadout";
+import { QuickBar } from "./ModeHud";
 import { BuyScreen, SkinPicker, TeamPicker, TextMenu } from "./Menus";
 import { RadioCard } from "./RadioCard";
 import { Scoreboard } from "./Scoreboard";
 import { useHudSize } from "./useHudSize";
+import { useShowing } from "./useShowing";
 import { ZombieShop } from "./ZombieShop";
 import css from "./Overlay.module.scss";
 
@@ -40,6 +55,10 @@ type Props = {
   fps: boolean;
   /** Shift+F or F8 turned the counter on or off, for the screen to keep. */
   onFps: (on: boolean) => void;
+  /** The guns we come back with on CSDM servers, as the player profile keeps them; null before any are chosen. */
+  guns: Loadout | null;
+  /** Guns chosen on a CSDM server, for the screen to keep. */
+  onGuns: (guns: Loadout) => void;
 };
 
 /** Our player index, from the game's player list; it doesn't change while connected. */
@@ -63,7 +82,19 @@ const LIST_EVERY_MS = 4000;
 /** How long after an action the bar asks again, for the change it made (a bot more, a player moved). */
 const LIST_AFTER_MS = 600;
 
-export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, onResume, fps, onFps }: Props) {
+export function GameOverlay({
+  link,
+  serverName,
+  map,
+  paused,
+  onPause,
+  adminAsk,
+  onResume,
+  fps,
+  onFps,
+  guns,
+  onGuns,
+}: Props) {
   const { store } = link;
   const me = useMe(link);
   useCamera(link, me);
@@ -98,6 +129,16 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
   const [chat, setChat] = useState<{ audience: ChatAudience; text: string } | null>(null);
   const chatRef = useRef(chat);
 
+  // CSDM: the loadout screen while open, and the spawn whose quick bar was put away. The plugin keeps our guns for the
+  // visit once told (`told`), so it's told only on the first spawn and when they change.
+  const csdm = useMatch(store, (s) => s.csdm);
+  const alive = useMatch(store, (s) => playing(s, me));
+  const [loadout, setLoadout] = useState<Screen | null>(null);
+  const [putAway, setPutAway] = useState<number | null>(null);
+  const told = useRef(false);
+  const quick = useShowing(csdm?.spawnAt ?? null, QUICK_MS) && alive && loadout === null && putAway !== csdm?.spawns;
+  const csdmKeys = csdm ? { screen: loadout, quick, kept: guns } : null;
+
   const admin = hasAdmins ? role : null;
   const context = useRef<KeyContext>({
     menu,
@@ -109,6 +150,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
     grenade,
     voteKick,
     admin,
+    csdm: csdmKeys,
   });
   context.current = {
     menu,
@@ -120,7 +162,10 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
     grenade,
     voteKick,
     admin,
+    csdm: csdmKeys,
   };
+  const csdmRef = useRef({ spawns: csdm?.spawns ?? 0, onGuns });
+  csdmRef.current = { spawns: csdm?.spawns ?? 0, onGuns };
   const pauseRef = useRef({ paused, onPause, onResume });
   pauseRef.current = { paused, onPause, onResume };
   // The FPS counter's last toggle, for its note; the key handler reads the counter's state through a ref.
@@ -238,6 +283,12 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
         fpsRef.current.onFps(on);
         setFpsToggle({ on, at: Date.now() });
       }
+      if (result.loadout !== undefined) setLoadout(result.loadout);
+      if (result.quick === false) setPutAway(csdmRef.current.spawns);
+      if (result.guns) {
+        told.current = true;
+        csdmRef.current.onGuns(result.guns);
+      }
     };
     const onBlur = () => setScores(false);
     window.addEventListener("keydown", onKey, { capture: true });
@@ -314,6 +365,24 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
     return () => clearTimeout(close);
   }, [menu, store]);
 
+  // Each spawn on CSDM: the kept guns go to the plugin the first time, or the loadout screen opens to choose some.
+  const spawned = useRef(0);
+  useEffect(() => {
+    if (!csdm || csdm.spawns === spawned.current) return;
+    spawned.current = csdm.spawns;
+    const next = onSpawn(told.current, guns);
+    if (next.command) {
+      told.current = true;
+      link.command(next.command);
+    }
+    if (next.open) setLoadout(openLoadout(guns));
+  }, [csdm, guns, link]);
+
+  // Dying closes the loadout screen; the guns chosen come with the next spawn.
+  useEffect(() => {
+    if (!alive) setLoadout(null);
+  }, [alive]);
+
   // Leaving the buy zone closes the buy screen, as in the game.
   useEffect(() => {
     if (!buyZone) setBuy((b) => (b.open ? { open: false, first: null } : b));
@@ -327,6 +396,14 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
   const buyItem = (command: string) => {
     run([command]);
     setBuy({ open: false, first: null });
+  };
+  // A click in the loadout screen, as its keys do.
+  const loadoutStep = ({ screen, take }: LoadoutKey) => {
+    setLoadout(screen);
+    if (!take) return;
+    told.current = true;
+    run([gunsCommand(take)]);
+    onGuns(take);
   };
 
   return (
@@ -381,6 +458,16 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
           buy={buyItem}
         />
       )}
+      {loadout && (
+        <LoadoutScreen
+          pictures={link}
+          screen={loadout}
+          choose={(group) => setLoadout({ ...loadout, group })}
+          pick={(index) => loadout.group !== null && loadoutStep(pickGun(loadout, loadout.group, index))}
+          take={() => loadoutStep(loadoutKey(loadout, "Enter", null))}
+        />
+      )}
+      {quick && csdm?.spawnAt != null && <QuickBar guns={guns} at={csdm.spawnAt} />}
       {scores && <Scoreboard store={store} players={link.players} serverName={serverName} map={map} />}
       {bar.open && <AdminBar store={store} players={link.players} bar={bar} onStep={step} />}
     </div>

@@ -299,6 +299,7 @@ const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({
   grenade: null,
   voteKick: false,
   admin: null,
+  csdm: null,
   ...over,
 });
 

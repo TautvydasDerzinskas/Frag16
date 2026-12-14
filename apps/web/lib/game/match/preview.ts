@@ -26,6 +26,8 @@ import {
 import { parseWar3Spec, type War3Award } from "./war3";
 import { VOTE_KICK_SLOTS } from "./voteKick";
 import { SLOTS } from "./zombie";
+import { GUNGAME_SLOTS } from "./gungame";
+import { CSDM_SLOTS, type Loadout, type LoadoutScreen } from "./csdm";
 
 type Message = Parameters<typeof apply>[1];
 
@@ -106,6 +108,13 @@ export const MOMENTS = {
   adminBan: "Admin: how long a ban",
   adminDead: "Admin: dead, F2 in the spectator bar",
   adminCode: "Admin: an invite code",
+  gunGame: "GunGame: level card, Moss leads",
+  gunGameUp: "GunGame: a level gained",
+  gunGameKnife: "GunGame: Moss is on the knife",
+  gunGameWin: "GunGame: Moss wins the race",
+  csdm: "CSDM: just spawned, the quick bar",
+  csdmLoadout: "CSDM: the loadout screen (B)",
+  csdmDead: "CSDM: dead, back in a second",
 } as const;
 export type Moment = keyof typeof MOMENTS;
 
@@ -175,6 +184,26 @@ const ADMIN_SCORES: Message[] = [
   { name: "ScoreInfo", data: { player: 7, frags: 12, deaths: 3, teamId: 2 } },
   { name: "ScoreInfo", data: { player: 8, frags: 3, deaths: 6, teamId: 2 } },
 ];
+
+/** GunGame's ladder by the game's weapon ids, as gungame.inc orders it. */
+const LADDER = [17, 16, 1, 26, 11, 10, 21, 5, 23, 7, 19, 12, 30, 14, 15, 28, 3, 22, 27, 8, 20, 4, 29];
+/** GunGame's slots for a moment: our level and kills on it, and the leader. */
+const gunGame = (g: { level: number; kills?: number; leaderLevel?: number; winner?: number }): Message[] => [
+  slot(GUNGAME_SLOTS.level, g.level),
+  slot(GUNGAME_SLOTS.levels, LADDER.length),
+  slot(GUNGAME_SLOTS.kills, g.kills ?? 0),
+  slot(GUNGAME_SLOTS.need, g.level >= LADDER.length - 1 ? 1 : 2),
+  slot(GUNGAME_SLOTS.weapon, LADDER[g.level - 1]!),
+  slot(GUNGAME_SLOTS.next, LADDER[g.level] ?? 0),
+  slot(GUNGAME_SLOTS.leader, 7),
+  slot(GUNGAME_SLOTS.leaderLevel, g.leaderLevel ?? 19),
+  slot(GUNGAME_SLOTS.winner, g.winner ?? 0),
+];
+
+/** CSDM's guns in the quick bar, and the loadout screen open on the rifles. */
+export const PREVIEW_GUNS: Loadout = { primary: "ak47", pistol: "deagle" };
+export const previewLoadout = (moment: Moment): LoadoutScreen | null =>
+  moment === "csdmLoadout" ? { group: 4, draft: PREVIEW_GUNS } : null;
 
 /** The vote kick's state and value in each dead moment, as the plugin numbers them (votekick.inc). */
 const VOTE_KICK_STATES = { dead: [1, 0], deadWait: [3, 192], deadWar3: [2, 2] } as const;
@@ -337,6 +366,37 @@ function script(moment: Moment): [Message[], Message[]] {
           { name: "SpecHealth2", data: { health: 100, player: 7 } },
           { name: "SpecHealth", data: { health: 64 } },
           ...voteKick([1, 0]),
+        ],
+      ];
+    case "gunGame":
+      return [[...base, human, ...ADMIN_SCORES, ...gunGame({ level: 16, kills: 1 })], []];
+    case "gunGameUp":
+      return [[...base, human, ...ADMIN_SCORES, ...gunGame({ level: 15, kills: 1 })], gunGame({ level: 16 })];
+    case "gunGameKnife":
+      return [
+        [...base, human, ...ADMIN_SCORES, ...gunGame({ level: 16, kills: 1, leaderLevel: 22 })],
+        [slot(GUNGAME_SLOTS.leaderLevel, LADDER.length)],
+      ];
+    case "gunGameWin":
+      return [
+        [...base, human, ...ADMIN_SCORES, ...gunGame({ level: 16, kills: 1, leaderLevel: LADDER.length })],
+        [slot(GUNGAME_SLOTS.winner, 7)],
+      ];
+    case "csdm":
+    case "csdmLoadout":
+      // Back just now, protected for a moment, after two lives.
+      return [
+        [...base, human, ...ADMIN_SCORES, slot(CSDM_SLOTS.spawn, 2)],
+        [slot(CSDM_SLOTS.spawn, 3), slot(CSDM_SLOTS.protect, 1)],
+      ];
+    case "csdmDead":
+      return [
+        [...base, human, ...ADMIN_SCORES, slot(CSDM_SLOTS.spawn, 2)],
+        [
+          { name: "DeathMsg", data: { killer: 3, victim: PREVIEW_ME, headshot: true, weapon: "ak47" } },
+          down(PREVIEW_ME),
+          { name: "SpecHealth2", data: { health: 100, player: 7 } },
+          slot(CSDM_SLOTS.respawn, 1),
         ],
       ];
     case "dead":

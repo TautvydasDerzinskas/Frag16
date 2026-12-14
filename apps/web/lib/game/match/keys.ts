@@ -11,9 +11,11 @@
 //   In the skin step, ↑↓ preview a look and Enter picks it
 //   Shift+F or F8 shows or hides the FPS counter, over anything of ours (F alone stays the flashlight)
 //   Y and U open our chat box, to say to everyone or to the team (chatBox.ts), which then has the keyboard
+//   On CSDM servers B opens the loadout screen in place of the buy screen (csdm.ts), and Enter puts the quick bar away
 import type { Role } from "./admin";
 import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyRules, type BuyTeam, findGroup, findItem } from "./buy";
 import type { ChatAudience } from "./chatBox";
+import { gunsCommand, type Loadout, loadoutKey, type LoadoutScreen, openLoadout } from "./csdm";
 import { keyAllowed } from "./menu";
 import type { Menu } from "./state";
 import { VOTE_KICK_COMMAND } from "./voteKick";
@@ -34,6 +36,11 @@ export type KeyContext = {
   voteKick: boolean;
   /** The player's role on a server that runs Frag16 Server's admins, where F2 opens the command bar; null elsewhere. */
   admin: Role | null;
+  /**
+   * On Frag16 Server's CSDM: the loadout screen while open, whether the quick bar shows, and the guns kept for the
+   * screen to start from. Null on other servers.
+   */
+  csdm: { screen: LoadoutScreen | null; quick: boolean; kept: Loadout | null } | null;
 };
 
 export type KeyResult = {
@@ -55,9 +62,18 @@ export type KeyResult = {
   admin?: true;
   /** Show or hide the FPS counter. */
   fps?: true;
+  /** CSDM's loadout screen as it becomes, null to close it; omitted when unchanged. */
+  loadout?: LoadoutScreen | null;
+  /** CSDM's guns, taken in the loadout screen: the command for them is in `commands`, and they are kept. */
+  guns?: Loadout;
+  /** Put CSDM's quick bar away. */
+  quick?: false;
 };
 
 const CLOSED = { open: false, first: null };
+
+/** Keys besides digits that CSDM's loadout screen answers. */
+const SCREEN_KEYS = new Set(["Escape", "KeyB", "Enter", "NumpadEnter", "Backspace"]);
 
 /**
  * The key that opens the game's console: the one left of 1 on most keyboards, or whichever types ` or ~ in this
@@ -87,8 +103,18 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext, shift = f
     return down ? { take: true, chat: code === "KeyY" ? "all" : "team" } : { take: true };
   if (code === "Tab") return { take: true, scoreboard: down };
   if (code === "F2" && ctx.admin !== null) return down ? openBar : { take: true };
-  if (!down) return { take: digitOf(code) !== null && (ctx.buy.open || ctx.menu !== null) };
+  const screen = ctx.csdm?.screen ?? null;
+  if (!down) return { take: digitOf(code) !== null && (ctx.buy.open || ctx.menu !== null || screen !== null) };
   let digit = digitOf(code);
+
+  // CSDM's loadout screen takes its own keys; the rest still move the player.
+  if (screen) {
+    if (digit === null && !SCREEN_KEYS.has(code)) return { take: false };
+    const { screen: next, take } = loadoutKey(screen, code, digit);
+    return take
+      ? { take: true, loadout: next, guns: take, commands: [gunsCommand(take)] }
+      : { take: true, loadout: next };
+  }
 
   if (ctx.buy.open) {
     if (code === "Escape" || code === "KeyB") return { take: true, buy: CLOSED };
@@ -133,6 +159,8 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext, shift = f
     case "KeyM":
       return { take: true, commands: ["chooseteam"] };
     case "KeyB":
+      // Nothing is for sale on CSDM: B chooses the guns to come back with.
+      if (ctx.csdm) return { take: true, loadout: openLoadout(ctx.csdm.kept), quick: false };
       // Outside a buy zone the server says why it can't open.
       return ctx.buyZone && ctx.team
         ? { take: true, buy: { open: true, first: null } }
@@ -148,6 +176,9 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext, shift = f
       return ctx.grenade ? { take: true, commands: [ctx.grenade] } : { take: false };
     case "KeyK":
       return ctx.voteKick ? { take: true, commands: [VOTE_KICK_COMMAND] } : { take: false };
+    case "Enter":
+    case "NumpadEnter":
+      return ctx.csdm?.quick ? { take: true, quick: false } : { take: false };
     default:
       return { take: false };
   }

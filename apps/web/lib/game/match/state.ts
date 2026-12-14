@@ -12,6 +12,8 @@ import type { Kill } from "./killFeed";
 import type { Notice } from "./notices";
 import { EMPTY_RADAR, type Radar, withBomb, withMark, withoutMark } from "./radar";
 import { applySlot, isInfection, isZombieSlot, type Zombie } from "./zombie";
+import { applyGunGameSlot, type GunGame, isGunGameSlot } from "./gungame";
+import { applyCsdmSlot, type Csdm, isCsdmSlot } from "./csdm";
 
 export type Player = { team: TeamName; frags: number; deaths: number; dead: boolean; bomb: boolean; vip: boolean };
 
@@ -76,6 +78,10 @@ export type MatchState = {
   voteKick: VoteKick | null;
   /** Our role and the admin command bar's lists, from Frag16 Server's admin plugin (see admin.ts); null on servers without it. */
   admin: Admin | null;
+  /** Our level, the leader and the winner, from Frag16 Server's GunGame (see gungame.ts); null on other servers. */
+  gunGame: GunGame | null;
+  /** Our spawns, protection and the wait to come back, from Frag16 Server's CSDM (see csdm.ts); null on other servers. */
+  csdm: Csdm | null;
   /** The latest deaths and infections, oldest first, for the kill feed. */
   kills: readonly Kill[];
   /** The camera of a dead player or a spectator. */
@@ -147,6 +153,8 @@ export const initialState = (): MatchState => ({
   zombie: null,
   voteKick: null,
   admin: null,
+  gunGame: null,
+  csdm: null,
   kills: [],
   spectator: { mode: 0, target: 0, health: {}, war3: {} },
   chat: [],
@@ -376,6 +384,14 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       if (isAdminSlot(index)) {
         const admin = applyAdminSlot(state.admin, value);
         return admin === state.admin ? state : { ...state, admin };
+      }
+      if (isGunGameSlot(index)) {
+        const gunGame = applyGunGameSlot(state.gunGame, index, value, now);
+        return gunGame === state.gunGame ? state : { ...state, gunGame };
+      }
+      if (isCsdmSlot(index)) {
+        const csdm = applyCsdmSlot(state.csdm, index, value, now);
+        return csdm === state.csdm ? state : { ...state, csdm };
       }
       return state.status.values[index] === value
         ? state

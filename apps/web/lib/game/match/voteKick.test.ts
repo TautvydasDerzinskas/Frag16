@@ -36,6 +36,7 @@ const ctx = (voteKick: boolean): KeyContext => ({
   grenade: null,
   voteKick,
   admin: null,
+  csdm: null,
 });
 
 describe("vote kick", () => {
@@ -65,8 +66,8 @@ describe("vote kick", () => {
     expect(isVoteKickSlot(VOTE_KICK_SLOTS.state) && isVoteKickSlot(VOTE_KICK_SLOTS.value)).toBe(true);
     expect(replacedByUs(store, "StatusValue", Uint8Array.of(VOTE_KICK_SLOTS.state, 1, 0))).toBe(true);
     expect(replacedByUs(store, "StatusValue", Uint8Array.of(VOTE_KICK_SLOTS.value, 44, 1))).toBe(true);
-    // 44 is the admins' (admin.ts); the next is no one's.
-    expect(replacedByUs(store, "StatusValue", Uint8Array.of(45, 1, 0))).toBe(false);
+    // 44 is the admins' (admin.ts), 45–53 GunGame's and 54–56 CSDM's; the next is no one's.
+    expect(replacedByUs(store, "StatusValue", Uint8Array.of(57, 1, 0))).toBe(false);
   });
 
   it("shows the button while the server allows a vote, and says why not otherwise", () => {

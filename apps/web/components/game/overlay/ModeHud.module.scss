@@ -1,0 +1,376 @@
+// Frag16 Server's own game modes in the HUD (ModeHud.tsx; design/hud-game-modes.html, option B for each): GunGame's
+// level card, leader and moments under the clock, and CSDM's protection tag, wait to come back and quick bar. The HUD's
+// broadcast look, in its own pixels (hud() in _kit.scss). Only transforms and opacity animate.
+@use "kit" as *;
+
+@layer game-overlay {
+  // ---- The strips: the mode in place of the round clock ----
+  .modeName {
+    font:
+      bold hud(11) Verdana,
+      sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 60%);
+  }
+
+  .leader {
+    display: inline-flex;
+    align-items: center;
+    gap: hud(5);
+    font-size: hud(14);
+
+    svg {
+      inline-size: hud(14);
+      block-size: hud(14);
+      color: var(--accent-text);
+    }
+
+    small {
+      margin-inline-start: hud(2);
+      padding: hud(1) hud(5);
+      border-radius: hud(3);
+      background: rgb(255 255 255 / 12%);
+      font-size: hud(11);
+      color: #fff;
+    }
+  }
+
+  // ---- GunGame's level card, where the money is on other servers ----
+  .levelCard {
+    position: absolute;
+    inset-inline-end: hud(22);
+    inset-block-end: $wallet-end;
+    inline-size: hud(208);
+    padding: hud(9) hud(12) hud(10);
+    border-inline-end: hud(3) solid var(--accent);
+    border-radius: hud(6);
+    background: $hud-bg;
+    text-shadow: none;
+  }
+
+  .levelTop {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .label {
+    font:
+      bold hud(9.5) Verdana,
+      sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 55%);
+  }
+
+  .levelNumber {
+    font:
+      bold hud(26) / 1 Verdana,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+
+    small {
+      font-size: 0.5em;
+      color: rgb(255 255 255 / 55%);
+    }
+  }
+
+  .levelGun {
+    display: flex;
+    align-items: center;
+    gap: hud(8);
+    margin-block-start: hud(6);
+    font:
+      bold hud(16) Verdana,
+      sans-serif;
+    color: var(--accent-text);
+  }
+
+  // The game's weapon picture, white like the kill feed's, at the card's size.
+  .levelPicture {
+    display: block;
+    block-size: hud(18);
+    inline-size: auto;
+    opacity: 0.85;
+  }
+
+  .levelGoal {
+    display: flex;
+    align-items: center;
+    gap: hud(6);
+    margin-block-start: hud(6);
+    font: hud(12) var(--ui);
+    color: rgb(255 255 255 / 80%);
+  }
+
+  .pips {
+    display: flex;
+    gap: hud(4);
+
+    i {
+      inline-size: hud(10);
+      block-size: hud(10);
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 hud(2) var(--accent);
+    }
+
+    .pipOn {
+      background: var(--accent);
+    }
+  }
+
+  // How far up the whole ladder.
+  .levelBar {
+    block-size: hud(3);
+    margin-block-start: hud(8);
+    border-radius: hud(2);
+    background: rgb(255 255 255 / 12%);
+    overflow: hidden;
+
+    i {
+      display: block;
+      block-size: 100%;
+      background: var(--accent);
+      transform: scaleX(var(--progress, 0));
+      transform-origin: left;
+    }
+  }
+
+  .levelNext {
+    margin-block-start: hud(6);
+    padding-block-start: hud(6);
+    border-block-start: hud(1) solid rgb(255 255 255 / 10%);
+    font: hud(11.5) var(--ui);
+    color: rgb(255 255 255 / 60%);
+
+    b {
+      color: #fff;
+    }
+  }
+
+  // ---- GunGame's moments, in the band under the clock ----
+  .pop {
+    --tone: var(--accent-text);
+
+    display: grid;
+    justify-items: center;
+    gap: hud(2);
+    padding: hud(6) hud(16) hud(7);
+    border-block-start: hud(2) solid var(--tone);
+    border-radius: hud(4);
+    background: $hud-bg;
+    text-shadow: none;
+
+    b {
+      font:
+        bold hud(18) Verdana,
+        sans-serif;
+      color: var(--tone);
+    }
+
+    small {
+      font: hud(12) var(--ui);
+      color: rgb(255 255 255 / 75%);
+    }
+  }
+
+  .up {
+    --tone: var(--good);
+  }
+
+  .down {
+    --tone: var(--bad);
+  }
+
+  .knife {
+    --tone: #{$gold};
+  }
+
+  .winner {
+    --tone: #{$gold};
+
+    b {
+      font-size: hud(22);
+    }
+  }
+
+  // ---- CSDM ----
+  // Over health after a spawn.
+  .protected {
+    display: inline-flex;
+    align-items: center;
+    gap: hud(6);
+    padding: hud(3) hud(9);
+    border-radius: hud(4);
+    background: color-mix(in srgb, var(--team-ct) 22%, transparent);
+    box-shadow: inset 0 0 0 hud(1) color-mix(in srgb, var(--team-ct) 60%, transparent);
+    font:
+      bold hud(11) Verdana,
+      sans-serif;
+    color: color-mix(in srgb, var(--team-ct) 45%, #fff);
+    text-shadow: none;
+
+    svg {
+      inline-size: hud(14);
+      block-size: hud(14);
+    }
+  }
+
+  // In the spectator bar while dead.
+  .backIn {
+    display: inline-flex;
+    align-items: baseline;
+    gap: hud(6);
+    color: var(--accent-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Low in the middle at each spawn, clear of the crosshair and of the spectator bar's place.
+  .quick {
+    position: absolute;
+    inset-block-end: clamp(hud(72), 12cqh, hud(96));
+    inset-inline-start: 50%;
+    display: flex;
+    align-items: center;
+    gap: hud(14);
+    padding: hud(8) hud(10) hud(8) hud(14);
+    border-radius: hud(6);
+    background: $hud-bg;
+    white-space: nowrap;
+    text-shadow: none;
+    transform: translateX(-50%);
+  }
+
+  .quickWhat {
+    display: grid;
+
+    small {
+      font:
+        bold hud(9.5) Verdana,
+        sans-serif;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgb(255 255 255 / 55%);
+    }
+
+    b {
+      font:
+        bold hud(14) Verdana,
+        sans-serif;
+    }
+  }
+
+  .quickKey {
+    display: inline-flex;
+    align-items: center;
+    gap: hud(6);
+    font: bold hud(12) var(--ui);
+    color: rgb(255 255 255 / 80%);
+  }
+
+  // The time left to take the guns: a ring that empties.
+  .quickRing {
+    position: relative;
+    inline-size: hud(20);
+    block-size: hud(20);
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 hud(3) rgb(255 255 255 / 14%);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 hud(3) var(--accent);
+    }
+  }
+
+  // ---- CSDM's loadout screen (Loadout.tsx), on the buy screen's parts ----
+  // A gun picked so far.
+  .chosen,
+  .chosen:hover {
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
+    box-shadow: inset 0 0 0 hud(1) var(--accent);
+  }
+
+  // Enter: takes the guns picked so far.
+  .takeGuns {
+    display: flex;
+    align-items: center;
+    gap: hud(8);
+    margin-block-start: hud(6);
+    padding: hud(6) hud(10);
+    border: 0;
+    border-radius: hud(6);
+    background: var(--accent);
+    font:
+      bold hud(12) Verdana,
+      sans-serif;
+    color: var(--on-accent);
+    text-align: start;
+    cursor: pointer;
+
+    kbd {
+      background: rgb(0 0 0 / 18%);
+      color: var(--on-accent);
+    }
+
+    &:focus-visible {
+      outline: hud(2) solid #fff;
+      outline-offset: hud(1);
+    }
+
+    &:disabled {
+      background: rgb(255 255 255 / 10%);
+      color: rgb(255 255 255 / 55%);
+      cursor: default;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .levelCard {
+      animation: mode-in 0.3s ease-out both;
+    }
+
+    .pop {
+      animation: mode-drop 0.3s ease-out both;
+    }
+
+    .quick {
+      animation: quick-in 0.25s ease-out both;
+    }
+
+    .quickRing::after {
+      animation: quick-out var(--quick) linear both;
+    }
+
+    @keyframes mode-in {
+      from {
+        opacity: 0;
+        transform: translateX(hud(16));
+      }
+    }
+
+    @keyframes mode-drop {
+      from {
+        opacity: 0;
+        transform: translateY(hud(-8));
+      }
+    }
+
+    @keyframes quick-in {
+      from {
+        opacity: 0;
+        transform: translate(-50%, hud(10));
+      }
+    }
+
+    @keyframes quick-out {
+      to {
+        opacity: 0;
+        transform: scale(0.4);
+      }
+    }
+  }
+}
