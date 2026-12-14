@@ -49,6 +49,19 @@ describe("join commands", () => {
     expect(hudScale(Number.NaN)).toBe(1);
   });
 
+  it("grows the game's own HUD with ours on a big picture (lib/game/hudSize)", () => {
+    // 2560 × 1440 at one pixel to one: ours draws twice its designed size, and so does the game's.
+    expect(hudScale(1, 2)).toBe(2);
+    // The same picture drawn at 1080p (a pixel ratio of 0.75): the game's HUD still matches ours.
+    expect(hudScale(0.75, 2)).toBe(1.5);
+    // A Retina laptop's 1920 × 1080 window: two pixels per CSS pixel, half again bigger.
+    expect(hudScale(2, 1.5)).toBe(3);
+    expect(hudScale(2.6666667, 1.06)).toBe(2.83);
+    // No size, or none that makes sense, leaves it at the pixel ratio's.
+    expect(hudScale(2, 0)).toBe(2);
+    expect(hudScale(2, Number.NaN)).toBe(2);
+  });
+
   it("tells the server's admin plugin this browser's secret, before connecting", () => {
     const commands = joinCommands({ ...at, adminKey: "Ab3_-xY9Ab3_-xY9Ab3_-x" });
     expect(commands.indexOf('setinfo _oa "Ab3_-xY9Ab3_-xY9Ab3_-x"')).toBeGreaterThanOrEqual(0);

@@ -5,10 +5,13 @@ import { passwordProblem } from "../setup/profiles";
  * The game's HUD scale for a screen of `pixelRatio` device pixels per CSS pixel. The engine renders at the screen's
  * full resolution (vid_highdpi), where its own HUD (ammunition, chat, radio lines, the kill feed) would be drawn pixel
  * for pixel: half the size of ours, which is laid out in CSS pixels, on a Retina screen. Scaled by the pixel ratio,
- * it is drawn on a screen the size of the page, so both HUDs match. Two decimals, as `hud_scale` takes them.
+ * it is drawn on a screen the size of the page, so both HUDs match. Times `size`, the HUD's size for the picture
+ * (lib/game/hudSize.ts), it grows with ours on a big screen. Two decimals, as `hud_scale` takes them.
  */
-export function hudScale(pixelRatio: number): number {
-  return Number.isFinite(pixelRatio) && pixelRatio > 0 ? Math.round(pixelRatio * 100) / 100 : 1;
+export function hudScale(pixelRatio: number, size = 1): number {
+  const ratio = Number.isFinite(pixelRatio) && pixelRatio > 0 ? pixelRatio : 1;
+  const grow = Number.isFinite(size) && size > 0 ? size : 1;
+  return Math.round(ratio * grow * 100) / 100;
 }
 
 /**
