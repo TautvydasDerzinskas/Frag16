@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hudScale, joinCommands, RATE } from "./startup";
+import { HTTP_TIMEOUT, hudScale, joinCommands, RATE } from "./startup";
 
 const at = { name: "Guest42", address: "10.0.0.1:27015" };
 
@@ -23,6 +23,16 @@ describe("join commands", () => {
     expect(before).toContain("bind v radio3");
     // As many updates as the server will send: the default chokes in a crowded fight.
     expect(before).toContain(`rate ${RATE}`);
+  });
+
+  it("gives up on a server's HTTP downloads within seconds, so the server sends a missing file itself", () => {
+    const commands = joinCommands(at);
+    const timeout = commands.indexOf(`http_timeout ${HTTP_TIMEOUT}`);
+    // Set before connecting: the server names its download address as the join starts.
+    expect(timeout).toBeGreaterThan(-1);
+    expect(timeout).toBeLessThan(commands.length - 1);
+    // The engine's own default is 45 seconds a file, which the join's stall watch (90 s) can't wait out twice.
+    expect(HTTP_TIMEOUT).toBeLessThanOrEqual(2);
   });
 
   it("stops the renderer asking the GPU for errors, which stalls every frame it draws", () => {
