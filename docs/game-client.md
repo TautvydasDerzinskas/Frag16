@@ -328,6 +328,13 @@ any server, because they read what the server already sends every client:
   bomb blown or defused, a heat bloom with embers (or a cool blue glow) plays where it was planted, which everyone hears
   (BombDrop), and the radar jolts; the map stays warm round a scorch until the next life (3C). Without motion only the
   warmth and the scorch show.
+  On Zombie Plague (`design/radar-zombie.html`, `radarLook`), whose maps are dark, the daylight picture would glare:
+  humans, the survivor, the dead and spectators see it dark, lit round them and further ahead like a flashlight, which
+  flickers faintly (1B). A zombie (the first one too) sees it through its green night vision: scan lines rolling down,
+  a green rim, glitter twinkling and motes rising; the nemesis through its red one, in blood: splatter in two corners,
+  drips oozing from the top edge, red glitter and a rim beating like a heart (2D). They follow the bridge's role slot,
+  so the look changes as the player is infected and goes back to the torch on death. The marks stay as they are. Each
+  spark, mote and drip moves by transform and opacity alone; without motion they stand still, at half strength.
 - **The radar's TV** (`match/radarTv.ts`, `overlay/RadarTv.tsx`; `design/radar-extras.html`, 4A): between rounds of
   the classic game the radar turns into a small TV, for the dead too. 2.2 s after a round ends (once the bomb's bloom
   has played) it shows the result, then the next round's number (from the score: CS 1.6 sends none, so a draw leaves

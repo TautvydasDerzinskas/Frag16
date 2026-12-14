@@ -5,7 +5,7 @@ import { ANNOUNCE_MS } from "../../../lib/game/match/announce";
 import { ROUND_END_MS } from "../../../lib/game/match/roundEnd";
 import { CHAT_SHOW_MS } from "../../../lib/game/match/chat";
 import { NOTICE_SHOW_MS } from "../../../lib/game/match/notices";
-import { RADAR_SIDE } from "../../../lib/game/match/radar";
+import { RADAR_DRIPS, RADAR_GLITTER, RADAR_MOTES, RADAR_SIDE } from "../../../lib/game/match/radar";
 
 describe("in-game overlay styles", () => {
   const root = join(import.meta.dirname, "../../../../..");
@@ -185,6 +185,38 @@ describe("in-game overlay styles", () => {
     expect(rule(".radarBloom")).toMatch(/opacity:\s*0/);
     expect(rule(".radarEmbers i")).toMatch(/opacity:\s*0/);
     expect(rule(".radarHeat")).not.toMatch(/opacity/);
+  });
+
+  it("moves Zombie Plague's radar only for players who allow motion, its glitter still and showing without", () => {
+    const motion = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n  \}\n/)?.[1] ?? "";
+    const outside = css.replace(motion, "");
+    for (const [part, name] of [
+      [".radarWarm", "radar-flicker"],
+      [".radarScan", "radar-scan"],
+      [".radarGlitter i", "radar-twinkle"],
+      [".radarMotes i", "radar-rise"],
+      [".radarDrips i::before,\n    .radarDrips i::after", "radar-ooze"],
+      [".radarBeat", "radar-beat"],
+    ] as const) {
+      const selector = part.replace(/[.[\]]/g, "\\$&");
+      expect(motion, part).toMatch(new RegExp(`${selector}\\s*\\{\\s*animation:\\s*${name}`));
+      expect(outside, part).not.toMatch(new RegExp(`${selector}\\s*\\{[^}]*animation`));
+    }
+    // Without motion the glitter and motes stand still at about half strength, rather than never showing.
+    expect(rule(".radarGlitter i,\n  .radarMotes i")).toMatch(/opacity:\s*0\.55/);
+    // The torch's light blends with the radar alone, not with the game under the HUD.
+    expect(rule(".radar[data-look=torch]")).toMatch(/isolation:\s*isolate/);
+  });
+
+  it("places every spark, mote and drip Radar.tsx draws, and no more", () => {
+    for (const [list, count] of [
+      [".radarGlitter i", RADAR_GLITTER],
+      [".radarMotes i", RADAR_MOTES],
+      [".radarDrips i", RADAR_DRIPS],
+    ] as const) {
+      expect(rule(`${list}:nth-child(${count})`), list).toMatch(/--x:/);
+      expect(rule(`${list}:nth-child(${count + 1})`), list).toBe("");
+    }
   });
 
   it("switches the radar's TV on and spins its reels only with motion, landed and still without", () => {

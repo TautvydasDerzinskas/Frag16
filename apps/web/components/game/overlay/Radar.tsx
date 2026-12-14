@@ -11,6 +11,11 @@
 // Its extras (design/radar-extras.html): a map without a picture gets a survey grid fixed to the map, north marked
 // on the rim and the map's name at the foot (1A); carrying the bomb in a bomb zone, as the HUD's PLANT HERE flag says,
 // its rim glows red with a PLANT tag (2A); and the bomb blown or defused blooms where it was planted (3C).
+//
+// On Zombie Plague (design/radar-zombie.html, radarLook): the map's picture goes dark, lit round the player like a
+// torch (1B); a zombie sees it through green night vision with glitter rising, and the nemesis in blood, splattered,
+// dripping and beating (2D). Their glitter and drips move by transform and opacity alone, and stand still without
+// motion.
 import type { RadarPicture } from "@frag16/protocol/radar";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { View, ViewSource } from "@/lib/game/engine/view";
@@ -25,7 +30,11 @@ import {
   radarGridView,
   radarMapView,
   radarNorth,
+  RADAR_DRIPS,
+  RADAR_GLITTER,
+  RADAR_MOTES,
   radarOffset,
+  radarLook,
   radarScale,
   radarSpot,
 } from "@/lib/game/match/radar";
@@ -41,6 +50,13 @@ const BOMB = 0;
 const NORTH_INSET = 10;
 /** The blast's embers, flying out from the bomb (their directions are in the stylesheet). */
 const EMBERS = 8;
+/** The nemesis's blood splattered in two corners, in the radar's 140 designed pixels: each a blob, spikes and drops. */
+const SPLATTER = [
+  "M139.9 10L141.2 13.8L138.6 16.6L135.1 17.5L132 21.9L128.2 19.1L124.7 17.3L122.7 13.9L121.9 10L123.5 6.5L125.7 3.7L127.7 -0.4L132 1.4L135.7 1.1L139.5 2.5L142.8 5.5ZM130.6 9.1L133.4 10.9L123.4 24.2ZM130.9 8L133.1 12L111.8 21.6ZM130.9 9.6L133.1 10.4L122.4 35ZM131.3 9L132.7 11L110.3 23.6ZM132.3 8.6L131.7 11.4L109.5 5.7ZM133.1 7L130.9 13L113.3 3ZM131.3 6.8L132.7 13.2L105.7 15.9ZM128.7 9.9L135.3 10.1L131.2 36.8ZM120.5 26.3a1.6 1.6 0 1 0 3.1 0a1.6 1.6 0 1 0 -3.1 0ZM108.7 22.8a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0ZM120.6 37.3a0.9 0.9 0 1 0 1.7 0a0.9 0.9 0 1 0 -1.7 0ZM107.1 24.9a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0ZM105.7 5.3a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0ZM110.3 2.1a0.6 0.6 0 1 0 1.2 0a0.6 0.6 0 1 0 -1.2 0ZM102.3 16.4a1 1 0 1 0 1.9 0a1 1 0 1 0 -1.9 0ZM129.6 39.3a1.6 1.6 0 1 0 3.1 0a1.6 1.6 0 1 0 -3.1 0Z",
+  "M16.3 128L14.8 131.6L11.7 133.7L8.8 134.9L6 136.8L3.5 134.1L-1.1 135.1L-2.9 131.7L-1.8 128L-3 124.3L1.4 123.4L2.6 119.7L6 117.9L9.3 120.1L12.4 121.6L13.8 124.8ZM5.8 131.2L6.2 124.8L23.7 128.8ZM7.9 129.3L4.1 126.7L18.3 109.7ZM8.9 127.1L3.1 128.9L1.9 115.4ZM7.9 128.8L4.1 127.2L13.6 110.6ZM7.6 127.7L4.4 128.3L3 111.2ZM6.9 129.1L5.1 126.9L24.2 113.3ZM5.1 130.3L6.9 125.7L26.1 136.1ZM5.8 130.3L6.2 125.7L26.1 129.3ZM24.3 129a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0ZM18.8 107.6a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0 -1.8 0ZM0.4 113.1a0.7 0.7 0 1 0 1.5 0a0.7 0.7 0 1 0 -1.5 0ZM13.4 108.3a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0ZM1.3 108.8a1.3 1.3 0 1 0 2.7 0a1.3 1.3 0 1 0 -2.7 0ZM24.3 111.7a1.9 1.9 0 1 0 3.7 0a1.9 1.9 0 1 0 -3.7 0ZM27.3 137.1a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0ZM27.6 129.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z",
+];
+
+const dots = (n: number) => Array.from({ length: n }, (_, i) => <i key={i} />);
 
 type Mate = { index: number; mark: RadarMark; player: Player };
 
@@ -72,6 +88,7 @@ export function Radar({ store, me, view, picture, map: mapName }: Props) {
   const radar = useMatch(store, (s) => s.radar);
   const players = useMatch(store, (s) => s.players);
   const zone = useMatch(store, (s) => s.hud.bomb === "in-zone");
+  const look = useMatch(store, (s) => radarLook(s.zombie));
   const mates: Mate[] = [];
   for (const [key, mark] of Object.entries(radar.marks)) {
     const index = Number(key);
@@ -172,6 +189,7 @@ export function Radar({ store, me, view, picture, map: mapName }: Props) {
       ref={root}
       className={css.radar}
       data-map={shows ? "true" : undefined}
+      data-look={look === "day" ? undefined : look}
       data-zone={zone ? "true" : undefined}
       data-jolt={blooming && blast?.kind === "exploded" ? "true" : undefined}
       aria-hidden="true"
@@ -199,6 +217,30 @@ export function Radar({ store, me, view, picture, map: mapName }: Props) {
           {mapName && <span className={css.radarName}>{mapName}</span>}
         </>
       )}
+      {look === "torch" && (
+        <>
+          <i className={css.radarDark} />
+          <i className={css.radarWarm} />
+        </>
+      )}
+      {look === "zombie" && (
+        <>
+          <i className={css.radarVision} />
+          <i className={css.radarScan} />
+          <span className={css.radarMotes}>{dots(RADAR_MOTES)}</span>
+        </>
+      )}
+      {look === "nemesis" && (
+        <>
+          <svg className={css.radarSplat} viewBox="0 0 140 140" aria-hidden="true">
+            {SPLATTER.map((d) => (
+              <path key={d} d={d} />
+            ))}
+          </svg>
+          <span className={css.radarDrips}>{dots(RADAR_DRIPS)}</span>
+        </>
+      )}
+      {(look === "zombie" || look === "nemesis") && <span className={css.radarGlitter}>{dots(RADAR_GLITTER)}</span>}
       {blast && (
         <div key={blast.at} ref={fx} className={css.radarBlast} data-kind={blast.kind}>
           <i className={css.radarHeat} />
@@ -227,6 +269,7 @@ export function Radar({ store, me, view, picture, map: mapName }: Props) {
       ))}
       <span className={css.radarMe} />
       {zone && <span className={css.radarPlant}>PLANT</span>}
+      {look === "nemesis" && <i className={css.radarBeat} />}
     </div>
   );
 }

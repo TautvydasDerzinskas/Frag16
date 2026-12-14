@@ -1,9 +1,11 @@
 // The HUD's radar (design/hud-radar-map.html, B for size, look and marks): teammates from the server's Radar messages
 // and, for terrorists, the bomb, over a picture of the map (@frag16/protocol/radar), all turned and moved with the
 // camera (engine/view). A map without a picture gets a survey grid fixed to the map instead, and the bomb's end shows
-// where it was planted (design/radar-extras.html, 1A and 3C). Pure, so it is unit tested.
+// where it was planted (design/radar-extras.html, 1A and 3C). On Zombie Plague it goes dark with the map, and green or
+// bloody for its zombies (design/radar-zombie.html, 1B and 2D). Pure, so it is unit tested.
 import { type RadarPlacement, radarPixel } from "@frag16/protocol/radar";
 import type { View } from "../engine/view";
+import { isZombie, type Zombie } from "./zombie";
 
 export type Point = { x: number; y: number; z: number };
 /** A teammate's mark: it glides from where it was drawn to where the server last said, over GLIDE_MS. */
@@ -206,3 +208,25 @@ export function radarNorth(view: View, side: number, inset: number): { x: number
 export const BLAST_UNITS = 500;
 /** How long the blast's bloom plays: a radar drawn later, after a respawn, shows the scorch and the heat alone. */
 export const BLAST_PLAYS_MS = 2500;
+
+/**
+ * How the radar looks (design/radar-zombie.html). Zombie Plague darkens every map, so on its servers the map's
+ * picture, drawn in daylight, goes dark, lit by torchlight round the player (1B); a zombie sees it through its green
+ * night vision, with glitter, and the nemesis through its red one, in blood (2D). Humans, the survivor, the dead and
+ * spectators get the torchlight; every other server the picture as it is.
+ */
+export type RadarLook = "day" | "torch" | "zombie" | "nemesis";
+
+export function radarLook(zombie: Pick<Zombie, "role"> | null): RadarLook {
+  if (!zombie) return "day";
+  if (zombie.role === "nemesis") return "nemesis";
+  return isZombie(zombie.role) ? "zombie" : "torch";
+}
+
+/**
+ * How many sparks twinkle over a zombie's or the nemesis's radar, motes rise over a zombie's, and drips run down the
+ * nemesis's: Radar.tsx draws them, and its stylesheet places each.
+ */
+export const RADAR_GLITTER = 9;
+export const RADAR_MOTES = 12;
+export const RADAR_DRIPS = 3;
