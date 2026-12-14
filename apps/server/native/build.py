@@ -169,6 +169,14 @@ def compile_native():
         # The x86 LightStyle detour is not used by a 64-bit server.
         files = [f for f in sources(base) if 'CDetour' not in f.parts]
         build(module + TARGET.module, files, sdk + pawn + ['-I' + base], shared)
+    # War3FT saves XP through SQLx's SQLite driver, with the copy of SQLite AMX Mod X carries. Its worker thread runs
+    # threaded queries, on this system's threads.
+    sqlite = 'amxx/modules/sqlite'
+    other = 'WinThreads.cpp' if TARGET.posix else 'PosixThreads.cpp'
+    files = [f for f in sources(sqlite) if f.name != other]
+    flags = ['-I' + sqlite + d for d in ('', '/sqlitepp', '/thread')]
+    flags += ['-Iamxx/third_party/sqlite', '-DSM_DEFAULT_THREADER'] + (['-Dstricmp=strcasecmp'] if TARGET.posix else [])
+    build('sqlite' + TARGET.module, files, sdk + pawn + flags, shared + (['-lpthread'] if TARGET.posix else []))
     compiler = [f for f in sources('amxx/compiler/libpc300')
                 if f.name not in ('pawncc.c', 'libpawnc.c', 'prefix.c')]
     build('pawncc' + TARGET.executable, compiler, pawn + ['-Iamxx/compiler/libpc300'], TARGET.program)
@@ -212,7 +220,8 @@ def main():
         export_sources()
         shutil.copy(HERE / 'war3.inc', 'war3ft')
         compile_native()
-        compile_plugin(Path('war3ft/war3ft.sma'))
+        # Frag16 Server's player key (player_id.inc) names a player's saved XP.
+        compile_plugin(Path('war3ft/war3ft.sma'), [HERE / 'plugins'])
         compile_plugin(Path('amxx/plugins/cstrike/statsx.sma'))
         compile_plugin(Path('amxx/plugins/cstrike/csstats.sma'))
         for source in sorted((HERE / 'plugins').glob('*.sma')):
@@ -246,11 +255,12 @@ def main():
         for source in sorted((HERE / 'checks').glob('*.sma')):
             compile_plugin(source, [HERE / 'plugins'])
         # Each game mode's checks run in a server of their own, with the mode installed. Zombie Plague's use its
-        # includes; CSDM's and GunGame's, the plugins'.
+        # includes; CSDM's and GunGame's, the plugins'. War3FT's read its database through SQLx.
         modes = {
             'zombie_plague': [Path('../zp/scripting/include').resolve(), HERE / 'zombie_plague'],
             'csdm': [HERE / 'plugins'],
             'gungame': [HERE / 'plugins'],
+            'war3ft': [],
         }
         for mode, includes in modes.items():
             os.mkdir(mode)

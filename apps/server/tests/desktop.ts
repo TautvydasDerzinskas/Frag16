@@ -246,6 +246,50 @@ async function test(): Promise<void> {
         const { settings } = await page.evaluate(() => window.frag16.snapshot())
         assert.ok(settings.amxx.plugins.includes(on) && !settings.amxx.plugins.includes(off))
       }
+      // War3FT's cog opens its settings in the list's place: a card for each XP choice, each drawing both climbs. A
+      // choice saves at once, by click or arrow key; Escape goes back to the cog.
+      assert.equal(await page.innerText('#pluginOptions .badge.value'), 'XP: Quick')
+      await page.click('.cog[data-plugin="war3ft"]')
+      assert.equal(await page.isVisible('#pluginList'), false)
+      assert.equal(await page.evaluate(() => document.activeElement?.id), 'pluginBack')
+      const card = (value: string) => `#pluginConfig .card[data-value="${value}"]`
+      assert.equal(await page.getAttribute(card('quick'), 'aria-checked'), 'true')
+      assert.equal(await page.locator(card('quick') + ' .climb .line').count(), 2)
+      assert.equal(await page.innerText(card('saved') + ' .caption'), 'Level 10 after about 2,200 kills')
+      const name = await page.locator(card('saved')).evaluate(node => {
+        const named = (attribute: string) =>
+          (node.getAttribute(attribute) ?? '')
+            .split(' ')
+            .map(id => document.getElementById(id)?.textContent)
+            .join(' | ')
+        return [named('aria-labelledby'), named('aria-describedby')]
+      })
+      assert.deepEqual(name, [
+        'Saved',
+        '6–32 XP a kill | Each race keeps its XP between maps, restarts and visits, for 31 days after a player was last here. | Level 10 after about 2,200 kills'
+      ])
+      await page.click(card('saved'))
+      await page.waitForFunction(() =>
+        window.frag16.snapshot().then(({ settings }) => settings.amxx.options.war3ft?.xp === 'saved')
+      )
+      await page.waitForSelector(card('saved') + '[aria-checked="true"]:enabled')
+      await page.keyboard.press('ArrowLeft')
+      await page.waitForFunction(() =>
+        window.frag16.snapshot().then(({ settings }) => settings.amxx.options.war3ft?.xp === 'quick')
+      )
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-value')), 'quick')
+      await page.waitForSelector(card('quick') + '[aria-checked="true"]:enabled')
+      await page.keyboard.press('ArrowRight')
+      await page.waitForFunction(() =>
+        window.frag16.snapshot().then(({ settings }) => settings.amxx.options.war3ft?.xp === 'saved')
+      )
+      const { settings } = await page.evaluate(() => window.frag16.snapshot())
+      assert.deepEqual(settings.amxx.options, { war3ft: { xp: 'saved' } })
+      await page.waitForSelector(card('saved') + '[aria-checked="true"]:enabled')
+      await page.keyboard.press('Escape')
+      assert.equal(await page.isVisible('#pluginList'), true)
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-plugin')), 'war3ft')
+      assert.equal(await page.innerText('#pluginOptions .badge.value'), 'XP: Saved')
     }
     await page.click('[data-panel="terminal"]')
     await page.reload()
@@ -255,6 +299,7 @@ async function test(): Promise<void> {
     if (amxx) {
       assert.equal(await page.isChecked('input[value="zombie_plague"]'), true)
       assert.equal(await page.isChecked('input[value="welcome"]'), true)
+      assert.equal(await page.innerText('#pluginOptions .badge.value'), 'XP: Saved')
     }
     if (process.env.LIVE) {
       if (tray) await trayClick(app, 'start')
@@ -280,6 +325,12 @@ async function test(): Promise<void> {
           )
         })
         assert.equal(rejected, true)
+        // Plugin settings wait for the server to stop, as the switches do.
+        await page.click('.cog[data-plugin="war3ft"]')
+        assert.equal(await page.isDisabled('#pluginConfig .card[data-value="quick"]'), true)
+        assert.equal(await page.isVisible('#pluginConfig .option-head .lock'), true)
+        assert.match(await page.innerText('#pluginHint'), /Stop the server/)
+        await page.click('#pluginBack')
         await page.click('#inspectPlugins')
         // Zombie Plague brings 70 plugins of its own and pauses the game modes it is not running.
         await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('77 plugins'))

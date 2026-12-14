@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { path, scale, size, x, y } from '../src/renderer/climb.ts'
 import { keyStep, setStepper, type Stepper } from '../src/renderer/controls.ts'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
 import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
@@ -25,6 +26,7 @@ import {
   accessOf,
   amxxStatus,
   capacity,
+  climbCaption,
   downloadLabel,
   downloadShare,
   hint,
@@ -37,6 +39,8 @@ import {
   pageTitle,
   playButton,
   pluginHint,
+  settingsHint,
+  settingsSummary,
   portLabel,
   rosterEmpty,
   toggle,
@@ -93,6 +97,55 @@ test('plugin status and hints', () => {
   assert.match(pluginHint({ available: true, state: { ...online, unconfirmed: ['welcome'] } }), /unconfirmed/)
   assert.match(pluginHint({ available: true, state: online }), /Stop the server/)
   assert.match(pluginHint({ available: true, state: { status: 'Offline' } }), /One game mode at a time/)
+})
+
+test("a plugin's settings say why they can't change, or when a change applies", () => {
+  const view = { available: true, state: { status: 'Offline' as const }, name: 'War3FT', on: true }
+  assert.equal(settingsHint(view), 'Changes save straight away and apply on the next start.')
+  assert.equal(settingsHint({ ...view, on: false }), "War3FT is off. Its settings are kept for when it's on.")
+  assert.equal(settingsHint({ ...view, state: online }), "Stop the server to change War3FT's settings.")
+  assert.equal(settingsHint({ ...view, state: { status: 'Starting' } }), "Stop the server to change War3FT's settings.")
+  assert.match(settingsHint({ ...view, available: false }), /need AMX Mod X/)
+  const xp = { setting: { name: 'XP' }, choice: { name: 'Saved' } }
+  assert.equal(settingsSummary([xp]), 'XP: Saved')
+  assert.equal(
+    settingsSummary([xp, { setting: { name: 'Limit' }, choice: { name: '200 ms' } }]),
+    'XP: Saved, Limit: 200 ms'
+  )
+  assert.equal(settingsSummary([]), '')
+})
+
+const quick = [15, 25, 37, 49, 61, 73, 85, 94, 108, 119]
+const saved = [17, 30, 50, 83, 140, 240, 418, 738, 1272, 2186]
+
+test("a choice's climb: both climbs on one log scale of kills, with room past the slower one's top level", () => {
+  const at = scale([quick, saved])
+  assert.equal(at.low, 10)
+  assert.equal(at.high, 2186 * 1.4)
+  assert.equal(at.levels, 10)
+  assert.deepEqual(at.ticks, [10, 100, 1000])
+  // The scale is the chart's from edge to edge: kills along it, levels up it.
+  assert.equal(x(at, at.low), size.left)
+  assert.equal(x(at, at.high), size.width - size.right)
+  assert.equal(y(at, 0), size.height - size.bottom)
+  assert.equal(y(at, 10), size.top)
+  // Ten times the kills is the same step along it, wherever it is.
+  assert.ok(Math.abs(x(at, 1000) - x(at, 100) - (x(at, 100) - x(at, 10))) <= 0.1)
+  // A slow climb reaches each level further along than a quick one does.
+  for (const [level, kills] of quick.entries()) assert.ok(x(at, kills) < x(at, saved[level] ?? 0))
+  // A climb starts at no kills shown and level 0, steps to each level at its kills, then runs on to the edge.
+  const steps = path(at, quick)
+  assert.match(steps, new RegExp(`^M${size.left} ${size.height - size.bottom}H${x(at, 15)}V${y(at, 1)}H`))
+  assert.equal(steps.match(/V/g)?.length, 10)
+  assert.ok(steps.endsWith(`V${size.top}H${size.width - size.right}`))
+  // A climb of other lengths and counts sets its own scale.
+  assert.deepEqual(scale([[3, 8, 40]]), { low: 1, high: 40 * 1.4, levels: 3, ticks: [1, 10] })
+})
+
+test('a climb comes to a level after a rounded number of kills', () => {
+  assert.equal(climbCaption(quick), 'Level 10 after about 120 kills')
+  assert.equal(climbCaption(saved), 'Level 10 after about 2,200 kills')
+  assert.equal(climbCaption([4, 9, 15]), 'Level 3 after about 15 kills')
 })
 
 test('roster, capacity and the status bar hint', () => {

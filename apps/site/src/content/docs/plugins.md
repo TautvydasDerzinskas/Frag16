@@ -5,7 +5,8 @@ order: 3
 ---
 
 Frag16 Self-hosted Server comes with AMX Mod X, built for Apple Silicon, Linux x64 and Windows x64. Open **Plugins**
-while the server is stopped. Each switch saves at once; start the server again to apply it.
+while the server is stopped. Each switch saves at once; start the server again to apply it. A plugin with settings has a
+cog at the end of its row, which opens them; they save and apply the same way.
 
 | Plugin | Default | What it does |
 | --- | --- | --- |
@@ -30,7 +31,11 @@ turns the others off.
 - **Zombie Plague (Infection).** One random player starts as a zombie. Zombies infect humans on contact; the last
   human takes normal damage so the round can end. This port has the Infection mode only, with the standard models.
 - **Warcraft 3 Frozen Throne.** Players pick one of nine races, earn XP for kills and objectives, and unlock skills, an
-  ultimate and shop items. XP isn't kept between maps.
+  ultimate and shop items. Its cog chooses how XP works, with each choice's climb of levels against kills drawn on its
+  card. **Quick**, the default, reaches level 10 in about 120 kills,
+  and a player's XP lasts until they leave or the map changes. **Saved** takes about 2,200 kills and keeps each race's
+  XP between maps, restarts and visits, for players who come back within 31 days. Browser players are known by their
+  browser, so use the same one to keep your levels.
 - **CSDM (deathmatch).** No rounds and no bomb: you come back a second after dying, protected for two seconds or until
   you fire, with full armour, grenades and the guns you chose. In the browser, pick them on the bar that shows when you
   spawn, or press <kbd>B</kbd> for the whole list; in the desktop game a menu asks, and `/guns` opens it again.

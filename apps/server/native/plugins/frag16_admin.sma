@@ -225,7 +225,7 @@ who(id, &match, value[HASH_LEN])
 	if (g_Key[id][0]) {
 		match = M_KEY
 		copy(value, HASH_LEN - 1, g_Key[id])
-	} else if (vk_specific_id(authid)) {
+	} else if (frag16_specific_id(authid)) {
 		match = M_ID
 		copy(value, HASH_LEN - 1, authid)
 	} else if (ip[0] && !equal(ip, "127.", 4) && !equali(ip, "loopback")) {

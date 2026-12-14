@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frag16 Server: the plugin settings view and its cog</title>
+<meta name="claude:search" content="Options for Frag16 Self-hosted Server's plugin settings view, opened by a cog on a plugin's row: four cog icons (eight teeth, six teeth, solid, pixel) against today's sun-like gear, and three ways to draw War3FT's Quick and Saved XP as cards with the climb of levels against kills, as working mockups of the window and a phone in the Retro Panel theme.">
+<style>
+/* VOICE a product decision for the owner, shown as working Frag16 Server windows
+   IDEA the host's own design (a cog opens a plugin's settings) needs its cog and its XP cards chosen, with options this time
+   PICTURE cog candidates at true size where they go, then each view option in the window at 960x600 or a 390x844 phone
+   COLOUR Retro Panel tokens: olive ground #3e4637, panel #4c5844, accent #c4b550 for Quick, War3FT's violet #b79cf0 for Saved
+   TYPE Verdana bold titles, Tahoma 12px UI, Courier New for numbers
+   LAYOUT the decision first, the cogs, then stacked view bands (name and pitch left, verdict right, window below, the states) */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--row-hover:#52604a;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--bright:#fff;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--on-accent:#1e2119;--sel:#958831;--sel-text:#f6f0cc;--good:#a9c76c;--warn:#dca44c;--bad:#d4623f;--bad-text:#ffd9cc;--console:#20251c;--war3:#b79cf0;--team-ct:#8fb6e0;--team-t:#e0a35f;--zombie:#8edb5a;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--title:Verdana,Tahoma,sans-serif;--mono:"Courier New",Courier,monospace;--bar:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px);--drop:3px 3px 0 rgb(0 0 0 / 30%)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 var(--title);letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 var(--title);color:#fff;margin:0}
+h3{font:bold 16px/1.2 var(--title);color:#fff;margin:0 0 6px}
+p{margin:0}
+.lead{max-width:80ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.lead b{color:var(--text)}
+.lead code,.find code,.cmp code,.gw code{font:12.5px var(--mono);color:var(--text)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+.controls>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.controls label{font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg)}
+.seg button{font:13px var(--ui);color:var(--text-2);background:none;border:0;padding:8px 13px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+button:focus-visible,[tabindex]:focus-visible{outline:1px dotted var(--accent-text);outline-offset:-3px}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:12px 32px;align-items:start;margin-bottom:16px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:var(--on-accent);font:bold 17px var(--title);vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:64ch}
+.pitch+.pitch{margin-top:6px}
+.pitch b{color:var(--text)}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.rec{display:inline-block;margin-left:10px;padding:1px 7px;font:bold 11px var(--ui);color:var(--on-accent);background:var(--good);vertical-align:5px}
+.stage{position:relative;overflow:hidden;background:#2f3529;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);margin-inline:auto}
+.findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:16px}
+.find{padding:12px 14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font-size:14px;color:var(--text-2)}
+.find p+p,.find p+ul,.find ul+p,.find table+p,.find p+table{margin-top:8px}
+.find ul{margin:6px 0 0;padding-left:18px}
+.find li+li{margin-top:4px}
+.find b{color:var(--text)}
+.find table{width:100%;border-collapse:collapse;font-size:13px;background:var(--row)}
+.find th,.find td{padding:5px 8px;text-align:left;border-bottom:1px solid var(--panel);vertical-align:top}
+.find thead th{background:var(--panel-2);color:#fff}
+.find td:first-child{color:var(--muted)}
+.sub{margin:22px 0 8px;font:bold 14px var(--title);color:#fff}
+.sub small{font:13px var(--ui);color:var(--muted);margin-left:6px}
+.strip{display:grid;gap:12px;align-items:start}
+.cell{display:grid;gap:6px;align-content:start}
+.cell>span{font-size:12.5px;color:var(--muted)}
+.true{font:12px/1.35 var(--ui);color:var(--text);background:var(--panel);padding:10px}
+.cmp-wrap{overflow-x:auto}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel)}
+.cmp th,.cmp td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--row);vertical-align:top}
+.cmp thead th{background:var(--panel-2);color:#fff}
+.cmp td:first-child{font-weight:bold;color:var(--accent-text);white-space:nowrap}
+.foot{color:var(--muted);font-size:13px}
+.gw{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:14px}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- The Frag16 Server window ---------- */
+.screen{position:absolute;left:0;top:0;transform-origin:0 0;font:12px/1.35 var(--ui);color:var(--text);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.screen svg,.true svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.screen svg.mi,.true svg.mi{width:16px;height:16px;stroke:none}
+.screen svg.chart,.true svg.chart{stroke:none;width:auto;height:auto}
+.r{border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.s{border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;height:22px;padding:0 10px;background:var(--panel-2);color:#fff;white-space:nowrap;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.btn.pri{color:var(--accent-text);font-weight:bold}
+.btn.lg{height:28px;padding:0 16px}
+.btn.sm{height:19px;font-size:11px;padding:0 7px}
+.btn.ic{width:26px;padding:0}
+.btn.go{color:var(--accent-text);font-weight:bold}
+.btn.stop{color:var(--bad-text)}
+.mono{font-family:var(--mono);font-size:11.5px}
+.mut{color:var(--muted)}
+.sp{flex:1}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:6px;height:22px;padding:0 6px 0 8px;background:var(--panel-2);color:#fff;font-weight:bold;border-bottom:1px solid var(--lo);flex:none}
+.hdr>span:first-child{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+.hdr .lbl,.hdr small{font-weight:normal;color:var(--muted);font-size:12px}
+.pad{display:flex;flex-direction:column;gap:8px;padding:8px}
+.tb{position:relative;display:flex;align-items:center;gap:16px;flex:none;height:40px;padding:0 12px}
+.tb .acts{display:flex;align-items:center;gap:6px}
+.logo{display:flex;align-items:center;gap:7px;font:bold 15px var(--title);color:#fff;letter-spacing:.02em}
+.logo b{color:var(--accent-text)}
+.brand{display:grid;gap:2px;line-height:1}
+.brand small{font:9px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.screen .mk{width:24px;height:24px;stroke:none}
+.tabs{display:flex;gap:2px;padding:0 10px;height:30px;align-items:flex-end;flex:none;position:relative;z-index:1}
+.tab{height:25px;padding:0 14px;display:flex;align-items:center;gap:6px;background:var(--row);color:var(--text-2);border:1px solid;border-color:var(--hi) var(--lo) transparent var(--hi)}
+.tab[aria-current=true]{height:30px;background:var(--panel);color:var(--accent-text);font-weight:bold;margin-bottom:-1px;border-bottom-color:var(--panel)}
+.tab .count{display:inline-block;min-width:16px;height:15px;padding:0 4px;background:var(--bg);color:var(--accent-text);font:bold 10.5px/13px var(--ui);text-align:center}
+.frame{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:10px;flex:1;min-height:0;margin:0 10px;padding:10px;background:var(--panel)}
+.main{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}
+.dock{display:flex;flex-direction:column;gap:8px;min-height:0;background:var(--panel)}
+.card{display:grid;gap:8px;padding:10px;background:var(--row)}
+.card h1{margin:0;font:bold 14px/1.25 var(--title);color:#fff}
+.card .btn.lg{height:30px;font-size:13px}
+.lamp{display:inline-flex;align-items:center;gap:6px;font-weight:bold;color:var(--good)}
+.lamp::before{content:"";width:9px;height:9px;border:1px solid var(--lo);background:currentColor;box-shadow:0 0 6px currentColor}
+.lamp.off{color:var(--muted)}
+.lamp.off::before{box-shadow:none}
+.bar{display:block;height:12px;background:var(--bg)}
+.bar i{display:block;height:100%;background:var(--bar)}
+.net{flex-direction:row;align-items:center;color:var(--text-2)}
+.sb{display:flex;gap:3px;flex:none;height:26px;padding:3px 10px}
+.sb>span{display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--text-2);font-size:11px;white-space:nowrap;overflow:hidden}
+.sb .grow{flex:1}
+.actions{display:flex;align-items:center;gap:8px;flex:none}
+/* Phone */
+.ph .tb{height:48px;gap:8px;padding:0 8px}
+.ph .btn{height:36px;padding:0 12px}
+.ph .btn.ic{width:40px;padding:0}
+.pbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px;background:var(--panel);overflow:hidden}
+.btabs{position:absolute;inset:auto 0 0;height:56px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--panel-2);border-top:1px solid var(--hi);z-index:3}
+.btabs span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:var(--text-2)}
+.btabs span svg{width:18px;height:18px}
+.btabs span[aria-current=true]{color:var(--accent-text);box-shadow:inset 0 2px 0 var(--accent)}
+
+/* ---------- The Plugins tab, as it is ---------- */
+.plist{display:flex;flex-direction:column;min-height:0;flex:1;background:var(--row);overflow:hidden}
+.plist .rows{overflow:hidden}
+.prow{display:grid;grid-template-columns:18px minmax(0,1fr);gap:2px 8px;align-items:center;padding:7px 8px;border-top:1px solid var(--row-hover)}
+.prow:first-child{border-top:0}
+.box{display:grid;place-items:center;width:14px;height:14px;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.box.on::after{content:"✓";color:var(--accent-text);font:bold 11px/1 var(--ui)}
+.box.locked.on::after{color:var(--muted)}
+.ptitle{display:flex;align-items:center;gap:6px;color:var(--bright);font-weight:bold;white-space:nowrap}
+.pdetail{grid-column:2;color:var(--muted);font-size:11px}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:0 4px;font-size:10px;font-weight:normal;color:var(--muted);border:1px solid var(--dim);line-height:13px}
+.badge.mode{color:var(--accent-text);border-color:var(--sel)}
+.badge.set{color:var(--war3);border-color:color-mix(in srgb,var(--war3) 60%,var(--lo))}
+.badge svg{width:9px;height:9px}
+.ph .prow{padding:10px 8px}
+.ph .pdetail{font-size:11.5px}
+
+/* ---------- A two-way choice, in the window's language ---------- */
+.choice{display:inline-flex;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.choice span{display:flex;align-items:center;gap:5px;height:20px;padding:0 10px;color:var(--text-2);white-space:nowrap}
+.choice span[aria-checked=true]{background:var(--sel);color:#fff;font-weight:bold}
+.choice.locked span[aria-checked=true]{background:var(--panel-2);color:var(--text-2)}
+.choice.locked span{color:var(--dim)}
+.ph .choice span{height:34px;padding:0 14px}
+.when{font-size:10px;color:var(--muted);border:1px solid var(--dim);padding:0 4px;line-height:13px;white-space:nowrap}
+.lock{display:flex;align-items:center;gap:5px;color:var(--warn);font:11px var(--ui);text-transform:none;letter-spacing:0}
+.lock svg{width:11px;height:11px}
+.pace-dot{width:8px;height:8px;flex:none;border:1px solid var(--lo)}
+.pace-dot.quick{background:var(--accent)}
+.pace-dot.saved{background:var(--war3)}
+
+/* A: settings under the switch */
+.psettings{grid-column:2;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;align-items:center;margin-top:5px;padding:7px 8px;background:var(--bg);border-left:2px solid var(--war3)}
+.psettings .k{color:var(--text-2);font-weight:bold}
+.psettings .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.psettings .means{grid-column:2;color:var(--text-2);font-size:11px;line-height:1.4}
+.psettings .means b{color:#fff}
+.ph .psettings{grid-template-columns:minmax(0,1fr);gap:6px}
+.ph .psettings .means{grid-column:1}
+
+/* B: a page for each plugin */
+.split{display:grid;grid-template-columns:236px minmax(0,1fr);gap:8px;flex:1;min-height:0}
+.split .prow{grid-template-columns:18px minmax(0,1fr) auto;padding:6px 8px;cursor:pointer}
+.split .prow .ptitle{font-weight:normal;color:var(--text)}
+.split .prow.cur{background:var(--sel)}
+.split .prow.cur .ptitle{color:#fff;font-weight:bold}
+.split .prow .chev{color:var(--muted);font-size:13px}
+.split .prow.cur .chev{color:var(--sel-text)}
+.ppage{display:flex;flex-direction:column;min-height:0;background:var(--row);overflow:hidden}
+.ppage .body{display:grid;align-content:start;gap:10px;padding:10px 12px;overflow:hidden}
+.ppage .top{display:flex;align-items:center;gap:8px}
+.ppage .top h3{margin:0;font:bold 14px/1.2 var(--title);color:#fff}
+.ppage .top .switch{margin-left:auto}
+.ppage p{color:var(--text-2);line-height:1.45}
+.ppage .cmds{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--muted)}
+.ppage .cmds code{font:11.5px var(--mono);color:var(--text);background:var(--bg);padding:1px 5px}
+.ppage h5{margin:2px 0 0;font:bold 11px var(--ui);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
+.switch{display:inline-flex;align-items:center;gap:6px;font-weight:bold;color:var(--accent-text)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pcard{position:relative;display:grid;gap:5px;align-content:start;padding:8px 9px;background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.pcard[aria-checked=true]{background:color-mix(in srgb,var(--pc) 15%,var(--row));border-color:var(--pc);box-shadow:inset 0 0 0 1px var(--pc)}
+.pcard.quick{--pc:var(--accent)}
+.pcard.saved{--pc:var(--war3)}
+.pcard b{display:flex;align-items:center;gap:6px;color:#fff;font-size:12.5px}
+.pcard .radio{width:12px;height:12px;border-radius:50%;background:var(--bg);border:1px solid var(--hi);display:grid;place-items:center;flex:none}
+.pcard[aria-checked=true] .radio::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--pc)}
+.pcard small{color:var(--text-2);font-size:11px;line-height:1.4}
+.pcard ul{margin:0;padding:0;list-style:none;display:grid;gap:2px;font-size:11px;color:var(--text-2)}
+.pcard ul li::before{content:"· ";color:var(--muted)}
+.pcard.locked{opacity:.75}
+.pcard.locked:not([aria-checked=true]){opacity:.45}
+.ph .split{grid-template-columns:minmax(0,1fr)}
+.ph .cards{grid-template-columns:minmax(0,1fr)}
+.back{display:flex;align-items:center;gap:6px;color:var(--accent-text);font-weight:bold;height:36px}
+
+/* C: with the game mode, on the Docker page */
+.fleet{width:100%;border-collapse:collapse}
+.fleet th{height:22px;padding:0 8px;text-align:left;font-weight:normal;color:var(--muted);font-size:11px;background:var(--row);border-bottom:1px solid var(--lo)}
+.fleet td{height:42px;padding:4px 8px;border-bottom:1px solid var(--row-hover);vertical-align:middle;background:var(--row)}
+.fleet td.num{text-align:right;font-family:var(--mono)}
+.fleet .nm{display:grid;gap:1px}
+.fleet .nm b{display:flex;align-items:center;gap:6px;color:#fff}
+.fleet .nm small{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:11px}
+.fleet .dot{width:8px;height:8px;border:1px solid var(--lo);background:var(--good);box-shadow:0 0 5px var(--good)}
+.fleet .dot.off{background:var(--dim);box-shadow:none}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:0 5px;font-size:10.5px;line-height:14px;color:#fff;background:color-mix(in srgb,var(--pc) 30%,var(--bg));border:1px solid color-mix(in srgb,var(--pc) 70%,var(--lo))}
+.chip.quick{--pc:var(--accent)}
+.chip.saved{--pc:var(--war3)}
+.veil{position:absolute;inset:0;z-index:15;background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.win{position:absolute;z-index:20;display:flex;flex-direction:column;background:var(--panel);box-shadow:var(--drop)}
+.wt{display:flex;align-items:center;gap:6px;flex:none;height:24px;padding:0 4px 0 8px;background:var(--accent);color:var(--on-accent);font-weight:bold}
+.wt .x{margin-left:auto;width:20px;height:18px;display:grid;place-items:center;background:var(--panel-2);color:#fff;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.wt .x svg{width:11px;height:11px}
+.fields{display:grid;grid-template-columns:88px minmax(0,1fr);gap:9px 12px;align-items:start;padding:12px}
+.fields>.fl{padding-top:3px;color:var(--text-2)}
+.field{height:22px;padding:0 6px;background:var(--bg);display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mtile{display:grid;gap:3px;align-content:start;padding:7px 8px;background:var(--row);color:var(--text-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.mtile b{display:flex;align-items:center;gap:5px;color:#fff}
+.mtile small{font-size:10.5px;line-height:1.35;color:var(--muted)}
+.mtile.on{--mc:var(--war3);background:color-mix(in srgb,var(--mc) 16%,var(--row));border-color:var(--mc);box-shadow:inset 0 0 0 1px var(--mc)}
+.mtile.dim{opacity:.55}
+.pacebox{display:grid;gap:6px;padding:8px;background:color-mix(in srgb,var(--war3) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--war3) 45%,var(--lo))}
+.pacebox .cards .pcard{padding:7px 8px}
+.wfoot{display:flex;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--lo);margin-top:auto}
+.wfoot .small{font-size:11px;color:var(--muted)}
+.ph .fields{grid-template-columns:minmax(0,1fr);gap:6px}
+.ph .modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ph .wt{height:44px;font-size:13px}
+.ph .wt .x{width:36px;height:36px}
+
+/* ---------- Cogs ---------- */
+svg.cg.solid,svg.cg.pixel{stroke:none;fill:currentColor}
+.cogs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:16px}
+.cogopt{display:grid;gap:10px;align-content:start;padding:12px;background:var(--panel);color:var(--text);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font:14px/1.45 var(--ui);text-align:left;cursor:pointer}
+.cogopt[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent-text)}
+.cogopt h3{display:flex;align-items:center;margin:0}
+.cogopt .letter{width:24px;height:24px;font-size:14px;margin-right:8px;vertical-align:0}
+.cogopt.was .letter{background:var(--dim)}
+.cogopt p{color:var(--text-2);font-size:13px}
+.big{display:flex;align-items:end;gap:16px;padding:10px;background:var(--bg)}
+.big svg{width:48px;height:48px;color:#fff;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.big svg.m{width:24px;height:24px}
+.big svg.s{width:16px;height:16px;border:0}
+.big svg.a{color:var(--accent-text)}
+.uses{display:grid;gap:8px}
+.uses .prow{background:var(--row)}
+.uses .ptitle{flex-wrap:wrap;white-space:normal;row-gap:3px}
+.prow.wc{grid-template-columns:18px minmax(0,1fr) auto}
+.prow.wc .cogb{grid-column:3;grid-row:1/3}
+.btn.cogb{width:24px;padding:0}
+.ph .btn.cogb,.uses .btn.cogb.tall{width:36px;height:36px}
+.uses .btn.cogb.tall svg{width:16px;height:16px}
+.uses .line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.uses .tab{height:25px}
+.uses .btab{display:inline-flex;flex-direction:column;align-items:center;gap:3px;width:64px;padding:6px 0;font-size:10px;color:var(--accent-text);background:var(--panel-2);box-shadow:inset 0 2px 0 var(--accent)}
+.uses .btab svg{width:18px;height:18px}
+
+/* ---------- The settings view ---------- */
+.cfg{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;overflow:hidden}
+.grp{display:flex;flex-direction:column;background:var(--row);max-width:620px}
+.grp .about{margin:6px 8px 0;color:var(--muted);font-size:11px}
+.sethead{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 8px 0;color:#fff}
+.sethead small{flex-basis:100%;color:var(--muted);font-size:10.5px}
+.grp .cards{padding:6px 8px 8px}
+.ph .grp .cards{grid-template-columns:minmax(0,1fr)}
+.ph .cfg .btn.back2{align-self:start}
+/* V2: one climb, two cards */
+.climb{margin:6px 8px 0;padding:6px 4px 2px;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.mini .pcard{padding:6px 8px}
+.mini .pcard ul{display:none}
+.mini.full .pcard ul{display:grid}
+/* V3: a ladder in each card */
+.ladder text{font:8.5px Tahoma,Verdana,sans-serif}
+.cfg>.btn{align-self:flex-start}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M5 17h14l-2-3V10a5 5 0 0 0-10 0v4z"/><path d="M10 20.5h4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13"/><path d="M15 5V3H3v12h2"/></symbol>
+  <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9v12h14V9"/></symbol>
+  <symbol id="i-prompt" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9 0h8"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 3a4 4 0 0 1 0 8m5 10v-2a5 5 0 0 0-3-4.6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+  <symbol id="i-net" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6"/><rect x="2" y="16" width="7" height="6"/><rect x="15" y="16" width="7" height="6"/><path d="M12 8v4M5.5 16v-4h13v4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="mode-classic" viewBox="0 0 16 16"><path fill="var(--team-t)" d="M8 1.5H2.5v6.2c0 3.1 2.2 5.4 5.5 6.8z"/><path fill="var(--team-ct)" d="M8 1.5h5.5v6.2c0 3.1-2.2 5.4-5.5 6.8z"/><path fill="var(--on-accent)" opacity=".45" d="M7.6 1.5h.8v13h-.8z"/></symbol>
+  <symbol id="mode-war3" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="var(--war3)" d="M7 1h2v1h1v8H6V2h1zM3 10h10v2H3zM7 12h2v2H7zM6 14h4v1H6z"/><path fill="var(--bright)" opacity=".6" d="M8 2h1v8H8z"/><path fill="var(--on-accent)" opacity=".3" d="M3 11h10v1H3z"/><path fill="var(--accent-text)" d="M13 1h1v1h-1zM12 2h3v1h-3zM13 3h1v1h-1z"/></symbol>
+  <symbol id="mode-zombie" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="var(--zombie)" d="M3 4h2v5H3zM6 2h2v7H6zM9 3h2v6H9zM12 6h2v2h-1v2h-1zM3 8h9v3H3zM5 11h6v2H5z"/><path fill="var(--on-accent)" opacity=".3" d="M3 8h1v3H3zM6 8h1v1H6zM9 8h1v1H9z"/><path fill="var(--team-t)" opacity=".55" d="M1 13h14v2H1z"/></symbol>
+  <symbol id="mode-csdm" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="var(--bad)" d="M5 1h6v1H5zM3 2h2v1H3zM11 2h2v1h-2zM2 3h1v2H2zM13 3h1v2h-1zM1 5h1v6H1zM14 5h1v6h-1zM2 11h1v2H2zM13 11h1v2h-1zM3 13h2v1H3zM11 13h2v1h-2zM5 14h6v1H5z"/><path fill="var(--text-2)" d="M7 3h2v3H7zM7 10h2v3H7zM3 7h3v2H3zM10 7h3v2h-3z"/><path fill="var(--bright)" d="M7 7h2v2H7z"/></symbol>
+  <symbol id="mode-gungame" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="var(--good)" d="M1 12h4v3H1zM5 9h4v6H5zM9 6h3v9H9z"/><path fill="var(--on-accent)" opacity=".3" d="M1 14h11v1H1z"/><path fill="var(--accent-text)" d="M12 3h3v12h-3z"/><path fill="var(--bright)" opacity=".6" d="M12 3h3v1h-3z"/></symbol>
+</svg>
+
+<section class="band"><div class="wrap">
+  <h1>Frag16 Server: the plugin settings view and its cog</h1>
+  <p class="lead"><b>Chosen: cog C, Solid, and view 1, Two cards, a climb in each</b> (2026-12-14). The solid cog replaces the sun everywhere it was: the plugin's row, the Settings tab, <b>Set up server</b> and <b>Settings › General</b>. In the app a setting's choices are cards when their plugin gives them; a choice with a climb (the kills to reach each level, worked out from War3FT's XP tables) draws every choice's climb on its card, its own bright, with a caption under it: <b>Level 10 after about 120 kills</b>. The options below are kept for the record.</p>
+  <p class="lead">You turned down A, B and C, and asked for a cog on each plugin that has settings, opening a view of them. I built that view without showing you options first, in the plain row style of the Game rules page, with the old gear, which looks like a sun. This page puts both back to you: <b>which cog</b>, and <b>how War3FT's XP cards, with the climb drawn, sit in the view</b>.</p>
+  <p class="lead">What stays as built: the cog at the end of the plugin's row, which sums up its settings (<b>XP: Saved</b>); the settings in the list's place, with <b>‹ Plugins</b> and Esc back to the list; a choice saves at once and applies at the next start; nothing changes while the server runs. Switch the controls to see each pace, a running server and a phone. The cog you pick below is drawn everywhere on the page.</p>
+  <div class="controls">
+    <div><label id="l-size">Size</label><div class="seg" role="group" aria-labelledby="l-size" data-key="size"><button type="button" data-v="desk">Window 960 × 600</button><button type="button" data-v="phone">Phone 390 × 844</button></div></div>
+    <div><label id="l-pace">XP</label><div class="seg" role="group" aria-labelledby="l-pace" data-key="pace"><button type="button" data-v="quick">Quick</button><button type="button" data-v="saved">Saved</button></div></div>
+    <div><label id="l-run">Server</label><div class="seg" role="group" aria-labelledby="l-run" data-key="run"><button type="button" data-v="stopped">Stopped</button><button type="button" data-v="running">Running</button></div></div>
+  </div>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>The cog</h2>
+  <p class="lead" style="margin-top:8px">Each at 48, 24 and 16 pixels and in the accent colour, then at true size where it goes: the plugin's row, the Settings tab, a phone's bottom bar and a phone-sized button. The one you pick also replaces the sun on the <b>Settings</b> tab, <b>Set up server</b> and <b>Settings › General</b>, so settings have one icon; say if the Settings tab should keep the sun. Click one to see it in the views below.</p>
+  <div class="cogs" id="cogs"></div>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>The settings view, with the XP cards</h2>
+  <p class="lead" style="margin-top:8px">Three ways to draw War3FT's two paces with their climb, inside the view the cog opens. The charts come from War3FT's own tables: the kills, of players at your own level, at which each level comes.</p>
+</div></section>
+<div id="options"></div>
+
+<section class="band opt"><div class="wrap">
+  <h2>How it's built</h2>
+  <div class="gw">
+    <div class="find"><h3>Pictures from the catalog</h3><p>A choice in the plugin catalog gets an optional climb: the kills at each level. When every choice of a setting has one, the view draws that setting as cards with the picture; other settings stay as the segmented rows. War3FT's two choices carry their tables.</p></div>
+    <div class="find"><h3>Kept as built</h3><p>The saving, the lock while the server runs, Esc and ‹ Plugins, focus going back to the cog, and the tests for them. The cards are radio buttons: arrows move between them, and the picked one is the one stop in the tab order.</p></div>
+  </div>
+</div></section>
+
+<script>
+{
+const MARK = `<svg class="mk" viewBox="0 0 128 128" aria-hidden="true"><g fill="none" stroke="#c4b550" stroke-width="8"><circle cx="64" cy="64" r="46"/><path d="M64 4v24M64 100v24M4 64h24M100 64h24"/></g><path fill="#f4f0dc" d="M46 42H57V86H46V54H39V49Z"/><path fill="#f4f0dc" fill-rule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z"/></svg>`;
+const ic = (id) => (id === "gear" ? COG() : `<svg aria-hidden="true"><use href="#i-${id}"/></svg>`);
+const mi = (id) => `<svg class="mi" aria-hidden="true"><use href="#mode-${id}"/></svg>`;
+
+// ---------- War3FT's paces, from its tables (XP.h): kills of equal-level players at which each level comes ----------
+const PACES = {
+  quick: { name: "Quick", at: [15, 25, 37, 49, 61, 73, 85, 94, 108, 119], ten: "about 120 kills", xp: "10–95 XP a kill", short: "Lasts until the player leaves or the map changes",
+    facts: ["Level 10 after about 120 kills", "Starts again when the map changes", "War3FT as it ran before"] },
+  saved: { name: "Saved", at: [17, 30, 50, 83, 140, 240, 418, 738, 1272, 2186], ten: "about 2,200 kills", xp: "6–32 XP a kill", short: "A long climb, kept between visits",
+    facts: ["Level 10 after about 2,200 kills", "Kept between maps, restarts and visits", "Each race levels on its own"] },
+};
+const COLOR = { quick: "var(--accent)", saved: "var(--war3)" };
+const FONT = 'font-family="Tahoma,Verdana,sans-serif"';
+
+/** Levels against kills, on a log scale: both paces, the chosen one bright. */
+function chart(chosen, { w = 200, h = 74, axis = true, names = false } = {}) {
+  const left = 16, bottom = axis ? 14 : 4, top = names ? 16 : 6, right = 6;
+  const x = (k) => left + ((Math.log10(k) - 1) / (Math.log10(3000) - 1)) * (w - left - right);
+  const y = (l) => h - bottom - (l / 10) * (h - bottom - top);
+  const path = (at) => { let d = `M${x(10)} ${y(0)}`; at.forEach((k, i) => { d += `H${x(k)}V${y(i + 1)}`; }); return d + `H${w - right}`; };
+  const line = (id) => {
+    const on = id === chosen, end = PACES[id].at[9];
+    const name = names ? `<text x="${x(end)}" y="${y(10) - 6}" fill="${on ? "#fff" : "var(--muted)"}" font-size="10" text-anchor="${id === "saved" ? "end" : "middle"}" ${FONT}>${PACES[id].name} · ${end.toLocaleString("en")} kills</text>` : "";
+    return `<path d="${path(PACES[id].at)}" fill="none" stroke="${COLOR[id]}" stroke-width="${on ? 2 : 1.2}" opacity="${on ? 1 : 0.35}" shape-rendering="crispEdges"/><rect x="${x(end) - 2.5}" y="${y(10) - 2.5}" width="5" height="5" fill="${COLOR[id]}" opacity="${on ? 1 : 0.35}"/>${name}`;
+  };
+  const ticks = axis ? [10, 100, 1000].map((k) => `<line x1="${x(k)}" x2="${x(k)}" y1="${top}" y2="${h - bottom}" stroke="var(--row-hover)" stroke-width="1"/><text x="${x(k)}" y="${h - 3}" fill="var(--muted)" font-size="8.5" text-anchor="middle" ${FONT}>${k === 1000 ? "1,000" : k}</text>`).join("") + `<text x="${w - right}" y="${h - 3}" fill="var(--muted)" font-size="8.5" text-anchor="end" ${FONT}>kills</text>` : "";
+  const levels = `<text x="2" y="${y(10) + 3}" fill="var(--muted)" font-size="8.5" ${FONT}>10</text><text x="6" y="${y(0) + 3}" fill="var(--muted)" font-size="8.5" ${FONT}>0</text>`;
+  return `<svg class="chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Level against kills: ${PACES[chosen].name} reaches level 10 after ${PACES[chosen].ten}">${ticks}${levels}<line x1="${left}" x2="${w - right}" y1="${y(0)}" y2="${y(0)}" stroke="var(--dim)"/>${line(chosen === "quick" ? "saved" : "quick")}${line(chosen)}</svg>`;
+}
+
+/** One pace's climb as ten bars, the kills each level needs, on the pace's own scale. */
+function ladder(id, chosen, { w = 270, h = 96 } = {}) {
+  const at = PACES[id].at, max = at[9], on = id === chosen;
+  const left = 2, right = 2, top = 14, bottom = 13, bw = (w - left - right) / 10;
+  const height = (k) => Math.max(2, (k / max) * (h - top - bottom));
+  const bars = at.map((k, i) => `<rect x="${left + i * bw + 1.5}" y="${h - bottom - height(k)}" width="${bw - 3}" height="${height(k)}" fill="${COLOR[id]}" opacity="${on ? (i === 9 ? 1 : 0.7) : 0.3}" shape-rendering="crispEdges"/>`).join("");
+  const label = (i) => `<text x="${left + i * bw + bw / 2}" y="${h - bottom - height(at[i]) - 3}" text-anchor="middle" fill="${on ? "#fff" : "var(--muted)"}" font-size="9" ${FONT}>${at[i].toLocaleString("en")}</text>`;
+  const levels = at.map((_, i) => `<text x="${left + i * bw + bw / 2}" y="${h - 2}" text-anchor="middle" fill="var(--muted)" font-size="8.5" ${FONT}>${i + 1}</text>`).join("");
+  return `<svg class="chart ladder" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${PACES[id].name}: kills to reach each level, ${at.join(", ")}">${bars}${label(0)}${label(4)}${label(9)}${levels}</svg>`;
+}
+
+const lockLine = `<span class="lock">${ic("lock")}Stop the server to change it</span>`;
+const head = (id, pace) => `<b><i class="radio"></i>${PACES[id].name}<span class="mut" style="font-weight:normal;margin-left:auto;font-size:10.5px">${PACES[id].xp}</span></b><small>${PACES[id].short}.</small>`;
+const facts = (id, from = 1) => `<ul>${PACES[id].facts.slice(from).map((f) => `<li>${f}</li>`).join("")}</ul>`;
+const card = (id, pace, locked, inner) => `<div class="pcard ${id}${locked ? " locked" : ""}" role="radio" aria-checked="${id === pace}">${head(id, pace)}${inner}</div>`;
+
+// ---------- The plugins, as the catalog lists them ----------
+const PLUGINS = [
+  { id: "ultimate_sounds", name: "Ultimate Sounds", req: 1, d: "Announce round starts, streaks and the last player." },
+  { id: "statsx", name: "StatsX", req: 1, d: "Round totals and team scores. Try /rank or /top15." },
+  { id: "votekick", name: "Vote kick", req: 1, d: "A dead player with 5 kills can ask their team to vote a teammate off, once in 5 minutes." },
+  { id: "nadedrop", name: "Grenade drops", req: 1, d: "Drop a grenade with G for someone else to pick up, one at a time." },
+  { id: "frag16_admin", name: "Admins", req: 1, d: "Admins and moderators you choose kick, ban, slap, change the map and add bots. Press F2 in game." },
+  { id: "zombie_plague", name: "Zombie Plague 5.0.8", mode: 1, d: "Zombies infect humans in seven game modes, with classes, ammo packs and extra items." },
+  { id: "war3ft", name: "Warcraft 3 Frozen Throne", mode: 1, on: 1, settings: 1, d: "Choose a race, earn XP and unlock skills. Type /war3menu in chat." },
+  { id: "frag16_csdm", name: "CSDM", mode: 1, d: "Deathmatch: no rounds, back a second after dying with free guns of your choice." },
+  { id: "frag16_gungame", name: "GunGame", mode: 1, d: "Climb a ladder of 23 weapons, two kills each. A knife kill steals a level." },
+  { id: "welcome", name: "Welcome message", on: 1, d: "Greet players in chat when they join." },
+  { id: "serverinfo", name: "Server info", d: "Show the map and player count with /server in chat." },
+  { id: "ping_kicker", name: "High ping kicker", d: "Warn players in chat while their ping is above 200 ms, and kick them if it stays there for 30 seconds." },
+];
+const isOn = (p) => p.req || p.on;
+const badges = (p, { settings = false } = {}) => `${p.mode ? `<span class="badge mode">Game mode</span>` : ""}${p.req ? `<span class="badge">${ic("lock")}Always on</span>` : ""}${settings && p.settings ? `<span class="badge set">1 setting</span>` : ""}`;
+
+// ---------- The window ----------
+const TABS = [["server", "home", "Server"], ["console", "prompt", "Console"], ["players", "people", "Players"], ["maps", "map", "Maps"], ["plugins", "plug", "Plugins"], ["settings", "gear", "Settings"]];
+const titlebar = () => `<header class="tb"><span class="logo">${MARK}<span class="brand"><span>FRAG<b>16</b></span><small>Self-hosted Server</small></span></span><span class="mut">Counter-Strike 1.6</span><span class="sp"></span><span class="acts"><span class="btn"><span class="mono">203.0.113.7:27016</span>${ic("copy")}</span><span class="btn">${ic("aim")}Play</span><span class="btn ic">${ic("bell")}</span></span></header>`;
+const tabs = (active) => `<nav class="tabs">${TABS.map(([id, icon, name]) => `<span class="tab" aria-current="${id === active}">${ic(icon)}${name}</span>`).join("")}</nav>`;
+function dock(s) {
+  const on = s.run === "running";
+  return `<aside class="dock"><section class="card s"><span class="lamp${on ? "" : " off"}">${on ? "Online" : "Offline"}</span><h1>Frag16 War3</h1><span class="btn lg ${on ? "stop" : "go"}">${on ? "■ Stop server" : "▶ Start server"}</span></section><div class="hdr"><span>Players</span><span class="lbl">${on ? "5 + 3 bots / 20" : "0 / 20"}</span></div><div class="pad"><span class="bar s"><i style="width:${on ? 40 : 0}%"></i></span></div><div class="hdr"><span>Network</span></div><div class="pad net">${ic("net")}<span>Internet, listed publicly</span></div></aside>`;
+}
+const statusbar = (s) => `<footer class="sb"><span class="s">UDP 27016 · Listed</span><span class="s">AMX Mod X · 7 plugins</span><span class="s">War3FT · ${PACES[s.pace].name} XP</span><span class="s grow">${s.run === "running" ? "Online on de_dust2" : "Stopped"}</span></footer>`;
+const desk = (s, main) => `<div class="screen">${titlebar()}${tabs("plugins")}<div class="frame"><main class="main">${main}</main>${dock(s)}</div>${statusbar(s)}</div>`;
+const phone = (s, body, overlay = "") => `<div class="screen ph"><header class="tb"><span class="logo">${MARK}<span class="brand"><span>FRAG<b>16</b></span><small>Self-hosted</small></span></span><span class="sp"></span><span class="acts"><span class="btn"><span class="mono">…:27016</span></span><span class="btn ic">${ic("aim")}</span><span class="btn ic">${ic("bell")}</span></span></header><div class="pbody">${body}</div><nav class="btabs">${TABS.map(([id, icon, name]) => `<span aria-current="${id === "plugins"}">${ic(icon)}${name}</span>`).join("")}</nav>${overlay}</div>`;
+const listHead = (s) => `<div class="hdr"><span>AMX Mod X <small>${s.run === "running" ? "Loaded" : "Ready"}</small></span><span class="lbl">7 of 12 on</span></div>`;
+const actions = (s) => `<div class="actions"><span class="mut">${s.run === "running" ? "Stop the server to change plugins and their settings." : "Changes apply when the server starts."}</span><span class="sp"></span>${s.run === "running" ? `<span class="btn">${ic("prompt")}List in console</span>` : ""}</div>`;
+
+// ---------- The cogs ----------
+const SHAPES = {"cog8": "M10.61 4.73L10.75 2.08L13.25 2.08L13.39 4.73A7.4 7.4 0 0 1 16.16 5.88L18.13 4.1L19.9 5.87L18.12 7.84A7.4 7.4 0 0 1 19.27 10.61L21.92 10.75L21.92 13.25L19.27 13.39A7.4 7.4 0 0 1 18.12 16.16L19.9 18.13L18.13 19.9L16.16 18.12A7.4 7.4 0 0 1 13.39 19.27L13.25 21.92L10.75 21.92L10.61 19.27A7.4 7.4 0 0 1 7.84 18.12L5.87 19.9L4.1 18.13L5.88 16.16A7.4 7.4 0 0 1 4.73 13.39L2.08 13.25L2.08 10.75L4.73 10.61A7.4 7.4 0 0 1 5.88 7.84L4.1 5.87L5.87 4.1L7.84 5.88A7.4 7.4 0 0 1 10.61 4.73Z", "cog6": "M10.19 5.24L10.23 2.16L13.77 2.16L13.81 5.24A7 7 0 0 1 16.95 7.05L19.64 5.55L21.41 8.61L18.76 10.19A7 7 0 0 1 18.76 13.81L21.41 15.39L19.64 18.45L16.95 16.95A7 7 0 0 1 13.81 18.76L13.77 21.84L10.23 21.84L10.19 18.76A7 7 0 0 1 7.05 16.95L4.36 18.45L2.59 15.39L5.24 13.81A7 7 0 0 1 5.24 10.19L2.59 8.61L4.36 5.55L7.05 7.05A7 7 0 0 1 10.19 5.24Z", "solid8": "M10.46 3.95L10.62 1.09L13.38 1.09L13.54 3.95A8.2 8.2 0 0 1 16.61 5.22L18.74 3.31L20.69 5.26L18.78 7.39A8.2 8.2 0 0 1 20.05 10.46L22.91 10.62L22.91 13.38L20.05 13.54A8.2 8.2 0 0 1 18.78 16.61L20.69 18.74L18.74 20.69L16.61 18.78A8.2 8.2 0 0 1 13.54 20.05L13.38 22.91L10.62 22.91L10.46 20.05A8.2 8.2 0 0 1 7.39 18.78L5.26 20.69L3.31 18.74L5.22 16.61A8.2 8.2 0 0 1 3.95 13.54L1.09 13.38L1.09 10.62L3.95 10.46A8.2 8.2 0 0 1 5.22 7.39L3.31 5.26L5.26 3.31L7.39 5.22A8.2 8.2 0 0 1 10.46 3.95ZM8.6 12a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z", "pixel": "M6 0h4v1h-4zM6 1h4v1h-4zM2 2h2v1h-2zM6 2h4v1h-4zM12 2h2v1h-2zM2 3h12v1h-12zM3 4h10v1h-10zM3 5h10v1h-10zM0 6h6v1h-6zM10 6h6v1h-6zM0 7h6v1h-6zM10 7h6v1h-6zM0 8h6v1h-6zM10 8h6v1h-6zM0 9h6v1h-6zM10 9h6v1h-6zM3 10h10v1h-10zM3 11h10v1h-10zM2 12h12v1h-12zM2 13h2v1h-2zM6 13h4v1h-4zM12 13h2v1h-2zM6 14h4v1h-4zM6 15h4v1h-4z"};
+const COGS = {
+  A: { name: "Eight teeth", rec: true, note: "An outline cog in the stroke the other icons use, with eight square teeth and a hole. Reads as a cog from 13 px up.",
+    svg: (c = "") => `<svg class="cg ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SHAPES.cog8}"/><circle cx="12" cy="12" r="3"/></svg>` },
+  B: { name: "Six big teeth", note: "Fewer, wider teeth: simpler at 13 px, a little chunkier than the other icons.",
+    svg: (c = "") => `<svg class="cg ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SHAPES.cog6}"/><circle cx="12" cy="12" r="3"/></svg>` },
+  C: { name: "Solid", note: "A filled cog with a hole. The boldest at small sizes, and heavier than the line icons beside it.",
+    svg: (c = "") => `<svg class="cg solid ${c}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${SHAPES.solid8}"/></svg>` },
+  D: { name: "Pixel", note: "Drawn on a 16-pixel grid, as the game mode icons are. Sharp at 16 px, softer when scaled to 13.",
+    svg: (c = "") => `<svg class="cg pixel ${c}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="${SHAPES.pixel}"/></svg>` },
+  sun: { name: "Today: the sun", was: true, note: "The gear the app has now, on the Settings tab too: a ring with eight spokes.",
+    svg: (c = "") => `<svg class="cg ${c}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>` },
+};
+const COG = (c = "") => COGS[S.cog].svg(c);
+const war3 = () => PLUGINS[6];
+const cogRow = (s, svg) => `<div class="prow wc"><i class="box on"></i><span class="ptitle">${war3().name}${badges(war3())}<span class="badge">XP: ${PACES[s.pace].name}</span></span><span class="pdetail">${war3().d}</span><span class="btn sm cogb" title="Settings">${svg}</span></div>`;
+function cogOption(key) {
+  const cog = COGS[key];
+  const uses = `<div class="true uses">${cogRow(S, cog.svg())}<div class="line"><span class="tab">${ic("plug")}Plugins</span><span class="tab" aria-current="true">${cog.svg()}Settings</span><span class="btab">${cog.svg()}Settings</span><span class="btn cogb tall">${cog.svg()}</span></div></div>`;
+  return `<button type="button" class="cogopt${cog.was ? " was" : ""}" data-cog="${key}" aria-pressed="${S.cog === key}"><h3><span class="letter">${cog.was ? "–" : key}</span>${cog.name}${cog.rec ? '<span class="rec">Recommended</span>' : ""}</h3><div class="big">${cog.svg()}${cog.svg("m")}${cog.svg("s")}${cog.svg("m a")}</div><p>${cog.note}</p>${uses}</button>`;
+}
+
+// ---------- The settings view, around each option's cards ----------
+const hint = (s) => (s.run === "running" ? "Stop the server to change Warcraft 3 Frozen Throne's settings." : "Changes save straight away and apply on the next start.");
+const group = (s, body) => `<section class="grp r"><div class="hdr"><span>${COG()}Warcraft 3 Frozen Throne</span><span class="lbl">On</span></div><p class="about">Choose a race, earn XP and unlock skills. Type /war3menu in chat.</p><div class="sethead"><b>XP</b><span class="when">at start</span>${s.run === "running" ? lockLine : ""}<small>How fast players level up, and whether their levels last.</small></div>${body}</section>`;
+const view = (s, body) => `<div class="cfg"><span class="btn">${ic("back")}Plugins</span>${group(s, body)}</div>`;
+const deskView = (s, body) => desk(s, `${view(s, body)}<div class="actions"><span class="mut">${hint(s)}</span></div>`);
+const phoneView = (s, body) => phone(s, `${view(s, body)}<span class="mut" style="font-size:11.5px">${hint(s)}</span>`);
+const both = (fn) => `${["quick", "saved"].map(fn).join("")}`;
+
+const V1 = {
+  id: "1", name: "Two cards, a climb in each", rec: true,
+  pitch: ["The cards you liked, as option B had them: one card for each pace, side by side (stacked on a phone). Each draws the climb, levels against kills, with both paces on the same scale and its own pace bright, so the two cards show the same picture from each side.", "A card is a radio button: click it or move with the arrow keys. The picked card takes its pace's colour."],
+  good: ["The cards you picked out, unchanged", "Each card explains itself: XP a kill, the climb, what's kept", "The same pattern fits any future setting whose choices have a picture"],
+  bad: ["Two small charts say the same thing twice", "On a phone the cards stack, so it's a longer page"],
+  body: (s, phone) => `<div class="cards" role="radiogroup" aria-label="XP">${both((id) => card(id, s.pace, s.run === "running", chart(id, { w: phone ? 320 : 272, h: 74 }) + facts(id)))}</div>`,
+};
+const V2 = {
+  id: "2", name: "One climb above, two cards below",
+  pitch: ["One wider chart compares the paces, each climb labelled with the kills it takes to reach level 10, the picked pace bright. Under it two plainer cards are the choice: what each pace means, without a chart of their own.", "Picking a card brightens its climb in the chart above."],
+  good: ["The difference is one picture, big enough to read", "Cards stay short", "Room for labels on the chart"],
+  bad: ["The picture and the choice are two things to look at", "Less like the cards you liked"],
+  body: (s, phone) => `<div class="climb">${chart(s.pace, { w: phone ? 336 : 588, h: phone ? 120 : 112, names: true })}</div><div class="cards mini full" role="radiogroup" aria-label="XP">${both((id) => card(id, s.pace, s.run === "running", facts(id)))}</div>`,
+};
+const V3 = {
+  id: "3", name: "Cards with a ladder of levels",
+  pitch: ["The same two cards, but each draws its own climb as ten rising bars: the kills to reach each level, 1 to 10, with the first, fifth and tenth marked. Each card has its own scale, so Quick reads as steady steps and Saved as a curve that keeps getting steeper.", "The numbers say how far apart they are: 119 kills against 2,186."],
+  good: ["Each level is a step you can count", "The numbers are on the picture", "Says what level 5 takes too"],
+  bad: ["Own scales: the bars don't compare size between cards", "Taller cards"],
+  body: (s, phone) => `<div class="cards" role="radiogroup" aria-label="XP">${both((id) => card(id, s.pace, s.run === "running", ladder(id, s.pace, { w: phone ? 320 : 272 }) + '<small class="mut" style="font-size:10px">Kills to reach each level</small>' + facts(id)))}</div>`,
+};
+const OPTIONS = [V1, V2, V3];
+
+// ---------- Page state and rendering ----------
+// ?size=phone&pace=saved&run=running&cog=B opens the page on those choices.
+const query = new URLSearchParams(location.search);
+const pick = (key, values, fallback) => (values.includes(query.get(key)) ? query.get(key) : fallback);
+const S = { size: pick("size", ["desk", "phone"], "desk"), pace: pick("pace", ["quick", "saved"], "saved"), run: pick("run", ["stopped", "running"], "stopped"), cog: pick("cog", Object.keys(COGS), "C") };
+const SIZES = { desk: { w: 960, h: 600 }, phone: { w: 390, h: 844 } };
+
+function fit(stage) {
+  const { w, h } = SIZES[S.size];
+  const max = Math.min(stage.parentElement.clientWidth, S.size === "phone" ? 420 : 1240);
+  const scale = Math.min(S.size === "phone" ? 1 : 1.3, max / w);
+  stage.style.width = `${w * scale}px`;
+  stage.style.height = `${h * scale}px`;
+  const screen = stage.firstElementChild;
+  screen.style.width = `${w}px`;
+  screen.style.height = `${h}px`;
+  screen.style.transform = `scale(${scale})`;
+}
+
+const root = document.getElementById("options");
+const bands = OPTIONS.map((option) => {
+  const band = document.createElement("section");
+  band.className = "band opt";
+  band.id = `view-${option.id}`;
+  band.innerHTML = `<div class="wrap"><div class="head"><div><h2><span class="letter">${option.id}</span>${option.name}${option.rec ? '<span class="rec">Recommended</span>' : ""}</h2>${option.pitch.map((p) => `<p class="pitch">${p}</p>`).join("")}</div><div class="verdict">${option.good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${option.bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div></div><div class="stage" role="img" aria-label="View ${option.id}: ${option.name}, in the window"></div><p class="sub">The setting in each state <small>true size</small></p><div class="strip states"></div></div>`;
+  root.append(band);
+  return [option, band];
+});
+const STATES = [["Quick", { pace: "quick", run: "stopped" }], ["Saved", { pace: "saved", run: "stopped" }], ["While it runs", { pace: "saved", run: "running" }]];
+
+function render() {
+  for (const seg of document.querySelectorAll(".seg[data-key]"))
+    for (const b of seg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === S[seg.dataset.key]));
+  document.getElementById("cogs").innerHTML = ["A", "B", "C", "D", "sun"].map(cogOption).join("");
+  for (const [option, band] of bands) {
+    const stage = band.querySelector(".stage");
+    stage.innerHTML = S.size === "phone" ? phoneView(S, option.body(S, true)) : deskView(S, option.body(S, false));
+    fit(stage);
+    const strip = band.querySelector(".states");
+    strip.style.gridTemplateColumns = "repeat(auto-fill,minmax(620px,max-content))";
+    strip.innerHTML = STATES.map(([name, s]) => `<div class="cell"><span>${name}</span><div class="true" style="width:620px">${group({ ...S, ...s }, option.body({ ...S, ...s }, false))}</div></div>`).join("");
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const cog = e.target.closest(".cogopt");
+  if (cog) { S.cog = cog.dataset.cog; render(); return; }
+  const b = e.target.closest(".seg[data-key] button");
+  if (!b) return;
+  S[b.closest(".seg").dataset.key] = b.dataset.v;
+  render();
+});
+addEventListener("resize", () => bands.forEach(([, band]) => fit(band.querySelector(".stage"))));
+render();
+}
+</script>
+</body>
+</html>

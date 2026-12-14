@@ -2,7 +2,13 @@
 import type { GameMode } from './modes.ts'
 import type { ShownRelease } from './releases.ts'
 
-export type AmxxSettings = { enabled: boolean; plugins: string[] }
+/**
+ * Each plugin's settings, by plugin and then setting, as the IDs of the chosen values: `{ war3ft: { xp: 'saved' } }`.
+ * Every setting in the catalog has a value, the default unless the host chose another, whether or not the plugin runs.
+ */
+export type PluginOptions = Record<string, Record<string, string>>
+
+export type AmxxSettings = { enabled: boolean; plugins: string[]; options: PluginOptions }
 
 export type PoolEntry = { map: string; minutes: number }
 
@@ -77,6 +83,32 @@ export type Plugin = {
    */
   precache?: readonly string[]
   /** AMX Mod X modules it needs beyond the ones every server loads (csx, cstrike), loaded only where it runs. */
+  modules?: readonly string[]
+  /** Settings the host chooses for it. They apply when the server starts. */
+  options?: readonly PluginOption[]
+}
+
+/** One of a plugin's settings: a choice of a few values, the first of them the default. */
+export type PluginOption = {
+  id: string
+  name: string
+  description: string
+  choices: readonly PluginChoice[]
+}
+
+export type PluginChoice = {
+  id: string
+  name: string
+  /** What the choice means for players, in a sentence. */
+  description: string
+  /** A figure beside the choice's name, such as the XP a kill earns. */
+  tag?: string
+  /**
+   * The kills it takes to reach each level, from level 1 up. When a setting's choices have these, the Plugins tab draws
+   * each climb on the choice's card.
+   */
+  climb?: readonly number[]
+  /** AMX Mod X modules the plugin needs with this choice, beyond its own. */
   modules?: readonly string[]
 }
 

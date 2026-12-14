@@ -1339,3 +1339,147 @@ diff --git a/configs/war3ft/war3FT.cfg b/configs/war3ft/war3FT.cfg
  
  
  // Chameleon Race Configuration Options - see _chameleon.txt for more information
+diff --git a/war3ft.sma b/war3ft.sma
+--- a/war3ft.sma
++++ b/war3ft.sma
+@@ -43,6 +43,7 @@
+ #include <engine>
+ #include <fun>
+ #include "war3.inc"
++#include "player_id.inc"
+ #define AMXMODX_NOAUTOLOAD
+ #include <dodfun>
+ #include <dodx>
+@@ -243,6 +244,15 @@
+ 	WC3_Log( false, "** Map '%s' ended", szCurMap );
+ 
+ 	FWD_Destroy();
++
++	if ( !WC3_Check() || !get_pcvar_num( CVAR_wc3_save_xp ) )
++	{
++		return;
++	}
++
++	DB_SaveAll( false );
++	DB_Prune();
++	DB_Close();
+ }
+ 
+ public plugin_precache()
+@@ -259,6 +269,9 @@
+ 		return;
+ 	}
+ 
++	// Get the user's ID!
++	DB_FetchUniqueID( id );
++
+ 	p_data_b[id][PB_ISCONNECTED] = true;
+ }
+ 
+@@ -359,6 +372,12 @@
+ 		g_iDamageDealt[id][i] = 0;
+ 	}
+ 
++	// Save the user's XP if we have XP to save
++	if ( get_pcvar_num( CVAR_wc3_save_xp ) && !is_user_bot(id) && p_data[id][P_RACE] && p_data[id][P_XP] )
++	{
++		DB_SaveXP( id, true );
++	}
++
+ }
+ 
+ public client_PreThink( id )
+diff --git a/war3ft/war3ft.inl b/war3ft/war3ft.inl
+--- a/war3ft/war3ft.inl
++++ b/war3ft/war3ft.inl
+@@ -138,6 +138,9 @@
+ 	// We need to execute config file in a bit don't we?
+ 	set_task( 0.3, "_CVAR_ExecuteConfig", TASK_EXECUTECONFIG );
+ 
++	// Configure the database connection
++	set_task( 1.0, "DB_Init", TASK_SETSQL );
++
+ 	// Set up things when our config file has loaded the values
+ 	set_task( 1.5, "_WC3_RunAfterConfig", TASK_AFTERCONFIG );
+ 
+diff --git a/war3ft/db/db_common.inl b/war3ft/db/db_common.inl
+--- a/war3ft/db/db_common.inl
++++ b/war3ft/db/db_common.inl
+@@ -185,33 +185,19 @@
+ 	return;
+ }
+ 
+-// Function will return the appropriate key for a user
++// Function will return the appropriate key for a user: on Frag16 Server, who the player is across visits
++// (player_id.inc), whatever wc3_save_by says. Steam IDs and addresses name no one there.
+ DB_GetKey( id, szKey[], len )
+ {
++	frag16_player_key( id, szKey, len );
+ 
+-	switch( get_pcvar_num( CVAR_wc3_save_by ) )
+-	{
+-		case DB_SAVEBY_NAME:
+-		{
+-			get_user_name( id, szKey, len );
+-
+-			DB_FormatString( szKey, len );
+-		}
+-
+-		case DB_SAVEBY_IP:		get_user_ip( id, szKey, len, 1 );
+-		case DB_SAVEBY_STEAMID:	get_user_authid( id, szKey, len );
+-	}
++	DB_FormatString( szKey, len );
+ }
+ 
+-// Function will return the keyname
++// Function will return the keyname: Frag16 Server's player key, in the column War3FT keeps for Steam IDs
+ DB_GetKeyName( szKeyName[], len )
+ {
+-	switch( get_pcvar_num( CVAR_wc3_save_by ) )
+-	{
+-		case DB_SAVEBY_NAME:	copy( szKeyName, len, "player_name" );
+-		case DB_SAVEBY_IP:		copy( szKeyName, len, "player_ip" );
+-		case DB_SAVEBY_STEAMID:	copy( szKeyName, len, "player_steamid" );
+-	}
++	copy( szKeyName, len, "player_steamid" );
+ }
+ 
+ // Function will get the user's XP for each race
+diff --git a/war3ft/db/db_mysqlx.inl b/war3ft/db/db_mysqlx.inl
+--- a/war3ft/db/db_mysqlx.inl
++++ b/war3ft/db/db_mysqlx.inl
+@@ -95,8 +95,8 @@
+ 	// Remember how we got this ID
+ 	g_iDBPlayerSavedBy[id] = get_pcvar_num( CVAR_wc3_save_by );
+ 
+-	new szKey[66], szKeyName[32];
+-	DB_GetKey( id, szKey, 65 );
++	new szKey[FRAG16_KEY_MAX + 1], szKeyName[32];
++	DB_GetKey( id, szKey, FRAG16_KEY_MAX );
+ 	DB_GetKeyName( szKeyName, 31 );
+ 
+ 	new szQuery[512];
+diff --git a/war3ft/db/db_sqlite.inl b/war3ft/db/db_sqlite.inl
+--- a/war3ft/db/db_sqlite.inl
++++ b/war3ft/db/db_sqlite.inl
+@@ -141,8 +141,8 @@
+ 	// Remember how we got this ID
+ 	g_iDBPlayerSavedBy[id] = get_pcvar_num( CVAR_wc3_save_by );
+ 
+-	new szKey[66], szKeyName[32];
+-	DB_GetKey( id, szKey, 65 );
++	new szKey[FRAG16_KEY_MAX + 1], szKeyName[32];
++	DB_GetKey( id, szKey, FRAG16_KEY_MAX );
+ 	DB_GetKeyName( szKeyName, 31 );
+ 
+ 	new szQuery[512];
+@@ -539,9 +539,6 @@
+ 		return;
+ 	}
+ 
+-	new szKey[66];
+-	DB_GetKey( id, szKey, 65 );
+-
+ 	new szQuery[256];
+ 	format( szQuery, 255, "UPDATE `wc3_player` SET time = julianday('now') WHERE ( `player_id` = '%d' )", g_iDBPlayerUniqueID[id] );
+ 
