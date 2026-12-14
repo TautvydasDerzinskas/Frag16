@@ -1,6 +1,7 @@
 // In-game screens over the running game (design/ingame-ui.html): scoreboard, team, skin and buy screens and AMX Mod X
 // menus in style B (dark glass), the HUD in style C (broadcast). They always sit on the game, so they keep one dark
 // look. Only transforms and opacity animate, and nothing here repaints per frame.
+@use "sass:math";
 @use "kit" as *;
 
 // The announcer's heavy condensed letters (Ultimate Sounds' announcements).
@@ -771,7 +772,7 @@ $announce-widest: 290;
     font-variant-numeric: tabular-nums;
   }
 
-  // ---- Top left: the radar, and the FPS counter under it (design/hud-fps.html, option A) ----
+  // ---- Top left: the radar (design/hud-radar-map.html), and the FPS counter under it (design/hud-fps.html, A) ----
   // Neither has a blur behind it, so neither costs anything per frame; the radar's marks move by transform alone.
   .topLeft {
     position: absolute;
@@ -783,17 +784,59 @@ $announce-widest: 290;
     text-shadow: none;
   }
 
-  // In place of the game's radar: dusk green, turned with the camera (Radar.tsx).
+  // In place of the game's radar (design/hud-radar-map.html, B for size, look and marks), turned with the camera
+  // (Radar.tsx): 168 pixels, reaching 1,500 units each way (lib/game/match/radar RADAR_SIDE), and never more than 30% of
+  // the picture's height, so a phone keeps room around it. Dusk green, or over a picture of the map in dark glass.
   .radar {
     position: relative;
-    inline-size: hud(118);
-    block-size: hud(118);
+    inline-size: min(hud(168), 30cqh);
+    block-size: min(hud(168), 30cqh);
     overflow: hidden;
     border-radius: hud(8);
     background: radial-gradient(circle at 50% 50%, rgb(90 110 70 / 55%), rgb(30 40 25 / 70%));
-    box-shadow:
-      inset 0 0 0 hud(1) rgb(255 255 255 / 25%),
-      0 hud(4) hud(14) rgb(0 0 0 / 30%);
+    box-shadow: 0 hud(4) hud(14) rgb(0 0 0 / 30%);
+
+    &[data-map] {
+      background: rgb(18 22 16 / 74%);
+    }
+
+    // The rim, over the map's picture.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 hud(1) rgb(255 255 255 / 25%);
+      pointer-events: none;
+    }
+
+    // Carrying the bomb in a bomb zone (design/radar-extras.html, 2A), as the HUD's PLANT HERE flag says: the rim
+    // glows the bomb's red.
+    &[data-zone]::after {
+      box-shadow:
+        inset 0 0 0 hud(2) var(--bad),
+        inset 0 0 hud(18) color-mix(in srgb, var(--bad) 55%, transparent);
+    }
+  }
+
+  // The map from above (@frag16/protocol/radar), sized and moved by Radar.tsx from its top left corner; where there's
+  // no map its mask lets the glass show. It shows once loaded (fading in where motion is allowed), so a map change never
+  // shows the last map.
+  .radarMap {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    max-inline-size: none;
+    transform-origin: 0 0;
+    will-change: transform;
+    opacity: 0;
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+    user-select: none;
+
+    &[data-loaded] {
+      opacity: 1;
+    }
   }
 
   // What the camera faces: a soft wedge up from the centre.
@@ -801,21 +844,21 @@ $announce-widest: 290;
     position: absolute;
     inset-block: hud(6) 50%;
     inset-inline-start: 50%;
-    inline-size: hud(64);
+    inline-size: 54%;
     translate: -50% 0;
-    background: linear-gradient(to top, rgb(255 255 255 / 20%), transparent);
+    background: linear-gradient(to top, rgb(255 255 255 / 22%), transparent);
     clip-path: polygon(50% 100%, 0 0, 100% 0);
   }
 
   .radarMe {
     position: absolute;
-    inset-block-start: calc(50% - hud(3));
-    inset-inline-start: calc(50% - hud(3));
-    inline-size: hud(6);
-    block-size: hud(6);
+    inset-block-start: calc(50% - hud(2.5));
+    inset-inline-start: calc(50% - hud(2.5));
+    inline-size: hud(5);
+    block-size: hud(5);
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 0 0 hud(1.5) rgb(0 0 0 / 45%);
+    box-shadow: 0 0 0 hud(1.5) rgb(0 0 0 / 55%);
   }
 
   // A teammate or the bomb, centred on the point its transform moves it to; hidden until it's first placed.
@@ -838,32 +881,42 @@ $announce-widest: 290;
     }
   }
 
+  // A 5 pixel dot inside a thin white ring and a dark edge: the ring shows on sand, the edge on dark floors.
   .radarMate {
     i {
       position: absolute;
-      inset: hud(1.5);
+      inset: hud(2);
       border-radius: 50%;
       background: currentColor;
-      box-shadow: 0 0 0 hud(1.5) rgb(0 0 0 / 45%);
+      box-shadow:
+        0 0 0 hud(1) #fff,
+        0 0 0 hud(2) rgb(0 0 0 / 60%);
     }
 
     // On another floor: an arrow up or down instead of the dot, as the game's radar has it.
     &[data-level="above"] i,
     &[data-level="below"] i {
-      inset: 0;
+      inset: hud(0.5);
       border-radius: 0;
       box-shadow: none;
       clip-path: polygon(50% 0, 100% 100%, 0 100%);
+      filter: drop-shadow(0 0 hud(1) #000);
     }
 
     &[data-level="below"] i {
       clip-path: polygon(0 0, 100% 0, 50% 100%);
     }
 
-    // The bomb carrier, ringed in the bomb's red.
-    &[data-bomb] {
-      border-radius: 50%;
-      box-shadow: 0 0 0 hud(1.5) var(--bad);
+    // The bomb carrier: the ring in the bomb's red, or a red glow round the arrow.
+    &[data-bomb] i {
+      box-shadow:
+        0 0 0 hud(1) #fff,
+        0 0 0 hud(2.5) var(--bad);
+    }
+
+    &[data-bomb][data-level="above"] i,
+    &[data-bomb][data-level="below"] i {
+      filter: drop-shadow(0 0 hud(1.5) var(--bad));
     }
   }
 
@@ -874,6 +927,164 @@ $announce-widest: 290;
 
     &[data-planted] {
       box-shadow: 0 0 0 hud(1.5) #fff;
+    }
+  }
+
+  // The radar's tag over its top edge, in the bomb's red: carrying the bomb in a bomb zone (2A).
+  .radarPlant {
+    position: absolute;
+    inset-block-start: hud(7);
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    padding: hud(1) hud(6);
+    border-radius: hud(3);
+    background: var(--bad);
+    color: #1b0c07;
+    font:
+      bold hud(8.5) / 1.4 Verdana,
+      sans-serif;
+    letter-spacing: 0.1em;
+  }
+
+  // A map without a picture (design/radar-extras.html, 1A): a survey grid fixed to the map, moved and turned like a
+  // picture (Radar.tsx), its lines every 256 units and brighter every 1,024 (lib/game/match/radar GRID_UNITS). Hidden
+  // until it's first placed.
+  .radarGrid {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--accent) 30%, transparent) hud(1), transparent 0),
+      linear-gradient(90deg, color-mix(in srgb, var(--accent) 30%, transparent) hud(1), transparent 0),
+      linear-gradient(rgb(255 255 255 / 7%) hud(1), transparent 0),
+      linear-gradient(90deg, rgb(255 255 255 / 7%) hud(1), transparent 0);
+    background-size:
+      var(--major) var(--major),
+      var(--major) var(--major),
+      var(--cell) var(--cell),
+      var(--cell) var(--cell);
+
+    &:not([data-side]) {
+      visibility: hidden;
+    }
+  }
+
+  // North, on the rim where it lies (radarNorth), and the map's name at the foot, in the map names' type.
+  .radarNorth {
+    position: absolute;
+    inset-block-start: hud(-7);
+    inset-inline-start: hud(-6);
+    inline-size: hud(12);
+    font:
+      bold hud(9) / hud(14) Verdana,
+      sans-serif;
+    text-align: center;
+    color: var(--accent);
+    text-shadow: 0 0 hud(3) #000;
+    will-change: transform;
+  }
+
+  .radarName {
+    position: absolute;
+    inset-inline: hud(8);
+    inset-block-end: hud(5);
+    overflow: hidden;
+    font: bold hud(9) var(--mono);
+    letter-spacing: 0.04em;
+    text-align: center;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: rgb(226 232 219 / 60%);
+  }
+
+  // The bomb's end where it was planted (design/radar-extras.html, 3C), moved by Radar.tsx; --r is the blast's reach in
+  // pixels. Blown, heat blooms out with embers and the radar jolts, then the map stays warm round a scorch; defused, a
+  // cool glow. The bloom and embers show only with motion; hidden until it's first placed.
+  .radarBlast {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    will-change: transform;
+
+    &:not([data-side]) {
+      visibility: hidden;
+    }
+
+    i {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      translate: -50% -50%;
+      border-radius: 50%;
+    }
+  }
+
+  .radarHeat {
+    inline-size: calc(var(--r) * 4);
+    block-size: calc(var(--r) * 4);
+    background: radial-gradient(circle, rgb(255 120 40 / 42%), rgb(160 50 20 / 20%) 40%, transparent 70%);
+    mix-blend-mode: hard-light;
+
+    [data-kind="defused"] > & {
+      background: radial-gradient(circle, color-mix(in srgb, var(--team-ct) 34%, transparent), transparent 55%);
+    }
+  }
+
+  .radarScorch {
+    inline-size: calc(var(--r) * 0.55);
+    block-size: calc(var(--r) * 0.55);
+    background: radial-gradient(circle, rgb(10 8 6 / 85%) 0 35%, rgb(90 30 10 / 55%) 55%, transparent 72%);
+  }
+
+  .radarBloom {
+    inline-size: calc(var(--r) * 2.4);
+    block-size: calc(var(--r) * 2.4);
+    opacity: 0;
+    background: radial-gradient(
+      circle,
+      rgb(255 236 190 / 95%) 0 6%,
+      rgb(255 150 60 / 80%) 18%,
+      rgb(212 70 30 / 45%) 40%,
+      transparent 70%
+    );
+
+    [data-kind="defused"] > & {
+      background: radial-gradient(
+        circle,
+        rgb(230 245 255 / 90%) 0 6%,
+        color-mix(in srgb, var(--team-ct) 70%, transparent) 20%,
+        transparent 60%
+      );
+    }
+  }
+
+  .radarEmbers {
+    position: absolute;
+
+    i {
+      inline-size: hud(3);
+      block-size: hud(3);
+      opacity: 0;
+      background: #ffb15e;
+      box-shadow: 0 0 hud(4) #ff7a2e;
+    }
+
+    // Each its own way out, to about the blast's reach.
+    @for $k from 1 through 8 {
+      $angle: ($k - 1) * 45deg + 20deg;
+      $far: 0.7;
+
+      @if $k % 2 == 0 {
+        $far: 0.95;
+      }
+
+      i:nth-child(#{$k}) {
+        --ex: calc(var(--r) * #{math.div(math.round(math.cos($angle) * $far * 1000), 1000)});
+        --ey: calc(var(--r) * #{math.div(math.round(math.sin($angle) * $far * 1000), 1000)});
+      }
     }
   }
 
@@ -1400,6 +1611,40 @@ $announce-widest: 290;
       animation: radar-blink 1s steps(2, jump-none) infinite;
     }
 
+    .radarMap {
+      transition: opacity 0.3s ease-out;
+    }
+
+    // In a bomb zone with the bomb: the rim and its tag pulse with the PLANT HERE flag's beat (.pulse).
+    .radar[data-zone]::after {
+      animation: radar-zone 1.6s ease-in-out infinite;
+    }
+
+    .radarPlant {
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    // The bomb blown: the radar jolts as the heat blooms and the embers fly (lib/game/match/radar BLAST_PLAYS_MS).
+    .radar[data-jolt] {
+      animation: radar-jolt 0.5s linear;
+    }
+
+    .radarHeat {
+      animation: fade-in 1s ease-out;
+    }
+
+    .radarScorch {
+      animation: fade-in 0.6s ease-out 0.3s both;
+    }
+
+    .radarBloom {
+      animation: radar-bloom 2.2s ease-out;
+    }
+
+    .radarEmbers i {
+      animation: radar-ember 1.8s ease-out;
+    }
+
     .fpsNote {
       animation: fps-note-in 0.2s ease-out;
     }
@@ -1570,6 +1815,62 @@ $announce-widest: 290;
     @keyframes radar-blink {
       to {
         opacity: 0.25;
+      }
+    }
+
+    @keyframes radar-zone {
+      50% {
+        opacity: 0.35;
+      }
+    }
+
+    @keyframes radar-jolt {
+      15% {
+        translate: hud(-3) hud(1);
+      }
+
+      30% {
+        translate: hud(3) hud(-1);
+      }
+
+      45% {
+        translate: hud(-2) hud(-1);
+      }
+
+      60% {
+        translate: hud(2) hud(1);
+      }
+
+      80% {
+        translate: hud(-1) 0;
+      }
+    }
+
+    @keyframes radar-bloom {
+      0% {
+        opacity: 1;
+        transform: scale(0.05);
+      }
+
+      45% {
+        opacity: 0.95;
+      }
+
+      100% {
+        opacity: 0;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes radar-ember {
+      from {
+        opacity: 1;
+        transform: translate(0, 0);
+      }
+
+      to {
+        opacity: 0;
+        transform: translate(var(--ex), var(--ey));
       }
     }
 

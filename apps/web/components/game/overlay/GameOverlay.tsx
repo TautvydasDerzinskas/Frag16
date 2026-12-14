@@ -5,6 +5,7 @@
 // (Y, U). One key handler, ahead of the game's, decides which keys are ours (lib/game/match/keys); while the admin bar
 // or the chat box is open, it has the keyboard. The game's console never opens. On CSDM servers B opens the loadout
 // screen in place of the buy screen, and each spawn shows the quick bar with the guns (lib/game/match/csdm).
+import type { RadarPicture } from "@frag16/protocol/radar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LIST_COMMAND } from "@/lib/game/match/admin";
 import { type Bar, barKey, type BarStep, barView, CLOSED_BAR, openBar } from "@/lib/game/match/adminBar";
@@ -35,6 +36,7 @@ import { LoadoutScreen } from "./Loadout";
 import { QuickBar } from "./ModeHud";
 import { BuyScreen, SkinPicker, TeamPicker, TextMenu } from "./Menus";
 import { RadioCard } from "./RadioCard";
+import type { TvSetup } from "./RadarTv";
 import { Scoreboard } from "./Scoreboard";
 import { useHudSize } from "./useHudSize";
 import { useShowing } from "./useShowing";
@@ -45,6 +47,8 @@ type Props = {
   link: MatchLink;
   serverName: string;
   map: string;
+  /** The map seen from above, for the radar; without it the radar is a plain square. */
+  radar?: RadarPicture;
   paused: boolean;
   onPause: () => void;
   /** Counts the pause bar's Admin menu presses: each one opens the admin bar. */
@@ -53,6 +57,8 @@ type Props = {
   onResume: () => void;
   /** The FPS counter is on. */
   fps: boolean;
+  /** The radar's luck roulette between rounds is on (the play setup's). */
+  roulette: boolean;
   /** Shift+F or F8 turned the counter on or off, for the screen to keep. */
   onFps: (on: boolean) => void;
   /** The guns we come back with on CSDM servers, as the player profile keeps them; null before any are chosen. */
@@ -86,17 +92,20 @@ export function GameOverlay({
   link,
   serverName,
   map,
+  radar,
   paused,
   onPause,
   adminAsk,
   onResume,
   fps,
+  roulette,
   onFps,
   guns,
   onGuns,
 }: Props) {
   const { store } = link;
   const me = useMe(link);
+  const tv: TvSetup = { server: serverName, map, roulette };
   useCamera(link, me);
   // Everything here grows with the game picture, as the game's own HUD does.
   const overlay = useRef<HTMLDivElement>(null);
@@ -416,6 +425,8 @@ export function GameOverlay({
         command={(text) => run([text])}
         onAdmin={openAdmin}
         view={link.view}
+        radar={radar}
+        tv={tv}
         frames={link.frames}
         fps={fps}
         fpsToggle={fpsToggle}

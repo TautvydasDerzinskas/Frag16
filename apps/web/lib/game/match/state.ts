@@ -10,7 +10,8 @@ import { parseWar3, ULTIMATE_ICONS, type War3Award, type War3Status, type War3Xp
 import { applyVoteKickSlot, isVoteKickSlot, type VoteKick } from "./voteKick";
 import type { Kill } from "./killFeed";
 import type { Notice } from "./notices";
-import { EMPTY_RADAR, type Radar, withBomb, withMark, withoutMark } from "./radar";
+import { EMPTY_RADAR, type Radar, withBlast, withBomb, withMark, withoutMark } from "./radar";
+import { FREEZE_MAX_MS } from "./radarTv";
 import { applySlot, isInfection, isZombieSlot, type Zombie } from "./zombie";
 import { applyGunGameSlot, type GunGame, isGunGameSlot } from "./gungame";
 import { applyCsdmSlot, type Csdm, isCsdmSlot } from "./csdm";
@@ -98,7 +99,14 @@ export type MatchState = {
   radar: Radar;
 };
 
-export type RoundEnd = { id: number; at: number; result: RoundResult | null; stats: RoundStats | null };
+export type RoundEnd = {
+  id: number;
+  at: number;
+  result: RoundResult | null;
+  stats: RoundStats | null;
+  /** When the next round went live (its freeze time over), which turns the radar's TV off (radarTv.ts). */
+  live?: number;
+};
 
 /**
  * XP gained (or lost) in one go: a kill and its headshot come a moment apart and show as one sum with both reasons.
@@ -196,7 +204,7 @@ function withRadar(state: MatchState, radar: Radar): MatchState {
   return radar === state.radar ? state : { ...state, radar };
 }
 
-/** A new life (ResetHUD): the last round's marks and bomb are gone; teammates show again as they move. */
+/** A new life (ResetHUD): the last round's marks, bomb and its end are gone; teammates show again as they move. */
 export function withRadarCleared(state: MatchState): MatchState {
   return withRadar(state, EMPTY_RADAR);
 }
@@ -301,14 +309,18 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
           Math.abs(endsAt - bombEndsAt) <= FUSE_MATCH_MS ? { bombEndsAt: endsAt } : { roundEndsAt: endsAt },
         );
       }
-      // A new round's clock: buying opens again.
-      return withHud(state, {
+      // A new round's clock: buying opens again. A freeze time's is short; a round's means the round is on.
+      const next = withHud(state, {
         roundEndsAt: endsAt,
         bomb: bomb === "planted" ? "none" : bomb,
         plantedAt: null,
         bombEndsAt: null,
         buyClosed: false,
       });
+      const end = next.roundEnd;
+      return end && end.live === undefined && message.data.seconds * 1000 > FREEZE_MAX_MS
+        ? { ...next, roundEnd: { ...end, live: now } }
+        : next;
     }
     case "BombDrop": {
       const { x, y, z, planted } = message.data;
@@ -467,8 +479,11 @@ export function withRoundEnd(
 ): MatchState {
   const last = state.roundEnd;
   if ("stats" in part && last?.stats && JSON.stringify(last.stats) === JSON.stringify(part.stats)) return state;
-  if (last && now - last.at < ROUND_END_JOIN_MS) return { ...state, roundEnd: { ...last, ...part } };
-  return { ...state, roundEnd: { id: (last?.id ?? 0) + 1, at: now, result: null, stats: null, ...part } };
+  // The bomb blown or defused ended it: the radar shows that where the bomb was planted.
+  const bomb = "result" in part ? part.result.bomb : undefined;
+  const radar = bomb ? withBlast(state.radar, bomb, now) : state.radar;
+  if (last && now - last.at < ROUND_END_JOIN_MS) return { ...state, radar, roundEnd: { ...last, ...part } };
+  return { ...state, radar, roundEnd: { id: (last?.id ?? 0) + 1, at: now, result: null, stats: null, ...part } };
 }
 
 /** Takes War3FT's note on a player watched (parseWar3Spec). */

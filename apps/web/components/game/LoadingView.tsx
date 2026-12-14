@@ -1,6 +1,8 @@
-// Design C's loading screen: the map's name large over a dark field, or over the map's picture where the page has
-// one, and a strip along the bottom with the server, a segmented progress bar per stage, and who you join as. It shows
-// for a map change mid-match too, over the engine's console, as the next map loads (lib/game/mapChange).
+// Design C's loading screen: the map's name large over the map's picture where the page has one, or over a survey grid
+// with what kind of map it is (design/radar-extras.html, 1A), and a strip along the bottom with the server, a segmented
+// progress bar per stage, and who you join as. It shows for a map change mid-match too, over the engine's console, as
+// the next map loads (lib/game/mapChange).
+import { mapKindLabel } from "@frag16/protocol/mapKind";
 import Link from "next/link";
 import { useState } from "react";
 import { megabytes, type Stage, stages, stageWeights } from "@/lib/game/content/plan";
@@ -31,14 +33,14 @@ type Props = {
 
 /**
  * The map's picture behind the name, under a scrim that keeps the name and the strip readable. It fades in once it
- * has loaded (at once if this page has shown it already); for a map without one, or if it fails, the plain field.
+ * has loaded (at once if this page has shown it already); for a map without one, or if it fails, the survey grid.
  */
 function MapArt({ map, pictures }: { map: string; pictures?: string }) {
   const picture = backdropOf(map, pictures);
   const [state, setState] = useState<"loading" | "shown" | "failed">(() =>
     picture && wasShown(picture.src) ? "shown" : "loading",
   );
-  if (!picture || state === "failed") return null;
+  if (!picture || state === "failed") return <div className={css.survey} />;
   return (
     <div className={css.art} data-shown={state === "shown" ? "" : undefined}>
       <img
@@ -59,6 +61,12 @@ function MapArt({ map, pictures }: { map: string; pictures?: string }) {
   );
 }
 
+/** What kind of map it is, under its name where it has no picture (the stylesheet shows it only over the grid). */
+function MapKind({ map }: { map: string }) {
+  const label = mapKindLabel(map);
+  return label ? <small className={css.kind}>{label}</small> : null;
+}
+
 /** The loading screen's field and map name alone: what shows behind the play setup window, before anything loads. */
 export function MapBackdrop({ map, pictures }: { map: string; pictures?: string }) {
   return (
@@ -66,6 +74,7 @@ export function MapBackdrop({ map, pictures }: { map: string; pictures?: string 
       <MapArt map={map} pictures={pictures} />
       <div className={css.bigmap}>
         <b>{map}</b>
+        <MapKind map={map} />
       </div>
     </div>
   );
@@ -90,6 +99,7 @@ export function LoadingView({ server, status, name, map, leave, pictures }: Prop
       <div className={css.bigmap}>
         {/* Until a map change says which map is next, an empty line keeps the place of its name. */}
         <b>{map ?? "\u00a0"}</b>
+        {map && <MapKind map={map} />}
         <span>{tip}</span>
       </div>
       <div className={css.strip}>

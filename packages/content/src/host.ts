@@ -147,6 +147,7 @@ export function createContentHost(sources: ContentSources): ContentHost {
         vip: classes.has("func_vip_safetyzone"),
         resFile: lines(resolveFile(idx, `maps/${map}.res`)),
         detailFile: lines(resolveFile(idx, `maps/${map}_detail.txt`)),
+        overviewFile: lines(resolveFile(idx, `overviews/${map}.txt`)),
       },
       [...sources.base, ...screenImages],
     );

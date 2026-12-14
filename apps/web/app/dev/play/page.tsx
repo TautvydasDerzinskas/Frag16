@@ -2,13 +2,14 @@ import { guestNick } from "@frag16/protocol";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GameScreen } from "@/components/game/GameScreen";
+import { DEV_MAPS } from "@/lib/game/devMaps";
 
 export const metadata: Metadata = { title: "Play (dev server)", robots: { index: false, follow: false } };
 
 /**
  * Development only: the real game screen against the local dev game server (`npm run dev:server`), through
  * the dev bridge (`npm run dev:bridge`), with files from the dev content server (`npm run dev:content`).
- * Players get the same screen from Frag16 Server's play page (apps/play).
+ * Players get the same screen from Frag16 Server's play page (apps/play). Map pictures come from app/dev/maps.
  */
 export default async function DevPlayPage({ searchParams }: { searchParams: Promise<{ map?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -29,6 +30,7 @@ export default async function DevPlayPage({ searchParams }: { searchParams: Prom
       contentBase={`${content}/content`}
       bridge={{ kind: "dev", url: process.env.NEXT_PUBLIC_DEV_BRIDGE_URL ?? "ws://127.0.0.1:4101" }}
       exit={{ href: "/", label: "Back to the dev pages" }}
+      pictures={DEV_MAPS}
     />
   );
 }

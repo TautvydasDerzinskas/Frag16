@@ -55,8 +55,15 @@ const CROWD: PlayerInfo[] = Array.from({ length: 32 }, (_, i) => i + 1)
 export const previewPlayers = (moment: Moment): PlayerInfo[] =>
   moment === "fullTeams" ? [...PREVIEW_PLAYERS, ...CROWD] : PREVIEW_PLAYERS;
 
-/** The camera the preview's radar turns with: at the map's middle, facing north. */
-export const PREVIEW_VIEW: View = { x: 0, y: 0, z: 0, yaw: 90 };
+/** The map the preview's radar shows. */
+export const PREVIEW_MAP = "de_dust2";
+/** The server the radar's TV names between rounds. */
+export const PREVIEW_SERVER = "Friday 5v5";
+/** The map each moment is on: one without pictures for the radar's survey grid, otherwise PREVIEW_MAP's. */
+export const previewMap = (moment: Moment): string => (moment === "radarGrid" ? "de_survey" : PREVIEW_MAP);
+
+/** The camera the preview's radar turns with: in its map's middle, facing north. */
+export const PREVIEW_VIEW: View = { x: -400, y: 1100, z: 0, yaw: 90 };
 
 export const MOMENTS = {
   classic: "Classic round",
@@ -68,6 +75,8 @@ export const MOMENTS = {
   noticePlant: "Notice: plant on a bomb site",
   noticeBombDrop: "Notice: a teammate dropped the bomb",
   bomb: "Bomb planted",
+  radarGrid: "Radar: a map without a picture",
+  bombZone: "Radar: the bomb on a bomb site",
   dead: "Dead, watching a teammate",
   deadWait: "Dead: vote kick waits",
   deadWar3: "War3FT: dead, watching a teammate",
@@ -89,6 +98,7 @@ export const MOMENTS = {
   duel: "Announcer: 1 vs 1",
   roundEnd: "Round end: Terrorists win",
   roundDefused: "Round end: bomb defused, after a streak",
+  targetBombed: "Round end: target bombed, then the radar's TV",
   countdown: "Zombie: countdown",
   human: "Zombie: human, mid-round",
   first: "Zombie: you're the first zombie",
@@ -280,6 +290,9 @@ export function previewBar(moment: Moment): Bar | null {
   }
 }
 
+/** The bomb planted ahead of the preview's camera, a little to its right, on the radar. */
+const PLANTED: Message = { name: "BombDrop", data: { x: 300, y: 1900, z: 0, planted: true } };
+
 /** Each moment as [messages long past, messages just now]: the mode started a while ago, or just now. */
 function script(moment: Moment): [Message[], Message[]] {
   const base: Message[] = [
@@ -293,15 +306,19 @@ function script(moment: Moment): [Message[], Message[]] {
     { name: "Battery", data: { armor: 100 } },
     { name: "Money", data: { money: 3250 } },
     // Our teammates on the radar: Moss ahead and right, Viper behind and left on the floor above.
-    { name: "Radar", data: { player: 7, x: 700, y: 900, z: 0 } },
-    { name: "Radar", data: { player: 8, x: -1300, y: -500, z: 220 } },
+    { name: "Radar", data: { player: 7, x: 300, y: 2000, z: 0 } },
+    { name: "Radar", data: { player: 8, x: -1700, y: 600, z: 220 } },
   ];
   const human = team(PREVIEW_ME, "CT");
   const zombie = team(PREVIEW_ME, "T");
   switch (moment) {
     case "classic":
     case "chatBox":
+    case "radarGrid":
       return [[...base, human, { name: "StatusIcon", data: { status: 1, icon: "buyzone" } }], []];
+    case "bombZone":
+      // The carrier's bomb icon flashes (2) in a bomb zone.
+      return [[...base, zombie, { name: "StatusIcon", data: { status: 2, icon: "c4" } }], []];
     case "killFeed":
       // Viper shoots Moss, a teammate; we take Ghost with a headshot; Viper falls to his death.
       return [
@@ -348,10 +365,27 @@ function script(moment: Moment): [Message[], Message[]] {
     case "knife":
     case "lastStanding":
     case "duel":
-    case "roundEnd":
-    case "roundDefused":
-      // Ghost (T) and Moss (CT) mid-round; the announcement itself comes from SHOUTS, the round's end from ROUND_ENDS.
+      // Ghost (T) and Moss (CT) mid-round; the announcement itself comes from SHOUTS.
       return [[...base, human], []];
+    // The round's end from ROUND_ENDS, the score with it; the bomb planted a while ago, then defused or blown.
+    case "roundEnd":
+      return [[...base, human], [{ name: "TeamScore", data: { team: "T", score: 4 } }]];
+    case "roundDefused":
+      return [
+        [...base, human, PLANTED],
+        [
+          { name: "BombPickup", data: {} },
+          { name: "TeamScore", data: { team: "CT", score: 3 } },
+        ],
+      ];
+    case "targetBombed":
+      return [
+        [...base, zombie, PLANTED],
+        [
+          { name: "BombPickup", data: {} },
+          { name: "TeamScore", data: { team: "T", score: 4 } },
+        ],
+      ];
     case "adminBar":
     case "adminFind":
     case "adminPlayer":
@@ -573,6 +607,7 @@ const STATSX =
 const ROUND_ENDS: Partial<Record<Moment, [token: string, stats: string]>> = {
   roundEnd: ["#Terrorists_Win", STATSX],
   roundDefused: ["#Bomb_Defused", STATSX.replace("Best score: Ghost", "Best score: Moss")],
+  targetBombed: ["#Target_Bombed", STATSX],
 };
 
 /** Chat and radio as they come in during a round: teammates, the other team, a plugin's line (chat.ts). */
