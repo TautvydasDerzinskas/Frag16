@@ -1,0 +1,5 @@
+# The image's build context is the repository root (Dockerfile): none of a checkout's installs, builds or caches go in.
+**/node_modules
+**/dist
+.cache
+.git
