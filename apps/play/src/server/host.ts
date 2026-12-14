@@ -37,7 +37,10 @@ const TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".map": "application/json; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
+  // The map pictures: the loading screen's JPEGs, and the radar's, whose PNG mask says where the map is. A mask that
+  // doesn't load hides its whole picture.
   ".jpg": "image/jpeg",
+  ".png": "image/png",
 };
 
 /** The page file a decoded request path names, or undefined for one outside the page folder. */

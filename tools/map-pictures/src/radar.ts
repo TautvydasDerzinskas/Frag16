@@ -15,8 +15,8 @@ import type { Texture } from "./textures";
 /** How radar pictures are drawn and stored. */
 export const RADAR_LOOK = {
   /**
-   * Map units a pixel covers. The radar's 168 pixels reach 1,500 units each way; at four screen pixels to the HUD's
-   * one (a 5K screen) that is 4.8 units a screen pixel, and a Retina laptop's 2.2 make it about 9: a picture pixel
+   * Map units a pixel covers. The radar's 140 pixels reach 1,230 units each way; at four screen pixels to the HUD's
+   * one (a 5K screen) that is 4.9 units a screen pixel, and a Retina laptop's 2.2 make it about 9: a picture pixel
    * for every screen pixel on the sharpest screens, two to three on most.
    */
   unitsPerPixel: 3,
