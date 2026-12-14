@@ -21,3 +21,7 @@ export const withOption = (options: PluginOptions, plugin: string, setting: stri
   ...options,
   [plugin]: { ...options[plugin], [setting]: value }
 })
+
+/** The console variables a plugin's choices set. */
+export const choiceCvars = (plugin: Plugin, options: PluginOptions): Record<string, string> =>
+  Object.assign({}, ...pluginSettings(plugin, options).map(({ choice }) => choice.cvars ?? {}))

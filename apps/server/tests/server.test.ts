@@ -16,7 +16,6 @@ import {
   gameLibrary,
   gameRevision,
   mapList,
-  option,
   prepare,
   rulesPlugin,
   sounds,
@@ -34,7 +33,7 @@ import { type Run, schedule, Server } from '../src/main/server.ts'
 import { climb, killXp, quickXp, savedXp } from '../src/main/war3.ts'
 import * as zombie from '../src/main/zombie.ts'
 import { defaultRules } from '../src/shared/game.ts'
-import { chosen, pluginSettings, withOption } from '../src/shared/plugins.ts'
+import { choiceCvars, chosen, pluginSettings, withOption } from '../src/shared/plugins.ts'
 
 const REVISION = '29594522d2426af66cf18f9e5a0f4b3aee21bd95'
 
@@ -575,7 +574,6 @@ test("War3FT's XP is quick until the host chooses saved XP, which loads the SQLi
   )
   const options = (value: unknown) => validateAmxx({ enabled: true, plugins: ['war3ft'], options: value }).options
   assert.deepEqual(options({ war3ft: { xp: 'saved' } }), { war3ft: { xp: 'saved' } })
-  assert.equal(option(options({ war3ft: { xp: 'saved' } }), 'war3ft', 'xp'), 'saved')
   // Settings from older or newer versions: missing ones get their default, unknown ones are dropped.
   assert.deepEqual(options(undefined), { war3ft: { xp: 'quick' } })
   assert.deepEqual(options({ war3ft: { xp: 'slow' } }), { war3ft: { xp: 'quick' } })
@@ -585,7 +583,6 @@ test("War3FT's XP is quick until the host chooses saved XP, which loads the SQLi
   // The choice stays while War3FT is off, for when it's on again.
   const off = validateAmxx({ enabled: true, plugins: [], options: { war3ft: { xp: 'saved' } } })
   assert.deepEqual(off.options, { war3ft: { xp: 'saved' } })
-  assert.equal(option(off.options, 'war3ft', 'nothing'), '')
 
   const bundle = fakeBundle(t)
   for (const file of [moduleFile('engine'), moduleFile('fun'), moduleFile('sqlite'), 'war3FT.txt', 'wc3.css']) {
@@ -606,6 +603,7 @@ test("War3FT's XP is quick until the host chooses saved XP, which loads the SQLi
   assert.ok(fs.existsSync(path.join(amx, 'modules', moduleFile('sqlite'))))
   prepare(root, bundle, { enabled: true, plugins: ['war3ft'], options: { war3ft: { xp: 'quick' } } })
   assert.equal(read('configs/war3ft/war3FT.cfg'), 'wc3_save_xp\t\t0\t\t// Enables saving of experience')
+  assert.match(read('configs/amxx.cfg'), /^wc3_save_xp 0$/m)
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nengine\nfun')
   // Another mode with saved XP chosen for War3FT loads no SQLite.
   prepare(root, bundle, { enabled: true, plugins: ['frag16_csdm'], options: { war3ft: { xp: 'saved' } } })
@@ -629,6 +627,8 @@ test("a plugin's settings read the host's choice, else the default, and change o
     pluginSettings(war3, {}).map(({ choice }) => choice.id),
     ['quick']
   )
+  // The console variables the choices set.
+  assert.deepEqual(choiceCvars(war3, { war3ft: { xp: 'saved' } }), { wc3_save_xp: '1' })
   assert.equal(pluginSettings(catalog.find(p => p.id === 'welcome') ?? war3, {}).length, 0)
   const before = { war3ft: { xp: 'quick', other: 'kept' }, ping_kicker: { limit: '200' } }
   assert.deepEqual(withOption(before, 'war3ft', 'xp', 'saved'), {
@@ -667,6 +667,30 @@ test('CSDM and GunGame are game modes of our own that load the modules they use,
   }
 })
 
+// Every console variable a plugin's choice sets is one that plugin, the game library or War3FT has: one of Frag16
+// Server's own plugins creates each frag16_ one, with the range the choices fit in.
+test('plugin choices set only variables their plugins create', () => {
+  const sources = fs
+    .readdirSync(new URL('../native/plugins/', import.meta.url))
+    .filter(file => file.endsWith('.sma'))
+    .map(file => fs.readFileSync(new URL(`../native/plugins/${file}`, import.meta.url), 'utf8'))
+    .join('\n')
+  const cvars = catalog.flatMap(plugin =>
+    (plugin.options ?? []).flatMap(setting => setting.choices.flatMap(choice => Object.entries(choice.cvars ?? {})))
+  )
+  assert.ok(cvars.length > 0)
+  for (const [name, value] of cvars) {
+    assert.match(name, /^(frag16_|mp_|wc3_)\w+$/)
+    if (!name.startsWith('frag16_')) continue
+    const created = new RegExp(`create_cvar\\("${name}",[^\\n]*, true, ([\\d.]+), true, ([\\d.]+)\\)`).exec(sources)
+    assert.ok(created, `${name} is created by a plugin`)
+    assert.ok(
+      Number(value) >= Number(created[1]) && Number(value) <= Number(created[2]),
+      `${name} ${value} is in range`
+    )
+  }
+})
+
 // War3FT's config keeps the XP each kill earns quiet (wc3_show_kill_obj 0), so players never saw it, and the web
 // client's XP pop-up had nothing to show for kills. It also sets two settings War3FT doesn't register, which the server
 // warned about at every start. These are its lines as the pinned revision ships them.
@@ -690,10 +714,15 @@ test("War3FT's config tells players the XP kills earn and sets only settings War
     ''
   ])
   assert.equal(war3Config('wc3_show_kill_obj "0"\n'), 'wc3_show_kill_obj 1\n')
-  // Saved XP turns saving on, whatever the shipped config says.
-  assert.equal(war3Config('wc3_save_xp\t0\t// on\n', true), 'wc3_save_xp\t1\t// on\n')
-  assert.equal(war3Config('wc3_save_xp "1"\n', false), 'wc3_save_xp 0\n')
-  assert.equal(war3Config('wc3_save_xp_db\t0\n', true), 'wc3_save_xp_db\t0\n')
+  // The host's choices replace the shipped values, whatever they are, and only those of the settings they name.
+  assert.equal(war3Config('wc3_save_xp\t0\t// on\n', { wc3_save_xp: '1' }), 'wc3_save_xp\t1\t// on\n')
+  assert.equal(war3Config('wc3_save_xp "1"\n', { wc3_save_xp: '0' }), 'wc3_save_xp 0\n')
+  assert.equal(war3Config('wc3_save_xp_db\t0\n', { wc3_save_xp: '1' }), 'wc3_save_xp_db\t0\n')
+  assert.equal(
+    war3Config('  wc3_xp_multiplier 1.0 // rate\r\n', { wc3_xp_multiplier: '0.5' }),
+    '  wc3_xp_multiplier 0.5 // rate\r\n'
+  )
+  assert.equal(war3Config('// wc3_start_level 0', { wc3_start_level: '5' }), '// wc3_start_level 0')
   // Comments that name the settings stay.
   assert.equal(
     war3Config('// wc3_xp_radius 750\n// wc3_show_kill_obj 0'),

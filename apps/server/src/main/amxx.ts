@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { defaultRules } from '../shared/game.ts'
-import { chosen, pluginSettings } from '../shared/plugins.ts'
+import { choiceCvars, chosen, pluginSettings } from '../shared/plugins.ts'
 import type { AmxxSettings, Plugin, PluginOption, PluginOptions, Rules } from '../shared/types.ts'
 import { managedAddons } from './addons.ts'
 import { library, metamodPlatform, moduleFile } from './libraries.ts'
@@ -140,7 +140,8 @@ export const catalog: Plugin[] = [
             name: 'Quick',
             description: 'Levels last until the player leaves or the map changes.',
             tag: killXp(quickXp),
-            climb: climb(quickXp)
+            climb: climb(quickXp),
+            cvars: { wc3_save_xp: '0' }
           },
           {
             id: 'saved',
@@ -149,6 +150,7 @@ export const catalog: Plugin[] = [
               'Each race keeps its XP between maps, restarts and visits, for 31 days after a player was last here.',
             tag: killXp(savedXp),
             climb: climb(savedXp),
+            cvars: { wc3_save_xp: '1' },
             modules: ['sqlite']
           }
         ]
@@ -209,26 +211,36 @@ const war3Unknown = new Set(['wc3_xp_weap_multiplier', 'wc3_xp_radius'])
 /**
  * War3FT's config as Frag16 Server installs it. Players are told the XP each kill, headshot and assist earns (War3FT
  * keeps that quiet by default), which the web client shows as its XP pop-up, and settings War3FT doesn't have are left
- * out. `saved` turns on saving XP, with its slower levels.
+ * out. `cvars`, the host's choices, replace the values of the lines that set them: War3FT runs its config itself, after
+ * amxx.cfg, so the choices have to be in it.
  */
-export function war3Config(text: string, saved = false): string {
+export function war3Config(text: string, cvars: Readonly<Record<string, string>> = {}): string {
   return text
     .split('\n')
     .filter(line => !war3Unknown.has(line.trim().split(/\s+/)[0] ?? ''))
     .map(line => line.replace(/^(\s*wc3_show_kill_obj\s+)"?0"?(?=\s|$)/, (_, setting: string) => setting + '1'))
     .map(line =>
-      line.replace(/^(\s*wc3_save_xp\s+)"?[01]"?(?=\s|$)/, (_, setting: string) => setting + (saved ? '1' : '0'))
+      line.replace(/^(\s*)(\w+)(\s+)("[^"]*"|\S+)/, (whole, space: string, name: string, gap: string) => {
+        const value = cvars[name]
+        return value === undefined ? whole : space + name + gap + value
+      })
     )
     .join('\n')
 }
 
+/** The console variables the host's choices set for the plugins that are on, as amxx.cfg lines. */
+export function optionCvars({ enabled, plugins, options }: AmxxSettings): string[] {
+  if (!enabled) return []
+  return catalog
+    .filter(plugin => plugins.includes(plugin.id))
+    .flatMap(plugin => Object.entries(choiceCvars(plugin, options)).map(([name, value]) => `${name} ${value}`))
+}
+
 const choose = (setting: PluginOption, value: unknown): string => chosen(setting, value)?.id ?? ''
 
-/** The value a plugin's setting has: the host's choice, or the setting's default. */
-export function option(options: PluginOptions, plugin: string, setting: string): string {
-  const found = catalog.find(p => p.id === plugin)?.options?.find(o => o.id === setting)
-  return found ? choose(found, options[plugin]?.[setting]) : ''
-}
+/** The catalog's plugin with this id. An id the catalog doesn't have gets a plugin with no settings. */
+const fromCatalog = (id: string): Plugin =>
+  catalog.find(plugin => plugin.id === id) ?? { id, name: id, description: '' }
 
 /**
  * A value for every setting in the catalog: the one given where it's one of the setting's choices, else the default.
@@ -386,11 +398,11 @@ export function pluginCvars(rules: Pick<Rules, 'shield' | 'bombTimer'>): string[
 }
 
 /** amxx.cfg, which AMX Mod X runs on every map once its plugins have registered their variables. */
-export function writeAmxxConfig(root: string, rules: Pick<Rules, 'shield' | 'bombTimer'>): void {
+export function writeAmxxConfig(root: string, rules: Pick<Rules, 'shield' | 'bombTimer'>, amxx: AmxxSettings): void {
   // Identify players by name on servers without Steam IDs.
   fs.writeFileSync(
     path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'),
-    ['csstats_rank 0', ...pluginCvars(rules), ''].join('\n')
+    ['csstats_rank 0', ...pluginCvars(rules), ...optionCvars(amxx), ''].join('\n')
   )
 }
 
@@ -405,7 +417,8 @@ export function prepare(
   rules: Rules = defaultRules(),
   maps: readonly string[] = []
 ): string[] {
-  const { enabled, plugins, options } = validateAmxx(settings)
+  const amxx = validateAmxx(settings)
+  const { enabled, plugins, options } = amxx
   if (!enabled) return []
   if (!bundle || !available(bundle))
     throw Error('Required AMX Mod X files are missing. Reinstall Frag16 Server or run npm run build:amxx.')
@@ -465,10 +478,10 @@ export function prepare(
     fs.copyFileSync(path.join(bundle, 'wc3.css'), path.join(root, 'cstrike/wc3.css'))
     const target = path.join(addons, 'amxmodx/configs/war3ft')
     fs.mkdirSync(path.join(target, 'disable'), { recursive: true })
+    const cvars = choiceCvars(fromCatalog('war3ft'), options)
     for (const file of war3Configs) {
       const text = fs.readFileSync(path.join(bundle, 'war3ft', file), 'utf8')
-      const saved = option(options, 'war3ft', 'xp') === 'saved'
-      fs.writeFileSync(path.join(target, file), file === 'war3FT.cfg' ? war3Config(text, saved) : text)
+      fs.writeFileSync(path.join(target, file), file === 'war3FT.cfg' ? war3Config(text, cvars) : text)
     }
   }
   // Plugin lists from an earlier launch would load their plugins again.
@@ -481,7 +494,7 @@ export function prepare(
     zombie.install(root, bundle)
   }
   write('amxmodx/configs/modules.ini', [...new Set(modules)].join('\n'))
-  writeAmxxConfig(root, rules)
+  writeAmxxConfig(root, rules, amxx)
   const files = plugins.filter(id => !packs.has(id)).map(id => id + '.amxx')
   for (const file of files) copy(file, 'amxmodx/plugins')
   write('amxmodx/configs/plugins.ini', [rulesPlugin, bloodPlugin, ...files].join('\n'))

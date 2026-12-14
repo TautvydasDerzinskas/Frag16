@@ -80,7 +80,7 @@ export function writeConfig(
 /** Rewrites the files a running server reads again on each new map, after a save. */
 export function refreshConfig(root: string, settings: Settings): void {
   writeConfig(root, settings)
-  if (settings.amxx.enabled) writeAmxxConfig(root, settings.rules)
+  if (settings.amxx.enabled) writeAmxxConfig(root, settings.rules, settings.amxx)
   if (botsInstalled(root)) writeBotConfig(root, settings.bots)
 }
 

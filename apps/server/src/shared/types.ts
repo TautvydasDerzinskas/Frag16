@@ -108,6 +108,8 @@ export type PluginChoice = {
    * each climb on the choice's card.
    */
   climb?: readonly number[]
+  /** Console variables the choice sets while its plugin is on, by name. */
+  cvars?: Readonly<Record<string, string>>
   /** AMX Mod X modules the plugin needs with this choice, beyond its own. */
   modules?: readonly string[]
 }
