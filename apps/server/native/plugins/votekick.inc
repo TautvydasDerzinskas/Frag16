@@ -78,16 +78,20 @@ stock vk_outcome(yes, no, voters, bool:over)
 	return 0
 }
 
-// Who a player is across reconnects, for their wait and a kick: their ID, else their address (without the port), else
-// their name. Web players all come through the host's bridge from a local address, which names no one.
-stock vk_key(const authid[], const ip[], const name[], key[], len)
+// Who a player is across reconnects, for their wait and a kick: the SHA-256 of the secret their browser keeps for this
+// server (`secret`, empty for none; the admin plugin knows web players by the same hash), else their ID, else their
+// name, in lower case. Never their address: web players all come from one, the host's bridge or frag16.com's relay, and
+// a household or a school shares one too.
+stock vk_key(const secret[], const authid[], const name[], key[], len)
 {
-	if (frag16_specific_id(authid))
+	if (secret[0]) {
+		formatex(key, len, "key %s", secret)
+	} else if (frag16_specific_id(authid)) {
 		formatex(key, len, "id %s", authid)
-	else if (ip[0] && !equal(ip, "127.", 4) && !equali(ip, "loopback"))
-		formatex(key, len, "ip %s", ip)
-	else
+	} else {
 		formatex(key, len, "name %s", name)
+		strtolower(key)
+	}
 	// The saved list puts keys in quotes.
 	replace_string(key, len, "^"", "'")
 }

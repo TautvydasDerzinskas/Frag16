@@ -5,7 +5,8 @@
 //   - they pick a human teammate who isn't an admin (ADMIN_IMMUNITY);
 //   - the team's other humans vote for 30 seconds with 1 (yes) or 2 (no), the starter counting as yes;
 //   - it passes with 60% of the voters and at least 2 yes: the player is kicked and kept out for 5 minutes.
-// Players are told apart by Xash3D's ID (vk_key), not their address: web players all come through the host's bridge.
+// Players are told apart by their browser's secret, else Xash3D's ID, else their name (vk_key), never their address:
+// web players all come from one, the host's bridge or frag16.com's relay.
 // Waits and kicks outlive a map change in data/votekick.ini. Each player's state goes to them as StatusValue slots
 // (VK_SLOT_STATE), which only the web HUD reads.
 #include <amxmodx>
@@ -14,7 +15,8 @@
 
 #define TASK_END 51300
 #define RECORDS 64
-#define KEY_LEN 48
+// "key " and a SHA-256 in hex, the longest key vk_key writes.
+#define KEY_LEN 72
 // The kinds of record kept: a player voted off, and a player waiting to start another vote.
 #define KIND_KICKED 1
 #define KIND_WAIT 2
@@ -338,11 +340,13 @@ team_say(const text[], any:...)
 
 key_of(id, key[], len)
 {
-	new authid[64], ip[32], name[MAX_NAME_LENGTH]
+	new secret[64], hashed[65], authid[64], name[MAX_NAME_LENGTH]
+	get_user_info(id, "_oa", secret, charsmax(secret))
+	if (secret[0])
+		hash_string(secret, Hash_Sha256, hashed, charsmax(hashed))
 	get_user_authid(id, authid, charsmax(authid))
-	get_user_ip(id, ip, charsmax(ip), 1)
 	get_user_name(id, name, charsmax(name))
-	vk_key(authid, ip, name, key, len)
+	vk_key(hashed, authid, name, key, len)
 }
 
 // When a record runs out (seconds, get_systime), or 0 for none.

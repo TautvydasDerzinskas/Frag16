@@ -30,6 +30,7 @@
 #define TASK_CHANGE 4403
 
 enum { E_NONE, E_ADMIN, E_INVITE, E_BAN }
+// M_IP is a ban by address, which earlier versions made and this one neither makes nor applies (who()).
 enum { M_KEY, M_PASSWORD, M_CODE, M_ID, M_IP, M_NAME }
 new const TYPE_NAMES[][] = { "", "admin", "invite", "ban" }
 new const MATCH_NAMES[][] = { "key", "password", "code", "id", "ip", "name" }
@@ -197,9 +198,8 @@ apply_role(id, role)
 // The ban that keeps the player out, by index; -1 for none.
 ban_of(id)
 {
-	new authid[44], ip[32], name[NAME_LEN], now = get_systime()
+	new authid[44], name[NAME_LEN], now = get_systime()
 	get_user_authid(id, authid, charsmax(authid))
-	get_user_ip(id, ip, charsmax(ip), 1)
 	get_user_name(id, name, charsmax(name))
 	strtolower(name)
 	for (new i = 0; i < ENTRIES; i++) {
@@ -208,29 +208,25 @@ ban_of(id)
 		switch (g_Match[i]) {
 			case M_KEY: if (g_Key[id][0] && equal(g_Value[i], g_Key[id])) return i
 			case M_ID: if (equal(g_Value[i], authid)) return i
-			case M_IP: if (equal(g_Value[i], ip)) return i
 			case M_NAME: if (equal(g_Value[i], name)) return i
 		}
 	}
 	return -1
 }
 
-// How a ban knows the player again: their browser's secret, else their Xash3D ID, else their address, else their name.
-// Web players all arrive from the host's bridge, so an address names no one.
+// How a ban knows the player again: their browser's secret, else their Xash3D ID, else their name. Never their
+// address: web players all come from one, the host's bridge or frag16.com's relay, and a household or a school shares
+// one too, so a ban by address would keep them all out.
 who(id, &match, value[HASH_LEN])
 {
-	new authid[44], ip[32]
+	new authid[44]
 	get_user_authid(id, authid, charsmax(authid))
-	get_user_ip(id, ip, charsmax(ip), 1)
 	if (g_Key[id][0]) {
 		match = M_KEY
 		copy(value, HASH_LEN - 1, g_Key[id])
 	} else if (frag16_specific_id(authid)) {
 		match = M_ID
 		copy(value, HASH_LEN - 1, authid)
-	} else if (ip[0] && !equal(ip, "127.", 4) && !equali(ip, "loopback")) {
-		match = M_IP
-		copy(value, HASH_LEN - 1, ip)
 	} else {
 		match = M_NAME
 		get_user_name(id, value, HASH_LEN - 1)
