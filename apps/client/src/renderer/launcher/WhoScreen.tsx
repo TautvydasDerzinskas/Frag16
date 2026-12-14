@@ -1,6 +1,7 @@
 // Who's playing? (design/game-client.html, option B): the profiles as glass tiles over a dimmed map. Pick yourself and
 // press Next; the pencil opens the profile's settings (the play page's setup window, with Done), and its avatar there
-// the profile editor. Opened from a frag16:// link, it names that server and Next is Join.
+// the profile editor. A new profile opens in its settings as soon as it's made (profileSettings.ts). Opened from a
+// frag16:// link, it names that server and Next is Join.
 import { useEffect, useState } from "react";
 import { ProfileAvatar } from "@/components/game/setup/ProfileAvatar";
 import { PlaySetupWindow } from "@/components/game/setup/PlaySetupWindow";
@@ -8,9 +9,10 @@ import { ProfileEditor } from "@/components/game/setup/ProfileEditor";
 import type { ProfileBook } from "@/lib/game/setup/profileBook";
 import { draftPassword, editDraft, newDraft, type ProfileDraft } from "@/lib/game/setup/profileDraft";
 import { MAX_PROFILES, nameTaken, type PlayerProfile } from "@/lib/game/setup/profiles";
-import { nameProblem, type PlaySetup } from "@/lib/game/setup/setup";
+import { nameProblem } from "@/lib/game/setup/setup";
 import { Backdrop } from "./Backdrop";
 import css from "./Launcher.module.scss";
+import { makeProfile, openSettings, type Settings } from "./profileSettings";
 
 /** The content the spray picker reads Half-Life's logos from (src/main/host.ts LOCAL_CONTENT). */
 const LOCAL_CONTENT = "content/local/";
@@ -36,8 +38,6 @@ type Props = {
   blocked: boolean;
 };
 
-/** A profile's settings window, with what it changed so far. */
-type Settings = { id: string; setup: PlaySetup; picture: string | null };
 type Editing = { id: string | undefined; draft: ProfileDraft };
 
 export function WhoScreen({
@@ -91,9 +91,9 @@ export function WhoScreen({
     return () => window.removeEventListener("keydown", onKey);
   }, [busy, blocked, profiles, picked, onPick, onNext, link, onDropLink]);
 
-  const openSettings = (id: string) => {
-    const open = book.open(id);
-    if (open) setSettings({ id, setup: open.setup, picture: open.picture });
+  const showSettings = (id: string) => {
+    const opened = openSettings(book, id);
+    if (opened) setSettings(opened);
   };
   const saveSettings = () => {
     if (!settings) return;
@@ -111,23 +111,17 @@ export function WhoScreen({
   const copyFrom = profiles.find((p) => p.id === picked);
   const saveEditor = (draft: ProfileDraft): string | undefined => {
     if (!editing) return undefined;
-    const name = draft.name.trim();
-    const password = draftPassword(draft);
     if (editing.id === undefined) {
-      const source = draft.copy && copyFrom ? book.open(copyFrom.id) : undefined;
-      const made = book.add({
-        name,
-        avatar: draft.avatar,
-        password,
-        setup: source?.setup,
-        picture: source?.setup.spray.kind === "picture" ? source.picture : null,
-      });
+      const made = makeProfile(book, draft, copyFrom);
       if (!made) return STORAGE_FULL;
       setEditing(undefined);
       onChanged();
       onPick(made.id);
+      setSettings(made);
       return undefined;
     }
+    const name = draft.name.trim();
+    const password = draftPassword(draft);
     const id = editing.id;
     const kept = profiles.find((p) => p.id === id);
     if (!kept) return STORAGE_FULL;
@@ -184,7 +178,7 @@ export function WhoScreen({
                 className={css.pen}
                 aria-label={`${p.setup.name}'s settings`}
                 title="Settings"
-                onClick={() => openSettings(p.id)}
+                onClick={() => showSettings(p.id)}
               >
                 ✎
               </button>

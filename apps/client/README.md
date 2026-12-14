@@ -34,7 +34,8 @@ them for every release of Frag16 Server, under the same version (`.github/workfl
 - **frag16:// links.** frag16.com's **Play with client** opens `frag16://<address>:<port>`. The link opens the app on
   that server; the player still presses Join.
 - **Profiles.** The player profiles the play page has, kept in the app: each holds its name, spray, crosshair, mouse,
-  graphics and admin password. **Who's playing?** shows them as tiles: pick yours, then Next.
+  graphics and admin password. **Who's playing?** shows them as tiles: pick yours, then Next. A new profile opens in
+  its settings, to set it up before it plays.
 - **Pins.** A server's pin keeps it at the top of the list, even when frag16.com no longer lists it.
 
 ## Layout
