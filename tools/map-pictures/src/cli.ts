@@ -1,19 +1,23 @@
 // Renders the pictures of every map the manifest lists (@frag16/protocol/maps) from a local game folder, into the
 // folder frag16.com serves them from (the play page's build copies them from there too). It only reads the game
 // folder: no game file is copied anywhere.
-//   npm run map-pictures -- <game folder> [--out <folder>] [--map <name>]...
-// The game folder is the one with cstrike/ and valve/ in it, from a licensed copy of the game.
+//   npm run map-pictures -- <game folder> [--pack <folder>] [--out <folder>] [--map <name>]...
+// The game folder is the one with cstrike/ and valve/ in it, from a licensed copy of the game. --pack is Frag16's map
+// pack (github.com/TautvydasDerzinskas/frag16-maps, or the build/map-pack folder Frag16 Server fetches it into), for
+// the pack's maps: the folder with cstrike/ in it.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { readMapInfo } from "@frag16/content";
 import { MAP_PICTURES } from "@frag16/protocol/maps";
-import { renderMap, UNSEEN } from "./pictures";
+import { renderMap, TWEAKS } from "./pictures";
 
 /** WADs every Counter-Strike map can use without naming them. */
 const GAME_WADS = ["cstrike.wad", "halflife.wad", "liquids.wad", "decals.wad"];
 
 function usage(message: string): never {
-  console.error(`${message}\nUsage: npm run map-pictures -- <game folder> [--out <folder>] [--map <name>]...`);
+  console.error(
+    `${message}\nUsage: npm run map-pictures -- <game folder> [--pack <folder>] [--out <folder>] [--map <name>]...`,
+  );
   process.exit(2);
 }
 
@@ -32,13 +36,15 @@ const game = positional[0] ? resolve(here, positional[0]) : usage("Which game fo
 const out = options.has("out")
   ? resolve(here, options.get("out")?.[0] ?? ".")
   : resolve(import.meta.dirname, "../../../apps/site/public/maps");
+const pack = options.get("pack")?.map((folder) => resolve(here, folder, "cstrike")) ?? [];
 const only = options.get("map");
 const maps = Object.entries(MAP_PICTURES).filter(([map]) => !only || only.includes(map));
 if (!maps.length) usage(`No map in the manifest matches ${only?.join(", ")}.`);
 
-/** The game's own file, from cstrike/ or else valve/, or undefined. */
+/** The game's own file, from cstrike/ or else valve/, else the map pack's, or undefined. */
 function gameFile(name: string): Uint8Array | undefined {
-  const file = ["cstrike", "valve"].map((dir) => join(game, dir, name)).find((path) => existsSync(path));
+  const folders = [join(game, "cstrike"), join(game, "valve"), ...pack];
+  const file = folders.map((dir) => join(dir, name)).find((path) => existsSync(path));
   return file ? readFileSync(file) : undefined;
 }
 
@@ -60,7 +66,7 @@ for (const [map, files] of maps) {
       if (wad) yield wad;
     }
   })();
-  const { pictures, faces, missing } = renderMap(bsp, wads, UNSEEN[map]);
+  const { pictures, faces, missing } = renderMap(bsp, wads, TWEAKS[map]);
   writeFileSync(join(out, files.thumb), pictures.thumb);
   writeFileSync(join(out, files.backdrop), pictures.backdrop);
   const kb = (bytes: Uint8Array) => `${Math.round(bytes.length / 102.4) / 10} KB`;

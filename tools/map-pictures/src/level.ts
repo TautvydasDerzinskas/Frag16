@@ -150,6 +150,18 @@ export function seenFaces(faces: Face[]): Face[] {
   return withoutCredits(faces.filter((face) => !TOOL_TEXTURE.test(face.texture)));
 }
 
+/** The brightest a luxel of a face no light reaches gets: lightmaps carry a little noise. */
+const UNLIT = 8;
+
+/** No light reaches the face: every luxel of its lightmap is black. A face drawn at full brightness is lit. */
+export function unlit(face: Face, lighting: Uint8Array): boolean {
+  if (!face.light) return false;
+  const { offset, width, height } = face.light;
+  const end = Math.min(offset + width * height * 3, lighting.length);
+  for (let at = offset; at < end; at++) if (lighting[at]! > UNLIT) return false;
+  return true;
+}
+
 /** A face's lightmap extents: one luxel every 16 texels, over the texels the face covers. */
 export function lightmap(points: readonly Vec3[], axes: TexAxes, offset: number): Lightmap {
   let sMin = Infinity;
