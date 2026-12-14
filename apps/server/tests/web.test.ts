@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { webPage } from '../scripts/build.ts'
+import { listPage, webPage } from '../scripts/build.ts'
 import {
   createWebServer,
   type FleetBackend,
@@ -293,6 +293,38 @@ test('the web page lays out for the width of the phone it is opened on', () => {
     webPage(html),
     /^<meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta http-equiv/
   )
+})
+
+test("the list page takes the server page's shared blocks, and fails loudly without one", () => {
+  const index = '<!-- shared:symbols --><svg id="s"></svg><!-- /shared:symbols --><p>only here</p>'
+  assert.equal(
+    listPage('<body><!-- shared:symbols --><main></main></body>', index),
+    '<body><svg id="s"></svg><main></main></body>'
+  )
+  assert.throws(() => listPage('<!-- shared:updates -->', index), /no shared updates block/)
+})
+
+// The list's code and the drawer and toast it shares find their elements by id, and $ throws on a missing one.
+test('every element the list page looks up, and every icon it uses, is on the built page', () => {
+  const read = (file: string) => fs.readFileSync(path.join(import.meta.dirname, '..', file), 'utf8')
+  const page = listPage(read('src/renderer/list.html'), read('src/renderer/index.html'))
+  assert.doesNotMatch(page, /<!-- shared:/)
+  const ids = new Set([...page.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id))
+  const code = ['list/main.ts', 'list/table.ts', 'list/dialog.ts', 'list/dock.ts', 'panels/updates.ts', 'notify.ts']
+    .map(file => read(`src/renderer/${file}`))
+    .join('\n')
+  const wanted = [
+    ...[...code.matchAll(/\$(?:<[^>]+>)?\('#([A-Za-z]+)'/g)].map(([, id]) => id),
+    ...[...code.matchAll(/field(?:<[^>]+>)?\('([A-Za-z]+)'\)/g)].map(([, id]) => id),
+    ...[...code.matchAll(/for \(const id of \[([^\]]+)\]\)/g)].flatMap(([, list]) =>
+      [...list!.matchAll(/'#([A-Za-z]+)'/g)].map(([, id]) => id)
+    ),
+    ...[...code.matchAll(/icon\('([a-z0-9-]+)'\)/g)].map(([, id]) => id),
+    ...[...page.matchAll(/href="#([a-z0-9-]+)"/g)].map(([, id]) => id),
+    ...['classic', 'war3', 'zombie'].map(mode => `mode-${mode}`)
+  ]
+  assert.ok(wanted.length > 40, 'the lookups were found')
+  for (const id of new Set(wanted)) assert.ok(ids.has(id!), `#${id} is on the list page`)
 })
 
 test("the image's engine is copied into the volume once, and again when the image's engine changes", () => {

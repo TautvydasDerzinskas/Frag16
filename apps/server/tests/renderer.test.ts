@@ -34,6 +34,7 @@ import {
   networkOf,
   nextMap,
   pageAddress,
+  pageTitle,
   playButton,
   pluginHint,
   portLabel,
@@ -521,4 +522,9 @@ test('the Network choice turns into the LAN and listing settings and back, with 
     accessNote('internet', 27016) ?? '',
     /frag16\.com and Xash3D's master servers.*port 27016 is forwarded to this computer, TCP and UDP/
   )
+})
+
+test("a server's page in a container is named after the server, so its tab stands out from the others", () => {
+  assert.equal(pageTitle('Frag16 Zombie '), 'Frag16 Zombie · Frag16 Server')
+  assert.equal(pageTitle('  '), 'Frag16 Server')
 })

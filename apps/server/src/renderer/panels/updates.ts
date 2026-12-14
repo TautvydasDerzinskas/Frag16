@@ -1,11 +1,11 @@
 // The version check and What's new (design/server-updates.html, option C): the bell in the header, the version cell
 // at the end of the status bar, and the Updates drawer both open, over the dock, or as a bottom sheet on a phone.
 // The main process asks GitHub (main/updates.ts); this only shows its answer, and tells it when the notes were read.
+// A server's page and the Docker page's list of servers both have it, each with its own source of the answer.
 import { RELEASES_PAGE, type ShownRelease } from '../../shared/releases.ts'
 import type { Updates } from '../../shared/types.ts'
 import { $, copyText, element, errorMessage, icon } from '../dom.ts'
 import { notify } from '../notify.ts'
-import { type AppData, current, setUpdates } from '../store.ts'
 import {
   bellLabel,
   cardView,
@@ -18,7 +18,23 @@ import {
   sortedNotes
 } from '../updates-view.ts'
 
-const api = () => window.frag16
+/** Where the drawer gets the version check's answer, and how it asks for a new one. */
+export type UpdatesSource = {
+  /** The answer the page has now. */
+  updates(): Updates
+  /** "Check now". */
+  check(): Promise<Updates>
+  /** The host read the notes. */
+  seen(): Promise<Updates>
+  /** Takes the answer to one of the calls above. */
+  set(updates: Updates): void
+}
+
+let source: UpdatesSource | undefined
+const answers = (): UpdatesSource => {
+  if (!source) throw Error('The updates drawer has no source yet.')
+  return source
+}
 /** The phone layout, where the drawer is a sheet over everything else. */
 const narrow = matchMedia('(max-width: 599px)')
 
@@ -58,7 +74,7 @@ function button(text: string, iconId: string, key: string, action: () => Promise
   return node
 }
 
-const checkNow = async () => setUpdates(await api().checkUpdates())
+const checkNow = async () => answers().set(await answers().check())
 
 /** The card: the check's answer, and this install's steps while an update is out. */
 function card(updates: Updates): HTMLElement[] {
@@ -171,7 +187,7 @@ async function markSeen(updates: Updates): Promise<void> {
   if (!updates.unread || marking) return
   marking = true
   try {
-    setUpdates(await api().seenUpdates())
+    answers().set(await answers().seen())
   } finally {
     marking = false
   }
@@ -197,7 +213,7 @@ function show(from: HTMLElement): void {
   $('#updatesVeil').hidden = false
   expanded(true)
   cover()
-  const updates = current().updates
+  const updates = answers().updates()
   void markSeen(updates).catch(error => notify(errorMessage(error)))
   shown = ''
   fill(updates)
@@ -215,7 +231,8 @@ function hide(): void {
   opener = null
 }
 
-export function init(): void {
+export function init(updates: UpdatesSource): void {
+  source = updates
   const toggle = (event: Event) => (isOpen() ? hide() : show(event.currentTarget as HTMLElement))
   $('#bell').addEventListener('click', toggle)
   $('#versionCell').addEventListener('click', toggle)
@@ -231,7 +248,7 @@ export function init(): void {
   narrow.addEventListener('change', cover)
 }
 
-export function render({ updates }: AppData): void {
+export function render({ updates }: { updates: Updates }): void {
   const bell = $('#bell')
   bell.classList.toggle('on', updates.unread > 0)
   bell.classList.toggle('update', updates.status === 'available')

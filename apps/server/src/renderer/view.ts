@@ -141,3 +141,6 @@ export function pageAddress(address: string, hostname: string): string {
   const port = address.slice(address.lastIndexOf(':') + 1)
   return hostname ? `${hostname}:${port}` : address
 }
+
+/** The browser tab's title for a server's page: its name first, so a row of tabs tells the servers apart. */
+export const pageTitle = (name: string): string => (name.trim() ? `${name.trim()} · Frag16 Server` : 'Frag16 Server')
