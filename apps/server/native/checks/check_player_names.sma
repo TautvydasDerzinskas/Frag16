@@ -68,6 +68,6 @@ leave()
 {
 	for (new i = 0; i < sizeof(NAMES); i++) {
 		if (g_Players[i])
-			server_cmd("kick #%d", engfunc(EngFunc_GetPlayerUserId, g_Players[i]))
+			server_cmd("kick #%d", get_user_userid(g_Players[i]))
 	}
 }
