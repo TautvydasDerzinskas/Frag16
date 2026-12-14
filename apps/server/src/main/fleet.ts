@@ -13,6 +13,7 @@ import type {
   NewServer,
   ServerDraft,
   ServerEdit,
+  ServerStatus,
   Settings
 } from '../shared/types.ts'
 import * as amxx from './amxx.ts'
@@ -26,7 +27,7 @@ import { createUpdates } from './updates.ts'
 
 /** The most servers one container runs: as many as frag16.com lists from one address. */
 export const MAX_SERVERS = 8
-/** The list of servers, by id, in the order the page shows them. */
+/** The list of servers, by id, in the order the page shows them, and which of them are running. */
 export const LIST_FILE = 'servers.json'
 
 export type FleetChannel = (typeof fleetChannels)[number]
@@ -51,18 +52,34 @@ export function parseList(data: unknown): number[] {
   return valid.length ? valid : [1]
 }
 
-function readList(file: string): number[] {
+/** The running servers in servers.json as read back: servers on the list, in its order. */
+export function parseRunning(data: unknown, ids: readonly number[]): number[] {
+  const running = (data as { running?: unknown } | null)?.running
+  return Array.isArray(running) ? ids.filter(id => running.includes(id)) : []
+}
+
+/** servers.json: the servers, and those running now, or when the container last stopped. */
+type List = { ids: number[]; running: number[] }
+
+function readList(file: string): List {
   try {
-    return parseList(JSON.parse(fs.readFileSync(file, 'utf8')))
+    const data: unknown = JSON.parse(fs.readFileSync(file, 'utf8'))
+    const ids = parseList(data)
+    return { ids, running: parseRunning(data, ids) }
   } catch {
-    return [1]
+    return { ids: [1], running: [] }
   }
 }
 
-function writeList(file: string, ids: readonly number[]): void {
-  fs.writeFileSync(file + '.tmp', JSON.stringify({ servers: ids }, null, 2) + '\n')
+function writeList(file: string, { ids, running }: List): void {
+  fs.writeFileSync(file + '.tmp', JSON.stringify({ servers: ids, running }, null, 2) + '\n')
   fs.renameSync(file + '.tmp', file)
 }
+
+/** Running in any form: starting, online, not answering or stopping. */
+const isRunning = (status: ServerStatus): boolean => status !== 'Offline' && status !== 'Failed'
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /** The smallest id no server has. */
 export const freeId = (ids: readonly number[]): number => {
@@ -147,9 +164,13 @@ export function createFleet(options: FleetOptions) {
   /** `servers` with the list's servers when one changes; `refresh` with the whole list; `progress` of a download. */
   const events = new EventEmitter()
   const controllers = new Map<number, Controller>()
-  let ids = readList(listFile)
+  const list = readList(listFile)
+  let ids = list.ids
+  /** The servers running now, or when the container last stopped: they start again with it. */
+  const running = new Set(list.running)
   let closing = false
   let busy = false
+  const save = () => writeList(listFile, { ids, running: ids.filter(id => running.has(id)) })
 
   const servers = (): FleetServer[] =>
     ids.flatMap(id => {
@@ -202,6 +223,21 @@ export function createFleet(options: FleetOptions) {
     changed: refresh
   })
 
+  /**
+   * Keeps servers.json's running servers as they are, so a container that stops, even without warning, starts those
+   * again. Stopping them as it closes changes nothing.
+   */
+  function track(id: number, controller: Controller): void {
+    if (closing || isRunning(controller.server.state.status) === running.has(id)) return
+    if (running.has(id)) running.delete(id)
+    else running.add(id)
+    try {
+      save()
+    } catch (error) {
+      controller.server.log(`Could not note in ${LIST_FILE} whether this server runs. ${message(error)}`, 'error')
+    }
+  }
+
   function open(id: number): Controller {
     const { root, file } = serverPaths(data, id)
     options.seed?.(root)
@@ -219,7 +255,10 @@ export function createFleet(options: FleetOptions) {
         listChanged()
       }
     })
-    controller.server.on('state', listChanged)
+    controller.server.on('state', () => {
+      track(id, controller)
+      listChanged()
+    })
     controllers.set(id, controller)
     options.attach?.(id, controller)
     return controller
@@ -263,7 +302,7 @@ export function createFleet(options: FleetOptions) {
       fs.writeFileSync(paths.file, JSON.stringify(settings, null, 2), { mode: 0o600 })
       open(id)
       ids = [...ids, id]
-      writeList(listFile, ids)
+      save()
     } catch (error) {
       controllers.get(id)?.close()
       controllers.delete(id)
@@ -291,7 +330,8 @@ export function createFleet(options: FleetOptions) {
     if (ids.length === 1) throw Error('Keep at least one server.')
     if (controller.active()) throw Error(`Stop ${controller.settings().name} first.`)
     ids = ids.filter(other => other !== id)
-    writeList(listFile, ids)
+    running.delete(id)
+    save()
     controllers.delete(id)
     options.detach?.(id)
     await controller.close()
@@ -312,13 +352,31 @@ export function createFleet(options: FleetOptions) {
       try {
         await gameData.download(log)
       } catch (error) {
-        log(error instanceof Error ? error.message : String(error), 'error')
+        log(message(error), 'error')
         throw error
       }
       return view()
     },
     checkUpdates: () => updates.check(),
     seenUpdates: () => updates.seen()
+  }
+
+  /** Starts the servers that were running when the container last stopped, and resolves once each has started. */
+  async function resume(): Promise<void> {
+    await Promise.all(
+      ids
+        .filter(id => running.has(id))
+        .map(async id => {
+          const controller = controllers.get(id)
+          if (!controller) return
+          controller.server.log('Starting again: it was running when Frag16 Server stopped.')
+          try {
+            await controller.handlers.start(undefined)
+          } catch (error) {
+            controller.server.log(message(error), 'error')
+          }
+        })
+    )
   }
 
   for (const id of ids) open(id)
@@ -330,6 +388,7 @@ export function createFleet(options: FleetOptions) {
     view,
     ids: () => [...ids],
     get: (id: number) => controllers.get(id),
+    resume,
     /** Stops every server and the download, and resolves once all have ended. */
     close: async () => {
       closing = true
