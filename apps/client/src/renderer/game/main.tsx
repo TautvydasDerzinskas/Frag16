@@ -6,7 +6,7 @@ import "@/app/globals.scss";
 import { GameScreen } from "@/components/game/GameScreen";
 import { memoryStorage, openProfileBook } from "@/lib/game/setup/profileBook";
 import { touchesProfiles } from "@/lib/game/setup/profileStore";
-import { leaveNote, readTicket } from "../join";
+import { leaveNote, passLink, readTicket } from "../join";
 import { PICTURES } from "../pictures";
 import { localStore } from "../store";
 import { linkTransport } from "../transport";
@@ -40,6 +40,15 @@ else {
       window.addEventListener("storage", onStorage);
       return () => window.removeEventListener("storage", onStorage);
     },
+  });
+  // A frag16:// link mid-match: leaving for its server is the player's call.
+  api.links.onLink(() => {
+    void api.links.take().then((next) => {
+      if (!next || next === address) return;
+      if (!confirm(`A frag16:// link asks to join ${next}. Leave ${server.name} for it?`)) return;
+      passLink(session, next);
+      location.assign(LAUNCHER);
+    });
   });
   createRoot(document.getElementById("root")!).render(
     <GameScreen

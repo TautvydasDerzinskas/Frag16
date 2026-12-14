@@ -15,6 +15,10 @@ import type { ServerListSource } from "./servers";
 
 type Fetch = (url: string, init: { signal: AbortSignal }) => Promise<Response>;
 
+/** The content without a server, under app://frag16/content/local/: the game data and the map pack, which the
+ * launcher's spray picker reads Half-Life's logos from. */
+export const LOCAL_CONTENT = "local";
+
 /** Probes out at once: a long list is asked in turns, not with a socket per server at the same moment. */
 export const PROBES_AT_ONCE = 16;
 
@@ -79,7 +83,12 @@ export function createClientHost(options: ClientHostOptions) {
 
   return {
     /** The content of the prepared server whose folder is named `name`, for app://frag16/content/<name>/. */
-    content: (name: string): ServerContent | undefined => contents.get(name),
+    content(name: string): ServerContent | undefined {
+      if (name !== LOCAL_CONTENT) return contents.get(name);
+      const { game } = gameFiles.status();
+      // No server's folder: a name that can't be a server's, as theirs are <ip>_<port>.
+      return game ? clientContent(game.folder).forServer(join(paths.servers, LOCAL_CONTENT)) : undefined;
+    },
 
     async list(refresh: boolean): Promise<ServerListView> {
       const result = await list.get(refresh);

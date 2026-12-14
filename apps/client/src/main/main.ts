@@ -258,7 +258,7 @@ else {
     void gameFiles.stop();
   });
   void app.whenReady().then(() => {
-    protocol.handle(APP_SCHEME, createAppScheme({ ui: path.join(dist, "ui"), content: host.content }));
+    protocol.handle(APP_SCHEME, createAppScheme({ ui: path.join(dist, "ui"), content: (name) => host.content(name) }));
     wire();
     return openWindow();
   });

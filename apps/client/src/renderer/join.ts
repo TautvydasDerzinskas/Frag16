@@ -7,6 +7,7 @@ import type { ClientApi, Prepared, SyncProgress } from "../shared/api";
 
 export const JOIN_KEY = "frag16.client.join";
 export const LEFT_KEY = "frag16.client.left";
+export const LINK_KEY = "frag16.client.link";
 
 const Ticket = z.object({
   address: z.string().max(300),
@@ -60,6 +61,28 @@ export function takeNote(storage: Session | null): LeftNote | undefined {
     return typeof note?.server === "string" && typeof note.reason === "string"
       ? { server: note.server, reason: note.reason }
       : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const ADDRESS = /^[a-z0-9.-]{1,253}:\d{1,5}$/i;
+
+/** A frag16:// link's server, which the game page took mid-match and hands back to the launcher to join. */
+export function passLink(storage: Session | null, address: string): void {
+  try {
+    storage?.setItem(LINK_KEY, address);
+  } catch {
+    // The launcher opens on its list instead.
+  }
+}
+
+/** The server a match handed back, once. */
+export function takePassedLink(storage: Session | null): string | undefined {
+  try {
+    const address = storage?.getItem(LINK_KEY);
+    storage?.removeItem(LINK_KEY);
+    return address && ADDRESS.test(address) ? address : undefined;
   } catch {
     return undefined;
   }

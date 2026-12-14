@@ -152,6 +152,13 @@ has how it's built and run.
   Join. The link is read strictly (an IPv4 address or a host name, and a port) and never reaches the engine as text.
 - **Game files:** Steam's Half-Life where it's installed, read only, or SteamCMD's app 90 downloaded into the app's
   folder, then the map pack Frag16 Server pins (`src/main/game-files.ts`).
+- **Launcher** (`design/game-client.html`, option B, with pinned servers): glass panels over a map's picture. The first
+  run shows **Game files** until the game and the map pack are here; then **Who's playing?**, the profiles as tiles:
+  pick one and press Next (or Enter). The pencil opens the play page's setup window for that profile's settings
+  outside a join. **Servers** lists frag16.com's servers on the left, pinned ones first (kept in `localStorage`,
+  `frag16.client.pinned`, at most 50, and still asked for their ping when the list no longer has them), then by ping;
+  the picked server's map fills the window behind, with **Join**. A frag16:// link opened mid-match asks before it
+  leaves the match (`src/renderer/launcher`).
 
 ## Targets
 

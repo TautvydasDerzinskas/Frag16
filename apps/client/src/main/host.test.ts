@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Probe } from "./a2s";
 import type { GameFilesStatus } from "./game-files";
-import { createClientHost, type ClientHostOptions, PROBES_AT_ONCE } from "./host";
+import { createClientHost, type ClientHostOptions, LOCAL_CONTENT, PROBES_AT_ONCE } from "./host";
 import { clientPaths } from "./paths";
 import type { syncServerFiles } from "./server-files";
 
@@ -96,6 +96,13 @@ describe("the client host", () => {
     const own = host.content("198.51.100.7_27016")?.reply("custom/cstrike/sound/own.wav", new URLSearchParams());
     expect(own?.kind === "file" && readFileSync(own.file, "utf8")).toBe("own");
     expect(host.content("203.0.113.5_27015")).toBeUndefined();
+  });
+
+  it("serves the game data without a server, for the launcher, once there is game data", () => {
+    put("game/valve/logos/lambda.bmp", "BM");
+    const local = setup().host.content(LOCAL_CONTENT)?.reply("files/valve/logos/lambda.bmp", new URLSearchParams());
+    expect(local?.kind === "file" && readFileSync(local.file, "utf8")).toBe("BM");
+    expect(setup({ gameFiles: { status: () => ready } }).host.content(LOCAL_CONTENT)).toBeUndefined();
   });
 
   it("joins without the server's files when they can't be fetched, and says why", async () => {

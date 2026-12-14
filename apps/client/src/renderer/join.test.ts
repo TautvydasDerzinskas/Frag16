@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ClientApi, Prepared, SyncProgress } from "../shared/api";
-import { JOIN_KEY, leaveNote, prepareJoin, readTicket, takeNote } from "./join";
+import { JOIN_KEY, leaveNote, LINK_KEY, passLink, prepareJoin, readTicket, takeNote, takePassedLink } from "./join";
 
 function memory(): Storage & { items: Map<string, string> } {
   const items = new Map<string, string>();
@@ -102,5 +102,17 @@ describe("a join, from the launcher to the game page", () => {
     expect(takeNote(session)).toEqual({ server: "Zombie night", reason: "Kicked by the server." });
     expect(takeNote(session)).toBeUndefined();
     leaveNote(null, { server: "x", reason: "y" });
+  });
+});
+
+describe("a link handed back from a match", () => {
+  it("is taken once, and only as an address", () => {
+    const storage = memory();
+    passLink(storage, "play.example.com:27015");
+    expect(takePassedLink(storage)).toBe("play.example.com:27015");
+    expect(takePassedLink(storage)).toBeUndefined();
+    storage.setItem(LINK_KEY, "javascript:alert(1)");
+    expect(takePassedLink(storage)).toBeUndefined();
+    expect(storage.items.has(LINK_KEY)).toBe(false);
   });
 });

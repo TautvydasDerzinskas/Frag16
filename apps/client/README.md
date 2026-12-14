@@ -20,7 +20,8 @@ internet.
 - **frag16:// links.** frag16.com's **Play with client** opens `frag16://<address>:<port>`. The link opens the app on
   that server; the player still presses Join.
 - **Profiles.** The player profiles the play page has, kept in the app: each holds its name, spray, crosshair, mouse,
-  graphics and admin password.
+  graphics and admin password. **Who's playing?** shows them as tiles: pick yours, then Next.
+- **Pins.** A server's pin keeps it at the top of the list, even when frag16.com no longer lists it.
 
 ## Layout
 

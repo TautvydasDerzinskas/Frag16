@@ -7,7 +7,7 @@
 //   engine/         the engine's files from xash3d-fwgs (npm)
 //   client/         the Counter-Strike client build, downloaded from jsDelivr and checked against its pins
 //   base-files.txt  game files any match opens (packages/content)
-import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { build, type BuildOptions, type Plugin } from "esbuild";
@@ -71,8 +71,10 @@ const page = (entry: string, outfile: string): BuildOptions => ({
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(ui, { recursive: true });
-const pages = [["game/main.tsx", "game.js", "game.html"]] as const;
-const launcher = join(app, "src", "renderer", "launcher", "main.tsx");
+const pages = [
+  ["launcher/main.tsx", "launcher.js", "index.html"],
+  ["game/main.tsx", "game.js", "game.html"],
+] as const;
 await Promise.all([
   build({
     ...node,
@@ -89,11 +91,8 @@ await Promise.all([
     format: "cjs",
   }),
   ...pages.map(([entry, script]) => build(page(entry, join(ui, script)))),
-  // The launcher's screens come once their look is chosen (design/game-client.html).
-  ...(existsSync(launcher) ? [build(page("launcher/main.tsx", join(ui, "launcher.js")))] : []),
 ]);
 for (const [, , html] of pages) copyFileSync(join(app, "src", "renderer", html), join(ui, html));
-if (existsSync(launcher)) copyFileSync(join(app, "src", "renderer", "index.html"), join(ui, "index.html"));
 copyMapPictures(join(repo, "apps", "site", "public", "maps"), join(ui, PICTURES));
 copyFileSync(join(repo, "packages", "content", "data", "base-files.txt"), join(dist, "base-files.txt"));
 
