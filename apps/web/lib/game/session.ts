@@ -4,7 +4,7 @@
 import { ContentManifest, type EngineModuleName, engineModules } from "@frag16/protocol";
 import { download } from "./content/download";
 import { type Item, missingFiles, planJoin, type Stage, stages } from "./content/plan";
-import { keepOnDevice, openStore } from "./content/store";
+import { type ContentStore, keepOnDevice, openStore } from "./content/store";
 import {
   bootEngine,
   type Booted,
@@ -50,6 +50,11 @@ export type JoinOptions = {
   setup: Promise<JoinSetup>;
   /** This browser's secret for the server's admin plugin (lib/game/adminKey). */
   adminKey?: string;
+  /**
+   * Where game files are kept between joins, by hash: the browser's Cache Storage unless given (content/store).
+   * Frag16's game client keeps them on disk itself, so it passes a store that reads them from there.
+   */
+  store?: () => Promise<ContentStore>;
   signal: AbortSignal;
   onStatus: (status: JoinStatus) => void;
   /**
@@ -167,8 +172,8 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     return ContentManifest.parse(await res.json());
   };
   const manifest = await manifestFor(opts.map, signal);
-  const store = await openStore();
-  void keepOnDevice();
+  const store = await (opts.store ?? openStore)();
+  if (!opts.store) void keepOnDevice();
   const plan = planJoin(manifest, await store.hashes());
   status.toDownload = plan.items.reduce((n, i) => n + (i.cached ? 0 : i.size), 0);
   status.detail = status.toDownload ? "Downloading game files" : "Loading game files from this device";
