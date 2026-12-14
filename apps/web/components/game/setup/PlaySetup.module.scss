@@ -53,6 +53,9 @@
   flex: none;
   width: 20px;
   height: 18px;
+  // A link on the play page, a button in a profile's settings.
+  padding: 0;
+  cursor: pointer;
   margin-inline-start: auto;
   color: var(--on-accent);
   background: color-mix(in srgb, var(--accent) 80%, #fff);
