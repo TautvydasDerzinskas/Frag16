@@ -5,7 +5,7 @@ import "@/app/globals.scss";
 import { GameScreen, type GameExit } from "@/components/game/GameScreen";
 import { memoryStorage, openProfileBook } from "../../../web/lib/game/setup/profileBook";
 import { touchesProfiles } from "../../../web/lib/game/setup/profileStore";
-import { backTo, leaveNote } from "./back";
+import { backTo, inviteLink, leaveNote } from "./back";
 import { Offline } from "./Offline";
 import { PICTURES } from "./pictures";
 import { profileStorage } from "./profiles";
@@ -61,6 +61,7 @@ else {
       countPlayers={(signal) => countPlayers((url, init) => fetch(url, init), signal)}
       setup={{ book }}
       pictures={PICTURES}
+      menu={{ invite: inviteLink(location.href) }}
     />,
   );
 }

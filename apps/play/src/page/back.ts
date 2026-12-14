@@ -28,3 +28,14 @@ export function leaveNote(storage: Pick<Storage, "setItem"> | null, note: LeftNo
     // Nothing to tell the player here: the page goes back either way.
   }
 }
+
+/**
+ * The link the Esc menu's Copy invite link copies: the play page at `href`, without its query or hash. A friend who
+ * opens it plays the same server, and goes back to its own page.
+ */
+export function inviteLink(href: string): string {
+  const url = new URL(href);
+  url.search = "";
+  url.hash = "";
+  return url.href;
+}
