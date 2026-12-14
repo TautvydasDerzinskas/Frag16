@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import http from 'node:http'
 import net, { type AddressInfo } from 'node:net'
 import test from 'node:test'
+import { listenOnGamePort } from '../src/main/game-port.ts'
 import {
   createRegistry,
   DEFAULT_REGISTRY,
-  listenForStatus,
   registryUrl,
   type Status,
   statusOf,
@@ -38,6 +38,9 @@ function ask(port: number, text: string): Promise<string> {
     socket.write(text)
   })
 }
+
+/** The game port's listener on loopback, which the fake registry checks the way frag16.com does. */
+const listen = (port: number) => listenOnGamePort(port, { status: () => status, file: () => undefined }, '127.0.0.1')
 
 /** A free TCP port on loopback. */
 async function freePort(): Promise<number> {
@@ -115,74 +118,72 @@ test('every game mode plugin names the mode it reports, by an id frag16.com know
 })
 
 test('the status reply answers only its own path, with the nonce it was sent', () => {
-  assert.deepEqual(statusResponse(`GET /frag16/status?nonce=${NONCE} HTTP/1.1`, status), {
+  const url = (path: string) => new URL(path, 'http://game-port')
+  assert.deepEqual(statusResponse('GET', url(`/frag16/status?nonce=${NONCE}`), status), {
     code: 200,
     body: JSON.stringify({ nonce: NONCE, ...status })
   })
-  assert.equal(statusResponse(`GET /frag16/status?nonce=${NONCE} HTTP/1.1`, undefined).code, 503)
-  assert.equal(statusResponse('GET /frag16/status?nonce=short HTTP/1.1', status).code, 400)
-  assert.equal(statusResponse('GET / HTTP/1.1', status).code, 404)
-  assert.equal(statusResponse(`POST /frag16/status?nonce=${NONCE} HTTP/1.1`, status).code, 404)
-  assert.equal(statusResponse('\u0016\u0003\u0001 TLS hello', status).code, 404)
-})
-
-test('the status listener answers over TCP and closes the connection', async () => {
-  const port = await freePort()
-  const server = await listenForStatus(port, () => status, '127.0.0.1')
-  try {
-    const reply = await ask(port, `GET /frag16/status?nonce=${NONCE} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`)
-    assert.match(reply, /^HTTP\/1\.1 200 OK\r\n/)
-    assert.deepEqual(JSON.parse(reply.slice(reply.indexOf('\r\n\r\n') + 4)), { nonce: NONCE, ...status })
-    assert.match(await ask(port, 'GET /admin HTTP/1.1\r\n\r\n'), /^HTTP\/1\.1 404 /)
-    await assert.rejects(
-      listenForStatus(port, () => status, '127.0.0.1'),
-      /EADDRINUSE/
-    )
-  } finally {
-    server.close()
-  }
+  assert.equal(statusResponse('GET', url(`/frag16/status?nonce=${NONCE}`), undefined).code, 503)
+  assert.equal(statusResponse('GET', url('/frag16/status?nonce=short'), status).code, 400)
+  assert.equal(statusResponse('GET', url('/'), status).code, 404)
+  assert.equal(statusResponse('POST', url(`/frag16/status?nonce=${NONCE}`), status).code, 404)
+  assert.equal(statusResponse('HEAD', url(`/frag16/status?nonce=${NONCE}`), status).code, 404)
 })
 
 test('a listed server registers when online, shows it, and unregisters with its token when it stops', async () => {
   const port = await freePort()
+  const listener = await listen(port)
   // Like the real registry, this one checks the status reply before it answers.
   const registry = await fakeRegistry(async ({ method }) => {
     if (method === 'DELETE') return [204, undefined]
-    const reply = await ask(port, `GET /frag16/status?nonce=${NONCE} HTTP/1.1\r\n\r\n`)
+    const reply = await ask(port, `GET /frag16/status?nonce=${NONCE} HTTP/1.1\r\nConnection: close\r\n\r\n`)
     assert.match(reply, /"name":"Frag16 Classic"/)
-    return [201, { id: 'k3x9k3x9k3', token: 'secret-token-0123456789', interval: 1800 }]
+    return [201, { id: 'k3x9k3x9k3', token: 'secret-token-0123456789', interval: 1800, address: '203.0.113.7' }]
   })
   const { lines, log } = logger()
   let changes = 0
-  const list = createRegistry({
-    url: registry.url,
-    log,
-    status: () => status,
-    changed: () => changes++,
-    listenHost: '127.0.0.1'
-  })
+  const list = createRegistry({ url: registry.url, log, changed: () => changes++ })
   try {
     await list.online(port)
     assert.deepEqual(list.listing(), { status: 'listed', text: 'Listed on frag16.com' })
     assert.deepEqual(lines, [['Listed on frag16.com/servers.', 'success']])
     assert.deepEqual(JSON.parse(registry.seen[0]?.body ?? ''), { port })
+    assert.equal(list.address(), '203.0.113.7', 'the address players reach it at, from the reply')
     assert.ok(changes >= 2, 'the window hears of checking and of the result')
 
     await list.online(port)
     assert.equal(registry.seen.length, 1, 'state updates while online register only once')
 
+    changes = 0
     await list.offline()
     assert.equal(list.listing(), undefined)
+    assert.equal(list.address(), undefined)
+    assert.ok(changes >= 1)
     assert.deepEqual(registry.seen[1], {
       method: 'DELETE',
       url: '/api/servers/k3x9k3x9k3',
       body: '',
       authorization: 'Bearer secret-token-0123456789'
     })
-    await assert.rejects(ask(port, 'GET / HTTP/1.1\r\n\r\n'), /ECONNREFUSED/, 'the status listener closed')
   } finally {
     await list.offline()
     await registry.close()
+    listener.close()
+  }
+})
+
+test('an address in the reply that is not an IPv4 address is not used', async () => {
+  for (const address of ['2001:db8::1', 'http://x/', '1.2.3.4" ; quit', undefined]) {
+    const registry = await fakeRegistry(() => [201, { id: 'k3x9k3x9k3', token: 'secret-token-0123456789', address }])
+    const list = createRegistry({ url: registry.url, log: () => {} })
+    try {
+      await list.online(await freePort())
+      assert.equal(list.listing()?.status, 'listed')
+      assert.equal(list.address(), undefined, String(address))
+    } finally {
+      await list.offline()
+      await registry.close()
+    }
   }
 })
 
@@ -192,11 +193,12 @@ test("a server the registry can't reach says why, once, and stays off the list",
     'Not reachable from the internet at 203.0.113.7:27015. Forward port 27015, TCP and UDP, to this server.'
   const registry = await fakeRegistry(() => [422, { error: 'unreachable', message }])
   const { lines, log } = logger()
-  const list = createRegistry({ url: registry.url, log, status: () => status, listenHost: '127.0.0.1' })
+  const list = createRegistry({ url: registry.url, log })
   try {
     await list.online(port)
     assert.deepEqual(list.listing(), { status: 'problem', text: message })
     assert.deepEqual(lines, [[message, 'error']])
+    assert.equal(list.address(), undefined)
     await list.offline()
     assert.equal(registry.seen.length, 1, 'nothing to unregister')
   } finally {
@@ -209,7 +211,7 @@ test('a registry that is down is tried again later, without an error in the cons
   const port = await freePort()
   const down = `http://127.0.0.1:${await freePort()}/api/servers`
   const { lines, log } = logger()
-  const list = createRegistry({ url: down, log, status: () => status, listenHost: '127.0.0.1' })
+  const list = createRegistry({ url: down, log })
   try {
     await list.online(port)
     assert.deepEqual(list.listing(), { status: 'problem', text: "Can't reach frag16.com right now" })
@@ -219,32 +221,34 @@ test('a registry that is down is tried again later, without an error in the cons
   }
 })
 
-test('with the registry turned off, nothing listens and nothing is sent', async () => {
-  const port = await freePort()
-  const list = createRegistry({ url: undefined, log: () => {}, status: () => status, listenHost: '127.0.0.1' })
-  await list.online(port)
+test('with the registry turned off, nothing is sent and nothing is shown', async () => {
+  const { lines, log } = logger()
+  const list = createRegistry({ url: undefined, log })
+  await list.online(await freePort())
+  await list.blocked(await freePort())
   assert.equal(list.listing(), undefined)
-  await assert.rejects(ask(port, 'GET / HTTP/1.1\r\n\r\n'), /ECONNREFUSED/)
+  assert.equal(list.address(), undefined)
+  assert.deepEqual(lines, [])
 })
 
-test("a port another program holds is reported, and the server isn't registered", async () => {
-  const blocker = net.createServer()
-  await new Promise<void>(resolve => blocker.listen(0, '127.0.0.1', resolve))
-  const { port } = blocker.address() as AddressInfo
-  const registry = await fakeRegistry(() => [
-    201,
-    { id: 'k3x9k3x9k3', token: 'secret-token-0123456789', interval: 1800 }
-  ])
+test("a game port another program holds is reported once, and the server isn't registered", async () => {
+  const port = await freePort()
+  const registry = await fakeRegistry(() => [201, { id: 'k3x9k3x9k3', token: 'secret-token-0123456789' }])
   const { lines, log } = logger()
-  const list = createRegistry({ url: registry.url, log, status: () => status, listenHost: '127.0.0.1' })
+  const list = createRegistry({ url: registry.url, log })
   try {
-    await list.online(port)
-    assert.equal(list.listing()?.status, 'problem')
-    assert.match(lines[0]?.[0] ?? '', new RegExp(`TCP port ${port} is in use`))
+    await list.blocked(port)
+    await list.blocked(port)
+    assert.deepEqual(list.listing(), {
+      status: 'problem',
+      text: `TCP port ${port} is in use, so frag16.com can't check this server.`
+    })
+    assert.deepEqual(lines, [[`TCP port ${port} is in use, so frag16.com can't check this server.`, 'error']])
+    await list.offline()
+    assert.equal(list.listing(), undefined)
     assert.equal(registry.seen.length, 0)
   } finally {
     await list.offline()
     await registry.close()
-    blocker.close()
   }
 })

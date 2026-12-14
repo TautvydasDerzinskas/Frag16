@@ -14,8 +14,8 @@ Nothing to sign up for.
 2. **The server registers when it comes online.** It tells frag16.com its game port, and frag16.com takes its address
    from the connection.
 3. **frag16.com checks it.** It connects back over **TCP** to the same port number and asks for the server's status:
-   its name, map and players. Only a server that answers is listed. Players join over UDP, so forward the port for
-   **both UDP and TCP**.
+   its name, map and players. Only a server that answers is listed. Players join over UDP, and their games download
+   the files of a map they lack over TCP on the same port, so forward the port for **both UDP and TCP**.
 4. **It stays checked.** frag16.com checks every listed server every 3 minutes. After two failed checks a server leaves
    the list; when it stops, the server takes itself off straight away.
 
@@ -27,7 +27,7 @@ The control page shows how it went under the server's address: **Listed on frag1
 | --- | --- |
 | Not reachable from the internet at … Forward port 27015, TCP and UDP, to this server. | Forward the port at your router for both UDP and TCP, and allow it through the computer's firewall. Docker: publish the port on TCP as well as UDP (`27015-27022:27015-27022/tcp` in the examples). |
 | Port … answered, but not as a Frag16 Server. | Another program is on that TCP port, or the router forwards it to another computer. |
-| TCP port … is in use, so frag16.com can't check this server. | Another program on this computer uses the TCP port. Close it, or change the server's port in Settings. |
+| TCP port … is in use, so frag16.com can't check this server. | Another program on this computer uses the TCP port. Close it, or change the server's port in Settings. Until then, players' games download a map's files from the server slowly. |
 | Can't reach frag16.com right now | This computer couldn't reach frag16.com. The server tries again by itself. |
 | One address can list 8 servers. | Stop listing one of the others first. |
 

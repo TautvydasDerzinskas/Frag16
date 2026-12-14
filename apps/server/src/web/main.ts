@@ -9,6 +9,7 @@
 //   FRAG16_GAME_DATA set to steam to download missing game data at start, for hosts that never open the page
 //   FRAG16_LISTED    set to 0 to keep the server off Xash3D's master servers and frag16.com's list (listed by default)
 //   FRAG16_REGISTRY  frag16.com's server list, which a listed server registers with; 0 keeps it off that list only
+//   FRAG16_ADDRESS   the address players reach this host at (an IP address or a name), for their map downloads
 //   FRAG16_VERSION   the image's version, which the list and the version check use (set when the image is built)
 import fs from 'node:fs'
 import path from 'node:path'
@@ -53,7 +54,8 @@ const fleet = createFleet({
     registry: registryUrl(process.env.FRAG16_REGISTRY),
     version: process.env.FRAG16_VERSION ?? 'dev',
     install: 'docker',
-    releases: GITHUB_RELEASES
+    releases: GITHUB_RELEASES,
+    address: process.env.FRAG16_ADDRESS || undefined
   },
   // Each server writes into its engine folder (configs, AMX Mod X, plugin data), so each has its own copy of the
   // image's engine in the volume, copied again when the image's engine changes.

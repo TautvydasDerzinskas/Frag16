@@ -1,10 +1,9 @@
 // The server list at frag16.com: a listed server registers when it comes online and unregisters when it stops. The
 // registry checks it from outside first, and every few minutes after, by asking for its status over TCP on the game
-// port's number (Cloudflare's Workers can't send UDP), so this also answers that one request while the server runs.
-// The contract is `packages/protocol/src/registry.ts`; this side has no dependencies, so it keeps its own types.
+// port's number (Cloudflare's Workers can't send UDP), which game-port.ts answers while the server runs. The
+// contract is `packages/protocol/src/registry.ts`; this side has no dependencies, so it keeps its own types.
 import http from 'node:http'
 import https from 'node:https'
-import net from 'node:net'
 import { type GameMode, modeOf } from '../shared/modes.ts'
 import type { Listing, LogLevel, ServerState, Settings } from '../shared/types.ts'
 
@@ -47,48 +46,15 @@ export function statusOf(state: ServerState, settings: Settings, version: string
 }
 
 const NONCE = /^[A-Za-z0-9_-]{16,64}$/
+const IPV4 = /^(\d{1,3}\.){3}\d{1,3}$/
 
-/** The response to one request line: the status with the nonce for a status request, otherwise a refusal. */
-export function statusResponse(requestLine: string, status: Status | undefined): { code: number; body: string } {
-  const match = /^GET (\/\S*) HTTP\/1\.[01]$/.exec(requestLine)
-  const url = match?.[1] ? new URL(match[1], 'http://status') : undefined
-  if (!url || url.pathname !== STATUS_PATH) return { code: 404, body: '{"error":"Not found."}' }
+/** The response to one request: the status with the nonce for a status request, otherwise a refusal. */
+export function statusResponse(method: string, url: URL, status: Status | undefined): { code: number; body: string } {
+  if (method !== 'GET' || url.pathname !== STATUS_PATH) return { code: 404, body: '{"error":"Not found."}' }
   const nonce = url.searchParams.get('nonce') ?? ''
   if (!NONCE.test(nonce)) return { code: 400, body: '{"error":"Send a nonce."}' }
   if (!status) return { code: 503, body: '{"error":"The server is not online."}' }
   return { code: 200, body: JSON.stringify({ nonce, ...status }) }
-}
-
-const REASONS: Record<number, string> = { 200: 'OK', 400: 'Bad Request', 404: 'Not Found', 503: 'Service Unavailable' }
-/** A request line and headers fit in this; anything longer isn't the registry. */
-const MAX_REQUEST = 2048
-
-/** Answers status requests on TCP `port`. Resolves once it listens; rejects if it can't (the port is taken). */
-export function listenForStatus(port: number, status: () => Status | undefined, host = '0.0.0.0'): Promise<net.Server> {
-  const server = net.createServer(socket => {
-    let head = ''
-    socket.setTimeout(3000, () => socket.destroy())
-    socket.on('error', () => socket.destroy())
-    socket.on('data', chunk => {
-      head += chunk.toString('latin1')
-      const end = head.indexOf('\r\n\r\n')
-      if (end < 0 && head.length < MAX_REQUEST) return
-      socket.removeAllListeners('data')
-      const { code, body } = statusResponse(head.slice(0, head.indexOf('\r\n')), status())
-      socket.end(
-        `HTTP/1.1 ${code} ${REASONS[code]}\r\nContent-Type: application/json\r\n` +
-          `Content-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`
-      )
-    })
-  })
-  server.maxConnections = 16
-  return new Promise((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(port, host, () => {
-      server.off('error', reject)
-      resolve(server)
-    })
-  })
 }
 
 type Reply = { status: number; body: unknown }
@@ -137,12 +103,8 @@ export type RegistryHost = {
   /** The registry's address; undefined turns listing there off. */
   url: string | undefined
   log: (message: string, level?: LogLevel) => void
-  /** The status to answer with, while the server is online. */
-  status: () => Status | undefined
-  /** Called when what `listing()` says changes. */
+  /** Called when what `listing()` or `address()` says changes. */
   changed?: () => void
-  /** For tests: the address the status reply listens on. */
-  listenHost?: string
 }
 
 const messageOf = (body: unknown): string | undefined =>
@@ -152,8 +114,9 @@ const messageOf = (body: unknown): string | undefined =>
 export function createRegistry(host: RegistryHost) {
   type Active = {
     port: number
-    listener?: net.Server
     registration?: { id: string; token: string }
+    /** The public address the registry lists the server at. */
+    address?: string
     timer?: ReturnType<typeof setTimeout>
     attempt: number
     /** The last problem logged, so a retry that fails the same way stays quiet. */
@@ -184,10 +147,15 @@ export function createRegistry(host: RegistryHost) {
     try {
       const reply = await send('POST', host.url, { port: run.port })
       if (active !== run) return
-      const body = reply.body as { id?: unknown; token?: unknown; interval?: unknown } | undefined
+      const body = reply.body as { id?: unknown; token?: unknown; interval?: unknown; address?: unknown } | undefined
       if (reply.status === 201 && typeof body?.id === 'string' && typeof body.token === 'string') {
         if (!run.registration || run.problem) host.log('Listed on frag16.com/servers.', 'success')
         run.registration = { id: body.id, token: body.token }
+        const address = typeof body.address === 'string' && IPV4.test(body.address) ? body.address : undefined
+        if (address !== run.address) {
+          run.address = address
+          host.changed?.()
+        }
         run.attempt = 0
         run.problem = undefined
         set({ status: 'listed', text: 'Listed on frag16.com' })
@@ -220,7 +188,7 @@ export function createRegistry(host: RegistryHost) {
     active = undefined
     set(undefined)
     clearTimeout(run.timer)
-    run.listener?.close()
+    if (run.address) host.changed?.()
     const registration = run.registration
     const url = host.url
     if (!registration || !url) return leaving
@@ -232,31 +200,33 @@ export function createRegistry(host: RegistryHost) {
     return leaving
   }
 
+  /** Lists the server, whose game port (game-port.ts) answers the registry's check, while it's online. */
   async function online(port: number): Promise<void> {
     if (!host.url || active?.port === port) return
     await offline()
     const run: Active = { port, attempt: 0 }
     active = run
     set({ status: 'checking', text: 'Checking with frag16.com…' })
-    try {
-      run.listener = await listenForStatus(port, host.status, host.listenHost)
-    } catch {
-      if (active !== run) return
-      const text = `TCP port ${port} is in use, so frag16.com can't check this server.`
-      problem(run, text)
-      set({ status: 'problem', text })
-      return
-    }
-    if (active !== run) {
-      run.listener.close()
-      return
-    }
     await register(run)
+  }
+
+  /** Says why the server can't be listed: another program holds its game port's number over TCP. */
+  async function blocked(port: number): Promise<void> {
+    if (!host.url || active?.port === port) return
+    await offline()
+    const run: Active = { port, attempt: 0 }
+    active = run
+    const text = `TCP port ${port} is in use, so frag16.com can't check this server.`
+    problem(run, text)
+    set({ status: 'problem', text })
   }
 
   return {
     online,
     offline,
+    blocked,
+    /** The public address frag16.com lists the server at, once it has. */
+    address: () => active?.address,
     /** What the window shows under Network while the server is listed. */
     listing: () => listing
   }

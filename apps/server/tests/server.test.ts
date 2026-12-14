@@ -635,6 +635,26 @@ test('plugin diagnostics are read-only and available only for AMX servers', () =
   assert.deepEqual(sent, ['amxx plugins\n'])
 })
 
+test('the download address reaches an online server once, and one that would break the command never does', () => {
+  const server = new Server(() => {
+    throw Error('Not launched in this test.')
+  })
+  const sent: string[] = []
+  const child = { stdin: { write: (cmd: string) => sent.push(cmd) } } as unknown as ChildProcessWithoutNullStreams
+  server.downloadFrom('http://203.0.113.7:27015/')
+  server.run = { settings: defaults(), child, link: stdioLink(child) } as unknown as Run
+  server.downloadFrom('http://203.0.113.7:27015/')
+  assert.deepEqual(sent, [], 'not before the server is online')
+
+  server.update('Online')
+  server.downloadFrom('http://203.0.113.7:27015/')
+  server.downloadFrom('http://203.0.113.7:27015/')
+  server.downloadFrom('http://x/"; rcon_password "x"; "/')
+  server.downloadFrom('')
+  assert.deepEqual(sent, ['sv_downloadurl "http://203.0.113.7:27015/"\n', 'sv_downloadurl ""\n'])
+  assert.match(server.logs.at(-1)?.message ?? '', /Ignoring the download address/)
+})
+
 test('War3FT lists every stock sound its patch uses, so browser players get them with the map', () => {
   const patch = fs.readFileSync(path.join(import.meta.dirname, '../native/war3ft.patch'), 'utf8')
   const used = Array.from(

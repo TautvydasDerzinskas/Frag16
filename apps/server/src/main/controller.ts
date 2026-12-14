@@ -18,7 +18,9 @@ import { defaults, lanAddress, saveSettings, validate } from './config.ts'
 import { NO_STEAM, type SharedGameData } from './game-data.ts'
 import { checkData, checkMaps, hasGameData, plan, saveAndRefresh } from './launch.ts'
 import { renameLegacyFiles } from './legacy.ts'
-import { runnable } from './map-pack.ts'
+import { createDownloads, downloadUrl } from './downloads.ts'
+import { createGamePort } from './game-port.ts'
+import { PACK_FILES, runnable } from './map-pack.ts'
 import { createRegistry, statusOf } from './registry.ts'
 import { botsInstalled, install, installBots, installed } from './runtime.ts'
 import { Server } from './server.ts'
@@ -59,6 +61,8 @@ export type Host = {
   gameData?: SharedGameData
   /** Why another server keeps this one from taking `port`, when one does. */
   portProblem?: (port: number) => string | undefined
+  /** The address players reach this host at, an IP address or a name, where the host knows it better than Frag16. */
+  address?: string
 }
 
 export type Channel = (typeof channels)[number]
@@ -102,11 +106,37 @@ export function createController(host: Host) {
   const registry = createRegistry({
     url: host.registry,
     log: server.log.bind(server),
-    status: () => statusOf(server.state, settings, host.version ?? 'dev'),
     changed: () => {
+      updateDownloads()
       if (!closing) server.emit('refresh', snapshot())
     }
   })
+  // While the server is online, its game port's number over TCP answers frag16.com's check and gives players' games
+  // the files a map needs, from the server's game folder or the map pack: much faster than the engine sends them.
+  const gamePort = createGamePort({
+    status: () => statusOf(server.state, settings, host.version ?? 'dev'),
+    file: createDownloads([path.join(root, 'cstrike'), ...(pack ? [path.join(pack, PACK_FILES)] : [])])
+  })
+  /** The settings the engine runs with, which saved ones change only at its next start. */
+  const running = () => server.run?.settings ?? settings
+  // A container's own network address isn't one players reach.
+  const lan = () => (host.install === 'docker' ? undefined : lanAddress())
+  const updateDownloads = () =>
+    server.downloadFrom(downloadUrl(running(), { public: registry.address(), lan: lan(), host: host.address }))
+  /** The port the game port was opened on, while the server is online. */
+  let serving: number | undefined
+  async function serve({ port, lan, listed }: Settings): Promise<void> {
+    serving = port
+    const open = await gamePort.open(port, lan ? '0.0.0.0' : '127.0.0.1')
+    if (serving !== port) return
+    if (!open) {
+      server.log(`TCP port ${port} is in use, so players' games download maps from the server slowly.`, 'error')
+      if (listed) await registry.blocked(port)
+      return
+    }
+    updateDownloads()
+    if (listed) await registry.online(port)
+  }
   // The version check keeps GitHub's last answer beside the settings, and tells the window when it has a new one.
   const updates =
     host.updates ??
@@ -120,9 +150,12 @@ export function createController(host: Host) {
       }
     })
   server.on('state', (state: ServerState) => {
-    if (state.status === 'Online' && settings.listed) void registry.online(settings.port)
-    else if (state.status === 'Offline' || state.status === 'Stopping' || state.status === 'Failed') {
+    if (state.status === 'Online') {
+      if (serving !== running().port) void serve(running())
+    } else if (state.status === 'Offline' || state.status === 'Stopping' || state.status === 'Failed') {
+      serving = undefined
       void registry.offline()
+      void gamePort.close()
     }
   })
   const address = () => ((settings.lan && lanAddress()) || '127.0.0.1') + ':' + settings.port
@@ -335,7 +368,7 @@ export function createController(host: Host) {
       if (!host.updates) updates.stop()
       abort?.abort()
       await Promise.allSettled([installation, server.stop()])
-      await registry.offline()
+      await Promise.all([registry.offline(), gamePort.close()])
     }
   }
 }
