@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openTransport } from "./open";
+import { socketBridge } from "./socketBridge";
 
 /** A WebSocket that opens or fails when the test says. */
 class FakeSocket extends EventTarget {
@@ -54,5 +55,21 @@ describe("bridge transports", () => {
     socket.open();
     await link.ready;
     expect(socket.sent).toEqual([new Uint8Array([1, 2, 3])]);
+  });
+
+  it("open the WebSocket class a page gives, where the page's own WebSocket is someone else's", async () => {
+    vi.stubGlobal(
+      "WebSocket",
+      vi.fn(() => {
+        throw Error("the page's own WebSocket was opened");
+      }),
+    );
+    const link = socketBridge("wss://relay/servers/1.2.3.4:27015/socket", "unreachable", FakeSocket as never);
+    const socket = FakeSocket.last!;
+    expect(socket.url).toBe("wss://relay/servers/1.2.3.4:27015/socket");
+    socket.open();
+    await link.ready;
+    link.send(new Uint8Array([7]));
+    expect(socket.sent).toEqual([new Uint8Array([7])]);
   });
 });

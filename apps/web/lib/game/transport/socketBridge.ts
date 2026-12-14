@@ -2,9 +2,13 @@
 // development, or Frag16 Server's Docker image for the server it runs (apps/play).
 import type { Transport } from "./types";
 
-/** `unreachable` is the error when the socket can't open: what to check. */
-export function socketBridge(url: string, unreachable: string): Transport {
-  const ws = new WebSocket(url);
+/**
+ * `unreachable` is the error when the socket can't open: what to check. `Socket` is the browser's WebSocket unless the
+ * page gives its own, as the web play page does once the engine's downloads have the page's WebSocket (apps/client
+ * renderer/downloads.ts).
+ */
+export function socketBridge(url: string, unreachable: string, Socket: typeof WebSocket = WebSocket): Transport {
+  const ws = new Socket(url);
   ws.binaryType = "arraybuffer";
   const waiting: Uint8Array[] = [];
   let closeListener: ((reason: string) => void) | undefined;
@@ -25,7 +29,7 @@ export function socketBridge(url: string, unreachable: string): Transport {
   return {
     ready,
     // The engine reuses its packet buffer, so a datagram that must wait for the socket is copied.
-    send: (d) => (ws.readyState === WebSocket.OPEN ? ws.send(d as Uint8Array<ArrayBuffer>) : waiting.push(d.slice())),
+    send: (d) => (ws.readyState === Socket.OPEN ? ws.send(d as Uint8Array<ArrayBuffer>) : waiting.push(d.slice())),
     onDatagram: (listener) => ws.addEventListener("message", (ev: MessageEvent<ArrayBuffer>) => listener(ev.data)),
     onClose: (listener) => {
       closeListener = listener;

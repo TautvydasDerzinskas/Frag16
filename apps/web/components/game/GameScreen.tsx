@@ -10,6 +10,7 @@ import { flushSync } from "react-dom";
 import { adminKey } from "@/lib/game/adminKey";
 import { keepGuns, readGuns } from "@/lib/game/csdmGuns";
 import type { Loadout } from "@/lib/game/match/csdm";
+import type { Builds } from "@/lib/game/content/plan";
 import type { ContentStore } from "@/lib/game/content/store";
 import { type Engine, stopEngine } from "@/lib/game/engine/boot";
 import { freeMouse } from "@/lib/game/engine/pointerLock";
@@ -86,6 +87,8 @@ type Props = {
   pictures?: string;
   /** Where game files are kept between joins: the browser's Cache Storage unless given (lib/game/session). */
   store?: () => Promise<ContentStore>;
+  /** The engine and its packs from the page's own build, not the content host (lib/game/content/plan Builds). */
+  builds?: Builds;
 };
 
 type Phase =
@@ -148,7 +151,18 @@ function FullscreenToggle() {
   );
 }
 
-export function GameScreen({ server, name, contentBase, bridge, exit, setup, countPlayers, pictures, store }: Props) {
+export function GameScreen({
+  server,
+  name,
+  contentBase,
+  bridge,
+  exit,
+  setup,
+  countPlayers,
+  pictures,
+  store,
+  builds,
+}: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | undefined>(undefined);
   const [match, setMatch] = useState<MatchLink | undefined>(undefined);
@@ -252,6 +266,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
       setup: ready,
       adminKey: adminKey(pageStorage(), server.id),
       store,
+      builds,
       signal: abort.signal,
       onStatus,
       // The engine left the match and shows its own console next. Our window covers the game at once, and the player
@@ -284,7 +299,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
         setPhase({ kind: "failed", message: describe(error) });
       },
     );
-  }, [bridge, contentBase, onMapChange, onStatus, ready, server.id, server.map, showFull, store]);
+  }, [bridge, contentBase, onMapChange, onStatus, ready, server.id, server.map, showFull, store, builds]);
 
   // The profile's admin secret and password join with it, in place of the browser's secret.
   const onPlay = (picked: PlaySetup, picture: string | null, admin: JoinAdmin, profile: string) => {
