@@ -64,6 +64,7 @@ describe("the play setup", () => {
         fps: "yes",
         sensitivity: 40,
         picture: { brightness: 0.3, frameRate: "unlimited" },
+        hands: { show: "no", right: true, bob: 1 },
       }),
     );
     const setup = readSetup(storage, KEY, "Viper");
@@ -74,7 +75,8 @@ describe("the play setup", () => {
     expect(setup.custom).toEqual(CUSTOM_START);
     expect(setup.fps).toBe(false);
     expect(setup.sensitivity).toBe(3);
-    expect(setup.picture).toEqual({ brightness: 0, frameRate: "screen" });
+    expect(setup.picture).toEqual({ brightness: 0.5, frameRate: "screen" });
+    expect(setup.hands).toEqual({ show: true, right: true, bob: 1 });
 
     storage.setItem(KEY, "{not json");
     expect(readSetup(storage, KEY, "Viper")).toEqual(fallback);
@@ -125,7 +127,10 @@ describe("the play setup", () => {
     const commands = setupCommands(setup, true);
     expect(commands).toContain('cl_crosshair_color "50 250 50"');
     expect(commands).toContain("cl_shadows 0");
-    expect(commands).toContain("brightness 0");
+    expect(commands).toContain("brightness 0.5");
+    expect(commands).toContain("r_drawviewmodel 1");
+    expect(commands).toContain("cl_righthand 1");
+    expect(commands).toContain("cl_bob 0.01");
     expect(commands).toContain("gl_vsync 1");
     expect(commands).toContain("sensitivity 3.0");
     // The engine's FPS text draws under the kill feed: the HUD's own counter shows instead, so it stays off.

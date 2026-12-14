@@ -14,7 +14,8 @@ import {
 
 describe("picture and mouse settings", () => {
   it("paces frames with the screen unless the player asks for an unlimited rate", () => {
-    expect(pictureCommands(DEFAULT_PICTURE)).toEqual(["brightness 0", "gl_vsync 1"]);
+    // Brightness starts a little above the engine's 0.
+    expect(pictureCommands(DEFAULT_PICTURE)).toEqual(["brightness 0.5", "gl_vsync 1"]);
     // Off the screen's pace the engine would hold back to fps_max (72 online), and spin in each tick held back.
     expect(pictureCommands({ brightness: 0, frameRate: "unlimited" })).toEqual([
       "brightness 0",
@@ -30,7 +31,8 @@ describe("picture and mouse settings", () => {
     expect(snap(BRIGHTNESS, 0.4)).toBe(0.5);
     expect(snap(BRIGHTNESS, -1)).toBe(0);
     expect(snap(BRIGHTNESS, 9)).toBe(2);
-    expect(snap(BRIGHTNESS, Number.NaN)).toBe(0);
+    // A broken value goes back to where the slider starts.
+    expect(snap(BRIGHTNESS, Number.NaN)).toBe(0.5);
     expect(showBrightness(1.5)).toBe("1.5");
   });
 

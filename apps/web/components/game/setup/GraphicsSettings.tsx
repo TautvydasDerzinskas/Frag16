@@ -180,6 +180,14 @@ export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChan
         <Setting label="Player shadows" cost="CPU" changed={lit("shadows")}>
           <Switch label="Player shadows" on={g.shadows} onChange={(v) => set("shadows", v)} />
         </Setting>
+        <Setting
+          label="One model per team"
+          hint="Every terrorist and every counter-terrorist looks the same. Zombie Plague and Warcraft 3 servers turn it off"
+          cost="GPU"
+          changed={lit("minModels")}
+        >
+          <Switch label="One model per team" on={g.minModels} onChange={(v) => set("minModels", v)} />
+        </Setting>
         <Setting label="Bullet impact sparks and dust" cost="CPU" changed={lit("impacts")}>
           <Switch label="Bullet impact sparks and dust" on={g.impacts} onChange={(v) => set("impacts", v)} />
         </Setting>

@@ -55,8 +55,8 @@ the site.
 ### Play setup (`lib/game/setup`, `components/game/setup`)
 
 Before joining, the play page opens a window over the map's name (design/play-setup.html, option A): the player
-profile's avatar and name, the spray, the crosshair, mouse sensitivity, a graphics preset and the settings under it,
-the frame rate and brightness (design/picture-settings.html, option A), and the FPS counter.
+profile's avatar and name, the spray, the crosshair, mouse sensitivity, the weapon in their hands, a graphics preset and
+the settings under it, the frame rate and brightness (design/picture-settings.html, option A), and the FPS counter.
 Nothing downloads or connects until **Play**, which starts the join with what was chosen. The browser keeps the choices
 in the player profile, read back with Zod part by part.
 
@@ -86,8 +86,14 @@ in the player profile, read back with Zod part by part.
   renderer, and `r_scene_scale` is newer than our build. Anti-aliasing is the WebGL context's `antialias`.
 - **Effects:** console commands before connecting: `gl_msaa`, `gl_anisotropy`, `r_dynamic` (shots re-light the
   lightmaps near them), `cl_shadows` (traces the ground under every player each frame), `cl_weapon_sparks`,
-  `cl_weapon_wallpuff`, `cl_gunsmoke`, `cl_weather`, `r_decals` and `cl_corpsestay`. `r_decals 0` keeps no decals
-  at all, the map's own included. Bodies can't go sooner: cs16-client keeps one about 9 s past `cl_corpsestay`.
+  `cl_weapon_wallpuff`, `cl_gunsmoke`, `cl_weather`, `r_decals`, `cl_corpsestay` and `cl_minmodels` (One model per
+  team: on in Performance, off in Best). `r_decals 0` keeps no decals at all, the map's own included. Bodies can't go
+  sooner: cs16-client keeps one about 9 s past `cl_corpsestay`. `cl_minmodels` isn't Counter-Strike's HD models
+  switch: cs16-client draws each team in one stock model, chosen by team, whatever model the server gave a player.
+- **What a mode needs** (`match/modeSettings.ts`): once the client sees the server's mode, it overrides the player's
+  settings that would break it. Zombie Plague turns on `r_dynamic`, which its flares and flashlights light the dark
+  maps with, and both Zombie Plague and War3FT turn off `cl_minmodels`: it would draw zombies as plain terrorists,
+  and show through War3FT's Chameleon and Mole, which dress a player as the enemy.
 - **Network:** every join sets `rate 100000`; the default 25000 chokes in a crowded fight, which looks like stutter.
 - **Spray:** the page writes a PNG to `cstrike/logos/remapped.png` and sets `cl_logoext png`; the engine sends it to
   the server as the player's decal and keeps its detail up to `cl_logomaxdim` (96 units across). Frag16's own sprays
@@ -98,9 +104,13 @@ in the player profile, read back with Zod part by part.
 - **Crosshair:** cs16-client's `cl_crosshair_color`, `cl_crosshair_size`, `cl_crosshair_translucent` and
   `cl_dynamiccrosshair`.
 - **Mouse, brightness and frame rate** (`setup/picture.ts`): cs16-client's `sensitivity` (0.5 to 10, Half-Life's 3 to
-  start), the engine's `brightness` (0 to 2; it rebuilds the lightmaps once, so it lights the world's shadows and not
-  the HUD, and costs nothing per frame), and the frame rate: with the screen (`gl_vsync 1`) or unlimited (see Frame
+  start), the engine's `brightness` (0 to 2, 0.5 to start; it rebuilds the lightmaps once, so it lights the world's
+  shadows and not the HUD, and costs nothing per frame), and the frame rate: with the screen (`gl_vsync 1`) or unlimited (see Frame
   rate). They are taste, so a preset leaves them as they are. Colours and sharpness aren't offered: see Frame rate.
+- **Weapon** (`setup/hands.ts`): the engine's `r_drawviewmodel` (Show weapons in hands), cs16-client's
+  `cl_righthand` (Right hand mode) and `cl_bob` (Hand bob while running, 0 to 200% of its 0.01). The bob's amount is
+  `cl_bob`; `cl_bobcycle` is only how long one bob takes, and cs16-client divides by it. Taste, so a preset leaves
+  them as they are.
 - **FPS counter:** ours, a tag under the radar (`overlay/FpsCounter.tsx`; `design/hud-fps.html`, option A), not the
   engine's `cl_showfps` text, which sat over the kill feed: every join sets `cl_showfps 0`. Shift+F or F8 turns it on or
   off in game, kept in the player profile. It counts the ticks of the engine's main loop (`Module.postMainLoop`) in

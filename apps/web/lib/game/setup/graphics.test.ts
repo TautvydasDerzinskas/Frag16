@@ -51,6 +51,7 @@ describe("graphics settings", () => {
       "cl_weather 0",
       "r_decals 50",
       "cl_corpsestay 10",
+      "cl_minmodels 1",
     ]);
     expect(graphicsCommands(PROFILES.best)).toEqual([
       "gl_msaa 0",
@@ -63,6 +64,7 @@ describe("graphics settings", () => {
       "cl_weather 1",
       "r_decals 4096",
       "cl_corpsestay 600",
+      "cl_minmodels 0",
     ]);
   });
 
@@ -73,6 +75,17 @@ describe("graphics settings", () => {
   it("can keep no bullet holes or blood at all", () => {
     expect(Graphics.parse({ ...PROFILES.best, decals: 0 }).decals).toBe(0);
     expect(graphicsCommands({ ...PROFILES.best, decals: 0 })).toContain("r_decals 0");
+  });
+
+  it("draws one model per team on Performance and every model on Best, and reads older settings as one per team", () => {
+    expect([PROFILES.performance.minModels, PROFILES.best.minModels, CUSTOM_START.minModels]).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    const { minModels: _, ...older } = CUSTOM_START;
+    expect(Graphics.parse(older)).toEqual(CUSTOM_START);
+    expect(graphicsCommands({ ...PROFILES.best, minModels: true })).toContain("cl_minmodels 1");
   });
 
   it("names the profile a mix of settings is", () => {
