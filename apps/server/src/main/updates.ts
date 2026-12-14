@@ -117,6 +117,9 @@ export type UpdatesHost = {
   changed: () => void
 }
 
+/** The version check: what createUpdates returns. */
+export type UpdateCheck = ReturnType<typeof createUpdates>
+
 export function createUpdates(host: UpdatesHost) {
   const now = host.now ?? Date.now
   let stored = read(host.file)

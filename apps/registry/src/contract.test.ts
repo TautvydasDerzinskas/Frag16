@@ -5,12 +5,8 @@ import net, { type AddressInfo } from "node:net";
 import { Duplex } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
 import { GAME_MODES, ServerList } from "@frag16/protocol";
-import {
-  createRegistry,
-  GAME_MODES as SERVER_MODES,
-  listenForStatus,
-  type Status,
-} from "../../server/src/main/registry";
+import { createRegistry, listenForStatus, type Status } from "../../server/src/main/registry";
+import { GAME_MODES as SERVER_MODES } from "../../server/src/shared/modes";
 import { type Deps, handle } from "./api";
 import type { Dial } from "./probe";
 import { probe } from "./probe";

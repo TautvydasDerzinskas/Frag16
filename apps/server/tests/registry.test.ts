@@ -5,15 +5,13 @@ import test from 'node:test'
 import {
   createRegistry,
   DEFAULT_REGISTRY,
-  GAME_MODES,
   listenForStatus,
-  MODE_PLUGINS,
-  modeOf,
   registryUrl,
   type Status,
   statusOf,
   statusResponse
 } from '../src/main/registry.ts'
+import { GAME_MODES, MODE_PLUGINS, modeOf } from '../src/shared/modes.ts'
 import { catalog } from '../src/main/amxx.ts'
 import { defaults } from '../src/main/config.ts'
 import type { LogLevel } from '../src/shared/types.ts'

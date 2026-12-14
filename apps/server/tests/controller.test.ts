@@ -7,6 +7,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { defaults } from '../src/main/config.ts'
 import { createController, type Host } from '../src/main/controller.ts'
+import { createUpdates } from '../src/main/updates.ts'
 
 function host(extra: Partial<Host> = {}): Host {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-controller-'))
@@ -59,6 +60,47 @@ test('a closed controller starts nothing more', async () => {
   assert.equal(controller.active(), false)
   await controller.close()
   assert.throws(() => controller.handlers.start(undefined), /Wait for the current operation to finish/)
+})
+
+// Several servers in one container share one version check: the container starts and stops it, not each server.
+test('a shared version check is left to the host to start and stop', async () => {
+  const settings = host()
+  const calls: string[] = []
+  const shared = createUpdates({
+    file: path.join(path.dirname(settings.file), 'updates.json'),
+    version: '1.0.0',
+    install: 'docker',
+    changed: () => {}
+  })
+  const controller = createController({
+    ...settings,
+    updates: { ...shared, start: () => calls.push('start'), stop: () => calls.push('stop') }
+  })
+  assert.equal(controller.snapshot().updates.running, '1.0.0')
+  await controller.close()
+  assert.deepEqual(calls, [])
+})
+
+test("another server's port is asked about only when the port changes", () => {
+  const asked: number[] = []
+  const controller = createController(
+    host({
+      portProblem: port => {
+        asked.push(port)
+        return `Zombies uses ${port}.`
+      }
+    })
+  )
+  // Saving the same port leaves the other servers out of it: whatever else a build without plugins refuses, it
+  // is not a clash.
+  try {
+    controller.handlers.save(controller.settings())
+  } catch (error) {
+    assert.doesNotMatch(String(error), /Zombies/)
+  }
+  assert.deepEqual(asked, [])
+  assert.throws(() => controller.handlers.save({ ...controller.settings(), port: 27016 }), /Zombies uses 27016\./)
+  assert.deepEqual(asked, [27016])
 })
 
 /** A stand-in for SteamCMD, run by Node: it reports progress, then writes the files that make a game folder. */

@@ -6,25 +6,57 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { webPage } from '../scripts/build.ts'
-import { type Backend, createWebServer, sameOrigin, staticFile } from '../src/web/http.ts'
+import {
+  createWebServer,
+  type FleetBackend,
+  legacyPlay,
+  sameOrigin,
+  type ServerBackend,
+  staticFile
+} from '../src/web/http.ts'
 import { LEGACY_STAMP, seedEngine, STAMP } from '../src/web/seed.ts'
 
 const temp = (name: string) => fs.mkdtempSync(path.join(os.tmpdir(), `frag16-${name}-`))
 
-/** A web server over a fake controller, with the given handlers, on a free port. */
-async function serve(handlers: Partial<Backend['handlers']> = {}) {
+/**
+ * A web server over a fake list of one server, server 1, with the given handlers for that server's calls and the
+ * list's, on a free port.
+ */
+async function serve(handlers: Partial<ServerBackend['handlers']> = {}, list: Partial<FleetBackend['handlers']> = {}) {
   const ui = temp('ui')
-  fs.writeFileSync(path.join(ui, 'index.html'), '<!doctype html><title>Frag16 Server</title>')
+  fs.writeFileSync(path.join(ui, 'index.html'), '<!doctype html><title>A server</title>')
+  fs.writeFileSync(path.join(ui, 'list.html'), '<!doctype html><title>Servers</title>')
   fs.writeFileSync(path.join(ui, 'app.js'), 'console.log(1)')
-  const backend = { handlers: handlers as Backend['handlers'], server: new EventEmitter() }
-  const server = createWebServer(backend, ui)
+  const backend: ServerBackend = { handlers: handlers as ServerBackend['handlers'], server: new EventEmitter() }
+  const fleet: FleetBackend = {
+    handlers: list as FleetBackend['handlers'],
+    events: new EventEmitter(),
+    server: id => (id === 1 ? backend : undefined),
+    first: () => 1
+  }
+  const server = createWebServer(fleet, ui)
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   const close = () => {
     server.close()
     server.closeAllConnections()
   }
-  return { base, backend, server, close }
+  return { base, backend, fleet, server, close }
+}
+
+/** Reads a stream of events until `part` has come. */
+async function events(base: string, url: string, signal: AbortSignal) {
+  const response = await fetch(base + url, { signal })
+  const reader = response.body!.getReader()
+  const decoder = new TextDecoder()
+  let text = ''
+  return {
+    response,
+    text: () => text,
+    until: async (part: string) => {
+      while (!text.includes(part)) text += decoder.decode((await reader.read()).value)
+    }
+  }
 }
 
 const post = (url: string, arg: unknown, headers: Record<string, string> = {}) =>
@@ -49,6 +81,23 @@ test('the web server serves the page with headers that keep other sites from fra
   }
 })
 
+test("the list of servers is at /, and each server's own page under /servers/<id>/", async () => {
+  const { base, close } = await serve()
+  try {
+    assert.match(await (await fetch(base + '/')).text(), /<title>Servers/)
+    assert.match(await (await fetch(base + '/servers/1/')).text(), /<title>A server/)
+    assert.match((await fetch(base + '/servers/1/app.js')).headers.get('content-type') ?? '', /^text\/javascript/)
+    const bare = await fetch(base + '/servers/1?tab=x', { redirect: 'manual' })
+    assert.equal(bare.status, 308)
+    assert.equal(bare.headers.get('location'), '1/?tab=x', 'relative, so it holds behind a proxy under a sub-path')
+    assert.equal((await fetch(base + '/servers/2/')).status, 404, 'no such server')
+    assert.equal((await fetch(base + '/servers/1/list.html')).status, 404, "a server's path has no list")
+    assert.equal((await fetch(base + '/index.html')).status, 404, 'the list has no server page of its own')
+  } finally {
+    close()
+  }
+})
+
 test('the page files are only those in its own folder', () => {
   const ui = '/opt/frag16-server/web'
   // Resolved as the platform resolves paths: on Windows the folder is on the current drive.
@@ -57,6 +106,17 @@ test('the page files are only those in its own folder', () => {
   assert.equal(staticFile(ui, '/../web.cjs'), undefined)
   assert.equal(staticFile(ui, '/%2e%2e/web.cjs'), undefined)
   assert.equal(staticFile(ui, '/%E0%A4%A'), undefined)
+  assert.equal(staticFile(ui, '/', 'list.html'), path.resolve(ui, 'list.html'))
+})
+
+test('an old link to the play page goes to the same place on the first server, by a relative path', () => {
+  // Each is relative to the folder of the address asked for: / for /play, /play/ for /play/, and so on.
+  assert.equal(legacyPlay('/play', 1), 'servers/1/play/')
+  assert.equal(legacyPlay('/play/', 1), '../servers/1/play/')
+  assert.equal(
+    legacyPlay('/play/content/manifest.json', 3, '?map=de_dust2'),
+    '../../servers/3/play/content/manifest.json?map=de_dust2'
+  )
 })
 
 test('a call runs the handler of that name and returns its result or its error', async () => {
@@ -71,13 +131,15 @@ test('a call runs the handler of that name and returns its result or its error',
     }
   })
   try {
-    assert.deepEqual(await (await post(base + '/api/snapshot', undefined)).json(), { result: { maps: ['de_dust2'] } })
-    assert.deepEqual(await (await post(base + '/api/changeMap', 'de_inferno')).json(), { result: null })
+    const api = base + '/servers/1/api/'
+    assert.deepEqual(await (await post(api + 'snapshot', undefined)).json(), { result: { maps: ['de_dust2'] } })
+    assert.deepEqual(await (await post(api + 'changeMap', 'de_inferno')).json(), { result: null })
     assert.deepEqual(seen, ['de_inferno'])
-    assert.deepEqual(await (await post(base + '/api/start', undefined)).json(), { error: 'Install the engine first.' })
-    assert.equal((await post(base + '/api/hide', undefined)).status, 404, 'only the renderer channels')
-    assert.equal((await fetch(base + '/api/snapshot')).status, 405)
-    const text = await fetch(base + '/api/snapshot', {
+    assert.deepEqual(await (await post(api + 'start', undefined)).json(), { error: 'Install the engine first.' })
+    assert.equal((await post(api + 'hide', undefined)).status, 404, 'only the renderer channels')
+    assert.equal((await post(base + '/api/start', undefined)).status, 404, "a server's calls are under its path")
+    assert.equal((await fetch(api + 'snapshot')).status, 405)
+    const text = await fetch(api + 'snapshot', {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },
       body: '{}'
@@ -88,20 +150,41 @@ test('a call runs the handler of that name and returns its result or its error',
   }
 })
 
+test("the list's calls run its handlers, and only its own", async () => {
+  const { base, close } = await serve(
+    {},
+    {
+      servers: () => ({ servers: [] }),
+      removeServer: () => {
+        throw Error('Keep at least one server.')
+      }
+    }
+  )
+  try {
+    assert.deepEqual(await (await post(base + '/api/servers', undefined)).json(), { result: { servers: [] } })
+    assert.deepEqual(await (await post(base + '/api/removeServer', 1)).json(), { error: 'Keep at least one server.' })
+    assert.equal((await post(base + '/servers/1/api/removeServer', 1)).status, 404, "not a server's call")
+  } finally {
+    close()
+  }
+})
+
 // With no sign-in, a page on another site must not be able to drive the server through a visitor's browser.
 test("another site's page can't call the server", async () => {
   let calls = 0
-  const { base, close } = await serve({
-    stop: () => {
-      calls++
-    }
-  })
+  const stop = () => {
+    calls++
+  }
+  const { base, close } = await serve({ stop }, { stopServer: stop })
   try {
-    assert.equal((await post(base + '/api/stop', undefined, { 'Sec-Fetch-Site': 'cross-site' })).status, 403)
-    assert.equal((await post(base + '/api/stop', undefined, { Origin: 'https://evil.example' })).status, 403)
+    for (const url of [base + '/servers/1/api/stop', base + '/api/stopServer']) {
+      assert.equal((await post(url, 1, { 'Sec-Fetch-Site': 'cross-site' })).status, 403)
+      assert.equal((await post(url, 1, { Origin: 'https://evil.example' })).status, 403)
+    }
     assert.equal(calls, 0)
-    assert.equal((await post(base + '/api/stop', undefined, { 'Sec-Fetch-Site': 'same-origin' })).status, 200)
-    assert.equal(calls, 1)
+    assert.equal((await post(base + '/servers/1/api/stop', undefined, { 'Sec-Fetch-Site': 'same-origin' })).status, 200)
+    assert.equal((await post(base + '/api/stopServer', 1, { 'Sec-Fetch-Site': 'same-origin' })).status, 200)
+    assert.equal(calls, 2)
   } finally {
     close()
   }
@@ -132,18 +215,12 @@ test('a reverse proxy like nginx passes the events on as they come, without buff
   }
 })
 
-test("the server's state, log lines, download progress and new snapshots reach the page as events", async () => {
+test("the server's state, log lines, download progress and new snapshots reach its page as events", async () => {
   const { base, backend, close } = await serve()
   const controller = new AbortController()
   try {
-    const response = await fetch(base + '/api/events', { signal: controller.signal })
+    const { response, text: read, until } = await events(base, '/servers/1/api/events', controller.signal)
     assert.match(response.headers.get('content-type') ?? '', /^text\/event-stream/)
-    const reader = response.body!.getReader()
-    const decoder = new TextDecoder()
-    let text = ''
-    const until = async (part: string) => {
-      while (!text.includes(part)) text += decoder.decode((await reader.read()).value)
-    }
     await until('retry: 2000')
     backend.server.emit('state', { status: 'Online', players: 2 })
     backend.server.emit('log', { message: 'Map changed.' })
@@ -151,11 +228,51 @@ test("the server's state, log lines, download progress and new snapshots reach t
     backend.server.emit('progress', null)
     backend.server.emit('refresh', { installed: true })
     await until('event: refresh\ndata: {"installed":true}')
+    const text = read()
     assert.match(text, /event: state\ndata: {"status":"Online","players":2}\n\n/)
     assert.match(text, /event: log\ndata: {"message":"Map changed."}\n\n/)
     assert.match(text, /event: progress\ndata: {"stage":"downloading","done":1,"total":2}\n\n/)
   } finally {
     controller.abort()
+    close()
+  }
+})
+
+test("the list's servers, its refreshes and a download's progress reach the list page as events", async () => {
+  const { base, fleet, close } = await serve()
+  const controller = new AbortController()
+  try {
+    const { text, until } = await events(base, '/api/events', controller.signal)
+    await until('retry: 2000')
+    fleet.events.emit('servers', [{ id: 1, status: 'Online' }])
+    fleet.events.emit('progress', { stage: 'downloading', done: 1, total: 2 })
+    fleet.events.emit('refresh', { max: 8 })
+    await until('event: refresh\ndata: {"max":8}')
+    assert.match(text(), /event: servers\ndata: \[{"id":1,"status":"Online"}\]\n\n/)
+    assert.match(text(), /event: progress\ndata: {"stage":"downloading","done":1,"total":2}\n\n/)
+  } finally {
+    controller.abort()
+    close()
+  }
+})
+
+// Each open page has a stream; the server's emitter has one listener per topic for all of them, so a host with many
+// tabs open gets no warning about too many listeners, and a page that goes takes nothing with it.
+test('many pages listening to one server share its listeners, and leave none behind', async () => {
+  const { base, backend, close } = await serve()
+  const pages = Array.from({ length: 12 }, () => new AbortController())
+  try {
+    const streams = await Promise.all(pages.map(page => events(base, '/servers/1/api/events', page.signal)))
+    await Promise.all(streams.map(stream => stream.until('retry: 2000')))
+    assert.equal(backend.server.listenerCount('state'), 1)
+    backend.server.emit('state', { status: 'Stopping' })
+    await Promise.all(streams.map(stream => stream.until('"Stopping"')))
+    for (const page of pages) page.abort()
+    for (let wait = 0; backend.server.listenerCount('state') && wait < 50; wait++)
+      await new Promise(r => setTimeout(r, 20))
+    assert.equal(backend.server.listenerCount('state'), 0)
+  } finally {
+    for (const page of pages) page.abort()
     close()
   }
 })

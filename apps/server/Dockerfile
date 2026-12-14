@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1
-# Frag16 Server in one container: a Counter-Strike 1.6 server (Xash3D FWGS, the CS server module, Metamod-P, AMX Mod X and
-# YaPB), the web page that runs it, on port 8080, and the play page at /play/ that joins it from a browser. Valve's
-# game data is never in the image: the page downloads it from Steam into the /data volume, or you mount a folder
-# holding valve and cstrike at /data/game.
+# Frag16 Server in one container: up to 8 Counter-Strike 1.6 servers (Xash3D FWGS, the CS server module, Metamod-P,
+# AMX Mod X and YaPB), the web page that runs them, on port 8080, and each one's play page that joins it from a
+# browser. Valve's game data is never in the image: the page downloads it from Steam into the /data volume, or you mount
+# a folder holding valve and cstrike at /data/game. Every server reads the same game data.
 # Build from the repository root (Linux x64 only, the engine's and SteamCMD's platform):
 #   docker build --platform linux/amd64 -f apps/server/Dockerfile -t frag16-server .
-#   docker run -d -p 8080:8080 -p 27015:27015/udp -v frag16-server:/data frag16-server
+#   docker run -d -p 8080:8080 -p 27015-27022:27015-27022/udp -p 27015-27022:27015-27022/tcp -v frag16-server:/data frag16-server
 # CI has already fetched the engine and built AMX Mod X when it builds the image, so it passes those folders in place
 # of the engine and amxx stages (--build-context engine=<folder> --build-context amxx=<folder>) and the build itself
 # asks GitHub for nothing.
@@ -111,8 +111,9 @@ ENV FRAG16_VERSION=$VERSION \
     FRAG16_STEAMCMD=/opt/steamcmd/steamcmd.sh \
     FRAG16_WEB_PORT=8080
 VOLUME /data
-# The game on UDP, and on TCP the status reply frag16.com checks a listed server with.
-EXPOSE 8080/tcp 27015/udp 27015/tcp
+# The game on UDP, and on TCP the status reply frag16.com checks a listed server with: a port for each server, from
+# 27015 (PUBLISHED_PORTS in src/shared/ports.ts).
+EXPOSE 8080/tcp 27015-27022/udp 27015-27022/tcp
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
   CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.FRAG16_WEB_PORT}/`).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 ENTRYPOINT ["tini", "--"]
