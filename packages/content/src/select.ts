@@ -35,6 +35,8 @@ export type MapContext = {
   resFile?: string[];
   /** Lines of maps/<map>_detail.txt, if the map has one. */
   detailFile?: string[];
+  /** Lines of overviews/<map>.txt, the spectator's map overview, if the map has one. */
+  overviewFile?: string[];
 };
 
 export type Selection = {
@@ -70,6 +72,18 @@ export function resolve(index: FileIndex, relative: string): string | undefined 
 export const modelTextureFile = (relative: string): string | undefined =>
   /\.mdl$/i.test(relative) ? relative.replace(/\.mdl$/i, "T.mdl") : undefined;
 
+/**
+ * The pictures an overview file (overviews/<map>.txt) names, one per layer, game-relative: `IMAGE "overviews/x.tga"`.
+ * The game loads these, whatever their type, and no other picture for the overview.
+ */
+export function overviewImages(lines: readonly string[]): string[] {
+  // The game reads the file as tokens, so a layer may sit on one line: `layer { image overviews/x.bmp }`.
+  const text = lines.map((line) => line.replace(/\/\/.*$/, "")).join("\n");
+  return Array.from(text.matchAll(/(?:^|[\s{}])image\s+(?:"([^"]*)"|([^\s{}"]+))/gi), (m) => m[1] ?? m[2] ?? "").filter(
+    Boolean,
+  );
+}
+
 /** `relative` without its game folder (`valve/models/x.mdl` is `models/x.mdl`). */
 const gameRelative = (path: string): string => path.slice(path.indexOf("/") + 1);
 
@@ -92,7 +106,8 @@ export function selectMapFiles(index: FileIndex, context: MapContext, base: read
   // maps/<map>.txt is the map's briefing, which the server sends with the map.
   for (const ext of ["bsp", "res", "txt"]) add(resolve(index, `maps/${map}.${ext}`));
   add(resolve(index, `maps/${map}_detail.txt`));
-  for (const ext of ["bmp", "txt"]) add(resolve(index, `overviews/${map}.${ext}`));
+  add(resolve(index, `overviews/${map}.txt`));
+  for (const image of overviewImages(context.overviewFile ?? [])) add(resolve(index, image));
   if (context.sky) {
     for (const side of ["up", "dn", "lf", "rt", "ft", "bk"]) {
       for (const ext of ["tga", "bmp"]) add(resolve(index, `gfx/env/${context.sky}${side}.${ext}`));

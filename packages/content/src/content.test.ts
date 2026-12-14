@@ -8,6 +8,7 @@ import {
   readWad,
   resolve,
   modelTextureFile,
+  overviewImages,
   resolvePrecache,
   selectMapFiles,
   trimWad,
@@ -84,6 +85,7 @@ describe("map file selection", () => {
       "cstrike/maps/de_dust2.txt",
       "cstrike/maps/de_inferno.bsp",
       "cstrike/overviews/de_dust2.bmp",
+      "cstrike/overviews/de_dust2.txt",
       "cstrike/gfx/env/desup.tga",
       "cstrike/gfx/env/desdn.tga",
       "valve/sound/ambience/wind1.wav",
@@ -105,6 +107,7 @@ describe("map file selection", () => {
     hostages: true,
     vip: false,
     resFile: ["// custom", "sprites/custom.spr", "../../etc/passwd"],
+    overviewFile: ["global", "{", "\tZOOM\t1.50", "}", "layer", "{", '\tIMAGE\t"overviews/de_dust2.bmp"', "}"],
   };
   const selection = selectMapFiles(index, context, ["cstrike/models/player/gign/gign.mdl", "cstrike/missing.mdl"]);
 
@@ -118,6 +121,7 @@ describe("map file selection", () => {
       "cstrike/maps/de_dust2.txt",
       "cstrike/models/player/gign/gign.mdl",
       "cstrike/overviews/de_dust2.bmp",
+      "cstrike/overviews/de_dust2.txt",
       "cstrike/sound/radio/go.wav",
       "cstrike/sprites/custom.spr",
       "valve/decals.wad",
@@ -127,6 +131,35 @@ describe("map file selection", () => {
       "valve/sound/ambience/wind1.wav",
       "valve/sprites/glow01.spr",
     ]);
+  });
+
+  it("ships the picture a map's overview names, whatever its type, and no other", () => {
+    const files = indexFiles(
+      [
+        "cstrike/maps/de_ancient.bsp",
+        "cstrike/overviews/de_ancient.txt",
+        "cstrike/overviews/de_ancient.tga",
+        "cstrike/overviews/de_ancient.bmp",
+      ].map((path) => ({ path, size: 1 })),
+    );
+    const ancient = {
+      ...context,
+      map: "de_ancient",
+      resFile: [],
+      overviewFile: ['\tIMAGE\t"overviews/de_ancient.tga"'],
+    };
+    const shipped = selectMapFiles(files, ancient, []).files;
+    expect(shipped).toContain("cstrike/overviews/de_ancient.txt");
+    expect(shipped).toContain("cstrike/overviews/de_ancient.tga");
+    expect(shipped).not.toContain("cstrike/overviews/de_ancient.bmp");
+  });
+
+  it("ships no overview picture for a map without an overview file", () => {
+    const files = indexFiles(
+      ["cstrike/maps/de_lost.bsp", "cstrike/overviews/de_lost.bmp"].map((path) => ({ path, size: 1 })),
+    );
+    const lost = { ...context, map: "de_lost", resFile: [], overviewFile: undefined };
+    expect(selectMapFiles(files, lost, []).files.filter((f) => f.includes("overviews/"))).toEqual([]);
   });
 
   it("trims texture WADs and leaves other maps and unused base-game content out", () => {
@@ -179,5 +212,22 @@ describe("map file selection", () => {
         "/rodir/cstrike/gfx/env/desup.tga",
       ]),
     ).toEqual(["cstrike/models/v_ak47.mdl", "valve/sprites/a.spr"]);
+  });
+});
+
+describe("overview pictures", () => {
+  it("are the IMAGE of each layer, quoted or not, in any case, outside comments", () => {
+    const file = [
+      "// overview description file for de_two.bsp",
+      '// IMAGE "overviews/old.bmp"',
+      "layer",
+      "{",
+      '\tIMAGE\t"overviews/de_two.tga"\t// the top floor',
+      "\tHEIGHT\t-192",
+      "}",
+      "layer { image overviews/de_two_lower.bmp }",
+    ];
+    expect(overviewImages(file)).toEqual(["overviews/de_two.tga", "overviews/de_two_lower.bmp"]);
+    expect(overviewImages(["\timage overviews/de_two_lower.bmp"])).toEqual(["overviews/de_two_lower.bmp"]);
   });
 });
