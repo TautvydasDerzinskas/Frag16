@@ -81,7 +81,14 @@ YaPB bots), the control page and the browser play page. There's no database or s
 server or a small VPS is plenty. Docker Desktop on Windows and Intel Macs runs it too; Apple Silicon Macs can only
 emulate it, so use the desktop app there.
 
-1. **Start it.** Save this as `compose.yaml` and run `docker compose up -d`:
+1. **Start it.** Run the install script on the machine: it checks for Docker and its Compose plugin, writes the
+   `compose.yaml` below into `./frag16` and starts it ([read it](apps/site/public/install.sh)).
+
+   ```sh
+   curl -fsSL https://frag16.com/install.sh | sh
+   ```
+
+   Or by hand: save this as `compose.yaml` and run `docker compose up -d`:
 
    ```yaml
    services:
