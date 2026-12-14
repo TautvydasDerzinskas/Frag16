@@ -1,0 +1,5 @@
+# Headers frag16.com's Worker adds to its files (Workers static assets read this file; it isn't served).
+# The web play page (/play/, built by apps/browser-client): never inside another site's frame.
+/play/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
