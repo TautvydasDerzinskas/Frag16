@@ -16,6 +16,7 @@ import {
   gameLibrary,
   gameRevision,
   mapList,
+  optionCvars,
   prepare,
   rulesPlugin,
   sounds,
@@ -249,6 +250,8 @@ test('server rejects arbitrary commands and duplicate starts, and cleans up on s
 // The plugin settings a new server has: each setting's default.
 const defaultOptions = {
   war3ft: { xp: 'quick' },
+  frag16_csdm: { mode: 'ffa' },
+  frag16_gungame: { mode: 'ffa' },
   ping_kicker: { limit: '200' }
 }
 
@@ -688,6 +691,33 @@ test('CSDM and GunGame are game modes of our own that load the modules they use,
   ]) {
     assert.throws(() => validateAmxx({ enabled: true, plugins: pair }), /one gameplay mode/)
   }
+})
+
+// CSDM and GunGame are free for all unless the host chooses teams. amxx.cfg sets it once the plugins have registered
+// their settings, on every map.
+test("CSDM's and GunGame's settings go to amxx.cfg, for the mode that's on", t => {
+  const bundle = fakeBundle(t)
+  for (const name of ['fun', 'fakemeta', 'hamsandwich']) fs.writeFileSync(path.join(bundle, moduleFile(name)), 'test')
+  const root = temp(t)
+  fakeGame(root)
+  const config = () =>
+    fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'), 'utf8').split('\n').slice(3, -1)
+  prepare(root, bundle, validateAmxx({ enabled: true, plugins: ['frag16_csdm'] }))
+  assert.deepEqual(config(), ['mp_freeforall 1'])
+  prepare(
+    root,
+    bundle,
+    validateAmxx({ enabled: true, plugins: ['frag16_csdm'], options: { frag16_csdm: { mode: 'teams' } } })
+  )
+  assert.deepEqual(config(), ['mp_freeforall 0'])
+  const gungame = { frag16_gungame: { mode: 'teams' }, frag16_csdm: { mode: 'ffa' } }
+  prepare(root, bundle, validateAmxx({ enabled: true, plugins: ['frag16_gungame'], options: gungame }))
+  assert.deepEqual(config(), ['mp_freeforall 0'])
+  // Without AMX Mod X, nothing.
+  assert.deepEqual(optionCvars({ enabled: false, plugins: ['frag16_gungame'], options: gungame }), [])
+  // A save while the server runs rewrites it with the rest, for the next map.
+  refreshConfig(root, { ...defaults(), amxx: validateAmxx({ enabled: true, plugins: ['frag16_gungame'] }) })
+  assert.deepEqual(config(), ['mp_freeforall 1'])
 })
 
 // Every console variable a plugin's choice sets is one that plugin, the game library or War3FT has: one of Frag16

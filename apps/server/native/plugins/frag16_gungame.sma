@@ -1,16 +1,19 @@
 // GunGame, Frag16 Server's own. Everyone climbs a ladder of weapons (gungame.inc): kills with the level's weapon move a
 // player up to the next, a knife kill steals a level from the victim, and a knife kill on the last level wins. Then a
 // new race starts on the same map. Players come back a second after they die, as the game library's deathmatch
-// settings below make them; nothing can be bought or picked up.
+// settings below make them; nothing can be bought or picked up. The host chooses whether everyone is an enemy
+// (mp_freeforall), as Frag16 Server writes it to amxx.cfg.
 //
 // The web HUD (apps/web/lib/game/match/gungame.ts) gets each player's level as StatusValue slots 45 to 53, which CS
 // clients ignore. Players on the regular game get the same as a line of HUD text.
 #include <amxmodx>
 #include <cstrike>
 #include <fun>
+#include <fakemeta>
 #include <hamsandwich>
 #include <csx>
 #include "gungame.inc"
+#include "frag16_spawns.inc"
 #include "frag16_weapons.inc"
 
 #define MAXPLAYERS 32
@@ -113,6 +116,7 @@ reset(id)
 public spawned(id)
 {
 	if (!is_user_alive(id)) return
+	spawn_apart(id)
 	// A player's first spawn starts the climb.
 	if (g_Level[id] < 1) {
 		g_Level[id] = 1

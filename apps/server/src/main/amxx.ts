@@ -15,6 +15,27 @@ export const supported = builtFor.includes(process.platform + '-' + process.arch
 /** The bundle's folder under build/ in a checkout and under the app's resources: amxx-darwin-arm64, amxx-win32-x64… */
 export const bundleName = 'amxx-' + process.platform + '-' + process.arch
 
+/** CSDM's and GunGame's choice of sides. The game library's free for all makes everyone an enemy. */
+const freeForAll: PluginOption = {
+  id: 'mode',
+  name: 'Mode',
+  description: 'Whether everyone fights everyone, or two teams fight each other.',
+  choices: [
+    {
+      id: 'ffa',
+      name: 'Free for all',
+      description: 'Everyone is an enemy. Players come back at a spawn of either side, away from the others.',
+      cvars: { mp_freeforall: '1' }
+    },
+    {
+      id: 'teams',
+      name: 'Teams',
+      description: 'Terrorists against counter-terrorists, each back at their own spawns.',
+      cvars: { mp_freeforall: '0' }
+    }
+  ]
+}
+
 // IDs double as filenames. Only plugins built with this runtime can be selected.
 export const catalog: Plugin[] = [
   {
@@ -181,15 +202,17 @@ export const catalog: Plugin[] = [
     name: 'CSDM',
     tier: 1,
     modules: ['fun', 'fakemeta', 'hamsandwich'],
-    description: 'Deathmatch: no rounds, back a second after dying with free guns of your choice. Type /guns in chat.'
+    description: 'Deathmatch: no rounds, back a second after dying with free guns of your choice. Type /guns in chat.',
+    options: [freeForAll]
   },
   {
     id: 'frag16_gungame',
     name: 'GunGame',
     tier: 1,
-    modules: ['fun', 'hamsandwich'],
+    modules: ['fun', 'fakemeta', 'hamsandwich'],
     description:
-      'Climb a ladder of 23 weapons, two kills each. A knife kill steals a level; one on the last level wins.'
+      'Climb a ladder of 23 weapons, two kills each. A knife kill steals a level; one on the last level wins.',
+    options: [freeForAll]
   },
   { id: 'welcome', name: 'Welcome message', description: 'Greet players in chat when they join.' },
   { id: 'serverinfo', name: 'Server info', description: 'Show the map and player count with /server in chat.' },
