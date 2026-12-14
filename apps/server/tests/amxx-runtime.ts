@@ -83,7 +83,8 @@ async function runChecks(plugins: string[], folder: string, setup: (addons: stri
         ...defaults(),
         name: 'Frag16 Server checks',
         map: 'de_dust2',
-        slots: 4,
+        // Room for every check's fake players at once.
+        slots: 8,
         port: PORT,
         folder: GAME,
         amxx: { enabled: true, plugins }

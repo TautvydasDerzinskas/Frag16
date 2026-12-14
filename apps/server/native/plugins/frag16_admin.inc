@@ -88,6 +88,13 @@ stock bool:oa_ban_allowed(actor, minutes, bool:console = false)
 	return minutes >= 0 && (limit == 0 || (minutes > 0 && minutes <= limit))
 }
 
+// Whether the game leaves a player of `role` in however long they idle or spectate: everyone with a role. The game
+// kicks other players whose view hasn't moved for two rounds (mp_autokick, which also kicks team killers).
+stock bool:oa_never_idle(role)
+{
+	return role > OA_NONE
+}
+
 // An invite code as typed ("7k2-qx9 "), as stored: letters upper case, without dashes or spaces.
 stock oa_code(const typed[], code[], len)
 {
