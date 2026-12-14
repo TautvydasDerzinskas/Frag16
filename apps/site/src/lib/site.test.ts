@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CLIENT_APPS, clientLink, RELEASES, SERVER_APPS } from "./site";
+import { CLIENT_APPS, clientLink, RELEASES, SERVER_APPS, webLink } from "./site";
 
 type Builder = { build: Record<"mac" | "win" | "linux", { target: string; artifactName: string }> };
 const builder = (app: string) =>
@@ -28,6 +28,13 @@ describe("the downloads", () => {
         expect(download.href).toBe(`${RELEASES}/latest/download/${download.file}`);
       }
     }
+  });
+});
+
+describe("Play on web", () => {
+  it("opens the play page with the server's address and port", () => {
+    expect(webLink("203.0.113.7:27015")).toBe("/play/?server=203.0.113.7:27015");
+    expect(webLink("a&b=c:1")).toBe("/play/?server=a%26b%3Dc:1");
   });
 });
 

@@ -451,20 +451,6 @@ a.item:focus-visible {
   outline: none;
 }
 
-.off {
-  color: var(--dim);
-  cursor: default;
-}
-
-.soon {
-  margin-left: auto;
-  padding: 0 5px;
-  background: var(--dim);
-  color: var(--on-accent);
-  font: bold 10px/15px var(--ui);
-  font-style: normal;
-}
-
 .rule {
   margin: 3px 2px;
   border-top: 1px solid var(--lo);

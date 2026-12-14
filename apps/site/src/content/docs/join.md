@@ -4,9 +4,11 @@ description: Frag16's game client, another Xash3D client, or the browser, and ho
 order: 1
 ---
 
-The easiest way in is [Frag16's game client](/docs/client/): on [Servers](/servers/), press **Play** on a server, then
-**Play on downloaded client**. The client gets the game files on its first run and joins the server, nothing else to
-set up.
+On [Servers](/servers/), press **Play** on a server and pick how to play:
+
+- **Play on web** plays it in this browser tab, with nothing to install ([below](#in-the-browser)).
+- **Play on downloaded client** opens it in [Frag16's game client](/docs/client/), which reaches the server directly.
+  The client gets the game files on its first run and joins the server, nothing else to set up.
 
 Frag16 servers run on [Xash3D FWGS](https://github.com/FWGS/xash3d-fwgs), an open engine for Half-Life games, so any
 Xash3D client joins them too. Steam's Counter-Strike 1.6 can't join Xash3D servers.
@@ -34,5 +36,10 @@ computer running the server, `connect 127.0.0.1:27015` works.
 
 ## In the browser
 
-A server hosted with Docker has a **Play** button on its control page that opens the game in a browser tab and joins
-it, with nothing to install. Playing from frag16.com itself is coming.
+On [Servers](/servers/), **Play › Play on web** opens the game in the tab and joins the server. The first time you join
+a server, the browser downloads the game's files, about 100 MB, and keeps them for next time. The game reaches the
+server through play.frag16.com, which passes its traffic on: a browser can't talk to a game server by itself.
+Leaving the game takes you back to the server list.
+
+A server hosted with Docker also has a **Play** button on its control page that opens the game in a browser tab and
+joins it.

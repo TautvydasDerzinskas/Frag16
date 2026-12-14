@@ -73,7 +73,7 @@ Only the proxy should reach port 8080 (the `127.0.0.1:` in `-p` does that): a he
 anyone reaching it directly could set.
 
 Once `https://play.frag16.com/healthz` answers, open `https://frag16.com/play/?server=<ip>:<port>` for a server in the
-list to play. The site's **Play on web** menu item links there once it's switched on.
+list to play. The site's **Play › Play on web** menu item links there.
 
 ### Let Cloudflare keep the game's files
 
