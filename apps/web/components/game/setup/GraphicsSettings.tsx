@@ -1,7 +1,9 @@
 // Graphics: the three presets (graphics.ts calls them profiles; the window says presets, as player profiles are
 // people), then every setting under them. Picking a preset sets the rows, and the rows it changed flash; changing a
-// row makes the settings Custom.
-import { type ReactNode, useEffect, useRef, useState } from "react";
+// row makes the settings Custom. The frame rate and brightness (design/picture-settings.html, option A, without its
+// colours and sharpness: see docs/game-client.md, Frame rate) are taste, not speed against looks, so presets leave
+// them as they are.
+import { useEffect, useRef, useState } from "react";
 import {
   ANISOTROPY,
   BODIES,
@@ -14,8 +16,9 @@ import {
   RESOLUTIONS,
   type Resolution,
 } from "@/lib/game/setup/graphics";
+import { BRIGHTNESS, FRAME_RATES, type FrameRate, type Picture, showBrightness, snap } from "@/lib/game/setup/picture";
 import { type PlaySetup, withProfile, withSetting } from "@/lib/game/setup/setup";
-import { Pick, radioKeys, Switch } from "./controls";
+import { Pick, radioKeys, Setting, Slider, Switch } from "./controls";
 import css from "./PlaySetup.module.scss";
 
 const PROFILE_TEXT: Record<Profile, { name: string; text: string }> = {
@@ -28,6 +31,7 @@ const RESOLUTION_NAMES: Record<Resolution, string> = { 720: "720p", 1080: "1080p
 const ANISOTROPY_NAMES = { 1: "Off", 4: "4×", 16: "16×" } as const;
 const DECAL_NAMES = { 0: "None", 50: "Few", 300: "Some", 4096: "All" } as const;
 const BODY_NAMES = { 10: "10 s", 60: "1 min", 600: "Round" } as const;
+const FRAME_RATE_NAMES: Record<FrameRate, string> = { screen: "With the screen", unlimited: "Unlimited" };
 
 const options = <T extends string | number>(values: readonly T[], names: Record<T, string>) =>
   values.map((value) => ({ value, label: names[value] }));
@@ -61,38 +65,6 @@ function Resolution({ resolution }: { resolution: Resolution }) {
   );
 }
 
-function Row({
-  label,
-  hint,
-  cost,
-  changed,
-  children,
-  after,
-}: {
-  label: string;
-  hint?: string;
-  cost: "GPU" | "CPU";
-  changed: boolean;
-  children: ReactNode;
-  after?: ReactNode;
-}) {
-  return (
-    <div className={changed ? `${css.setting} ${css.changed}` : css.setting}>
-      <div className={css.label}>
-        <b>
-          {label}
-          <span className={css.cost} title={cost === "GPU" ? "Costs the graphics card" : "Costs the processor"}>
-            {cost}
-          </span>
-        </b>
-        {hint && <small>{hint}</small>}
-      </div>
-      {children}
-      {after}
-    </div>
-  );
-}
-
 const NONE: ReadonlySet<keyof Graphics> = new Set();
 
 export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChange: (setup: PlaySetup) => void }) {
@@ -113,6 +85,9 @@ export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChan
   };
   const set = <K extends keyof Graphics>(key: K, value: Graphics[K]) => onChange(withSetting(setup, key, value));
   const lit = (key: keyof Graphics) => flash.has(key);
+  // Brightness and the frame rate are taste: a preset leaves them, and changing them leaves the preset.
+  const setPicture = <K extends keyof Picture>(key: K, value: Picture[K]) =>
+    onChange({ ...setup, picture: { ...setup.picture, [key]: value } });
 
   return (
     <>
@@ -140,23 +115,28 @@ export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChan
       </div>
       <div className={css.settings}>
         <div className={css.group}>Display</div>
-        <Row label="Resolution" cost="GPU" changed={lit("resolution")} after={<Resolution resolution={g.resolution} />}>
+        <Setting
+          label="Resolution"
+          cost="GPU"
+          changed={lit("resolution")}
+          after={<Resolution resolution={g.resolution} />}
+        >
           <Pick
             label="Resolution"
             options={options(RESOLUTIONS, RESOLUTION_NAMES)}
             value={g.resolution}
             onChange={(v) => set("resolution", v)}
           />
-        </Row>
-        <Row
+        </Setting>
+        <Setting
           label="Anti-aliasing"
           hint="Smooths jagged edges. Costly at Native on a sharp screen"
           cost="GPU"
           changed={lit("antialias")}
         >
           <Switch label="Anti-aliasing" on={g.antialias} onChange={(v) => set("antialias", v)} />
-        </Row>
-        <Row
+        </Setting>
+        <Setting
           label="Texture filtering"
           hint="Sharper floors and walls at an angle"
           cost="GPU"
@@ -168,29 +148,48 @@ export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChan
             value={g.anisotropy}
             onChange={(v) => set("anisotropy", v)}
           />
-        </Row>
+        </Setting>
+        <Setting label="Frame rate" hint="Unlimited: less delay, but uneven frames and more heat">
+          <Pick
+            label="Frame rate"
+            options={options(FRAME_RATES, FRAME_RATE_NAMES)}
+            value={setup.picture.frameRate}
+            onChange={(v) => setPicture("frameRate", v)}
+          />
+        </Setting>
+        <Setting label="Brightness" hint="Lights up the shadows, not the HUD">
+          <Slider
+            label="Brightness"
+            min={BRIGHTNESS.min}
+            max={BRIGHTNESS.max}
+            step={BRIGHTNESS.step}
+            value={setup.picture.brightness}
+            onChange={(v) => setPicture("brightness", snap(BRIGHTNESS, v))}
+            show={showBrightness}
+          />
+        </Setting>
         <div className={css.group}>Effects</div>
-        <Row
+        <Setting
           label="Muzzle-flash lighting"
           hint="Shots and blasts light up the walls"
           cost="CPU"
           changed={lit("dynamicLights")}
         >
           <Switch label="Muzzle-flash lighting" on={g.dynamicLights} onChange={(v) => set("dynamicLights", v)} />
-        </Row>
-        <Row label="Player shadows" cost="CPU" changed={lit("shadows")}>
+        </Setting>
+        <Setting label="Player shadows" cost="CPU" changed={lit("shadows")}>
           <Switch label="Player shadows" on={g.shadows} onChange={(v) => set("shadows", v)} />
-        </Row>
-        <Row label="Bullet impact sparks and dust" cost="CPU" changed={lit("impacts")}>
+        </Setting>
+        <Setting label="Bullet impact sparks and dust" cost="CPU" changed={lit("impacts")}>
           <Switch label="Bullet impact sparks and dust" on={g.impacts} onChange={(v) => set("impacts", v)} />
-        </Row>
-        <Row label="Gun smoke" cost="CPU" changed={lit("smoke")}>
+        </Setting>
+        <Setting label="Gun smoke" cost="CPU" changed={lit("smoke")}>
           <Switch label="Gun smoke" on={g.smoke} onChange={(v) => set("smoke", v)} />
-        </Row>
-        <Row label="Rain and snow" hint="On maps that have weather" cost="CPU" changed={lit("weather")}>
+        </Setting>
+        <Setting label="Rain and snow" hint="On maps that have weather" cost="CPU" changed={lit("weather")}>
           <Switch label="Rain and snow" on={g.weather} onChange={(v) => set("weather", v)} />
-        </Row>
-        <Row
+        </Setting>
+        <Setting
           label="Bullet holes and blood"
           hint="None also hides the marks the map has painted on"
           cost="GPU"
@@ -202,15 +201,15 @@ export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChan
             value={g.decals}
             onChange={(v) => set("decals", v)}
           />
-        </Row>
-        <Row label="Bodies stay" cost="GPU" changed={lit("bodies")}>
+        </Setting>
+        <Setting label="Bodies stay" cost="GPU" changed={lit("bodies")}>
           <Pick
             label="Bodies stay"
             options={options(BODIES, BODY_NAMES)}
             value={g.bodies}
             onChange={(v) => set("bodies", v)}
           />
-        </Row>
+        </Setting>
       </div>
     </>
   );

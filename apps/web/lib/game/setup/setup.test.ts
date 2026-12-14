@@ -35,6 +35,8 @@ describe("the play setup", () => {
       spray: { kind: "logo" as const, logo: "skull" as const, colour: "red" as const },
       crosshair: { colour: "yellow" as const, size: "large" as const, translucent: false, dynamic: false },
       fps: true,
+      sensitivity: 2.4,
+      picture: { brightness: 1.25, frameRate: "unlimited" as const },
     };
     writeSetup(storage, KEY, chosen);
     expect(JSON.parse(storage.getItem(KEY)!)).not.toHaveProperty("name");
@@ -60,6 +62,8 @@ describe("the play setup", () => {
         profile: "ultra",
         custom: { resolution: "4k" },
         fps: "yes",
+        sensitivity: 40,
+        picture: { brightness: 0.3, frameRate: "unlimited" },
       }),
     );
     const setup = readSetup(storage, KEY, "Viper");
@@ -69,6 +73,8 @@ describe("the play setup", () => {
     expect(setup.profile).toBe("performance");
     expect(setup.custom).toEqual(CUSTOM_START);
     expect(setup.fps).toBe(false);
+    expect(setup.sensitivity).toBe(3);
+    expect(setup.picture).toEqual({ brightness: 0, frameRate: "screen" });
 
     storage.setItem(KEY, "{not json");
     expect(readSetup(storage, KEY, "Viper")).toEqual(fallback);
@@ -94,6 +100,20 @@ describe("the play setup", () => {
     expect(back.graphics).toEqual(changed.graphics);
   });
 
+  it("leaves brightness, the frame rate and the mouse as they are when a preset is picked", () => {
+    const own = {
+      ...defaultSetup("Viper"),
+      sensitivity: 1.5,
+      picture: { brightness: 0.75, frameRate: "unlimited" as const },
+    };
+    for (const profile of ["best", "performance", "custom"] as const) {
+      const picked = withProfile(own, profile);
+      expect(picked.picture).toEqual(own.picture);
+      expect(picked.sensitivity).toBe(1.5);
+    }
+    expect(withSetting(own, "shadows", true).picture).toEqual(own.picture);
+  });
+
   it("says what is wrong with a name", () => {
     expect(nameProblem("Guest4821")).toBeUndefined();
     expect(nameProblem("ab")).toBeDefined();
@@ -105,6 +125,9 @@ describe("the play setup", () => {
     const commands = setupCommands(setup, true);
     expect(commands).toContain('cl_crosshair_color "50 250 50"');
     expect(commands).toContain("cl_shadows 0");
+    expect(commands).toContain("brightness 0");
+    expect(commands).toContain("gl_vsync 1");
+    expect(commands).toContain("sensitivity 3.0");
     // The engine's FPS text draws under the kill feed: the HUD's own counter shows instead, so it stays off.
     expect(commands).toContain("cl_showfps 0");
     expect(commands).not.toContain("cl_showfps 1");
