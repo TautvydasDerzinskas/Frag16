@@ -58,7 +58,7 @@ describe("POST /api/servers", () => {
     const { mode: _, ...modeless } = status("x");
     for (const [port, mode] of [
       [27015, undefined],
-      [27016, "gungame"],
+      [27016, "surf"],
     ] as const) {
       const { deps } = setup((request) => httpJson({ ...modeless, nonce: nonceOf(request), mode }));
       expect((await handle(post({ port }), deps)).status).toBe(201);

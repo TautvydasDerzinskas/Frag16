@@ -25,6 +25,14 @@
   --mc: var(--zombie);
 }
 
+[data-mode='csdm'] {
+  --mc: var(--bad);
+}
+
+[data-mode='gungame'] {
+  --mc: var(--accent-text);
+}
+
 svg.mi {
   width: 14px;
   height: 14px;

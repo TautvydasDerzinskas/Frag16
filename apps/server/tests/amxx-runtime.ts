@@ -198,13 +198,37 @@ test('AMX Mod X runtime checks pass in a headless server', { skip, timeout: TIME
   assertChecks(run)
 })
 
+/** A game mode's run: its plugin errors in the log, and whether it reported ready. */
+function modeProblems(log: string, name: string, ready: string): string[] {
+  const errors = log.split('\n').filter(line => /Run time error|Unknown native|failed to load|bad load/i.test(line))
+  return [
+    ...errors.map(line => `server log: ${line.trim()}`),
+    ...(log.includes(ready) ? [] : [`${name} did not report ready`])
+  ]
+}
+
 test('Zombie Plague runs and infects a player in a headless server', { skip, timeout: TIMEOUT + 15_000 }, async () => {
   // Frag16 Server installs Zombie Plague with only the modules it needs.
   const run = await runChecks(['zombie_plague'], path.join(CHECKS, 'zombie_plague'))
   if (process.env.CHECK_LOG) fs.writeFileSync(process.env.CHECK_LOG + '.zombie', run.log)
-  const errors = run.log.split('\n').filter(line => /Run time error|Unknown native|failed to load|bad load/i.test(line))
-  assertChecks(run, [
-    ...errors.map(line => `server log: ${line.trim()}`),
-    ...(run.log.includes('[Frag16] Zombie Plague 5.0.8 ready') ? [] : ['Zombie Plague did not report ready'])
-  ])
+  assertChecks(run, modeProblems(run.log, 'Zombie Plague', '[Frag16] Zombie Plague 5.0.8 ready'))
 })
+
+// Frag16 Server's own game modes, each installed with only the modules it needs, against two fake clients.
+for (const [name, plugin, folder] of [
+  ['CSDM', 'frag16_csdm', 'csdm'],
+  ['GunGame', 'frag16_gungame', 'gungame']
+] as const) {
+  test(
+    `${name} arms players, counts kills and brings them back in a headless server`,
+    {
+      skip,
+      timeout: TIMEOUT + 15_000
+    },
+    async () => {
+      const run = await runChecks([plugin], path.join(CHECKS, folder))
+      if (process.env.CHECK_LOG) fs.writeFileSync(`${process.env.CHECK_LOG}.${folder}`, run.log)
+      assertChecks(run, modeProblems(run.log, name, `[Frag16] ${name} ready`))
+    }
+  )
+}

@@ -195,7 +195,7 @@ More detail is in [apps/server/README.md](apps/server/README.md#docker).
   phone layout
 - **Plugins built in**: Ultimate Sounds, StatsX (`/rank`, `/top15`), vote kick, grenade drops and admins, plus a
   welcome message and `/server` info
-- **Game modes**: Zombie Plague and Warcraft 3 Frozen Throne, one switch each
+- **Game modes**: Zombie Plague, Warcraft 3 Frozen Throne, CSDM (deathmatch) and GunGame, one switch each
 - **Bots that make room**: YaPB bots fill the server to the number you choose and leave as people join, from Newbie
   to Godlike
 - **Game rules without config files**: friendly fire, round, freeze and buy time, start money, all talk and more,

@@ -33,6 +33,9 @@ describe("in-game overlay styles", () => {
     const bottom = rule(".wallet").match(/inset-block-end:\s*(?:clamp\()?(\d+)px/);
     expect(bottom, ".wallet inset-block-end").not.toBeNull();
     expect(Number(bottom![1])).toBeGreaterThanOrEqual(48);
+    // GunGame's level card takes the money's place.
+    const card = atSizeOne(compiled("ModeHud.module.scss")).match(/\.levelCard\s*\{[^}]*inset-block-end:\s*([^;]+);/);
+    expect(card?.[1], ".levelCard inset-block-end").toBe(rule(".wallet").match(/inset-block-end:\s*([^;]+);/)?.[1]);
   });
 
   it("never gives the buy screen a scrollbar", () => {
@@ -234,7 +237,7 @@ describe("in-game overlay styles", () => {
     // own size are in plain pixels.
     expect(rule(".overlay")).toMatch(/--hud-px:\s*calc\(var\(--hud-size, 1\) \* 1px\)/);
     expect(rule(".overlay")).toMatch(/--hud-base:\s*var\(--hud-px\)/);
-    for (const file of ["Overlay.module.scss", "AdminBar.module.scss"]) {
+    for (const file of ["Overlay.module.scss", "AdminBar.module.scss", "ModeHud.module.scss"]) {
       const bare = compiled(file)
         .replace(/var\(--hud-(?:px|base), 1px\)/g, "")
         .replace("--hud-px: calc(var(--hud-size, 1) * 1px)", "")

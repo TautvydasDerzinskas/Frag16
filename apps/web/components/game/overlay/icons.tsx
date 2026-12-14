@@ -125,3 +125,23 @@ export const PinIcon = () => (
     <circle cx="12" cy="11" r="2" />
   </svg>
 );
+
+/** GunGame's leader, in the strip. */
+export const StarIcon = () => (
+  <svg {...svg}>
+    <path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor" />
+  </svg>
+);
+
+/** CSDM's protection after a spawn: a shield's outline, apart from the admins' filled one. */
+export const GuardIcon = () => (
+  <svg {...svg}>
+    <path
+      d="M12 3 19 6v5.6c0 4.2-2.9 7.6-7 8.9-4.1-1.3-7-4.7-7-8.9V6z"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinejoin="round"
+    />
+  </svg>
+);

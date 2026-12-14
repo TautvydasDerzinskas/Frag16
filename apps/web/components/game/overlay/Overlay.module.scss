@@ -6,8 +6,6 @@
 // The announcer's heavy condensed letters (Ultimate Sounds' announcements).
 $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", sans-serif-condensed, sans-serif;
 
-// Where the money sits, just above the game's own ammunition counter; the notices about buying go above it.
-$wallet-end: clamp(hud(52), 8.5cqh, hud(72));
 // The game's own HUD orange (its ammunition counter), for a weapon's fire mode.
 $game-orange: rgb(255 160 0);
 // The announcements keep this many of the HUD's pixels clear on each side of the band, for the kill feed's widest

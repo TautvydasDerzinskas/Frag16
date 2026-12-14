@@ -69,6 +69,8 @@ Frag16 Server builds AMX Mod X for Apple Silicon, Linux x64 and Windows x64. Ope
 | Admins | Locked on | Owners, admins and moderators who kick, ban, slap, move players, change the map, start map votes and add bots. Frag16 Server's own. |
 | [Zombie Plague](https://forums.alliedmods.net/showthread.php?p=636755) | Off | Game mode. Runs an experimental port of Infection mode. Requires two or more live players. |
 | [Warcraft 3 Frozen Throne](https://github.com/wc3mods/war3ft) | Off | Game mode. Players pick one of nine races, earn XP for kills and objectives, and unlock skills, an ultimate and shop items. Type `/war3menu` in chat. |
+| CSDM | Off | Game mode. Deathmatch with no rounds: players come back a second after dying, briefly protected, with free guns of their choice. Frag16 Server's own. |
+| GunGame | Off | Game mode. Players climb a ladder of 23 weapons, two kills a level; a knife kill steals a level, and one on the last level wins. Frag16 Server's own. |
 | Welcome message | Off | Greets human players in chat when they join. |
 | Server info | Off | Responds to `/server` in normal or team chat with the current map and player count. |
 
@@ -82,7 +84,9 @@ Frag16 Server builds AMX Mod X for Apple Silicon, Linux x64 and Windows x64. Ope
 
 To make yourself the owner, open **Settings › Admins**, choose Owner and **Create invite code**, then type `/admin` and the code in the game's chat within 10 minutes; no one else sees it. The same page lists the admins, cancels invite codes, adds desktop players by name and password, and lifts bans. On the **Players** tab, each player's ⋯ menu gives them a role, moves them to a team, kicks or bans them. Changes apply at once: while the server runs Frag16 Server sends them to the admin plugin, and while it's stopped it edits the file itself.
 
-**Game modes.** Zombie Plague and War3FT each change the whole game, so only one can run on a server. Turning one on in **Plugins** turns the other off. War3FT also loads the AMX Mod X `engine` and `fun` modules. Player XP isn't saved between maps (`wc3_save_xp 0`).
+**Game modes.** Zombie Plague, War3FT, CSDM and GunGame each change the whole game, so only one can run on a server. Turning one on in **Plugins** turns the others off. War3FT also loads the AMX Mod X `engine` and `fun` modules. Player XP isn't saved between maps (`wc3_save_xp 0`).
+
+CSDM and GunGame use ReGameDLL's own deathmatch settings (`mp_round_infinite`, `mp_forcerespawn`, `mp_respawn_immunitytime`), which their plugins set on every map, and turn off the bomb, buying and the map's own weapons. In **CSDM**, players come back a second after dying with a knife, a pistol, a grenade, two flashbangs, full armour and the primary weapon they chose, protected for two seconds or until they fire. Web players pick their guns on the HUD; on the regular game a menu asks at spawn, and `/guns` in chat opens it again. Bots take random guns. In **GunGame**, every player starts on the Glock and moves up the ladder (pistols, shotguns, SMGs, rifles, the M249, an HE grenade, the knife) with two kills a level and one on the last two. A knife kill takes a level from the victim and gives one to the killer; a knife kill on the last level wins, and eight seconds later a new race starts on the same map. Nothing can be bought, picked up or dropped. Web players see their level on the HUD; the regular game shows it as a line of text.
 
 In Infection mode one random player starts as a zombie. Zombies glow green and infect humans on contact during an attack. The last human takes normal damage to allow a round to finish. This port uses the standard models. It omits the full mod's classes, other game modes, extra items and extension system. See [native plugin notes](native/README.md) for source credits, audio details and build limitations.
 

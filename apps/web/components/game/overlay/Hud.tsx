@@ -6,7 +6,7 @@
 // own: the flag that hides it also turns off weapon switching. Each part re-renders only when its own numbers change;
 // the clock ticks once a second on its own. The kill feed is ours on every server (KillFeed), and so are the game's
 // centre notices, beside what each is about (Notices). On Zombie Plague servers the strip, health and money give way
-// to ZombieHud's parts.
+// to ZombieHud's parts; on GunGame and CSDM servers the strip and money to ModeHud's.
 import { Fragment, useEffect, useState } from "react";
 import type { FrameCounter } from "@/lib/game/engine/frames";
 import type { PlayerSource } from "@/lib/game/engine/players";
@@ -34,6 +34,7 @@ import { useShowing } from "./useShowing";
 import { KillFeed } from "./KillFeed";
 import { Notice, useNotice } from "./Notices";
 import { AmmoPacks, ZombieBanner, ZombieMeter, ZombieVignette, ZombieVitals } from "./ZombieHud";
+import { BackIn, CsdmStrip, GunGamePop, GunGameStrip, LevelCard, ProtectedTag } from "./ModeHud";
 import { teamClass } from "./teams";
 import css from "./Overlay.module.scss";
 
@@ -356,6 +357,7 @@ function WatchLabel({ store, me, players, command, onAdmin }: WatchProps) {
         ) : (
           <small>Free camera</small>
         )}
+        <BackIn store={store} />
       </span>
       <span className={css.watchKeys}>
         <span>
@@ -420,16 +422,27 @@ export function Hud({
   chatBox,
 }: HudProps) {
   const zombie = useMatch(store, (s) => s.zombie !== null);
+  const gunGame = useMatch(store, (s) => s.gunGame !== null);
+  const csdm = useMatch(store, (s) => s.csdm !== null);
   const alive = useMatch(store, (s) => playing(s, me));
   return (
     <div className={css.hud}>
       {zombie && <ZombieVignette store={store} />}
-      {zombie ? <ZombieMeter store={store} /> : <Strip store={store} players={players} />}
+      {zombie ? (
+        <ZombieMeter store={store} />
+      ) : gunGame ? (
+        <GunGameStrip store={store} me={me} players={players} />
+      ) : csdm ? (
+        <CsdmStrip store={store} />
+      ) : (
+        <Strip store={store} players={players} />
+      )}
       <FuseEdge store={store} />
       <AnnounceFlash store={store} />
       {/* Under the clock (under Zombie Plague's taller meter): an announcement, then the round's end. */}
       <div className={`${css.band} ${zombie ? css.bandLow : ""}`}>
         <FpsNote toggle={fpsToggle ?? null} />
+        {gunGame && <GunGamePop store={store} me={me} players={players} />}
         <Announcer store={store} players={players} />
         <RoundEnd store={store} players={players} />
       </div>
@@ -447,13 +460,22 @@ export function Hud({
           <>
             <MyWar3 store={store} />
             <Flags store={store} />
+            {csdm && <ProtectedTag store={store} />}
             {zombie ? <ZombieVitals store={store} /> : <Vitals store={store} />}
           </>
         ) : (
           <WatchedWar3 store={store} />
         )}
       </div>
-      {alive && (zombie ? <AmmoPacks store={store} /> : <Wallet store={store} />)}
+      {/* Money buys nothing on GunGame and CSDM: GunGame's level card takes its place. */}
+      {alive &&
+        (zombie ? (
+          <AmmoPacks store={store} />
+        ) : gunGame ? (
+          <LevelCard store={store} pictures={pictures} />
+        ) : csdm ? null : (
+          <Wallet store={store} />
+        ))}
       <Notice store={store} alive={alive} />
       {!alive && <WatchLabel store={store} me={me} players={players} command={command} onAdmin={onAdmin} />}
     </div>

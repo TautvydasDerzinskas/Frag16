@@ -1,6 +1,6 @@
 ---
 title: Plugins and game modes
-description: The AMX Mod X plugins that come with the server, and the Zombie Plague and Warcraft 3 game modes.
+description: The AMX Mod X plugins that come with the server, and its Zombie Plague, Warcraft 3, CSDM and GunGame game modes.
 order: 3
 ---
 
@@ -16,20 +16,29 @@ while the server is stopped. Each switch saves at once; start the server again t
 | Admins | On | Owners, admins and moderators with an in-game menu. See [Admins](/docs/admins/). |
 | Zombie Plague | Off | Game mode: Infection. Needs two or more live players. |
 | Warcraft 3 Frozen Throne | Off | Game mode: nine races, XP, skills, ultimates and a shop. Type `/war3menu` in chat. |
+| CSDM | Off | Game mode: deathmatch with no rounds and free guns of your choice. Type `/guns` in chat. |
+| GunGame | Off | Game mode: climb a ladder of 23 weapons; a knife kill on the last level wins. |
 | Welcome message | Off | Greets people in chat when they join. |
 | Server info | Off | Answers `/server` in chat with the map and player count. |
 
 ## Game modes
 
-Zombie Plague and Warcraft 3 each change the whole game, so only one runs at a time: turning one on turns the other
-off.
+Zombie Plague, Warcraft 3, CSDM and GunGame each change the whole game, so only one runs at a time: turning one on
+turns the others off.
 
 - **Zombie Plague (Infection).** One random player starts as a zombie. Zombies infect humans on contact; the last
   human takes normal damage so the round can end. This port has the Infection mode only, with the standard models.
 - **Warcraft 3 Frozen Throne.** Players pick one of nine races, earn XP for kills and objectives, and unlock skills, an
   ultimate and shop items. XP isn't kept between maps.
+- **CSDM (deathmatch).** No rounds and no bomb: you come back a second after dying, protected for two seconds or until
+  you fire, with full armour, grenades and the guns you chose. In the browser, pick them on the bar that shows when you
+  spawn, or press <kbd>B</kbd> for the whole list; in the desktop game a menu asks, and `/guns` opens it again.
+- **GunGame.** Everyone starts on the Glock and climbs a ladder of 23 weapons, two kills a level. A knife kill takes a
+  level from the victim; one on the last level, the knife's, wins, and a new race starts on the same map. Nothing can be
+  bought or picked up.
 
-A listed server's mode shows on [Servers](/servers/): Classic without a game mode, or Zombie Plague or Warcraft 3.
+A listed server's mode shows on [Servers](/servers/): Classic without a game mode, or Zombie Plague, Warcraft 3,
+CSDM or GunGame.
 
 ## Vote kick
 

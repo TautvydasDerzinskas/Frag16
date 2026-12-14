@@ -7,6 +7,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { adminKey } from "@/lib/game/adminKey";
+import { keepGuns, readGuns } from "@/lib/game/csdmGuns";
+import type { Loadout } from "@/lib/game/match/csdm";
 import { type Engine, stopEngine } from "@/lib/game/engine/boot";
 import { attachMatch, type MatchLink } from "@/lib/game/match/attach";
 import type { MatchStore } from "@/lib/game/match/store";
@@ -137,6 +139,8 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
   // Where a match that ends goes back to: read then, long after the join started.
   const exitTo = useRef(exit);
   exitTo.current = exit;
+  // The guns the profile comes back with on CSDM servers.
+  const [guns, setGuns] = useState<Loadout | null>(null);
 
   // Progress arrives per network chunk; the screen redraws at most once per frame.
   const onStatus = useCallback((next: JoinStatus) => {
@@ -214,6 +218,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
     chosen.current = profile;
     setPlayer(picked.name);
     setFps(picked.fps);
+    setGuns(readGuns(pageStorage(), profile));
     setReady(
       joinSetupFor(picked, {
         canvas: canvas.current!,
@@ -312,6 +317,10 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
     setFps(on);
     if (setup && chosen.current !== undefined) keepFps(setup.book, chosen.current, on);
   };
+  const onGuns = (picked: Loadout) => {
+    setGuns(picked);
+    keepGuns(pageStorage(), picked, chosen.current);
+  };
   const openAdmin = () => {
     setPaused(false);
     setAdminAsk((n) => n + 1);
@@ -337,6 +346,8 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
           onResume={backToGame}
           fps={fps}
           onFps={onFps}
+          guns={guns}
+          onGuns={onGuns}
         />
       )}
       {phase.kind === "loading" && !ready && <MapBackdrop map={server.map} pictures={pictures} />}

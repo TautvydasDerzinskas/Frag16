@@ -43,6 +43,8 @@ import { isWar3LevelUp, isWar3RaceInfo, parseWar3Award, parseWar3Spec, parseWar3
 import { isVoteKickSlot } from "./voteKick";
 import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
 import { isZombieSlot } from "./zombie";
+import { isGunGameSlot } from "./gungame";
+import { isCsdmSlot } from "./csdm";
 
 /**
  * The HideWeapon bit the game's HUD obeys for the parts ours replaces. cs16-client hides its health, armour, clock,
@@ -93,10 +95,12 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
   // The game opens its scoreboard whenever its health is 0 (cs16-client 0.1.2 predates cl_show_scoreboard_on_death).
   // A death's 0 stays ours: the game keeps the health it had, which only draws its own health number, hidden here.
   if (name === "Health") return decode.Health(new MessageReader(bytes)).health === 0;
-  // Zombie Plague's, the vote kick's and the admins' numbers are for our HUD only.
+  // Zombie Plague's, the vote kick's, the admins', GunGame's and CSDM's numbers are for our HUD only.
   if (name === "StatusValue") {
     const { index } = decode.StatusValue(new MessageReader(bytes));
-    return isZombieSlot(index) || isVoteKickSlot(index) || isAdminSlot(index);
+    return (
+      isZombieSlot(index) || isVoteKickSlot(index) || isAdminSlot(index) || isGunGameSlot(index) || isCsdmSlot(index)
+    );
   }
   // The HUD's kill feed shows every death in the game's corner, with infections among them on Zombie Plague.
   if (name === "DeathMsg") return true;

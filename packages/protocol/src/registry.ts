@@ -22,7 +22,7 @@ export const Nonce = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
  * Warcraft 3 Frozen Throne. Servers since 0.1.0 send these, so an id is never renamed or reused; a new mode is added at
  * the end.
  */
-export const GAME_MODES = ["classic", "zombie", "war3"] as const;
+export const GAME_MODES = ["classic", "zombie", "war3", "csdm", "gungame"] as const;
 export const GameMode = z.enum(GAME_MODES);
 export type GameMode = z.infer<typeof GameMode>;
 

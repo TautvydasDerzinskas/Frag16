@@ -92,6 +92,8 @@ test('the status names the game mode from the plugins, and only exists while the
   assert.equal(modeOf({ amxx: { enabled: true, plugins: ['statsx', 'zombie_plague'] } }), 'zombie')
   assert.equal(modeOf({ amxx: { enabled: true, plugins: ['war3ft'] } }), 'war3')
   assert.equal(modeOf({ amxx: { enabled: false, plugins: ['war3ft'] } }), 'classic')
+  assert.equal(modeOf({ amxx: { enabled: true, plugins: ['statsx', 'frag16_csdm'] } }), 'csdm')
+  assert.equal(modeOf({ amxx: { enabled: true, plugins: ['statsx', 'frag16_gungame'] } }), 'gungame')
   assert.equal(statusOf({ status: 'Starting' }, settings, '0.1.0'), undefined)
   assert.deepEqual(
     statusOf({ status: 'Online', name: 'Mine', map: 'de_nuke', players: 3, bots: 1, slots: 12 }, settings, '0.1.0'),
@@ -108,8 +110,8 @@ test('every game mode plugin names the mode it reports, by an id frag16.com know
     assert.ok(GAME_MODES.includes(mode), `${id} reports ${mode}`)
   }
   assert.equal(modeOf({ amxx: { enabled: true, plugins: ['statsx', 'welcome'] } }), 'classic')
-  // Released servers send these ids: they never change.
-  assert.deepEqual(GAME_MODES, ['classic', 'zombie', 'war3'])
+  // Released servers send these ids: they never change, and new modes only add to them.
+  assert.deepEqual(GAME_MODES, ['classic', 'zombie', 'war3', 'csdm', 'gungame'])
 })
 
 test('the status reply answers only its own path, with the nonce it was sent', () => {

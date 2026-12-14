@@ -50,7 +50,9 @@ const pluginReady = new Map([
   ['[Frag16] Ultimate Sounds 1.7 ready', 'ultimate_sounds'],
   ['[Frag16] StatsX ready', 'statsx'],
   ['[Frag16] War3FT ready', 'war3ft'],
-  ['[Frag16] Zombie Plague 5.0.8 ready', 'zombie_plague']
+  ['[Frag16] Zombie Plague 5.0.8 ready', 'zombie_plague'],
+  ['[Frag16] CSDM ready', 'frag16_csdm'],
+  ['[Frag16] GunGame ready', 'frag16_gungame']
 ])
 
 export function schedule(

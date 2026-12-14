@@ -404,6 +404,7 @@ describe("admin bar: an invite code", () => {
     grenade: null,
     voteKick: false,
     admin: "admin",
+    csdm: null,
     ...over,
   });
 

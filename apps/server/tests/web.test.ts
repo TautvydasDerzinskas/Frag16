@@ -14,6 +14,7 @@ import {
   type ServerBackend,
   staticFile
 } from '../src/web/http.ts'
+import { GAME_MODES } from '../src/shared/modes.ts'
 import { LEGACY_STAMP, seedEngine, STAMP } from '../src/web/seed.ts'
 
 const temp = (name: string) => fs.mkdtempSync(path.join(os.tmpdir(), `frag16-${name}-`))
@@ -321,10 +322,12 @@ test('every element the list page looks up, and every icon it uses, is on the bu
     ),
     ...[...code.matchAll(/icon\('([a-z0-9-]+)'\)/g)].map(([, id]) => id),
     ...[...page.matchAll(/href="#([a-z0-9-]+)"/g)].map(([, id]) => id),
-    ...['classic', 'war3', 'zombie'].map(mode => `mode-${mode}`)
+    // Every mode has its icon and a tile to pick it.
+    ...GAME_MODES.map(mode => `mode-${mode}`)
   ]
   assert.ok(wanted.length > 40, 'the lookups were found')
   for (const id of new Set(wanted)) assert.ok(ids.has(id!), `#${id} is on the list page`)
+  for (const mode of GAME_MODES) assert.match(page, new RegExp(`<input type="radio" name="mode" value="${mode}">`))
 })
 
 test("the image's engine is copied into the volume once, and again when the image's engine changes", () => {

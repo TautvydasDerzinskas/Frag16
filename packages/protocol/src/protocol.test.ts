@@ -82,13 +82,13 @@ describe("game modes", () => {
   });
 
   it("keeps the ids released servers send", () => {
-    expect(GAME_MODES).toEqual(["classic", "zombie", "war3"]);
+    expect(GAME_MODES).toEqual(["classic", "zombie", "war3", "csdm", "gungame"]);
     for (const mode of GAME_MODES) expect(StatusReply.parse(reply(mode)).mode).toBe(mode);
   });
 
   it("still takes a status with no mode, or one it doesn't know yet, as unknown", () => {
     expect(StatusReply.parse(reply()).mode).toBe("unknown");
-    expect(StatusReply.parse(reply("gungame")).mode).toBe("unknown");
+    expect(StatusReply.parse(reply("surf")).mode).toBe("unknown");
     expect(StatusReply.parse(reply(7)).mode).toBe("unknown");
   });
 
@@ -102,6 +102,6 @@ describe("game modes", () => {
       checkedAt: 0,
     };
     expect(ListedServer.parse({ ...listed, mode: "unknown" }).mode).toBe("unknown");
-    expect(ListedServer.safeParse({ ...listed, mode: "gungame" }).success).toBe(false);
+    expect(ListedServer.safeParse({ ...listed, mode: "surf" }).success).toBe(false);
   });
 });

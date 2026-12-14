@@ -245,17 +245,25 @@ def main():
         # The vote kick's and the admin plugin's checks test the rules their plugins include.
         for source in sorted((HERE / 'checks').glob('*.sma')):
             compile_plugin(source, [HERE / 'plugins'])
-        # Zombie Plague's checks use its includes and run in a server of their own.
-        os.mkdir('zombie_plague')
-        for source in sorted((HERE / 'checks/zombie_plague').glob('*.sma')):
-            compile_plugin(source, [HERE / 'checks', Path('../zp/scripting/include').resolve(), HERE / 'zombie_plague'])
-            shutil.move(source.stem + '.amxx', 'zombie_plague')
+        # Each game mode's checks run in a server of their own, with the mode installed. Zombie Plague's use its
+        # includes; CSDM's and GunGame's, the plugins'.
+        modes = {
+            'zombie_plague': [Path('../zp/scripting/include').resolve(), HERE / 'zombie_plague'],
+            'csdm': [HERE / 'plugins'],
+            'gungame': [HERE / 'plugins'],
+        }
+        for mode, includes in modes.items():
+            os.mkdir(mode)
+            for source in sorted((HERE / 'checks' / mode).glob('*.sma')):
+                compile_plugin(source, [HERE / 'checks', *includes])
+                shutil.move(source.stem + '.amxx', mode)
         os.chdir('..')
         shutil.rmtree(OUTPUT / 'checks', ignore_errors=True)
         (OUTPUT / 'checks').mkdir()
         for file in Path('checks').glob('*.amxx'):
             shutil.copy2(file, OUTPUT / 'checks')
-        shutil.copytree('checks/zombie_plague', OUTPUT / 'checks/zombie_plague')
+        for mode in modes:
+            shutil.copytree('checks/' + mode, OUTPUT / 'checks' / mode)
         shutil.copytree('amxx/public/licenses', OUTPUT / 'licenses', dirs_exist_ok=True)
         shutil.copy('metamod-p/GPL.txt', OUTPUT / 'licenses/metamod-GPL.txt')
         shutil.copy('hlsdk/LICENSE', OUTPUT / 'licenses/hlsdk.txt')

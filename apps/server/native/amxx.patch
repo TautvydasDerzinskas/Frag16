@@ -740,6 +740,21 @@ index 2f82925..4687cbf 100644
  	}
  
  	return MF_SetAmxStringUTF8Char(amx, buffer, string ? string : "", string ? strlen(string) : 0, maxlen);
+diff --git a/modules/fun/fun.cpp b/modules/fun/fun.cpp
+index 2df866a..b59cca3 100644
+--- a/modules/fun/fun.cpp
++++ b/modules/fun/fun.cpp
+@@ -414,7 +414,9 @@ static cell AMX_NATIVE_CALL strip_user_weapons(AMX *amx, cell *params)
+ 	CHECK_PLAYER(index);
+ 
+ 	const auto pPlayer = TypeConversion.id_to_edict(index);
+-	const auto pEntity = CREATE_NAMED_ENTITY(MAKE_STRING("player_weaponstrip"));
++	// On 64-bit, MAKE_STRING's offset from the engine's strings to this module's text doesn't fit in a string_t, so
++	// the entity's name would point elsewhere. ALLOC_STRING copies it among the engine's strings.
++	const auto pEntity = CREATE_NAMED_ENTITY(ALLOC_STRING("player_weaponstrip"));
+ 
+ 	if (FNullEnt(pEntity))
+ 	{
 diff --git a/modules/hamsandwich/DataHandler.h b/modules/hamsandwich/DataHandler.h
 index d38499b..5a629eb 100644
 --- a/modules/hamsandwich/DataHandler.h

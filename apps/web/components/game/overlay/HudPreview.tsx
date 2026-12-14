@@ -19,11 +19,13 @@ import {
   type Moment,
   type Picture,
   PICTURES,
+  PREVIEW_GUNS,
   PREVIEW_ME,
   PREVIEW_PLAYERS,
   PREVIEW_VIEW,
   previewBar,
   previewChatBox,
+  previewLoadout,
   previewPlayers,
   previewState,
 } from "@/lib/game/match/preview";
@@ -32,6 +34,8 @@ import { useMatch } from "@/lib/game/match/useMatch";
 import { zombieShop } from "@/lib/game/match/zombieShop";
 import { AdminBar } from "./AdminBar";
 import { Hud } from "./Hud";
+import { LoadoutScreen } from "./Loadout";
+import { QuickBar } from "./ModeHud";
 import { TextMenu } from "./Menus";
 import { RadioCard } from "./RadioCard";
 import { useHudSize } from "./useHudSize";
@@ -62,6 +66,23 @@ function PreviewShop({ store, pictures }: { store: MatchStore; pictures: ReturnT
       pick={() => {}}
     />
   );
+}
+
+/** CSDM's quick bar just after a spawn, or its loadout screen; picks go nowhere here. */
+function PreviewCsdm({
+  store,
+  moment,
+  pictures,
+}: {
+  store: MatchStore;
+  moment: Moment;
+  pictures: ReturnType<typeof picturesFrom>;
+}) {
+  const spawnAt = useMatch(store, (s) => s.csdm?.spawnAt ?? null);
+  const screen = previewLoadout(moment);
+  if (screen)
+    return <LoadoutScreen pictures={pictures} screen={screen} choose={() => {}} pick={() => {}} take={() => {}} />;
+  return moment === "csdm" && spawnAt !== null ? <QuickBar guns={PREVIEW_GUNS} at={spawnAt} /> : null;
 }
 
 /** How much smaller than its picture the game shows, to fit the stage's width; 1 for the page's own stand-in. */
@@ -209,6 +230,7 @@ export function HudPreview({
                   chatBox={chat ? { ...chat, team: "CT", onText: (text) => setChat({ ...chat, text }) } : null}
                 />
                 <PreviewShop store={store} pictures={pictures} />
+                <PreviewCsdm store={store} moment={moment} pictures={pictures} />
                 {bar.open && <AdminBar store={store} players={players} bar={bar} onStep={(step) => setBar(step.bar)} />}
               </>
             )}

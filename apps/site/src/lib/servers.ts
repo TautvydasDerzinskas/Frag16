@@ -7,6 +7,8 @@ export const MODES: Record<ListedMode, string> = {
   classic: "Classic",
   zombie: "Zombie Plague",
   war3: "Warcraft 3",
+  csdm: "CSDM",
+  gungame: "GunGame",
   unknown: "Other mode",
 };
 const MODE_ORDER = Object.keys(MODES) as ListedMode[];

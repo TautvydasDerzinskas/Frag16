@@ -1,5 +1,5 @@
 // The in-game screens' shared look (design/ingame-ui.html): dark glass over the game, and keys as the game names them.
-// Each screen's module uses it: Overlay.module.scss, AdminBar.module.scss.
+// Each screen's module uses it: Overlay.module.scss, AdminBar.module.scss, ModeHud.module.scss.
 
 // One designed pixel of the in-game screens, which grow with the game picture (design/hud-scale-alive.html, way 3):
 // `hud(13)` is 13 of them. The overlay sets --hud-size from its own size (lib/game/hudSize.ts) and --hud-px, one pixel
@@ -17,6 +17,10 @@
 @function hud-base($n) {
   @return calc($n * var(--hud-base, 1px));
 }
+
+// Where the money sits, just above the game's own ammunition counter; the notices about buying go above it, and
+// GunGame's level card takes its place.
+$wallet-end: clamp(hud(52), 8.5cqh, hud(72));
 
 $glass-bg: rgb(14 16 12 / 74%);
 // The HUD's glass over the game while it's played: darker, with no blur behind. The browser works a blur out again
