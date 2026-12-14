@@ -7,8 +7,8 @@ import { generateNotes as notes } from "@semantic-release/release-notes-generato
 
 /**
  * What goes into Frag16 Server's desktop app and Docker image: Frag16 Server itself, the play page the image serves
- * (apps/play and the parts of the web app it builds from, as the Dockerfile copies them), the shared packages, the
- * engine the image bundles, and the licence. A path ending in "/" is a folder.
+ * (apps/play, the parts of the web app it builds from and the stock maps' pictures, as the Dockerfile copies them), the
+ * shared packages, the engine the image bundles, and the licence. A path ending in "/" is a folder.
  */
 export const SHIPPED = [
   "apps/server/",
@@ -17,6 +17,7 @@ export const SHIPPED = [
   "apps/web/components/game/",
   "apps/web/components/Icons.tsx",
   "apps/web/app/globals.scss",
+  "apps/site/public/maps/",
   "packages/content/",
   "packages/protocol/",
   "packages/theme/",

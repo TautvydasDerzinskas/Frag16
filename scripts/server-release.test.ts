@@ -7,7 +7,8 @@ const files: Record<string, string[]> = {
   play: ["apps/play/src/page/main.tsx"],
   icons: ["apps/web/components/Icons.tsx"],
   theme: ["packages/theme/scss/_tokens.scss"],
-  site: ["apps/web/app/page.tsx", "apps/gateway/src/server.ts"],
+  pictures: ["apps/site/public/maps/de_dust2.backdrop.jpg"],
+  site: ["apps/web/app/page.tsx", "apps/gateway/src/server.ts", "apps/site/src/pages/index.astro"],
   db: ["packages/db/src/schema.ts"],
   docs: ["README.md"],
   licence: ["LICENSE"],
@@ -23,6 +24,8 @@ const context = (...commits: Commit[]) => ({
 
 describe("Frag16 Server's releases", () => {
   it("counts commits to Frag16 Server, the play page it serves and what that builds from, its packages and the licence", () => {
+    // The play page's loading screen shows the stock maps' pictures, which the image copies from the site's folder.
+    expect(ships(files.pictures!)).toBe(true);
     expect(ships(files.server!)).toBe(true);
     expect(ships(files.client!)).toBe(true);
     expect(ships(files.play!)).toBe(true);

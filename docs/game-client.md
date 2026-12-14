@@ -33,6 +33,21 @@ a browser, without the site. **Play** in the image's page header opens it while 
   passes back only the server's datagrams.
 - **Plain HTTP:** a page on another address than `localhost` without HTTPS has no Web Crypto and no Cache Storage. The
   SHA-256 check falls back to `@noble/hashes`, and the files stay in memory, so they download again on each join.
+- **Map pictures:** the build copies the stock maps' pictures from `apps/site/public/maps` into the page's `maps/`
+  folder (`scripts/pictures.ts`, every file the manifest lists, or the build fails), and the page passes that folder to
+  the game screen as `pictures`. They ship in the image, so the loading screen needs no internet.
+
+### The map's picture (`components/game/LoadingView.tsx`, `mapArt.ts`)
+
+Behind the setup window and the loading screen is the map's full-screen picture, the `backdrop` (1280 × 800) the
+manifest in `@frag16/protocol/maps` lists for it: our own renders of the 25 stock maps (`tools/map-pictures`, see
+docs/DEVELOPMENT.md), the same files as frag16.com's server list. It's cropped to fill the window (`object-fit:
+cover`) and fades in over 0.4 s once it has loaded, only where `prefers-reduced-motion` allows it; otherwise it
+appears at once. A scrim (scanlines, a dark ellipse behind the name and a gradient that deepens at the bottom) keeps
+the map's name and the progress strip readable on any picture. A map without a picture, a page that passes no
+`pictures` folder (the web app's `/dev/play`, for now), or a picture that fails to load leaves today's dark field.
+The setup window's backdrop and the loading screen are separate views; the second shows a picture the first already
+loaded without fading it in again (`mapArt.ts` remembers what the page has shown).
 
 The image ships the engine and client WebAssembly, so the GPL source offer for our build applies to it as it does to
 the site.

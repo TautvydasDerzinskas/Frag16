@@ -22,6 +22,8 @@
 !apps/play
 !packages
 !tools/*/package.json
+# The stock maps' pictures (tools/map-pictures' renders), which the play page's loading screen shows.
+!apps/site/public/maps
 apps/play/dist
 **/node_modules
 **/.DS_Store

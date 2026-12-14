@@ -70,6 +70,7 @@ COPY apps/web/components/game apps/web/components/game
 COPY apps/web/lib/game apps/web/lib/game
 COPY apps/server/src apps/server/src
 COPY apps/play apps/play
+COPY apps/site/public/maps apps/site/public/maps
 RUN npm run build --workspace @frag16/play -- /play
 
 FROM scratch AS play
