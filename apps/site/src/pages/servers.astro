@@ -86,8 +86,9 @@ const columns: { label: string; sort?: SortKey; className?: string; hidden?: boo
       <div class="panel-head"><h2>Join a server</h2></div>
       <div class="panel-body prose">
         <p>
-          Press <b>Play</b> on a server, then <b>Play on downloaded client</b>: Frag16's game client opens and joins it.
-          It gets the game files from Steam on its first run, so there's nothing else to set up.
+          Press <b>Play</b> on a server, then <b>Play on web</b> to play it in this tab, with nothing to install. Or
+          choose <b>Play on downloaded client</b>: Frag16's game client opens and joins it, and gets the game files from
+          Steam on its first run.
         </p>
         <p class={css.get}>
           {
@@ -99,8 +100,7 @@ const columns: { label: string; sort?: SortKey; className?: string; hidden?: boo
           }
         </p>
         <p>
-          Playing from this site in the browser is coming. Any <a href={XASH_CLIENT}>Xash3D FWGS client with
-          CS16Client</a> joins too: <b>Copy</b> the address and type <code>connect</code> and the address in its console.
+          Any <a href={XASH_CLIENT}>Xash3D FWGS client with CS16Client</a> joins too: <b>Copy</b> the address and type <code>connect</code> and the address in its console.
           Steam's Counter-Strike 1.6 can't join Xash3D servers. <a href="/docs/client/">More about the client</a>.
         </p>
       </div>

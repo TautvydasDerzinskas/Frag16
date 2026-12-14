@@ -23,7 +23,7 @@ import {
   viewQuery,
   visible,
 } from "../lib/servers";
-import { CLIENT_DOWNLOADS, clientLink } from "../lib/site";
+import { CLIENT_DOWNLOADS, clientLink, webLink } from "../lib/site";
 import css from "../styles/servers.module.scss";
 import { fetchServers } from "./api";
 import { showLive, showLiveError } from "./live";
@@ -89,9 +89,10 @@ function moveFocus(menu: HTMLElement, event: KeyboardEvent): void {
 }
 
 /**
- * Play ▾ and its menu (design/site-play-downloads.html, 1A): Play on web, coming soon, and Play on downloaded client,
- * the server's frag16:// link, which opens it in Frag16's game client. The menu is a popover, so the table's scroller
- * never clips it: it opens under the button, its right edge on the button's, or above when there's no room below.
+ * Play ▾ and its menu (design/site-play-downloads.html, 1A): Play on web, the play page in this tab (through
+ * play.frag16.com), and Play on downloaded client, the server's frag16:// link, which opens it in Frag16's game client.
+ * The menu is a popover, so the table's scroller never clips it: it opens under the button, its right edge on the
+ * button's, or above when there's no room below.
  */
 function playCell(server: ListedServer, onClosed: () => void): HTMLTableCellElement {
   const cell = element("td", css.play);
@@ -109,10 +110,11 @@ function playCell(server: ListedServer, onClosed: () => void): HTMLTableCellElem
   button.setAttribute("aria-label", `Play on ${server.name}`);
   button.append(symbol("play-go"), "Play", element("span", css.caret, "▾"));
 
-  const web = element("span", `${css.item} ${css.off}`);
+  const web = element("a", css.item);
+  web.href = webLink(server.address);
   web.setAttribute("role", "menuitem");
-  web.setAttribute("aria-disabled", "true");
-  web.append(symbol("play-web"), element("span", undefined, "Play on web"), element("em", css.soon, "Coming soon"));
+  web.append(symbol("play-web"), element("span", undefined, "Play on web"));
+  web.addEventListener("click", () => menu.hidePopover());
 
   const client = element("a", css.item);
   client.href = clientLink(server.address);
@@ -143,7 +145,7 @@ function playCell(server: ListedServer, onClosed: () => void): HTMLTableCellElem
     if (at.bottom + 3 + height > window.innerHeight && at.top - 3 - height > 0) {
       menu.style.top = `${at.top - 3 - height}px`;
     }
-    client.focus();
+    web.focus();
   });
   menu.addEventListener("keydown", (event) => moveFocus(menu, event));
 
