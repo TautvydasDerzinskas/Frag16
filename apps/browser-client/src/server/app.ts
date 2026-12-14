@@ -1,12 +1,13 @@
 // The service's HTTP side. For each server frag16.com lists, under /servers/<ip>:<port>/: server.json, content/ (the
 // game's files) and socket (the game's link). Only the play page's own origins (FRAG16_ORIGINS) may read the answers
-// or open a link; the service's own address sends a visitor to the site's server list.
+// or open a link; the service's own address sends a visitor to the site's server list. The game's files are marked for
+// a shared cache (Cloudflare) to keep when they are what their address names (cache.ts); every other answer is fresh.
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from "node:http";
 import type { Duplex } from "node:stream";
-import { sendContent } from "@frag16/content/node";
 import type { ListedServer } from "@frag16/protocol";
 import { parseServerAddress, type ServerAddress } from "../contract";
 import { clientAddress } from "./address";
+import { createFileHashes, keepableFor, sendCacheable } from "./cache";
 import type { RemoteContent } from "./content";
 import type { Listed } from "./listed";
 import { refuse, type Relay } from "./relay";
@@ -50,6 +51,7 @@ export function serverRoute(pathname: string): { address: ServerAddress; rest: s
 
 export function createApp(options: AppOptions) {
   const { origins, site, listed, status, content, relay, ready, log = () => {} } = options;
+  const hashes = createFileHashes();
 
   /** The headers every answer has, with the page's origin allowed to read it when it's one of ours. */
   function headers(req: IncomingMessage): OutgoingHttpHeaders {
@@ -95,7 +97,12 @@ export function createApp(options: AppOptions) {
     if (route.rest === "server.json") return json(req, res, 200, await status.of(route.address, server));
 
     const reply = await content.reply(route.address, route.rest.slice("content/".length), url.searchParams);
-    sendContent(res, reply, headers(req));
+    await sendCacheable(res, reply, {
+      headers: headers(req),
+      asked: url.searchParams.get("h"),
+      keepable: keepableFor(origins, req.headers.origin),
+      hashes,
+    });
   }
 
   return {
