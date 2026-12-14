@@ -295,7 +295,6 @@ const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({
   team: "T",
   rules: DEFAULT_RULES,
   buyZone: true,
-  typing: false,
   preview: 0,
   grenade: null,
   voteKick: false,
@@ -372,10 +371,15 @@ describe("in-game keys", () => {
     expect(routeKey("Escape", true, ctx({ menu: text }))).toEqual({ take: true, closeMenu: true });
   });
 
-  it("leaves keys to the game while the player types, and Esc pauses when nothing of ours is open", () => {
-    expect(routeKey("KeyY", true, ctx())).toEqual({ take: false, typing: true });
-    expect(routeKey("KeyB", true, ctx({ typing: true }))).toEqual({ take: false });
-    expect(routeKey("Enter", true, ctx({ typing: true }))).toEqual({ take: false, typing: false });
+  it("opens our chat box with Y and U, never the game's, and Esc pauses when nothing of ours is open", () => {
+    expect(routeKey("KeyY", true, ctx())).toEqual({ take: true, chat: "all" });
+    expect(routeKey("KeyU", true, ctx())).toEqual({ take: true, chat: "team" });
+    // The game sees neither the press nor the release.
+    expect(routeKey("KeyY", false, ctx())).toEqual({ take: true });
+    // Over the buy screen and menus too, which stay open under it.
+    expect(routeKey("KeyY", true, ctx({ buy: { open: true, first: null } }))).toEqual({ take: true, chat: "all" });
+    const text = { kind: "text", menu: parseTextMenu("1. A"), text: "1. A", keys: 0x3ff, closesAt: null } as const;
+    expect(routeKey("KeyU", true, ctx({ menu: text }))).toEqual({ take: true, chat: "team" });
     expect(routeKey("Escape", true, ctx())).toEqual({ take: true, pause: true });
     expect(routeKey("Tab", false, ctx())).toEqual({ take: true, scoreboard: false });
     expect(routeKey("KeyW", true, ctx())).toEqual({ take: false });
@@ -396,7 +400,6 @@ describe("in-game keys", () => {
     expect(routeKey("Digit4", true, ctx({ grenade: "weapon_hegrenade", menu: text })).commands).toEqual([
       "menuselect 4",
     ]);
-    expect(routeKey("Digit4", true, ctx({ grenade: "weapon_hegrenade", typing: true }))).toEqual({ take: false });
   });
 });
 
@@ -968,9 +971,7 @@ describe("the FPS counter's keys", () => {
     expect(routeKey("KeyF", true, ctx())).toEqual({ take: false });
   });
 
-  it("work over our screens, but not while typing in the chat", () => {
+  it("work over our screens", () => {
     expect(routeKey("F8", true, ctx({ buy: { open: true, first: null } }))).toEqual({ take: true, fps: true });
-    expect(routeKey("KeyF", true, ctx({ typing: true }), true)).toEqual({ take: false });
-    expect(routeKey("F8", true, ctx({ typing: true }))).toEqual({ take: false });
   });
 });

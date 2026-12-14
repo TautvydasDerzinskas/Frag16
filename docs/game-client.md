@@ -244,8 +244,8 @@ any server, because they read what the server already sends every client:
 - **Keys** are routed in one place (`match/keys.ts`), ahead of the engine's own handler: Tab, M, B plus two digits
   (codes numbered per team, so B 4 3 is the AK-47 or M4A1), F3/F4, 1–0 in menus, Esc, and 4 for grenades
   (`match/grenades.ts`): the game's fast switch shows its weapon list when slot 4 holds more than one grenade, so
-  4 brings out the first grenade carried and each further press the next. While the player types in the chat
-  (Y, U), every key goes to the game. Shift+F and F8 turn the FPS counter on or off. The game's console never opens: its key (`, ~) never reaches the game. Every join also binds C to crouch and V to the report radio
+  4 brings out the first grenade carried and each further press the next. Y and U open our chat box (below), and
+  never reach the game. Shift+F and F8 turn the FPS counter on or off. The game's console never opens: its key (`, ~) never reaches the game. Every join also binds C to crouch and V to the report radio
   menu (`engine/startup.ts`): crouching forward on the game's own Ctrl is Ctrl+W, which closes the tab.
 - **Under the clock** one band shows, in our style, what the game and plugins would print over the middle of the
   screen: Ultimate Sounds' announcements (`match/announce.ts`), the game's "bomb planted", and a round's end, its
@@ -275,6 +275,12 @@ any server, because they read what the server already sends every client:
   with the ring, and "+35 XP · Kill · Headshot" shows beside the count (red for XP lost; gold, with the level badge
   popping, for a level). Frag16 Server turns on War3FT's kill XP lines (`wc3_show_kill_obj`). While dead the panel shows the
   player watched, so the lines stay in the chat then.
+- **Chat box** (`match/chatBox.ts`, `overlay/Chat.tsx`): Y says to everyone and U to the team, in a box under our
+  chat lines in the bottom-left stack, in place of the game's own "say:" line, which it drew small and faint at the
+  top of the screen. It opens over any screen. While it's open it has the keyboard (key ups still reach the game, so a
+  key held as it opened is let go), every line kept stays up, and Tab switches between everyone and the team. Enter
+  runs `say "…"` or `say_team "…"`, with double quotes made single and control characters dropped so the line
+  stays one argument, cut to the game's 127 bytes; Esc drops it.
 - **Kill feed** (`match/killFeed.ts`, `overlay/KillFeed.tsx`; `design/hud-feed-notices.html`, option A): ours on
   every server, so the game never draws its own. A glass row per death: the killer, the game's own weapon picture
   drawn white from its HUD sprites (`model/sprite.ts` reads `sprites/hud.txt` and the `.spr` sheets; the skull for

@@ -1,14 +1,15 @@
 "use client";
 
 // Our screens over the running game: the HUD, the scoreboard (Tab), the team and skin pickers, the buy screen (B)
-// and plugin menus, with Zombie Plague's as a shop board, and the admin command bar (F2, or ~ for admins). One key
-// handler, ahead of the game's, decides which keys are ours (lib/game/match/keys); while the admin bar is open, it has
-// the keyboard. The game's console never opens.
+// and plugin menus, with Zombie Plague's as a shop board, the admin command bar (F2, or ~ for admins) and the chat box
+// (Y, U). One key handler, ahead of the game's, decides which keys are ours (lib/game/match/keys); while the admin bar
+// or the chat box is open, it has the keyboard. The game's console never opens.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LIST_COMMAND } from "@/lib/game/match/admin";
 import { type Bar, barKey, type BarStep, barView, CLOSED_BAR, openBar } from "@/lib/game/match/adminBar";
 import type { MatchLink } from "@/lib/game/match/attach";
 import { type BuyTeam, DEFAULT_RULES } from "@/lib/game/match/buy";
+import { type ChatAudience, chatBoxKey, sayCommand } from "@/lib/game/match/chatBox";
 import { grenadeCommand } from "@/lib/game/match/grenades";
 import { isConsoleKey, type KeyContext, routeKey } from "@/lib/game/match/keys";
 import { closeMenu, playing } from "@/lib/game/match/state";
@@ -89,7 +90,9 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
   const [buy, setBuy] = useState<KeyContext["buy"]>({ open: false, first: null });
   // The look the skin step shows large (0–3).
   const [preview, setPreview] = useState(0);
-  const typing = useRef(false);
+  // The chat box, while open: whom it says to and what's typed. The key handler reads both through a ref.
+  const [chat, setChat] = useState<{ audience: ChatAudience; text: string } | null>(null);
+  const chatRef = useRef(chat);
 
   const admin = hasAdmins ? role : null;
   const context = useRef<KeyContext>({
@@ -98,7 +101,6 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
     team,
     rules: DEFAULT_RULES,
     buyZone,
-    typing: false,
     preview,
     grenade,
     voteKick,
@@ -110,7 +112,6 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
     team,
     rules: DEFAULT_RULES,
     buyZone,
-    typing: typing.current,
     preview,
     grenade,
     voteKick,
@@ -138,6 +139,13 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
     },
     [link, run],
   );
+
+  const toChat = useCallback((next: { audience: ChatAudience; text: string } | null) => {
+    const was = chatRef.current;
+    chatRef.current = next;
+    setChat(next);
+    if (was && !next) pauseRef.current.onResume();
+  }, []);
 
   const openAdmin = useCallback(() => {
     const role = store.get().admin?.role ?? "none";
@@ -185,9 +193,27 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
         step(next);
         return;
       }
+      const box = chatRef.current;
+      if (box) {
+        // Key ups go on to the game, so a key held as the box opened is let go; the rest type in the box.
+        if (e.type === "keyup") return;
+        e.stopImmediatePropagation();
+        if (e.type !== "keydown") return;
+        // While an input method composes a word, its Enter picks the word.
+        const action = e.isComposing ? "type" : chatBoxKey(e.code);
+        if (action === "type") return;
+        e.preventDefault();
+        if (e.repeat) return;
+        if (action === "switch") toChat({ ...box, audience: box.audience === "all" ? "team" : "all" });
+        else {
+          const say = action === "send" ? sayCommand(box.text, box.audience) : null;
+          if (say) run([say]);
+          toChat(null);
+        }
+        return;
+      }
       if (e.type === "keypress") return;
       const result = routeKey(code, e.type === "keydown", context.current, e.shiftKey);
-      if (result.typing !== undefined) typing.current = result.typing;
       if (!result.take) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -199,6 +225,10 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
       if (result.commands) run(result.commands);
       if (result.pause) pauseRef.current.onPause();
       if (result.admin) openAdmin();
+      if (result.chat) {
+        toChat({ audience: result.chat, text: "" });
+        setScores(false);
+      }
       if (result.fps) {
         const on = !fpsRef.current.fps;
         fpsRef.current.onFps(on);
@@ -216,7 +246,14 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
       window.removeEventListener("keyup", onKey, { capture: true });
       window.removeEventListener("blur", onBlur);
     };
-  }, [link, openAdmin, run, step, store]);
+  }, [link, openAdmin, run, step, store, toChat]);
+
+  // Pausing drops the line being typed; the pause bar has the keyboard.
+  useEffect(() => {
+    if (!paused || !chatRef.current) return;
+    chatRef.current = null;
+    setChat(null);
+  }, [paused]);
 
   // The pause bar's Admin menu button.
   const asked = useRef(adminAsk);
@@ -301,6 +338,9 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
         frames={link.frames}
         fps={fps}
         fpsToggle={fpsToggle}
+        chatBox={
+          chat ? { ...chat, team, onText: (text) => chatRef.current && toChat({ ...chatRef.current, text }) } : null
+        }
       />
       {menu?.kind === "game" && menu.screen === "team" && <TeamPicker store={store} keys={menu.keys} pick={pick} />}
       {menu?.kind === "game" && menu.screen === "skin" && team && (
