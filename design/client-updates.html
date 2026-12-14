@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game client: update notice</title>
+<meta name="claude:search" content="Four options for telling players in Frag16's desktop game client that a new version is out: a lit version and an Updates drawer, a line in the top bar, a window at start, or a card in the server list. Working mockups over the launcher's real screens, in the Retro Panel theme, with switches for the update state, the player's system and which releases count.">
+<style>
+/* VOICE a product decision: how the game client's launcher says a new version is out, as four working launchers
+   IDEA Frag16 Server already tells its host; the game client ships on the same release and tells nobody
+   PICTURE each option is the launcher's real screen (the site's screenshots, 1280x921) with the notice drawn over it
+   COLOUR Retro Panel tokens: olive panel #4c5844, accent #c4b550, amber #dca44c for "an update is out"
+   TYPE Verdana bold titles, Tahoma UI, Courier New for versions and files
+   LAYOUT intro + sticky switches, option bands (pitch left, verdict right, mockup below), how it works, decisions, findings */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--on-accent:#1e2119;--sel:#958831;--good:#a9c76c;--good-bg:#46553a;--warn:#dca44c;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--title:Verdana,Tahoma,sans-serif;--mono:"Courier New",Courier,monospace;--drop:3px 3px 0 rgb(0 0 0/30%)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 var(--title);letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 var(--title);color:#fff;margin:0}
+h3{font:bold 16px/1.2 var(--title);color:#fff;margin:0 0 6px}
+p{margin:0}
+a{color:var(--accent-text)}
+.lead{max-width:80ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.lead b{color:var(--text)}
+code{font:12.5px var(--mono);color:var(--text)}
+.dock{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 96%,transparent);border-bottom:1px solid var(--lo);box-shadow:0 1px 0 var(--inner-hi);padding:10px max(5vw,16px)}
+.controls{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.ctl{display:flex;align-items:center;gap:8px}
+.ctl>span{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg)}
+.seg button{font:12.5px var(--ui);color:var(--text-2);background:none;border:0;padding:6px 10px;cursor:pointer;min-height:32px}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+button:focus-visible,a:focus-visible{outline:1px dotted var(--accent-text);outline-offset:-3px}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:12px 32px;align-items:start;margin-bottom:16px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:var(--on-accent);font:bold 17px var(--title);vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:66ch}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.rec{display:inline-block;margin-left:10px;padding:1px 7px;font:bold 11px var(--ui);color:var(--on-accent);background:var(--accent);vertical-align:5px}
+.stage{position:relative;overflow:hidden;background:#000;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);margin-inline:auto}
+.tryit{margin-top:8px;font-size:12.5px;color:var(--muted);text-align:center}
+.findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:16px}
+.find{padding:12px 14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font-size:14px;color:var(--text-2)}
+.find p+p{margin-top:6px}
+.how{display:grid;gap:6px;margin:14px 0 0;padding-left:20px;color:var(--text-2);max-width:96ch}
+.how b{color:var(--text)}
+.cmp-wrap{overflow-x:auto}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel)}
+.cmp th,.cmp td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--row);vertical-align:top}
+.cmp thead th{background:var(--panel-2);color:#fff}
+.cmp td:first-child{font-weight:bold;color:var(--accent-text)}
+.cmp .no{color:var(--dim)}
+.foot{color:var(--muted);font-size:13px;max-width:100ch}
+.foot b{color:var(--text)}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp{font-size:13px}.cmp th,.cmp td{padding:7px 6px}}
+
+/* ===== The launcher, as a mockup: the real screen, with the notice drawn over it ===== */
+.screen{position:absolute;left:0;top:0;width:1280px;height:921px;transform-origin:0 0;font:14px/1.4 var(--ui);color:var(--text);overflow:hidden;background:#000}
+.screen button{font:inherit;color:inherit;cursor:pointer}
+.screen svg{flex:none}
+.screen :focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none}
+/* Covers the screenshot's own version, top right */
+.patch{position:absolute;top:0;right:0;width:330px;height:48px;background:linear-gradient(90deg,transparent,var(--tb) 34%)}
+.ver{position:absolute;top:0;right:16px;height:48px;display:flex;align-items:center;gap:8px;font:13px var(--ui);color:var(--muted)}
+.ver button{border:0;background:none;padding:4px 6px;color:var(--muted)}
+.ver button:hover{color:#fff}
+.lamp{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 25%,transparent)}
+.ver .amber{color:var(--warn);font-weight:bold;display:flex;align-items:center;gap:7px}
+.ver .amber:hover{color:#ffd68a}
+.mono{font-family:var(--mono)}
+
+/* Retro Panel pieces */
+.btn{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 12px;background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);color:#fff;font:bold 13px var(--ui);white-space:nowrap}
+.btn:hover{background:#5e6b55}
+.btn:active{border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:#e6d98a #6e6424 #6e6424 #e6d98a}
+.btn.pri:hover{background:#d3c460}
+.btn.quiet{background:none;border-color:transparent;color:var(--text-2);font-weight:normal}
+.btn.quiet:hover{color:#fff;background:rgb(255 255 255/8%)}
+.win{position:absolute;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:var(--drop),0 18px 50px rgb(0 0 0/55%);display:flex;flex-direction:column}
+.wt{display:flex;align-items:center;gap:9px;height:34px;padding:0 6px 0 12px;background:var(--accent);color:var(--on-accent);font:bold 14px var(--title)}
+.wt .x{margin-left:auto;width:24px;height:24px;display:grid;place-items:center;border:1px solid var(--on-accent);background:none;color:var(--on-accent);font:bold 15px/1 var(--ui);padding:0}
+.wb{padding:14px 16px;overflow:auto;flex:1}
+.wf{display:flex;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.wf .sp{flex:1}
+.dim{position:absolute;inset:0;background:rgb(0 0 0/50%)}
+
+/* The version card: where you are, and how to get the newest */
+.card{padding:12px 14px;background:var(--row);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.card .st{display:flex;align-items:center;gap:9px;font:bold 15px var(--title);color:#fff}
+.card .st.out{color:var(--warn)}
+.card .sub{color:var(--muted);font-size:13px;margin-top:2px}
+.card .get{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
+.card .file{font:12px var(--mono);color:var(--muted)}
+.card .step{margin-top:8px;font-size:13px;color:var(--text-2)}
+.card .warnline{margin-top:8px;font-size:13px;color:var(--warn)}
+
+/* What's new */
+.rels{display:grid;gap:10px;margin-top:12px}
+.rel{padding:10px 12px;background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.rel h4{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;font:bold 14px var(--title);color:#fff}
+.rel h4 .when{font:12px var(--ui);color:var(--muted)}
+.rel h4 .tag{font:bold 10.5px var(--ui);padding:1px 6px;background:var(--warn);color:var(--on-accent)}
+.rel h4 .tag.have{background:none;color:var(--muted);border:1px solid var(--dim);font-weight:normal}
+.rel.old{opacity:.72}
+.rel ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.rel li{display:flex;gap:8px;align-items:baseline;font-size:13.5px;color:var(--text)}
+.kind{flex:none;font:bold 10.5px var(--ui);padding:0 5px;border:1px solid;min-width:46px;text-align:center}
+.kind.feature{color:var(--good);border-color:var(--good)}
+.kind.fix{color:var(--accent-text);border-color:var(--accent-text)}
+.kind.performance{color:#9cc7e6;border-color:#9cc7e6}
+.scope{flex:none;font:12px var(--mono);color:var(--muted)}
+.h3{font:bold 12px var(--ui);letter-spacing:.06em;color:var(--accent-text);margin:14px 0 0}
+
+/* A: the version, lit, and an Updates drawer */
+.A .ver .lit{display:flex;align-items:center;gap:8px;height:30px;padding:0 6px 0 10px;border:1px solid color-mix(in srgb,var(--warn) 55%,transparent);background:rgb(40 30 10/70%);color:var(--warn);font-weight:bold}
+.A .ver .lit b{padding:2px 8px;background:var(--warn);color:var(--on-accent);font-size:12px}
+.A .ver .lit:hover{background:rgb(60 44 14/80%)}
+.drawer{position:absolute;top:48px;right:0;bottom:0;width:430px;background:var(--panel);border-left:1px solid var(--hi);box-shadow:-18px 0 40px rgb(0 0 0/45%);display:flex;flex-direction:column}
+.drawer .dh{display:flex;align-items:center;gap:8px;padding:12px 12px 10px 16px;font:bold 17px var(--title);color:#fff;border-bottom:1px solid var(--lo)}
+.drawer .dh .x{margin-left:auto}
+.drawer .db{padding:14px 16px;overflow:auto}
+
+/* B: a line in the top bar */
+.strip{position:absolute;top:7px;left:50%;transform:translateX(-50%);height:34px;max-width:820px;display:flex;align-items:center;gap:10px;padding:0 4px 0 12px;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:var(--drop);white-space:nowrap}
+.strip b{color:#fff}
+.strip .hl{overflow:hidden;text-overflow:ellipsis;color:var(--text-2);max-width:330px}
+.strip .btn{min-height:26px;padding:0 10px;font-size:12.5px}
+.strip .x{width:26px;height:26px;border:0;background:none;color:var(--muted);font:bold 16px/1 var(--ui);padding:0}
+.strip .x:hover{color:#fff}
+
+/* D: a card in the server list */
+.dcard{position:absolute;display:grid;gap:8px;padding:12px 14px;background:color-mix(in srgb,var(--panel) 96%,transparent);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);border-left:4px solid var(--warn);box-shadow:var(--drop)}
+.dcard .t{display:flex;align-items:center;gap:9px;font:bold 15px var(--title);color:#fff}
+.dcard .hl{color:var(--text-2);font-size:13.5px}
+.dcard .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dcard .x{position:absolute;top:6px;right:6px;width:24px;height:24px;border:0;background:none;color:var(--muted);font:bold 15px/1 var(--ui);padding:0}
+
+/* C: the window at start */
+.C .big{font:bold 22px/1.2 var(--title);color:#fff;display:flex;align-items:center;gap:10px}
+.C .you{color:var(--muted);margin-top:2px}
+
+.toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:10px 16px;background:rgb(20 23 17/94%);border:1px solid var(--hi);box-shadow:var(--drop);color:#fff;font-size:14px;max-width:92%;white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+  .drawer{animation:slide .18s ease-out}
+  .win,.strip,.dcard{animation:rise .16s ease-out}
+  @keyframes slide{from{transform:translateX(30px);opacity:0}}
+  @keyframes rise{from{opacity:0;translate:0 6px}}
+}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+  <h1>The game client's update notice</h1>
+  <p class="lead">Frag16 Server tells its host when a new version is out. <b>Frag16's game client tells nobody</b>: it ships on the same GitHub release, with the same version, and only prints its own version in the launcher's top right corner. Players keep an old client until they happen to visit the Downloads page.</p>
+  <p class="lead">Each option below is the launcher's real screen, from the site's screenshots, with the notice drawn over it. They all work: click the notice, Download, What's new, Later. The switches show every state, each player's system, and which releases count as an update for the game.</p>
+  <p class="lead" style="margin-top:8px;font-size:13px;color:var(--muted)">The releases and their notes in the mockups are samples, in the form semantic-release writes them.</p>
+</div></section>
+
+<div class="dock"><div class="controls" id="controls">
+  <div class="ctl"><span>Screen</span><div class="seg" role="group" aria-label="Launcher screen" data-ctl="screen"><button type="button" data-v="servers">Servers</button><button type="button" data-v="who">Who's playing?</button></div></div>
+  <div class="ctl"><span>State</span><div class="seg" role="group" aria-label="Update state" data-ctl="state"><button type="button" data-v="out">An update is out</button><button type="button" data-v="behind">Four releases behind</button><button type="button" data-v="server">Only Frag16 Server changed</button><button type="button" data-v="current">Up to date</button><button type="button" data-v="offline">Couldn't check</button></div></div>
+  <div class="ctl"><span>System</span><div class="seg" role="group" aria-label="Player's system" data-ctl="system"><button type="button" data-v="mac">macOS</button><button type="button" data-v="win">Windows</button><button type="button" data-v="linux">Linux</button></div></div>
+  <div class="ctl"><span>Releases and notes</span><div class="seg" role="group" aria-label="Which releases count" data-ctl="count"><button type="button" data-v="game">Only the game's</button><button type="button" data-v="every">Every release</button></div></div>
+</div></div>
+
+<div id="options"></div>
+
+<section class="band opt"><div class="wrap">
+  <h2>How it works, in every option</h2>
+  <ol class="how">
+    <li><b>The main process asks GitHub</b> for Frag16's releases when the app starts and every 6 hours, as Frag16 Server does, and keeps the last answer and the newest release the player has seen beside the client's settings. The launcher only shows the answer. GitHub lists only published releases, so a draft is never offered.</li>
+    <li><b>Only in the launcher.</b> Nothing appears during a match. The game page never checks, and an update found mid-match waits for the launcher.</li>
+    <li><b>Download opens the installer for this system in the browser</b>: <code>frag16-client-macos-arm64.dmg</code>, <code>frag16-client-windows-x64.exe</code> or <code>frag16-client-linux-x64.AppImage</code>, from that release. Under it, one line says how to install it. An Intel Mac, which has no installer, gets the release's page.</li>
+    <li><b>Nothing is lost.</b> Profiles, settings, the game files and each server's files live in the app's data folder, not in the app, so a new version picks them up as they are. The notice says so, because "will I have to download the game again?" is the first question.</li>
+    <li><b>Offline it says so.</b> "Couldn't check" is never "up to date", and What's new still shows the notes it read before. A local build checks nothing.</li>
+  </ol>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>Decided</h2>
+  <ol class="how">
+    <li><b>Option A,</b> the version, lit, and an Updates drawer: the same way to learn of a new version as Frag16 Server.</li>
+    <li><b>Only the game's releases count.</b> A release counts when its notes have a game-client scope (<code>client</code>, <code>game</code>, <code>web</code>, <code>content</code>, <code>protocol</code>, <code>theme</code>, <code>maps</code>) or none, and What's new shows just those notes. "Only Frag16 Server changed" in the switches shows the difference.</li>
+    <li><b>Download opens in the browser:</b> the installer for this computer, or the release's page when it has none. Updating in place would need a Developer ID signature on macOS; today the app is signed ad hoc.</li>
+    <li><b>One copy of the logic.</b> Frag16 Server's release code (versions, GitHub's answer, what was seen, the installer) moved to <code>packages/protocol</code>, and both apps use it, each with its own installer names.</li>
+  </ol>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>What I found</h2>
+  <div class="findings">
+    <div class="find"><h3>Frag16 Server has it already</h3><p><code>apps/server/src/main/updates.ts</code> asks GitHub at start and every 6 hours, with a "Check now", and <code>shared/releases.ts</code> holds the pure logic, tested. Its window shows the version in the status bar and an Updates drawer (<code>design/server-updates.html</code>, option C). Option A here is that design, moved to the launcher.</p></div>
+    <div class="find"><h3>The client rides on the same release</h3><p>CI builds the client from the release's tag with its version and uploads <code>frag16-client-*</code> to the same GitHub release as the server apps. A change under <code>apps/client/</code>, the game screen or the content packages makes a release. So the newest client is always on the latest release; the launcher just never looks.</p></div>
+    <div class="find"><h3>Not every release is for players</h3><p>Of the last eight published releases, two changed nothing in the game client: 0.22.2 (web play's caching, <code>browser-client</code>) and 0.19.2 (<code>server</code>). Telling players to update for those teaches them to ignore the notice. Each note's scope says which part it changed.</p></div>
+    <div class="find"><h3>No updating in place on macOS</h3><p>Electron's built-in updater needs a Developer ID signature on macOS, and the client is signed ad hoc (<code>identity: "-"</code>). So, like Frag16 Server, it tells you and links the installer. Windows (NSIS) and Linux (AppImage) could update in place later without it.</p></div>
+  </div>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2 style="margin-bottom:14px">Side by side</h2>
+  <div class="cmp-wrap"><table class="cmp">
+    <thead><tr><th>Option</th><th>Where</th><th>How loud</th><th>Says what's new</th><th>Steps and download</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>A Version and drawer</td><td>Top right, every screen</td><td>Quiet: an amber chip</td><td>In the drawer</td><td>In the drawer</td><td>Medium</td></tr>
+      <tr><td>B Top bar line</td><td>Top bar's middle, every screen</td><td>Clear, covers nothing</td><td>One line, all in What's new</td><td>Download on the line</td><td>Low</td></tr>
+      <tr><td>C Window at start</td><td>Over the launcher, once per version</td><td>Loudest: blocks until closed</td><td>In the window</td><td>In the window</td><td>Medium</td></tr>
+      <tr><td>D Server list card</td><td>Under the servers, and under Next</td><td>Clear, where players look</td><td>One line, all in What's new</td><td>Download on the card</td><td>Medium: two places</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<script>
+{
+const SHOTS = { servers: "../apps/site/src/assets/shots/apps/client-windows.webp", who: "../apps/site/src/assets/shots/apps/client-macos.webp" };
+// The screenshots' own top bar, behind the version they show.
+const TOP = { servers: "rgb(17 18 13)", who: "rgb(9 9 7)" };
+const W = 1280, H = 921;
+
+// Sample releases, newest first, as semantic-release's notes read once parsed.
+const RELEASES = [
+  { v: "0.25.1", when: "18 Dec 2026", notes: [{ k: "fix", s: "game", t: "Copy invite link works again after a map change" }, { k: "fix", s: "server", t: "The console keeps its place while players join" }] },
+  { v: "0.25.0", when: "17 Dec 2026", notes: [{ k: "feature", s: "client", t: "The launcher tells you when a new version is out, and what's in it" }, { k: "feature", s: "site", t: "The servers page sorts by players" }] },
+  { v: "0.24.0", when: "15 Dec 2026", notes: [{ k: "feature", s: "game", t: "An Esc menu under glass, with Menu and Full screen in the corner" }, { k: "feature", s: "client", t: "The game's window stays full screen, and Quit is in the Esc menu" }] },
+  { v: "0.23.0", when: "14 Dec 2026", notes: [{ k: "feature", s: "server", t: "Docker hosts see the image's update steps" }] },
+  { v: "0.22.2", when: "14 Dec 2026", notes: [{ k: "performance", s: "browser-client", t: "Let Cloudflare keep the game's files" }] },
+  { v: "0.22.0", when: "13 Dec 2026", notes: [{ k: "feature", s: "client", t: "Frag16's game client, and a Play menu on frag16.com's servers" }] },
+];
+const GAME = ["client", "game", "web", "content", "protocol", "maps"];
+const KIND = { feature: "New", fix: "Fixed", performance: "Faster" };
+const STATES = {
+  out: { running: "0.23.0", newest: "0.24.0" },
+  behind: { running: "0.22.2", newest: "0.25.1" },
+  server: { running: "0.22.2", newest: "0.23.0" },
+  current: { running: "0.24.0", newest: "0.24.0" },
+  offline: { running: "0.24.0", newest: "0.24.0", offline: true },
+};
+const SYSTEMS = {
+  mac: { name: "macOS", file: "frag16-client-macos-arm64.dmg", step: "Open it, then drag Frag16 to Applications, over this one." },
+  win: { name: "Windows", file: "frag16-client-windows-x64.exe", step: "Run it: it installs over this one." },
+  linux: { name: "Linux", file: "frag16-client-linux-x64.AppImage", step: "Put it in place of this AppImage, and make it executable." },
+};
+const ctl = { screen: "servers", state: "out", system: "mac", count: "game" };
+
+const cmp = (a, b) => {
+  const x = a.split(".").map(Number), y = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return 0;
+};
+const forGame = (n) => GAME.includes(n.s);
+
+/** What the check makes of the releases: the pure function the real launcher would call. */
+function check() {
+  const st = STATES[ctl.state];
+  const notesOf = (r) => (ctl.count === "game" ? r.notes.filter(forGame) : r.notes);
+  const shown = RELEASES.filter((r) => cmp(r.v, st.newest) <= 0 && notesOf(r).length)
+    .map((r) => ({ ...r, notes: notesOf(r), have: cmp(r.v, st.running) <= 0 }));
+  const ahead = shown.filter((r) => !r.have);
+  const latest = ahead[0];
+  return {
+    running: st.running,
+    status: st.offline ? "offline" : latest ? "out" : "current",
+    latest,
+    behind: ahead.length,
+    shown,
+    headline: latest ? (latest.notes.find(forGame) ?? latest.notes[0]).t : "",
+    gameless: !!latest && !latest.notes.some(forGame),
+  };
+}
+
+const sys = () => SYSTEMS[ctl.system];
+const download = (cls = "btn pri") => `<button type="button" class="${cls}" data-do="download">${ICON.down}Download for ${sys().name}</button>`;
+const ICON = {
+  down: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>',
+  logo: '<svg width="16" height="16" viewBox="0 0 128 128" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="9"><circle cx="64" cy="64" r="46"/><path d="M64 4v24M64 100v24M4 64h24M100 64h24"/></g></svg>',
+};
+const releasesBlock = (c, limit = 99) =>
+  `<div class="rels">${c.shown.slice(0, limit).map((r) => `<div class="rel${r.have && r.v !== c.running ? " old" : ""}"><h4><span class="mono">${r.v}</span><span class="when">${r.when}</span>${r.have ? (r.v === c.running ? '<span class="tag have">You have this</span>' : "") : '<span class="tag">New</span>'}</h4><ul>${r.notes.map((n) => `<li><span class="kind ${n.k}">${KIND[n.k]}</span>${ctl.count === "every" ? `<span class="scope">${n.s}</span>` : ""}<span>${n.t}</span></li>`).join("")}</ul></div>`).join("") || '<p style="color:var(--muted)">No notes yet.</p>'}</div>`;
+const card = (c) => {
+  if (c.status === "out")
+    return `<div class="card"><div class="st out"><i class="lamp"></i>Frag16 <span class="mono">${c.latest.v}</span> is out</div><div class="sub">You have <span class="mono">${c.running}</span>${c.behind > 1 ? `, ${c.behind} releases behind` : ""}.</div>${c.gameless ? '<div class="warnline">Nothing in it changes the game: only Frag16 Server changed.</div>' : ""}<div class="get">${download()}<span class="file">${sys().file}</span></div><div class="step">${sys().step} Your profiles, settings and game files stay.</div></div>`;
+  if (c.status === "offline")
+    return `<div class="card"><div class="st">Frag16 <span class="mono">${c.running}</span></div><div class="sub">Couldn't check for a new version: no answer from GitHub. It tries again in 6 hours.</div></div>`;
+  return `<div class="card"><div class="st">Frag16 <span class="mono">${c.running}</span> · Up to date</div><div class="sub">Checked just now.</div></div>`;
+};
+const plainVersion = (c) => `<div class="ver"><span title="${c.status === "offline" ? "Couldn't check for a new version" : "Up to date"}">${c.running}</span></div>`;
+const whatsNew = (c, title = "What's new in Frag16") =>
+  `<div class="dim" data-do="close"></div><section class="win" role="dialog" aria-label="${title}" style="left:${(W - 600) / 2}px;top:90px;width:600px;max-height:740px"><div class="wt">${ICON.logo}${title}<button type="button" class="x" data-do="close" aria-label="Close">×</button></div><div class="wb">${card(c)}<p class="h3">WHAT'S NEW</p>${releasesBlock(c)}</div><div class="wf"><span class="sp"></span><button type="button" class="btn" data-do="close">Close</button></div></section>`;
+
+const OPTIONS = [
+  {
+    id: "A",
+    name: "The version, lit, and an Updates drawer",
+    chosen: true,
+    pitch: "Frag16 Server's choice, in the launcher. The version in the top right turns into an amber <b>“0.24.0 is out · Update”</b>, and opens a drawer on the right: this version, the download for your system and how to install it, then What's new, newest first. Up to date, it reads <b>“0.24.0 · Up to date”</b> and opens the same drawer.",
+    good: ["The same as Frag16 Server: one way to learn for both apps", "Never in the way", "Notes, download and steps in one place"],
+    bad: ["Easy to miss: players rarely look at that corner", "Says nothing about what's in it until opened"],
+    render(c, sim) {
+      const v = c.status === "out"
+        ? `<button type="button" class="lit" data-do="open"><i class="lamp"></i><span class="mono">${c.latest.v}</span> is out<b>Update</b></button>`
+        : `<button type="button" data-do="open">${c.running} · ${c.status === "offline" ? "Couldn't check" : "Up to date"}</button>`;
+      return `<div class="ver">${v}</div>${sim.open ? `<aside class="drawer" role="dialog" aria-label="Updates"><div class="dh">Updates<button type="button" class="btn quiet x" data-do="close" aria-label="Close">×</button></div><div class="db">${card(c)}<p class="h3">WHAT'S NEW</p>${releasesBlock(c)}</div></aside>` : ""}`;
+    },
+  },
+  {
+    id: "B",
+    name: "A line in the top bar",
+    pitch: "While an update is out, the empty middle of the top bar carries one line: the version, its best change, <b>What's new</b> and <b>Download</b>. The × hides it until the next version, and the version on the right stays amber, as a way back. Up to date, the top bar is as it is today.",
+    good: ["In view on every launcher screen, covering nothing", "Says why it's worth it, in one line", "Download in one click"],
+    bad: ["One line cuts a long change short", "Some players will just leave it up"],
+    render(c, sim) {
+      const strip = c.status === "out" && !sim.dismissed
+        ? `<div class="strip" role="status"><i class="lamp"></i><b>Frag16 <span class="mono">${c.latest.v}</span> is out</b><span class="hl">${c.gameless ? "Only Frag16 Server changed" : c.headline}</span><button type="button" class="btn" data-do="open">What's new</button>${download("btn pri")}<button type="button" class="x" data-do="dismiss" aria-label="Hide until the next version" title="Hide until the next version">×</button></div>`
+        : "";
+      const v = c.status === "out" && sim.dismissed
+        ? `<div class="ver"><button type="button" class="amber" data-do="open"><i class="lamp"></i>Update to <span class="mono">${c.latest.v}</span></button></div>`
+        : plainVersion(c);
+      return `${v}${strip}${sim.open ? whatsNew(c) : ""}`;
+    },
+  },
+  {
+    id: "C",
+    name: "A window when Frag16 starts",
+    pitch: "Once for each new version, the launcher opens with a window over it: the version, what's new for players, the download and its steps. <b>Later</b> keeps an amber <b>Update to 0.24.0</b> in the top right, and the window comes back at the next start. <b>Skip this version</b> stays quiet until the next one.",
+    good: ["Nobody misses it", "Room for the notes and the steps", "Familiar from other games' launchers"],
+    bad: ["Stands between the player and the game", "Back at every start until Skip"],
+    fresh: (c) => ({ open: c.status === "out" }),
+    render(c, sim) {
+      const v = c.status === "out" && !sim.skipped && !sim.open
+        ? `<div class="ver"><button type="button" class="amber" data-do="open"><i class="lamp"></i>Update to <span class="mono">${c.latest.v}</span></button></div>`
+        : plainVersion(c);
+      const win = sim.open
+        ? `<div class="dim"></div><section class="win" role="dialog" aria-label="Update available" style="left:${(W - 620) / 2}px;top:110px;width:620px;max-height:700px"><div class="wt">${ICON.logo}Update available<button type="button" class="x" data-do="later" aria-label="Later">×</button></div><div class="wb"><div class="big"><i class="lamp"></i>Frag16 <span class="mono">${c.latest.v}</span> is out</div><div class="you">You have <span class="mono">${c.running}</span>${c.behind > 1 ? `, ${c.behind} releases behind` : ""}. ${sys().step} Your profiles, settings and game files stay.</div>${c.gameless ? '<div class="card" style="margin-top:10px"><div class="warnline" style="margin:0">Nothing in it changes the game: only Frag16 Server changed.</div></div>' : ""}<p class="h3">WHAT'S NEW</p>${releasesBlock(c, 3)}</div><div class="wf">${download()}<span class="sp"></span><button type="button" class="btn quiet" data-do="skip">Skip this version</button><button type="button" class="btn" data-do="later">Later</button></div></section>`
+        : "";
+      return `${v}${win}`;
+    },
+  },
+  {
+    id: "D",
+    name: "A card in the server list",
+    pitch: "The card sits where players look before they join: under the servers, in the list's panel, and under Next on Who's playing?. It has the version, its best change, <b>Download</b> and <b>What's new</b>. The × hides it until the next version.",
+    good: ["Where players look anyway", "Big buttons, clear words", "Doesn't block anything"],
+    bad: ["Two places to build and keep in step", "Takes the list's room in a small window", "Not on the first-run files screen"],
+    render(c, sim) {
+      const at = ctl.screen === "servers" ? "left:26px;width:484px;top:720px" : "left:360px;width:560px;top:650px";
+      const d = c.status === "out" && !sim.dismissed
+        ? `<div class="dcard" role="status" style="${at}"><button type="button" class="x" data-do="dismiss" aria-label="Hide until the next version">×</button><div class="t"><i class="lamp"></i>Frag16 <span class="mono">${c.latest.v}</span> is out</div><div class="hl">${c.gameless ? "Only Frag16 Server changed." : c.headline + (c.behind > 1 ? `, and ${c.behind - 1} more release${c.behind > 2 ? "s" : ""}.` : ".")}</div><div class="row">${download()}<button type="button" class="btn" data-do="open">What's new</button></div></div>`
+        : "";
+      const v = c.status === "out" && sim.dismissed
+        ? `<div class="ver"><button type="button" class="amber" data-do="open"><i class="lamp"></i>Update to <span class="mono">${c.latest.v}</span></button></div>`
+        : plainVersion(c);
+      return `${v}${d}${sim.open ? whatsNew(c) : ""}`;
+    },
+  },
+];
+
+const sims = new Map();
+const fresh = (o) => ({ open: false, dismissed: false, skipped: false, toast: "", ...(o.fresh?.(check()) ?? {}) });
+for (const o of OPTIONS) sims.set(o.id, fresh(o));
+
+function mount(o, stage, focus) {
+  const sim = sims.get(o.id);
+  const c = check();
+  const screen = document.createElement("div");
+  screen.className = `screen ${o.id}`;
+  screen.style.setProperty("--tb", TOP[ctl.screen]);
+  screen.innerHTML = `<img class="shot" src="${SHOTS[ctl.screen]}" alt="" draggable="false"><div class="patch"></div>${o.render(c, sim)}${sim.toast ? `<div class="toast" role="status">${sim.toast}</div>` : ""}`;
+  stage.replaceChildren(screen);
+  fit(stage);
+  if (focus) stage.querySelector(".win [data-do], .drawer [data-do], .strip [data-do], .dcard [data-do], .ver [data-do]")?.focus({ preventScroll: true });
+}
+
+// The whole launcher fits under the switches, whose bar would otherwise hide its top bar, where A and B draw.
+function fit(stage) {
+  const max = Math.min(stage.parentElement.clientWidth, 1240);
+  const room = innerHeight - (document.querySelector(".dock")?.offsetHeight ?? 0) - 24;
+  const scale = Math.min(1, max / W, Math.max(room, 320) / H);
+  stage.style.width = `${W * scale}px`;
+  stage.style.height = `${H * scale}px`;
+  stage.firstElementChild.style.transform = `scale(${scale})`;
+}
+
+function act(o, stage, what) {
+  const sim = sims.get(o.id);
+  switch (what) {
+    case "open": sim.open = true; break;
+    case "close": sim.open = false; break;
+    case "dismiss": sim.dismissed = true; break;
+    case "later": sim.open = false; break;
+    case "skip": sim.open = false; sim.skipped = true; break;
+    case "download":
+      sim.toast = `Opens ${sys().file} from GitHub in your browser`;
+      clearTimeout(sim.timer);
+      sim.timer = setTimeout(() => { sim.toast = ""; mount(o, stage, false); }, 2600);
+      mount(o, stage, false);
+      return;
+    default: return;
+  }
+  mount(o, stage, true);
+}
+
+const root = document.getElementById("options");
+const stages = [];
+for (const o of OPTIONS) {
+  const band = document.createElement("section");
+  band.className = "band opt";
+  band.id = `option-${o.id}`;
+  band.innerHTML = `<div class="wrap"><div class="head"><div><h2><span class="letter">${o.id}</span>${o.name}${o.chosen ? '<span class="rec">Chosen</span>' : ""}</h2><p class="pitch">${o.pitch}</p></div><div class="verdict">${o.good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${o.bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div></div><div class="stage"></div><p class="tryit">Click the notice, What's new, Download or ×. Esc closes a window or the drawer.</p></div>`;
+  root.append(band);
+  const stage = band.querySelector(".stage");
+  stages.push([o, stage]);
+  stage.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-do]");
+    if (!el) return;
+    e.preventDefault();
+    act(o, stage, el.dataset.do);
+  });
+  stage.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && sims.get(o.id).open) {
+      e.preventDefault();
+      act(o, stage, o.id === "C" ? "later" : "close");
+    }
+  });
+}
+
+const renderAll = () => stages.forEach(([o, stage]) => mount(o, stage, false));
+renderAll();
+addEventListener("resize", () => stages.forEach(([, stage]) => fit(stage)));
+
+const controls = document.getElementById("controls");
+const press = () => {
+  for (const seg of controls.querySelectorAll("[data-ctl]"))
+    for (const b of seg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(ctl[seg.dataset.ctl] === b.dataset.v));
+};
+press();
+controls.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-v]");
+  if (!b) return;
+  ctl[b.closest("[data-ctl]").dataset.ctl] = b.dataset.v;
+  press();
+  for (const o of OPTIONS) sims.set(o.id, fresh(o));
+  renderAll();
+});
+}
+</script>
+</body>
+</html>
