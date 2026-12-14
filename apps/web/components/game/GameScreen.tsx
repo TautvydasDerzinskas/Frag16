@@ -1,8 +1,8 @@
 "use client";
 
-// The game screen (design C): the game fills the window; a loading view covers it until we're in the match.
-// Esc opens a small pause bar instead of the engine's own menu. A full server offers Keep trying, which waits for a
-// slot in the engine already running (design/join-full-server.html, option A).
+// The game screen (design C): the game fills the window; a loading view covers it until we're in the match, and again
+// while the server changes map. Esc opens a small pause bar instead of the engine's own menu. A full server offers
+// Keep trying, which waits for a slot in the engine already running (design/join-full-server.html, option A).
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -14,7 +14,16 @@ import { attachMatch, type MatchLink } from "@/lib/game/match/attach";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { type Chime, prepareChime } from "@/lib/game/chime";
-import { describe, type JoinAdmin, type JoinSetup, joinServer, type JoinStatus, ServerFull } from "@/lib/game/session";
+import { holdKey, type MapWatch, watchNextMap } from "@/lib/game/mapChange";
+import {
+  describe,
+  type JoinAdmin,
+  type JoinSetup,
+  joinServer,
+  type JoinStatus,
+  type MapChangeStep,
+  ServerFull,
+} from "@/lib/game/session";
 import { joinSetupFor, sprayPng } from "@/lib/game/setup/join";
 import { keepFps, type ProfileBook } from "@/lib/game/setup/profileBook";
 import type { PlaySetup } from "@/lib/game/setup/setup";
@@ -71,6 +80,8 @@ type Props = {
 type Phase =
   | { kind: "loading" }
   | { kind: "playing" }
+  /** The server is changing map mid-match: `map` is the next, once the page can tell (lib/game/mapChange). */
+  | { kind: "changing"; map: string | null }
   | { kind: "failed"; message: string }
   | { kind: "ended"; message: string }
   /** Turned down for now, with Keep trying; the engine stays up. `waited`: how long a wait went on, once stopped. */
@@ -141,6 +152,37 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
   exitTo.current = exit;
   // The guns the profile comes back with on CSDM servers.
   const [guns, setGuns] = useState<Loadout | null>(null);
+  // The map the server is on, which changes mid-match; and the look at its state that tells the next one.
+  const [map, setMap] = useState(server.map);
+  const mapNow = useRef(server.map);
+  const look = useRef(countPlayers);
+  look.current = countPlayers;
+  const mapWatch = useRef<MapWatch | undefined>(undefined);
+  useEffect(() => () => mapWatch.current?.stop(), []);
+
+  /** The steps of a map change: our loading view covers the game, its in-game screens go, and the keys wait. */
+  const onMapChange = useCallback((step: MapChangeStep) => {
+    if (step === "connected") return mapWatch.current?.connected();
+    if (step === "loaded") {
+      setPhase({ kind: "playing" });
+      canvas.current?.focus();
+      return;
+    }
+    setPaused(false);
+    setPhase({ kind: "changing", map: null });
+    mapWatch.current?.stop();
+    const count = look.current;
+    if (!count) return;
+    mapWatch.current = watchNextMap({
+      look: count,
+      previous: mapNow.current,
+      onMap: (next) => {
+        mapNow.current = next;
+        setMap(next);
+        setPhase((p) => (p.kind === "changing" ? { ...p, map: next } : p));
+      },
+    });
+  }, []);
 
   // Progress arrives per network chunk; the screen redraws at most once per frame.
   const onStatus = useCallback((next: JoinStatus) => {
@@ -189,6 +231,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
         exitTo.current.onEnded?.(message);
         window.location.assign(exitTo.current.href);
       },
+      onMapChange,
       onLine: process.env.NODE_ENV === "development" ? (line) => console.debug("[engine]", line) : undefined,
       onStarted: (booted) => {
         const linked = attachMatch(booted);
@@ -211,7 +254,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
         setPhase({ kind: "failed", message: describe(error) });
       },
     );
-  }, [bridge, contentBase, onStatus, ready, server.id, server.map, showFull]);
+  }, [bridge, contentBase, onMapChange, onStatus, ready, server.id, server.map, showFull]);
 
   // The profile's admin secret and password join with it, in place of the browser's secret.
   const onPlay = (picked: PlaySetup, picture: string | null, admin: JoinAdmin, profile: string) => {
@@ -295,6 +338,17 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
     return () => window.removeEventListener("keydown", onKey, { capture: true });
   }, [match, phase.kind]);
 
+  // While the next map loads, key presses reach neither the engine, whose console shows under our loading view, nor us.
+  useEffect(() => {
+    if (phase.kind !== "changing") return;
+    window.addEventListener("keydown", holdKey, { capture: true });
+    window.addEventListener("keypress", holdKey, { capture: true });
+    return () => {
+      window.removeEventListener("keydown", holdKey, { capture: true });
+      window.removeEventListener("keypress", holdKey, { capture: true });
+    };
+  }, [phase.kind]);
+
   const resume = () => {
     setPaused(false);
     canvas.current?.focus();
@@ -339,7 +393,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
         <GameOverlay
           link={match}
           serverName={server.name}
-          map={server.map}
+          map={map}
           paused={paused}
           onPause={() => setPaused((p) => !p)}
           adminAsk={adminAsk}
@@ -352,7 +406,24 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
       )}
       {phase.kind === "loading" && !ready && <MapBackdrop map={server.map} pictures={pictures} />}
       {(phase.kind === "loading" || phase.kind === "full" || phase.kind === "waiting") && ready && (
-        <LoadingView server={server} status={status} name={player} exitHref={exit.href} pictures={pictures} />
+        <LoadingView
+          server={server}
+          status={status}
+          name={player}
+          map={map}
+          leave={{ kind: "cancel", href: exit.href }}
+          pictures={pictures}
+        />
+      )}
+      {phase.kind === "changing" && (
+        <LoadingView
+          server={server}
+          status={status}
+          name={player}
+          map={phase.map}
+          leave={{ kind: "leave", onLeave: leave }}
+          pictures={pictures}
+        />
       )}
       {phase.kind === "loading" && !ready && setup && (
         <PlayStart server={server} book={setup.book} contentBase={contentBase} exitHref={exit.href} onPlay={onPlay} />
@@ -366,7 +437,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
             </span>
           </span>
           <span className={css.where}>
-            <b>{server.name}</b> <span className="mono">{server.map}</span>
+            <b>{server.name}</b> <span className="mono">{map}</span>
           </span>
           <button type="button" className="btn primary" onClick={resume} autoFocus>
             Resume
@@ -386,7 +457,9 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
           </button>
         </div>
       )}
-      {(phase.kind === "loading" || phase.kind === "playing") && <FullscreenButton onEnter={focusGame} />}
+      {(phase.kind === "loading" || phase.kind === "playing" || phase.kind === "changing") && (
+        <FullscreenButton onEnter={focusGame} />
+      )}
       {(phase.kind === "full" || phase.kind === "waiting") && (
         <div className={css.end}>
           <FullServerWindow
@@ -402,7 +475,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
         </div>
       )}
       {/* The game's last picture would show through the window's shade: the engine's console, after a drop. */}
-      {(phase.kind === "failed" || phase.kind === "ended") && <MapBackdrop map={server.map} pictures={pictures} />}
+      {(phase.kind === "failed" || phase.kind === "ended") && <MapBackdrop map={map} pictures={pictures} />}
       {(phase.kind === "failed" || phase.kind === "ended") && (
         <div className={css.end}>
           <section className="win raised" aria-label={phase.kind === "failed" ? "Couldn't join" : "Left the server"}>

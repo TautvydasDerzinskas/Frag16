@@ -1,5 +1,6 @@
 // Design C's loading screen: the map's name large over a dark field, or over the map's picture where the page has
-// one, and a strip along the bottom with the server, a segmented progress bar per stage, and who you join as.
+// one, and a strip along the bottom with the server, a segmented progress bar per stage, and who you join as. It shows
+// for a map change mid-match too, over the engine's console, as the next map loads (lib/game/mapChange).
 import Link from "next/link";
 import { useState } from "react";
 import { megabytes, type Stage, stages, stageWeights } from "@/lib/game/content/plan";
@@ -20,8 +21,10 @@ type Props = {
   server: GameServerInfo;
   status: JoinStatus;
   name: string;
-  /** Where Cancel goes. */
-  exitHref: string;
+  /** The map loading; null while a map change hasn't said which map is next. */
+  map: string | null;
+  /** Joining: Cancel goes back to `href`. A map change mid-match: Leave server, as on the pause bar. */
+  leave: { kind: "cancel"; href: string } | { kind: "leave"; onLeave: () => void };
   /** Where the page serves map pictures from (@frag16/protocol/maps); without it, the plain field. */
   pictures?: string;
 };
@@ -68,18 +71,25 @@ export function MapBackdrop({ map, pictures }: { map: string; pictures?: string 
   );
 }
 
-export function LoadingView({ server, status, name, exitHref, pictures }: Props) {
-  const tip = tips[server.map.length % tips.length];
+export function LoadingView({ server, status, name, map, leave, pictures }: Props) {
+  const changing = leave.kind === "leave";
+  const tip = changing ? "Changing map" : tips[(map ?? server.map).length % tips.length];
   const current = status.stage === "playing" ? "connect" : status.stage;
   const detail =
     status.toDownload > 0 && status.downloaded < status.toDownload
       ? `${status.detail}: ${megabytes(status.downloaded)} of ${megabytes(status.toDownload)} MB`
       : status.detail;
   return (
-    <div className={css.loading} role="status" aria-live="polite" aria-label={`Joining ${server.name}`}>
-      <MapArt map={server.map} pictures={pictures} />
+    <div
+      className={css.loading}
+      role="status"
+      aria-live="polite"
+      aria-label={changing ? `Changing map on ${server.name}` : `Joining ${server.name}`}
+    >
+      {map && <MapArt key={map} map={map} pictures={pictures} />}
       <div className={css.bigmap}>
-        <b>{server.map}</b>
+        {/* Until a map change says which map is next, an empty line keeps the place of its name. */}
+        <b>{map ?? "\u00a0"}</b>
         <span>{tip}</span>
       </div>
       <div className={css.strip}>
@@ -122,11 +132,17 @@ export function LoadingView({ server, status, name, exitHref, pictures }: Props)
           <div className={css.detail}>{detail}</div>
         </div>
         <div className={css.who}>
-          <small>You join as</small>
+          <small>{changing ? "Playing as" : "You join as"}</small>
           <b>{name}</b>
-          <Link className="btn" href={exitHref}>
-            Cancel
-          </Link>
+          {leave.kind === "leave" ? (
+            <button type="button" className="btn" onClick={leave.onLeave}>
+              Leave server
+            </button>
+          ) : (
+            <Link className="btn" href={leave.href}>
+              Cancel
+            </Link>
+          )}
         </div>
       </div>
     </div>

@@ -1,7 +1,16 @@
 import { engineModules } from "@frag16/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BootOptions } from "./engine/boot";
-import { joinServer, type JoinOptions, type JoinSetup, ServerFull } from "./session";
+import { STALL_MS } from "./engine/joinWatch";
+import {
+  CHANGE_STALLED,
+  joinServer,
+  type JoinOptions,
+  type JoinSetup,
+  type JoinStatus,
+  type MapChangeStep,
+  ServerFull,
+} from "./session";
 import type { SlotCount } from "./slotWait";
 
 // A join against a stand-in engine and server: the engine runs whatever it's told, and the server answers each
@@ -301,6 +310,88 @@ describe("a match ending", () => {
     stop.abort();
     await frameEnds();
     expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  describe("a map change", () => {
+    /** In the match, then the map changes. `first` runs just before, as the clocks a test fakes must. */
+    async function changing(first = () => {}) {
+      fake.answers = () => IN;
+      const onEnd = vi.fn();
+      const steps: MapChangeStep[] = [];
+      const statuses: JoinStatus[] = [];
+      await joinServer({
+        ...options(),
+        onEnd,
+        onMapChange: (step) => steps.push(step),
+        onStatus: (status) => statuses.push(status),
+      });
+      statuses.length = 0;
+      first();
+      // The server says reconnect: the engine sends its disconnect and says so in the same frame.
+      leave();
+      fake.onLine("reconnecting...");
+      return { onEnd, steps, statuses };
+    }
+
+    it("reports its steps and the next map's load as a join's, and the match carries on", async () => {
+      const { onEnd, steps, statuses } = await changing();
+      expect(steps).toEqual(["started"]);
+      expect(statuses.at(-1)).toMatchObject({ stage: "connect", detail: "Changing map" });
+      IN.forEach((line) => fake.onLine(line));
+      await frameEnds();
+      expect(steps).toEqual(["started", "connected", "loaded"]);
+      expect(statuses.map((s) => s.progress.connect)).toEqual([0, 0.35, 0.6, 1]);
+      expect(statuses.at(-1)).toMatchObject({ stage: "playing", detail: "In game" });
+      expect(onEnd).not.toHaveBeenCalled();
+    });
+
+    it("can happen again on the map after", async () => {
+      const { onEnd, steps } = await changing();
+      IN.forEach((line) => fake.onLine(line));
+      leave();
+      fake.onLine("reconnecting...");
+      IN.forEach((line) => fake.onLine(line));
+      await frameEnds();
+      expect(steps).toEqual(["started", "connected", "loaded", "started", "connected", "loaded"]);
+      expect(onEnd).not.toHaveBeenCalled();
+    });
+
+    it("ends the match when the next map stops making progress", async () => {
+      try {
+        const { onEnd } = await changing(() => vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] }));
+        fake.onLine("BUILD 4271 SERVER (0 CRC)");
+        vi.advanceTimersByTime(STALL_MS - 1000);
+        expect(onEnd).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(2000);
+        expect(onEnd.mock.calls).toEqual([[CHANGE_STALLED]]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("ends the match when the server turns the reconnect down, even for a full server", async () => {
+      const { onEnd } = await changing();
+      fake.onLine(REFUSED);
+      fake.onLine(REFUSED);
+      expect(onEnd.mock.calls).toEqual([["The server is full."]]);
+      expect(fake.quit).toBe(1);
+    });
+
+    it("ends the match when the engine leaves the next map's server without a word", async () => {
+      const { onEnd } = await changing();
+      await frameEnds();
+      fake.onLine("BUILD 4271 SERVER (0 CRC)");
+      leave();
+      await frameEnds();
+      expect(onEnd.mock.calls).toEqual([["The connection to the server ended."]]);
+    });
+
+    it("ends the match when the server stops answering mid-change", async () => {
+      const { onEnd, steps } = await changing();
+      fake.onLine("Server connection timed out.");
+      expect(onEnd.mock.calls).toEqual([["The server stopped answering."]]);
+      expect(steps).toEqual(["started"]);
+    });
   });
 
   it("doesn't watch the joining engine's packets", async () => {

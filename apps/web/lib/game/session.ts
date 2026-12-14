@@ -58,6 +58,11 @@ export type JoinOptions = {
    * (engine/leaving); not once `signal` has aborted.
    */
   onEnd: (reason: string) => void;
+  /**
+   * The server changed map mid-match (MapChangeStep). The next map's load is reported through onStatus as a join's,
+   * from the connect stage on. A change that stalls, is turned down or drops ends the match (onEnd).
+   */
+  onMapChange?: (step: MapChangeStep) => void;
   onLine?: (line: string) => void;
   /** The engine started and hasn't connected yet: the moment to hook its HUD messages (see lib/game/match). */
   onStarted?: (booted: Booted) => void;
@@ -78,6 +83,15 @@ export type JoinSetup = {
 
 /** A player profile's secret for the admin plugin, and its password for a name and password admin (setup/profiles). */
 export type JoinAdmin = { key?: string; password?: string };
+
+/**
+ * A map change's steps: `started` as the engine leaves the map it was on to reconnect, `connected` once it reaches
+ * the server on the next map, `loaded` once it's in the match again.
+ */
+export type MapChangeStep = "started" | "connected" | "loaded";
+
+/** What a map change that stops making progress (JoinWatch) ends the match with. */
+export const CHANGE_STALLED = "The server stopped answering while changing map.";
 
 /** The address the engine connects to; the transport carries every packet to the one real server behind it. */
 const SERVER = { ip: [10, 0, 0, 1] as [number, number, number, number], port: 27015 };
@@ -174,18 +188,24 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   let running: Engine | undefined;
   let fatal: string | undefined;
   const failures = deferred<never>();
+  // In the match: from the first time in, through map changes, until it ends. A failure from then on ends it.
+  let playing = false;
+  // A map change under way, and its check for a stall.
+  let changing = false;
+  let changeWatch: ReturnType<typeof setInterval> | undefined;
   // A match ends once, for the first reason heard: a kick's line comes before the engine sends its disconnect.
   let ended = false;
   const end = (reason: string) => {
     if (ended || signal.aborted) return;
     ended = true;
+    clearInterval(changeWatch);
     opts.onEnd(reason);
   };
   const fail = (message: string) => {
     if (fatal) return;
     fatal = message;
     failures.reject(new Error(message));
-    if (status.stage === "playing") {
+    if (playing) {
       stopEngine(running);
       end(message);
     }
@@ -198,7 +218,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   const resources = new ResourceCheck();
   let loopReason: string | undefined;
   // A join gives up after a while without progress (connected, map loading, a file arriving): see JoinWatch. Each
-  // try at the server starts its own.
+  // try at the server starts its own, and so does each map change.
   let join = new JoinWatch(Date.now());
   const progressed = (step: JoinStep, connect: number, detail?: string) => {
     join.progress(step, Date.now());
@@ -206,6 +226,29 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     if (detail) status.detail = detail;
     emit();
   };
+
+  // A map change: the engine reconnects, and loads the next map as it joined the first, with the same lines.
+  const startChange = () => {
+    if (!playing || changing || ended) return;
+    changing = true;
+    join = new JoinWatch(Date.now());
+    status.progress.connect = 0;
+    status.detail = "Changing map";
+    emit();
+    opts.onMapChange?.("started");
+    changeWatch = setInterval(() => {
+      if (join.stalled(Date.now())) end(CHANGE_STALLED);
+    }, 1000);
+  };
+  const finishChange = () => {
+    changing = false;
+    clearInterval(changeWatch);
+    status.progress.connect = 1;
+    status.detail = "In game";
+    emit();
+    opts.onMapChange?.("loaded");
+  };
+  signal.addEventListener("abort", () => clearInterval(changeWatch), { once: true });
   // The engine reports some errors with alert(), which would block the page.
   const alert = window.alert;
   window.alert = (message?: unknown) => fail(String(message ?? "The game engine stopped."));
@@ -226,19 +269,25 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     if (event.kind === "error") fail(event.message);
     // The engine drops a refused connection without a word of its own. Xash3D FWGS sends the refusal twice: only the
     // try still waiting for its answer takes it. Full or busy passes, so the engine waits (ServerFull); else it ends.
+    // A map change turned down ends the match: the player held a slot, and the engine has left the server.
     else if (event.kind === "rejected") {
-      if (event.why === "other") fail(describeRejection(event.why, event.reason));
+      if (event.why === "other" || changing) fail(describeRejection(event.why, event.reason));
       else attempt?.refused.resolve(event.why);
     } else if (event.kind === "disconnected") {
-      if (status.stage === "playing") end(event.reason);
+      if (playing) end(event.reason);
       else if (attempt) fail(event.reason);
-    } else if (event.kind === "reconnecting") leaving.reconnect();
-    else if (event.kind === "connected") {
+    } else if (event.kind === "reconnecting") {
+      leaving.reconnect();
+      startChange();
+    } else if (event.kind === "connected") {
       progressed("connected", 0.35, "Connected, loading the map");
-      attempt?.connected.resolve();
+      if (changing) opts.onMapChange?.("connected");
+      else attempt?.connected.resolve();
     } else if (event.kind === "loading") progressed("loading", 0.6);
-    else if (event.kind === "ingame") attempt?.ingame.resolve();
-    else if (event.kind === "missing") resources.missingFile(event.name);
+    else if (event.kind === "ingame") {
+      if (changing) finishChange();
+      else attempt?.ingame.resolve();
+    } else if (event.kind === "missing") resources.missingFile(event.name);
     else if (event.kind === "downloaded") progressed("downloaded", 0.5, `Getting ${event.name} from the server`);
     else if (event.kind === "verifying") {
       progressed("verifying", 0.4, "Checking the server's files");
@@ -254,11 +303,11 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     sendto: ({ data }) => {
       const packet = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
       opts.transport.send(packet);
-      if (status.stage === "playing") leaving.sent(packet);
+      if (playing) leaving.sent(packet);
     },
   });
   opts.transport.onDatagram((d) => net.deliver(d, SERVER));
-  opts.transport.onClose((reason) => (status.stage === "playing" ? end(reason) : fail(reason)));
+  opts.transport.onClose((reason) => (playing ? end(reason) : fail(reason)));
 
   const modules: Partial<Record<EngineModuleName, Uint8Array>> = {};
   const fsReady = deferred<EngineFS>();
@@ -400,6 +449,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     status.progress.connect = 1;
     status.detail = "In game";
     emit();
+    playing = true;
     return engine;
   };
 
