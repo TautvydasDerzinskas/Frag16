@@ -99,6 +99,39 @@ describe("engine console", () => {
     });
   });
 
+  it("ends the match on a kick, saying why in the server's words", () => {
+    expect(classify('[07:01:02] You were kicked from the game with message: "Player idle"')).toEqual({
+      kind: "disconnected",
+      reason: "The server kicked you for being idle.",
+    });
+    expect(classify('You were kicked from the game with message: "Kicked by Rookie."')).toEqual({
+      kind: "disconnected",
+      reason: "Kicked by Rookie.",
+    });
+    expect(
+      classify(
+        'You were kicked from the game with message: "Your team voted you off. You can come back in 5 minutes."',
+      ),
+    ).toEqual({ kind: "disconnected", reason: "Your team voted you off. You can come back in 5 minutes." });
+    expect(classify('You were kicked from the game with message: "Server restarting"')).toEqual({
+      kind: "disconnected",
+      reason: "Server restarting.",
+    });
+    expect(classify("You were kicked from the game")).toEqual({
+      kind: "disconnected",
+      reason: "The server kicked you.",
+    });
+    // Another player's kick, told to everyone, and a player quoting one in chat, end nothing.
+    expect(classify('Rookie was kicked with message: "Player idle"')).toBeUndefined();
+    expect(classify('Rookie : You were kicked from the game with message: "lol"')).toBeUndefined();
+  });
+
+  it("tells a map change, where the engine reconnects, from leaving", () => {
+    expect(classify("reconnecting...")).toEqual({ kind: "reconnecting" });
+    expect(classify("[07:01:02] reconnecting...")).toEqual({ kind: "reconnecting" });
+    expect(classify("Rookie : reconnecting...")).toBeUndefined();
+  });
+
   it("ignores ordinary engine errors that don't stop a join", () => {
     expect(classify("[21:58:24] Error: hpk_maxsize is deprecated, use hpk_max_size")).toBeUndefined();
     expect(
