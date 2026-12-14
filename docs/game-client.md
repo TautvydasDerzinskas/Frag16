@@ -309,7 +309,7 @@ any server, because they read what the server already sends every client:
   health bit instead, on every HideWeapon the server sends and after each spawn, and no radar. A death's Health 0
   never reaches the game: cs16-client 0.1.2 opens its scoreboard whenever its health is 0, with no setting to stop it.
 - **Radar** (`match/radar.ts`, `overlay/Radar.tsx`; `design/hud-radar-map.html`, B for size, look and marks): ours in
-  place of the game's, whose Draw is switched off. A square in the top left, 168 HUD pixels (never more than 30% of the
+  place of the game's, whose Draw is switched off. A square in the top left, 140 HUD pixels (never more than 30% of the
   picture's height, for phones), turns with the camera, which it reads each frame from the client's exported `v_origin`
   and `v_angles` (`engine/view.ts`). Under its marks lies the map seen from above (`@frag16/protocol/radar`): our own
   render, toned down so the marks lead, with its mask letting the radar's dark glass show where there's no map; the game
@@ -319,7 +319,8 @@ any server, because they read what the server already sends every client:
   5-pixel dot in a white ring with a dark edge, an arrow up or down for one more than 128 units above or below, and for
   terrorists the bomb, dropped or planted (BombDrop; the game shows even the plant to terrorists alone), plus a red ring
   on whoever carries it. The server sends a teammate's position once a second while they move, so a dot glides from one
-  to the next. It reaches 1,500 units each way; anyone further sits dimmed on its edge. Free-for-all servers send every
+  to the next. It reaches 1,230 units each way, at the scale B chose (1,500 over 168 pixels) on the smaller square
+  players asked for; anyone further sits dimmed on its edge. Free-for-all servers send every
   position as 0,0,0, which is ignored. The marks and the picture are moved by transform alone, so nothing repaints per
   frame: the picture is one layer the compositor turns. A client without those exports keeps the game's radar. Its
   extras (`design/radar-extras.html`): carrying the bomb in a bomb zone, when the HUD's PLANT HERE flag shows (the c4

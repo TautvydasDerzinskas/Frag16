@@ -4,7 +4,8 @@
 // square's own pixels: tv(n) is n of the 168 across it. Only transforms and opacity animate.
 @use "kit" as *;
 
-// One of the radar's designed pixels, whatever size it is drawn at (lib/game/match/radar RADAR_SIDE).
+// One pixel of the TV as designed, on a square 168 across, whatever size the radar's square is drawn at (lib/game/match/
+// radar RADAR_SIDE is smaller now: the TV shrinks with it, as it does on a phone).
 @function tv($n) {
   @return calc($n * 100cqi / 168);
 }

@@ -785,12 +785,12 @@ $announce-widest: 290;
   }
 
   // In place of the game's radar (design/hud-radar-map.html, B for size, look and marks), turned with the camera
-  // (Radar.tsx): 168 pixels, reaching 1,500 units each way (lib/game/match/radar RADAR_SIDE), and never more than 30% of
+  // (Radar.tsx): 140 pixels, reaching 1,230 units each way (lib/game/match/radar RADAR_SIDE), and never more than 30% of
   // the picture's height, so a phone keeps room around it. Dusk green, or over a picture of the map in dark glass.
   .radar {
     position: relative;
-    inline-size: min(hud(168), 30cqh);
-    block-size: min(hud(168), 30cqh);
+    inline-size: min(hud(140), 30cqh);
+    block-size: min(hud(140), 30cqh);
     overflow: hidden;
     border-radius: hud(8);
     background: radial-gradient(circle at 50% 50%, rgb(90 110 70 / 55%), rgb(30 40 25 / 70%));

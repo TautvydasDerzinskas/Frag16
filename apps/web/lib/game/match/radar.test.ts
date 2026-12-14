@@ -6,6 +6,7 @@ import {
   GRID_UNITS,
   LEVEL_UNITS,
   markAt,
+  RADAR_MARGIN,
   RADAR_RANGE,
   RADAR_SIDE,
   radarGridView,
@@ -147,11 +148,16 @@ describe("the radar's map picture", () => {
 
   it("leaves a north-facing picture unturned, at RADAR_RANGE across the radar's reach", () => {
     const map = radarMapView({ x: 0, y: 0, z: 0, yaw: 90 }, dust2, RADAR_SIDE);
+    const perUnit = 63 / RADAR_RANGE; // a 140-pixel radar reaches 70 - 7 pixels from its centre
+    const px = (units: number) => `${Math.round(units * perUnit * 100) / 100}px`;
     expect(map.angle).toBe(0);
-    expect(map.width).toBeCloseTo(1536 * 3 * (77 / RADAR_RANGE), 6);
-    expect(map.transform).toBe(
-      `translate(84px, 84px) rotate(0deg) translate(${Math.round(-(2624 / 3) * 3 * (77 / 1500) * 100) / 100}px, ${Math.round(-(3840 / 3) * 3 * (77 / 1500) * 100) / 100}px)`,
-    );
+    expect(map.width).toBeCloseTo(1536 * 3 * perUnit, 6);
+    expect(map.transform).toBe(`translate(70px, 70px) rotate(0deg) translate(${px(-2624)}, ${px(-3840)})`);
+  });
+
+  it("draws the map at the scale its design chose, on the smaller square", () => {
+    // design/hud-radar-map.html, B: 1,500 units over the 77 pixels from a 168-pixel radar's centre to its reach.
+    expect(RADAR_RANGE / (RADAR_SIDE / 2 - RADAR_MARGIN)).toBeCloseTo(1500 / 77, 1);
   });
 });
 
@@ -196,7 +202,8 @@ describe("the radar's survey grid", () => {
         for (const [x, y] of [
           [view.x, view.y],
           [view.x + 700, view.y - 300],
-          [view.x - 1200, view.y + 900],
+          // RADAR_RANGE away: as far as the radar reaches, whichever way it faces.
+          [view.x - RADAR_RANGE * 0.8, view.y + RADAR_RANGE * 0.6],
         ] as const) {
           const spot = radarSpot(view, at(x, y));
           const drawn = transformed(grid.transform, onGrid(view, side, x, y));

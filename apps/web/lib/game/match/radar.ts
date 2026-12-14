@@ -27,11 +27,12 @@ export type Radar = {
 export const EMPTY_RADAR: Radar = { marks: {}, bomb: null, planted: null, blast: null };
 /**
  * Map units from the centre to the radar's side. The game's own radar reaches 2,000; under a picture of the map that
- * shows it too small to read, so ours reaches less, over a bigger square (RADAR_SIDE).
+ * shows it too small to read, so ours reaches less, over a bigger square (RADAR_SIDE). The map is drawn at the scale
+ * design/hud-radar-map.html chose (B: 1,500 units over 168 pixels), on the smaller square players asked for after.
  */
-export const RADAR_RANGE = 1500;
+export const RADAR_RANGE = 1230;
 /** The radar's side, and the margin marks keep from it, in the HUD's designed pixels, as .radar has them. */
-export const RADAR_SIDE = 168;
+export const RADAR_SIDE = 140;
 export const RADAR_MARGIN = 7;
 /** A teammate this much higher or lower shows as an arrow up or down instead of a dot, as in the game's radar. */
 export const LEVEL_UNITS = 128;
