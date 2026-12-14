@@ -63,3 +63,12 @@ export async function countPlayers(get: Get, place: JoinPlace, signal: AbortSign
   const { players, slots, map } = load.server;
   return { players, slots, map };
 }
+
+/** Where the site's Downloads page is, for the Esc menu's word about the desktop app. */
+export const DOWNLOADS = "/downloads/";
+
+/**
+ * The link the Esc menu's Copy invite link copies: this page, at `page` (its address without query or hash), for the
+ * server at `address`. Anyone opening it joins the same server.
+ */
+export const inviteLink = (page: string, address: string): string => `${page}?server=${address}`;

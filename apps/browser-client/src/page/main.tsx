@@ -11,7 +11,7 @@ import { socketBridge } from "@/lib/game/transport/socketBridge";
 import { contentReader, downloadSocket } from "../../../client/src/renderer/downloads";
 import { leaveNote } from "../../../play/src/page/back";
 import { Offline } from "../../../play/src/page/Offline";
-import { countPlayers, joinPlace, loadServer, SERVICE_META } from "./join";
+import { countPlayers, DOWNLOADS, inviteLink, joinPlace, loadServer, SERVICE_META } from "./join";
 
 const SERVERS = "/servers/";
 const exit = { href: SERVERS, label: "Back to servers" };
@@ -76,6 +76,7 @@ else {
         setup={{ book }}
         pictures="/maps"
         builds={{ base: new URL("build/", location.href).href, ...FRAG16_BUILDS }}
+        menu={{ invite: inviteLink(location.origin + location.pathname, place.address), appHref: DOWNLOADS }}
       />,
     );
   }
