@@ -309,6 +309,9 @@ any server, because they read what the server already sends every client:
   with the ring, and "+35 XP · Kill · Headshot" shows beside the count (red for XP lost; gold, with the level badge
   popping, for a level). Frag16 Server turns on War3FT's kill XP lines (`wc3_show_kill_obj`). While dead the panel shows the
   player watched, so the lines stay in the chat then.
+- **War3FT's race info** (`match/war3.ts` isWar3RaceInfo): the race, "Level 0" and a line per skill, which War3FT
+  shows in the middle of the screen for 8 seconds at every spawn and for `/level`, never reaches the game's HUD. The
+  panel shows the race and level, and War3FT's skills menu the skills.
 - **Chat box** (`match/chatBox.ts`, `overlay/Chat.tsx`): Y says to everyone and U to the team, in a box under our
   chat lines in the bottom-left stack, in place of the game's own "say:" line, which it drew small and faint at the
   top of the screen. It opens over any screen. While it's open it has the keyboard (key ups still reach the game, so a
@@ -362,6 +365,11 @@ What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl
   with colours and sharpening) took the fight below at native resolution on a Retina screen with Best from 98–104 to
   77 frames a second, two runs each, and frames slower than a 60 Hz refresh from 14–71 to 297–324. So the setup
   doesn't offer them (design/picture-settings.html). Brightness is the engine's own and costs nothing per frame.
+- **The game's HUD that's left costs nothing measurable.** With our HUD hooked in as in a game (the game's health,
+  armour, radar, money, clock, kill feed, chat and status line off), the fight below at native resolution on a Retina
+  screen with Best ran at 118 and 119 frames a second; with the whole engine HUD off as well (`hud_draw 0`), at 116 and
+  114. The engine's full HUD took the same fight to 104: the parts ours replaces were most of its cost. Replacing the
+  ammunition counter or the crosshair would be for looks, not speed.
 - **No GPU error checks** (`gl_check_errors 0`, at every join): the renderer calls `glGetError` around each pass of
   every scene, ten times a frame, and in Chrome each call waits for the GPU process to finish all it was given. A
   fight gives it more, so the waits grew with the fight.
