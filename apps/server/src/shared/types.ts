@@ -1,6 +1,6 @@
 // Types shared by the main process, the preload bridge and the renderer.
 import type { GameMode } from './modes.ts'
-import type { ShownRelease } from './releases.ts'
+import type { ShownRelease } from '../../../../packages/protocol/src/releases.ts'
 
 /**
  * Each plugin's settings, by plugin and then setting, as the IDs of the chosen values: `{ war3ft: { xp: 'saved' } }`.

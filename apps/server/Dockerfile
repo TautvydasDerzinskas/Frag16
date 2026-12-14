@@ -56,8 +56,10 @@ COPY apps/server/package.json apps/server/package-lock.json ./
 RUN ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund
 COPY apps/server/scripts scripts
 COPY apps/server/src src
-# The map lists, which the server shares with frag16.com.
-COPY packages/protocol/src/maps.ts /repo/packages/protocol/src/maps.ts
+# The map lists, which the server shares with frag16.com, and the releases and GitHub's answer, which it shares with
+# the game client.
+COPY packages/protocol/src/maps.ts packages/protocol/src/releases.ts packages/protocol/src/changelog.ts \
+  packages/protocol/src/githubReleases.ts /repo/packages/protocol/src/
 RUN npm run build:web
 
 # The play page (apps/play): the web client's game screen and the server side behind it, with the engine's files from

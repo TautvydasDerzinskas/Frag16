@@ -2,7 +2,7 @@
 // at the end of the status bar, and the Updates drawer both open, over the dock, or as a bottom sheet on a phone.
 // The main process asks GitHub (main/updates.ts); this only shows its answer, and tells it when the notes were read.
 // A server's page and the Docker page's list of servers both have it, each with its own source of the answer.
-import { RELEASES_PAGE, type ShownRelease } from '../../shared/releases.ts'
+import { RELEASES_PAGE, type ShownRelease } from '../../../../../packages/protocol/src/releases.ts'
 import type { Updates } from '../../shared/types.ts'
 import { $, copyText, element, errorMessage, icon } from '../dom.ts'
 import { notify } from '../notify.ts'

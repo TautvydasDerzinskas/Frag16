@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test, { after } from 'node:test'
 import { createController } from '../src/main/controller.ts'
-import { askGitHub, createUpdates, parseStored, RECHECK, type UpdatesHost } from '../src/main/updates.ts'
+import { createUpdates, parseStored, RECHECK, type UpdatesHost } from '../src/main/updates.ts'
 import type { Updates } from '../src/shared/types.ts'
 
 const REPO = 'https://github.com/TautvydasDerzinskas/Frag16'
@@ -58,49 +58,6 @@ const folder = () => {
 }
 after(() => {
   for (const dir of folders) fs.rmSync(dir, { recursive: true, force: true })
-})
-
-test('GitHub is asked for the releases as its API asks, and its answer read', async () => {
-  const { calls, fetcher } = fakeFetch(releases('0.3.0', '0.3.1'))
-  const answer = await askGitHub(API, { version: '0.3.0', etag: null, fetcher })
-  assert.equal(answer.kind, 'releases')
-  assert.deepEqual(answer.kind === 'releases' && answer.releases.map(release => release.version), ['0.3.1', '0.3.0'])
-  assert.equal(answer.kind === 'releases' && answer.etag, 'W/"0.3.0,0.3.1"')
-  assert.equal(calls[0]?.url, API)
-  assert.deepEqual(calls[0]?.headers, {
-    Accept: 'application/vnd.github+json',
-    'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'Frag16-Server/0.3.0'
-  })
-})
-
-test('asking again with the last tag costs nothing when nothing changed', async () => {
-  const { calls, fetcher } = fakeFetch(status(304))
-  assert.deepEqual(await askGitHub(API, { version: '0.3.0', etag: 'W/"abc"', fetcher }), { kind: 'unchanged' })
-  assert.equal(calls[0]?.headers['If-None-Match'], 'W/"abc"')
-})
-
-test('no network, an error, a limit reached or an answer that is not releases is a failed check', async () => {
-  const answers = [
-    offline,
-    status(500),
-    status(403),
-    () => new Response('not JSON', { status: 200 }),
-    () => new Response('{"message":"Not Found"}', { status: 200 }),
-    () => new Response('x'.repeat(3 * 1024 * 1024), { status: 200 })
-  ]
-  for (const answer of answers) {
-    const { fetcher } = fakeFetch(answer)
-    assert.deepEqual(await askGitHub(API, { version: '0.3.0', etag: null, fetcher }), { kind: 'failed' })
-  }
-  // GitHub that never answers.
-  const silent = (_: string | URL | Request, init?: RequestInit) =>
-    new Promise<Response>((_resolve, reject) => {
-      init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
-    })
-  assert.deepEqual(await askGitHub(API, { version: '0.3.0', etag: null, fetcher: silent, timeout: 10 }), {
-    kind: 'failed'
-  })
 })
 
 test('updates.json keeps whatever of it is sound', () => {

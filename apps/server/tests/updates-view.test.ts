@@ -12,7 +12,7 @@ import {
   releaseTag,
   sortedNotes
 } from '../src/renderer/updates-view.ts'
-import type { Release } from '../src/shared/releases.ts'
+import type { Release } from '../../../packages/protocol/src/releases.ts'
 import type { Updates } from '../src/shared/types.ts'
 
 const REPO = 'https://github.com/TautvydasDerzinskas/Frag16'

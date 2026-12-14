@@ -3,28 +3,32 @@
 // an update is out and what's new. A server offline or on a LAN gets no answer, which is "couldn't check", and still
 // shows the notes it read before. The window never reaches GitHub itself.
 import fs from 'node:fs'
+import { askGitHub } from '../../../../packages/protocol/src/githubReleases.ts'
 import {
   checkForUpdate,
   downloadFor,
   firstSeen,
+  type Installers,
   markSeen,
   newestFirst,
   parseRelease,
   type Release,
   releaseVersion,
   whatsNew
-} from '../shared/releases.ts'
+} from '../../../../packages/protocol/src/releases.ts'
 import type { Install, Updates } from '../shared/types.ts'
-import { releasesFromGitHub } from './github.ts'
 
 /** How often it asks: well under GitHub's 60 requests an hour for each address that doesn't sign in. */
 export const CHECK_HOURS = 6
-/** How long it waits for GitHub before it calls the check failed, in milliseconds. */
-export const TIMEOUT = 10_000
 /** A "Check now" asks GitHub at most this often, in milliseconds. */
 export const RECHECK = 60_000
-/** Bigger than any answer for ten releases. */
-const MAX_ANSWER = 2 * 1024 * 1024
+
+/** Frag16 Server's installers on every release (package.json's artifactName), by system. */
+const INSTALLERS: Installers = {
+  'darwin-arm64': { name: 'frag16-server-macos-arm64.dmg', system: 'macOS' },
+  'win32-x64': { name: 'frag16-server-windows-x64.exe', system: 'Windows' },
+  'linux-x64': { name: 'frag16-server-linux-x64.AppImage', system: 'Linux' }
+}
 
 /** What updates.json keeps: the newest release seen, and GitHub's last answer. */
 export type Stored = {
@@ -62,43 +66,6 @@ function read(file: string): Stored {
 function write(file: string, stored: Stored): void {
   fs.writeFileSync(file + '.tmp', JSON.stringify(stored, null, 2), { mode: 0o600 })
   fs.renameSync(file + '.tmp', file)
-}
-
-/** What GitHub said: releases, nothing new since the tag sent, or nothing usable. */
-export type Answer =
-  | { kind: 'releases'; releases: Release[]; etag: string | null }
-  | { kind: 'unchanged' }
-  | { kind: 'failed' }
-
-/** Asks GitHub for the releases. Any failure, from no network to an answer that isn't releases, is `failed`. */
-export async function askGitHub(
-  url: string,
-  {
-    version,
-    etag,
-    fetcher = fetch,
-    timeout = TIMEOUT
-  }: { version: string; etag: string | null; fetcher?: typeof fetch; timeout?: number }
-): Promise<Answer> {
-  try {
-    const response = await fetcher(url, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        // GitHub turns away requests without one.
-        'User-Agent': `Frag16-Server/${version.slice(0, 32)}`,
-        ...(etag ? { 'If-None-Match': etag } : {})
-      },
-      signal: AbortSignal.timeout(timeout)
-    })
-    if (response.status === 304) return { kind: 'unchanged' }
-    if (response.status !== 200) return { kind: 'failed' }
-    const body = await response.text()
-    const releases = body.length <= MAX_ANSWER ? releasesFromGitHub(JSON.parse(body)) : null
-    return releases ? { kind: 'releases', releases, etag: response.headers.get('etag') } : { kind: 'failed' }
-  } catch {
-    return { kind: 'failed' }
-  }
 }
 
 export type UpdatesHost = {
@@ -151,7 +118,8 @@ export function createUpdates(host: UpdatesHost) {
     asked = now()
     host.changed()
     const answer = await askGitHub(host.url, {
-      version: host.version,
+      // GitHub turns away requests without one.
+      userAgent: `Frag16-Server/${host.version.slice(0, 32)}`,
       etag: stored.releases.length ? stored.etag : null,
       fetcher: host.fetcher
     })
@@ -187,7 +155,7 @@ export function createUpdates(host: UpdatesHost) {
       checkedAt: stored.checkedAt,
       download:
         host.install === 'desktop' && newest
-          ? downloadFor(newest, host.platform ?? process.platform, host.arch ?? process.arch)
+          ? downloadFor(newest, host.platform ?? process.platform, host.arch ?? process.arch, INSTALLERS)
           : null,
       releases: shown.releases,
       unread: shown.unread
