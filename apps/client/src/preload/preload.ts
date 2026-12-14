@@ -50,6 +50,11 @@ const api: ClientApi = {
   app: {
     quit: () => ipcRenderer.send(SEND.appQuit),
   },
+  updates: {
+    view: () => invoke(INVOKE.updatesView),
+    check: () => invoke(INVOKE.updatesCheck),
+    onChange: subscribe(EVENTS.updates),
+  },
 };
 
 contextBridge.exposeInMainWorld("frag16", api);

@@ -168,6 +168,14 @@ has how it's built and run.
   `frag16.client.pinned`, at most 50, and still asked for their ping when the list no longer has them), then by ping;
   the picked server's map fills the window behind, with **Join**. A frag16:// link opened mid-match asks before it
   leaves the match (`src/renderer/launcher`).
+- **Updates** (`design/client-updates.html`, option A): the version in the launcher's top right turns amber when a
+  newer version is out and opens an Updates drawer: the installer for this computer, how to install it over this one,
+  and What's new. The main process asks GitHub's releases when it starts and every 6 hours, never during a match's
+  page, and keeps the answer in `updates.json` (`src/main/updates.ts`). Only releases that change the game count: a
+  release whose notes are all Frag16 Server's or the site's builds a new client too, but isn't shown
+  (`src/shared/updates.ts`, `GAME_SCOPES`). Download opens the installer in the browser; updating in place would need
+  a Developer ID signature on macOS. The release code (versions, GitHub's answer, what was seen) is Frag16 Server's,
+  shared in `packages/protocol` (`releases.ts`, `githubReleases.ts`, `changelog.ts`).
 
 ## Web play on frag16.com (`apps/browser-client`)
 

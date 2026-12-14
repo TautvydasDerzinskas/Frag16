@@ -1,7 +1,13 @@
 // What the version check and What's new say (design/server-updates.html, option C): the status bar's version cell,
 // the Updates drawer's card and how to update on this install, and each release's line. Pure, so it's tested
 // without a window; panels/updates.ts puts it on the page.
-import { NOTE_KINDS, type NoteKind, type ReleaseNote, releaseVersion, type ShownRelease } from '../shared/releases.ts'
+import {
+  NOTE_KINDS,
+  type NoteKind,
+  type ReleaseNote,
+  releaseVersion,
+  type ShownRelease
+} from '../../../../packages/protocol/src/releases.ts'
 import type { Updates } from '../shared/types.ts'
 
 /** A lamp's colour: green up to date, amber an update or a check under way, grey for no answer or no version. */

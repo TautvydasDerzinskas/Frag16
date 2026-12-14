@@ -13,6 +13,8 @@ export type ClientPaths = {
   /** Each server's own files, one folder per address (serverFolder), each laid out as cstrike/. */
   servers: string;
   settings: string;
+  /** The version check's last answer from GitHub (updates.ts). */
+  updates: string;
 };
 
 export const clientPaths = (root: string): ClientPaths => ({
@@ -22,6 +24,7 @@ export const clientPaths = (root: string): ClientPaths => ({
   mapPack: join(root, "map-pack"),
   servers: join(root, "servers"),
   settings: join(root, "client.json"),
+  updates: join(root, "updates.json"),
 });
 
 /**

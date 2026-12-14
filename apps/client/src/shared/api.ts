@@ -5,8 +5,9 @@ import type { ListedServer } from "@frag16/protocol";
 import type { Probe, ProbedPlayer } from "../main/a2s";
 import type { GameFilesStatus } from "../main/game-files";
 import type { SyncProgress } from "../main/server-files";
+import type { ClientUpdates } from "./updates";
 
-export type { GameFilesStatus, ListedServer, Probe, ProbedPlayer, SyncProgress };
+export type { ClientUpdates, GameFilesStatus, ListedServer, Probe, ProbedPlayer, SyncProgress };
 
 /** frag16.com's list as the client last fetched it. */
 export type ServerListView = {
@@ -77,6 +78,13 @@ export type ClientApi = {
     /** Quits Frag16, from the game's Esc menu. */
     quit(): void;
   };
+  /** Whether a newer release changes the game, as the main process last heard from GitHub (main/updates.ts). */
+  updates: {
+    view(): Promise<ClientUpdates>;
+    /** Asks GitHub now, unless it was asked in the last minute. */
+    check(): Promise<ClientUpdates>;
+    onChange: Subscribe<[ClientUpdates]>;
+  };
 };
 
 /** The channels the window invokes, each answered once. */
@@ -91,6 +99,8 @@ export const INVOKE = {
   linksTake: "links:take",
   gamePrepare: "game:prepare",
   gameOpen: "game:open",
+  updatesView: "updates:view",
+  updatesCheck: "updates:check",
 } as const;
 
 /** The channels the window sends on, unanswered. */
@@ -103,6 +113,7 @@ export const EVENTS = {
   prepare: "game:prepare-progress",
   datagram: "game:datagram",
   closed: "game:closed",
+  updates: "updates:changed",
 } as const;
 
 /** An invoke's answer: the result, or the error's message, so the window sees why without Electron's wrapping. */

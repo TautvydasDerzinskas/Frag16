@@ -14,16 +14,19 @@ import {
   protocol,
   shell,
 } from "electron";
+import { GITHUB_RELEASES } from "@frag16/protocol/githubReleases";
 import { hasGameData } from "../../../server/src/main/game-folder.ts";
 import { type Answer, EVENTS, INVOKE, SEND } from "../shared/api";
 import { createGameFiles, type GameFilesStatus, steamGameFolders } from "./game-files";
 import { createClientHost } from "./host";
 import { formatAddress, linkInArgs, parseAddress, parseLink, SCHEME } from "./link";
 import { createLinks } from "./links";
+import { outsideLink } from "./outside";
 import { clientPaths } from "./paths";
 import { APP_ORIGIN, APP_SCHEME, createAppScheme, isGamePage } from "./scheme";
 import { createServerList } from "./servers";
 import { loadSettings, saveSettings } from "./settings";
+import { createUpdates } from "./updates";
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -70,6 +73,17 @@ const host = createClientHost({
 const links = createLinks({
   datagram: (id, datagram) => send(EVENTS.datagram, id, datagram),
   closed: (id, reason) => send(EVENTS.closed, id, reason),
+});
+// Whether a newer release changes the game: asked of GitHub here, shown in the launcher.
+const updates = createUpdates({
+  file: paths.updates,
+  version: app.getVersion(),
+  url: GITHUB_RELEASES,
+  platform: process.platform,
+  arch: process.arch,
+  fetcher: (input, init) => net.fetch(input instanceof URL ? input.href : input, init),
+  busy: () => win !== undefined && !win.isDestroyed() && isGamePage(win.webContents.getURL()),
+  changed: (view) => send(EVENTS.updates, view),
 });
 
 function linkFrom(argv: readonly string[]): string | null {
@@ -131,6 +145,8 @@ async function chooseGameFolder(): Promise<GameFilesStatus> {
 
 function wire(): void {
   handle(INVOKE.gameFilesStatus, () => gameFiles.status());
+  handle(INVOKE.updatesView, () => updates.view());
+  handle(INVOKE.updatesCheck, () => updates.check());
   handle(INVOKE.gameFilesInstall, () => gameFiles.install());
   handle(INVOKE.gameFilesStop, () => gameFiles.stop());
   handle(INVOKE.gameFilesChoose, chooseGameFolder);
@@ -161,16 +177,6 @@ function wire(): void {
   ipcMain.on(SEND.appQuit, (event) => {
     if (fromWindow(event)) app.quit();
   });
-}
-
-/** Pages the window may open in the browser: frag16.com's own. */
-function outsideLink(url: string): string | undefined {
-  try {
-    const { protocol: scheme, hostname } = new URL(url);
-    return scheme === "https:" && (hostname === "frag16.com" || hostname.endsWith(".frag16.com")) ? url : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /**
@@ -222,7 +228,11 @@ async function openWindow(): Promise<void> {
   // The game page plays full screen, and stays so: the player leaves it through the game's menu, back to the launcher,
   // which has its window back. The window is full screen rather than the page, so Esc is always the game's (it opens
   // the game's menu) and holding it leaves nothing.
-  contents.on("did-navigate", (_event, url) => win?.setFullScreen(isGamePage(url)));
+  contents.on("did-navigate", (_event, url) => {
+    win?.setFullScreen(isGamePage(url));
+    // Back in the launcher: a version check that came due during the match runs now.
+    if (!isGamePage(url)) updates.whenDue();
+  });
   win.on("leave-full-screen", () => {
     if (win && isGamePage(contents.getURL())) win.setFullScreen(true);
   });
@@ -268,11 +278,13 @@ else {
   });
   app.on("before-quit", () => {
     links.closeAll();
+    updates.stop();
     void gameFiles.stop();
   });
   void app.whenReady().then(() => {
     protocol.handle(APP_SCHEME, createAppScheme({ ui: path.join(dist, "ui"), content: (name) => host.content(name) }));
     wire();
+    updates.start();
     return openWindow();
   });
 }

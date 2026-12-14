@@ -7,7 +7,9 @@
     ".": "./src/index.ts",
     "./maps": "./src/maps.ts",
     "./mapKind": "./src/mapKind.ts",
-    "./radar": "./src/radar.ts"
+    "./radar": "./src/radar.ts",
+    "./releases": "./src/releases.ts",
+    "./githubReleases": "./src/githubReleases.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

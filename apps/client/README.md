@@ -45,7 +45,7 @@ them for every release of Frag16 Server, under the same version (`.github/workfl
 
 | Path | What |
 |---|---|
-| `src/main` | The main process: game files, the server list and probes, a join's files and content, UDP links, `app://` |
+| `src/main` | The main process: game files, the server list and probes, a join's files and content, UDP links, `app://`, the update check |
 | `src/preload` | The sandboxed preload: `window.frag16` (`src/shared/api.ts`) |
 | `src/renderer` | The pages: the launcher (`index.html`) and the game page (`game.html`) |
 | `scripts/build.ts` | Bundles everything into `dist/`, with the engine, the client build and the map pictures |

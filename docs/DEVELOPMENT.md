@@ -89,10 +89,12 @@ installers for the same three systems (`frag16-client-windows-x64.exe`, `frag16-
 publishes the release. Commits that make no release publish no image,
 so `latest` stays on the newest release. The installers keep the same file names on every release
 (`frag16-server-windows-x64.exe` and so on), so the README's `releases/latest/download/` links always fetch the
-newest. The server app's version check reads the published releases from GitHub's API and shows their notes in its
-Updates drawer (`apps/server/src/main/updates.ts`), so a release's notes are what hosts read there: the subjects of
-its `feat`, `fix`, `perf` and `revert` commits and its breaking changes, as semantic-release writes them. Renaming a
-release on GitHub gives it a headline there. The site and its services aren't versioned yet. A manual CI run with
+newest. Both desktop apps' version checks read the published releases from GitHub's API and show their notes in an
+Updates drawer (`apps/server/src/main/updates.ts`, `apps/client/src/main/updates.ts`, both on
+`packages/protocol/src/githubReleases.ts`), so a release's notes are what hosts and players read there: the subjects of
+its `feat`, `fix`, `perf` and `revert` commits and its breaking changes, as semantic-release writes them. The game
+client shows only the notes scoped to the game (`client`, `game`, `web`, `content`, `protocol`, `theme`, `maps`, or
+none), and skips a release that has none. Renaming a release on GitHub gives it a headline there. The site and its services aren't versioned yet. A manual CI run with
 **desktop** ticked builds the apps and the game client from any branch without releasing them.
 
 ## The server list
