@@ -1,6 +1,6 @@
 // One-time setup for a fresh clone, safe to run again: installs dependencies for the web platform and Frag16 Server,
-// creates .env, links the CS 1.6 game data, downloads the pinned web client build and migrates the database when
-// one is reachable. Uses only Node's standard library, so it runs before anything is installed.
+// creates .env, links the CS 1.6 game data and downloads the pinned web client build. Uses only Node's standard
+// library, so it runs before anything is installed.
 //
 //   npm run setup
 //   npm run setup -- --game-data "/path/to/Half-Life"   folder holding valve/ and cstrike/
@@ -99,17 +99,8 @@ if (args.includes("--amxx")) {
   );
 }
 
-// 7. Database: migrate when Postgres is reachable.
-step("Database");
-if (!run("npm", ["run", "db:migrate"])) {
-  notes.push(
-    "Postgres or Redis isn't reachable yet. Start them (`docker compose up -d`, or local installs with a database named frag16_dev), then run `npm run db:migrate`.",
-  );
-}
-
 console.log("\n== Done");
 for (const note of notes) console.log(`- ${note}`);
 console.log(`
-Web platform:  npm run dev:gateway, npm run dev:worker, npm run dev:web   (http://localhost:3000)
 Frag16 Server app:   npm run server
-Web client:    npm run dev:content, npm run dev:server, npm run dev:bridge, then http://localhost:3000/dev/engine?connect=1`);
+Web client:    npm run dev:content, npm run dev:server, npm run dev:bridge and npm run dev:web, then http://localhost:3000/dev/play`);

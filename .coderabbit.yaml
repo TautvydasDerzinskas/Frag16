@@ -26,7 +26,6 @@ reviews:
   path_filters:
     # Generated or tool-owned files
     - "!**/package-lock.json"
-    - "!packages/db/drizzle/meta/**"
     - "!packages/protocol/json-schema/**"
     # Design option pages: one-off HTML mock-ups with embedded images and fonts, not product code.
     - "!design/**"
@@ -61,32 +60,10 @@ reviews:
 
     - path: "apps/web/**"
       instructions: |
-        Next.js 16 App Router with React 19 and server actions. Public pages (server list, clans, leaderboards) are
-        server-rendered for search engines. Check server actions and route handlers for missing authentication or
-        authorisation (one user must not change another's nick, clan, pins or friends), input not validated with
-        the shared Zod schemas, and secrets or server-only modules reaching client components. The in-browser game
-        client (components and lib/game) runs the Xash3D WebAssembly engine: flag work that blocks the main thread
-        while the game runs and memory that is held twice (game files are written straight into the engine's file
-        system).
-
-    - path: "apps/gateway/**"
-      instructions: |
-        Fastify API that Frag16 Server hosts call. Treat every host as untrusted: check that each request is authenticated
-        to its own server, validated with packages/protocol schemas before use, rate limited, and that round
-        reports stay idempotent (serverId, sessionId, seq). Flag anything that lets one host write another host's
-        server or players' stats.
-
-    - path: "apps/worker/**"
-      instructions: |
-        Applies round stats from Redis Streams to Postgres in batches with at-least-once delivery. Flag anything that
-        can count a round twice, lose a round when a batch fails part-way, or acknowledge a stream entry before its
-        data is committed.
-
-    - path: "packages/db/**"
-      instructions: |
-        Drizzle schema and SQL migrations. Flag destructive or data-losing migrations (dropped columns or tables,
-        type narrowing, NOT NULL without a default on existing tables) and schema changes without a matching
-        migration.
+        The in-browser game client (components/game and lib/game), which Frag16 Server's play page (apps/play)
+        builds, and its development pages on Next.js 16 with React 19. The client runs the Xash3D WebAssembly
+        engine: flag work that blocks the main thread while the game runs and memory that is held twice (game files
+        are written straight into the engine's file system).
 
     - path: "packages/protocol/**"
       instructions: |

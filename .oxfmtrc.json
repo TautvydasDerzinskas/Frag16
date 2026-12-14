@@ -8,7 +8,6 @@
     "**/*.html",
     "apps/server/native/**",
     "apps/server/build/**",
-    "packages/db/drizzle/**",
     "packages/protocol/json-schema/**"
   ],
   "overrides": [
