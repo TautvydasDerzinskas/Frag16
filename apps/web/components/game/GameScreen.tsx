@@ -1,8 +1,9 @@
 "use client";
 
 // The game screen (design C): the game fills the window; a loading view covers it until we're in the match, and again
-// while the server changes map. Esc opens a small pause bar instead of the engine's own menu. A full server offers
-// Keep trying, which waits for a slot in the engine already running (design/join-full-server.html, option A).
+// while the server changes map. Esc opens a small pause bar instead of the engine's own menu, in full screen too where
+// the browser lets the page keep Esc; where it doesn't, leaving full screen opens the bar (lib/game/fullscreen). A full
+// server offers Keep trying, which waits for a slot in the engine already running (design/join-full-server.html, A).
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -10,11 +11,14 @@ import { adminKey } from "@/lib/game/adminKey";
 import { keepGuns, readGuns } from "@/lib/game/csdmGuns";
 import type { Loadout } from "@/lib/game/match/csdm";
 import { type Engine, stopEngine } from "@/lib/game/engine/boot";
+import { freeMouse } from "@/lib/game/engine/pointerLock";
+import { pageFullscreen, toggleFullscreen } from "@/lib/game/fullscreen";
+import { pauseEsc } from "@/lib/game/match/keys";
 import { attachMatch, type MatchLink } from "@/lib/game/match/attach";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { type Chime, prepareChime } from "@/lib/game/chime";
-import { holdKey, type MapWatch, watchNextMap } from "@/lib/game/mapChange";
+import { holdEsc, holdKey, type MapWatch, watchNextMap } from "@/lib/game/mapChange";
 import {
   describe,
   type JoinAdmin,
@@ -31,7 +35,7 @@ import type { SlotCount, WaitStatus } from "@/lib/game/slotWait";
 import { openTransport, type BridgeTarget } from "@/lib/game/transport/open";
 import { titleUntilSeen, waitTitle } from "@/lib/game/waitView";
 import { LogoIcon } from "../Icons";
-import { FullscreenButton, toggleFullscreen } from "./FullscreenButton";
+import { FullscreenButton, useIsFullscreen } from "./FullscreenButton";
 import { FullServerWindow } from "./FullServerWindow";
 import { LoadingView, MapBackdrop } from "./LoadingView";
 import { radarOf } from "./mapArt";
@@ -117,6 +121,23 @@ function AdminMenuButton({ store, onOpen }: { store: MatchStore; onOpen: () => v
   return (
     <button type="button" className="btn" onClick={onOpen} aria-keyshortcuts="F2" title="F2">
       Admin menu
+    </button>
+  );
+}
+
+/** The pause bar's way into full screen, and out of it: holding Esc leaves too, where the page keeps Esc. */
+function FullscreenToggle() {
+  const full = useIsFullscreen();
+  const keys = full && pageFullscreen().locksEsc ? "Alt+Enter, or hold Esc" : "Alt+Enter";
+  return (
+    <button
+      type="button"
+      className="btn"
+      onClick={() => void toggleFullscreen()}
+      aria-keyshortcuts="Alt+Enter"
+      title={keys}
+    >
+      {full ? "Exit full screen" : "Full screen"}
     </button>
   );
 }
@@ -327,19 +348,45 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
     else document.title = base;
   }, [phase.kind, arrived]);
 
-  // Esc pauses (the browser releases the mouse on its own); the engine never sees it. With our in-game screens on,
-  // their key handler does this, since Esc first closes a screen of ours.
+  // Esc pauses; the engine never sees it. With our in-game screens on, their key handler does this, since Esc first
+  // closes a screen of ours.
   useEffect(() => {
     if (match) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || phase.kind !== "playing") return;
+      const esc = pauseEsc(e.code, e.type, e.repeat);
+      if (!esc || phase.kind !== "playing") return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      setPaused((p) => !p);
+      if (esc === "toggle") setPaused((p) => !p);
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
   }, [match, phase.kind]);
+
+  // Full screen ended without our Full screen button or Alt+Enter: by Esc where the browser keeps it, or by holding it
+  // down where it doesn't. The player was after a menu, or on their way out: the pause bar has both.
+  useEffect(() => {
+    if (phase.kind !== "playing") return;
+    return pageFullscreen().onLeave((ours) => {
+      if (!ours) setPaused(true);
+    });
+  }, [phase.kind]);
+
+  // The pause bar is clicked: the mouse comes free. Esc frees it on its own, except where the page keeps Esc.
+  useEffect(() => {
+    if (paused) freeMouse(document);
+  }, [paused]);
+
+  // While the first map loads, Esc never reaches the engine, where it would open the engine's own menu.
+  useEffect(() => {
+    if (phase.kind !== "loading" || !ready) return;
+    window.addEventListener("keydown", holdEsc, { capture: true });
+    window.addEventListener("keypress", holdEsc, { capture: true });
+    return () => {
+      window.removeEventListener("keydown", holdEsc, { capture: true });
+      window.removeEventListener("keypress", holdEsc, { capture: true });
+    };
+  }, [phase.kind, ready]);
 
   // While the next map loads, key presses reach neither the engine, whose console shows under our loading view, nor us.
   useEffect(() => {
@@ -448,15 +495,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
             Resume
           </button>
           {match && <AdminMenuButton store={match.store} onOpen={openAdmin} />}
-          <button
-            type="button"
-            className="btn"
-            onClick={() => void toggleFullscreen()}
-            aria-keyshortcuts="Alt+Enter"
-            title="Alt+Enter"
-          >
-            Full screen
-          </button>
+          <FullscreenToggle />
           <button type="button" className="btn" onClick={leave}>
             Leave server
           </button>

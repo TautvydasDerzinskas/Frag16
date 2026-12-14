@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { catchPointerLockRefusals } from "./pointerLock";
+import { catchPointerLockRefusals, freeMouse } from "./pointerLock";
 
 describe("pointer lock", () => {
   const unhandled: unknown[] = [];
@@ -35,5 +35,16 @@ describe("pointer lock", () => {
     const none: { requestPointerLock?: () => Promise<void> } = {};
     catchPointerLockRefusals(none);
     expect(none.requestPointerLock).toBeUndefined();
+  });
+
+  it("frees the mouse only while the game has it", () => {
+    let exits = 0;
+    const exitPointerLock = () => {
+      exits += 1;
+    };
+    freeMouse({ pointerLockElement: {} as Element, exitPointerLock });
+    expect(exits).toBe(1);
+    freeMouse({ pointerLockElement: null, exitPointerLock });
+    expect(exits).toBe(1);
   });
 });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GIVE_UP_MS, holdKey, LOOK_EVERY_MS, nextMap, STALE_MS, watchNextMap } from "./mapChange";
+import { GIVE_UP_MS, holdEsc, holdKey, LOOK_EVERY_MS, nextMap, STALE_MS, watchNextMap } from "./mapChange";
 import type { SlotCount } from "./slotWait";
 
 const on = (map?: string): SlotCount => ({ players: 4, slots: 16, map });
@@ -126,5 +126,20 @@ describe("keys while the next map loads", () => {
     const event = key("keyup");
     holdKey(event);
     expect(event.stopImmediatePropagation).not.toHaveBeenCalled();
+  });
+
+  it("keeps Esc from the engine while the first map loads, and nothing else", () => {
+    const held: string[] = [];
+    const key = (code: string, type: string) => ({
+      code,
+      type,
+      preventDefault: () => held.push(`${type} ${code} default`),
+      stopImmediatePropagation: () => held.push(`${type} ${code}`),
+    });
+    holdEsc(key("Escape", "keydown"));
+    holdEsc(key("Escape", "keypress"));
+    holdEsc(key("Escape", "keyup"));
+    holdEsc(key("KeyW", "keydown"));
+    expect(held).toEqual(["keydown Escape default", "keydown Escape", "keypress Escape default", "keypress Escape"]);
   });
 });

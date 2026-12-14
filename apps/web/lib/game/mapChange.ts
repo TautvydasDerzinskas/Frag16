@@ -83,3 +83,16 @@ export function watchNextMap(opts: {
 export function holdKey(event: Pick<Event, "type" | "stopImmediatePropagation">): void {
   if (event.type !== "keyup") event.stopImmediatePropagation();
 }
+
+/**
+ * While the first map loads, Esc reaches the engine under our loading view no more than on a map change: it would open
+ * the engine's own menu, which would still be open once the game shows. In full screen the page keeps Esc
+ * (lib/game/fullscreen), so the browser no longer takes it first. Holding it down still leaves full screen.
+ */
+export function holdEsc(
+  event: Pick<KeyboardEvent, "code" | "type" | "preventDefault" | "stopImmediatePropagation">,
+): void {
+  if (event.code !== "Escape" || event.type === "keyup") return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
