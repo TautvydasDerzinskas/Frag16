@@ -51,6 +51,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
             TABS.map((tab) => (
               <a href={tab.href} class={css.tab} aria-current={tab.id === section ? "page" : undefined}>
                 {tab.label}
+                {tab.more && <span class={css.more}>{tab.more}</span>}
               </a>
             ))
           }

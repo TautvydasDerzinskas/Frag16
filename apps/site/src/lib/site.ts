@@ -39,8 +39,8 @@ export const CLIENT_APPS: readonly Download[] = [
   installer("Linux", "x64 AppImage", "frag16-client-linux-x64.AppImage"),
 ];
 
-/** Where the home page lists the game client's downloads: the Play menus' "Download Frag16" goes here. */
-export const CLIENT_DOWNLOADS = "/#client";
+/** The Downloads page, opened on the visitor's system: the Play menus' "Download Frag16" goes here. */
+export const CLIENT_DOWNLOADS = "/downloads/";
 
 /**
  * The link that opens a server in Frag16's game client: `frag16://` and its address, `host:port` as the list gives it
@@ -52,11 +52,13 @@ export const clientLink = (address: string): string => `frag16://${address}`;
 export const webLink = (address: string): string =>
   `/play/?server=${encodeURIComponent(address).replace(/%3A/gi, ":")}`;
 
-export type Section = "home" | "servers" | "host" | "docs";
+export type Section = "home" | "servers" | "host" | "downloads" | "docs";
 
-export const TABS: readonly { id: Section; label: string; href: string }[] = [
+/** The site's sections, across the top. `more` follows the label where there's room: not on phones. */
+export const TABS: readonly { id: Section; label: string; more?: string; href: string }[] = [
   { id: "home", label: "Home", href: "/" },
   { id: "servers", label: "Servers", href: "/servers/" },
-  { id: "host", label: "Host a server", href: "/host/" },
+  { id: "host", label: "Host", more: " a server", href: "/host/" },
+  { id: "downloads", label: "Downloads", href: "/downloads/" },
   { id: "docs", label: "Docs", href: "/docs/" },
 ];

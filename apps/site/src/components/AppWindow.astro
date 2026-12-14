@@ -1,0 +1,24 @@
+---
+// A picture of one of Frag16's apps in a window drawn like its system's: the buttons on the right on Windows and
+// Linux, the three lights on the left on macOS. Only to say which system the download is for: the apps look the same.
+import { Image } from "astro:assets";
+import type { System } from "../lib/system";
+import css from "../styles/download-page.module.scss";
+
+interface Props {
+  os: System;
+  title: string;
+  src: ImageMetadata;
+  alt: string;
+}
+const { os, title, src, alt } = Astro.props;
+---
+
+<div class={css.window} data-os={os}>
+  <div class={css.titleBar} aria-hidden="true">
+    {os === "macOS" && <span class={css.lights}><i /><i /><i /></span>}
+    <span class={css.title}>{title}</span>
+    {os !== "macOS" && <span class={css.controls}>{os === "Windows" ? "─ ☐ ✕" : "✕"}</span>}
+  </div>
+  <Image src={src} alt={alt} widths={[640, 1280]} sizes="(max-width: 900px) 100vw, 560px" loading="lazy" />
+</div>

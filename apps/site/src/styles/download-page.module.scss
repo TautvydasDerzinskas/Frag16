@@ -1,0 +1,348 @@
+// The Downloads page (design/site-slides-downloads.html, 3C): Docker's one-line install in a gold-edged card, then a
+// tab for each system with its server app and game client side by side, each in a window drawn like the system's.
+@use "@frag16/theme/scss" as *;
+
+.intro,
+.apps {
+  margin-bottom: 16px;
+}
+
+// Docker: the gold mark on the left, the command in the console's colours with a Copy button.
+.docker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 18px;
+  margin: 14px;
+  padding: 16px 18px;
+  background: var(--panel-2);
+  border: 2px solid var(--accent);
+  box-shadow: var(--drop-soft);
+
+  h2 {
+    font: bold 20px var(--title);
+    color: var(--bright);
+  }
+
+  > :not(.mark) {
+    grid-column: 2;
+  }
+
+  @include narrow {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 10px;
+    padding: 14px;
+
+    > :not(.mark) {
+      grid-column: 1;
+    }
+  }
+}
+
+.mark {
+  grid-row: span 3;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  background: var(--accent);
+  color: var(--on-accent);
+  @include raised;
+
+  svg {
+    width: 46px;
+    height: 46px;
+  }
+
+  @include narrow {
+    grid-row: auto;
+    width: 48px;
+    height: 48px;
+
+    svg {
+      width: 30px;
+      height: 30px;
+    }
+  }
+}
+
+.kicker {
+  font: bold 11px var(--title);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+.lead {
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.command {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: 4px;
+
+  code {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 12px;
+    overflow-x: auto;
+    background: var(--console);
+    color: var(--console-text);
+    font: bold 14px/1.4 var(--mono);
+    white-space: nowrap;
+    @include sunken;
+  }
+}
+
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.fine {
+  font-size: 13px;
+  color: var(--muted);
+
+  b {
+    color: var(--text-2);
+  }
+}
+
+// The systems: tabs with each system's mark, the shown one sunk into its panel like the control page's.
+.systems {
+  display: flex;
+  gap: 2px;
+  padding: 10px 14px 0;
+  @include no-scrollbar;
+  overflow-x: auto;
+
+  @include narrow {
+    padding: 8px 10px 0;
+  }
+}
+
+.system {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  background: var(--row);
+  color: var(--text-2);
+  font: bold 14px var(--ui);
+  cursor: pointer;
+  border: 1px solid;
+  border-color: var(--hi) var(--lo) transparent var(--hi);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover:not([aria-selected="true"]) {
+    background: var(--row-hover);
+  }
+
+  &[aria-selected="true"] {
+    position: relative;
+    inset-block-start: 1px;
+    background: var(--panel-2);
+    color: var(--bright);
+
+    svg {
+      color: var(--accent-text);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: -3px;
+  }
+}
+
+.panelBody {
+  display: grid;
+  gap: 12px;
+  margin: 0 14px 14px;
+  padding: 14px;
+  background: var(--panel-2);
+  border: 1px solid;
+  border-color: var(--hi) var(--lo) var(--lo) var(--hi);
+
+  &[hidden] {
+    display: none;
+  }
+
+  @include narrow {
+    margin: 0 10px 10px;
+    padding: 10px;
+  }
+}
+
+// Each system's name over its panel, only without the script, when the panels are all shown and the tabs aren't.
+.heading {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  font: bold 16px var(--title);
+  color: var(--bright);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+
+  @include narrow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.app {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 6px;
+
+  h4 {
+    margin-top: 6px;
+    font: bold 16px var(--title);
+    color: var(--bright);
+  }
+
+  p {
+    font-size: 13.5px;
+    color: var(--text-2);
+  }
+
+  :global(.button) {
+    justify-self: start;
+    margin-top: 4px;
+
+    small {
+      font-weight: normal;
+      opacity: 0.8;
+    }
+  }
+}
+
+// An app's window: the system's title bar over the picture.
+.window {
+  background: var(--engine-bg);
+  border: 1px solid;
+  border-color: var(--hi) var(--lo) var(--lo) var(--hi);
+  box-shadow: var(--drop-soft);
+  overflow: hidden;
+
+  // The control page's pictures are 16:10 and the game's 16:9: both at 16:10, so the two columns line up.
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+  }
+
+  &[data-os="macOS"] {
+    border-radius: 8px 8px 0 0;
+  }
+}
+
+.titleBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  padding: 2px 10px;
+  background: #2b2f27;
+  color: #d7ddd0;
+  font: 12px var(--ui);
+
+  [data-os="Windows"] & {
+    background: #1f2a33;
+    font-family: "Segoe UI", var(--ui);
+  }
+
+  [data-os="macOS"] & {
+    justify-content: center;
+    position: relative;
+    background: linear-gradient(#3b3d3a, #31332f);
+    font-family: -apple-system, "Helvetica Neue", var(--ui);
+    font-weight: 600;
+  }
+
+  [data-os="Linux"] & {
+    justify-content: center;
+    position: relative;
+    background: #303030;
+    font-family: Ubuntu, Cantarell, var(--ui);
+    font-weight: bold;
+  }
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  [data-os="Windows"] & {
+    flex: 1;
+  }
+}
+
+.controls {
+  color: #c2c8bb;
+  letter-spacing: 0.6em;
+  font-size: 11px;
+
+  [data-os="Linux"] & {
+    position: absolute;
+    inset-inline-end: 8px;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #4a4a4a;
+    letter-spacing: 0;
+    font-size: 9px;
+  }
+}
+
+.lights {
+  position: absolute;
+  inset-inline-start: 10px;
+  display: flex;
+  gap: 6px;
+
+  i {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #ff5f57;
+
+    &:nth-child(2) {
+      background: #febc2e;
+    }
+
+    &:nth-child(3) {
+      background: #28c840;
+    }
+  }
+}
+
+.more {
+  font-size: 13.5px;
+  color: var(--text-2);
+}

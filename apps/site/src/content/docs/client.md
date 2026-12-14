@@ -9,7 +9,7 @@ It's a desktop app for Windows, macOS and Linux: free, with no account.
 
 ## Install it
 
-Download it for your system from the [home page](/#client), or from the
+Download it for your system from the [Downloads page](/downloads/), or from the
 [releases page](https://github.com/TautvydasDerzinskas/Frag16/releases/latest), where it comes with each release of
 Frag16 Server.
 
