@@ -1,5 +1,6 @@
 // Renderer entry: loads the snapshot, wires each panel to the store, and keeps the clocks running.
 import { $, errorMessage } from './dom.ts'
+import { LEFT_TOAST_MS, tabStorage, takeLeftNote } from './left-note.ts'
 import { notify } from './notify.ts'
 import * as admins from './panels/admins.ts'
 import * as terminal from './panels/console.ts'
@@ -31,6 +32,9 @@ function keepTime(): void {
 }
 
 async function start(): Promise<void> {
+  // Back from a match that ended on its own: why it ended.
+  const left = takeLeftNote(tabStorage())
+  if (left) notify(left, LEFT_TOAST_MS)
   document.documentElement.classList.toggle('mac', api.mac)
   document.documentElement.classList.toggle('web', api.web)
   // In a container every server's page sits under the list of them all, and its tab goes by the server's name.

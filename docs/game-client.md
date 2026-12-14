@@ -230,6 +230,28 @@ which brings the window back with the engine still up.
   default), and every play page player comes through the bridge from 127.0.0.1. Frag16 Server raises it to half the
   slots (at least 3; `joinLimit` in `apps/server/src/main/launch.ts`).
 
+### When a match ends
+
+The engine runs in developer mode (the join needs its `BUILD … SERVER` line), and in that mode it leaves a server by
+opening its console over the game. The player sees ours instead, and goes back to the page they came from.
+
+- **Knowing it ended** (`session.ts`): a kick's line (`You were kicked from the game with message: "…"`, read in
+  `engine/console.ts`, with ReGameDLL's "Player idle" put in words), a server that stops answering
+  (`Server connection timed out.`), the bridge closing, or the engine failing. Every other way out is silent, so
+  `engine/leaving.ts` watches the engine's packets for the `disconnect` string command it sends the server as it
+  leaves, at any bit of a packet. A map change sends it too: there the engine prints `reconnecting...` in the same
+  call and asks for a challenge in its next frame, and the watch waits 80 ms of the page's frames for either before
+  it calls the match over. The first reason heard is the one reported, once.
+- **Going back** (`components/game/GameScreen.tsx`): the Left window covers the game at once, over the map's picture
+  rather than a shade, so the engine's last picture never shows, and the page goes to the exit's address. Leave
+  server on the pause bar goes there too. Frag16 Server's list of servers opens the play page with `?from=list`, and
+  it goes back to the list; from a server's own page, back to that page (`apps/play/src/page/back.ts`). It leaves why
+  in the tab's session storage (`frag16.play.left`), and the page there shows it in its toast for 9 s
+  (`apps/server/src/renderer/left-note.ts`).
+- **Admins** are never kicked for idling: the game's idle kick (`mp_autokick`, the same switch as kicking team
+  killers) passes over anyone with a role, as Frag16 Server's admin plugin keeps their last movement current.
+- **Still to do:** a map change still shows the engine's console while the next map loads.
+
 ## In-game screens (`apps/web/lib/game/match`, `components/game/overlay`)
 
 Picked from `design/ingame-ui.html`: scoreboard, team picker (with a skin step), buy screen and plugin menus in

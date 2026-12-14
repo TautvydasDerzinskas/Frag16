@@ -51,6 +51,8 @@ export function listen(news: FleetNews): void {
 /** Each server's page, and its play page, relative to the list. */
 export const serverPage = (id: number): string => `servers/${id}/`
 export const playPage = (id: number): string => `servers/${id}/play/`
+/** The play page as the list opens it: a match that ends comes back here (apps/play/src/page/back.ts). */
+export const playLink = (id: number): string => `${playPage(id)}?from=list`
 
 /** Whether this image has the play page: every server has it or none does. */
 export async function hasPlayPage(id: number): Promise<boolean> {

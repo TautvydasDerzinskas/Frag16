@@ -5,6 +5,7 @@ import "@/app/globals.scss";
 import { GameScreen, type GameExit } from "@/components/game/GameScreen";
 import { memoryStorage, openProfileBook } from "../../../web/lib/game/setup/profileBook";
 import { touchesProfiles } from "../../../web/lib/game/setup/profileStore";
+import { backTo, leaveNote } from "./back";
 import { Offline } from "./Offline";
 import { PICTURES } from "./pictures";
 import { profileStorage } from "./profiles";
@@ -38,7 +39,7 @@ function watchProfiles(onChange: () => void): () => void {
 }
 
 renameLegacyKeys(pageStorage());
-const exit: GameExit = { href: "../", label: "Back to Frag16 Server" };
+const exit: GameExit = backTo(location.search);
 const root = createRoot(document.getElementById("root")!);
 const load = await loadServer((url) => fetch(url, { cache: "no-store" }));
 if (load.kind === "offline") root.render(<Offline message={load.message} exit={exit} />);
@@ -58,7 +59,7 @@ else {
       loginHref=""
       contentBase="content/"
       bridge={{ kind: "server", url: socketUrl(location.href) }}
-      exit={exit}
+      exit={{ ...exit, onEnded: (reason) => leaveNote(tabStorage(), { server: load.server.name, reason }) }}
       countPlayers={(signal) => countPlayers((url, init) => fetch(url, init), signal)}
       setup={{ book }}
       pictures={PICTURES}
