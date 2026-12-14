@@ -22,7 +22,7 @@ import {
 import { CHAT_KEPT, PRINT } from "./chat";
 import { lexicon } from "./lexicon";
 import { MatchStore } from "./store";
-import { countUp, parseWar3, parseWar3Award, parseWar3Spec, parseWar3Xp, xpNote } from "./war3";
+import { countUp, isWar3RaceInfo, parseWar3, parseWar3Award, parseWar3Spec, parseWar3Xp, xpNote } from "./war3";
 import {
   apply,
   BOMB_FUSE_WINDOW_MS,
@@ -852,6 +852,25 @@ describe("plugin HUD text", () => {
     expect(takeWar3Award(store, line("* [WAR3FT] You have been awarded 7 XP for a kill assist!"), 9000)).toBe(true);
     expect(takeHudText(store, "You gained a Level", 0, 9000)).toBe(true);
     expect(store.get().xpGain).toMatchObject({ at: 5100 });
+  });
+
+  it("keeps War3FT's race info out of the middle of the screen: the panel shows the race and level", () => {
+    const store = new MatchStore();
+    // At a spawn at level 0, and later with the skills (war3ft.inl WC3_ShowRaceInfo).
+    expect(takeHudText(store, "Orcish Horde\nLevel 0", 0)).toBe(false);
+    expect(
+      takeHudText(
+        store,
+        "Human Alliance\nLevel 4\nInvisibility Level 1\nDevotion Aura Level 2\nBash Level 1\nUltimate: Teleport",
+        0,
+      ),
+    ).toBe(false);
+    expect(takeHudText(store, "You need to select a race first!", 0)).toBe(false);
+    expect(isWar3RaceInfo("Night Elves of Kalimdor\nLevel 10\nEvasion Level 3\n")).toBe(true);
+    // Other plugins' text that starts alike stays the game's.
+    expect(takeHudText(store, "Orcish Horde\nLevel up soon!", 0)).toBe(true);
+    expect(takeHudText(store, "Orcs\nLevel 3", 0)).toBe(true);
+    expect(takeHudText(store, "Welcome!", 0)).toBe(true);
   });
 });
 

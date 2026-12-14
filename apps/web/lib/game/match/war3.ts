@@ -230,6 +230,17 @@ export function parseWar3Award(text: string): War3Award | null {
 export const isWar3LevelUp = (text: string): boolean => text.trim() === "You gained a Level";
 
 /**
+ * War3FT's race info (war3ft.inl WC3_ShowRaceInfo), which it shows in the middle of the screen at every spawn and for
+ * /level: the race's full name, "Level 3", then a line for each skill ("Devotion Aura Level 2", "Ultimate: Chain
+ * Lightning"). Without a race it says "You need to select a race first!".
+ */
+export function isWar3RaceInfo(text: string): boolean {
+  const [head = "", level, ...skills] = text.trim().split("\n");
+  if (level === undefined) return head === "You need to select a race first!";
+  return byName(head, "name") !== null && /^Level \d+$/.test(level) && skills.every((line) => line.trim() !== "");
+}
+
+/**
  * What the panel says beside its XP count about XP just gained or lost, or a level gained (design/hud-feed-notices.html,
  * option C): the sum, then why. A level gained says so alone: every War3FT level brings a skill point.
  */
