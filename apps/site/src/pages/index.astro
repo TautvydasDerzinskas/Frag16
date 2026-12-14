@@ -1,14 +1,13 @@
 ---
-// The product page: what Frag16 is, self-hosted Counter-Strike 1.6 first (design/site-play-downloads.html, 3B), how
-// hosting works, what's in the server, and the downloads, Docker first.
-import { Image } from "astro:assets";
-import dashboard from "../../../../docs/assets/readme/dashboard.png";
-import play from "../../../../docs/assets/readme/play.jpg";
-import plugins from "../../../../docs/assets/readme/plugins.png";
-import settings from "../../../../docs/assets/readme/settings.png";
+// The product page: what Frag16 is, self-hosted Counter-Strike 1.6 first (design/site-play-downloads.html, 3B), beside
+// pictures from each game mode; how hosting works, what's in the server, a tour of the control page
+// (design/site-slides-downloads.html, 1A and 2C), and the downloads, Docker first.
+import ControlTour from "../components/ControlTour.astro";
 import Downloads from "../components/Downloads.astro";
+import GameShots from "../components/GameShots.astro";
+import Icon from "../components/Icon.astro";
 import Site from "../layouts/Site.astro";
-import { DOCKER } from "../lib/site";
+import { CLIENT_DOWNLOADS, DOCKER } from "../lib/site";
 import css from "../styles/home.module.scss";
 
 const features = [
@@ -23,8 +22,6 @@ const features = [
 ] as const;
 
 const facts = ["Up to 8 servers", "AMX Mod X plugins", "Bots", "Listed on frag16.com"];
-const docker =
-  '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8l8.5 4.6v9.2L12 21.2l-8.5-4.6V7.4z"/><path d="M3.5 7.4L12 12l8.5-4.6M12 12v9.2"/></g>';
 ---
 
 <Site
@@ -40,15 +37,13 @@ const docker =
       </p>
       <ul class={css.facts}>{facts.map((fact) => <li>{fact}</li>)}</ul>
       <div class={css.cta}>
-        <a class="button primary" href={DOCKER}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={docker} />Host with Docker</a>
-        <a class="button" href="#download">⤓ Desktop apps</a>
+        <a class="button primary" href={DOCKER}><Icon name="docker" />Host with Docker</a>
+        <a class="button" href="/downloads/">⤓ Downloads</a>
         <a class="button" href="/servers/">☰ Browse servers</a>
       </div>
-      <p class={css.playing}>Just playing? <a href="#client">Get Frag16's game client ▸</a></p>
+      <p class={css.playing}>Just playing? <a href={CLIENT_DOWNLOADS}>Get Frag16's game client ▸</a></p>
     </div>
-    <div class="shot">
-      <Image src={play} alt="Counter-Strike 1.6 on de_dust2, with Frag16's HUD" loading="eager" />
-    </div>
+    <GameShots />
   </section>
 
   <ol class={css.steps}>
@@ -87,20 +82,7 @@ const docker =
 
   <section class="panel" aria-labelledby="control">
     <div class="panel-head"><h2 id="control">The control page</h2><small>The desktop app and Docker share it</small></div>
-    <div class={css.gallery}>
-      <figure class={css.wide}>
-        <div class="shot"><Image src={dashboard} alt="The control page: map, players, uptime, the live console and the server's status" /></div>
-        <figcaption>Map, players, uptime and the live console.</figcaption>
-      </figure>
-      <figure>
-        <div class="shot"><Image src={plugins} alt="Plugins: Ultimate Sounds, StatsX, vote kick, grenade drops, admins, and the Zombie Plague and Warcraft 3 game modes" /></div>
-        <figcaption>Plugins and game modes, one switch each.</figcaption>
-      </figure>
-      <figure>
-        <div class="shot"><Image src={settings} alt="Game rules: friendly fire, round, freeze and buy time, start money, all talk and more" /></div>
-        <figcaption>Game rules, applied without a restart.</figcaption>
-      </figure>
-    </div>
+    <ControlTour />
   </section>
 
   <section class="panel" id="download" aria-labelledby="download-title">
