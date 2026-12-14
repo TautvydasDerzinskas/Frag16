@@ -33,6 +33,10 @@ export function contentReply(host: ContentHost, path: string, query: URLSearchPa
 
 const TYPES: Record<string, string> = { ".wasm": "application/wasm" };
 
+/** The Content-Type a file of the content protocol is sent with. */
+export const contentType = (file: string): string =>
+  TYPES[file.slice(file.lastIndexOf("."))] ?? "application/octet-stream";
+
 /** Answers a content request on `res`, with `headers` added to every response. */
 export function sendContent(res: ServerResponse, reply: ContentReply, headers: OutgoingHttpHeaders = {}): void {
   const send = (status: number, type: string, body: string | Uint8Array) => {
@@ -49,8 +53,7 @@ export function sendContent(res: ServerResponse, reply: ContentReply, headers: O
     case "file": {
       const size = statSync(reply.file, { throwIfNoEntry: false })?.size;
       if (size === undefined) return send(404, "text/plain; charset=utf-8", "Not found");
-      const type = TYPES[reply.file.slice(reply.file.lastIndexOf("."))] ?? "application/octet-stream";
-      res.writeHead(200, { ...headers, "Content-Type": type, "Content-Length": size });
+      res.writeHead(200, { ...headers, "Content-Type": contentType(reply.file), "Content-Length": size });
       createReadStream(reply.file)
         .on("error", () => res.destroy())
         .pipe(res);

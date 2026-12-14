@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { bsp, wad } from "./fixtures";
 import { createContentHost, parseFileList, type ContentSources } from "./host";
-import { contentReply } from "./http";
+import { contentReply, contentType } from "./http";
 import { enabledPlugins, pluginPrecache } from "./plugins";
 import { buildFiles, fetchClient, pinMismatch, type PinnedFile } from "./client";
 
@@ -185,6 +185,12 @@ describe("content requests", () => {
     });
     for (const path of ["engine", "engine/", "files/", "other/cstrike/liblist.gam", "custom/cstrike/../x.wav"])
       expect(contentReply(host, path, query())).toEqual({ kind: "missing" });
+  });
+
+  it("sends the engine's modules as WebAssembly and every other file as bytes", () => {
+    expect(contentType("/data/engine/xash.wasm")).toBe("application/wasm");
+    expect(contentType("/data/game/cstrike/maps/de_dust2.bsp")).toBe("application/octet-stream");
+    expect(contentType("/data/game/cstrike/liblist")).toBe("application/octet-stream");
   });
 });
 
