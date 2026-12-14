@@ -39,7 +39,7 @@ import {
   withXpGain,
 } from "./state";
 import { centreNotice } from "./notices";
-import { isWar3LevelUp, parseWar3Award, parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
+import { isWar3LevelUp, isWar3RaceInfo, parseWar3Award, parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
 import { isVoteKickSlot } from "./voteKick";
 import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
 import { isZombieSlot } from "./zombie";
@@ -125,7 +125,8 @@ export function chatListeners(
 /**
  * A plugin's HUD text our HUD shows in its own style: Ultimate Sounds' announcements, and War3FT's lines for a dead
  * player, on themselves and on the player they watch (`watched`, 0 for none yet). The HUD's War3FT panel shows the
- * player watched, so neither line is drawn by the game. False when it took the text.
+ * player watched, so neither line is drawn by the game. War3FT's race info goes too: the panel shows the race and
+ * level, and the skills menu the skills. False when it took the text.
  */
 export function takeHudText(store: MatchStore, text: string, watched: number, now: number = Date.now()): boolean {
   const shout = parseAnnouncement(text);
@@ -144,6 +145,8 @@ export function takeHudText(store: MatchStore, text: string, watched: number, no
     store.update((s) => withXpGain(s, "level", now));
     return false;
   }
+  // At every spawn, for 8 seconds in the middle of the screen.
+  if (isWar3RaceInfo(text)) return false;
   const xp = parseWar3Xp(text);
   if (xp) {
     store.update((s) => withWar3Xp(s, xp));
