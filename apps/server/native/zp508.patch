@@ -626,6 +626,48 @@ index 2f1b68c..7616bfe 100644
  		}
  	}
  }
+diff --git a/scripting/zp50/zp50_grenade_flare.sma b/scripting/zp50/zp50_grenade_flare.sma
+index 640e88f..54387a3 100644
+--- a/scripting/zp50/zp50_grenade_flare.sma
++++ b/scripting/zp50/zp50_grenade_flare.sma
+@@ -203,8 +203,13 @@ public fw_SetModel(entity, const model[])
+ 		// Set grenade type on the thrown grenade entity
+ 		set_pev(entity, PEV_NADE_TYPE, NADE_TYPE_FLARE)
+ 		
+-		// Set flare color on the thrown grenade entity
+-		set_pev(entity, PEV_FLARE_COLOR, rgb)
++		// Set flare color on the thrown grenade entity, as floats: the field holds floats, and a 64-bit
++		// AMX Mod X converts a cell's value into it, so integers stored there come back as 0 (a black light)
++		static Float:flare_color[3]
++		flare_color[0] = float(rgb[0])
++		flare_color[1] = float(rgb[1])
++		flare_color[2] = float(rgb[2])
++		set_pev(entity, PEV_FLARE_COLOR, flare_color)
+ 	}
+ }
+ 
+@@ -277,7 +282,7 @@ public fw_ThinkGrenade(entity)
+ flare_lighting(entity, duration)
+ {
+ 	// Get origin and color
+-	static Float:origin[3], color[3]
++	static Float:origin[3], Float:color[3]
+ 	pev(entity, pev_origin, origin)
+ 	pev(entity, PEV_FLARE_COLOR, color)
+ 	
+@@ -288,9 +293,9 @@ flare_lighting(entity, duration)
+ 	engfunc(EngFunc_WriteCoord, origin[1]) // y
+ 	engfunc(EngFunc_WriteCoord, origin[2]) // z
+ 	write_byte(get_pcvar_num(cvar_grenade_flare_radius)) // radius
+-	write_byte(color[0]) // r
+-	write_byte(color[1]) // g
+-	write_byte(color[2]) // b
++	write_byte(floatround(color[0])) // r
++	write_byte(floatround(color[1])) // g
++	write_byte(floatround(color[2])) // b
+ 	write_byte(21) //life
+ 	write_byte((duration < 2) ? 3 : 0) //decay rate
+ 	message_end()
 diff --git a/scripting/zp50/zp50_hud_info.sma b/scripting/zp50/zp50_hud_info.sma
 index a247843..51cace3 100644
 --- a/scripting/zp50/zp50_hud_info.sma

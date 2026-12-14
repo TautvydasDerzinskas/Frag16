@@ -1,7 +1,8 @@
 // Zombie Plague 5.0.8 on the Apple Silicon runtime, installed the way Frag16 Server installs it. Every plugin must
 // load, and with two fake clients a game mode must start and turn one of them into a zombie with ZP's model and claws.
 // Frag16 Server's bridge (native/zombie_plague/frag16_zp.sma) must then send that player its role, health and the
-// counts. ZP's own notices skip a player whose userinfo has "_hud" "web" (native/zombie_plague/frag16_hud.inc).
+// counts. ZP's own notices skip a player whose userinfo has "_hud" "web" (native/zombie_plague/frag16_hud.inc). A
+// human's flare must keep its color for the light it sends.
 #include <amxmodx>
 #include <amxmisc>
 #include <fakemeta>
@@ -33,6 +34,7 @@ public plugin_init()
 	check_expect("zombie plague bridge mode")
 	check_expect("zombie plague bridge picked")
 	check_expect("zombie plague web hud flag")
+	check_expect("zombie plague flare color")
 	register_forward(FM_StartFrame, "think")
 	register_message(get_user_msgid("StatusValue"), "status_value")
 }
@@ -102,6 +104,49 @@ public pick_teams()
 		engclient_cmd(g_Bots[i], "jointeam", i ? "2" : "1")
 		engclient_cmd(g_Bots[i], "joinclass", "1")
 	}
+	// Both are still human then: ZP starts its game mode after zp_gamemode_delay (10 s).
+	set_task(1.0, "flare_check")
+}
+
+public flare_check()
+{
+	flare_color(g_Bots[1])
+}
+
+// A human's smoke grenade is a flare (zp50_grenade_flare): when the game gives the thrown grenade its world model, ZP
+// keeps the flare's color on it, in pev_punchangle, and every 2 s once it rests sends a light of that color. Kept as
+// integers in that float vector, the color came back as 0 here (64-bit cells convert by value), so the flare lit
+// nothing. This calls ZP's handler as the game's SetModel would reach it (a plugin's own engine call reaches no
+// forwards), then reads the color back: white, as zp_grenade_flare_color 0 has it.
+flare_color(human)
+{
+	// ZP takes a thrower it doesn't know as a zombie, whose grenade is no flare.
+	if (!is_user_connected(human)) {
+		check_fail("zombie plague flare color", "the fake client %d is not connected", human)
+		return
+	}
+	new grenade = engfunc(EngFunc_CreateNamedEntity, engfunc(EngFunc_AllocString, "info_target"))
+	if (!pev_valid(grenade)) {
+		check_fail("zombie plague flare color", "could not create an entity")
+		return
+	}
+	// Thrown (its fuse is set) by a human.
+	set_pev(grenade, pev_owner, human)
+	set_pev(grenade, pev_dmgtime, get_gametime() + 10.0)
+	new model[] = "models/w_smokegrenade.mdl"
+	if (callfunc_begin("fw_SetModel", "zp50_grenade_flare.amxx") != 1) {
+		check_fail("zombie plague flare color", "zp50_grenade_flare.amxx has no fw_SetModel")
+		engfunc(EngFunc_RemoveEntity, grenade)
+		return
+	}
+	callfunc_push_int(grenade)
+	callfunc_push_str(model, false)
+	callfunc_end()
+	new Float:color[3]
+	pev(grenade, pev_punchangle, color)
+	engfunc(EngFunc_RemoveEntity, grenade)
+	if (color[0] == 255.0 && color[1] == 255.0 && color[2] == 255.0) check_pass("zombie plague flare color")
+	else check_fail("zombie plague flare color", "got %f %f %f, expected white", color[0], color[1], color[2])
 }
 
 public zp_fw_gamemodes_start(game_mode_id)

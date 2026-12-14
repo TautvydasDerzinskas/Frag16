@@ -57,6 +57,23 @@ test("Zombie Plague's notices skip players whose HUD the web client draws", () =
   assert.ok(info.includes('\telse if (!frag16_web_hud(ID_SHOWHUD))'), 'zp50_hud_info skips web players')
 })
 
+// ZP's flare keeps its color on the grenade, in pev_punchangle (a float vector), for the light it sends every 2 s. The
+// release stores it as integers; Pawn cells are 64-bit here and go into the field by value, so the color came back as
+// 0 and the light was black. checks/zombie_plague reads the color back in a server.
+test("Zombie Plague's flare keeps its color as floats, so its light isn't black", () => {
+  const lines = added('zp50_grenade_flare.sma')
+  assert.ok(lines.includes('\t\tstatic Float:flare_color[3]'), 'the flare builds its color as floats')
+  for (const channel of [0, 1, 2])
+    assert.ok(lines.includes(`\t\tflare_color[${channel}] = float(rgb[${channel}])`), `channel ${channel} is a float`)
+  assert.ok(lines.includes('\t\tset_pev(entity, PEV_FLARE_COLOR, flare_color)'), 'the flare stores the floats')
+  assert.ok(lines.includes('\tstatic Float:origin[3], Float:color[3]'), 'the light reads the color as floats')
+  for (const [channel, name] of ['r', 'g', 'b'].entries())
+    assert.ok(
+      lines.includes(`\twrite_byte(floatround(color[${channel}])) // ${name}`),
+      `the light sends ${name} rounded`
+    )
+})
+
 // A plugin's cvar can carry Xash3D's "extended cvar" marker in its next field (YaPB's do). Metamod registers its own
 // short copy with the engine, so copying that field made the engine write past the copy: YaPB's cvars came back
 // missing, or the server crashed while starting.
