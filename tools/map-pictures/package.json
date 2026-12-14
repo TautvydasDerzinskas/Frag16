@@ -1,0 +1,15 @@
+{
+  "name": "@frag16/map-pictures",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Renders the stock maps' pictures for the server list and the loading screen from a local game folder, on the CPU.",
+  "scripts": {
+    "render": "tsx src/cli.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@frag16/content": "0.1.0",
+    "@frag16/protocol": "0.1.0"
+  }
+}

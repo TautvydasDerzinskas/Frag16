@@ -60,6 +60,7 @@ COPY packages packages
 COPY tools/dev-bridge/package.json tools/dev-bridge/
 COPY tools/dev-content/package.json tools/dev-content/
 COPY tools/host-sim/package.json tools/host-sim/
+COPY tools/map-pictures/package.json tools/map-pictures/
 # Only the play page's packages. No install scripts: the root's would set up git hooks with a husky it doesn't install
 # here, and none of these packages needs one.
 RUN npm ci --workspace @frag16/play --ignore-scripts --no-audit --no-fund
