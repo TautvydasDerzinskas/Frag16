@@ -1,6 +1,7 @@
 ---
 // The game modes' icons (design/server-list-modes.html), as symbols the server list uses by id: `#mode-classic`,
-// `#mode-zombie`, `#mode-war3` and `#mode-unknown`. Drawn on a 16-pixel grid in the theme's colours.
+// `#mode-zombie`, `#mode-war3`, `#mode-csdm`, `#mode-gungame` and `#mode-unknown`. Drawn on a 16-pixel grid in the
+// theme's colours.
 ---
 
 <svg width="0" height="0" class="sr-only" aria-hidden="true">
@@ -19,6 +20,22 @@
     <path fill="var(--bright)" opacity=".6" d="M8 2h1v8H8z"></path>
     <path fill="var(--on-accent)" opacity=".3" d="M3 11h10v1H3z"></path>
     <path fill="var(--accent-text)" d="M13 1h1v1h-1zM12 2h3v1h-3zM13 3h1v1h-1z"></path>
+  </symbol>
+  <!-- CSDM: a red sight, for deathmatch. -->
+  <symbol id="mode-csdm" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <path
+      fill="var(--bad)"
+      d="M5 1h6v1H5zM3 2h2v1H3zM11 2h2v1h-2zM2 3h1v2H2zM13 3h1v2h-1zM1 5h1v6H1zM14 5h1v6h-1zM2 11h1v2H2zM13 11h1v2h-1zM3 13h2v1H3zM11 13h2v1h-2zM5 14h6v1H5z"
+    ></path>
+    <path fill="var(--text-2)" d="M7 3h2v3H7zM7 10h2v3H7zM3 7h3v2H3zM10 7h3v2h-3z"></path>
+    <path fill="var(--bright)" d="M7 7h2v2H7z"></path>
+  </symbol>
+  <!-- GunGame: a staircase of levels with the gold one on top. -->
+  <symbol id="mode-gungame" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <path fill="var(--good)" d="M1 12h4v3H1zM5 9h4v6H5zM9 6h3v9H9z"></path>
+    <path fill="var(--on-accent)" opacity=".3" d="M1 14h11v1H1z"></path>
+    <path fill="var(--accent-text)" d="M12 3h3v12h-3z"></path>
+    <path fill="var(--bright)" opacity=".6" d="M12 3h3v1h-3z"></path>
   </symbol>
   <symbol id="mode-unknown" viewBox="0 0 16 16" shape-rendering="crispEdges">
     <path fill="none" stroke="var(--dim)" stroke-dasharray="2 2" d="M1.5 1.5h13v13h-13z"></path>

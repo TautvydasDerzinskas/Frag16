@@ -488,6 +488,34 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   assert.throws(() => validateAmxx({ enabled: true, plugins: ['zombie_plague', 'war3ft'] }), /one gameplay mode/)
 })
 
+test('CSDM and GunGame are game modes of our own that load the modules they use, one mode at a time', t => {
+  const bundle = fakeBundle(t)
+  const root = temp(t)
+  fakeGame(root)
+  const amx = path.join(root, 'cstrike/addons/amxmodx')
+  const read = (file: string) => fs.readFileSync(path.join(amx, file), 'utf8').trim()
+  const required =
+    'frag16_rules.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+  for (const id of ['frag16_csdm', 'frag16_gungame']) {
+    for (const name of ['fun', 'fakemeta', 'hamsandwich']) {
+      const file = path.join(bundle, moduleFile(name))
+      if (!fs.existsSync(file)) fs.writeFileSync(file, 'test')
+    }
+    assert.equal(available(bundle, [id]), true)
+    prepare(root, bundle, { enabled: true, plugins: [id] })
+    assert.equal(read('configs/plugins.ini'), `${required}\n${id}.amxx`)
+    assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nfun')
+    assert.ok(fs.existsSync(path.join(amx, 'modules', moduleFile('fun'))))
+  }
+  for (const pair of [
+    ['frag16_csdm', 'frag16_gungame'],
+    ['frag16_gungame', 'war3ft'],
+    ['zombie_plague', 'frag16_csdm']
+  ]) {
+    assert.throws(() => validateAmxx({ enabled: true, plugins: pair }), /one gameplay mode/)
+  }
+})
+
 // War3FT's config keeps the XP each kill earns quiet (wc3_show_kill_obj 0), so players never saw it, and the web
 // client's XP pop-up had nothing to show for kills. It also sets two settings War3FT doesn't register, which the server
 // warned about at every start. These are its lines as the pinned revision ships them.

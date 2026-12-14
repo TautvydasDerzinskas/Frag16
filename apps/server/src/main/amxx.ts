@@ -145,6 +145,21 @@ export const catalog: Plugin[] = [
       )
     ]
   },
+  {
+    id: 'frag16_csdm',
+    name: 'CSDM',
+    tier: 1,
+    modules: ['fun', 'fakemeta', 'hamsandwich'],
+    description: 'Deathmatch: no rounds, back a second after dying with free guns of your choice. Type /guns in chat.'
+  },
+  {
+    id: 'frag16_gungame',
+    name: 'GunGame',
+    tier: 1,
+    modules: ['fun', 'hamsandwich'],
+    description:
+      'Climb a ladder of 23 weapons, two kills each. A knife kill steals a level; one on the last level wins.'
+  },
   { id: 'welcome', name: 'Welcome message', description: 'Greet players in chat when they join.' },
   { id: 'serverinfo', name: 'Server info', description: 'Show the map and player count with /server in chat.' }
 ]

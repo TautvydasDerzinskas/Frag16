@@ -100,8 +100,9 @@ frag16.com's server list is a Cloudflare Worker (`apps/registry`) with a D1 data
    `FRAG16_LISTED=0`) opens a small TCP listener on its game port's number that answers
    `GET /frag16/status?nonce=…` with its name, map, players, game mode and the nonce. Then it sends
    `POST /api/servers` with its port. Workers can't send UDP, so this TCP reply stands in for the game's own query.
-   The mode ids (`GAME_MODES`: `classic`, `zombie`, `war3`) are what released servers send, so they're never renamed
-   and a new one is appended; a missing or unknown mode is listed as `unknown` rather than refused.
+   The mode ids (`GAME_MODES`: `classic`, `zombie`, `war3`, `csdm`, `gungame`) are what released servers send, so
+   they're never renamed and a new one is appended; a missing or unknown mode is listed as `unknown` rather than
+   refused.
 2. The Worker takes the address from `CF-Connecting-IP` (IPv4 only, no private ranges, at most 8 servers per
    address), checks the status reply, and answers `201` with an id and a token, or `422` with what to fix, which the
    app shows under its address. The app registers again every 30 minutes and on each start.

@@ -90,8 +90,10 @@ describe("the server list", () => {
       { mode: "classic", count: 2 },
       { mode: "zombie", count: 1 },
       { mode: "war3", count: 1 },
+      { mode: "csdm", count: 0 },
+      { mode: "gungame", count: 0 },
     ]);
-    expect(modeChoices(all, { ...none, query: "night" }).map((c) => c.count)).toEqual([1, 0, 1, 0]);
+    expect(modeChoices(all, { ...none, query: "night" }).map((c) => c.count)).toEqual([1, 0, 1, 0, 0, 0]);
   });
 
   it("offers Other mode only while a server has one, or it's chosen", () => {
@@ -126,7 +128,7 @@ describe("the server list", () => {
     expect(readView(viewQuery(view))).toEqual(view);
     expect(viewQuery(readView(""))).toBe("");
     expect(readView("?sort=name")).toEqual({ mode: "all", sort: { key: "name", dir: "asc" } });
-    expect(readView("?mode=gungame&sort=ping&dir=up")).toEqual(readView(""));
+    expect(readView("?mode=surf&sort=ping&dir=up")).toEqual(readView(""));
     expect(readView("?mode=unknown").mode).toBe("unknown");
     expect(readView("?sort=toString").sort.key).toBe("players");
   });

@@ -6,18 +6,22 @@ import type { Settings } from './types.ts'
  * The game modes this server reports, by the ids frag16.com knows them by (`GAME_MODES` in packages/protocol). Released
  * servers send them, so an id is never renamed; a new mode goes at the end, there first.
  */
-export const GAME_MODES = ['classic', 'zombie', 'war3'] as const
+export const GAME_MODES = ['classic', 'zombie', 'war3', 'csdm', 'gungame'] as const
 export type GameMode = (typeof GAME_MODES)[number]
 /** The plugins that make a server a game mode (the catalog's tier 1), with that mode. A server with none is classic. */
 export const MODE_PLUGINS: Readonly<Record<string, Exclude<GameMode, 'classic'>>> = {
   zombie_plague: 'zombie',
-  war3ft: 'war3'
+  war3ft: 'war3',
+  frag16_csdm: 'csdm',
+  frag16_gungame: 'gungame'
 }
 /** Each mode's name, as the page shows it. */
 export const MODE_NAMES: Readonly<Record<GameMode, string>> = {
   classic: 'Classic',
   zombie: 'Zombie Plague',
-  war3: 'War3FT'
+  war3: 'War3FT',
+  csdm: 'CSDM',
+  gungame: 'GunGame'
 }
 
 export const isGameMode = (value: unknown): value is GameMode => GAME_MODES.includes(value as GameMode)
