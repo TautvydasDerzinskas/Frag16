@@ -15,6 +15,7 @@ import { FREEZE_MAX_MS } from "./radarTv";
 import { applySlot, isInfection, isZombieSlot, type Zombie } from "./zombie";
 import { applyGunGameSlot, type GunGame, isGunGameSlot } from "./gungame";
 import { applyCsdmSlot, type Csdm, isCsdmSlot } from "./csdm";
+import { type ProgressBar, withBarTime } from "./keypad";
 
 export type Player = { team: TeamName; frags: number; deaths: number; dead: boolean; bomb: boolean; vip: boolean };
 
@@ -97,6 +98,8 @@ export type MatchState = {
   notice: { id: number; at: number; notice: Notice } | null;
   /** Teammates' positions and the bomb's, as the server sends them for the radar (radar.ts). */
   radar: Radar;
+  /** The game's progress bar, the keypad's (keypad.ts): planting, defusing or a plugin's wait; null before any. */
+  progressBar: ProgressBar | null;
 };
 
 export type RoundEnd = {
@@ -170,6 +173,7 @@ export const initialState = (): MatchState => ({
   roundEnd: null,
   notice: null,
   radar: EMPTY_RADAR,
+  progressBar: null,
 });
 
 /**
@@ -207,6 +211,15 @@ function withRadar(state: MatchState, radar: Radar): MatchState {
 /** A new life (ResetHUD): the last round's marks, bomb and its end are gone; teammates show again as they move. */
 export function withRadarCleared(state: MatchState): MatchState {
   return withRadar(state, EMPTY_RADAR);
+}
+
+function withProgressBar(state: MatchState, progressBar: ProgressBar | null): MatchState {
+  return progressBar === state.progressBar ? state : { ...state, progressBar };
+}
+
+/** A new life (ResetHUD): the radar starts afresh (withRadarCleared), and no bar from the last life runs on. */
+export function withNewLife(state: MatchState): MatchState {
+  return withProgressBar(withRadarCleared(state), null);
 }
 
 function withHud(state: MatchState, change: Partial<Hud>): MatchState {
@@ -309,14 +322,18 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
           Math.abs(endsAt - bombEndsAt) <= FUSE_MATCH_MS ? { bombEndsAt: endsAt } : { roundEndsAt: endsAt },
         );
       }
-      // A new round's clock: buying opens again. A freeze time's is short; a round's means the round is on.
-      const next = withHud(state, {
-        roundEndsAt: endsAt,
-        bomb: bomb === "planted" ? "none" : bomb,
-        plantedAt: null,
-        bombEndsAt: null,
-        buyClosed: false,
-      });
+      // A new round's clock: buying opens again, and last round's plant or defuse is over. A freeze time's is short;
+      // a round's means the round is on.
+      const next = withProgressBar(
+        withHud(state, {
+          roundEndsAt: endsAt,
+          bomb: bomb === "planted" ? "none" : bomb,
+          plantedAt: null,
+          bombEndsAt: null,
+          buyClosed: false,
+        }),
+        null,
+      );
       const end = next.roundEnd;
       return end && end.live === undefined && message.data.seconds * 1000 > FREEZE_MAX_MS
         ? { ...next, roundEnd: { ...end, live: now } }
@@ -375,6 +392,10 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
     }
     case "HideWeapon":
       return state;
+    case "BarTime":
+      return withProgressBar(state, withBarTime(state.progressBar, message.data.seconds, 0, now));
+    case "BarTime2":
+      return withProgressBar(state, withBarTime(state.progressBar, message.data.seconds, message.data.percent, now));
     case "StatusText": {
       const { line, text } = message.data;
       const war3 = line === 0 ? parseWar3(text) : null;

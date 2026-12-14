@@ -5,8 +5,9 @@
 // at the top, with a planted bomb's fuse burning along the top edge, money bottom right. Ammunition stays the game's
 // own: the flag that hides it also turns off weapon switching. Each part re-renders only when its own numbers change;
 // the clock ticks once a second on its own. The kill feed is ours on every server (KillFeed), and so are the game's
-// centre notices, beside what each is about (Notices). On Zombie Plague servers the strip, health and money give way
-// to ZombieHud's parts; on GunGame and CSDM servers the strip and money to ModeHud's.
+// centre notices, beside what each is about (Notices), and the game's planting and defusing bar, as the bomb's keypad
+// under the crosshair (Keypad). On Zombie Plague servers the strip, health and money give way to ZombieHud's parts; on
+// GunGame and CSDM servers the strip and money to ModeHud's.
 import type { RadarPicture } from "@frag16/protocol/radar";
 import { Fragment, useEffect, useState } from "react";
 import type { FrameCounter } from "@/lib/game/engine/frames";
@@ -28,6 +29,7 @@ import { Chat, type ChatBoxProps } from "./Chat";
 import { Clock } from "./Clock";
 import { FpsNote, FpsTag, type FpsToggle } from "./FpsCounter";
 import { FuseEdge } from "./FuseEdge";
+import { Keypad } from "./Keypad";
 import { Radar } from "./Radar";
 import { RadarTv, type TvSetup, useRadarTv } from "./RadarTv";
 import { RoundEnd } from "./RoundEnd";
@@ -508,6 +510,7 @@ export function Hud({
         ) : csdm ? null : (
           <Wallet store={store} />
         ))}
+      <Keypad store={store} me={me} alive={alive} />
       <Notice store={store} alive={alive} />
       {!alive && <WatchLabel store={store} me={me} players={players} command={command} onAdmin={onAdmin} />}
     </div>

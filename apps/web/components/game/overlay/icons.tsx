@@ -42,6 +42,17 @@ export const SkullIcon = () => (
   </svg>
 );
 
+/** The too-late sticker's skull, its eyes, nose and teeth cut through to the sticker. */
+export const StickerSkullIcon = () => (
+  <svg {...svg}>
+    <path
+      fillRule="evenodd"
+      fill="currentColor"
+      d="M12 2C6.9 2 3 5.6 3 10.4c0 2.8 1.3 4.8 3.2 6v3.1c0 .9.7 1.5 1.5 1.5h.8v-2h1.6v2h3.8v-2h1.6v2h.8c.8 0 1.5-.6 1.5-1.5v-3.1c1.9-1.2 3.2-3.2 3.2-6C21 5.6 17.1 2 12 2zM6.3 11a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0zM13.1 11a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0zM12 13.4l1.4 2.6h-2.8z"
+    />
+  </svg>
+);
+
 /** The vote kick: a player with a cross beside them. */
 export const KickIcon = () => (
   <svg {...svg}>

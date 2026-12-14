@@ -33,12 +33,12 @@ import {
   withAnnouncement,
   withChat,
   withNotice,
-  withRadarCleared,
+  withNewLife,
   withRoundEnd,
   withWar3Xp,
   withXpGain,
 } from "./state";
-import { centreNotice } from "./notices";
+import { centreNotice, saidByKeypad } from "./notices";
 import { isWar3LevelUp, isWar3RaceInfo, parseWar3Award, parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
 import { isVoteKickSlot } from "./voteKick";
 import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
@@ -91,6 +91,8 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
     // War3FT's ultimate icon, once the HUD's War3FT panel shows the ultimate instead.
     return OUR_ICONS.has(icon) || (ULTIMATE_ICONS.has(icon) && store.get().war3 !== null);
   }
+  // The keypad under the crosshair takes the place of the game's progress bar (keypad.ts).
+  if (name === "BarTime" || name === "BarTime2") return true;
   // The game draws the status line where our health and armour are; the HUD shows it above them.
   if (name === "StatusText") return true;
   // The game opens its scoreboard whenever its health is 0 (cs16-client 0.1.2 predates cl_show_scoreboard_on_death).
@@ -170,10 +172,11 @@ export function takeHudText(store: MatchStore, text: string, watched: number, no
 /**
  * The game's centre messages our HUD shows in its own style: a round's result, under the clock with StatsX's awards
  * (roundEnd.ts), the bomb being planted, in the announcements' band, and the game's notices, beside what each is about
- * (notices.ts). False when it took the message.
+ * (notices.ts). A defuse starting goes unsaid: the keypad says it. False when it took the message.
  */
 export function takeCentreText(store: MatchStore, message: TextMsg, now: number = Date.now()): boolean {
   if (message.dest !== PRINT.center) return true;
+  if (saidByKeypad(message.text)) return false;
   const result = roundResult(message.text);
   if (result) {
     store.update((s) => withRoundEnd(s, { result }, now));
@@ -253,9 +256,9 @@ export function attachMatch(booted: Booted): MatchLink {
     };
   }
   // A new life or a new connection resets the game's HUD, which shows its own health and money again. A new life
-  // also starts the radar afresh.
+  // also starts the radar afresh, with no progress bar from the last.
   listeners.ResetHUD = () => {
-    store.update(withRadarCleared);
+    store.update(withNewLife);
     queueMicrotask(hideStock);
   };
   listeners.InitHUD = () => void queueMicrotask(hideStock);

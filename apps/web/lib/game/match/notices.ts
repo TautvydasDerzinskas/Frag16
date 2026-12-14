@@ -64,9 +64,6 @@ const NOTICES = new Map<string, Notice | ((args: readonly string[]) => Notice)>(
     c4_plant_must_be_on_ground: centre("bomb", "bomb", "Stand on the ground to plant"),
     c4_arming_cancelled: centre("refused", "bomb", "Arming stopped: plant on a bomb site"),
     c4_defuse_must_be_on_ground: centre("info", "defuser", "Stand on the ground to defuse"),
-    // A kit halves the time to defuse, from ten seconds to five.
-    defusing_bomb_with_defuse_kit: centre("info", "defuser", "Defusing with a kit: 5 seconds"),
-    defusing_bomb_without_defuse_kit: centre("info", "defuser", "Defusing without a kit: 10 seconds"),
     got_bomb: centre("bomb", "bomb", "You picked up the bomb"),
     got_defuser: centre("info", "defuser", "You picked up a defuse kit"),
     // To the other terrorists, with the carrier's name.
@@ -75,6 +72,19 @@ const NOTICES = new Map<string, Notice | ((args: readonly string[]) => Notice)>(
     command_not_available: centre("refused", "ban", "You can't do that now"),
   }),
 );
+
+/**
+ * The game's word that a defuse has started, with a kit or without: the keypad says it (keypad.ts), and a notice would
+ * sit where the keypad is, under the crosshair.
+ */
+const SAID_BY_KEYPAD: ReadonlySet<string> = new Set([
+  "defusing_bomb_with_defuse_kit",
+  "defusing_bomb_without_defuse_kit",
+]);
+
+/** Whether a centre text from the game is one the keypad says instead, so neither the game nor a notice shows it. */
+export const saidByKeypad = (text: string): boolean =>
+  text.startsWith("#") && SAID_BY_KEYPAD.has(text.slice(1).toLowerCase());
 
 /** Our notice for a centre text from the game, or null when the game keeps it. */
 export function centreNotice(text: string, args: readonly string[] = []): Notice | null {
