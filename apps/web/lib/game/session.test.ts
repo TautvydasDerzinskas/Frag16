@@ -221,3 +221,26 @@ describe("joining a full server", () => {
     expect(fake.quit).toBe(1);
   });
 });
+
+describe("the game's own HUD", () => {
+  it("joins at the size of ours for the game picture, and keeps it so when the window changes size", async () => {
+    fake.answers = () => IN;
+    let resize = () => {};
+    vi.stubGlobal("window", {
+      alert: () => {},
+      devicePixelRatio: 2,
+      addEventListener: (type: string, listener: () => void) => {
+        if (type === "resize") resize = listener;
+      },
+    });
+    const canvas = { clientWidth: 1920, clientHeight: 1080 };
+    await joinServer({ ...options(), canvas: canvas as HTMLCanvasElement });
+    // A Retina laptop's 1920 × 1080 window: ours draws 1.5 times its designed size, the game's 2 × 1.5.
+    const first = fake.commands.indexOf("connect 10.0.0.1:27015");
+    expect(fake.commands.slice(0, first)).toContain("hud_scale 3");
+    // Out of full screen, down to 720p: both back to their designed size.
+    Object.assign(canvas, { clientWidth: 1280, clientHeight: 720 });
+    resize();
+    expect(fake.commands.at(-1)).toBe("hud_scale 2");
+  });
+});

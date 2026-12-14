@@ -62,6 +62,15 @@ describe("join commands", () => {
     expect(hudScale(2, Number.NaN)).toBe(2);
   });
 
+  it("joins with the game's own HUD grown to the size of ours", () => {
+    // A Retina laptop's 1920 × 1080 window: our HUD draws at 1.5 times its designed size, the game's at 2 × 1.5.
+    const commands = joinCommands({ ...at, pixelRatio: 2, hudSize: 1.5 });
+    expect(commands).toContain("hud_scale 3");
+    expect(commands.filter((c) => c.startsWith("hud_scale"))).toHaveLength(1);
+    // A 4K screen at one pixel to one: the size's cap, 3.
+    expect(joinCommands({ ...at, hudSize: 3 })).toContain("hud_scale 3");
+  });
+
   it("tells the server's admin plugin this browser's secret, before connecting", () => {
     const commands = joinCommands({ ...at, adminKey: "Ab3_-xY9Ab3_-xY9Ab3_-x" });
     expect(commands.indexOf('setinfo _oa "Ab3_-xY9Ab3_-xY9Ab3_-x"')).toBeGreaterThanOrEqual(0);

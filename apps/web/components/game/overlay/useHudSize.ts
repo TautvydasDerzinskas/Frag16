@@ -2,7 +2,7 @@
 
 // Grows the in-game screens with the game picture (design/hud-scale-alive.html): sets --hud-size on the overlay from
 // its own size, as hudSize works it out, whenever that changes. The stylesheets' hud(n) lengths follow it; React
-// doesn't re-render for it.
+// doesn't re-render for it. The game's own HUD takes the same number through hud_scale (lib/game/session.ts).
 import { type RefObject, useLayoutEffect } from "react";
 import { hudSize } from "@/lib/game/hudSize";
 

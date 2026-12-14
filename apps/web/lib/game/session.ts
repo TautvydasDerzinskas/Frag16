@@ -19,6 +19,7 @@ import { JoinWatch, type JoinStep } from "./engine/joinWatch";
 import { ResourceCheck } from "./engine/resourceCheck";
 import type { Display } from "./engine/display";
 import { hudScale, joinCommands } from "./engine/startup";
+import { hudSize } from "./hudSize";
 import { GameNet } from "./engine/net";
 import { type SlotCount, waitForSlot, type WaitStatus } from "./slotWait";
 import type { Transport } from "./transport/types";
@@ -318,7 +319,9 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     console.warn("[game] in-game screens are off:", error);
   }
   const pixelRatio = setup.display?.pixelRatio ?? (() => window.devicePixelRatio);
-  keepHudScale(engine, pixelRatio, signal);
+  // The HUD's size for the game picture, as the in-game screens work theirs out (components/game/overlay/useHudSize).
+  const size = () => hudSize({ width: opts.canvas.clientWidth, height: opts.canvas.clientHeight });
+  keepHudScale(engine, () => hudScale(pixelRatio(), size()), signal);
 
   /** `step`, unless the engine fails, the join stalls (JoinWatch) or `abort` fires first. */
   const watched = async <T>(step: Promise<T>, abort?: AbortSignal): Promise<T> => {
@@ -389,6 +392,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
         name: setup.name,
         address,
         pixelRatio: pixelRatio(),
+        hudSize: size(),
         adminKey: setup.admin?.key ?? opts.adminKey,
         adminPassword: setup.admin?.password,
         settings: setup.commands,
@@ -459,15 +463,16 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
 }
 
 /**
- * Keeps the game's HUD the size of ours when the window changes size (going full screen, say), which changes the pixel
- * ratio the engine draws at when a resolution was chosen (engine/display).
+ * Keeps the game's HUD the size of ours when the window changes size (going full screen, say). That changes the HUD's
+ * size for the game picture, which fills the window (lib/game/hudSize), and the pixel ratio the engine draws at when a
+ * resolution was chosen (engine/display).
  */
-function keepHudScale(engine: Engine, pixelRatio: () => number, signal: AbortSignal): void {
-  let scale = hudScale(pixelRatio());
+function keepHudScale(engine: Engine, hudScaleNow: () => number, signal: AbortSignal): void {
+  let scale = hudScaleNow();
   window.addEventListener(
     "resize",
     () => {
-      const next = hudScale(pixelRatio());
+      const next = hudScaleNow();
       if (next === scale) return;
       scale = next;
       engine.Cmd_ExecuteString(`hud_scale ${scale}`);

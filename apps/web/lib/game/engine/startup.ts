@@ -33,6 +33,8 @@ export type JoinCommandOptions = {
   address: string;
   /** Device pixels per CSS pixel the engine draws at. */
   pixelRatio?: number;
+  /** The HUD's size for the game picture (lib/game/hudSize), which the game's own HUD grows by too. */
+  hudSize?: number;
   /** This browser's, or this player profile's, secret for the server's admin plugin (lib/game/adminKey). */
   adminKey?: string;
   /** The player profile's password, for the admin plugin's name and password admins (lib/game/setup/profiles). */
@@ -46,6 +48,7 @@ export function joinCommands({
   name,
   address,
   pixelRatio = 1,
+  hudSize = 1,
   adminKey,
   adminPassword,
   settings = [],
@@ -71,7 +74,7 @@ export function joinCommands({
     "_extended_menus 0",
     ...KEY_BINDS.map(({ key, command }) => `bind ${key} ${command}`),
     // The game's own HUD at the size of ours (set every time: the engine saves it between visits).
-    `hud_scale ${hudScale(pixelRatio)}`,
+    `hud_scale ${hudScale(pixelRatio, hudSize)}`,
     `name "${name}"`,
     // Tells server plugins that our HUD draws their notices, so they can leave theirs out for us (Frag16 Server's
     // Zombie Plague does). Keys starting with "_" stay on the server; other players never see them.
