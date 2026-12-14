@@ -9,6 +9,13 @@ export const ANISOTROPY = [1, 4, 16] as const;
 export const DECALS = [0, 50, 300, 4096] as const;
 /** How many seconds a body stays (cl_corpsestay); 600 outlasts any round. */
 export const BODIES = [10, 60, 600] as const;
+/**
+ * Blood: as the server has it, or the player's own On or Off. Frag16 Server's blood plugin reads the choice from the
+ * userinfo key _blood and sends blood only to the players who want it, so with Off the engine gets none to draw. The
+ * engine's own violence_hblood is the server's alone: set on a client it does nothing.
+ */
+export const BLOOD = ["server", "on", "off"] as const;
+export type Blood = (typeof BLOOD)[number];
 
 const oneOf = <T extends readonly (string | number)[]>(values: T) =>
   z.custom<T[number]>((v) => (values as readonly unknown[]).includes(v));
@@ -24,6 +31,10 @@ export const Graphics = z.object({
   weather: z.boolean(),
   decals: oneOf(DECALS),
   bodies: oneOf(BODIES),
+  /** cl_minmodels: every player in their team's stock model. Settings kept before it had this read it as on. */
+  minModels: z.boolean().catch(true),
+  /** The userinfo _blood (bloodCommand). Settings kept before it had this read it as the server's choice. */
+  blood: z.enum(BLOOD).catch("server"),
 });
 export type Graphics = z.infer<typeof Graphics>;
 export type Resolution = Graphics["resolution"];
@@ -41,6 +52,8 @@ export const PROFILES = {
     weather: false,
     decals: 50,
     bodies: 10,
+    minModels: true,
+    blood: "server",
   },
   best: {
     resolution: "native",
@@ -56,6 +69,8 @@ export const PROFILES = {
     weather: true,
     decals: 4096,
     bodies: 600,
+    minModels: false,
+    blood: "server",
   },
 } as const satisfies Record<string, Graphics>;
 
@@ -74,6 +89,8 @@ export const CUSTOM_START: Graphics = {
   weather: true,
   decals: 300,
   bodies: 600,
+  minModels: true,
+  blood: "server",
 };
 
 /**
@@ -107,16 +124,21 @@ export function fewerPixels(resolution: Resolution, width: number, height: numbe
 
 const flag = (on: boolean) => (on ? "1" : "0");
 
+/** The userinfo the server's blood plugin reads: none for the server's choice, which clears one set before. */
+export function bloodCommand(blood: Blood): string {
+  return blood === "server" ? 'setinfo _blood ""' : `setinfo _blood ${flag(blood === "on")}`;
+}
+
 /**
- * Console commands for the settings the engine reads while it runs. Resolution and anti-aliasing are set when it
- * starts instead (engine/display).
+ * Console commands for the settings the engine reads while it runs, and the blood choice the join sends the server.
+ * Resolution and anti-aliasing are set when it starts instead (engine/display).
  */
 export function graphicsCommands(g: Graphics): string[] {
   return [
     `gl_msaa ${flag(g.antialias)}`,
     `gl_anisotropy ${g.anisotropy}`,
     // Every shot re-lights and re-uploads the lightmaps of the walls near it. Zombie Plague's flares need it, so its
-    // servers turn it back on (match/zombieLights.ts).
+    // servers turn it back on (match/modeSettings.ts).
     `r_dynamic ${flag(g.dynamicLights)}`,
     // cs16-client traces the ground under every player, every frame, for their shadow.
     `cl_shadows ${flag(g.shadows)}`,
@@ -126,6 +148,10 @@ export function graphicsCommands(g: Graphics): string[] {
     `cl_weather ${flag(g.weather)}`,
     `r_decals ${g.decals}`,
     `cl_corpsestay ${g.bodies}`,
+    // cs16-client draws each team in one stock model (cl_min_t, cl_min_ct), loading two models, not eight. Zombie
+    // Plague and War3FT turn it off (match/modeSettings.ts).
+    `cl_minmodels ${flag(g.minModels)}`,
+    bloodCommand(g.blood),
   ];
 }
 

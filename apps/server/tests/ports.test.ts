@@ -63,7 +63,7 @@ test("a server's mode is its game mode plugin, swapped for another's or taken aw
   assert.deepEqual(withMode(plugins, 'classic'), ['ultimate_sounds', 'statsx', 'welcome'])
   assert.deepEqual(withMode(plugins, 'war3'), ['ultimate_sounds', 'statsx', 'welcome', 'war3ft'])
   for (const mode of ['classic', 'zombie', 'war3'] as const)
-    assert.equal(modeOf({ amxx: { enabled: true, plugins: withMode(plugins, mode) } }), mode)
+    assert.equal(modeOf({ amxx: { enabled: true, plugins: withMode(plugins, mode), options: {} } }), mode)
 })
 
 // Docker passes on only the ports published when a container starts, so the image and every example have to agree.

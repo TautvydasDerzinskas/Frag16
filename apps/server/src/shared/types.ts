@@ -2,7 +2,13 @@
 import type { GameMode } from './modes.ts'
 import type { ShownRelease } from './releases.ts'
 
-export type AmxxSettings = { enabled: boolean; plugins: string[] }
+/**
+ * Each plugin's settings, by plugin and then setting, as the IDs of the chosen values: `{ war3ft: { xp: 'saved' } }`.
+ * Every setting in the catalog has a value, the default unless the host chose another, whether or not the plugin runs.
+ */
+export type PluginOptions = Record<string, Record<string, string>>
+
+export type AmxxSettings = { enabled: boolean; plugins: string[]; options: PluginOptions }
 
 export type PoolEntry = { map: string; minutes: number }
 
@@ -78,6 +84,43 @@ export type Plugin = {
   precache?: readonly string[]
   /** AMX Mod X modules it needs beyond the ones every server loads (csx, cstrike), loaded only where it runs. */
   modules?: readonly string[]
+  /** Settings the host chooses for it. They apply when the server starts. */
+  options?: readonly PluginOption[]
+}
+
+/** One of a plugin's settings: a choice of a few values, one of them the default. */
+export type PluginOption = {
+  id: string
+  name: string
+  description: string
+  choices: readonly PluginChoice[]
+  /** The id of the choice a server has until its host picks one. Without it, the first choice. */
+  default?: string
+  /**
+   * The plugin's other settings whose choices change this setting's climbs, by id. Each choice's `climbs` are keyed by
+   * those settings' choice ids, joined with spaces in this order; without any, by ''.
+   */
+  climbsBy?: readonly string[]
+}
+
+export type PluginChoice = {
+  id: string
+  name: string
+  /** What the choice means for players, in a sentence. */
+  description: string
+  /** A figure beside the choice's name, such as the XP a kill earns. */
+  tag?: string
+  /**
+   * The kills it takes to reach each level, from level 1 up (0 for a level a player starts at), keyed as the setting's
+   * `climbsBy` says. When a setting's choices have these, the Plugins tab draws each climb on the choice's card.
+   */
+  climbs?: Readonly<Record<string, readonly number[]>>
+  /** Console variables the choice sets while its plugin is on, by name. */
+  cvars?: Readonly<Record<string, string>>
+  /** AMX Mod X modules the plugin needs with this choice, beyond its own. */
+  modules?: readonly string[]
+  /** Plugins of a game mode's own plugin list that the choice leaves out, by file name. */
+  without?: readonly string[]
 }
 
 export type LogLevel = 'info' | 'error' | 'success' | 'output' | 'input'

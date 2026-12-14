@@ -1,16 +1,19 @@
 // GunGame, Frag16 Server's own. Everyone climbs a ladder of weapons (gungame.inc): kills with the level's weapon move a
 // player up to the next, a knife kill steals a level from the victim, and a knife kill on the last level wins. Then a
 // new race starts on the same map. Players come back a second after they die, as the game library's deathmatch
-// settings below make them; nothing can be bought or picked up.
+// settings below make them; nothing can be bought or picked up. The host chooses the kills each gun takes
+// (frag16_gg_kills) and whether everyone is an enemy (mp_freeforall), as Frag16 Server writes them to amxx.cfg.
 //
 // The web HUD (apps/web/lib/game/match/gungame.ts) gets each player's level as StatusValue slots 45 to 53, which CS
 // clients ignore. Players on the regular game get the same as a line of HUD text.
 #include <amxmodx>
 #include <cstrike>
 #include <fun>
+#include <fakemeta>
 #include <hamsandwich>
 #include <csx>
 #include "gungame.inc"
+#include "frag16_spawns.inc"
 #include "frag16_weapons.inc"
 
 #define MAXPLAYERS 32
@@ -45,12 +48,14 @@ new g_ShownKey[MAXPLAYERS + 1]
 new Float:g_ShownAt[MAXPLAYERS + 1]
 new g_MsgStatusValue
 new g_Sync
+new g_GunKills
 
 public plugin_init()
 {
 	register_plugin("GunGame", "1.0", "Frag16 Server")
 	g_MsgStatusValue = get_user_msgid("StatusValue")
 	g_Sync = CreateHudSyncObj()
+	g_GunKills = create_cvar("frag16_gg_kills", "2", FCVAR_NONE, "The kills each gun level takes; the grenade and the knife take one.", true, 1.0, true, 3.0)
 	RegisterHam(Ham_Spawn, "player", "spawned", 1)
 	register_event("DeathMsg", "death", "a")
 	// Nothing on the floor is for taking: each level's weapon is the only one.
@@ -113,6 +118,7 @@ reset(id)
 public spawned(id)
 {
 	if (!is_user_alive(id)) return
+	spawn_apart(id)
 	// A player's first spawn starts the climb.
 	if (g_Level[id] < 1) {
 		g_Level[id] = 1
@@ -140,7 +146,7 @@ public death()
 	if (get_user_team(killer) == get_user_team(victim) && !get_cvar_num("mp_freeforall")) return
 	new weapon[24]
 	read_data(4, weapon, charsmax(weapon))
-	switch (gg_kill(g_Level[killer], g_Kills[killer], g_Level[victim], weapon)) {
+	switch (gg_kill(g_Level[killer], g_Kills[killer], g_Level[victim], weapon, get_pcvar_num(g_GunKills))) {
 		case GG_LEVEL_UP, GG_STEAL: {
 			g_Reached[killer] = get_gametime()
 			if (is_user_alive(killer)) arm(killer)
@@ -212,6 +218,7 @@ public no_drop(id)
 public update()
 {
 	new leaderLevel = g_Leader ? g_Level[g_Leader] : 0
+	new guns = get_pcvar_num(g_GunKills)
 	for (new id = 1; id <= MaxClients; id++) {
 		if (!is_user_connected(id)) continue
 		new level = g_Level[id]
@@ -219,7 +226,7 @@ public update()
 		values[SLOT_LEVEL - SLOT_LEVEL] = level
 		values[SLOT_LEVELS - SLOT_LEVEL] = GG_LEVELS
 		values[SLOT_KILLS - SLOT_LEVEL] = g_Kills[id]
-		values[SLOT_NEED - SLOT_LEVEL] = level >= 1 ? gg_need(level) : 0
+		values[SLOT_NEED - SLOT_LEVEL] = level >= 1 ? gg_need(level, guns) : 0
 		values[SLOT_WEAPON - SLOT_LEVEL] = level >= 1 ? get_weaponid(GG_LADDER[level - 1]) : 0
 		values[SLOT_NEXT - SLOT_LEVEL] = level >= 1 && level < GG_LEVELS ? get_weaponid(GG_LADDER[level]) : 0
 		values[SLOT_LEADER - SLOT_LEVEL] = g_Leader
@@ -232,13 +239,13 @@ public update()
 				frag16_send_slot(id, g_MsgStatusValue, SLOT_LEVEL + slot, values[slot])
 			}
 		} else if (level >= 1 && !is_user_bot(id)) {
-			show_text(id, level, leaderLevel)
+			show_text(id, level, leaderLevel, guns)
 		}
 	}
 }
 
 // The regular game's line: at once when it changes, and again every few seconds so it stays.
-show_text(id, level, leaderLevel)
+show_text(id, level, leaderLevel, guns)
 {
 	new key = (leaderLevel * 100 + level) * 100 + g_Kills[id] + g_Leader * 1000000
 	new Float:now = get_gametime()
@@ -249,5 +256,5 @@ show_text(id, level, leaderLevel)
 	if (g_Leader) get_user_name(g_Leader, leader, charsmax(leader))
 	set_hudmessage(255, 200, 0, 0.02, 0.22, 0, 0.0, 5.0, 0.0, 0.0, -1)
 	ShowSyncHudMsg(id, g_Sync, "Level %d of %d :: %s :: %d/%d kills^nLeader: %s (level %d)", level, GG_LEVELS,
-		GG_LADDER[level - 1][7], g_Kills[id], gg_need(level), leader, leaderLevel)
+		GG_LADDER[level - 1][7], g_Kills[id], gg_need(level, guns), leader, leaderLevel)
 }

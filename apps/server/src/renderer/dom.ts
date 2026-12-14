@@ -24,6 +24,18 @@ export function element<K extends keyof HTMLElementTagNameMap>(
 
 const svgNs = 'http://www.w3.org/2000/svg'
 
+/** An SVG element with these attributes. */
+export function svgElement<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attributes: Record<string, string | number> = {},
+  text?: string
+): SVGElementTagNameMap[K] {
+  const node = document.createElementNS(svgNs, tag)
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value))
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
 /** An icon from the sprite in index.html. */
 export function icon(id: string): SVGSVGElement {
   const svg = document.createElementNS(svgNs, 'svg')

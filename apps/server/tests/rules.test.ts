@@ -180,7 +180,7 @@ test('the shield rule reaches a running server only through AMX Mod X', () => {
     const server = new Server(() => {
       throw Error('not started here')
     })
-    const settings: Settings = { ...defaults(), amxx: { enabled, plugins: [] } }
+    const settings: Settings = { ...defaults(), amxx: { enabled, plugins: [], options: {} } }
     server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child) }
     sent.length = 0
     server.configure(shield(settings))
@@ -202,7 +202,7 @@ test('the bomb countdown is on by default and reaches a running server only thro
     const server = new Server(() => {
       throw Error('not started here')
     })
-    const settings: Settings = { ...defaults(), amxx: { enabled, plugins: [] } }
+    const settings: Settings = { ...defaults(), amxx: { enabled, plugins: [], options: {} } }
     server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child) }
     sent.length = 0
     server.configure({ ...settings, rules: { ...settings.rules, bombTimer: false } })

@@ -33,8 +33,21 @@ export function required(bundle: string): string[] {
     .concat(modules.map(moduleFile))
 }
 
-/** Copies Zombie Plague into a server's engine root. Earlier copies are overwritten, so its configs reset each launch. */
-export function install(root: string, bundle: string): void {
-  fs.cpSync(path.join(bundle, folder, 'amxmodx'), path.join(root, 'cstrike/addons/amxmodx'), { recursive: true })
+/** A plugin list without these plugins: the lines that enable them go, comments and the rest stay. */
+export const without = (text: string, plugins: readonly string[]): string =>
+  text
+    .split('\n')
+    .filter(line => !plugins.includes(listed(line)[0] ?? ''))
+    .join('\n')
+
+/**
+ * Copies Zombie Plague into a server's engine root, its plugin list without the plugins in `leftOut`. Earlier copies are
+ * overwritten, so its configs reset each launch.
+ */
+export function install(root: string, bundle: string, leftOut: readonly string[] = []): void {
+  const amxmodx = path.join(root, 'cstrike/addons/amxmodx')
+  fs.cpSync(path.join(bundle, folder, 'amxmodx'), amxmodx, { recursive: true })
   fs.cpSync(path.join(bundle, folder, 'cstrike'), path.join(root, 'cstrike'), { recursive: true })
+  const file = path.join(root, 'cstrike/addons', list)
+  if (leftOut.length) fs.writeFileSync(file, without(fs.readFileSync(file, 'utf8'), leftOut))
 }

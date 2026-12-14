@@ -127,7 +127,7 @@ test('YaPB is set up as a Metamod plugin with its config, names and certificates
   // A save while the server runs rewrites yapb.cfg for the next map.
   refreshConfig(root, {
     ...defaults(),
-    amxx: { enabled: false, plugins: [] },
+    amxx: { enabled: false, plugins: [], options: {} },
     bots: { ...defaultBots(), enabled: true, fill: 9 }
   })
   assert.match(conf('yapb.cfg'), /^yb_quota 9$/m)
@@ -156,7 +156,7 @@ test('bot changes reach a running server only when YaPB loaded with it', () => {
     const server = new Server(() => {
       throw Error('not started here')
     })
-    const settings: Settings = { ...defaults(), amxx: { enabled: false, plugins: [] } }
+    const settings: Settings = { ...defaults(), amxx: { enabled: false, plugins: [], options: {} } }
     server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child), bots }
     sent.length = 0
     server.configure({ ...settings, bots: { ...settings.bots, enabled: true, skill: 3 } })

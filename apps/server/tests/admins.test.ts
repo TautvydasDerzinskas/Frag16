@@ -307,7 +307,7 @@ test("while the server runs, the Players tab's roster carries each player's role
   const server = new Server(() => {
     throw Error('not started')
   })
-  const settings = { ...defaults(), amxx: { enabled: true, plugins: [] } }
+  const settings = { ...defaults(), amxx: { enabled: true, plugins: [], options: {} } }
   const run: Run = { settings, readyPlugins: new Set(), root, amxxLoaded: true, map: 'de_dust2' }
   server.run = run
   await server.poll(run, socket.address().port)
@@ -317,7 +317,7 @@ test("while the server runs, the Players tab's roster carries each player's role
   ])
   assert.equal(server.state.adminsChanged, fs.statSync(path.join(dataDir(root), adminsFile)).mtimeMs)
   // Without AMX Mod X there is no plugin to ask.
-  const plain: Run = { ...run, settings: { ...settings, amxx: { enabled: false, plugins: [] } } }
+  const plain: Run = { ...run, settings: { ...settings, amxx: { enabled: false, plugins: [], options: {} } } }
   server.run = plain
   await server.poll(plain, socket.address().port)
   assert.deepEqual(server.state.roster, [

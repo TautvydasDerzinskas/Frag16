@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  bloodCommand,
   CUSTOM_START,
   drawSize,
   fewerPixels,
@@ -51,6 +52,8 @@ describe("graphics settings", () => {
       "cl_weather 0",
       "r_decals 50",
       "cl_corpsestay 10",
+      "cl_minmodels 1",
+      'setinfo _blood ""',
     ]);
     expect(graphicsCommands(PROFILES.best)).toEqual([
       "gl_msaa 0",
@@ -63,6 +66,8 @@ describe("graphics settings", () => {
       "cl_weather 1",
       "r_decals 4096",
       "cl_corpsestay 600",
+      "cl_minmodels 0",
+      'setinfo _blood ""',
     ]);
   });
 
@@ -73,6 +78,37 @@ describe("graphics settings", () => {
   it("can keep no bullet holes or blood at all", () => {
     expect(Graphics.parse({ ...PROFILES.best, decals: 0 }).decals).toBe(0);
     expect(graphicsCommands({ ...PROFILES.best, decals: 0 })).toContain("r_decals 0");
+  });
+
+  it("draws one model per team on Performance and every model on Best, and reads older settings as one per team", () => {
+    expect([PROFILES.performance.minModels, PROFILES.best.minModels, CUSTOM_START.minModels]).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    const { minModels: _, ...older } = CUSTOM_START;
+    expect(Graphics.parse(older)).toEqual(CUSTOM_START);
+    expect(graphicsCommands({ ...PROFILES.best, minModels: true })).toContain("cl_minmodels 1");
+  });
+
+  it("sends the player's blood choice as the userinfo the server's blood plugin reads", () => {
+    expect(bloodCommand("off")).toBe("setinfo _blood 0");
+    expect(bloodCommand("on")).toBe("setinfo _blood 1");
+    // The server's choice clears a choice set earlier in the same engine.
+    expect(bloodCommand("server")).toBe('setinfo _blood ""');
+    expect(graphicsCommands({ ...PROFILES.performance, blood: "off" })).toContain("setinfo _blood 0");
+  });
+
+  it("leaves blood to the server in every profile, and reads older settings without it as the server's choice", () => {
+    expect([PROFILES.performance.blood, PROFILES.best.blood, CUSTOM_START.blood]).toEqual([
+      "server",
+      "server",
+      "server",
+    ]);
+    const { blood: _, ...older } = CUSTOM_START;
+    expect(Graphics.parse(older)).toEqual(CUSTOM_START);
+    expect(Graphics.parse({ ...CUSTOM_START, blood: "gore" }).blood).toBe("server");
+    expect(profileOf({ ...PROFILES.performance, blood: "off" })).toBe("custom");
   });
 
   it("names the profile a mix of settings is", () => {

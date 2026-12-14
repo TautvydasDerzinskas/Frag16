@@ -4,6 +4,8 @@
 #endif
 #define _frag16_votekick_included
 
+#include "player_id.inc"
+
 // Kills a player needs before they may start a vote kick.
 #define VK_MIN_KILLS 5
 // Seconds between one player's votes.
@@ -76,24 +78,11 @@ stock vk_outcome(yes, no, voters, bool:over)
 	return 0
 }
 
-// Whether an ID tells one player from another. Xash3D's is "ID_" and the client's own uuid, but it gives generic ones
-// to bots, a listen server's own player and every player of a LAN server.
-stock bool:vk_specific_id(const authid[])
-{
-	static const generic[][] = { "", "ID_", "ID_LAN", "ID_LOOPBACK", "ID_BOT", "BOT", "HLTV", "STEAM_ID_LAN",
-		"STEAM_ID_PENDING", "VALVE_ID_LAN", "VALVE_ID_PENDING", "UNKNOWN", "4294967295" }
-	for (new i = 0; i < sizeof(generic); i++) {
-		if (equali(authid, generic[i]))
-			return false
-	}
-	return true
-}
-
 // Who a player is across reconnects, for their wait and a kick: their ID, else their address (without the port), else
 // their name. Web players all come through the host's bridge from a local address, which names no one.
 stock vk_key(const authid[], const ip[], const name[], key[], len)
 {
-	if (vk_specific_id(authid))
+	if (frag16_specific_id(authid))
 		formatex(key, len, "id %s", authid)
 	else if (ip[0] && !equal(ip, "127.", 4) && !equali(ip, "loopback"))
 		formatex(key, len, "ip %s", ip)

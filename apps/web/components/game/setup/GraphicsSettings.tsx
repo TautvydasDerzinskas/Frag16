@@ -6,6 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ANISOTROPY,
+  BLOOD,
+  type Blood,
   BODIES,
   DECALS,
   drawSize,
@@ -31,6 +33,7 @@ const RESOLUTION_NAMES: Record<Resolution, string> = { 720: "720p", 1080: "1080p
 const ANISOTROPY_NAMES = { 1: "Off", 4: "4×", 16: "16×" } as const;
 const DECAL_NAMES = { 0: "None", 50: "Few", 300: "Some", 4096: "All" } as const;
 const BODY_NAMES = { 10: "10 s", 60: "1 min", 600: "Round" } as const;
+const BLOOD_NAMES: Record<Blood, string> = { server: "Server's", on: "On", off: "Off" };
 const FRAME_RATE_NAMES: Record<FrameRate, string> = { screen: "With the screen", unlimited: "Unlimited" };
 
 const options = <T extends string | number>(values: readonly T[], names: Record<T, string>) =>
@@ -180,6 +183,14 @@ export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChan
         <Setting label="Player shadows" cost="CPU" changed={lit("shadows")}>
           <Switch label="Player shadows" on={g.shadows} onChange={(v) => set("shadows", v)} />
         </Setting>
+        <Setting
+          label="One model per team"
+          hint="Every terrorist and every counter-terrorist looks the same. Zombie Plague and Warcraft 3 servers turn it off"
+          cost="GPU"
+          changed={lit("minModels")}
+        >
+          <Switch label="One model per team" on={g.minModels} onChange={(v) => set("minModels", v)} />
+        </Setting>
         <Setting label="Bullet impact sparks and dust" cost="CPU" changed={lit("impacts")}>
           <Switch label="Bullet impact sparks and dust" on={g.impacts} onChange={(v) => set("impacts", v)} />
         </Setting>
@@ -188,6 +199,14 @@ export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChan
         </Setting>
         <Setting label="Rain and snow" hint="On maps that have weather" cost="CPU" changed={lit("weather")}>
           <Switch label="Rain and snow" on={g.weather} onChange={(v) => set("weather", v)} />
+        </Setting>
+        <Setting
+          label="Blood"
+          hint="Server's follows the server. With Off you're sent none, so none is drawn"
+          cost="CPU"
+          changed={lit("blood")}
+        >
+          <Pick label="Blood" options={options(BLOOD, BLOOD_NAMES)} value={g.blood} onChange={(v) => set("blood", v)} />
         </Setting>
         <Setting
           label="Bullet holes and blood"

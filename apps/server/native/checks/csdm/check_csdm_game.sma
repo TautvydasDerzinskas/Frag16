@@ -1,14 +1,16 @@
-// CSDM (plugins/frag16_csdm.sma) in a server of its own, installed as Frag16 Server installs it. Two fake clients join
-// opposite teams, the first with the web HUD. The game's deathmatch settings must win over server.cfg's rules. The web
-// HUD's choice of guns must arm the player at once, and after a death the player must come back a second later with
-// the same guns, protected for a while, with the web HUD told of each step. Nothing can be bought, even with a buy
-// time set, as Frag16 Server's Settings tab may send one.
+// CSDM (plugins/frag16_csdm.sma) in a server of its own, installed as Frag16 Server installs it, free for all as it is
+// unless the host chooses teams. Two fake clients join the same team, the first with the web HUD, and are still
+// enemies. The game's deathmatch settings must win over server.cfg's rules. The web HUD's choice of guns must arm the
+// player at once, and after a death the player must come back a second later with the same guns, protected for a
+// while, away from the other player, with the web HUD told of each step. Nothing can be bought, even with a buy time
+// set, as Frag16 Server's Settings tab may send one.
 #include <amxmodx>
 #include <cstrike>
 #include <fakemeta>
 #include <fun>
 #include "check.inc"
 #include "check_game.inc"
+#include "frag16_spawns.inc"
 
 // frag16_csdm.sma's StatusValue slots.
 #define SLOT_SPAWN 54
@@ -30,9 +32,11 @@ public plugin_init()
 	register_plugin("Check: CSDM game", "1.0", "Frag16 Server")
 	check_expect("csdm plugins run")
 	check_expect("csdm turns on the game's deathmatch")
+	check_expect("csdm is free for all")
 	check_expect("csdm gives the chosen guns at once")
 	check_expect("csdm tells the web hud the wait to come back")
 	check_expect("csdm brings players back with the same guns")
+	check_expect("csdm brings players back away from the others")
 	check_expect("csdm tells the web hud of each spawn")
 	check_expect("csdm protection ends")
 	check_expect("csdm refuses buys")
@@ -60,8 +64,9 @@ public join()
 
 public teams()
 {
+	// Teammates, but enemies in free for all.
 	check_join(g_Web, "1")
-	check_join(g_Other, "2")
+	check_join(g_Other, "1")
 	set_task(3.0, "choose")
 }
 
@@ -86,6 +91,7 @@ public choose()
 	new Float:freeze = get_cvar_float("mp_freezetime"), Float:buy = get_cvar_float("mp_buytime")
 	if (infinite == 1 && respawn == 1 && freeze == 0.0 && buy == 0.0) check_pass("csdm turns on the game's deathmatch")
 	else check_fail("csdm turns on the game's deathmatch", "mp_round_infinite %d, mp_forcerespawn %d, mp_freezetime %f, mp_buytime %f", infinite, respawn, freeze, buy)
+	check_int("csdm is free for all", get_cvar_num("mp_freeforall"), 1)
 
 	// As the web HUD sends it. engclient_cmd would pass plugins by.
 	amxclient_cmd(g_Web, "csdm_guns", "ak47", "deagle")
@@ -113,6 +119,13 @@ public back()
 	new problem[64]
 	if (armed(g_Web, problem, charsmax(problem))) check_pass("csdm brings players back with the same guns")
 	else check_fail("csdm brings players back with the same guns", problem)
+	// The game would bring the player back at their team's spawns, beside the other player.
+	new Float:web[3], Float:other[3]
+	pev(g_Web, pev_origin, web)
+	pev(g_Other, pev_origin, other)
+	new Float:distance = get_distance_f(web, other)
+	if (distance >= SPAWN_CLEAR) check_pass("csdm brings players back away from the others")
+	else check_fail("csdm brings players back away from the others", "%.0f units apart", distance)
 	new spawns = g_Slots[SLOT_SPAWN - SLOT_SPAWN], wait = g_Slots[SLOT_RESPAWN - SLOT_SPAWN]
 	if (spawns != g_SpawnsBefore && g_Protected && wait == 0) check_pass("csdm tells the web hud of each spawn")
 	else check_fail("csdm tells the web hud of each spawn", "spawn %d (was %d), protected %d, wait %d", spawns, g_SpawnsBefore, g_Protected, wait)

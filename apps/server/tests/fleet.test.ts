@@ -92,7 +92,7 @@ test("a new server starts from the defaults or another's rules, bots and maps, w
       { map: 'de_nuke', minutes: 10 },
       { map: 'cs_office', minutes: 15 }
     ],
-    amxx: { enabled: true, plugins: ['ultimate_sounds', 'war3ft'] }
+    amxx: { enabled: true, plugins: ['ultimate_sounds', 'war3ft'], options: {} }
   }
   const settings = newSettings(base, { name: 'Copy', mode: 'zombie', port: 27017, slots: 10 })
   assert.equal(settings.name, 'Copy')
