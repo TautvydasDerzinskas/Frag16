@@ -1,0 +1,266 @@
+// The radar as a small TV between rounds (RadarTv.tsx; design/radar-extras.html, 4A): an old screen in the HUD's
+// accent, with scanlines, a burst of static between scenes, and the server's name running along its foot. It sits in
+// the radar's square (.radar in Overlay.module.scss), which a short picture makes smaller, so it is drawn in the
+// square's own pixels: tv(n) is n of the 168 across it. Only transforms and opacity animate.
+@use "kit" as *;
+
+// One of the radar's designed pixels, whatever size it is drawn at (lib/game/match/radar RADAR_SIDE).
+@function tv($n) {
+  @return calc($n * 100cqi / 168);
+}
+
+$tv-font: "Lucida Console", "Courier New", ui-monospace, monospace;
+// Static, as a tile: white noise of varying strength.
+$noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.25'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)'/%3E%3C/svg%3E");
+// A reel's window, and how long the first reel spins; each next one a little longer, the last landing by the luck
+// scene (lib/game/match/radarTv TV_TIMES).
+$reel: 40;
+$reel-spin: 0.9s;
+$reel-later: 0.45s;
+
+@layer game-overlay {
+  // The radar's square, as the TV's: what tv(n) measures.
+  .set {
+    container-type: size;
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    background: #0d100c;
+    color: var(--accent);
+    font: bold #{tv(10)}/1.25 $tv-font;
+    text-align: center;
+    text-transform: uppercase;
+    text-shadow: 0 0 tv(4) color-mix(in srgb, var(--accent) 65%, transparent);
+
+    // Scanlines, and the tube's dark edge.
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    &::before {
+      background: repeating-linear-gradient(rgb(0 0 0 / 0%) 0 tv(2), rgb(0 0 0 / 28%) tv(2) tv(3));
+    }
+
+    &::after {
+      background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgb(0 0 0 / 55%));
+    }
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: tv(4);
+    padding: tv(10) tv(10) tv(18);
+  }
+
+  .small {
+    font-size: tv(7.5);
+    letter-spacing: 0.14em;
+    color: color-mix(in srgb, var(--accent) 70%, transparent);
+    text-shadow: none;
+  }
+
+  .huge {
+    font-size: tv(30);
+    line-height: 1;
+    letter-spacing: 0.02em;
+  }
+
+  .score {
+    display: flex;
+    gap: tv(8);
+    align-items: center;
+    font-size: tv(14);
+  }
+
+  .t {
+    color: var(--team-t);
+  }
+
+  .ct {
+    color: var(--team-ct);
+  }
+
+  .good {
+    color: var(--good);
+  }
+
+  .warn {
+    color: var(--warn);
+  }
+
+  .bad {
+    color: var(--bad);
+  }
+
+  .stamp {
+    margin-block-start: tv(2);
+    padding: tv(2) tv(8);
+    border: tv(2) solid currentColor;
+    rotate: -8deg;
+    font-size: tv(11);
+  }
+
+  .ticker {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 2;
+    block-size: tv(15);
+    overflow: hidden;
+    border-block-start: tv(1) solid color-mix(in srgb, var(--accent) 40%, transparent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    padding-inline: tv(4);
+    font-size: tv(7.5);
+    line-height: tv(15);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: none;
+  }
+
+  .burst {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    opacity: 0;
+    background-image: $noise;
+    background-size: tv(64);
+    pointer-events: none;
+  }
+
+  .reels {
+    display: flex;
+    gap: tv(5);
+  }
+
+  .reel {
+    position: relative;
+    inline-size: tv(36);
+    block-size: tv($reel);
+    overflow: hidden;
+    border: tv(1) solid color-mix(in srgb, var(--accent) 50%, transparent);
+    border-radius: tv(3);
+    background: #050605;
+  }
+
+  // Ten symbols a strip (RUN in RadarTv.tsx, and the landing): landed, it shows its last.
+  .roll {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 0;
+    display: grid;
+    transform: translateY(-90%);
+
+    i {
+      display: grid;
+      place-items: center;
+      block-size: tv($reel);
+    }
+
+    svg {
+      inline-size: tv(24);
+      block-size: tv(24);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    // Switched on like an old TV: a bright line that opens up.
+    .screen {
+      animation: tv-on 0.28s ease-out;
+    }
+
+    .scene {
+      animation: tv-fade 0.2s ease-out;
+    }
+
+    .stamp {
+      animation: tv-stamp 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+    }
+
+    // Without motion the line stays still, cut short if it must be.
+    .ticker span {
+      display: inline-block;
+      padding-inline-start: 100%;
+      animation: tv-ticker 11s linear infinite;
+    }
+
+    .burst {
+      animation:
+        tv-static 0.2s steps(4) infinite,
+        tv-burst 0.35s ease-out;
+    }
+
+    .roll[data-spin] {
+      animation: tv-reel calc($reel-spin + var(--reel, 0) * $reel-later) cubic-bezier(0.15, 0.7, 0.25, 1) both;
+    }
+
+    @keyframes tv-on {
+      0%,
+      55% {
+        filter: brightness(4);
+        transform: scale(1, 0.015);
+      }
+    }
+
+    @keyframes tv-fade {
+      from {
+        opacity: 0;
+      }
+    }
+
+    @keyframes tv-stamp {
+      from {
+        opacity: 0;
+        transform: scale(2.2);
+      }
+    }
+
+    @keyframes tv-ticker {
+      to {
+        transform: translateX(-100%);
+      }
+    }
+
+    @keyframes tv-static {
+      25% {
+        background-position: tv(-23) tv(11);
+      }
+
+      50% {
+        background-position: tv(17) tv(-29);
+      }
+
+      75% {
+        background-position: tv(-9) tv(-13);
+      }
+
+      100% {
+        background-position: tv(31) tv(7);
+      }
+    }
+
+    @keyframes tv-burst {
+      from {
+        opacity: 1;
+      }
+    }
+
+    @keyframes tv-reel {
+      from {
+        transform: translateY(0);
+      }
+    }
+  }
+}

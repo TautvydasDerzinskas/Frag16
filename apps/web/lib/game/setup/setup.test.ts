@@ -35,6 +35,7 @@ describe("the play setup", () => {
       spray: { kind: "logo" as const, logo: "skull" as const, colour: "red" as const },
       crosshair: { colour: "yellow" as const, size: "large" as const, translucent: false, dynamic: false },
       fps: true,
+      roulette: false,
       sensitivity: 2.4,
       picture: { brightness: 1.25, frameRate: "unlimited" as const },
     };
@@ -62,6 +63,7 @@ describe("the play setup", () => {
         profile: "ultra",
         custom: { resolution: "4k" },
         fps: "yes",
+        roulette: "sometimes",
         sensitivity: 40,
         picture: { brightness: 0.3, frameRate: "unlimited" },
         hands: { show: "no", right: true, bob: 1 },
@@ -74,6 +76,7 @@ describe("the play setup", () => {
     expect(setup.profile).toBe("performance");
     expect(setup.custom).toEqual(CUSTOM_START);
     expect(setup.fps).toBe(false);
+    expect(setup.roulette).toBe(true);
     expect(setup.sensitivity).toBe(3);
     expect(setup.picture).toEqual({ brightness: 0.5, frameRate: "screen" });
     expect(setup.hands).toEqual({ show: true, right: true, bob: 1 });

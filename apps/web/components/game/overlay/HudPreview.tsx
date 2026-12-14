@@ -11,6 +11,7 @@ import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useStat
 import type { FrameCounter } from "@/lib/game/engine/frames";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { ViewSource } from "@/lib/game/engine/view";
+import { DEV_MAPS } from "@/lib/game/devMaps";
 import { blobUrl, picturesFrom } from "@/lib/game/model/pictures";
 import { type Bar, barKey, barView, CLOSED_BAR, openBar } from "@/lib/game/match/adminBar";
 import { type ChatAudience, chatBoxKey } from "@/lib/game/match/chatBox";
@@ -22,10 +23,12 @@ import {
   PREVIEW_GUNS,
   PREVIEW_ME,
   PREVIEW_PLAYERS,
+  PREVIEW_SERVER,
   PREVIEW_VIEW,
   previewBar,
   previewChatBox,
   previewLoadout,
+  previewMap,
   previewPlayers,
   previewState,
 } from "@/lib/game/match/preview";
@@ -34,6 +37,7 @@ import { useMatch } from "@/lib/game/match/useMatch";
 import { zombieShop } from "@/lib/game/match/zombieShop";
 import { AdminBar } from "./AdminBar";
 import { Hud } from "./Hud";
+import { radarOf } from "../mapArt";
 import { LoadoutScreen } from "./Loadout";
 import { QuickBar } from "./ModeHud";
 import { TextMenu } from "./Menus";
@@ -43,7 +47,7 @@ import { ZombieShop } from "./ZombieShop";
 import overlay from "./Overlay.module.scss";
 import css from "./HudPreview.module.scss";
 
-// A still camera for the radar, and a steady frame rate for the FPS counter.
+// A still camera for the radar over its map's picture (app/dev/maps), and a steady frame rate for the FPS counter.
 const view: ViewSource = { read: () => PREVIEW_VIEW };
 const frames: FrameCounter = { drew: () => {}, tick: () => {}, fps: () => 62 };
 
@@ -225,6 +229,8 @@ export function HudPreview({
                   command={() => {}}
                   onAdmin={() => setBar((b) => openBar(b, store.get().admin?.role ?? "none"))}
                   view={view}
+                  radar={radarOf(previewMap(moment), DEV_MAPS)}
+                  tv={{ server: PREVIEW_SERVER, map: previewMap(moment), roulette: true }}
                   frames={frames}
                   fps
                   chatBox={chat ? { ...chat, team: "CT", onText: (text) => setChat({ ...chat, text }) } : null}

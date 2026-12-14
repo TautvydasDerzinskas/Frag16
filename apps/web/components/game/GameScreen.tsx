@@ -34,6 +34,7 @@ import { LogoIcon } from "../Icons";
 import { FullscreenButton, toggleFullscreen } from "./FullscreenButton";
 import { FullServerWindow } from "./FullServerWindow";
 import { LoadingView, MapBackdrop } from "./LoadingView";
+import { radarOf } from "./mapArt";
 import { GameOverlay } from "./overlay/GameOverlay";
 import { PlayStart } from "./setup/PlayStart";
 import css from "./GameScreen.module.scss";
@@ -73,7 +74,7 @@ type Props = {
   setup?: GameSetup;
   /** Reads the server's player count now, for waiting out a full server; without it, the wait tries on a backoff. */
   countPlayers?: (signal: AbortSignal) => Promise<SlotCount | null>;
-  /** Where the page serves map pictures from (@frag16/protocol/maps), for the loading screen; without it, none. */
+  /** Where the page serves map pictures from (@frag16/protocol/maps and /radar), for loading and the radar; or none. */
   pictures?: string;
 };
 
@@ -145,6 +146,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
   const baseTitle = useRef<string | undefined>(undefined);
   // The FPS counter, from the setup window's box; Shift+F or F8 in the game turns it on and off, and that is kept.
   const [fps, setFps] = useState(false);
+  const [roulette, setRoulette] = useState(true);
   // The player profile playing, which keeps the FPS counter's switch.
   const chosen = useRef<string | undefined>(undefined);
   // Where a match that ends goes back to: read then, long after the join started.
@@ -261,6 +263,7 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
     chosen.current = profile;
     setPlayer(picked.name);
     setFps(picked.fps);
+    setRoulette(picked.roulette);
     setGuns(readGuns(pageStorage(), profile));
     setReady(
       joinSetupFor(picked, {
@@ -394,11 +397,13 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
           link={match}
           serverName={server.name}
           map={map}
+          radar={radarOf(map, pictures)}
           paused={paused}
           onPause={() => setPaused((p) => !p)}
           adminAsk={adminAsk}
           onResume={backToGame}
           fps={fps}
+          roulette={roulette}
           onFps={onFps}
           guns={guns}
           onGuns={onGuns}

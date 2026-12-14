@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backdropOf, markShown, wasShown } from "./mapArt";
+import { backdropOf, markShown, radarOf, wasShown } from "./mapArt";
 
 describe("the loading screen's map picture", () => {
   it("is the map's backdrop from the folder the page serves pictures from", () => {
@@ -16,5 +16,19 @@ describe("the loading screen's map picture", () => {
     expect(wasShown("maps/de_nuke.backdrop.jpg")).toBe(false);
     markShown("maps/de_nuke.backdrop.jpg");
     expect(wasShown("maps/de_nuke.backdrop.jpg")).toBe(true);
+  });
+});
+
+describe("the radar's map picture", () => {
+  it("is the map's view from above, and its mask, from the folder the page serves pictures from", () => {
+    const picture = radarOf("DE_Dust2", "/play/maps/");
+    expect(picture?.src).toBe("/play/maps/de_dust2.radar.jpg");
+    expect(picture?.mask).toBe("/play/maps/de_dust2.radar-mask.png");
+    expect(picture?.unitsPerPixel).toBeGreaterThan(0);
+  });
+
+  it("is none for a map without one, or on a page that serves no pictures", () => {
+    expect(radarOf("fy_snow", "maps")).toBeUndefined();
+    expect(radarOf("de_dust2", undefined)).toBeUndefined();
   });
 });

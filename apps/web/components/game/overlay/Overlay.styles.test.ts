@@ -5,6 +5,7 @@ import { ANNOUNCE_MS } from "../../../lib/game/match/announce";
 import { ROUND_END_MS } from "../../../lib/game/match/roundEnd";
 import { CHAT_SHOW_MS } from "../../../lib/game/match/chat";
 import { NOTICE_SHOW_MS } from "../../../lib/game/match/notices";
+import { RADAR_SIDE } from "../../../lib/game/match/radar";
 
 describe("in-game overlay styles", () => {
   const root = join(import.meta.dirname, "../../../../..");
@@ -138,6 +139,48 @@ describe("in-game overlay styles", () => {
     expect(rule(".radarBomb[data-planted]")).not.toMatch(/animation/);
   });
 
+  it("draws the radar at the size its maths is for, smaller on a short picture, its map fading in only with motion", () => {
+    for (const side of ["inline-size", "block-size"]) {
+      expect(rule(".radar"), side).toMatch(new RegExp(`${side}:\\s*min\\(${RADAR_SIDE}px,\\s*30cqh\\)`));
+    }
+    expect(rule(".radarMap")).toMatch(/opacity:\s*0/);
+    expect(rule(".radarMap")).not.toMatch(/transition/);
+    const motion = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n  \}\n/)?.[1] ?? "";
+    expect(motion).toMatch(/\.radarMap\s*\{\s*transition:\s*opacity/);
+  });
+
+  it("moves the radar's extras only for players who allow motion: the bomb zone's pulse, the blast's bloom and jolt", () => {
+    const motion = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n  \}\n/)?.[1] ?? "";
+    const outside = css.replace(motion, "");
+    for (const [part, name] of [
+      [".radar[data-zone]::after", "radar-zone"],
+      [".radarPlant", "pulse"],
+      [".radar[data-jolt]", "radar-jolt"],
+      [".radarBloom", "radar-bloom"],
+      [".radarEmbers i", "radar-ember"],
+    ] as const) {
+      const selector = part.replace(/[.[\]]/g, "\\$&");
+      expect(motion, part).toMatch(new RegExp(`${selector}\\s*\\{\\s*animation:\\s*${name}`));
+      expect(outside, part).not.toMatch(new RegExp(`${selector}\\s*\\{[^}]*animation`));
+    }
+    // Without motion the bloom and its embers never show; the heat and the scorch stay, still.
+    expect(rule(".radarBloom")).toMatch(/opacity:\s*0/);
+    expect(rule(".radarEmbers i")).toMatch(/opacity:\s*0/);
+    expect(rule(".radarHeat")).not.toMatch(/opacity/);
+  });
+
+  it("switches the radar's TV on and spins its reels only with motion, landed and still without", () => {
+    const tv = atSizeOne(compiled("RadarTv.module.scss"));
+    const motion = tv.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n  \}\n/)?.[1] ?? "";
+    expect(motion).toMatch(/\.screen\s*\{\s*animation:\s*tv-on/);
+    expect(motion).toMatch(/\.roll\[data-spin\]\s*\{\s*animation:\s*tv-reel/);
+    expect(motion).toMatch(/\.ticker span\s*\{[^}]*animation:\s*tv-ticker/);
+    const outside = tv.replace(motion, "");
+    expect(outside).not.toMatch(/animation/);
+    // Landed: the strip's last symbol of ten in the window.
+    expect(outside).toMatch(/\.roll\s*\{[^}]*transform:\s*translateY\(-90%\)/);
+  });
+
   it("puts no blur behind the HUD that shows while the game is played", () => {
     // The kill feed and the notices show in fights, where a blur worked out again for every frame cost the most.
     for (const selector of [".feed li", ".noticePill", ".banner", ".award", ".fps"]) {
@@ -237,7 +280,7 @@ describe("in-game overlay styles", () => {
     // own size are in plain pixels.
     expect(rule(".overlay")).toMatch(/--hud-px:\s*calc\(var\(--hud-size, 1\) \* 1px\)/);
     expect(rule(".overlay")).toMatch(/--hud-base:\s*var\(--hud-px\)/);
-    for (const file of ["Overlay.module.scss", "AdminBar.module.scss", "ModeHud.module.scss"]) {
+    for (const file of ["Overlay.module.scss", "AdminBar.module.scss", "ModeHud.module.scss", "RadarTv.module.scss"]) {
       const bare = compiled(file)
         .replace(/var\(--hud-(?:px|base), 1px\)/g, "")
         .replace("--hud-px: calc(var(--hud-size, 1) * 1px)", "")

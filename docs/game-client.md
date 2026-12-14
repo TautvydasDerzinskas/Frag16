@@ -45,7 +45,8 @@ docs/DEVELOPMENT.md), the same files as frag16.com's server list. It's cropped t
 cover`) and fades in over 0.4 s once it has loaded, only where `prefers-reduced-motion` allows it; otherwise it
 appears at once. A scrim (scanlines, a dark ellipse behind the name and a gradient that deepens at the bottom) keeps
 the map's name and the progress strip readable on any picture. A map without a picture, a page that passes no
-`pictures` folder (the web app's `/dev/play`, for now), or a picture that fails to load leaves today's dark field.
+`pictures` folder, or a picture that fails to load leaves today's dark field. The web app's dev pages serve the
+same files from `apps/site/public/maps` (`app/dev/maps`, `lib/game/devMaps.ts`).
 The setup window's backdrop and the loading screen are separate views; the second shows a picture the first already
 loaded without fading it in again (`mapArt.ts` remembers what the page has shown).
 
@@ -56,7 +57,8 @@ the site.
 
 Before joining, the play page opens a window over the map's name (design/play-setup.html, option A): the player
 profile's avatar and name, the spray, the crosshair, mouse sensitivity, the weapon in their hands, a graphics preset and
-the settings under it, the frame rate and brightness (design/picture-settings.html, option A), and the FPS counter.
+the settings under it, the frame rate and brightness (design/picture-settings.html, option A), the FPS counter and the
+radar's luck roulette.
 Nothing downloads or connects until **Play**, which starts the join with what was chosen. The browser keeps the choices
 in the player profile, read back with Zod part by part.
 
@@ -304,15 +306,36 @@ any server, because they read what the server already sends every client:
   when ours can't run (below); its own bits for the clock and money do nothing. A client without those Draws gets the
   health bit instead, on every HideWeapon the server sends and after each spawn, and no radar. A death's Health 0
   never reaches the game: cs16-client 0.1.2 opens its scoreboard whenever its health is 0, with no setting to stop it.
-- **Radar** (`match/radar.ts`, `overlay/Radar.tsx`; drawn as in `design/hud-fps.html`): ours in place of the game's,
-  whose Draw is switched off. A square in the top left turns with the camera, which it reads each frame from the
-  client's exported `v_origin` and `v_angles` (`engine/view.ts`). It shows what the game's does: teammates from the
-  server's Radar message, an arrow up or down for one more than 128 units above or below, and for terrorists the bomb,
-  dropped or planted (BombDrop; the game shows even the plant to terrorists alone), plus a red ring on whoever carries
-  it. The server sends a teammate's position once a second while they move, so a dot glides from one to the next. It
-  reaches 2,000 units each way, as the game's does at its size; anyone further sits dimmed on its edge. Free-for-all
-  servers send every position as 0,0,0, which is ignored. The marks are spans moved by transform alone, so nothing
-  repaints per frame. A client without those exports keeps the game's radar.
+- **Radar** (`match/radar.ts`, `overlay/Radar.tsx`; `design/hud-radar-map.html`, B for size, look and marks): ours in
+  place of the game's, whose Draw is switched off. A square in the top left, 168 HUD pixels (never more than 30% of the
+  picture's height, for phones), turns with the camera, which it reads each frame from the client's exported `v_origin`
+  and `v_angles` (`engine/view.ts`). Under its marks lies the map seen from above (`@frag16/protocol/radar`): our own
+  render, toned down so the marks lead, with its mask letting the radar's dark glass show where there's no map; the game
+  screen passes it from its `pictures` folder (`mapArt.ts`). A map without one gets a survey grid fixed to the map,
+  lines every 256 units and brighter every 1,024, with north marked on the rim and the map's name at the foot
+  (`design/radar-extras.html`, 1A). It shows what the game's does: teammates from the server's Radar message, as a
+  5-pixel dot in a white ring with a dark edge, an arrow up or down for one more than 128 units above or below, and for
+  terrorists the bomb, dropped or planted (BombDrop; the game shows even the plant to terrorists alone), plus a red ring
+  on whoever carries it. The server sends a teammate's position once a second while they move, so a dot glides from one
+  to the next. It reaches 1,500 units each way; anyone further sits dimmed on its edge. Free-for-all servers send every
+  position as 0,0,0, which is ignored. The marks and the picture are moved by transform alone, so nothing repaints per
+  frame: the picture is one layer the compositor turns. A client without those exports keeps the game's radar. Its
+  extras (`design/radar-extras.html`): carrying the bomb in a bomb zone, when the HUD's PLANT HERE flag shows (the c4
+  StatusIcon flashing), its rim glows red with a PLANT tag, pulsing with the flag (2A); and when a round ends with the
+  bomb blown or defused, a heat bloom with embers (or a cool blue glow) plays where it was planted, which everyone hears
+  (BombDrop), and the radar jolts; the map stays warm round a scorch until the next life (3C). Without motion only the
+  warmth and the scorch show.
+- **The radar's TV** (`match/radarTv.ts`, `overlay/RadarTv.tsx`; `design/radar-extras.html`, 4A): between rounds of
+  the classic game the radar turns into a small TV, for the dead too. 2.2 s after a round ends (once the bomb's bloom
+  has played) it shows the result, then the next round's number (from the score: CS 1.6 sends none, so a draw leaves
+  it a round behind) and the score, then three reels spin to the round's luck: lucky, even or unlucky. The forecast
+  is chance, seeded with the server's name, the map, the round and the team, so teammates see the same one with
+  nothing sent between them; the next round's end stamps whether it came true. The server's name and the map run
+  along its foot. It switches off when the next round goes live: ReGameDLL sends the round clock again as freeze time
+  ends, and a clock of more than 30 seconds after a round's end is a round's, not a freeze time's (`RoundEnd.live`).
+  The game waits 5 seconds after a round, then freezes the next for `mp_freezetime` (6 by default); the reels land 7
+  seconds after the round's end, so with no freeze time they never spin. The play setup's *Luck roulette between
+  rounds* turns the reels off, leaving the result and the next round.
 - **One size for the picture** (`lib/game/hudSize.ts`, `overlay/useHudSize.ts`; `design/hud-scale-alive.html`): the
   screens are laid out for a 1280 by 720 picture and grow with it, as much as that fits into the game's picture, by
   hundredths, from 1 (a phone or a small window keeps it) to 3 (4K). Every length in their stylesheets is `hud(n)`

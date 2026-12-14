@@ -7,6 +7,7 @@
 // the clock ticks once a second on its own. The kill feed is ours on every server (KillFeed), and so are the game's
 // centre notices, beside what each is about (Notices). On Zombie Plague servers the strip, health and money give way
 // to ZombieHud's parts; on GunGame and CSDM servers the strip and money to ModeHud's.
+import type { RadarPicture } from "@frag16/protocol/radar";
 import { Fragment, useEffect, useState } from "react";
 import type { FrameCounter } from "@/lib/game/engine/frames";
 import type { PlayerSource } from "@/lib/game/engine/players";
@@ -28,6 +29,7 @@ import { Clock } from "./Clock";
 import { FpsNote, FpsTag, type FpsToggle } from "./FpsCounter";
 import { FuseEdge } from "./FuseEdge";
 import { Radar } from "./Radar";
+import { RadarTv, type TvSetup, useRadarTv } from "./RadarTv";
 import { RoundEnd } from "./RoundEnd";
 import { useCountUp } from "./useCountUp";
 import { useShowing } from "./useShowing";
@@ -386,6 +388,30 @@ function Wallet({ store }: { store: MatchStore }) {
   );
 }
 
+/**
+ * The radar while alive, or between rounds the radar's TV in its place, for the dead too (RadarTv). Its own part, so
+ * the TV's scenes redraw it alone.
+ */
+function RadarCorner({
+  store,
+  me,
+  alive,
+  view,
+  picture,
+  tv,
+}: {
+  store: MatchStore;
+  me: number | null;
+  alive: boolean;
+  view: ViewSource;
+  picture: RadarPicture | undefined;
+  tv: TvSetup | undefined;
+}) {
+  const show = useRadarTv(store, me, tv);
+  if (show && tv) return <RadarTv show={show} setup={tv} />;
+  return alive ? <Radar store={store} me={me} view={view} picture={picture} map={tv?.map} /> : null;
+}
+
 type HudProps = {
   store: MatchStore;
   me: number | null;
@@ -397,6 +423,10 @@ type HudProps = {
   onAdmin?: () => void;
   /** The camera our radar turns with; without it the game's own radar shows. */
   view?: ViewSource;
+  /** The map seen from above, under the radar's marks. */
+  radar?: RadarPicture;
+  /** The server and map, and the player's roulette setting, for the radar's TV between rounds; without them, no TV. */
+  tv?: TvSetup;
   /** The engine's frames, counted for the FPS counter. */
   frames?: FrameCounter;
   /** The FPS counter is on (Shift+F or F8). */
@@ -416,6 +446,8 @@ export function Hud({
   command,
   onAdmin,
   view,
+  radar,
+  tv,
   frames,
   fps,
   fpsToggle,
@@ -446,9 +478,9 @@ export function Hud({
         <Announcer store={store} players={players} />
         <RoundEnd store={store} players={players} />
       </div>
-      {/* The radar while alive, and the FPS counter under it (in its place when there's no radar). */}
+      {/* The radar while alive (its TV between rounds), and the FPS counter under it (in its place without one). */}
       <div className={css.topLeft}>
-        {alive && view && <Radar store={store} me={me} view={view} />}
+        {view && <RadarCorner store={store} me={me} alive={alive} view={view} picture={radar} tv={tv} />}
         {fps && frames && <FpsTag frames={frames} />}
       </div>
       {zombie && <ZombieBanner store={store} me={me} players={players} pictures={pictures} />}
