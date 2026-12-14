@@ -172,7 +172,8 @@ browser can't send UDP and Cloudflare's free plan can't hold a match-long WebSoc
 play.frag16.com does both of those things; everything static stays on Cloudflare. `apps/browser-client/README.md` has
 how to run it.
 
-- **Page:** `frag16.com/play/?server=<ip>:<port>`, the web app's game screen as the play page bundles it
+- **Page:** `frag16.com/play/?server=<ip>:<port>`, which the server list's **Play › Play on web** opens, the web app's
+  game screen as the play page bundles it
   (`src/page/main.tsx`), built into the site's files. It names its service in a `<meta>` at build time, never from the
   address, so a link can't send a player's game to another relay. Leaving goes to the site's `/servers/`.
 - **Builds:** the engine's modules and the packs that ship with them come from beside the page (`/play/build/`), the
