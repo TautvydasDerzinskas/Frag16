@@ -50,6 +50,7 @@ describe("POST /api/servers", () => {
     expect(response.status).toBe(201);
     const body = RegisterResponse.parse(await response.json());
     expect(body.interval).toBe(1800);
+    expect(body.address).toBe("203.0.113.7");
     expect(dial.calls).toEqual(["203.0.113.7:27015"]);
     expect(await findByAddress(db, "203.0.113.7", 27015)).toMatchObject({ id: body.id, country: "LT", mode: "zombie" });
   });
