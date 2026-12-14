@@ -7,6 +7,8 @@ function fakeGame(open: (address: string) => Promise<number>) {
   const datagram: ((id: number, d: Uint8Array) => void)[] = [];
   const closed: ((id: number, reason: string) => void)[] = [];
   const sent: [number, number[]][] = [];
+  /** The size of the buffer behind each datagram sent: what crossing to the preload and the main process copies. */
+  const buffers: number[] = [];
   const closes: number[] = [];
   const subscribe =
     <T>(list: T[]) =>
@@ -18,13 +20,16 @@ function fakeGame(open: (address: string) => Promise<number>) {
     prepare: async () => Promise.reject(Error("unused")),
     onPrepare: () => () => {},
     open,
-    send: (id, d) => void sent.push([id, [...d]]),
+    send: (id, d) => {
+      sent.push([id, [...d]]);
+      buffers.push(d.buffer.byteLength);
+    },
     close: (id) => void closes.push(id),
     onDatagram: subscribe(datagram),
     onClosed: subscribe(closed),
     allowFullscreen: async () => {},
   };
-  return { game, datagram, closed, sent, closes };
+  return { game, datagram, closed, sent, buffers, closes };
 }
 
 describe("the game's transport over the client's UDP links", () => {
@@ -48,6 +53,17 @@ describe("the game's transport over the client's UDP links", () => {
     transport.close();
     expect(fake.closes).toEqual([7]);
     expect(fake.datagram).toEqual([]);
+  });
+
+  it("sends a datagram's own bytes, not the engine's memory it's a view into", async () => {
+    const fake = fakeGame(async () => 7);
+    const transport = linkTransport(fake.game, "203.0.113.5:27015");
+    await transport.ready;
+    const memory = new Uint8Array(1 << 20);
+    memory.set([4, 5, 6], 100);
+    transport.send(memory.subarray(100, 103));
+    expect(fake.sent).toEqual([[7, [4, 5, 6]]]);
+    expect(fake.buffers).toEqual([3]);
   });
 
   it("says once why its link failed, and stops listening", async () => {

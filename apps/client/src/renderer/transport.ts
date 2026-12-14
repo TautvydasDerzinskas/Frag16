@@ -38,7 +38,10 @@ export function linkTransport(game: ClientApi["game"], address: string): Transpo
   return {
     ready,
     send(datagram) {
-      if (id !== undefined && !closed) game.send(id, datagram);
+      // Only the datagram's own bytes. The engine's datagram is a view into its whole memory, and the preload's bridge
+      // and Electron's IPC copy a view's entire buffer: hundreds of megabytes a packet, which held the game to a few
+      // frames a second.
+      if (id !== undefined && !closed) game.send(id, datagram.slice());
     },
     onDatagram: (listener) => void onDatagram.push(listener),
     onClose: (listener) => void onClose.push(listener),

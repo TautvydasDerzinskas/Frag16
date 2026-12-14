@@ -138,7 +138,10 @@ has how it's built and run.
   window's `sessionStorage` (`src/renderer/join.ts`); leaving goes back to it, with why the match ended.
 - **Network:** the game screen's transport (`BridgeTarget` `link`) hands each datagram to the main process, which sends
   it over a UDP socket connected to the server (`src/main/udp.ts`, `links.ts`): a native client's path, with no
-  WebSocket and no bridge. A link may open only to a server the player got ready to join.
+  WebSocket and no bridge. A link may open only to a server the player got ready to join. A datagram crosses to the
+  preload and the main process as a copy of its own bytes: the engine's is a view into its whole memory, and the
+  context bridge and Electron's IPC copy a view's entire buffer. Sending the view held a match to 4 to 6 frames a second
+  on an M1 MacBook Air; the copy, 145 to 159 (2026-12-14).
 - **Content:** the same protocol as the play page, answered by the main process under `app://frag16/content/<server>/`
   from this computer: Valve's game data, then Frag16's map pack, then the server's own files above both, as that
   server's engine reads them (`src/main/content.ts`). Two more paths make it the join's store: `hashes.json` and
