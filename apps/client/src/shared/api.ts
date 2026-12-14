@@ -72,6 +72,11 @@ export type ClientApi = {
     onDatagram: Subscribe<[number, Uint8Array]>;
     /** A link that failed after it opened, with why. */
     onClosed: Subscribe<[number, string]>;
+    /**
+     * Lets the page go full screen without a click of its own, for the next few seconds: the game page opens in full
+     * screen, as Play's click on the launcher, a page earlier, asked. The window's other permissions stay as they are.
+     */
+    allowFullscreen(): Promise<void>;
   };
 };
 

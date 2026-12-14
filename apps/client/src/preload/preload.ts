@@ -1,6 +1,6 @@
 // Sandboxed preload: gives the window `window.frag16` (src/shared/api.ts), and nothing else of Electron or Node.
 // Bundled to CommonJS, as sandboxed preloads require.
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
+import { contextBridge, ipcRenderer, type IpcRendererEvent, webFrame } from "electron";
 import { type Answer, type ClientApi, EVENTS, INVOKE, SEND } from "../shared/api";
 
 async function invoke<T>(channel: string, ...args: unknown[]): Promise<T> {
@@ -46,6 +46,9 @@ const api: ClientApi = {
     close: (id) => ipcRenderer.send(SEND.gameClose, id),
     onDatagram: subscribe(EVENTS.datagram),
     onClosed: subscribe(EVENTS.closed),
+    // A page may go full screen only from a click or a key. Script run with Electron's userGesture counts as one, for
+    // the few seconds a click would (Chromium's user activation): this runs none of its own, it only lends the page that.
+    allowFullscreen: () => webFrame.executeJavaScript("void 0", true).then(() => undefined),
   },
 };
 

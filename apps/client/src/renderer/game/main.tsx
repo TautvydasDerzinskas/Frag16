@@ -1,11 +1,14 @@
 // The game page (game.html): the web app's game screen (apps/web GameScreen, every Frag16 overlay with it), joining the
 // server the launcher got ready, as the profile picked there (join.ts's ticket). Datagrams go over UDP from the main
-// process (transport.ts), and the game files come from this computer (store.ts). Leaving goes back to the launcher.
+// process (transport.ts), and the game files come from this computer (store.ts). It opens in full screen
+// (fullscreen.ts); leaving goes back to the launcher, in its window.
 import { createRoot } from "react-dom/client";
 import "@/app/globals.scss";
 import { GameScreen } from "@/components/game/GameScreen";
+import { pageFullscreen } from "@/lib/game/fullscreen";
 import { memoryStorage, openProfileBook } from "@/lib/game/setup/profileBook";
 import { touchesProfiles } from "@/lib/game/setup/profileStore";
+import { openInFullscreen } from "../fullscreen";
 import { leaveNote, passLink, readTicket } from "../join";
 import { PICTURES } from "../pictures";
 import { localStore } from "../store";
@@ -28,6 +31,7 @@ if (!ticket) location.replace(LAUNCHER);
 else {
   const { address, contentBase, profile, password, server } = ticket;
   document.title = `${server.name} · Frag16`;
+  void openInFullscreen(api.game, pageFullscreen());
   const book = openProfileBook({
     local: storage("localStorage") ?? memoryStorage(),
     session: session ?? memoryStorage(),

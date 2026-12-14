@@ -30,7 +30,8 @@ them for every release of Frag16 Server, under the same version (`.github/workfl
   players asked over UDP (A2S_INFO, A2S_PLAYER), as a game's server browser does.
 - **Joining.** Before a join it fetches the server's own files (sounds, models, maps of its plugins) from a Frag16
   Server's game port (`GET /frag16/files`), checked by SHA-256. The game then reads every file from this computer
-  through `app://frag16/content/<server>/`, so nothing downloads while it loads.
+  through `app://frag16/content/<server>/`, so nothing downloads while it loads. The game opens in full screen, Esc
+  kept for the game; leaving it brings the launcher back in its window.
 - **frag16:// links.** frag16.com's **Play with client** opens `frag16://<address>:<port>`. The link opens the app on
   that server; the player still presses Join.
 - **Profiles.** The player profiles the play page has, kept in the app: each holds its name, spray, crosshair, mouse,
