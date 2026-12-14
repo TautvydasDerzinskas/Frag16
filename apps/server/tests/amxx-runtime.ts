@@ -184,8 +184,9 @@ function assertChecks({ log, checks, exit }: Run, problems: string[] = []): void
 const skip = missing.length ? `needs ${missing.join(', ')}` : false
 
 test('AMX Mod X runtime checks pass in a headless server', { skip, timeout: TIMEOUT + 15_000 }, async () => {
-  // Every module in the bundle is loaded, so checks can use them.
-  const run = await runChecks([], CHECKS, addons => {
+  // Every module in the bundle is loaded, so checks can use them. The required plugins run, and the optional ones the
+  // checks test.
+  const run = await runChecks(['ping_kicker'], CHECKS, addons => {
     const suffix = libraryNames()?.moduleSuffix ?? '_amxx.dylib'
     const modules = fs.readdirSync(BUNDLE).filter(file => file.endsWith(suffix))
     for (const file of modules) fs.copyFileSync(path.join(BUNDLE, file), path.join(addons, 'modules', file))

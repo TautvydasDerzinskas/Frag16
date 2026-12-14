@@ -161,7 +161,13 @@ export const catalog: Plugin[] = [
       'Climb a ladder of 23 weapons, two kills each. A knife kill steals a level; one on the last level wins.'
   },
   { id: 'welcome', name: 'Welcome message', description: 'Greet players in chat when they join.' },
-  { id: 'serverinfo', name: 'Server info', description: 'Show the map and player count with /server in chat.' }
+  { id: 'serverinfo', name: 'Server info', description: 'Show the map and player count with /server in chat.' },
+  {
+    id: 'ping_kicker',
+    name: 'High ping kicker',
+    description:
+      'Warn players in chat while their ping is above 200 ms, and kick them if it stays there for 30 seconds. Admins are never kicked.'
+  }
 ]
 
 const modes = catalog.filter(plugin => plugin.tier === 1).map(plugin => plugin.id)
