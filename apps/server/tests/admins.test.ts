@@ -233,6 +233,9 @@ test('the controller edits the file while stopped, and sends the plugin its comm
     link: {
       send: (line: string) => {
         sent.push(line)
+        // Like the plugin, only its own commands write its file. The server's other lines (its download address,
+        // once it's online) must not, or a write for one could land just before the list reads the file.
+        if (!line.startsWith('oa_')) return
         setTimeout(
           () =>
             writeEntries(
@@ -245,19 +248,23 @@ test('the controller edits the file while stopped, and sends the plugin its comm
       close: () => {}
     }
   } as never
-  controller.server.update('Online')
-  const removed = (await controller.handlers.adminAction({ kind: 'remove', id: entries[0]?.id })) as {
-    invites: unknown[]
+  try {
+    controller.server.update('Online')
+    const removed = (await controller.handlers.adminAction({ kind: 'remove', id: entries[0]?.id })) as {
+      invites: unknown[]
+    }
+    assert.deepEqual(
+      sent.filter(line => line.startsWith('oa_')),
+      [`oa_remove ${entries[0]?.id}`]
+    )
+    assert.equal(removed.invites.length, 0)
+    controller.server.update('Starting')
+    await assert.rejects(async () => controller.handlers.adminAction({ kind: 'kick', userid: 3 }), /come online/)
+  } finally {
+    // Online, the server opened its game port: a failed check mustn't leave it open, holding the test run.
+    controller.server.run = null
+    await controller.close()
   }
-  assert.deepEqual(
-    sent.filter(line => line.startsWith('oa_')),
-    [`oa_remove ${entries[0]?.id}`]
-  )
-  assert.equal(removed.invites.length, 0)
-  controller.server.update('Starting')
-  await assert.rejects(async () => controller.handlers.adminAction({ kind: 'kick', userid: 3 }), /come online/)
-  controller.server.run = null
-  await controller.close()
 })
 
 test('a wait for the plugin gives up after its limit', async () => {
