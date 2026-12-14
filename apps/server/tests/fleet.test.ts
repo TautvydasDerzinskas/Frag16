@@ -49,11 +49,13 @@ const add = (instance: ReturnType<typeof createFleet>, input: object) =>
   instance.handlers.addServer(input) as Promise<Fleet>
 
 test('server 1 keeps the paths a single server had; each added one gets a folder of its own', () => {
-  assert.deepEqual(serverPaths('/data', 1), { root: '/data/engine-v1', file: '/data/server.json' })
+  // Built with this system's separator, as the paths are, so the test reads the same on Windows.
+  const at = (...parts: string[]) => path.join('/data', ...parts)
+  assert.deepEqual(serverPaths('/data', 1), { root: at('engine-v1'), file: at('server.json') })
   assert.deepEqual(serverPaths('/data', 3), {
-    dir: '/data/servers/3',
-    root: '/data/servers/3/engine-v1',
-    file: '/data/servers/3/server.json'
+    dir: at('servers', '3'),
+    root: at('servers', '3', 'engine-v1'),
+    file: at('servers', '3', 'server.json')
   })
 })
 
