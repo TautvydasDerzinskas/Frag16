@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && npm run page -w @frag16/browser-client -- ../site/dist/play",
     "preview": "astro preview",
     "typecheck": "astro sync && tsc -p tsconfig.json"
   },

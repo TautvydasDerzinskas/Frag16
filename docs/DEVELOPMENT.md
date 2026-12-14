@@ -13,6 +13,7 @@ to do to fit in is tracked in `index-todo.html`. Rules for changing the code are
 | `apps/client` | Frag16's game client: an Electron app that plays on frag16.com's servers with the web client's game screen, over UDP from its main process, and opens `frag16://` links. Own `package.json` and lockfile. See [apps/client/README.md](../apps/client/README.md). |
 | `apps/web` | The browser game client (`components/game`, `lib/game`), which the play page builds, and its development pages on Next.js 16. |
 | `apps/play` | The play page the Docker image serves at `/play/`: the web client's game screen joining the image's server, and its server side (content and the WebSocket bridge). |
+| `apps/browser-client` | Web play on frag16.com: the page the site's build puts at `/play/`, and the service at play.frag16.com (a Docker image on a VPS) that relays its WebSocket to any listed server over UDP and sends it the game's files. See [apps/browser-client/README.md](../apps/browser-client/README.md). |
 | `apps/registry` | frag16.com's server list: a Cloudflare Worker with D1 that listed servers register with, and that checks them every few minutes. It serves the site too. |
 | `apps/site` | frag16.com's pages: an Astro site built to static files (Home, Servers, Host a server, Docs). |
 | `packages/protocol` | Zod schemas and constants shared by everything: the registry's routes and payloads, the content manifest, player names. |
@@ -156,7 +157,9 @@ loading screen reads the same manifest for its full-bleed picture, so each map's
 `npm run dev -w @frag16/site` serves it at http://localhost:4321 with live reload, and passes `/api` to the Worker on
 port 8787 when that runs (above). The list's logic is in `src/lib/servers.ts`, tested with the rest. The type check
 covers the site's TypeScript but not its `.astro` files (`astro check` can't load its compiler in this workspace), so
-CI builds the site too.
+CI builds the site too. The build puts the web play page in `dist/play` as well (`apps/browser-client`, playing through
+play.frag16.com unless `FRAG16_SERVICE` names another service); the first build fetches the Counter-Strike client's
+pinned files into `.cache/vendor`.
 
 ## Map pictures
 
