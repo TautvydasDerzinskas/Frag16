@@ -43,7 +43,7 @@ import { isWar3LevelUp, isWar3RaceInfo, parseWar3Award, parseWar3Spec, parseWar3
 import { isVoteKickSlot } from "./voteKick";
 import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
 import { isZombieSlot } from "./zombie";
-import { keepZombieLights } from "./zombieLights";
+import { keepModeSettings } from "./modeSettings";
 import { isGunGameSlot } from "./gungame";
 import { isCsdmSlot } from "./csdm";
 
@@ -283,9 +283,9 @@ export function attachMatch(booted: Booted): MatchLink {
 
   hooks = hookUserMessages(runtime, listeners, (error) => console.warn("[game] HUD message:", error));
   hideStock();
-  // Zombie Plague's flares and flashlights light its dark maps. The store learns of it inside a message's handling,
-  // so the command waits until the engine has finished with the message.
-  keepZombieLights(store, (text) => queueMicrotask(() => engine.Cmd_ExecuteString(text)));
+  // What Zombie Plague and War3FT need from the player's settings (modeSettings.ts). The store learns of a mode inside a
+  // message's handling, so the commands wait until the engine has finished with the message.
+  keepModeSettings(store, (text) => queueMicrotask(() => engine.Cmd_ExecuteString(text)));
   // The HUD's label shows whom a dead player watches, so the client's own spectator bars go.
   if (spectator && !hideHudElements(runtime, ["spectator"]))
     console.warn("[game] The game's spectator screen stays: its Draw wasn't found.");

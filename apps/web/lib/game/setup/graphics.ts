@@ -24,6 +24,8 @@ export const Graphics = z.object({
   weather: z.boolean(),
   decals: oneOf(DECALS),
   bodies: oneOf(BODIES),
+  /** cl_minmodels: every player in their team's stock model. Settings kept before it had this read it as on. */
+  minModels: z.boolean().catch(true),
 });
 export type Graphics = z.infer<typeof Graphics>;
 export type Resolution = Graphics["resolution"];
@@ -41,6 +43,7 @@ export const PROFILES = {
     weather: false,
     decals: 50,
     bodies: 10,
+    minModels: true,
   },
   best: {
     resolution: "native",
@@ -56,6 +59,7 @@ export const PROFILES = {
     weather: true,
     decals: 4096,
     bodies: 600,
+    minModels: false,
   },
 } as const satisfies Record<string, Graphics>;
 
@@ -74,6 +78,7 @@ export const CUSTOM_START: Graphics = {
   weather: true,
   decals: 300,
   bodies: 600,
+  minModels: true,
 };
 
 /**
@@ -116,7 +121,7 @@ export function graphicsCommands(g: Graphics): string[] {
     `gl_msaa ${flag(g.antialias)}`,
     `gl_anisotropy ${g.anisotropy}`,
     // Every shot re-lights and re-uploads the lightmaps of the walls near it. Zombie Plague's flares need it, so its
-    // servers turn it back on (match/zombieLights.ts).
+    // servers turn it back on (match/modeSettings.ts).
     `r_dynamic ${flag(g.dynamicLights)}`,
     // cs16-client traces the ground under every player, every frame, for their shadow.
     `cl_shadows ${flag(g.shadows)}`,
@@ -126,6 +131,9 @@ export function graphicsCommands(g: Graphics): string[] {
     `cl_weather ${flag(g.weather)}`,
     `r_decals ${g.decals}`,
     `cl_corpsestay ${g.bodies}`,
+    // cs16-client draws each team in one stock model (cl_min_t, cl_min_ct), loading two models, not eight. Zombie
+    // Plague and War3FT turn it off (match/modeSettings.ts).
+    `cl_minmodels ${flag(g.minModels)}`,
   ];
 }
 
