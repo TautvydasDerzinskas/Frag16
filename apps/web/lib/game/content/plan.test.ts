@@ -65,6 +65,27 @@ describe("join plan", () => {
     expect(files.map((i) => i.cached)).toEqual([false, true]);
   });
 
+  it("takes the engine and its packs from the page's own build, in place of the content host's", () => {
+    const builds = {
+      base: "https://frag16.com/play/build/",
+      engine: Object.fromEntries(engineModules.map((n, i) => [n, { size: 20 + i, sha256: h(String(i + 1)) }])) as never,
+      files: [{ path: "cstrike/extras.pk3", size: 90, sha256: h("9") }],
+    };
+    const plan = planJoin(
+      { ...manifest, files: [...manifest.files, { path: "cstrike/extras.pk3", size: 80, sha256: h("8") }] },
+      new Set(),
+      builds,
+    );
+    const engine = plan.items.filter((i) => i.stage === "engine");
+    expect(engine.map((i) => i.sha256)).toEqual(engineModules.map((_, i) => h(String(i + 1))).toReversed());
+    expect(engine.every((i) => i.base === builds.base)).toBe(true);
+    const packs = plan.items.filter((i) => i.target.kind === "file" && i.target.path === "cstrike/extras.pk3");
+    expect(packs).toEqual([expect.objectContaining({ sha256: h("9"), base: builds.base, stage: "files" })]);
+    expect(packs[0]?.url).toBe(`files/cstrike/extras.pk3?h=${h("9")}`);
+    // The game's own files stay with the content host.
+    expect(plan.items.find((i) => i.sha256 === h("a"))?.base).toBeUndefined();
+  });
+
   it("tells map files from shared ones", () => {
     expect(isMapFile("cstrike/maps/de_dust2.bsp")).toBe(true);
     expect(isMapFile("cstrike/cs_dust.wad")).toBe(true);

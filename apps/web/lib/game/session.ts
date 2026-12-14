@@ -3,7 +3,7 @@
 // player can keep trying in it (ServerFull).
 import { ContentManifest, type EngineModuleName, engineModules } from "@frag16/protocol";
 import { download } from "./content/download";
-import { type Item, missingFiles, planJoin, type Stage, stages } from "./content/plan";
+import { type Builds, type Item, missingFiles, planJoin, type Stage, stages } from "./content/plan";
 import { type ContentStore, keepOnDevice, openStore } from "./content/store";
 import {
   bootEngine,
@@ -57,6 +57,8 @@ export type JoinOptions = {
    * Frag16's game client keeps them on disk itself, so it passes a store that reads them from there.
    */
   store?: () => Promise<ContentStore>;
+  /** The engine and its packs from the page's own build, not the content host (content/plan Builds). */
+  builds?: Builds;
   signal: AbortSignal;
   onStatus: (status: JoinStatus) => void;
   /**
@@ -176,7 +178,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   const manifest = await manifestFor(opts.map, signal);
   const store = await (opts.store ?? openStore)();
   if (!opts.store) void keepOnDevice();
-  const plan = planJoin(manifest, await store.hashes());
+  const plan = planJoin(manifest, await store.hashes(), opts.builds);
   status.toDownload = plan.items.reduce((n, i) => n + (i.cached ? 0 : i.size), 0);
   status.detail = status.toDownload ? "Downloading game files" : "Loading game files from this device";
   emit();
@@ -497,7 +499,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   let loadedMap = opts.map;
   /** Puts the files of `map` the engine doesn't hold yet in place: the server changed map during the wait. */
   const loadMap = async (map: string, abort: AbortSignal) => {
-    const next = planJoin(await manifestFor(map, abort), await store.hashes());
+    const next = planJoin(await manifestFor(map, abort), await store.hashes(), opts.builds);
     const fs = engine.em!.FS;
     await download(missingFiles(next.items, written), {
       base,

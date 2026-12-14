@@ -165,6 +165,30 @@ has how it's built and run.
   the picked server's map fills the window behind, with **Join**. A frag16:// link opened mid-match asks before it
   leaves the match (`src/renderer/launcher`).
 
+## Web play on frag16.com (`apps/browser-client`)
+
+Playing frag16.com's servers in the browser, decided on 2026-12-14: **the page on frag16.com, a relay on a VPS.** A
+browser can't send UDP and Cloudflare's free plan can't hold a match-long WebSocket, so a small service at
+play.frag16.com does both of those things; everything static stays on Cloudflare. `apps/browser-client/README.md` has
+how to run it.
+
+- **Page:** `frag16.com/play/?server=<ip>:<port>`, the web app's game screen as the play page bundles it
+  (`src/page/main.tsx`), built into the site's files. It names its service in a `<meta>` at build time, never from the
+  address, so a link can't send a player's game to another relay. Leaving goes to the site's `/servers/`.
+- **Builds:** the engine's modules and the packs that ship with them come from beside the page (`/play/build/`), the
+  same build as its script, so the engine and its JavaScript never disagree. The join plan takes them in place of the
+  manifest's (`lib/game/content/plan.ts` `Builds`), and they're about a third of a cold join.
+- **Network:** each join opens `wss://play.frag16.com/servers/<ip:port>/socket`, one WebSocket carrying the game's
+  datagrams, which the service sends on over a UDP socket connected to that server (Frag16's game client's own link,
+  `apps/client/src/main/udp.ts`). It links only to servers frag16.com's list names, at public IPv4 addresses, and only
+  for pages on frag16.com; at most 256 links, 8 from one address, and 200 datagrams a second from each player.
+- **Content:** the same protocol as the play page, under `/servers/<ip:port>/content/`, answered as Frag16's game
+  client answers it (`apps/client/src/main/content.ts`): Valve's game data in the service's volume, then the map pack,
+  then the server's own files, fetched from its game port at most once a minute. What the engine still asks the server
+  for as it joins, the page answers from the same content (the game client's `renderer/downloads.ts`).
+- **Status:** `server.json` asks the server itself (A2S_INFO), one answer serving every reader for 2 seconds, and falls
+  back to the list's entry.
+
 ## Targets
 
 | Moment | Target | How |

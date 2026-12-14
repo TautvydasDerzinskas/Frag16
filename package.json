@@ -9,6 +9,7 @@
   "workspaces": [
     "apps/web",
     "apps/play",
+    "apps/browser-client",
     "apps/registry",
     "apps/site",
     "packages/*",

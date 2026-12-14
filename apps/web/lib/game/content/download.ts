@@ -63,14 +63,15 @@ export async function download(
   { base, store, signal, concurrency = 8, onBytes, onItem }: DownloadOptions,
 ): Promise<void> {
   const queue = [...items];
-  const root = base.endsWith("/") ? base : base + "/";
+  const folder = (url: string) => (url.endsWith("/") ? url : url + "/");
   async function worker(): Promise<void> {
     for (let item = queue.shift(); item; item = queue.shift()) {
       signal.throwIfAborted();
       let data = item.cached ? await store.get(item.sha256) : undefined;
       if (data) onBytes(item, data.length);
       else {
-        data = await fetchVerified(root + item.url, item, (n) => onBytes(item, n), signal);
+        // An item of the page's own build (plan.ts Builds) is under its base, the rest under the content host's.
+        data = await fetchVerified(folder(item.base ?? base) + item.url, item, (n) => onBytes(item, n), signal);
         await store.put(item.sha256, data);
       }
       await onItem(item, data);

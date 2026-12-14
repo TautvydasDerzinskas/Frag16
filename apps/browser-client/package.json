@@ -1,0 +1,32 @@
+{
+  "name": "@frag16/browser-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Frag16's web play: the page frag16.com serves at /play/, and the service at play.frag16.com that links it to a listed server and sends it the game's files.",
+  "scripts": {
+    "build": "tsx scripts/build.ts",
+    "page": "tsx scripts/page.ts",
+    "start": "node dist/server.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@frag16/content": "0.1.0",
+    "@frag16/protocol": "0.1.0",
+    "@frag16/theme": "0.1.0",
+    "@noble/hashes": "2.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "ws": "8.23.1",
+    "xash3d-fwgs": "1.2.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/ws": "8.18.2",
+    "esbuild": "0.28.2",
+    "sass": "1.108.2",
+    "tsx": "4.23.15"
+  }
+}
