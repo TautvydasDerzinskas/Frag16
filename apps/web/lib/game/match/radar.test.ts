@@ -10,6 +10,7 @@ import {
   RADAR_RANGE,
   RADAR_SIDE,
   radarGridView,
+  radarLook,
   radarMapView,
   radarNorth,
   radarOffset,
@@ -281,5 +282,21 @@ describe("radar offsets", () => {
     });
     const far = radarOffset({ ...view, yaw: 90 }, at(296, 2272 + RADAR_RANGE * 2), RADAR_SIDE);
     expect(far).toEqual({ x: expect.closeTo(0), y: expect.closeTo(-RADAR_RANGE * 2 * perUnit) });
+  });
+});
+
+describe("the radar's look", () => {
+  it("shows the map's picture as it is on servers without Zombie Plague", () => {
+    expect(radarLook(null)).toBe("day");
+  });
+
+  it("goes dark by torchlight on Zombie Plague for humans, the survivor, the dead and spectators", () => {
+    for (const role of ["human", "survivor", "none"] as const) expect(radarLook({ role }), role).toBe("torch");
+  });
+
+  it("turns green for zombies, the first one too, and bloody for the nemesis", () => {
+    expect(radarLook({ role: "zombie" })).toBe("zombie");
+    expect(radarLook({ role: "first" })).toBe("zombie");
+    expect(radarLook({ role: "nemesis" })).toBe("nemesis");
   });
 });

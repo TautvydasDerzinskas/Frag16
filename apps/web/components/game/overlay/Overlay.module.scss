@@ -1,6 +1,7 @@
 // In-game screens over the running game (design/ingame-ui.html): scoreboard, team, skin and buy screens and AMX Mod X
 // menus in style B (dark glass), the HUD in style C (broadcast). They always sit on the game, so they keep one dark
 // look. Only transforms and opacity animate, and nothing here repaints per frame.
+@use "sass:list";
 @use "sass:math";
 @use "kit" as *;
 
@@ -1088,6 +1089,242 @@ $announce-widest: 290;
     }
   }
 
+  // ---- Zombie Plague's radar (design/radar-zombie.html; lib/game/match/radar radarLook) ----
+  // Its maps are dark, but the picture is drawn in daylight: by torchlight it goes dark, lit round the player and
+  // further ahead (up, as the radar turns with them), where a human's flashlight reaches (1B). The marks stay bright.
+  .radar[data-look="torch"] {
+    // The torch's light blends with the radar alone, never with the game under the HUD.
+    isolation: isolate;
+    background: rgb(5 6 4 / 86%);
+
+    .radarMap {
+      filter: brightness(0.78) saturate(0.7) sepia(0.18);
+    }
+  }
+
+  .radarDark,
+  .radarWarm,
+  .radarVision,
+  .radarScan,
+  .radarBeat {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .radarDark {
+    background: radial-gradient(
+      ellipse 50% 56% at 50% 42%,
+      transparent 0 34%,
+      rgb(4 5 3 / 48%) 68%,
+      rgb(4 5 3 / 78%) 100%
+    );
+  }
+
+  .radarWarm {
+    background: radial-gradient(ellipse 34% 40% at 50% 40%, rgb(255 210 140 / 22%), transparent 100%);
+    mix-blend-mode: screen;
+  }
+
+  // A zombie sees the map through its night vision, as Zombie Plague gives it: green, with scan lines, a green glow
+  // at the rim, and green glitter twinkling and motes rising over it (2D).
+  .radar[data-look="zombie"] {
+    background: rgb(4 14 6 / 86%);
+
+    .radarMap {
+      filter: grayscale(1) brightness(0.72) contrast(1.3) sepia(1) hue-rotate(62deg) saturate(2.6);
+    }
+
+    &::after {
+      box-shadow:
+        inset 0 0 0 hud(1) rgb(140 255 120 / 40%),
+        inset 0 0 hud(20) rgb(60 230 90 / 26%);
+    }
+  }
+
+  .radarVision {
+    background: radial-gradient(circle at 50% 50%, transparent 44%, rgb(0 20 4 / 62%) 100%);
+  }
+
+  // Taller than the radar by a line, so rolling down one line at a time never shows its edge.
+  .radarScan {
+    inset-block-start: hud(-3);
+    background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 30%) 0 hud(1), transparent hud(1) hud(3));
+  }
+
+  // The nemesis sees it through its red night vision, in blood: splattered in two corners, dripping from the top
+  // edge, red glitter twinkling, and the rim beating like a heart (2D).
+  .radar[data-look="nemesis"] {
+    background: rgb(14 4 4 / 86%);
+
+    .radarMap {
+      filter: grayscale(1) brightness(0.62) sepia(1) hue-rotate(-38deg) saturate(3.2) brightness(0.6);
+    }
+
+    &::after {
+      box-shadow:
+        inset 0 0 0 hud(1) rgb(255 90 90 / 45%),
+        inset 0 0 hud(18) rgb(170 0 16 / 55%);
+    }
+  }
+
+  .radarSplat {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    fill: #5c040c;
+  }
+
+  .radarBeat {
+    opacity: 0.4;
+    box-shadow: inset 0 0 hud(22) rgb(200 0 20 / 60%);
+  }
+
+  // Glitter and motes, each placed and timed by its place in the list (lib/game/match/radar RADAR_GLITTER, RADAR_MOTES
+  // and RADAR_DRIPS count them). Without
+  // motion they stand still at about half strength.
+  .radarGlitter i,
+  .radarMotes i {
+    position: absolute;
+    inset-block-start: var(--y);
+    inset-inline-start: var(--x);
+    opacity: 0.55;
+  }
+
+  // Four-pointed sparks, white-green over a zombie's radar and red over the nemesis's.
+  .radarGlitter i {
+    inline-size: var(--r);
+    block-size: var(--r);
+    background: #e6ffd2;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    filter: drop-shadow(0 0 hud(2) #4dff6a);
+
+    [data-look="nemesis"] & {
+      background: #ff7a6e;
+      filter: drop-shadow(0 0 hud(2) #e0101e);
+    }
+  }
+
+  // x, y, size, length, delay.
+  $glitter: (
+    (14%, 22%, 8, 2.6s, -0.4s),
+    (72%, 14%, 6.5, 3.1s, -1.9s),
+    (38%, 64%, 9, 2.2s, -1.1s),
+    (84%, 58%, 7, 2.9s, -2.6s),
+    (22%, 82%, 6, 3.3s, -0.9s),
+    (58%, 30%, 7.5, 2.4s, -2.2s),
+    (8%, 48%, 6.5, 3s, -1.5s),
+    (64%, 84%, 8.5, 2.7s, -0.2s),
+    (46%, 8%, 6, 3.4s, -2.9s)
+  );
+
+  @for $k from 1 through list.length($glitter) {
+    $x: list.nth(list.nth($glitter, $k), 1);
+    $y: list.nth(list.nth($glitter, $k), 2);
+    $r: list.nth(list.nth($glitter, $k), 3);
+    $s: list.nth(list.nth($glitter, $k), 4);
+    $d: list.nth(list.nth($glitter, $k), 5);
+
+    .radarGlitter i:nth-child(#{$k}) {
+      --x: #{$x};
+      --y: #{$y};
+      --r: #{hud($r)};
+      --s: #{$s};
+      --d: #{$d};
+    }
+  }
+
+  .radarMotes i {
+    inline-size: hud(2.2);
+    block-size: hud(2.2);
+    border-radius: 50%;
+    background: #c8ff9e;
+    box-shadow: 0 0 hud(4) #39ff5a;
+  }
+
+  // x, y, drift across, length, delay.
+  $motes: (
+    (10%, 92%, 4, 3.4s, -0.6s),
+    (24%, 70%, -5, 2.8s, -2.1s),
+    (33%, 96%, 6, 3.9s, -3.2s),
+    (47%, 78%, -3, 3.1s, -1.2s),
+    (56%, 94%, 7, 2.6s, -0.3s),
+    (67%, 66%, -6, 3.6s, -2.7s),
+    (78%, 88%, 3, 2.9s, -1.7s),
+    (90%, 74%, -4, 3.3s, -0.9s),
+    (16%, 58%, 5, 4.1s, -3.6s),
+    (40%, 52%, -7, 3.5s, -2.4s),
+    (72%, 46%, 2, 2.7s, -1s),
+    (86%, 98%, -2, 3.8s, -3s)
+  );
+
+  @for $k from 1 through list.length($motes) {
+    $x: list.nth(list.nth($motes, $k), 1);
+    $y: list.nth(list.nth($motes, $k), 2);
+    $dx: list.nth(list.nth($motes, $k), 3);
+    $s: list.nth(list.nth($motes, $k), 4);
+    $d: list.nth(list.nth($motes, $k), 5);
+
+    .radarMotes i:nth-child(#{$k}) {
+      --x: #{$x};
+      --y: #{$y};
+      --dx: #{hud($dx)};
+      --s: #{$s};
+      --d: #{$d};
+    }
+  }
+
+  // Drips from the top edge: each a stem ending in a drop, which oozes down (::before and ::after move together).
+  .radarDrips i {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: var(--x);
+    inline-size: hud(4);
+    block-size: var(--h);
+    overflow: hidden;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset-inline-start: 50%;
+      translate: -50% 0;
+    }
+
+    &::before {
+      inset-block: 0 hud(3);
+      inline-size: hud(2.2);
+      border-radius: 0 0 50% 50% / 0 0 hud(1.1) hud(1.1);
+      background: linear-gradient(#4a030a, #8e0a16);
+    }
+
+    &::after {
+      inset-block-end: 0;
+      inline-size: hud(3.6);
+      block-size: hud(4.4);
+      border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+      background: #8e0a16;
+    }
+  }
+
+  // x, length, how long it takes, delay.
+  $drips: ((16%, 22, 7.5s, -1s), (27%, 14, 6.5s, -4.2s), (79%, 28, 8.5s, -2.6s));
+
+  @for $k from 1 through list.length($drips) {
+    $x: list.nth(list.nth($drips, $k), 1);
+    $h: list.nth(list.nth($drips, $k), 2);
+    $s: list.nth(list.nth($drips, $k), 3);
+    $d: list.nth(list.nth($drips, $k), 4);
+
+    .radarDrips i:nth-child(#{$k}) {
+      --x: #{$x};
+      --h: #{hud($h)};
+      --s: #{$s};
+      --d: #{$d};
+    }
+  }
+
   // The FPS counter: the engine's frames a second, the dot green at 60 and more, amber from 30, red below.
   .fps {
     --band: var(--good);
@@ -1645,6 +1882,33 @@ $announce-widest: 290;
       animation: radar-ember 1.8s ease-out;
     }
 
+    // Zombie Plague's radar: the torch flickers, the night vision's lines roll and its glitter and motes rise, and the
+    // nemesis's blood drips and its rim beats.
+    .radarWarm {
+      animation: radar-flicker 3.2s steps(1) infinite;
+    }
+
+    .radarScan {
+      animation: radar-scan 0.6s linear infinite;
+    }
+
+    .radarGlitter i {
+      animation: radar-twinkle var(--s) ease-in-out var(--d) infinite;
+    }
+
+    .radarMotes i {
+      animation: radar-rise var(--s) linear var(--d) infinite;
+    }
+
+    .radarDrips i::before,
+    .radarDrips i::after {
+      animation: radar-ooze var(--s) ease-in var(--d) infinite;
+    }
+
+    .radarBeat {
+      animation: radar-beat 1.15s ease-out infinite;
+    }
+
     .fpsNote {
       animation: fps-note-in 0.2s ease-out;
     }
@@ -1871,6 +2135,105 @@ $announce-widest: 290;
       to {
         opacity: 0;
         transform: translate(var(--ex), var(--ey));
+      }
+    }
+
+    @keyframes radar-flicker {
+      0% {
+        opacity: 1;
+      }
+
+      31% {
+        opacity: 0.86;
+      }
+
+      33% {
+        opacity: 1;
+      }
+
+      71% {
+        opacity: 0.92;
+      }
+
+      72% {
+        opacity: 1;
+      }
+    }
+
+    @keyframes radar-scan {
+      to {
+        transform: translateY(hud(3));
+      }
+    }
+
+    @keyframes radar-twinkle {
+      0%,
+      100% {
+        opacity: 0;
+        transform: scale(0.3) rotate(0deg);
+      }
+
+      45% {
+        opacity: 1;
+        transform: scale(1) rotate(45deg);
+      }
+
+      70% {
+        opacity: 0;
+        transform: scale(0.4) rotate(90deg);
+      }
+    }
+
+    @keyframes radar-rise {
+      0% {
+        opacity: 0;
+        transform: translate(0, 0);
+      }
+
+      15% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx), hud(-34));
+      }
+    }
+
+    @keyframes radar-ooze {
+      0% {
+        transform: translateY(-100%);
+      }
+
+      55%,
+      82% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes radar-beat {
+      0%,
+      55%,
+      100% {
+        opacity: 0.4;
+      }
+
+      8% {
+        opacity: 1;
+      }
+
+      18% {
+        opacity: 0.5;
+      }
+
+      28% {
+        opacity: 0.9;
       }
     }
 
