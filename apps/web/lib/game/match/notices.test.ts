@@ -1,31 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { centreNotice, FIRE_PIPS, noticeSpot, saidByKeypad } from "./notices";
+import { centreNotice, FIRE_PIPS, saidByKeypad } from "./notices";
 import { apply, initialState, withNotice } from "./state";
 
 describe("centre notices", () => {
-  it("puts each notice beside what it's about: buying by the money, the weapon by its ammunition, the rest in the centre", () => {
+  it("puts buying's and the weapon's notices above the crosshair, where the player looks, and the bomb's under it", () => {
     expect(centreNotice("#Not_Enough_Money")).toEqual({
-      spot: "money",
+      spot: "above",
       tone: "refused",
       icon: "coin",
       text: "Not enough money",
       broke: true,
     });
     expect(centreNotice("#Already_Have_Kevlar_Helmet")).toMatchObject({
-      spot: "money",
+      spot: "above",
       tone: "refused",
       text: "You already have armour and a helmet",
     });
     expect(centreNotice("#Switch_To_BurstFire")).toEqual({
-      spot: "weapon",
+      spot: "above",
       tone: "mode",
       text: "Burst fire",
       fire: "burst",
     });
-    expect(centreNotice("#Weapon_Cannot_Be_Dropped")).toMatchObject({ spot: "weapon", tone: "refused" });
-    expect(centreNotice("#C4_Plant_At_Bomb_Spot")).toMatchObject({ spot: "centre", tone: "bomb", icon: "pin" });
+    expect(centreNotice("#Weapon_Cannot_Be_Dropped")).toMatchObject({ spot: "above", tone: "refused" });
+    expect(centreNotice("#C4_Plant_At_Bomb_Spot")).toMatchObject({ spot: "under", tone: "bomb", icon: "pin" });
     expect(centreNotice("#C4_Defuse_Must_Be_On_Ground")).toMatchObject({
-      spot: "centre",
+      spot: "under",
       tone: "info",
       icon: "defuser",
     });
@@ -66,10 +66,7 @@ describe("centre notices", () => {
     expect(centreNotice("#constructor")).toBeNull();
   });
 
-  it("shows money and weapon notices in the centre while dead, with no money or ammunition to sit beside", () => {
-    const broke = centreNotice("#Not_Enough_Money")!;
-    expect(noticeSpot(broke, true)).toBe("money");
-    expect(noticeSpot(broke, false)).toBe("centre");
+  it("shows a fire mode as one pip a shot", () => {
     expect(FIRE_PIPS).toEqual({ semi: 1, burst: 3, auto: 5 });
   });
 

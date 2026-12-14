@@ -736,7 +736,7 @@ describe("plugin HUD text", () => {
     expect(store.get().notice).toMatchObject({
       id: 1,
       at: 7000,
-      notice: { spot: "money", text: "Not enough money", broke: true },
+      notice: { spot: "above", text: "Not enough money", broke: true },
     });
     expect(takeCentreText(store, { dest: PRINT.center, text: "#Cant_buy", args: ["45"] }, 8000)).toBe(false);
     expect(store.get().notice).toMatchObject({ id: 2, notice: { text: "Buy time is over" } });

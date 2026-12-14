@@ -420,11 +420,12 @@ any server, because they read what the server already sends every client:
   virus in place of a weapon.
 - **Centre notices** (`match/notices.ts`, `overlay/Notices.tsx`; `design/hud-feed-notices.html`, option B): the
   game's centre text that comes as one of its tokens ("#Not_Enough_Money", "#Switch_To_BurstFire") shows in our words
-  for 2.5 seconds, beside what it's about. Buying's refusals go above the money, which flashes red and shakes for "Not
-  enough money"; "Buy time is over" also strikes through the BUY flag until the next round's clock. A fire mode goes
-  above the money too, which sits just above the game's own ammunition counter, with the mode as pips. The rest (where
-  to plant, a teammate dropping the bomb, defusing) is a pill under the crosshair; while dead, so is everything. Other
-  tokens, and plugins' own centre text, stay the game's. The game's hints (HudTextPro) are still its own.
+  for 2.5 seconds as a pill by the crosshair. Buying's refusals and a fire mode (shown as pips) go just above it, where
+  the player is looking: option B put them in the bottom right, over the money and the ammunition, and players missed
+  them there mid-fight. The money still flashes red and shakes for "Not enough money", and "Buy time is over" still
+  strikes through the BUY flag until the next round's clock. The rest (where to plant, a teammate dropping the bomb,
+  defusing) goes just under the crosshair, by the keypad. Other tokens, and plugins' own centre text, stay the
+  game's. The game's hints (HudTextPro) are still its own.
 - **Corner notices** (`match/chat.ts` textMsgLine): the notices the game draws in a corner (TextMsg to
   `HUD_PRINTNOTIFY`), such as "Moss is joining the Counter-Terrorist force", show in our chat as server lines, a
   player joining a team named in that team's colour. A token we have no words for stays the game's.

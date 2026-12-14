@@ -1421,22 +1421,17 @@ $announce-widest: 290;
     pointer-events: none;
   }
 
-  // Buying's refusals and the weapon's fire mode, above the money (the game's ammunition is just under it).
-  .noticeSide {
-    inset-inline-end: hud(20);
-    inset-block-end: calc(#{$wallet-end} + hud(30));
-    justify-items: end;
-
-    .noticePill {
-      padding: hud(5) hud(11) hud(5) hud(9);
-      border-inline-start: hud(3) solid var(--tone);
-      border-radius: hud(6);
-      font-size: hud(12);
-    }
+  // Buying's refusals and the weapon's fire mode, just above the crosshair, where the player is looking: in the bottom
+  // right, over the money and the ammunition, players missed them mid-fight. The money still flashes for "Not enough
+  // money", and the BUY flag is still struck through.
+  .noticeAbove {
+    inset-inline: 0;
+    inset-block-end: calc(50% + hud(44));
+    justify-items: center;
   }
 
-  // Everything else, just under the crosshair.
-  .noticeCentre {
+  // Everything else (where to plant, the bomb dropped or picked up), just under the crosshair, by the keypad.
+  .noticeUnder {
     inset-inline: 0;
     inset-block-start: calc(50% + hud(44));
     justify-items: center;

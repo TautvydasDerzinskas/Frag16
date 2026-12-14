@@ -1,11 +1,12 @@
-// The game's centre notices ("You have insufficient funds!", "Switched to Burst-Fire mode") in our words, beside what
-// each is about (design/hud-feed-notices.html, option B): buying's refusals above the money, the weapon's fire mode and
-// refusals above the ammunition, the rest under the crosshair. The server sends each as a localisation token to the
-// centre of the screen (TextMsg, HUD_PRINTCENTER). A token not listed here, and a plugin's own centre text, stays the
-// game's. Pure, so each one is tested.
+// The game's centre notices ("You have insufficient funds!", "Switched to Burst-Fire mode") in our words
+// (design/hud-feed-notices.html, option B): buying's refusals and the weapon's fire mode and refusals just above the
+// crosshair, the rest (the bomb's) just under it, where the keypad is. Option B put the first two in the bottom right,
+// over the money and the ammunition, but players missed them there mid-fight. The server sends each as a localisation
+// token to the centre of the screen (TextMsg, HUD_PRINTCENTER). A token not listed here, and a plugin's own centre
+// text, stays the game's. Pure, so each one is tested.
 
-/** Where a notice shows: above the money, above the weapon's ammunition, or under the crosshair. */
-export type NoticeSpot = "money" | "weapon" | "centre";
+/** Where a notice shows: just above the crosshair (buying and the weapon), or just under it (the bomb and the rest). */
+export type NoticeSpot = "above" | "under";
 /** A refusal (red), the weapon's fire mode (the ammunition's orange), the bomb (its own orange) or news (blue). */
 export type NoticeTone = "refused" | "mode" | "bomb" | "info";
 export type NoticeIcon = "coin" | "clock" | "cart" | "ban" | "pin" | "bomb" | "defuser";
@@ -27,10 +28,10 @@ export type Notice = {
   buyClosed?: true;
 };
 
-const buying = (icon: NoticeIcon, text: string): Notice => ({ spot: "money", tone: "refused", icon, text });
+const buying = (icon: NoticeIcon, text: string): Notice => ({ spot: "above", tone: "refused", icon, text });
 const closed = (text: string): Notice => ({ ...buying("clock", text), buyClosed: true });
-const fire = (mode: FireMode, text: string): Notice => ({ spot: "weapon", tone: "mode", text, fire: mode });
-const centre = (tone: NoticeTone, icon: NoticeIcon, text: string): Notice => ({ spot: "centre", tone, icon, text });
+const fire = (mode: FireMode, text: string): Notice => ({ spot: "above", tone: "mode", text, fire: mode });
+const centre = (tone: NoticeTone, icon: NoticeIcon, text: string): Notice => ({ spot: "under", tone, icon, text });
 const teammate =
   (text: string) =>
   (args: readonly string[]): Notice => ({ ...centre("bomb", "bomb", text), who: args[0] || "A teammate" });
@@ -57,7 +58,7 @@ const NOTICES = new Map<string, Notice | ((args: readonly string[]) => Notice)>(
     switch_to_semiauto: fire("semi", "Semi-automatic"),
     switch_to_burstfire: fire("burst", "Burst fire"),
     switch_to_fullauto: fire("auto", "Automatic"),
-    weapon_cannot_be_dropped: { spot: "weapon", tone: "refused", icon: "ban", text: "This weapon can't be dropped" },
+    weapon_cannot_be_dropped: { spot: "above", tone: "refused", icon: "ban", text: "This weapon can't be dropped" },
 
     c4_plant_at_bomb_spot: centre("bomb", "pin", "Plant the bomb on a bomb site"),
     c4_activated_at_bomb_spot: centre("bomb", "pin", "Plant the bomb on a bomb site"),
@@ -96,9 +97,6 @@ export function centreNotice(text: string, args: readonly string[] = []): Notice
 
 /** How long a notice shows: the game's centre text shows for two seconds (scr_centertime), ours a moment longer. */
 export const NOTICE_SHOW_MS = 2500;
-
-/** Where a notice shows on our HUD: above the money and the ammunition only while we're alive to have them. */
-export const noticeSpot = (notice: Notice, alive: boolean): NoticeSpot => (alive ? notice.spot : "centre");
 
 /** The pips a fire mode shows: one shot, three, or a run. */
 export const FIRE_PIPS: Readonly<Record<FireMode, number>> = { semi: 1, burst: 3, auto: 5 };
