@@ -7,7 +7,7 @@ const app = resolve(import.meta.dirname, "..");
 const repo = resolve(app, "../..");
 
 /** SCSS through Dart Sass, as Next.js compiles the web app's: CSS Modules (*.module.scss) as esbuild's local CSS. */
-const scss: Plugin = {
+export const scss: Plugin = {
   name: "scss",
   setup(context) {
     context.onLoad({ filter: /\.scss$/ }, ({ path }) => ({
@@ -19,7 +19,7 @@ const scss: Plugin = {
 };
 
 /** next/link without Next.js: a plain link (src/page/link.tsx). */
-const plainLinks: Plugin = {
+export const plainLinks: Plugin = {
   name: "plain-links",
   setup(context) {
     context.onResolve({ filter: /^next\/link$/ }, () => ({ path: join(app, "src", "page", "link.tsx") }));

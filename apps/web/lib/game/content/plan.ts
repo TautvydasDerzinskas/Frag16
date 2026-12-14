@@ -18,12 +18,27 @@ export type Item = {
   stage: Exclude<Stage, "connect">;
   sha256: string;
   size: number;
-  /** Relative to the content base URL. */
+  /** Relative to `base`, or to the content base URL without one. */
   url: string;
+  /** Where `url` is, when it isn't the content host: the page's own build (Builds). */
+  base?: string;
   cached: boolean;
 };
 
 export type Plan = { items: Item[]; bytes: Record<Exclude<Stage, "connect">, { total: number; toFetch: number }> };
+
+/**
+ * The engine modules and the packs that ship with them, from the page's own build instead of the content host. The
+ * page's script runs the engine, so the two must come from one build, whichever host serves the game's files: the web
+ * play page on frag16.com serves its own, and a server's host may run another release. `base` holds them laid out as
+ * the content protocol's engine/ and files/, so each URL is the one the content host would give, under `base`.
+ */
+export type Builds = {
+  base: string;
+  engine: ContentManifest["engine"];
+  /** The packs, by the game path the engine loads them from (valve/extras.pk3, cstrike/extras.pk3). */
+  files: readonly ContentFile[];
+};
 
 /** Files that differ per map: the map itself, its sky, overview, and its trimmed texture WADs. */
 export function isMapFile(path: string): boolean {
@@ -36,16 +51,19 @@ export function isMapFile(path: string): boolean {
   );
 }
 
-export function planJoin(manifest: ContentManifest, cachedHashes: ReadonlySet<string>): Plan {
+/** The plan for joining with `manifest`, the engine and its packs from `builds` where the page has its own. */
+export function planJoin(manifest: ContentManifest, cachedHashes: ReadonlySet<string>, builds?: Builds): Plan {
   const items: Item[] = [];
+  const from = builds ? { base: builds.base } : {};
   for (const name of engineModules) {
-    const m = manifest.engine[name];
+    const m = (builds?.engine ?? manifest.engine)[name];
     items.push({
       target: { kind: "module", name },
       stage: "engine",
       sha256: m.sha256,
       size: m.size,
       url: contentUrl.engine(name, m.sha256),
+      ...from,
       cached: cachedHashes.has(m.sha256),
     });
   }
@@ -57,7 +75,12 @@ export function planJoin(manifest: ContentManifest, cachedHashes: ReadonlySet<st
     url,
     cached: cachedHashes.has(f.sha256),
   });
-  for (const f of manifest.files) items.push(file(f, isMapFile(f.path) ? "map" : "files", contentUrl.file(f)));
+  // A pack the build has takes the place of the content host's at the same path.
+  const built = new Set(builds?.files.map((f) => f.path.toLowerCase()));
+  for (const f of manifest.files) {
+    if (!built.has(f.path.toLowerCase())) items.push(file(f, isMapFile(f.path) ? "map" : "files", contentUrl.file(f)));
+  }
+  for (const f of builds?.files ?? []) items.push({ ...file(f, "files", contentUrl.file(f)), ...from });
   // The server's own files come with the map: they change with the server, not with the game.
   for (const f of manifest.custom) items.push(file(f, "map", contentUrl.custom(f)));
 

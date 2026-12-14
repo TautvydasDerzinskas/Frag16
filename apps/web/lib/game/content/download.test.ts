@@ -77,6 +77,15 @@ describe("content download", () => {
     expect(store.saved.get(it1.sha256)).toEqual(data);
   });
 
+  it("fetches a file of the page's own build from its base, not the content host", async () => {
+    const data = bytes("engine bytes");
+    const built = await item("cstrike/extras.pk3", data, { base: "https://frag16.com/play/build" });
+    serve({ "https://frag16.com/play/build/f/cstrike/extras.pk3": data });
+    const onItem = vi.fn();
+    await run([built], memoryStore(), onItem);
+    expect(onItem).toHaveBeenCalledWith(built, data);
+  });
+
   it("reads cached files from the device without fetching", async () => {
     const data = bytes("cached sound");
     const cached = await item("cstrike/sound/a.wav", data, { cached: true });
