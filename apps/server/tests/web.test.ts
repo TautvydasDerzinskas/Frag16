@@ -286,6 +286,15 @@ test('the web page may connect to the server it came from, and has a tab icon', 
   assert.throws(() => webPage('<title>no policy</title>'), /connect-src 'none'/)
 })
 
+// Without it a phone's browser lays the page out 980px wide and shrinks it, so the phone layout never showed.
+test('the web page lays out for the width of the phone it is opened on', () => {
+  const html = '<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'"><title>Frag16 Server</title>'
+  assert.match(
+    webPage(html),
+    /^<meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta http-equiv/
+  )
+})
+
 test("the image's engine is copied into the volume once, and again when the image's engine changes", () => {
   const seed = temp('seed')
   const root = path.join(temp('data'), 'engine-v1')

@@ -66,11 +66,16 @@ function stylesheet(): string {
 }
 
 /** The desktop page's markup, allowed to reach the server it came from (the browser's calls go there over HTTP), with
- * Frag16 Server's mark as the tab icon. */
+ * Frag16 Server's mark as the tab icon, laid out for the width of a phone it's opened on. */
 export function webPage(html: string): string {
   const page = html.replace("connect-src 'none'", "connect-src 'self'")
   if (page === html) throw Error("index.html's Content-Security-Policy has no connect-src 'none' to open.")
-  return page.replace('<title>', '<link rel="icon" href="mark.svg" type="image/svg+xml">\n  <title>')
+  return page
+    .replace(
+      '<meta http-equiv',
+      '<meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta http-equiv'
+    )
+    .replace('<title>', '<link rel="icon" href="mark.svg" type="image/svg+xml">\n  <title>')
 }
 
 /** The Docker image's web server (dist-web/web.cjs) and the page it serves (dist-web/web/). */
