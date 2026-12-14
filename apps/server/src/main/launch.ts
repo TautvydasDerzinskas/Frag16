@@ -47,16 +47,16 @@ export const networkCvars = (listed: boolean): string[] => [
 ]
 
 /**
- * How many players one address may have joining at once (still connecting or loading the map): Xash3D FWGS's
- * sv_connect_max_per_ip, 3 by default and 0 for no limit. Every play page player comes through the bridge from
- * 127.0.0.1, so at 3 a fourth friend pressing Play with the others is turned away. Half the slots lets a group join
- * together, while one address still can't fill the server with joins that never finish (the limit's purpose).
+ * Joins from one address that may be loading at once (Xash3D FWGS's sv_connect_max_per_ip, 3 by default): none, as
+ * an address names no one here. Every web player comes from one address, the host's play page bridge (127.0.0.1) or
+ * frag16.com's web play relay, and a school or a household shares one too, so a limit turns real players away. Joins
+ * that never finish still time out, and a server fills only to its slots.
  */
-export const joinLimit = (slots: number): number => Math.max(3, Math.ceil(slots / 2))
+export const JOINS_PER_ADDRESS = 0
 
 export function writeConfig(
   root: string,
-  { name, rules, listed, slots }: Pick<Settings, 'name' | 'rules' | 'listed' | 'slots'>
+  { name, rules, listed }: Pick<Settings, 'name' | 'rules' | 'listed'>
 ): void {
   // Xash executes server.cfg after command-line cvars. Shadow the stock file
   // in our writable overlay so a map change also keeps these settings.
@@ -67,8 +67,10 @@ export function writeConfig(
       ...networkCvars(listed),
       'sv_cheats 0',
       'sv_aim 0',
+      // Server browsers' queries, per address: they stop a server being used to flood someone else with replies, and
+      // limit no player. frag16.com's web play asks a server at most once in 2 seconds.
       'sv_query_rate_limit 4',
-      'sv_connect_max_per_ip ' + joinLimit(slots),
+      'sv_connect_max_per_ip ' + JOINS_PER_ADDRESS,
       'mp_timelimit 0',
       ...ruleCvars(rules),
       ''
