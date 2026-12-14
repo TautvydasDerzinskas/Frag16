@@ -2,6 +2,7 @@
 // engine never fetches anything itself.
 import type { EngineModuleName } from "@frag16/protocol";
 import type { Net, Xash3D } from "xash3d-fwgs";
+import { disableMicrophone } from "./audio";
 import { type Display, forceContext, overridePixelRatio, renewTemporaryIndexStorage, watchDraws } from "./display";
 import { captureRuntime, type EngineRuntime } from "./runtime";
 import { catchPointerLockRefusals } from "./pointerLock";
@@ -112,6 +113,7 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal, displa
         imports: WebAssembly.Imports,
         done: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void,
       ) => {
+        disableMicrophone(imports);
         if (display?.pixelRatio && !overridePixelRatio(imports, display.pixelRatio))
           console.warn("[game] The engine draws at the screen's resolution: its pixel ratio import wasn't found.");
         WebAssembly.instantiate(modules.xash as Uint8Array<ArrayBuffer>, imports).then(

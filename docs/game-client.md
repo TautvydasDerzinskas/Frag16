@@ -136,6 +136,8 @@ has how it's built and run.
 - **Page:** the web app's game screen, bundled as the play page's is, on a page of its own per join (`game.html`): the
   engine starts once a page. The launcher (`index.html`) gets a join ready and leaves a ticket for the game page in the
   window's `sessionStorage` (`src/renderer/join.ts`); leaving goes back to it, with why the match ended.
+- **Audio.** The desktop client uses the same playback-only setup as the browser clients (`engine/audio.ts`).
+  Electron also denies microphone permission in the main process (`src/main/main.ts`).
 - **Full screen:** the window, not the page, goes full screen as the game page opens and back as the launcher returns
   (`did-navigate` in `src/main/main.ts`, `isGamePage` in `src/main/scheme.ts`), and goes straight back if anything ends
   it during a game. The page never asks for full screen, so Esc always reaches the game and holding it does nothing.
@@ -295,6 +297,11 @@ server; Frag16 Server will serve the same over the bridge (index-todo D7, D9).
    every web player comes from one address) or `other`. A full or busy server leaves the engine up (below); any other refusal ends the join at
    once with what the server said.
 6. The join gives up after 30 s without progress, not after a fixed time, so a slow but moving join finishes.
+
+The game can play sound and incoming voice chat, but players cannot transmit voice. Xash opens the microphone
+when it sets up voice chat, even before push-to-talk. This can switch Bluetooth headphones into call mode for
+every app. At boot, `engine/audio.ts` tells SDL that microphone capture is unavailable. The check depends on the
+engine build, so `engine/audio.test.ts` opens the packaged audio driver and checks playback and capture on upgrades.
 
 Still to build: `navigator.storage.persist()` after the first game, a storage estimate before large downloads,
 and the Account page's view of stored files.
