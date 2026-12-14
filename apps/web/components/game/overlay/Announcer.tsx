@@ -25,6 +25,7 @@ import css from "./Overlay.module.scss";
 import { type TeamOf, teamClass, useTeamOf } from "./teams";
 import { useShowing } from "./useShowing";
 
+// --size is a word's size in the HUD's designed pixels (.announceWord grows it with the HUD).
 const vars = (values: Record<string, string>) => values as CSSProperties;
 
 function Line({ text, names, teamOf }: { text: string; names: string[]; teamOf: TeamOf }) {
@@ -49,7 +50,7 @@ function Shout({ shout, teamOf }: { shout: Announcement; teamOf: TeamOf }): Reac
           <span className={`${css.announceWho} ${teamClass(teamOf(who)) ?? ""}`}>{who}</span>
           <span
             className={`${css.announceWord} ${tier >= SHINE_TIER ? css.announceShine : ""}`}
-            style={vars({ "--tier": STREAK_COLOURS[tier - 1]!, "--size": `${24 + Math.round(tier * 1.2)}px` })}
+            style={vars({ "--tier": STREAK_COLOURS[tier - 1]!, "--size": String(24 + Math.round(tier * 1.2)) })}
           >
             {STREAKS[tier - 1]}
           </span>
@@ -70,7 +71,7 @@ function Shout({ shout, teamOf }: { shout: Announcement; teamOf: TeamOf }): Reac
       return (
         <>
           <span className={css.announceCut}>
-            <span className={css.announceSteel} style={vars({ "--size": "30px" })}>
+            <span className={css.announceSteel} style={vars({ "--size": "30" })}>
               Humiliation
             </span>
             <svg className={css.slash} viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden focusable={false}>
@@ -84,7 +85,7 @@ function Shout({ shout, teamOf }: { shout: Announcement; teamOf: TeamOf }): Reac
     case "last":
       return (
         <>
-          <span className={css.announceWord} style={vars({ "--tier": "#ffffff", "--size": "24px" })}>
+          <span className={css.announceWord} style={vars({ "--tier": "#ffffff", "--size": "24" })}>
             Last one standing
           </span>
           <span className={css.announceLine}>
@@ -114,7 +115,7 @@ function Shout({ shout, teamOf }: { shout: Announcement; teamOf: TeamOf }): Reac
           <span className={css.bombPlantedIcon}>
             <BombIcon />
           </span>
-          <span className={css.announceWord} style={vars({ "--tier": "#ff4b3b", "--size": "26px" })}>
+          <span className={css.announceWord} style={vars({ "--tier": "#ff4b3b", "--size": "26" })}>
             Bomb planted
           </span>
         </span>

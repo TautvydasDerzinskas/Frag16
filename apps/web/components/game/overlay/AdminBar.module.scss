@@ -8,15 +8,15 @@
     @include glass;
 
     position: absolute;
-    inset-block-start: clamp(44px, 9cqh, 70px);
+    inset-block-start: clamp(hud(44), 9cqh, hud(70));
     inset-inline-start: 50%;
     z-index: 3;
     display: grid;
-    gap: 6px;
-    inline-size: min(600px, calc(100cqw - 24px));
-    padding: 10px;
+    gap: hud(6);
+    inline-size: min(hud(600), calc(100cqw - hud(24)));
+    padding: hud(10);
     transform: translateX(-50%);
-    font: 14px/1.3 var(--ui);
+    font: #{hud(14)}/1.3 var(--ui);
     pointer-events: auto;
     user-select: none;
 
@@ -27,7 +27,7 @@
     kbd {
       @include key;
 
-      font-size: 10px;
+      font-size: hud(10);
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -38,23 +38,23 @@
   @keyframes arrive {
     from {
       opacity: 0;
-      transform: translate(-50%, -6px);
+      transform: translate(-50%, hud(-6));
     }
   }
 
   .box {
     display: flex;
     align-items: center;
-    gap: 8px;
-    block-size: 40px;
-    padding-inline: 12px;
-    border-radius: 6px;
+    gap: hud(8);
+    block-size: hud(40);
+    padding-inline: hud(12);
+    border-radius: hud(6);
     background: rgb(0 0 0 / 40%);
-    box-shadow: inset 0 0 0 2px var(--accent);
+    box-shadow: inset 0 0 0 hud(2) var(--accent);
 
     svg {
-      inline-size: 18px;
-      block-size: 18px;
+      inline-size: hud(18);
+      block-size: hud(18);
       flex: none;
       color: $gold;
     }
@@ -66,7 +66,7 @@
       border: 0;
       padding: 0;
       background: none;
-      font: 17px var(--ui);
+      font: hud(17) var(--ui);
       color: #fff;
       caret-color: var(--accent);
       outline: none;
@@ -78,7 +78,7 @@
 
     small {
       flex: none;
-      font-size: 11px;
+      font-size: hud(11);
       color: rgb(255 255 255 / 50%);
     }
   }
@@ -86,28 +86,28 @@
   .head {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-block-size: 40px;
-    padding-inline: 4px 12px;
-    border-radius: 6px;
+    gap: hud(8);
+    min-block-size: hud(40);
+    padding-inline: hud(4) hud(12);
+    border-radius: hud(6);
     background: rgb(0 0 0 / 30%);
   }
 
   .back {
     display: grid;
     place-items: center;
-    inline-size: 30px;
-    block-size: 30px;
+    inline-size: hud(30);
+    block-size: hud(30);
     flex: none;
     border: 0;
-    border-radius: 4px;
+    border-radius: hud(4);
     background: rgb(255 255 255 / 8%);
     color: #fff;
     cursor: pointer;
 
     svg {
-      inline-size: 18px;
-      block-size: 18px;
+      inline-size: hud(18);
+      block-size: hud(18);
       fill: none;
       stroke: currentcolor;
       stroke-width: 2.4;
@@ -120,27 +120,27 @@
     }
 
     &:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
+      outline: hud(2) solid var(--accent);
+      outline-offset: hud(1);
     }
   }
 
   .title {
     display: flex;
     align-items: baseline;
-    gap: 10px;
+    gap: hud(10);
     min-inline-size: 0;
 
     b {
       overflow: hidden;
-      font-size: 16px;
+      font-size: hud(16);
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     small {
       flex: none;
-      font-size: 12px;
+      font-size: hud(12);
       color: rgb(255 255 255 / 55%);
     }
   }
@@ -150,12 +150,12 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 6px;
-    padding-inline: 8px;
+    gap: hud(4) hud(6);
+    padding-inline: hud(8);
 
     small {
       font:
-        bold 10.5px Verdana,
+        bold hud(10.5) Verdana,
         sans-serif;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -164,17 +164,17 @@
   }
 
   .picked {
-    padding: 1px 6px;
-    border-radius: 3px;
+    padding: hud(1) hud(6);
+    border-radius: hud(3);
     background: color-mix(in srgb, $gold 22%, transparent);
-    font: 12px var(--mono);
+    font: hud(12) var(--mono);
     color: $gold;
   }
 
   .items {
     display: grid;
-    gap: 1px;
-    max-block-size: min(52cqh, 440px);
+    gap: hud(1);
+    max-block-size: min(52cqh, hud(440));
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -182,9 +182,9 @@
   }
 
   .group {
-    padding: 8px 8px 3px;
+    padding: hud(8) hud(8) hud(3);
     font:
-      bold 10.5px Verdana,
+      bold hud(10.5) Verdana,
       sans-serif;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -194,15 +194,15 @@
   .item {
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-block-size: 36px;
-    padding: 4px 10px;
-    border-radius: 5px;
+    gap: hud(10);
+    min-block-size: hud(36);
+    padding: hud(4) hud(10);
+    border-radius: hud(5);
     cursor: pointer;
 
     &[aria-selected="true"] {
       background: color-mix(in srgb, var(--accent) 22%, transparent);
-      box-shadow: inset 2px 0 0 var(--accent);
+      box-shadow: inset hud(2) 0 0 var(--accent);
     }
   }
 
@@ -224,7 +224,7 @@
   .detail {
     min-inline-size: 0;
     overflow: hidden;
-    font-size: 12px;
+    font-size: hud(12);
     color: rgb(255 255 255 / 50%);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -242,7 +242,7 @@
 
     &[aria-selected="true"] {
       background: color-mix(in srgb, var(--bad) 26%, transparent);
-      box-shadow: inset 2px 0 0 var(--bad);
+      box-shadow: inset hud(2) 0 0 var(--bad);
     }
   }
 
@@ -262,21 +262,21 @@
   }
 
   .empty {
-    padding: 10px;
+    padding: hud(10);
     color: rgb(255 255 255 / 55%);
   }
 
   .keys {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
-    padding: 6px 6px 0;
-    border-block-start: 1px solid $glass-line;
-    font-size: 11px;
+    gap: hud(4) hud(12);
+    padding: hud(6) hud(6) 0;
+    border-block-start: hud(1) solid $glass-line;
+    font-size: hud(11);
     color: rgb(255 255 255 / 65%);
 
     kbd {
-      margin-inline-end: 3px;
+      margin-inline-end: hud(3);
     }
   }
 

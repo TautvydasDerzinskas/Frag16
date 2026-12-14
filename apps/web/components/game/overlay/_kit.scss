@@ -1,12 +1,29 @@
 // The in-game screens' shared look (design/ingame-ui.html): dark glass over the game, and keys as the game names them.
 // Each screen's module uses it: Overlay.module.scss, AdminBar.module.scss.
 
+// One designed pixel of the in-game screens, which grow with the game picture (design/hud-scale-alive.html, way 3):
+// `hud(13)` is 13 of them. The overlay sets --hud-size from its own size (lib/game/hudSize.ts) and --hud-px, one pixel
+// at that size, from it; a part that draws bigger, as the announcements do, sets its own --hud-px. Every length in
+// these screens goes through it (Overlay.styles.test.ts keeps bare pixels out), so at size 1 they are as designed.
+@function hud($n) {
+  @if $n == 0 {
+    @return 0;
+  }
+
+  @return calc($n * var(--hud-px, 1px));
+}
+
+// The HUD's own designed pixel inside a part with its own --hud-px.
+@function hud-base($n) {
+  @return calc($n * var(--hud-base, 1px));
+}
+
 $glass-bg: rgb(14 16 12 / 74%);
 // The HUD's glass over the game while it's played: darker, with no blur behind. The browser works a blur out again
 // with every frame the game draws, which cost frames in fights, where the kill feed and notices show.
 $hud-bg: rgb(14 16 12 / 82%);
 $glass-line: rgb(255 255 255 / 8%);
-$shadow: 0 1px 0 #000;
+$shadow: 0 hud(1) 0 #000;
 // War3FT's item gold, and a level gained.
 $gold: #e9d58a;
 
@@ -14,13 +31,13 @@ $gold: #e9d58a;
 @mixin glass($blur: true) {
   @if $blur {
     background: $glass-bg;
-    backdrop-filter: blur(6px);
+    backdrop-filter: blur(hud(6));
   } @else {
     background: $hud-bg;
   }
 
-  border-radius: 8px;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 40%);
+  border-radius: hud(8);
+  box-shadow: 0 hud(10) hud(30) rgb(0 0 0 / 40%);
   color: #f2f4ee;
 }
 
@@ -30,7 +47,7 @@ $gold: #e9d58a;
   min-inline-size: 1.7em;
   block-size: 1.7em;
   padding-inline: 0.35em;
-  border-radius: 4px;
+  border-radius: hud(4);
   background: rgb(255 255 255 / 14%);
   font: bold 0.85em/1 var(--ui);
   color: #fff;

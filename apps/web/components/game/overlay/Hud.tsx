@@ -12,7 +12,7 @@ import type { FrameCounter } from "@/lib/game/engine/frames";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { ViewSource } from "@/lib/game/engine/view";
 import type { Pictures } from "@/lib/game/model/pictures";
-import type { TeamName } from "@/lib/game/match/messages";
+import { aliveCount, pips, type Side } from "@/lib/game/match/alive";
 import { playing, XP_SHOW_MS, type XpGain } from "@/lib/game/match/state";
 import { formatStatus } from "@/lib/game/match/statusBar";
 import { RACES, type War3Status, xpNote } from "@/lib/game/match/war3";
@@ -34,17 +34,52 @@ import { useShowing } from "./useShowing";
 import { KillFeed } from "./KillFeed";
 import { Notice, useNotice } from "./Notices";
 import { AmmoPacks, ZombieBanner, ZombieMeter, ZombieVignette, ZombieVitals } from "./ZombieHud";
+import { teamClass } from "./teams";
 import css from "./Overlay.module.scss";
 
 const money = (n: number) => `$${n.toLocaleString("en-US")}`;
 
-function Strip({ store }: { store: MatchStore }) {
-  const teams = useMatch(store, (s) => s.teams);
+/**
+ * A team's players beside its score (design/hud-scale-alive.html, look B): a pip each, lit while alive and an outline
+ * once dead, the living nearest the clock, and the count with them on a big team.
+ */
+function TeamPips({ team, side }: { team: "T" | "CT"; side: Side }) {
+  if (side.players === 0) return null;
+  const { lit, out, count, thin } = pips(side);
+  const row = [
+    ...Array.from({ length: lit }, (_, i) => <i key={`lit${i}`} className={css.alivePip} />),
+    ...Array.from({ length: out }, (_, i) => <i key={`out${i}`} className={`${css.alivePip} ${css.alivePipOut}`} />),
+  ];
+  const number = count !== null && (
+    <b key="count" className={css.aliveCount}>
+      {count}
+    </b>
+  );
   return (
-    <div className={css.strip} aria-label={`Terrorists ${teams.T}, Counter-Terrorists ${teams.CT}`}>
+    <span className={`${css.alivePips} ${teamClass(team)} ${thin ? css.alivePipsThin : ""}`} aria-hidden="true">
+      {team === "T" ? [number, ...row.toReversed()] : [...row, number]}
+    </span>
+  );
+}
+
+const alive = (side: Side) => (side.players > 0 ? `, ${side.alive} of ${side.players} alive` : "");
+
+/** The score strip: each team's score and players alive either side of the round clock. */
+function Strip({ store, players }: { store: MatchStore; players: PlayerSource | undefined }) {
+  const teams = useMatch(store, (s) => s.teams);
+  const roster = useMatch(store, (s) => s.players);
+  // Only players still in the game's own list, as the scoreboard has them.
+  const { T, CT } = aliveCount(roster, null, players?.read());
+  return (
+    <div
+      className={css.strip}
+      aria-label={`Terrorists ${teams.T}${alive(T)}; Counter-Terrorists ${teams.CT}${alive(CT)}`}
+    >
+      <TeamPips team="T" side={T} />
       <span className={css.t}>{teams.T}</span>
       <Clock store={store} />
       <span className={css.ct}>{teams.CT}</span>
+      <TeamPips team="CT" side={CT} />
     </div>
   );
 }
@@ -94,8 +129,6 @@ function Flags({ store }: { store: MatchStore }) {
     </div>
   );
 }
-
-const teamClass = (team: TeamName | undefined) => (team === "T" ? css.t : team === "CT" ? css.ct : undefined);
 
 /** The server's status line: CS's target ID, or a plugin's text such as War3FT's race and XP. */
 function StatusLine({ store, players }: { store: MatchStore; players: PlayerSource | undefined }) {
@@ -391,7 +424,7 @@ export function Hud({
   return (
     <div className={css.hud}>
       {zombie && <ZombieVignette store={store} />}
-      {zombie ? <ZombieMeter store={store} /> : <Strip store={store} />}
+      {zombie ? <ZombieMeter store={store} /> : <Strip store={store} players={players} />}
       <FuseEdge store={store} />
       <AnnounceFlash store={store} />
       {/* Under the clock (under Zombie Plague's taller meter): an announcement, then the round's end. */}

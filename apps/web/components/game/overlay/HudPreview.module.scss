@@ -29,3 +29,16 @@
   border: 1px solid;
   border-color: var(--lo) var(--hi) var(--hi) var(--lo);
 }
+
+// A screen's size, laid out at that size and shown smaller (HudPreview's picture switch).
+.screen {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  transform-origin: 0 0;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+}

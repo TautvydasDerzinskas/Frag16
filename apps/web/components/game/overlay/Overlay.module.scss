@@ -7,9 +7,14 @@
 $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", sans-serif-condensed, sans-serif;
 
 // Where the money sits, just above the game's own ammunition counter; the notices about buying go above it.
-$wallet-end: clamp(52px, 8.5cqh, 72px);
+$wallet-end: clamp(hud(52), 8.5cqh, hud(72));
 // The game's own HUD orange (its ammunition counter), for a weapon's fire mode.
 $game-orange: rgb(255 160 0);
+// The announcements keep this many of the HUD's pixels clear on each side of the band, for the kill feed's widest
+// row (its names cut at 110, a rifle and a headshot). The widest of them, a 1 vs 1 between two cut names, is at most
+// this wide at one pixel (the widest word, Ludacriss-Kill, is 234).
+$announce-clear: 350;
+$announce-widest: 290;
 
 // A Zombie Plague picture at its size in the HUD.
 @mixin zp-icon($size) {
@@ -21,11 +26,16 @@ $game-orange: rgb(255 160 0);
 }
 
 @layer game-overlay {
+  // --hud-size comes from the overlay's own size (useHudSize): one designed pixel is --hud-px, and --hud-base keeps
+  // it for the parts inside a box that draws bigger (see hud() in _kit.scss).
   .overlay {
+    --hud-px: calc(var(--hud-size, 1) * 1px);
+    --hud-base: var(--hud-px);
+
     position: absolute;
     inset: 0;
     pointer-events: none;
-    font: 12px/1.35 var(--ui);
+    font: #{hud(12)}/1.35 var(--ui);
     color: #fff;
     container-type: size;
     user-select: none;
@@ -52,9 +62,9 @@ $game-orange: rgb(255 160 0);
 
   .big {
     font:
-      bold clamp(24px, 4.2cqh, 38px) / 1 Verdana,
+      bold clamp(hud(24), 4.2cqh, hud(38)) / 1 Verdana,
       sans-serif;
-    text-shadow: 0 2px 0 rgb(0 0 0 / 50%);
+    text-shadow: 0 hud(2) 0 rgb(0 0 0 / 50%);
     font-variant-numeric: tabular-nums;
 
     small {
@@ -67,41 +77,41 @@ $game-orange: rgb(255 160 0);
   // so none can sit under another.
   .corner {
     position: absolute;
-    inset-inline-start: 22px;
-    inset-block-end: 16px;
+    inset-inline-start: hud(22);
+    inset-block-end: hud(16);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: hud(8);
   }
 
   // Chat and radio lines (design/hud-chat-war3.html, option A), at the top of the stack, so nothing in it can sit over
   // them. Chat.tsx drops each line after eight seconds; with motion, it fades out in its last moments.
   .chat {
     display: grid;
-    gap: 3px;
+    gap: hud(3);
     justify-items: start;
-    max-inline-size: min(460px, 62cqw);
+    max-inline-size: min(hud(460), 62cqw);
   }
 
   .chatLines {
     display: grid;
-    gap: 3px;
+    gap: hud(3);
     justify-items: start;
   }
 
   .chatLine {
     margin: 0;
-    padding-block: 2px;
-    padding-inline: 7px 12px;
-    border-inline-start: 2px solid rgb(255 255 255 / 25%);
+    padding-block: hud(2);
+    padding-inline: hud(7) hud(12);
+    border-inline-start: hud(2) solid rgb(255 255 255 / 25%);
     background: linear-gradient(90deg, rgb(20 22 18 / 78%) 60%, rgb(20 22 18 / 0%));
-    font: 13px/1.4 var(--ui);
+    font: #{hud(13)}/1.4 var(--ui);
     color: #f2f4ee;
     overflow-wrap: anywhere;
 
     b {
-      margin-inline-end: 6px;
+      margin-inline-end: hud(6);
     }
   }
 
@@ -125,15 +135,15 @@ $game-orange: rgb(255 160 0);
 
   .chatTag {
     display: inline-block;
-    margin-inline-end: 6px;
-    padding-inline: 4px;
-    border-radius: 3px;
+    margin-inline-end: hud(6);
+    padding-inline: hud(4);
+    border-radius: hud(3);
     font:
-      bold 9px/14px Verdana,
+      bold #{hud(9)}/#{hud(14)} Verdana,
       sans-serif;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    vertical-align: 1px;
+    vertical-align: hud(1);
     text-shadow: none;
   }
 
@@ -162,15 +172,15 @@ $game-orange: rgb(255 160 0);
   .chatBox {
     display: flex;
     align-items: center;
-    gap: 6px;
-    inline-size: min(460px, 62cqw);
+    gap: hud(6);
+    inline-size: min(hud(460), 62cqw);
     border-inline-start-color: var(--accent);
     background: linear-gradient(90deg, rgb(20 22 18 / 92%) 70%, rgb(20 22 18 / 55%));
     pointer-events: auto;
 
     // It shows only while it has the focus; this outline says so.
     &:focus-within {
-      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%);
+      box-shadow: inset 0 0 0 hud(1) rgb(255 255 255 / 16%);
     }
 
     &.t .tagTeam,
@@ -225,18 +235,18 @@ $game-orange: rgb(255 160 0);
 
   .chatKeys {
     flex: none;
-    font-size: 11px;
+    font-size: hud(11);
     color: rgb(242 244 238 / 55%);
     white-space: nowrap;
   }
 
   .status {
-    max-inline-size: min(560px, 70cqw);
-    font: bold 13px/1.35 var(--ui);
+    max-inline-size: min(hud(560), 70cqw);
+    font: bold #{hud(13)}/1.35 var(--ui);
     color: #f2f4ee;
     text-shadow:
       $shadow,
-      0 0 6px rgb(0 0 0 / 60%);
+      0 0 hud(6) rgb(0 0 0 / 60%);
 
     p {
       margin: 0;
@@ -267,18 +277,18 @@ $game-orange: rgb(255 160 0);
     position: relative;
     isolation: isolate;
     display: flex;
-    gap: 12px;
+    gap: hud(12);
     align-items: center;
     text-shadow:
       $shadow,
-      0 0 6px rgb(0 0 0 / 60%);
+      0 0 hud(6) rgb(0 0 0 / 60%);
   }
 
   .ring {
     position: relative;
     flex: none;
-    inline-size: 62px;
-    block-size: 62px;
+    inline-size: hud(62);
+    block-size: hud(62);
   }
 
   .ringTrack {
@@ -306,73 +316,73 @@ $game-orange: rgb(255 160 0);
 
   .emblem {
     position: absolute;
-    inset: 7px;
+    inset: hud(7);
     display: grid;
     place-items: center;
     border-radius: 50%;
     color: var(--race);
     background: color-mix(in srgb, var(--race) 22%, rgb(14 16 12 / 80%));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--race) 60%, transparent);
+    box-shadow: inset 0 0 0 hud(1) color-mix(in srgb, var(--race) 60%, transparent);
 
     svg {
-      inline-size: 30px;
-      block-size: 30px;
+      inline-size: hud(30);
+      block-size: hud(30);
     }
   }
 
   .levelBadge {
     position: absolute;
-    inset-inline-end: -4px;
-    inset-block-end: -2px;
+    inset-inline-end: hud(-4);
+    inset-block-end: hud(-2);
     display: grid;
     place-items: center;
-    min-inline-size: 22px;
-    block-size: 22px;
-    padding-inline: 5px;
-    border-radius: 11px;
+    min-inline-size: hud(22);
+    block-size: hud(22);
+    padding-inline: hud(5);
+    border-radius: hud(11);
     background: #141710;
-    box-shadow: inset 0 0 0 1.5px var(--race);
+    box-shadow: inset 0 0 0 hud(1.5) var(--race);
     font:
-      bold 12px Verdana,
+      bold hud(12) Verdana,
       sans-serif;
     text-shadow: none;
   }
 
   .war3Info {
     display: grid;
-    gap: 4px;
+    gap: hud(4);
     justify-items: start;
   }
 
   .raceName {
     font:
-      bold 14px Verdana,
+      bold hud(14) Verdana,
       sans-serif;
   }
 
   .xpText {
-    font-size: 10.5px;
+    font-size: hud(10.5);
     opacity: 0.75;
   }
 
   .war3Items {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: hud(6);
   }
 
   .war3Item,
   .ultimate {
     display: inline-flex;
-    gap: 5px;
+    gap: hud(5);
     align-items: center;
-    padding: 2px 7px 2px 3px;
-    border-radius: 5px;
-    font-size: 11px;
+    padding: hud(2) hud(7) hud(2) hud(3);
+    border-radius: hud(5);
+    font-size: hud(11);
 
     svg {
-      inline-size: 16px;
-      block-size: 16px;
+      inline-size: hud(16);
+      block-size: hud(16);
     }
   }
 
@@ -385,15 +395,15 @@ $game-orange: rgb(255 160 0);
   }
 
   .ultimate {
-    padding-inline: 6px 8px;
+    padding-inline: hud(6) hud(8);
     background: var(--race);
     color: #1e2119;
     font-weight: bold;
     text-shadow: none;
 
     svg {
-      inline-size: 12px;
-      block-size: 12px;
+      inline-size: hud(12);
+      block-size: hud(12);
     }
   }
 
@@ -401,23 +411,23 @@ $game-orange: rgb(255 160 0);
   // sum and why in the race's colour, red for XP lost, gold for a level gained, with a soft glow behind the panel.
   .xpLine {
     display: flex;
-    gap: 8px;
+    gap: hud(8);
     align-items: baseline;
     white-space: nowrap;
   }
 
   .xpNote {
     display: inline-flex;
-    gap: 4px;
+    gap: hud(4);
     align-items: center;
     font:
-      bold 11px Verdana,
+      bold hud(11) Verdana,
       sans-serif;
     color: var(--race);
 
     svg {
-      inline-size: 12px;
-      block-size: 12px;
+      inline-size: hud(12);
+      block-size: hud(12);
     }
   }
 
@@ -435,9 +445,9 @@ $game-orange: rgb(255 160 0);
 
   .war3Glow {
     position: absolute;
-    inset: -12px -20px -12px -14px;
+    inset: hud(-12) hud(-20) hud(-12) hud(-14);
     z-index: -1;
-    border-radius: 18px;
+    border-radius: hud(18);
     background: radial-gradient(closest-side, color-mix(in srgb, var(--race) 30%, transparent), transparent);
     opacity: 0;
     pointer-events: none;
@@ -448,13 +458,13 @@ $game-orange: rgb(255 160 0);
   }
 
   .levelUp {
-    box-shadow: inset 0 0 0 1.5px $gold;
+    box-shadow: inset 0 0 0 hud(1.5) $gold;
     color: $gold;
   }
 
   .vitals {
     display: flex;
-    gap: 26px;
+    gap: hud(26);
     align-items: flex-end;
   }
 
@@ -464,21 +474,21 @@ $game-orange: rgb(255 160 0);
 
   .flags {
     display: grid;
-    gap: 8px;
+    gap: hud(8);
     justify-items: start;
   }
 
   .flag {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: hud(8);
     font:
-      bold 13px Verdana,
+      bold hud(13) Verdana,
       sans-serif;
 
     svg {
-      inline-size: 30px;
-      block-size: 30px;
+      inline-size: hud(30);
+      block-size: hud(30);
       filter: drop-shadow($shadow);
     }
   }
@@ -493,21 +503,21 @@ $game-orange: rgb(255 160 0);
 
   .buyFlag {
     color: var(--good);
-    font-size: 12px;
+    font-size: hud(12);
 
     svg {
-      inline-size: 18px;
-      block-size: 18px;
+      inline-size: hud(18);
+      block-size: hud(18);
     }
   }
 
   .defuseFlag {
     color: var(--team-ct);
-    font-size: 12px;
+    font-size: hud(12);
 
     svg {
-      inline-size: 20px;
-      block-size: 20px;
+      inline-size: hud(20);
+      block-size: hud(20);
     }
   }
 
@@ -517,27 +527,57 @@ $game-orange: rgb(255 160 0);
     inset-inline-start: 50%;
     transform: translateX(-50%);
     display: flex;
-    gap: 12px;
+    gap: hud(12);
     align-items: center;
-    padding: 4px 16px;
+    padding: hud(4) hud(16);
     background: linear-gradient(rgb(20 22 18 / 88%), rgb(20 22 18 / 78%));
-    border-block-start: 2px solid var(--accent);
+    border-block-start: hud(2) solid var(--accent);
     font:
-      bold 16px Verdana,
+      bold hud(16) Verdana,
       sans-serif;
     font-variant-numeric: tabular-nums;
     text-shadow: none;
   }
 
+  // Each team's players beside its score (design/hud-scale-alive.html, look B): a pip each, lit while alive and an
+  // outline once dead, the living nearest the clock; the count joins them on a big team, and a full side's are thinner.
+  .alivePips {
+    display: flex;
+    gap: hud(2);
+    align-items: center;
+  }
+
+  .alivePip {
+    inline-size: hud(5);
+    block-size: hud(13);
+    border-radius: hud(1.5);
+    background: currentcolor;
+  }
+
+  .alivePipOut {
+    background: none;
+    box-shadow: inset 0 0 0 hud(1) currentcolor;
+    opacity: 0.45;
+  }
+
+  .alivePipsThin .alivePip {
+    inline-size: hud(3);
+  }
+
+  .aliveCount {
+    margin-inline: hud(2);
+    font-size: hud(12);
+  }
+
   .clock {
-    font-size: 13px;
+    font-size: hud(13);
     min-inline-size: 3.2em;
     text-align: center;
   }
 
   .planted {
     color: var(--bad);
-    font-size: 12px;
+    font-size: hud(12);
     letter-spacing: 0.06em;
   }
 
@@ -550,14 +590,14 @@ $game-orange: rgb(255 160 0);
     position: absolute;
     inset-block-start: 0;
     inset-inline: 0;
-    block-size: 4px;
+    block-size: hud(4);
     background: rgb(0 0 0 / 55%);
 
     i {
       position: absolute;
       inset: 0;
       background: var(--fuse);
-      box-shadow: 0 0 8px var(--fuse);
+      box-shadow: 0 0 hud(8) var(--fuse);
       transform-origin: center;
       animation: burn var(--burn) linear forwards;
       transition:
@@ -584,24 +624,24 @@ $game-orange: rgb(255 160 0);
   // were, which the client no longer draws (engine/spectator.ts).
   .watching {
     position: absolute;
-    inset-block-end: 22px;
+    inset-block-end: hud(22);
     inset-inline-start: 50%;
     transform: translateX(-50%);
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px 14px;
+    gap: hud(10);
+    padding: hud(6) hud(14);
     background: linear-gradient(rgb(20 22 18 / 86%), rgb(20 22 18 / 74%));
-    border-block-start: 2px solid var(--accent);
+    border-block-start: hud(2) solid var(--accent);
     font:
-      bold 14px Verdana,
+      bold hud(14) Verdana,
       sans-serif;
     white-space: nowrap;
     text-shadow: none;
 
     small {
       font:
-        bold 10px Verdana,
+        bold hud(10) Verdana,
         sans-serif;
       color: rgb(255 255 255 / 55%);
       letter-spacing: 0.08em;
@@ -612,7 +652,7 @@ $game-orange: rgb(255 160 0);
   .watchLabel {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: hud(10);
   }
 
   .watchHealth {
@@ -623,36 +663,36 @@ $game-orange: rgb(255 160 0);
   // corner: a red-tinted key while it can be pressed, dimmed with the reason while it can't.
   .voteKick {
     position: absolute;
-    inset-block-end: calc(100% + 8px);
+    inset-block-end: calc(100% + hud(8));
     inset-inline-start: 50%;
     transform: translateX(-50%);
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 6px 4px 9px;
+    gap: hud(6);
+    padding: hud(4) hud(6) hud(4) hud(9);
     border: 0;
-    border-radius: 4px;
+    border-radius: hud(4);
     background: linear-gradient(rgb(20 22 18 / 80%), rgb(20 22 18 / 66%));
-    font: bold 11px var(--ui);
+    font: bold hud(11) var(--ui);
     color: rgb(255 255 255 / 55%);
     white-space: nowrap;
     pointer-events: auto;
 
     svg {
-      inline-size: 16px;
-      block-size: 16px;
+      inline-size: hud(16);
+      block-size: hud(16);
       flex: none;
     }
 
     small {
-      font: 11px var(--ui);
+      font: hud(11) var(--ui);
       letter-spacing: 0;
       text-transform: none;
       color: rgb(255 255 255 / 45%);
     }
 
     kbd {
-      margin-inline-start: 2px;
+      margin-inline-start: hud(2);
     }
   }
 
@@ -670,19 +710,19 @@ $game-orange: rgb(255 160 0);
     }
 
     &:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
+      outline: hud(2) solid var(--accent);
+      outline-offset: hud(2);
     }
   }
 
   .watchKeys {
     display: flex;
-    gap: 10px;
-    font: 11px var(--ui);
+    gap: hud(10);
+    font: hud(11) var(--ui);
     color: rgb(255 255 255 / 70%);
 
     kbd {
-      margin-inline-end: 4px;
+      margin-inline-end: hud(4);
     }
   }
 
@@ -691,9 +731,9 @@ $game-orange: rgb(255 160 0);
     display: inline-flex;
     align-items: center;
     gap: 0;
-    padding: 0 6px 0 4px;
+    padding: 0 hud(6) 0 hud(4);
     border: 0;
-    border-radius: 4px;
+    border-radius: hud(4);
     background: color-mix(in srgb, $gold 16%, transparent);
     font: inherit;
     color: inherit;
@@ -701,9 +741,9 @@ $game-orange: rgb(255 160 0);
     pointer-events: auto;
 
     svg {
-      inline-size: 15px;
-      block-size: 15px;
-      margin-inline-end: 4px;
+      inline-size: hud(15);
+      block-size: hud(15);
+      margin-inline-end: hud(4);
       color: $gold;
     }
 
@@ -712,15 +752,15 @@ $game-orange: rgb(255 160 0);
     }
 
     &:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
+      outline: hud(2) solid var(--accent);
+      outline-offset: hud(1);
     }
   }
 
   // Above the game's own ammunition counter, which keeps the bottom-right corner.
   .wallet {
     position: absolute;
-    inset-inline-end: 22px;
+    inset-inline-end: hud(22);
     inset-block-end: $wallet-end;
     text-align: end;
   }
@@ -728,7 +768,7 @@ $game-orange: rgb(255 160 0);
   .money {
     color: var(--good);
     font:
-      bold 18px Verdana,
+      bold hud(18) Verdana,
       sans-serif;
     font-variant-numeric: tabular-nums;
   }
@@ -737,10 +777,10 @@ $game-orange: rgb(255 160 0);
   // Neither has a blur behind it, so neither costs anything per frame; the radar's marks move by transform alone.
   .topLeft {
     position: absolute;
-    inset-block-start: 12px;
-    inset-inline-start: 12px;
+    inset-block-start: hud(12);
+    inset-inline-start: hud(12);
     display: grid;
-    gap: 8px;
+    gap: hud(8);
     justify-items: start;
     text-shadow: none;
   }
@@ -748,22 +788,22 @@ $game-orange: rgb(255 160 0);
   // In place of the game's radar: dusk green, turned with the camera (Radar.tsx).
   .radar {
     position: relative;
-    inline-size: 118px;
-    block-size: 118px;
+    inline-size: hud(118);
+    block-size: hud(118);
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: hud(8);
     background: radial-gradient(circle at 50% 50%, rgb(90 110 70 / 55%), rgb(30 40 25 / 70%));
     box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / 25%),
-      0 4px 14px rgb(0 0 0 / 30%);
+      inset 0 0 0 hud(1) rgb(255 255 255 / 25%),
+      0 hud(4) hud(14) rgb(0 0 0 / 30%);
   }
 
   // What the camera faces: a soft wedge up from the centre.
   .radarCone {
     position: absolute;
-    inset-block: 6px 50%;
+    inset-block: hud(6) 50%;
     inset-inline-start: 50%;
-    inline-size: 64px;
+    inline-size: hud(64);
     translate: -50% 0;
     background: linear-gradient(to top, rgb(255 255 255 / 20%), transparent);
     clip-path: polygon(50% 100%, 0 0, 100% 0);
@@ -771,23 +811,23 @@ $game-orange: rgb(255 160 0);
 
   .radarMe {
     position: absolute;
-    inset-block-start: calc(50% - 3px);
-    inset-inline-start: calc(50% - 3px);
-    inline-size: 6px;
-    block-size: 6px;
+    inset-block-start: calc(50% - hud(3));
+    inset-inline-start: calc(50% - hud(3));
+    inline-size: hud(6);
+    block-size: hud(6);
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 0 0 1.5px rgb(0 0 0 / 45%);
+    box-shadow: 0 0 0 hud(1.5) rgb(0 0 0 / 45%);
   }
 
   // A teammate or the bomb, centred on the point its transform moves it to; hidden until it's first placed.
   .radarMate,
   .radarBomb {
     position: absolute;
-    inset-block-start: -4.5px;
-    inset-inline-start: -4.5px;
-    inline-size: 9px;
-    block-size: 9px;
+    inset-block-start: hud(-4.5);
+    inset-inline-start: hud(-4.5);
+    inline-size: hud(9);
+    block-size: hud(9);
     will-change: transform;
 
     &:not([data-level]) {
@@ -803,10 +843,10 @@ $game-orange: rgb(255 160 0);
   .radarMate {
     i {
       position: absolute;
-      inset: 1.5px;
+      inset: hud(1.5);
       border-radius: 50%;
       background: currentColor;
-      box-shadow: 0 0 0 1.5px rgb(0 0 0 / 45%);
+      box-shadow: 0 0 0 hud(1.5) rgb(0 0 0 / 45%);
     }
 
     // On another floor: an arrow up or down instead of the dot, as the game's radar has it.
@@ -825,17 +865,17 @@ $game-orange: rgb(255 160 0);
     // The bomb carrier, ringed in the bomb's red.
     &[data-bomb] {
       border-radius: 50%;
-      box-shadow: 0 0 0 1.5px var(--bad);
+      box-shadow: 0 0 0 hud(1.5) var(--bad);
     }
   }
 
   .radarBomb {
-    border-radius: 2px;
+    border-radius: hud(2);
     background: var(--bad);
-    box-shadow: 0 0 0 1.5px rgb(0 0 0 / 50%);
+    box-shadow: 0 0 0 hud(1.5) rgb(0 0 0 / 50%);
 
     &[data-planted] {
-      box-shadow: 0 0 0 1.5px #fff;
+      box-shadow: 0 0 0 hud(1.5) #fff;
     }
   }
 
@@ -844,18 +884,18 @@ $game-orange: rgb(255 160 0);
     --band: var(--good);
 
     display: inline-flex;
-    gap: 7px;
+    gap: hud(7);
     align-items: center;
-    block-size: 24px;
-    padding-inline: 9px 10px;
-    border-radius: 6px;
+    block-size: hud(24);
+    padding-inline: hud(9) hud(10);
+    border-radius: hud(6);
     background: $hud-bg;
-    box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
+    box-shadow: 0 hud(4) hud(14) rgb(0 0 0 / 30%);
 
     b {
       min-inline-size: 2ch;
       font:
-        bold 13px Verdana,
+        bold hud(13) Verdana,
         sans-serif;
       font-variant-numeric: tabular-nums;
       text-align: end;
@@ -864,7 +904,7 @@ $game-orange: rgb(255 160 0);
 
     small {
       font:
-        bold 9.5px Verdana,
+        bold hud(9.5) Verdana,
         sans-serif;
       letter-spacing: 0.08em;
       color: var(--text-2);
@@ -881,31 +921,31 @@ $game-orange: rgb(255 160 0);
 
   .fpsDot {
     flex: none;
-    inline-size: 7px;
-    block-size: 7px;
+    inline-size: hud(7);
+    block-size: hud(7);
     border-radius: 50%;
     background: var(--band);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--band) 22%, transparent);
+    box-shadow: 0 0 0 hud(2) color-mix(in srgb, var(--band) 22%, transparent);
   }
 
   // A press of Shift+F or F8, said under the clock for a moment.
   .fpsNote {
     display: inline-flex;
-    gap: 6px;
+    gap: hud(6);
     align-items: center;
-    padding: 5px 12px 5px 14px;
-    border-radius: 6px;
+    padding: hud(5) hud(12) hud(5) hud(14);
+    border-radius: hud(6);
     background: rgb(14 16 12 / 80%);
-    box-shadow: 0 8px 22px rgb(0 0 0 / 35%);
+    box-shadow: 0 hud(8) hud(22) rgb(0 0 0 / 35%);
     font:
-      bold 12.5px Verdana,
+      bold hud(12.5) Verdana,
       sans-serif;
     color: #f2f4ee;
     white-space: nowrap;
     text-shadow: none;
 
     kbd:first-of-type {
-      margin-inline-start: 4px;
+      margin-inline-start: hud(4);
     }
 
     span {
@@ -925,7 +965,7 @@ $game-orange: rgb(255 160 0);
     color: var(--muted);
 
     s {
-      text-decoration: line-through 2px var(--bad);
+      text-decoration: line-through hud(2) var(--bad);
     }
   }
 
@@ -937,45 +977,45 @@ $game-orange: rgb(255 160 0);
 
   // Buying's refusals and the weapon's fire mode, above the money (the game's ammunition is just under it).
   .noticeSide {
-    inset-inline-end: 20px;
-    inset-block-end: calc(#{$wallet-end} + 30px);
+    inset-inline-end: hud(20);
+    inset-block-end: calc(#{$wallet-end} + hud(30));
     justify-items: end;
 
     .noticePill {
-      padding: 5px 11px 5px 9px;
-      border-inline-start: 3px solid var(--tone);
-      border-radius: 6px;
-      font-size: 12px;
+      padding: hud(5) hud(11) hud(5) hud(9);
+      border-inline-start: hud(3) solid var(--tone);
+      border-radius: hud(6);
+      font-size: hud(12);
     }
   }
 
   // Everything else, just under the crosshair.
   .noticeCentre {
     inset-inline: 0;
-    inset-block-start: calc(50% + 44px);
+    inset-block-start: calc(50% + hud(44));
     justify-items: center;
   }
 
   .noticePill {
     --tone: var(--team-ct);
     display: flex;
-    gap: 9px;
+    gap: hud(9);
     align-items: center;
-    max-inline-size: min(440px, 80cqw);
-    padding: 7px 14px 7px 11px;
-    border-radius: 999px;
+    max-inline-size: min(hud(440), 80cqw);
+    padding: hud(7) hud(14) hud(7) hud(11);
+    border-radius: hud(999);
     background: $hud-bg;
-    box-shadow: 0 8px 22px rgb(0 0 0 / 35%);
+    box-shadow: 0 hud(8) hud(22) rgb(0 0 0 / 35%);
     color: #f2f4ee;
     font:
-      bold 13px Verdana,
+      bold hud(13) Verdana,
       sans-serif;
     text-shadow: none;
 
     svg {
       flex: none;
-      inline-size: 17px;
-      block-size: 17px;
+      inline-size: hud(17);
+      block-size: hud(17);
       color: var(--tone);
     }
   }
@@ -1000,13 +1040,13 @@ $game-orange: rgb(255 160 0);
   // A fire mode: one pip a shot, in the ammunition's orange.
   .pips {
     display: flex;
-    gap: 3px;
+    gap: hud(3);
     align-items: center;
 
     i {
-      inline-size: 5px;
-      block-size: 11px;
-      border-radius: 1px;
+      inline-size: hud(5);
+      block-size: hud(11);
+      border-radius: hud(1);
       background: $game-orange;
     }
   }
@@ -1047,17 +1087,17 @@ $game-orange: rgb(255 160 0);
     inset-block-start: 0;
     inset-inline-start: 50%;
     transform: translateX(-50%);
-    inline-size: min(420px, 92cqw);
+    inline-size: min(hud(420), 92cqw);
     display: grid;
     grid-template-columns: auto 1fr auto;
-    gap: 4px 10px;
+    gap: hud(4) hud(10);
     align-items: center;
-    padding: 5px 14px 6px;
+    padding: hud(5) hud(14) hud(6);
     background: linear-gradient(rgb(20 22 18 / 88%), rgb(20 22 18 / 78%));
-    border-block-start: 2px solid var(--accent);
-    border-radius: 0 0 8px 8px;
+    border-block-start: hud(2) solid var(--accent);
+    border-radius: 0 0 hud(8) hud(8);
     font:
-      bold 16px Verdana,
+      bold hud(16) Verdana,
       sans-serif;
     font-variant-numeric: tabular-nums;
     text-shadow: none;
@@ -1065,17 +1105,17 @@ $game-orange: rgb(255 160 0);
 
   .meterSide {
     display: flex;
-    gap: 6px;
+    gap: hud(6);
     align-items: center;
 
-    @include zp-icon(18px);
+    @include zp-icon(hud(18));
   }
 
   .tug {
     display: flex;
-    gap: 2px;
-    block-size: 8px;
-    border-radius: 4px;
+    gap: hud(2);
+    block-size: hud(8);
+    border-radius: hud(4);
     overflow: hidden;
     background: rgb(255 255 255 / 10%);
 
@@ -1098,13 +1138,13 @@ $game-orange: rgb(255 160 0);
     grid-column: 1 / -1;
     justify-self: center;
     display: flex;
-    gap: 6px;
+    gap: hud(6);
     align-items: baseline;
-    margin-block-start: -1px;
-    font-size: 13px;
+    margin-block-start: hud(-1);
+    font-size: hud(13);
 
     small {
-      font-size: 10px;
+      font-size: hud(10);
       letter-spacing: 0.06em;
       opacity: 0.75;
     }
@@ -1119,60 +1159,63 @@ $game-orange: rgb(255 160 0);
     @include glass($blur: false);
 
     position: absolute;
-    inset-block-start: 62px;
+    inset-block-start: hud(62);
     // Centred at its own width: from the middle it could only take the right half.
     inset-inline: 0;
     margin-inline: auto;
     inline-size: fit-content;
-    min-inline-size: min(420px, 92cqw);
+    min-inline-size: min(hud(420), 92cqw);
     max-inline-size: 92cqw;
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 0 14px;
+    gap: 0 hud(14);
     align-items: center;
-    padding-block: 10px;
-    padding-inline: 14px 20px;
-    border-inline-start: 4px solid var(--tone);
-    border-radius: 4px 8px 8px 4px;
+    padding-block: hud(10);
+    padding-inline: hud(14) hud(20);
+    border-inline-start: hud(4) solid var(--tone);
+    border-radius: hud(4) hud(8) hud(8) hud(4);
     text-shadow: none;
   }
 
   .bannerBig {
     grid-row: span 2;
-    min-inline-size: 44px;
+    min-inline-size: hud(44);
     font:
-      bold 40px/1 Verdana,
+      bold #{hud(40)}/1 Verdana,
       sans-serif;
     font-variant-numeric: tabular-nums;
     color: var(--tone);
     text-align: center;
 
-    @include zp-icon(40px);
+    @include zp-icon(hud(40));
   }
 
   // The nemesis's or survivor's model in the banner, lit by their colour; a little taller than the text beside it.
   .portrait {
     display: grid;
     place-items: center;
-    inline-size: 58px;
-    block-size: 58px;
-    margin-block: -8px;
+    inline-size: hud(58);
+    block-size: hud(58);
+    margin-block: hud(-8);
 
+    // Drawn at a fixed size; shown at the HUD's.
     img {
-      filter: drop-shadow(0 0 4px var(--tone)) drop-shadow(0 0 1px var(--tone));
+      inline-size: 100%;
+      block-size: 100%;
+      filter: drop-shadow(0 0 hud(4) var(--tone)) drop-shadow(0 0 hud(1) var(--tone));
     }
   }
 
   .bannerTitle {
     font:
-      bold 22px/1.1 Verdana,
+      bold #{hud(22)}/1.1 Verdana,
       sans-serif;
     letter-spacing: 0.04em;
     color: #fff;
   }
 
   .bannerSub {
-    font-size: 12.5px;
+    font-size: hud(12.5);
     color: var(--text-2);
   }
 
@@ -1181,10 +1224,10 @@ $game-orange: rgb(255 160 0);
   // gold, our death edged red, a team killer's name in red.
   .feed {
     position: absolute;
-    inset-block-start: 12px;
-    inset-inline-end: 14px;
+    inset-block-start: hud(12);
+    inset-inline-end: hud(14);
     display: grid;
-    gap: 4px;
+    gap: hud(4);
     justify-items: end;
     margin: 0;
     padding: 0;
@@ -1192,15 +1235,15 @@ $game-orange: rgb(255 160 0);
 
     li {
       display: inline-flex;
-      gap: 8px;
+      gap: hud(8);
       align-items: center;
-      block-size: 26px;
-      padding-inline: 10px;
-      border-radius: 6px;
+      block-size: hud(26);
+      padding-inline: hud(10);
+      border-radius: hud(6);
       background: $hud-bg;
-      box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
+      box-shadow: 0 hud(4) hud(14) rgb(0 0 0 / 30%);
       font:
-        bold 12.5px Verdana,
+        bold hud(12.5) Verdana,
         sans-serif;
       text-shadow: none;
     }
@@ -1208,15 +1251,23 @@ $game-orange: rgb(255 160 0);
     .mine {
       background: linear-gradient(90deg, color-mix(in srgb, #{$gold} 20%, transparent), rgb(14 16 12 / 78%) 70%);
       box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, #{$gold} 65%, transparent),
-        0 4px 14px rgb(0 0 0 / 30%);
+        inset 0 0 0 hud(1) color-mix(in srgb, #{$gold} 65%, transparent),
+        0 hud(4) hud(14) rgb(0 0 0 / 30%);
     }
 
     .died {
       box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--bad) 75%, transparent),
-        0 4px 14px rgb(0 0 0 / 30%);
+        inset 0 0 0 hud(1) color-mix(in srgb, var(--bad) 75%, transparent),
+        0 hud(4) hud(14) rgb(0 0 0 / 30%);
     }
+  }
+
+  // Names are cut short, so the feed stays clear of the announcements in the middle ($announce-clear).
+  .feedName {
+    max-inline-size: hud(110);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .teamKill {
@@ -1226,7 +1277,7 @@ $game-orange: rgb(255 160 0);
   // The game's own weapon picture, drawn white from its HUD sprite at its own size.
   .feedPicture {
     display: block;
-    block-size: 16px;
+    block-size: hud(16);
     inline-size: auto;
   }
 
@@ -1237,8 +1288,8 @@ $game-orange: rgb(255 160 0);
     opacity: 0.62;
 
     svg {
-      inline-size: 18px;
-      block-size: 18px;
+      inline-size: hud(18);
+      block-size: hud(18);
     }
   }
 
@@ -1246,12 +1297,12 @@ $game-orange: rgb(255 160 0);
     display: inline-flex;
     color: var(--zombie);
 
-    @include zp-icon(15px);
+    @include zp-icon(hud(15));
   }
 
   .feedWeapon {
     color: var(--text-2);
-    font-size: 11px;
+    font-size: hud(11);
 
     small {
       color: var(--warn);
@@ -1261,26 +1312,26 @@ $game-orange: rgb(255 160 0);
   // Our role over our real health, and a bar against the role's full health.
   .zombieVitals {
     display: grid;
-    gap: 6px;
+    gap: hud(6);
     justify-items: start;
   }
 
   .tag {
     display: inline-flex;
-    gap: 7px;
+    gap: hud(7);
     align-items: center;
-    padding-block: 3px;
-    padding-inline: 5px 10px;
-    border-radius: 999px;
+    padding-block: hud(3);
+    padding-inline: hud(5) hud(10);
+    border-radius: hud(999);
     background: var(--tone);
     color: var(--on-accent);
     font:
-      bold 12px Verdana,
+      bold hud(12) Verdana,
       sans-serif;
     letter-spacing: 0.06em;
     text-shadow: none;
 
-    @include zp-icon(17px);
+    @include zp-icon(hud(17));
   }
 
   .roleHealth {
@@ -1288,9 +1339,9 @@ $game-orange: rgb(255 160 0);
   }
 
   .healthBar {
-    inline-size: 150px;
-    block-size: 5px;
-    border-radius: 3px;
+    inline-size: hud(150);
+    block-size: hud(5);
+    border-radius: hud(3);
     background: rgb(255 255 255 / 16%);
     overflow: hidden;
 
@@ -1304,12 +1355,12 @@ $game-orange: rgb(255 160 0);
   .packs {
     color: var(--accent-text);
     font:
-      bold 18px Verdana,
+      bold hud(18) Verdana,
       sans-serif;
     font-variant-numeric: tabular-nums;
 
     small {
-      font-size: 10px;
+      font-size: hud(10);
       letter-spacing: 0.06em;
       opacity: 0.8;
     }
@@ -1318,17 +1369,17 @@ $game-orange: rgb(255 160 0);
   .vignette {
     position: absolute;
     inset: 0;
-    box-shadow: inset 0 0 120px 30px color-mix(in srgb, var(--tone, var(--zombie)) 30%, transparent);
+    box-shadow: inset 0 0 hud(120) hud(30) color-mix(in srgb, var(--tone, var(--zombie)) 30%, transparent);
   }
 
   // A narrow game: the feed moves under the banner, clear of the meter.
   @container (max-width: 760px) {
     .feed {
-      inset-block-start: 150px;
+      inset-block-start: hud(150);
     }
 
     .bannerTitle {
-      font-size: 17px;
+      font-size: hud(17);
     }
 
     // A narrow chat box keeps its room for the typing.
@@ -1357,7 +1408,7 @@ $game-orange: rgb(255 160 0);
     @keyframes banner-in {
       from {
         opacity: 0;
-        transform: translateY(-8px);
+        transform: translateY(hud(-8));
       }
     }
 
@@ -1385,7 +1436,7 @@ $game-orange: rgb(255 160 0);
     @keyframes notice-in {
       from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(hud(8));
       }
     }
 
@@ -1402,19 +1453,19 @@ $game-orange: rgb(255 160 0);
       }
 
       20% {
-        transform: translateX(-5px);
+        transform: translateX(hud(-5));
       }
 
       40% {
-        transform: translateX(5px);
+        transform: translateX(hud(5));
       }
 
       60% {
-        transform: translateX(-3px);
+        transform: translateX(hud(-3));
       }
 
       80% {
-        transform: translateX(2px);
+        transform: translateX(hud(2));
       }
     }
 
@@ -1428,7 +1479,7 @@ $game-orange: rgb(255 160 0);
     @keyframes chat-in {
       from {
         opacity: 0;
-        transform: translateY(6px);
+        transform: translateY(hud(6));
       }
     }
 
@@ -1451,7 +1502,7 @@ $game-orange: rgb(255 160 0);
     @keyframes feed-in {
       from {
         opacity: 0;
-        transform: translateX(24px);
+        transform: translateX(hud(24));
       }
     }
 
@@ -1480,7 +1531,7 @@ $game-orange: rgb(255 160 0);
     @keyframes xp-in {
       from {
         opacity: 0;
-        transform: translateX(-8px);
+        transform: translateX(hud(-8));
       }
     }
 
@@ -1526,7 +1577,7 @@ $game-orange: rgb(255 160 0);
     @keyframes fps-note-in {
       from {
         opacity: 0;
-        transform: translateY(-6px);
+        transform: translateY(hud(-6));
       }
     }
   }
@@ -1536,25 +1587,35 @@ $game-orange: rgb(255 160 0);
   .band {
     position: absolute;
     inset-inline: 0;
-    inset-block-start: 36px;
+    inset-block-start: hud(36);
     display: grid;
-    gap: 6px;
+    gap: hud(6);
     justify-items: center;
     pointer-events: none;
-    clip-path: inset(-6px 0 -240px 0);
+    clip-path: inset(hud(-6) 0 hud(-240) 0);
   }
 
   .bandLow {
-    inset-block-start: 64px;
+    inset-block-start: hud(64);
   }
 
   // ---- Ultimate Sounds' announcements (design/hud-radio-streaks.html, option C) ----
   // Announcer.tsx drops each after three seconds. Slanted and clipped-colour words keep room at their ends: an italic
   // "!" leans past its box, and colour clipped to the text stops at the box.
+  // They draw twice the HUD's size (design/hud-scale-alive.html), through their own --hud-px, as long as the widest
+  // fits between the kill feed and the radar: the band is centred, so it keeps the feed's widest row clear on both
+  // sides. A narrower picture draws them smaller, down to the HUD's own size; a line wraps rather than run wider.
   .announce {
+    --hud-px: clamp(
+      var(--hud-base),
+      calc((100cqw - #{2 * $announce-clear} * var(--hud-base)) / #{$announce-widest}),
+      calc(2 * var(--hud-base))
+    );
+
     display: grid;
-    gap: 2px;
+    gap: hud(2);
     justify-items: center;
+    max-inline-size: hud($announce-widest);
   }
 
   .announceStack {
@@ -1562,44 +1623,49 @@ $game-orange: rgb(255 160 0);
     display: grid;
     align-content: center;
     justify-items: center;
-    min-block-size: 62px;
+    min-block-size: hud(62);
   }
 
   // Centred on its stack, which is at least 62px tall. Blood fades out towards the clock rather than stopping on a
-  // ruled line: clear at the strip's lower edge (31px above the middle, plus the 6px gap), solid 18px lower.
+  // ruled line: clear at the strip's lower edge (31px above the middle, in the announcement's pixels, plus the band's
+  // 6px gap, in the HUD's), solid 18px lower.
   .splat {
     position: absolute;
     inset-block-start: 50%;
     inset-inline-start: 50%;
     overflow: visible;
     translate: -50% -50%;
-    mask-image: linear-gradient(to bottom, transparent calc(50% - 37px), #000 calc(50% - 19px));
+    mask-image: linear-gradient(
+      to bottom,
+      transparent calc(50% - #{hud(31)} - #{hud-base(6)}),
+      #000 calc(50% - #{hud(13)} - #{hud-base(6)})
+    );
   }
 
   .announceWho {
     position: relative;
     font:
-      bold 10px Verdana,
+      bold hud(10) Verdana,
       sans-serif;
     letter-spacing: 0.18em;
     text-transform: uppercase;
     text-shadow:
       $shadow,
-      0 0 6px rgb(0 0 0 / 80%);
+      0 0 hud(6) rgb(0 0 0 / 80%);
   }
 
   .announceWord {
     position: relative;
     padding-inline: 0.08em 0.24em;
-    font: italic 400 var(--size, 30px) / 1.05 $shout;
+    font: italic 400 #{calc(var(--size, 30) * var(--hud-px, 1px))}/1.05 $shout;
     letter-spacing: 0.02em;
     text-transform: uppercase;
     white-space: nowrap;
     color: var(--tier);
     text-shadow:
-      0 2px 0 rgb(0 0 0 / 70%),
-      0 0 8px var(--tier),
-      0 0 18px color-mix(in srgb, var(--tier) 45%, transparent);
+      0 hud(2) 0 rgb(0 0 0 / 70%),
+      0 0 hud(8) var(--tier),
+      0 0 hud(18) color-mix(in srgb, var(--tier) 45%, transparent);
   }
 
   .announceShine {
@@ -1608,13 +1674,13 @@ $game-orange: rgb(255 160 0);
     background-clip: text;
     color: transparent;
     text-shadow: none;
-    filter: drop-shadow(0 2px 0 rgb(0 0 0 / 70%)) drop-shadow(0 0 8px var(--tier));
+    filter: drop-shadow(0 hud(2) 0 rgb(0 0 0 / 70%)) drop-shadow(0 0 hud(8) var(--tier));
   }
 
   .announceSteel {
     position: relative;
     padding-inline: 0.06em 0.12em;
-    font: 400 var(--size, 28px) / 1 $shout;
+    font: 400 #{calc(var(--size, 28) * var(--hud-px, 1px))}/1 $shout;
     letter-spacing: 0.03em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -1624,17 +1690,18 @@ $game-orange: rgb(255 160 0);
     color: transparent;
     // The HUD's inherited shadow would paint over the clipped colour.
     text-shadow: none;
-    filter: drop-shadow(0 1px 0 #1a0000) drop-shadow(0 0 6px rgb(0 0 0 / 75%));
+    filter: drop-shadow(0 hud(1) 0 #1a0000) drop-shadow(0 0 hud(6) rgb(0 0 0 / 75%));
   }
 
   .announceLine {
     font:
-      bold 12px Verdana,
+      bold hud(12) Verdana,
       sans-serif;
-    white-space: nowrap;
+    text-align: center;
+    text-wrap: balance;
     text-shadow:
       $shadow,
-      0 0 6px rgb(0 0 0 / 80%);
+      0 0 hud(6) rgb(0 0 0 / 80%);
   }
 
   .announceHp {
@@ -1647,10 +1714,10 @@ $game-orange: rgb(255 160 0);
 
   .slash {
     position: absolute;
-    inset-block-start: -6px;
-    inset-inline-start: -10px;
-    inline-size: calc(100% + 20px);
-    block-size: calc(100% + 12px);
+    inset-block-start: hud(-6);
+    inset-inline-start: hud(-10);
+    inline-size: calc(100% + hud(20));
+    block-size: calc(100% + hud(12));
     overflow: visible;
   }
 
@@ -1659,7 +1726,7 @@ $game-orange: rgb(255 160 0);
     stroke: #b0110f;
     stroke-width: 4;
     stroke-linecap: round;
-    filter: drop-shadow(0 0 2px rgb(80 0 0 / 80%));
+    filter: drop-shadow(0 0 hud(2) rgb(80 0 0 / 80%));
   }
 
   .slashShine {
@@ -1671,22 +1738,27 @@ $game-orange: rgb(255 160 0);
 
   .duel {
     display: flex;
-    gap: 10px;
+    gap: hud(10);
     align-items: center;
   }
 
+  // A long name is cut short, so the duel stays as wide as the widest shout.
   .plate {
-    padding-block: 3px;
-    padding-inline: 10px 12px;
-    border-block-end: 2px solid currentcolor;
+    max-inline-size: hud(110);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-block: hud(3);
+    padding-inline: hud(10) hud(12);
+    border-block-end: hud(2) solid currentcolor;
     background: rgb(14 16 12 / 80%);
-    font: italic 400 18px/1.05 $shout;
+    font: italic 400 #{hud(18)}/1.05 $shout;
     text-transform: uppercase;
 
     small {
       display: block;
       font:
-        bold 10px Verdana,
+        bold hud(10) Verdana,
         sans-serif;
       color: var(--good);
     }
@@ -1694,48 +1766,48 @@ $game-orange: rgb(255 160 0);
 
   .vs {
     padding-inline: 0.04em 0.2em;
-    font: italic 400 30px/1 $shout;
+    font: italic 400 #{hud(30)}/1 $shout;
     color: #ffcf3f;
     text-shadow:
-      0 2px 0 #000,
-      0 0 12px #ff8a00;
+      0 hud(2) 0 #000,
+      0 0 hud(12) #ff8a00;
   }
 
   // The game's "bomb planted", in the band like the announcements.
   .bombPlanted {
     display: flex;
-    gap: 8px;
+    gap: hud(8);
     align-items: center;
   }
 
   .bombPlantedIcon {
     display: grid;
     color: #ff4b3b;
-    filter: drop-shadow(0 0 6px rgb(255 60 40 / 70%)) drop-shadow(0 1px 0 #000);
+    filter: drop-shadow(0 0 hud(6) rgb(255 60 40 / 70%)) drop-shadow(0 hud(1) 0 #000);
 
     svg {
-      inline-size: 26px;
-      block-size: 26px;
+      inline-size: hud(26);
+      block-size: hud(26);
     }
   }
 
   // ---- The round's end (design/hud-round-stats.html, option B); RoundEnd.tsx drops it with ROUND_END_MS ----
   .roundEnd {
     display: grid;
-    gap: 5px;
+    gap: hud(5);
     justify-items: center;
   }
 
   .roundWon {
     display: flex;
-    gap: 8px;
+    gap: hud(8);
     align-items: baseline;
-    padding: 2px 12px;
-    border-radius: 3px;
+    padding: hud(2) hud(12);
+    border-radius: hud(3);
     background: #d9dcd2;
-    box-shadow: 0 2px 10px rgb(0 0 0 / 40%);
+    box-shadow: 0 hud(2) hud(10) rgb(0 0 0 / 40%);
     font:
-      bold 11px/1.4 Verdana,
+      bold #{hud(11)}/1.4 Verdana,
       sans-serif;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -1743,7 +1815,7 @@ $game-orange: rgb(255 160 0);
     color: #1e2119;
 
     small {
-      font-size: 9.5px;
+      font-size: hud(9.5);
       letter-spacing: 0.1em;
       opacity: 0.75;
     }
@@ -1759,18 +1831,18 @@ $game-orange: rgb(255 160 0);
 
   .awards {
     display: flex;
-    gap: 6px;
+    gap: hud(6);
   }
 
   .award {
     display: flex;
-    gap: 8px;
+    gap: hud(8);
     align-items: center;
-    padding-block: 4px;
-    padding-inline: 4px 12px;
-    border-radius: 6px;
+    padding-block: hud(4);
+    padding-inline: hud(4) hud(12);
+    border-radius: hud(6);
     background: $hud-bg;
-    box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+    box-shadow: 0 hud(6) hud(18) rgb(0 0 0 / 35%);
   }
 
   // The icon sits on its own spray of blood, which spills past the chip.
@@ -1778,8 +1850,8 @@ $game-orange: rgb(255 160 0);
     position: relative;
     display: grid;
     place-items: center;
-    inline-size: 30px;
-    block-size: 30px;
+    inline-size: hud(30);
+    block-size: hud(30);
   }
 
   .awardBlood {
@@ -1792,15 +1864,15 @@ $game-orange: rgb(255 160 0);
 
   .awardGlyph {
     position: relative;
-    inline-size: 22px;
-    block-size: 22px;
-    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 80%));
+    inline-size: hud(22);
+    block-size: hud(22);
+    filter: drop-shadow(0 hud(1) hud(1) rgb(0 0 0 / 80%));
   }
 
   .awardLabel {
     display: block;
     font:
-      bold 9px Verdana,
+      bold hud(9) Verdana,
       sans-serif;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -1810,20 +1882,20 @@ $game-orange: rgb(255 160 0);
   .awardName {
     display: block;
     font:
-      bold 13px Verdana,
+      bold hud(13) Verdana,
       sans-serif;
     white-space: nowrap;
   }
 
   .awardStat {
-    margin-inline-start: 4px;
-    font-size: 12px;
+    margin-inline-start: hud(4);
+    font-size: hud(12);
     white-space: nowrap;
     color: rgb(255 255 255 / 85%);
 
     b {
       font:
-        bold 13px Verdana,
+        bold hud(13) Verdana,
         sans-serif;
       color: #fff;
     }
@@ -1831,17 +1903,17 @@ $game-orange: rgb(255 160 0);
 
   .roundTeams {
     font:
-      bold 11px Verdana,
+      bold hud(11) Verdana,
       sans-serif;
     white-space: nowrap;
     color: rgb(255 255 255 / 72%);
     text-shadow:
       $shadow,
-      0 0 6px rgb(0 0 0 / 80%);
+      0 0 hud(6) rgb(0 0 0 / 80%);
   }
 
   .roundSep {
-    margin-inline: 10px;
+    margin-inline: hud(10);
     opacity: 0.5;
   }
 
@@ -1930,7 +2002,7 @@ $game-orange: rgb(255 160 0);
     @keyframes round-drop {
       from {
         opacity: 0;
-        translate: 0 -10px;
+        translate: 0 hud(-10);
       }
     }
 
@@ -1944,7 +2016,7 @@ $game-orange: rgb(255 160 0);
       from {
         opacity: 0;
         transform: scale(1.9);
-        filter: blur(6px);
+        filter: blur(hud(6));
       }
     }
 
@@ -1984,24 +2056,24 @@ $game-orange: rgb(255 160 0);
     @keyframes announce-from-left {
       from {
         opacity: 0;
-        transform: translateX(-90px);
+        transform: translateX(hud(-90));
       }
     }
 
     @keyframes announce-from-right {
       from {
         opacity: 0;
-        transform: translateX(90px);
+        transform: translateX(hud(90));
       }
     }
 
     @keyframes announce-flash {
       from {
-        box-shadow: inset 0 0 50px 6px rgb(160 0 0 / 50%);
+        box-shadow: inset 0 0 hud(50) hud(6) rgb(160 0 0 / 50%);
       }
 
       to {
-        box-shadow: inset 0 0 30px 0 rgb(160 0 0 / 0%);
+        box-shadow: inset 0 0 hud(30) 0 rgb(160 0 0 / 0%);
       }
     }
   }
@@ -2021,39 +2093,39 @@ $game-orange: rgb(255 160 0);
 
   .scoreboard {
     inset-block-start: 8cqh;
-    inline-size: min(760px, 92cqw);
-    padding: 14px 16px;
+    inline-size: min(hud(760), 92cqw);
+    padding: hud(14) hud(16);
   }
 
   .score {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 22px;
-    margin-block-end: 6px;
+    gap: hud(22);
+    margin-block-end: hud(6);
     font:
-      bold 15px Verdana,
+      bold hud(15) Verdana,
       sans-serif;
 
     b {
       font:
-        bold 40px/1 Verdana,
+        bold #{hud(40)}/1 Verdana,
         sans-serif;
       font-variant-numeric: tabular-nums;
     }
   }
 
   .sub {
-    margin-block-end: 8px;
+    margin-block-end: hud(8);
     text-align: center;
-    font-size: 11px;
+    font-size: hud(11);
     opacity: 0.6;
   }
 
   .teams {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    gap: hud(16);
 
     @container (max-width: 560px) {
       grid-template-columns: 1fr;
@@ -2066,18 +2138,18 @@ $game-orange: rgb(255 160 0);
     table-layout: fixed;
 
     th {
-      block-size: 22px;
-      padding: 0 8px;
+      block-size: hud(22);
+      padding: 0 hud(8);
       text-align: start;
       font-weight: normal;
-      font-size: 11px;
+      font-size: hud(11);
       color: rgb(255 255 255 / 55%);
     }
 
     td {
-      block-size: 25px;
-      padding: 0 8px;
-      border-block-start: 1px solid $glass-line;
+      block-size: hud(25);
+      padding: 0 hud(8);
+      border-block-start: hud(1) solid $glass-line;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -2085,18 +2157,18 @@ $game-orange: rgb(255 160 0);
     }
 
     .num {
-      inline-size: 44px;
+      inline-size: hud(44);
       text-align: end;
     }
 
     .mark {
-      inline-size: 26px;
+      inline-size: hud(26);
       padding-inline-end: 0;
 
       svg {
-        inline-size: 16px;
-        block-size: 16px;
-        vertical-align: -3px;
+        inline-size: hud(16);
+        block-size: hud(16);
+        vertical-align: hud(-3);
       }
     }
   }
@@ -2110,8 +2182,8 @@ $game-orange: rgb(255 160 0);
   }
 
   .spectators {
-    margin-block-start: 8px;
-    font-size: 11px;
+    margin-block-start: hud(8);
+    font-size: hud(11);
     opacity: 0.6;
   }
 
@@ -2128,7 +2200,7 @@ $game-orange: rgb(255 160 0);
     display: grid;
     place-content: center;
     justify-items: center;
-    gap: 6px;
+    gap: hud(6);
     border: 0;
     background: linear-gradient(90deg, rgb(224 163 95 / 55%), transparent 85%);
     font: inherit;
@@ -2141,22 +2213,22 @@ $game-orange: rgb(255 160 0);
     }
 
     kbd {
-      font-size: 22px;
-      inline-size: 44px;
-      block-size: 44px;
+      font-size: hud(22);
+      inline-size: hud(44);
+      block-size: hud(44);
     }
 
     b {
       font:
-        bold 26px Verdana,
+        bold hud(26) Verdana,
         sans-serif;
       text-shadow: $shadow;
     }
 
     &:hover,
     &:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: -6px;
+      outline: hud(2) solid var(--accent);
+      outline-offset: hud(-6);
     }
 
     &:disabled {
@@ -2166,16 +2238,16 @@ $game-orange: rgb(255 160 0);
   }
 
   .bar {
-    inset-block-end: 30px;
+    inset-block-end: hud(30);
     display: flex;
-    gap: 18px;
+    gap: hud(18);
     align-items: center;
-    padding: 10px 16px;
+    padding: hud(10) hud(16);
   }
 
   .barButton {
     display: inline-flex;
-    gap: 6px;
+    gap: hud(6);
     align-items: center;
     border: 0;
     background: none;
@@ -2184,8 +2256,8 @@ $game-orange: rgb(255 160 0);
     cursor: pointer;
 
     &:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
+      outline: hud(2) solid var(--accent);
+      outline-offset: hud(2);
     }
   }
 
@@ -2212,7 +2284,7 @@ $game-orange: rgb(255 160 0);
     position: absolute;
     inset-inline-start: 4cqw;
     inset-block: 6cqh 8cqh;
-    inline-size: min(52cqw, 640px);
+    inline-size: min(52cqw, hud(640));
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto auto;
     justify-items: center;
@@ -2221,9 +2293,9 @@ $game-orange: rgb(255 160 0);
 
     b {
       font:
-        bold clamp(22px, 5cqh, 34px) / 1.1 Verdana,
+        bold clamp(hud(22), 5cqh, hud(34)) / 1.1 Verdana,
         sans-serif;
-      text-shadow: 0 2px 0 rgb(0 0 0 / 50%);
+      text-shadow: 0 hud(2) 0 rgb(0 0 0 / 50%);
     }
   }
 
@@ -2248,27 +2320,27 @@ $game-orange: rgb(255 160 0);
     inset-inline-end: 4cqw;
     inset-block-start: 50%;
     transform: translateY(-50%);
-    inline-size: min(380px, 40cqw);
-    padding: 12px;
+    inline-size: min(hud(380), 40cqw);
+    padding: hud(12);
     display: grid;
-    gap: 6px;
+    gap: hud(6);
   }
 
   .looksTitle {
-    margin-block-end: 4px;
+    margin-block-end: hud(4);
     font:
-      bold 15px Verdana,
+      bold hud(15) Verdana,
       sans-serif;
   }
 
   .lookRow {
     display: grid;
-    grid-template-columns: auto 72px minmax(0, 1fr);
-    gap: 10px;
+    grid-template-columns: auto hud(72) minmax(0, 1fr);
+    gap: hud(10);
     align-items: center;
-    padding: 5px 8px;
+    padding: hud(5) hud(8);
     border: 0;
-    border-radius: 6px;
+    border-radius: hud(6);
     background: none;
     font: inherit;
     color: inherit;
@@ -2284,7 +2356,7 @@ $game-orange: rgb(255 160 0);
 
     // Keyboard focus also gets a ring, so it stands out from the preview.
     &:focus-visible {
-      box-shadow: inset 0 0 0 2px rgb(210 195 92 / 80%);
+      box-shadow: inset 0 0 0 hud(2) rgb(210 195 92 / 80%);
     }
 
     &.random {
@@ -2294,8 +2366,8 @@ $game-orange: rgb(255 160 0);
 
   .thumb {
     display: block;
-    inline-size: 72px;
-    block-size: 56px;
+    inline-size: hud(72);
+    block-size: hud(56);
 
     img {
       display: block;
@@ -2306,26 +2378,26 @@ $game-orange: rgb(255 160 0);
   }
 
   .look {
-    font-size: 11px;
+    font-size: hud(11);
     color: #fff;
     opacity: 0.75;
   }
 
   .looksHint {
     justify-self: end;
-    font-size: 11px;
+    font-size: hud(11);
     opacity: 0.65;
   }
 
   @container (max-height: 500px) {
     .lookRow {
-      grid-template-columns: auto 52px minmax(0, 1fr);
-      padding-block: 2px;
+      grid-template-columns: auto hud(52) minmax(0, 1fr);
+      padding-block: hud(2);
     }
 
     .thumb {
-      inline-size: 52px;
-      block-size: 40px;
+      inline-size: hud(52);
+      block-size: hud(40);
     }
   }
 
@@ -2336,8 +2408,8 @@ $game-orange: rgb(255 160 0);
     inset-inline: 4cqw;
     inset-block-start: 10cqh;
     display: grid;
-    grid-template-columns: clamp(180px, 24cqw, 240px) minmax(0, 660px);
-    gap: 16px;
+    grid-template-columns: clamp(hud(180), 24cqw, hud(240)) minmax(0, hud(660));
+    gap: hud(16);
     align-items: start;
     pointer-events: none;
 
@@ -2348,22 +2420,22 @@ $game-orange: rgb(255 160 0);
 
   .buyCats,
   .buyItems {
-    padding: 10px 12px;
+    padding: hud(10) hud(12);
     overflow: hidden;
   }
 
   .buyCats {
     display: grid;
-    gap: 2px;
+    gap: hud(2);
   }
 
   .head {
     display: flex;
-    gap: 10px;
+    gap: hud(10);
     align-items: baseline;
-    margin-block-end: 6px;
+    margin-block-end: hud(6);
     font:
-      bold 16px Verdana,
+      bold hud(16) Verdana,
       sans-serif;
 
     .money {
@@ -2371,19 +2443,19 @@ $game-orange: rgb(255 160 0);
     }
 
     .hint {
-      font: 11px var(--ui);
+      font: hud(11) var(--ui);
     }
   }
 
   // A category row: key, a sample picture, the title.
   .cat {
     display: grid;
-    grid-template-columns: auto 60px minmax(0, 1fr);
-    gap: 8px;
+    grid-template-columns: auto hud(60) minmax(0, 1fr);
+    gap: hud(8);
     align-items: center;
-    padding: 4px 6px;
+    padding: hud(4) hud(6);
     border: 0;
-    border-radius: 6px;
+    border-radius: hud(6);
     background: none;
     font: inherit;
     color: inherit;
@@ -2397,7 +2469,7 @@ $game-orange: rgb(255 160 0);
     }
 
     &:focus-visible {
-      box-shadow: inset 0 0 0 2px var(--accent);
+      box-shadow: inset 0 0 0 hud(2) var(--accent);
     }
 
     &.on {
@@ -2407,8 +2479,8 @@ $game-orange: rgb(255 160 0);
 
   .catPic {
     display: block;
-    inline-size: 60px;
-    block-size: 24px;
+    inline-size: hud(60);
+    block-size: hud(24);
 
     img {
       display: block;
@@ -2421,7 +2493,7 @@ $game-orange: rgb(255 160 0);
   .bigTiles {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: hud(8);
 
     @container (max-width: 640px) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2432,10 +2504,10 @@ $game-orange: rgb(255 160 0);
   .bigTile {
     display: grid;
     grid-template-rows: auto auto auto;
-    gap: 2px;
-    padding: 8px;
+    gap: hud(2);
+    padding: hud(8);
     border: 0;
-    border-radius: 6px;
+    border-radius: hud(6);
     background: rgb(255 255 255 / 7%);
     font: inherit;
     color: inherit;
@@ -2449,7 +2521,7 @@ $game-orange: rgb(255 160 0);
     }
 
     &:focus-visible {
-      box-shadow: inset 0 0 0 2px var(--accent);
+      box-shadow: inset 0 0 0 hud(2) var(--accent);
     }
 
     &:disabled {
@@ -2460,7 +2532,7 @@ $game-orange: rgb(255 160 0);
 
   .bigPic {
     display: block;
-    block-size: clamp(40px, 11cqh, 64px);
+    block-size: clamp(hud(40), 11cqh, hud(64));
 
     img {
       display: block;
@@ -2472,7 +2544,7 @@ $game-orange: rgb(255 160 0);
 
   .name {
     display: flex;
-    gap: 6px;
+    gap: hud(6);
     align-items: center;
     min-inline-size: 0;
     white-space: nowrap;
@@ -2485,17 +2557,17 @@ $game-orange: rgb(255 160 0);
   }
 
   .price {
-    font-size: 11px;
+    font-size: hud(11);
     opacity: 0.7;
   }
 
   .foot {
-    margin-block-start: 8px;
-    font-size: 11px;
+    margin-block-start: hud(8);
+    font-size: hud(11);
     opacity: 0.65;
 
     kbd + kbd {
-      margin-inline-start: 3px;
+      margin-inline-start: hud(3);
     }
   }
 
@@ -2506,47 +2578,47 @@ $game-orange: rgb(255 160 0);
     }
 
     .cat {
-      padding-block: 2px;
+      padding-block: hud(2);
     }
 
     .bigTile {
-      padding: 5px 8px;
+      padding: hud(5) hud(8);
     }
   }
 
   // AMX Mod X and other text menus.
   .menu {
-    inset-inline-start: 20px;
+    inset-inline-start: hud(20);
     inset-block-start: 22cqh;
-    inline-size: min(300px, 80cqw);
-    padding: 10px 12px;
+    inline-size: min(hud(300), 80cqw);
+    padding: hud(10) hud(12);
 
     > b {
       font:
-        bold 14px Verdana,
+        bold hud(14) Verdana,
         sans-serif;
     }
   }
 
   .items {
     display: grid;
-    gap: 3px;
-    margin-block-start: 6px;
+    gap: hud(3);
+    margin-block-start: hud(6);
   }
 
   .section {
-    margin-block-start: 6px;
-    font-size: 11px;
+    margin-block-start: hud(6);
+    font-size: hud(11);
     opacity: 0.6;
   }
 
   .item {
     display: flex;
-    gap: 8px;
+    gap: hud(8);
     align-items: center;
-    padding: 3px 4px;
+    padding: hud(3) hud(4);
     border: 0;
-    border-radius: 4px;
+    border-radius: hud(4);
     background: none;
     font: inherit;
     color: inherit;
@@ -2566,38 +2638,38 @@ $game-orange: rgb(255 160 0);
   }
 
   .notes {
-    margin-block-start: 6px;
-    font-size: 11px;
+    margin-block-start: hud(6);
+    font-size: hud(11);
     opacity: 0.6;
   }
 
   // ---- The radio menus as one card (design/hud-radio-streaks.html, option B) ----
   // High on the left, under the score strip, so the chat at the top of the bottom-left stack stays in view.
   .radio {
-    inset-inline-start: 20px;
-    inset-block-start: 56px;
-    inline-size: min(330px, 80cqw);
-    padding: 8px;
+    inset-inline-start: hud(20);
+    inset-block-start: hud(56);
+    inline-size: min(hud(330), 80cqw);
+    padding: hud(8);
   }
 
   .radioTabs {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 4px;
-    margin-block-end: 6px;
+    gap: hud(4);
+    margin-block-end: hud(6);
   }
 
   .radioTab {
     display: flex;
-    gap: 6px;
+    gap: hud(6);
     align-items: center;
     justify-content: center;
-    padding: 5px 4px;
+    padding: hud(5) hud(4);
     border: 0;
-    border-radius: 5px;
+    border-radius: hud(5);
     background: rgb(255 255 255 / 5%);
     font:
-      bold 11px Verdana,
+      bold hud(11) Verdana,
       sans-serif;
     color: rgb(255 255 255 / 60%);
     cursor: pointer;
@@ -2629,26 +2701,26 @@ $game-orange: rgb(255 160 0);
 
   .radioCalls {
     display: grid;
-    gap: 2px;
+    gap: hud(2);
   }
 
   .radioCall {
     display: grid;
-    grid-template-columns: auto 22px minmax(0, 1fr);
-    gap: 8px;
+    grid-template-columns: auto hud(22) minmax(0, 1fr);
+    gap: hud(8);
     align-items: center;
-    padding: 3px 6px;
+    padding: hud(3) hud(6);
     border: 0;
-    border-radius: 5px;
+    border-radius: hud(5);
     background: none;
-    font: 12.5px/1.3 var(--ui);
+    font: #{hud(12.5)}/1.3 var(--ui);
     color: inherit;
     text-align: start;
     cursor: pointer;
 
     svg {
-      inline-size: 18px;
-      block-size: 18px;
+      inline-size: hud(18);
+      block-size: hud(18);
       color: var(--accent-text);
     }
 
@@ -2672,17 +2744,17 @@ $game-orange: rgb(255 160 0);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-block-start: 6px;
-    padding-block: 5px 1px;
-    padding-inline: 6px;
-    border-block-start: 1px solid $glass-line;
-    font-size: 11px;
+    margin-block-start: hud(6);
+    padding-block: hud(5) hud(1);
+    padding-inline: hud(6);
+    border-block-start: hud(1) solid $glass-line;
+    font-size: hud(11);
     color: rgb(255 255 255 / 60%);
   }
 
   .radioClose {
     display: flex;
-    gap: 5px;
+    gap: hud(5);
     align-items: center;
     padding: 0;
     border: 0;
@@ -2701,59 +2773,59 @@ $game-orange: rgb(255 160 0);
   // ---- Zombie Plague's menus as a shop board (design/zombie-menus.html, option B) ----
   // Under the meter and banner, clear of the health and ammo packs at the bottom.
   .shop {
-    inset-block-start: 134px;
+    inset-block-start: hud(134);
     inset-inline: 0;
     margin-inline: auto;
-    inline-size: min(720px, 94cqw);
-    max-block-size: calc(100cqh - 134px - 92px);
+    inline-size: min(hud(720), 94cqw);
+    max-block-size: calc(100cqh - hud(134) - hud(92));
     overflow-y: auto;
-    padding-block: 14px 12px;
-    padding-inline: 16px;
+    padding-block: hud(14) hud(12);
+    padding-inline: hud(16);
   }
 
   .shopTop {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    margin-block-end: 10px;
+    gap: hud(12);
+    margin-block-end: hud(10);
 
     > b {
       font:
-        bold 17px Verdana,
+        bold hud(17) Verdana,
         sans-serif;
     }
   }
 
   .shopBalance {
     display: inline-flex;
-    gap: 6px;
+    gap: hud(6);
     align-items: center;
-    padding-block: 3px;
-    padding-inline: 10px;
-    border-radius: 999px;
+    padding-block: hud(3);
+    padding-inline: hud(10);
+    border-radius: hud(999);
     background: color-mix(in srgb, var(--accent-text) 14%, transparent);
     color: var(--accent-text);
     font:
-      bold 13px Verdana,
+      bold hud(13) Verdana,
       sans-serif;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 
-    @include zp-icon(16px);
+    @include zp-icon(hud(16));
   }
 
   .shopGrid,
   .shopClasses {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: hud(8);
   }
 
   .shopTiles {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+    gap: hud(8);
   }
 
   .shopCard {
@@ -2762,14 +2834,14 @@ $game-orange: rgb(255 160 0);
     grid-template-columns: auto minmax(0, 1fr);
     align-content: center;
     align-items: center;
-    gap: 2px 10px;
-    min-block-size: 58px;
-    padding-block: 8px;
-    padding-inline: 10px;
+    gap: hud(2) hud(10);
+    min-block-size: hud(58);
+    padding-block: hud(8);
+    padding-inline: hud(10);
     border: 0;
-    border-radius: 7px;
+    border-radius: hud(7);
     background: rgb(255 255 255 / 6%);
-    box-shadow: inset 0 0 0 1px $glass-line;
+    box-shadow: inset 0 0 0 hud(1) $glass-line;
     font: inherit;
     color: inherit;
     text-align: start;
@@ -2777,15 +2849,15 @@ $game-orange: rgb(255 160 0);
 
     > kbd {
       position: absolute;
-      inset-block-start: 6px;
-      inset-inline-end: 6px;
-      font-size: 10px;
+      inset-block-start: hud(6);
+      inset-inline-end: hud(6);
+      font-size: hud(10);
     }
 
     &:hover,
     &:focus-visible {
       background: rgb(210 195 92 / 16%);
-      box-shadow: inset 0 0 0 1px rgb(210 195 92 / 55%);
+      box-shadow: inset 0 0 0 hud(1) rgb(210 195 92 / 55%);
       outline: none;
     }
 
@@ -2803,13 +2875,13 @@ $game-orange: rgb(255 160 0);
   .shopTile {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    padding-block: 12px 10px;
-    padding-inline: 8px;
+    padding-block: hud(12) hud(10);
+    padding-inline: hud(8);
     text-align: center;
   }
 
   .shopClass {
-    padding-block: 4px;
+    padding-block: hud(4);
   }
 
   .shopIcon,
@@ -2822,25 +2894,25 @@ $game-orange: rgb(255 160 0);
   }
 
   .shopIcon {
-    inline-size: 40px;
-    block-size: 40px;
-    border-radius: 8px;
+    inline-size: hud(40);
+    block-size: hud(40);
+    border-radius: hud(8);
     background: rgb(255 255 255 / 8%);
 
-    @include zp-icon(26px);
+    @include zp-icon(hud(26));
   }
 
   .shopTile .shopIcon {
     grid-row: auto;
-    inline-size: 46px;
-    block-size: 46px;
+    inline-size: hud(46);
+    block-size: hud(46);
   }
 
   .shopGun {
-    inline-size: 72px;
-    block-size: 38px;
+    inline-size: hud(72);
+    block-size: hud(38);
 
-    @include zp-icon(26px);
+    @include zp-icon(hud(26));
 
     img {
       max-inline-size: 100%;
@@ -2850,17 +2922,22 @@ $game-orange: rgb(255 160 0);
   }
 
   .shopFigure {
-    inline-size: 52px;
-    block-size: 70px;
+    inline-size: hud(52);
+    block-size: hud(70);
     color: var(--tone);
 
-    @include zp-icon(34px);
+    @include zp-icon(hud(34));
+
+    img {
+      inline-size: 100%;
+      block-size: 100%;
+    }
   }
 
   .shopName {
-    padding-inline-end: 22px;
+    padding-inline-end: hud(22);
     font:
-      bold 13px Verdana,
+      bold hud(13) Verdana,
       sans-serif;
   }
 
@@ -2869,18 +2946,18 @@ $game-orange: rgb(255 160 0);
   }
 
   .shopSub {
-    padding-inline-end: 40px;
-    font-size: 11px;
+    padding-inline-end: hud(40);
+    font-size: hud(11);
     color: var(--text-2);
   }
 
   .shopHealth {
     display: flex;
-    gap: 6px;
+    gap: hud(6);
     align-items: center;
 
     small {
-      font-size: 10px;
+      font-size: hud(10);
       font-variant-numeric: tabular-nums;
       opacity: 0.8;
       white-space: nowrap;
@@ -2889,8 +2966,8 @@ $game-orange: rgb(255 160 0);
 
   .shopBar {
     flex: 1;
-    block-size: 4px;
-    border-radius: 2px;
+    block-size: hud(4);
+    border-radius: hud(2);
     background: rgb(255 255 255 / 12%);
     overflow: hidden;
 
@@ -2903,17 +2980,17 @@ $game-orange: rgb(255 160 0);
 
   .shopPrice {
     position: absolute;
-    inset-block-end: 7px;
-    inset-inline-end: 8px;
+    inset-block-end: hud(7);
+    inset-inline-end: hud(8);
     display: inline-flex;
-    gap: 3px;
+    gap: hud(3);
     align-items: center;
     font:
-      bold 12px Verdana,
+      bold hud(12) Verdana,
       sans-serif;
     color: var(--accent-text);
 
-    @include zp-icon(13px);
+    @include zp-icon(hud(13));
   }
 
   .shopShort {
@@ -2923,26 +3000,26 @@ $game-orange: rgb(255 160 0);
   // Your class, marked beside its name.
   .shopCurrent {
     display: inline-block;
-    margin-inline-start: 6px;
-    padding-block: 1px;
-    padding-inline: 5px;
-    border-radius: 999px;
+    margin-inline-start: hud(6);
+    padding-block: hud(1);
+    padding-inline: hud(5);
+    border-radius: hud(999);
     background: color-mix(in srgb, var(--tone) 22%, transparent);
     font:
-      bold 9px/1.4 Verdana,
+      bold #{hud(9)}/1.4 Verdana,
       sans-serif;
     letter-spacing: 0.05em;
     color: var(--tone);
-    vertical-align: 1px;
+    vertical-align: hud(1);
   }
 
   .shopFoot {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    margin-block-start: 10px;
-    font-size: 11px;
+    gap: hud(12);
+    margin-block-start: hud(10);
+    font-size: hud(11);
     color: var(--text-2);
   }
 
@@ -2950,17 +3027,17 @@ $game-orange: rgb(255 160 0);
     display: inline-flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 4px;
+    gap: hud(4);
   }
 
   .shopNavButton {
     display: inline-flex;
-    gap: 6px;
+    gap: hud(6);
     align-items: center;
-    padding-block: 3px;
-    padding-inline: 6px;
+    padding-block: hud(3);
+    padding-inline: hud(6);
     border: 0;
-    border-radius: 4px;
+    border-radius: hud(4);
     background: none;
     font: inherit;
     color: inherit;

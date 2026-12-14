@@ -254,6 +254,17 @@ any server, because they read what the server already sends every client:
   reaches 2,000 units each way, as the game's does at its size; anyone further sits dimmed on its edge. Free-for-all
   servers send every position as 0,0,0, which is ignored. The marks are spans moved by transform alone, so nothing
   repaints per frame. A client without those exports keeps the game's radar.
+- **One size for the picture** (`lib/game/hudSize.ts`, `overlay/useHudSize.ts`; `design/hud-scale-alive.html`): the
+  screens are laid out for a 1280 by 720 picture and grow with it, as much as that fits into the game's picture, by
+  hundredths, from 1 (a phone or a small window keeps it) to 3 (4K). Every length in their stylesheets is `hud(n)`
+  (`overlay/_kit.scss`), n times `--hud-px`, which `useHudSize` sets on the overlay from its own size; code that sets a
+  size uses `hudLength`. A style test keeps plain pixels out, but for the queries on the picture's own size. The
+  game's own HUD grows by the same number: every join sets `hud_scale` to the pixel ratio times it
+  (`engine/startup.ts`), and a resize sets it again (`session.ts`).
+- **Players alive** (`match/alive.ts`; `design/hud-scale-alive.html`, look B): beside each team's score, a pip a player,
+  lit while alive and an outline once dead, the living nearest the clock; past 8 players the count shows too, and past
+  10 the pips draw thinner. They come from the scoreboard's teams and dead flags (TeamInfo, ScoreAttrib), which the
+  server keeps up to date for everyone: a player who joins mid-round arrives dead. Zombie Plague keeps its own meter.
 - **State** is a pure reducer (`match/state.ts`) behind a small store; each screen subscribes to its own part with
   `useSyncExternalStore`, so a money change re-renders the money and nothing else. No screen runs per frame.
 - **Keys** are routed in one place (`match/keys.ts`), ahead of the engine's own handler: Tab, M, B plus two digits
@@ -265,6 +276,9 @@ any server, because they read what the server already sends every client:
 - **Under the clock** one band shows, in our style, what the game and plugins would print over the middle of the
   screen: Ultimate Sounds' announcements (`match/announce.ts`), the game's "bomb planted", and a round's end, its
   result from the game's centre message with StatsX's awards and team numbers from its HUD text (`match/roundEnd.ts`).
+  The announcements draw at twice the HUD's size while the widest of them (a 1 vs 1 between two cut names) clears the
+  kill feed's widest row on either side; a narrower picture draws them smaller, down to the HUD's own size, and a long
+  line wraps. Names in the feed and the 1 vs 1 are cut at 110 of the HUD's pixels.
 - **Vote kick** (`match/voteKick.ts`): Frag16 Server's plugin sends each player whether they may start one as StatusValue
   slots 42 and 43. While dead, a button above the spectator bar runs `votekick` (or K) once the server says it's
   ready, and otherwise says why not: kills still needed, a wait counting down, a vote already on, a team too small.

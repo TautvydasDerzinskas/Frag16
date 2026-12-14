@@ -22,6 +22,7 @@ import { Hud } from "./Hud";
 import { BuyScreen, SkinPicker, TeamPicker, TextMenu } from "./Menus";
 import { RadioCard } from "./RadioCard";
 import { Scoreboard } from "./Scoreboard";
+import { useHudSize } from "./useHudSize";
 import { ZombieShop } from "./ZombieShop";
 import css from "./Overlay.module.scss";
 
@@ -66,6 +67,9 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
   const { store } = link;
   const me = useMe(link);
   useCamera(link, me);
+  // Everything here grows with the game picture, as the game's own HUD does.
+  const overlay = useRef<HTMLDivElement>(null);
+  useHudSize(overlay);
   const menu = useMatch(store, (s) => s.menu);
   const team = useMatch(store, (s): BuyTeam | null => {
     const t = me === null ? undefined : s.players[me]?.team;
@@ -326,7 +330,7 @@ export function GameOverlay({ link, serverName, map, paused, onPause, adminAsk, 
   };
 
   return (
-    <div className={css.overlay}>
+    <div ref={overlay} className={css.overlay}>
       <Hud
         store={store}
         me={me}
