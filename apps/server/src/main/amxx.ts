@@ -6,7 +6,7 @@ import type { AmxxSettings, Plugin, PluginOption, PluginOptions, Rules } from '.
 import { managedAddons } from './addons.ts'
 import { library, metamodPlatform, moduleFile } from './libraries.ts'
 import { build } from './runtime.ts'
-import { climb, killXp, quickXp, savedXp } from './war3.ts'
+import { climbs, killXp, quickXp, savedXp, startLevels, xpRates } from './war3.ts'
 import * as zombie from './zombie.ts'
 
 /** The systems native/build.py builds AMX Mod X for, as platform-arch. */
@@ -177,19 +177,21 @@ export const catalog: Plugin[] = [
     modules: ['engine', 'fun'],
     description: 'Choose a race, earn XP and unlock skills. Type /war3menu in chat.',
     // War3FT's own two XP modes (wc3_save_xp): each has its own levels and XP for a kill, measured against a victim of
-    // the same level. Saved XP goes to AMX Mod X's SQLite database in the server's engine folder.
+    // the same level. Saved XP goes to AMX Mod X's SQLite database in the server's engine folder. Their climbs follow
+    // the XP rate and the start level.
     options: [
       {
         id: 'xp',
         name: 'XP',
         description: 'How fast players level up, and whether their levels last.',
+        climbsBy: ['rate', 'start'],
         choices: [
           {
             id: 'quick',
             name: 'Quick',
             description: 'Levels last until the player leaves or the map changes.',
             tag: killXp(quickXp),
-            climb: climb(quickXp),
+            climbs: climbs(quickXp),
             cvars: { wc3_save_xp: '0' }
           },
           {
@@ -198,11 +200,38 @@ export const catalog: Plugin[] = [
             description:
               'Each race keeps its XP between maps, restarts and visits, for 31 days after a player was last here.',
             tag: killXp(savedXp),
-            climb: climb(savedXp),
+            climbs: climbs(savedXp),
             cvars: { wc3_save_xp: '1' },
             modules: ['sqlite']
           }
         ]
+      },
+      {
+        id: 'rate',
+        name: 'XP rate',
+        description: 'How much XP each level needs.',
+        choices: xpRates.map(({ id, name, multiplier }) => ({
+          id,
+          name,
+          description: {
+            normal: 'Each level needs the XP War3FT sets.',
+            double: 'Each level needs half the XP, so players level up twice as fast.'
+          }[id],
+          cvars: { wc3_xp_multiplier: multiplier.toFixed(1) }
+        }))
+      },
+      {
+        id: 'start',
+        name: 'Start level',
+        description: 'The level each race starts at. With saved XP, a race a player already has XP for keeps it.',
+        choices: startLevels.map(level => ({
+          id: String(level),
+          name: String(level),
+          description: level
+            ? `Each race starts with ${level} skill points to spend.`
+            : 'Each race starts at level 0, with no skills.',
+          cvars: { wc3_start_level: String(level) }
+        }))
       }
     ],
     precache: [

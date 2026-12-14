@@ -24,6 +24,22 @@ export const withOption = (options: PluginOptions, plugin: string, setting: stri
   [plugin]: { ...options[plugin], [setting]: value }
 })
 
+/** Which of its choices' climbs a setting shows: the choices of the settings it climbs by, as `climbs` keys them. */
+export function climbKey(plugin: Plugin, setting: PluginOption, options: PluginOptions): string {
+  return (setting.climbsBy ?? [])
+    .map(id => {
+      const other = plugin.options?.find(option => option.id === id)
+      return (other && chosen(other, options[plugin.id]?.[id])?.id) ?? ''
+    })
+    .join(' ')
+}
+
+/** Each choice's climb for a climbs key, in the setting's order; null unless every choice has one. */
+export function choiceClimbs(setting: PluginOption, key: string): (readonly number[])[] | null {
+  const climbs = setting.choices.map(choice => choice.climbs?.[key])
+  return climbs.every((climb): climb is readonly number[] => !!climb?.length) ? climbs : null
+}
+
 /** The console variables a plugin's choices set. */
 export const choiceCvars = (plugin: Plugin, options: PluginOptions): Record<string, string> =>
   Object.assign({}, ...pluginSettings(plugin, options).map(({ choice }) => choice.cvars ?? {}))

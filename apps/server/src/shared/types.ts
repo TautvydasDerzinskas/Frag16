@@ -96,6 +96,11 @@ export type PluginOption = {
   choices: readonly PluginChoice[]
   /** The id of the choice a server has until its host picks one. Without it, the first choice. */
   default?: string
+  /**
+   * The plugin's other settings whose choices change this setting's climbs, by id. Each choice's `climbs` are keyed by
+   * those settings' choice ids, joined with spaces in this order; without any, by ''.
+   */
+  climbsBy?: readonly string[]
 }
 
 export type PluginChoice = {
@@ -106,10 +111,10 @@ export type PluginChoice = {
   /** A figure beside the choice's name, such as the XP a kill earns. */
   tag?: string
   /**
-   * The kills it takes to reach each level, from level 1 up. When a setting's choices have these, the Plugins tab draws
-   * each climb on the choice's card.
+   * The kills it takes to reach each level, from level 1 up (0 for a level a player starts at), keyed as the setting's
+   * `climbsBy` says. When a setting's choices have these, the Plugins tab draws each climb on the choice's card.
    */
-  climb?: readonly number[]
+  climbs?: Readonly<Record<string, readonly number[]>>
   /** Console variables the choice sets while its plugin is on, by name. */
   cvars?: Readonly<Record<string, string>>
   /** AMX Mod X modules the plugin needs with this choice, beyond its own. */

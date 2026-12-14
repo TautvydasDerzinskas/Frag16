@@ -32,10 +32,10 @@ import { plan, refreshConfig, saveAndRefresh } from '../src/main/launch.ts'
 import { checkPort, parseInfo, parsePlayers, queryPlayers } from '../src/main/query.ts'
 import { botPath, build } from '../src/main/runtime.ts'
 import { type Run, schedule, Server } from '../src/main/server.ts'
-import { climb, killXp, quickXp, savedXp } from '../src/main/war3.ts'
+import { climb, climbs, killXp, quickXp, savedXp } from '../src/main/war3.ts'
 import * as zombie from '../src/main/zombie.ts'
 import { defaultRules } from '../src/shared/game.ts'
-import { choiceCvars, chosen, pluginSettings, withOption } from '../src/shared/plugins.ts'
+import { choiceClimbs, choiceCvars, chosen, climbKey, pluginSettings, withOption } from '../src/shared/plugins.ts'
 
 const REVISION = '29594522d2426af66cf18f9e5a0f4b3aee21bd95'
 
@@ -251,7 +251,7 @@ test('server rejects arbitrary commands and duplicate starts, and cleans up on s
 // The plugin settings a new server has: each setting's default.
 const defaultOptions = {
   zombie_plague: { modes: 'all' },
-  war3ft: { xp: 'quick' },
+  war3ft: { xp: 'quick', rate: 'normal', start: '0' },
   frag16_csdm: { mode: 'ffa' },
   frag16_gungame: { mode: 'ffa', kills: '2' },
   ping_kicker: { limit: '200' }
@@ -571,7 +571,7 @@ test("War3FT's XP tables come to the kills each level takes in either mode", () 
   assert.throws(() => climb({ needs: [0, 10, 20], gives: [5] }), /no XP for a kill at level 1/)
   const war3 = catalog.find(p => p.id === 'war3ft')?.options?.find(o => o.id === 'xp')
   assert.deepEqual(
-    war3?.choices.map(({ id, tag, climb }) => [id, tag, climb?.at(-1)]),
+    war3?.choices.map(({ id, tag, climbs }) => [id, tag, climbs?.['normal 0']?.at(-1)]),
     [
       ['quick', '10–95 XP a kill', 119],
       ['saved', '6–32 XP a kill', 2186]
@@ -579,10 +579,34 @@ test("War3FT's XP tables come to the kills each level takes in either mode", () 
   )
 })
 
+// The XP rate scales each level's XP as War3FT's wc3_xp_multiplier does, rounded; the start level gives a race that
+// level's XP, so its levels up to there take no kills.
+test("War3FT's climbs follow the XP rate and the start level", () => {
+  const table = { needs: [0, 10, 20, 40], gives: [5, 5, 5] }
+  assert.deepEqual(climb(table), [2, 4, 8])
+  assert.deepEqual(climb(table, { multiplier: 0.5 }), [1, 2, 4])
+  assert.deepEqual(climb(table, { multiplier: 0.25 }), [1, 1, 2], 'levels of 3 XP (2.5 rounded), 5 and 10')
+  assert.deepEqual(climb(table, { start: 2 }), [0, 0, 4])
+  assert.deepEqual(climb(table, { multiplier: 0.5, start: 1 }), [0, 1, 3])
+  // Double XP climbs every level in about half the kills.
+  assert.deepEqual(climb(quickXp, { multiplier: 0.5 }), [8, 13, 19, 25, 31, 37, 43, 48, 55, 60])
+  assert.deepEqual(climb(savedXp, { start: 5 }).slice(0, 6), [0, 0, 0, 0, 0, 100])
+  // Every rate and start level the host can choose, for the cards to draw.
+  assert.deepEqual(Object.keys(climbs(quickXp)), [
+    'normal 0',
+    'normal 3',
+    'normal 5',
+    'double 0',
+    'double 3',
+    'double 5'
+  ])
+  assert.deepEqual(climbs(savedXp)['double 3'], climb(savedXp, { multiplier: 0.5, start: 3 }))
+})
+
 // War3FT's XP is quick and lasts a map unless the host chooses saved XP, which War3FT keeps in SQLite between maps and
 // restarts. Its config gets wc3_save_xp from the choice, and the SQLite module loads with it.
 test("War3FT's XP is quick until the host chooses saved XP, which loads the SQLite module", t => {
-  assert.deepEqual(defaults().amxx.options.war3ft, { xp: 'quick' })
+  assert.deepEqual(defaults().amxx.options.war3ft, { xp: 'quick', rate: 'normal', start: '0' })
   const war3 = catalog.find(p => p.id === 'war3ft')?.options?.find(o => o.id === 'xp')
   assert.deepEqual(
     war3?.choices.map(choice => [choice.id, choice.modules ?? []]),
@@ -592,11 +616,16 @@ test("War3FT's XP is quick until the host chooses saved XP, which loads the SQLi
     ]
   )
   const war3ft = (value: unknown) => validateAmxx({ enabled: true, plugins: ['war3ft'], options: value }).options.war3ft
-  const quick = { xp: 'quick' }
+  const quick = { xp: 'quick', rate: 'normal', start: '0' }
+  assert.deepEqual(war3ft({ war3ft: { xp: 'saved', rate: 'double', start: '5' } }), {
+    xp: 'saved',
+    rate: 'double',
+    start: '5'
+  })
   // Settings from older or newer versions: missing ones get their default, unknown ones are dropped.
   assert.deepEqual(war3ft({ war3ft: { xp: 'saved' } }), { ...quick, xp: 'saved' })
   assert.deepEqual(war3ft(undefined), quick)
-  assert.deepEqual(war3ft({ war3ft: { xp: 'slow' } }), quick)
+  assert.deepEqual(war3ft({ war3ft: { xp: 'slow', start: 4, rate: 'triple' } }), quick)
   assert.deepEqual(validateAmxx({ enabled: true, plugins: [], options: { other: { a: 'b' } } }).options, defaultOptions)
   assert.deepEqual(war3ft({ war3ft: { xp: 'saved', pace: 2 } }), { ...quick, xp: 'saved' })
   assert.deepEqual(war3ft({ war3ft: 'saved' }), quick)
@@ -613,18 +642,32 @@ test("War3FT's XP is quick until the host chooses saved XP, which loads the SQLi
   for (const file of ['disable/item_gloves.cfg', 'disable/skill_orc_nade.cfg']) {
     fs.writeFileSync(path.join(bundle, 'war3ft', file), 'test')
   }
-  fs.writeFileSync(path.join(bundle, 'war3ft/war3FT.cfg'), 'wc3_save_xp\t\t0\t\t// Enables saving of experience\n')
+  const shipped = [
+    'wc3_save_xp\t\t0\t\t// Enables saving of experience',
+    'wc3_xp_multiplier\t1.0\t\t// set the level required to gain a level as a multiple (default 1.0)',
+    'wc3_start_level\t\t0\t\t// What level should all players start at when joining? (default is 0)'
+  ]
+  fs.writeFileSync(path.join(bundle, 'war3ft/war3FT.cfg'), shipped.join('\n') + '\n')
   const root = temp(t)
   fakeGame(root)
   const amx = path.join(root, 'cstrike/addons/amxmodx')
   const read = (file: string) => fs.readFileSync(path.join(amx, file), 'utf8').trim()
   prepare(root, bundle, { enabled: true, plugins: ['war3ft'], options: { war3ft: { xp: 'saved' } } })
-  assert.equal(read('configs/war3ft/war3FT.cfg'), 'wc3_save_xp\t\t1\t\t// Enables saving of experience')
+  assert.equal(read('configs/war3ft/war3FT.cfg'), shipped.join('\n').replace('save_xp\t\t0', 'save_xp\t\t1'))
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nengine\nfun\nsqlite')
   assert.ok(fs.existsSync(path.join(amx, 'modules', moduleFile('sqlite'))))
-  prepare(root, bundle, { enabled: true, plugins: ['war3ft'], options: { war3ft: { xp: 'quick' } } })
-  assert.equal(read('configs/war3ft/war3FT.cfg'), 'wc3_save_xp\t\t0\t\t// Enables saving of experience')
-  assert.match(read('configs/amxx.cfg'), /^wc3_save_xp 0$/m)
+  // War3FT runs its own config after amxx.cfg, so the XP rate and start level are in both.
+  prepare(root, bundle, {
+    enabled: true,
+    plugins: ['war3ft'],
+    options: { war3ft: { xp: 'quick', rate: 'double', start: '3' } }
+  })
+  assert.deepEqual(read('configs/war3ft/war3FT.cfg').split('\n'), [
+    shipped[0],
+    'wc3_xp_multiplier\t0.5\t\t// set the level required to gain a level as a multiple (default 1.0)',
+    'wc3_start_level\t\t3\t\t// What level should all players start at when joining? (default is 0)'
+  ])
+  assert.match(read('configs/amxx.cfg'), /^wc3_save_xp 0\nwc3_xp_multiplier 0\.5\nwc3_start_level 3$/m)
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nengine\nfun')
   // Another mode with saved XP chosen for War3FT loads no SQLite.
   prepare(root, bundle, { enabled: true, plugins: ['frag16_csdm'], options: { war3ft: { xp: 'saved' } } })
@@ -642,11 +685,15 @@ test("a plugin's settings read the host's choice, else the default, and change o
   assert.equal(chosen({ ...xp, choices: [] }, 'saved'), undefined)
   assert.deepEqual(
     pluginSettings(war3, { war3ft: { xp: 'saved' } }).map(({ setting, choice }) => [setting.id, choice.id]),
-    [['xp', 'saved']]
+    [
+      ['xp', 'saved'],
+      ['rate', 'normal'],
+      ['start', '0']
+    ]
   )
   assert.deepEqual(
     pluginSettings(war3, {}).map(({ choice }) => choice.id),
-    ['quick']
+    ['quick', 'normal', '0']
   )
   // A setting's default needn't be its first choice.
   const limit = catalog.find(p => p.id === 'ping_kicker')?.options?.find(o => o.id === 'limit')
@@ -655,8 +702,24 @@ test("a plugin's settings read the host's choice, else the default, and change o
     [chosen(limit, undefined)?.id, chosen(limit, '300')?.id, chosen(limit, 'x')?.id],
     ['200', '300', '200']
   )
+  // The XP cards' climbs follow the rate and start level chosen; settings without climbs have none.
+  assert.equal(climbKey(war3, xp, {}), 'normal 0')
+  assert.equal(climbKey(war3, xp, { war3ft: { rate: 'double', start: '5' } }), 'double 5')
+  assert.deepEqual(
+    choiceClimbs(xp, 'double 5')?.map(climb => climb.at(-1)),
+    [climbs(quickXp)['double 5']?.at(-1), climbs(savedXp)['double 5']?.at(-1)]
+  )
+  assert.equal(choiceClimbs(xp, 'triple 0'), null)
+  const [, rate] = war3.options
+  assert.ok(rate)
+  assert.equal(climbKey(war3, rate, {}), '')
+  assert.equal(choiceClimbs(rate, ''), null)
   // The console variables the choices set.
-  assert.deepEqual(choiceCvars(war3, { war3ft: { xp: 'saved' } }), { wc3_save_xp: '1' })
+  assert.deepEqual(choiceCvars(war3, { war3ft: { xp: 'saved', start: '5' } }), {
+    wc3_save_xp: '1',
+    wc3_xp_multiplier: '1.0',
+    wc3_start_level: '5'
+  })
   assert.equal(pluginSettings(catalog.find(p => p.id === 'welcome') ?? war3, {}).length, 0)
   const before = { war3ft: { xp: 'quick', other: 'kept' }, ping_kicker: { limit: '200' } }
   assert.deepEqual(withOption(before, 'war3ft', 'xp', 'saved'), {
