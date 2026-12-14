@@ -920,15 +920,14 @@ describe("chat", () => {
 });
 
 describe("the HideWeapon bits the in-game screens send", () => {
-  it("leave the radar on when the client's health and armour are switched off by their Draws", () => {
-    expect(STOCK_ELEMENTS).toEqual(["health", "armour", "scenario"]);
-    // HIDE.health hides the radar too (cs16-client's CHudRadar::Draw), so it must stay clear.
-    expect(stockHudBits(true) & HIDE.health).toBe(0);
-    expect(stockHudBits(true)).toBe(HIDE.timer | HIDE.money);
+  it("are none when the game's HUD that ours replaces is switched off by its Draws, so its radar stays on", () => {
+    expect(STOCK_ELEMENTS).toEqual(["health", "armour", "scenario", "timer", "money"]);
+    // HIDE.health hides the radar too (cs16-client's CHudRadar::Draw).
+    expect(stockHudBits(true)).toBe(0);
   });
 
-  it("hide health and armour the old way, radar and all, when the Draws can't be switched off", () => {
-    expect(stockHudBits(false)).toBe(HIDE.health | HIDE.timer | HIDE.money);
+  it("hide that HUD the old way, radar and all, when the Draws can't be switched off", () => {
+    expect(stockHudBits(false)).toBe(HIDE.health);
   });
 });
 

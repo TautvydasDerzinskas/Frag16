@@ -244,12 +244,12 @@ any server, because they read what the server already sends every client:
   `instantiateWasm` hook in `engine/boot.ts`.
 - **Names and pings** come from the client's `g_PlayerInfoList`, refreshed by calling its own
   `CHudScoreboard::GetAllPlayersInfo` (found with the engine's exported `dlsym`).
-- **The game's HUD steps aside** through its own HideWeapon flags (timer, money): every HideWeapon the server sends
-  gets our bits added, and we send one after each spawn. Health and armour (and the scenario icon beside the clock)
-  are switched off by their Draws instead (`engine/hudElements.ts`, as the spectator screen is), because their
-  HideWeapon bit also hides the game's radar, which stays when ours can't run (below). A client without those Draws
-  gets the bit, and no radar. A death's Health 0 never reaches the game: cs16-client 0.1.2 opens its scoreboard whenever its health
-  is 0, with no setting to stop it.
+- **The game's HUD steps aside**: the parts ours replaces (health, armour, the clock, money and the scenario icon
+  beside the clock) are switched off by their Draws (`engine/hudElements.ts`, as the spectator screen is).
+  cs16-client hides all of them with one HideWeapon bit, the health one, which also hides its radar, and that stays
+  when ours can't run (below); its own bits for the clock and money do nothing. A client without those Draws gets the
+  health bit instead, on every HideWeapon the server sends and after each spawn, and no radar. A death's Health 0
+  never reaches the game: cs16-client 0.1.2 opens its scoreboard whenever its health is 0, with no setting to stop it.
 - **Radar** (`match/radar.ts`, `overlay/Radar.tsx`; drawn as in `design/hud-fps.html`): ours in place of the game's,
   whose Draw is switched off. A square in the top left turns with the camera, which it reads each frame from the
   client's exported `v_origin` and `v_angles` (`engine/view.ts`). It shows what the game's does: teammates from the

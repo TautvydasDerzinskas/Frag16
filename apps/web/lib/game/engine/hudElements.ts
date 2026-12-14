@@ -14,6 +14,10 @@ export const HUD_DRAWS = {
   scenario: "_ZN12CHudScenario4DrawEf",
   /** CHudRadar: the radar in the top left corner, with the player's place name under it. */
   radar: "_ZN9CHudRadar4DrawEf",
+  /** CHudTimer: the round clock at the bottom. */
+  timer: "_ZN9CHudTimer4DrawEf",
+  /** CHudMoney: the money at the bottom right. */
+  money: "_ZN9CHudMoney4DrawEf",
 } as const;
 
 export type HudElement = keyof typeof HUD_DRAWS;
