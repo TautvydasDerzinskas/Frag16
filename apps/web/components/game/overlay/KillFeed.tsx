@@ -72,7 +72,9 @@ export function KillFeed({
         return (
           <li key={row.key} className={row.mine === "kill" ? css.mine : row.mine === "death" ? css.died : undefined}>
             {row.killer && (
-              <span className={row.killer.tone ? TONES[row.killer.tone] : undefined}>{name(row.killer.index)}</span>
+              <span className={`${css.feedName} ${row.killer.tone ? TONES[row.killer.tone] : ""}`}>
+                {name(row.killer.index)}
+              </span>
             )}
             {row.infection ? (
               <span className={css.virus} title="infected">
@@ -86,7 +88,9 @@ export function KillFeed({
                 <BloodyHeadIcon />
               </span>
             )}
-            <span className={row.victim.tone ? TONES[row.victim.tone] : undefined}>{name(row.victim.index)}</span>
+            <span className={`${css.feedName} ${row.victim.tone ? TONES[row.victim.tone] : ""}`}>
+              {name(row.victim.index)}
+            </span>
           </li>
         );
       })}

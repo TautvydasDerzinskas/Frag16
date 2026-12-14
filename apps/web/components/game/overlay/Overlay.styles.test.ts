@@ -180,23 +180,59 @@ describe("in-game overlay styles", () => {
     const clip = rule(".band").match(/clip-path:\s*inset\((-?\d+)(?:px)? 0 -(\d+)px 0\)/);
     expect(clip, ".band clip-path").not.toBeNull();
     expect(top + Number(clip![1])).toBeGreaterThanOrEqual(30);
-    // The splatter is centred on its stack: clear where the clip starts, so no ruled line shows across it.
+    // The splatter is centred on its stack: clear where the clip starts, so no ruled line shows across it. The stack
+    // draws at the announcement's size (its own --hud-px), the band's gap above it at the HUD's (--hud-base).
     const middle = px(rule(".announceStack"), "min-block-size") / 2;
     const fade = rule(".splat").match(
-      /mask-image:\s*linear-gradient\(to bottom, transparent calc\(50% - (\d+)px\), #000 calc\(50% - (\d+)px\)\)/,
+      /mask-image:\s*linear-gradient\(to bottom, transparent calc\(50% - (\d+)px - calc\((\d+) \* var\(--hud-base, 1px\)\)\), #000 calc\(50% - (\d+)px - calc\((\d+) \* var\(--hud-base, 1px\)\)\)\)/,
     );
     expect(fade, ".splat mask-image").not.toBeNull();
-    expect(Number(fade![1])).toBe(middle - Number(clip![1]));
-    expect(Number(fade![2])).toBeLessThan(Number(fade![1]));
+    expect(Number(fade![1])).toBe(middle);
+    expect(Number(fade![2])).toBe(-Number(clip![1]));
+    expect(Number(fade![3])).toBeLessThan(Number(fade![1]));
+    expect(Number(fade![4])).toBe(-Number(clip![1]));
+  });
+
+  it("draws the announcements twice the HUD's size, smaller only where the widest wouldn't clear the kill feed", () => {
+    const size = rule(".announce").match(
+      /--hud-px:\s*clamp\(\s*var\(--hud-base\),\s*calc\(\(100cqw - (\d+) \* var\(--hud-base\)\) \/ (\d+)\),\s*calc\((\d+) \* var\(--hud-base\)\)\s*\)/,
+    );
+    expect(size, ".announce --hud-px").not.toBeNull();
+    const [clear, widest, most] = size!.slice(1).map(Number) as [number, number, number];
+    expect(most).toBe(2);
+    // Never wider than the widest it was sized for: a longer line wraps.
+    expect(rule(".announce")).toMatch(new RegExp(`max-inline-size:\\s*${widest}px`));
+    expect(rule(".announceLine")).not.toMatch(/nowrap/);
+    // Its pixel at a picture's width and the HUD's size there, as the browser works the clamp out.
+    const pixel = (width: number, hud: number) => Math.min(2 * hud, Math.max(hud, (width - clear * hud) / widest));
+    for (const [width, hud] of [
+      [1280, 1],
+      [1920, 1.5],
+      [2560, 2],
+      [3840, 3],
+    ] as const) {
+      // 720p and up: twice the size, with the kill feed's widest row (cut names, a rifle, a headshot) clear each side.
+      expect(pixel(width, hud), `${width} wide`).toBe(2 * hud);
+      expect((width - widest * pixel(width, hud)) / 2, `${width} wide`).toBeGreaterThanOrEqual((clear / 2) * hud);
+    }
+    // A phone's picture: smaller, down to the HUD's own size, and still on the screen.
+    expect(pixel(844, 1)).toBe(1);
+    expect(widest).toBeLessThanOrEqual(844 - 2 * 12);
+    // Cut names keep the feed's rows to that width.
+    for (const name of [".plate", ".feedName"]) {
+      expect(rule(name), name).toMatch(/max-inline-size:\s*110px/);
+      expect(rule(name), name).toMatch(/text-overflow:\s*ellipsis/);
+    }
   });
 
   it("sizes everything in the HUD's own pixels, so it all grows with the game picture", () => {
     // --hud-size comes from the overlay's size (useHudSize); the rest is hud(n), and only the queries on the picture's
     // own size are in plain pixels.
     expect(rule(".overlay")).toMatch(/--hud-px:\s*calc\(var\(--hud-size, 1\) \* 1px\)/);
+    expect(rule(".overlay")).toMatch(/--hud-base:\s*var\(--hud-px\)/);
     for (const file of ["Overlay.module.scss", "AdminBar.module.scss"]) {
       const bare = compiled(file)
-        .replace(/var\(--hud-px, 1px\)/g, "")
+        .replace(/var\(--hud-(?:px|base), 1px\)/g, "")
         .replace("--hud-px: calc(var(--hud-size, 1) * 1px)", "")
         .split("\n")
         .filter((line) => !/^\s*@(container|media)\b/.test(line) && /\d(?:px|pt)\b/.test(line));

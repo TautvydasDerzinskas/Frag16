@@ -10,6 +10,11 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
 $wallet-end: clamp(hud(52), 8.5cqh, hud(72));
 // The game's own HUD orange (its ammunition counter), for a weapon's fire mode.
 $game-orange: rgb(255 160 0);
+// The announcements keep this many of the HUD's pixels clear on each side of the band, for the kill feed's widest
+// row (its names cut at 110, a rifle and a headshot). The widest of them, a 1 vs 1 between two cut names, is at most
+// this wide at one pixel (the widest word, Ludacriss-Kill, is 234).
+$announce-clear: 350;
+$announce-widest: 290;
 
 // A Zombie Plague picture at its size in the HUD.
 @mixin zp-icon($size) {
@@ -21,9 +26,11 @@ $game-orange: rgb(255 160 0);
 }
 
 @layer game-overlay {
-  // --hud-size comes from the overlay's own size (useHudSize): one designed pixel is --hud-px (see hud() in _kit.scss).
+  // --hud-size comes from the overlay's own size (useHudSize): one designed pixel is --hud-px, and --hud-base keeps
+  // it for the parts inside a box that draws bigger (see hud() in _kit.scss).
   .overlay {
     --hud-px: calc(var(--hud-size, 1) * 1px);
+    --hud-base: var(--hud-px);
 
     position: absolute;
     inset: 0;
@@ -1176,6 +1183,14 @@ $game-orange: rgb(255 160 0);
     }
   }
 
+  // Names are cut short, so the feed stays clear of the announcements in the middle ($announce-clear).
+  .feedName {
+    max-inline-size: hud(110);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .teamKill {
     color: var(--bad);
   }
@@ -1498,10 +1513,20 @@ $game-orange: rgb(255 160 0);
   // ---- Ultimate Sounds' announcements (design/hud-radio-streaks.html, option C) ----
   // Announcer.tsx drops each after three seconds. Slanted and clipped-colour words keep room at their ends: an italic
   // "!" leans past its box, and colour clipped to the text stops at the box.
+  // They draw twice the HUD's size (design/hud-scale-alive.html), through their own --hud-px, as long as the widest
+  // fits between the kill feed and the radar: the band is centred, so it keeps the feed's widest row clear on both
+  // sides. A narrower picture draws them smaller, down to the HUD's own size; a line wraps rather than run wider.
   .announce {
+    --hud-px: clamp(
+      var(--hud-base),
+      calc((100cqw - #{2 * $announce-clear} * var(--hud-base)) / #{$announce-widest}),
+      calc(2 * var(--hud-base))
+    );
+
     display: grid;
     gap: hud(2);
     justify-items: center;
+    max-inline-size: hud($announce-widest);
   }
 
   .announceStack {
@@ -1513,14 +1538,19 @@ $game-orange: rgb(255 160 0);
   }
 
   // Centred on its stack, which is at least 62px tall. Blood fades out towards the clock rather than stopping on a
-  // ruled line: clear at the strip's lower edge (31px above the middle, plus the 6px gap), solid 18px lower.
+  // ruled line: clear at the strip's lower edge (31px above the middle, in the announcement's pixels, plus the band's
+  // 6px gap, in the HUD's), solid 18px lower.
   .splat {
     position: absolute;
     inset-block-start: 50%;
     inset-inline-start: 50%;
     overflow: visible;
     translate: -50% -50%;
-    mask-image: linear-gradient(to bottom, transparent calc(50% - #{hud(37)}), #000 calc(50% - #{hud(19)}));
+    mask-image: linear-gradient(
+      to bottom,
+      transparent calc(50% - #{hud(31)} - #{hud-base(6)}),
+      #000 calc(50% - #{hud(13)} - #{hud-base(6)})
+    );
   }
 
   .announceWho {
@@ -1578,7 +1608,8 @@ $game-orange: rgb(255 160 0);
     font:
       bold hud(12) Verdana,
       sans-serif;
-    white-space: nowrap;
+    text-align: center;
+    text-wrap: balance;
     text-shadow:
       $shadow,
       0 0 hud(6) rgb(0 0 0 / 80%);
@@ -1622,7 +1653,12 @@ $game-orange: rgb(255 160 0);
     align-items: center;
   }
 
+  // A long name is cut short, so the duel stays as wide as the widest shout.
   .plate {
+    max-inline-size: hud(110);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     padding-block: hud(3);
     padding-inline: hud(10) hud(12);
     border-block-end: hud(2) solid currentcolor;

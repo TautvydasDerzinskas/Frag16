@@ -3,14 +3,19 @@
 
 // One designed pixel of the in-game screens, which grow with the game picture (design/hud-scale-alive.html, way 3):
 // `hud(13)` is 13 of them. The overlay sets --hud-size from its own size (lib/game/hudSize.ts) and --hud-px, one pixel
-// at that size, from it. Every length in these screens goes through it (Overlay.styles.test.ts keeps bare pixels out),
-// so at size 1 they are as designed.
+// at that size, from it; a part that draws bigger, as the announcements do, sets its own --hud-px. Every length in
+// these screens goes through it (Overlay.styles.test.ts keeps bare pixels out), so at size 1 they are as designed.
 @function hud($n) {
   @if $n == 0 {
     @return 0;
   }
 
   @return calc($n * var(--hud-px, 1px));
+}
+
+// The HUD's own designed pixel inside a part with its own --hud-px.
+@function hud-base($n) {
+  @return calc($n * var(--hud-base, 1px));
 }
 
 $glass-bg: rgb(14 16 12 / 74%);
