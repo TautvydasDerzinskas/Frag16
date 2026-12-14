@@ -13,9 +13,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   // Workspace packages ship TypeScript source.
-  transpilePackages: ["@frag16/protocol", "@frag16/db"],
-  // Native or connection-holding modules stay in node_modules instead of the server bundle.
-  serverExternalPackages: ["@node-rs/argon2", "pg", "ioredis"],
+  transpilePackages: ["@frag16/protocol"],
   turbopack: { root: join(here, "../..") },
   experimental: { turbopackFileSystemCacheForDev: false },
 };
