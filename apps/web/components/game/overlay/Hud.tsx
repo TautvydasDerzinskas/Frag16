@@ -511,7 +511,7 @@ export function Hud({
           <Wallet store={store} />
         ))}
       <Keypad store={store} me={me} alive={alive} />
-      <Notice store={store} alive={alive} />
+      <Notice store={store} />
       {!alive && <WatchLabel store={store} me={me} players={players} command={command} onAdmin={onAdmin} />}
     </div>
   );

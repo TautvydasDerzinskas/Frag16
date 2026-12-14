@@ -260,7 +260,7 @@ describe("in-game overlay styles", () => {
     expect(open).not.toMatch(/chat-out/);
   });
 
-  it("fades a notice out just as it ends, shakes the money only with motion, and keeps buying's notices above the money", () => {
+  it("fades a notice out just as it ends, shakes the money only with motion, and shows buying's notices above the crosshair", () => {
     const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
     const fade = motion.match(/notice-out\s+([\d.]+)s\s+ease-in\s+([\d.]+)s/);
     expect(fade, "notice-out in the motion block").not.toBeNull();
@@ -268,9 +268,15 @@ describe("in-game overlay styles", () => {
     expect(rule(".noticePill")).not.toMatch(/animation/);
     expect(rule(".broke")).not.toMatch(/animation/);
     expect(motion).toMatch(/\.broke\s*\{\s*animation:\s*wallet-shake/);
-    // The money's own spot plus its 18px figure and a gap.
-    expect(rule(".noticeSide")).toMatch(/inset-block-end:\s*calc\(clamp\(52px, 8\.5cqh, 72px\) \+ 30px\)/);
-    expect(rule(".wallet")).toMatch(/inset-block-end:\s*clamp\(52px, 8\.5cqh, 72px\)/);
+    // Buying and the weapon just above the crosshair, the rest just under it, as far either side of it, centred.
+    expect(rule(".noticeAbove")).toMatch(/inset-block-end:\s*calc\(50% \+ 44px\)/);
+    expect(rule(".noticeUnder")).toMatch(/inset-block-start:\s*calc\(50% \+ 44px\)/);
+    for (const spot of [".noticeAbove", ".noticeUnder"]) {
+      expect(rule(spot), spot).toMatch(/inset-inline:\s*0/);
+      expect(rule(spot), spot).toMatch(/justify-items:\s*center/);
+    }
+    // Nothing of the corner's spot is left over the money.
+    expect(rule(".noticeSide")).toBe("");
   });
 
   it("keeps the announcements under the clock: nothing over the score strip, and blood fading out short of it", () => {
