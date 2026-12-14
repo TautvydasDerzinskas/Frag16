@@ -97,6 +97,24 @@ describe("in-game overlay styles", () => {
     expect(rule(".fuseUrgent")).toMatch(/--fuse:\s*var\(--bad\)/);
   });
 
+  it("puts the keypad just under the crosshair, filling its line with a transform only", () => {
+    const keypad = atSizeOne(compiled("Keypad.module.scss"));
+    const of = (selector: string) =>
+      [...keypad.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s?.trim() === selector)?.[2] ?? "";
+    expect(of(".keypad")).toMatch(/inset-block-start:\s*calc\(50% \+ 38px\)/);
+    expect(of(".keypad")).toMatch(/translate:\s*-50% 0/);
+    expect(of(".line i")).toMatch(/animation:\s*keypad-fill var\(--fill-ms\) linear forwards/);
+    const fill = keypad.match(/@keyframes keypad-fill\s*\{([\s\S]*?)\n  \}/)?.[1] ?? "";
+    expect(fill).toMatch(/from\s*\{\s*transform:\s*scaleX\(var\(--fill-from\)\)/);
+    expect(fill).toMatch(/to\s*\{\s*transform:\s*scaleX\(1\)/);
+    // Green while arming, blue while defusing.
+    expect(of(".keypad")).toMatch(/--keypad-tone:\s*#9fd66a/);
+    expect(of(".defuse")).toMatch(/--keypad-tone:\s*var\(--team-ct\)/);
+    // A stopped keypad fades and its line stays where it stopped.
+    expect(of(".stopped")).toMatch(/opacity:\s*0/);
+    expect(of(".stopped .line i")).toMatch(/animation-play-state:\s*paused/);
+  });
+
   it("labels whom the dead watch at the bottom centre, clear of the game's chat in the bottom-left corner", () => {
     expect(rule(".watching")).toMatch(/position:\s*absolute/);
     expect(rule(".watching")).toMatch(/inset-inline-start:\s*50%/);
@@ -237,7 +255,7 @@ describe("in-game overlay styles", () => {
     // own size are in plain pixels.
     expect(rule(".overlay")).toMatch(/--hud-px:\s*calc\(var\(--hud-size, 1\) \* 1px\)/);
     expect(rule(".overlay")).toMatch(/--hud-base:\s*var\(--hud-px\)/);
-    for (const file of ["Overlay.module.scss", "AdminBar.module.scss", "ModeHud.module.scss"]) {
+    for (const file of ["Overlay.module.scss", "AdminBar.module.scss", "ModeHud.module.scss", "Keypad.module.scss"]) {
       const bare = compiled(file)
         .replace(/var\(--hud-(?:px|base), 1px\)/g, "")
         .replace("--hud-px: calc(var(--hud-size, 1) * 1px)", "")

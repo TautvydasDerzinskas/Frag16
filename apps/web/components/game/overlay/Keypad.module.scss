@@ -1,0 +1,213 @@
+// The planting and defusing keypad under the crosshair (Keypad.tsx; design/hud-bomb-progress.html, option B, and
+// design/hud-bomb-too-late.html): green while arming, blue while defusing, plain for a plugin's wait, and a sticker
+// for a defuse the bomb will beat. The HUD's dark glass, in its own pixels (hud() in _kit.scss). The time line under
+// the code is one transform animation.
+@use "kit" as *;
+
+// The sticker's heavy condensed capitals, as the announcer's.
+$heavy: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", sans-serif-condensed, sans-serif;
+
+@layer game-overlay {
+  .keypad {
+    --keypad-tone: #9fd66a;
+    --keypad-lcd: #b9e07a;
+    --keypad-lcd-bg: #1b2613;
+
+    position: absolute;
+    inset-block-start: calc(50% + hud(38));
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    display: grid;
+    gap: hud(6);
+    inline-size: hud(228);
+    padding: hud(8) hud(10) hud(9);
+    border-radius: hud(7);
+    background: $hud-bg;
+    box-shadow:
+      inset 0 0 0 hud(1) rgb(255 255 255 / 14%),
+      0 hud(6) hud(18) rgb(0 0 0 / 40%);
+    color: #f2f4ee;
+    text-shadow: none;
+    transition: opacity 0.25s ease-in;
+  }
+
+  .defuse {
+    --keypad-tone: var(--team-ct);
+    --keypad-lcd: #a8d0f5;
+    --keypad-lcd-bg: #132030;
+  }
+
+  // A plugin's own wait: the time and its line, with no code.
+  .wait {
+    --keypad-tone: var(--text-2);
+  }
+
+  // Let go, moved away or killed: it fades away, its line where it stopped.
+  .stopped {
+    opacity: 0;
+
+    .line i {
+      animation-play-state: paused;
+    }
+  }
+
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font:
+      bold hud(10) Verdana,
+      sans-serif;
+    letter-spacing: 0.14em;
+    color: var(--keypad-tone);
+  }
+
+  .seconds {
+    font-size: hud(12);
+    letter-spacing: 0;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lcd {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: hud(3);
+    padding: hud(5);
+    border-radius: hud(4);
+    background: var(--keypad-lcd-bg);
+    box-shadow:
+      inset 0 0 0 hud(1) rgb(0 0 0 / 60%),
+      inset 0 hud(2) hud(6) rgb(0 0 0 / 50%);
+
+    b {
+      display: grid;
+      place-items: center;
+      block-size: hud(30);
+      border-radius: hud(2);
+      background: color-mix(in srgb, var(--keypad-lcd) 7%, transparent);
+      font:
+        bold hud(22) "Lucida Console",
+        "Courier New",
+        ui-monospace,
+        monospace;
+      color: var(--keypad-lcd);
+      text-shadow: 0 0 hud(6) color-mix(in srgb, var(--keypad-lcd) 70%, transparent);
+    }
+
+    // A digit not typed yet, or cleared.
+    .off {
+      color: color-mix(in srgb, var(--keypad-lcd) 12%, transparent);
+      text-shadow: none;
+    }
+
+    // The digit just typed.
+    .hot {
+      background: color-mix(in srgb, var(--keypad-lcd) 30%, transparent);
+    }
+  }
+
+  // ARMED or SAFE across the whole display.
+  .word {
+    grid-template-columns: 1fr;
+
+    b {
+      letter-spacing: 0.3em;
+    }
+  }
+
+  .line {
+    block-size: hud(3);
+    border-radius: hud(2);
+    background: rgb(255 255 255 / 12%);
+    overflow: hidden;
+
+    i {
+      display: block;
+      block-size: 100%;
+      background: var(--keypad-tone);
+      transform-origin: left;
+      animation: keypad-fill var(--fill-ms) linear forwards;
+    }
+  }
+
+  .full i {
+    animation: none;
+    transform: none;
+  }
+
+  @keyframes keypad-fill {
+    from {
+      transform: scaleX(var(--fill-from));
+    }
+
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  // A defuse the bomb will beat (sticker A): a die-cut yellow sticker with a white edge, slapped on the keypad's corner
+  // at a tilt, with a joke on it.
+  .sticker {
+    position: absolute;
+    inset-block-start: hud(-36);
+    inset-inline-end: hud(-58);
+    display: flex;
+    gap: hud(7);
+    align-items: center;
+    max-inline-size: hud(176);
+    padding: hud(6) hud(12) hud(7) hud(9);
+    border: hud(3) solid #fff;
+    border-radius: hud(10);
+    background: #f4d03f;
+    box-shadow:
+      0 hud(2) 0 rgb(0 0 0 / 22%),
+      0 hud(8) hud(18) rgb(0 0 0 / 45%);
+    color: #1b1b14;
+    font: #{hud(16)}/1.02 $heavy;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    rotate: -8deg;
+    transform-origin: 30% 60%;
+
+    svg {
+      flex: none;
+      inline-size: hud(24);
+      block-size: hud(24);
+    }
+  }
+
+  // Pressed on a moment after the keypad shows, landing a touch past flat and settling.
+  @media (prefers-reduced-motion: no-preference) {
+    .sticker {
+      animation: sticker-slap 0.32s cubic-bezier(0.2, 1.6, 0.4, 1) 0.3s backwards;
+    }
+
+    @keyframes sticker-slap {
+      from {
+        opacity: 0;
+        scale: 1.7;
+        rotate: -22deg;
+      }
+
+      60% {
+        opacity: 1;
+      }
+    }
+  }
+
+  // A plant the round clock will beat: a red line across the keypad's foot.
+  .late {
+    margin: hud(1) hud(-10) hud(-9);
+    padding: hud(4) hud(10) hud(5);
+    border-radius: 0 0 hud(7) hud(7);
+    background: color-mix(in srgb, var(--bad) 90%, transparent);
+    color: #fff;
+    font:
+      bold hud(9.5) Verdana,
+      sans-serif;
+    letter-spacing: 0.07em;
+    text-align: center;
+    white-space: nowrap;
+  }
+}

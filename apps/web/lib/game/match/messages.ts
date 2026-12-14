@@ -129,6 +129,13 @@ export const decode = {
     weapon: r.string(),
   }),
   HideWeapon: (r: MessageReader) => ({ flags: r.byte() }),
+  /**
+   * The game's progress bar, for planting and defusing the bomb (or a plugin's own wait): its length in seconds, 0 to
+   * stop it. Sent to the player and to whoever watches them in first person. See keypad.ts.
+   */
+  BarTime: (r: MessageReader) => ({ seconds: r.short() }),
+  /** The same, joined part-way: a spectator who starts watching a planter or defuser in first person. */
+  BarTime2: (r: MessageReader) => ({ seconds: r.short(), percent: r.short() }),
   /** A status bar line: CS's target ID, or a plugin's text (War3FT's race and XP). See statusBar.ts. */
   StatusText: (r: MessageReader) => ({ line: r.byte(), text: r.string() }),
   /** A number the status bar text refers to (%i1, %p2 and so on). */

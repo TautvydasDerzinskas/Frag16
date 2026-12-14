@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centreNotice, FIRE_PIPS, noticeSpot } from "./notices";
+import { centreNotice, FIRE_PIPS, noticeSpot, saidByKeypad } from "./notices";
 import { apply, initialState, withNotice } from "./state";
 
 describe("centre notices", () => {
@@ -24,11 +24,21 @@ describe("centre notices", () => {
     });
     expect(centreNotice("#Weapon_Cannot_Be_Dropped")).toMatchObject({ spot: "weapon", tone: "refused" });
     expect(centreNotice("#C4_Plant_At_Bomb_Spot")).toMatchObject({ spot: "centre", tone: "bomb", icon: "pin" });
-    expect(centreNotice("#Defusing_Bomb_With_Defuse_Kit")).toMatchObject({
+    expect(centreNotice("#C4_Defuse_Must_Be_On_Ground")).toMatchObject({
       spot: "centre",
       tone: "info",
       icon: "defuser",
     });
+  });
+
+  it("leaves a defuse starting to the keypad, which says KIT or NO KIT where the notice would sit", () => {
+    expect(saidByKeypad("#Defusing_Bomb_With_Defuse_Kit")).toBe(true);
+    expect(saidByKeypad("#defusing_bomb_without_defuse_kit")).toBe(true);
+    expect(centreNotice("#Defusing_Bomb_With_Defuse_Kit")).toBeNull();
+    // Arming stopped shows once the keypad has drained away.
+    expect(saidByKeypad("#C4_Arming_Cancelled")).toBe(false);
+    expect(centreNotice("#C4_Arming_Cancelled")).toMatchObject({ tone: "refused" });
+    expect(saidByKeypad("Defusing_Bomb_With_Defuse_Kit")).toBe(false);
   });
 
   it("reads the game's tokens in any case, as the game's own lookup does", () => {

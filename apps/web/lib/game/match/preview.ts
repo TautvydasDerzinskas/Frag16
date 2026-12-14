@@ -68,6 +68,11 @@ export const MOMENTS = {
   noticePlant: "Notice: plant on a bomb site",
   noticeBombDrop: "Notice: a teammate dropped the bomb",
   bomb: "Bomb planted",
+  keypadArm: "Keypad: arming the bomb",
+  keypadArmLate: "Keypad: arming, 2 s on the round clock",
+  keypadKit: "Keypad: defusing with a kit, 12 s on the fuse",
+  keypadNoKit: "Keypad: defusing without a kit, 7 s on the fuse",
+  keypadWatch: "Keypad: dead, watching a teammate defuse",
   dead: "Dead, watching a teammate",
   deadWait: "Dead: vote kick waits",
   deadWar3: "War3FT: dead, watching a teammate",
@@ -461,6 +466,43 @@ function script(moment: Moment): [Message[], Message[]] {
           { name: "RoundTime", data: { seconds: 45 } },
         ],
       ];
+    case "keypadArm":
+      // In a bomb zone with the bomb, arming just now.
+      return [
+        [...base, zombie, { name: "StatusIcon", data: { status: 2, icon: "c4" } }],
+        [{ name: "BarTime", data: { seconds: 3 } }],
+      ];
+    case "keypadArmLate":
+      return [
+        [...base, zombie, { name: "StatusIcon", data: { status: 2, icon: "c4" } }],
+        [
+          { name: "RoundTime", data: { seconds: 2 } },
+          { name: "BarTime", data: { seconds: 3 } },
+        ],
+      ];
+    case "keypadKit":
+    case "keypadNoKit": {
+      // The bomb went down a while ago: the fuse has 12 seconds left, or 7.
+      const kit = moment === "keypadKit";
+      return [
+        [...base, human, ...(kit ? [{ name: "StatusIcon", data: { status: 1, icon: "defuser" } } as const] : [])],
+        [
+          { name: "BombDrop", data: { x: 1200, y: 2400, z: 0, planted: true } },
+          { name: "RoundTime", data: { seconds: kit ? 12 : 7 } },
+          { name: "BarTime", data: { seconds: kit ? 5 : 10 } },
+        ],
+      ];
+    }
+    case "keypadWatch":
+      // Watching Moss in first person as he defuses without a kit, four of his ten seconds gone.
+      return [
+        [...base, human, down(PREVIEW_ME)],
+        [
+          { name: "BombDrop", data: { x: 1200, y: 2400, z: 0, planted: true } },
+          { name: "RoundTime", data: { seconds: 20 } },
+          { name: "BarTime2", data: { seconds: 10, percent: 40 } },
+        ],
+      ];
     case "countdown":
       return [[...base, human, ...zp({ role: 1, health: 100, max: 100, zombies: 0, humans: 10, countdown: 8 })], []];
     case "human":
@@ -608,7 +650,12 @@ export function previewState(moment: Moment, now: number): MatchState {
   const [past, recent] = script(moment);
   const state = past.reduce((s, m) => apply(s, m, now - 60_000), initialState());
   // The camera is read from the client, not sent: the dead watch Moss in first person; War3FT notes his race.
-  const dead = moment === "dead" || moment === "deadWait" || moment === "deadWar3" || moment === "adminDead";
+  const dead =
+    moment === "dead" ||
+    moment === "deadWait" ||
+    moment === "deadWar3" ||
+    moment === "adminDead" ||
+    moment === "keypadWatch";
   const camera = dead ? watch(state, { mode: SPEC.inEye, target: 7 }) : state;
   const note = parseWar3Spec(
     "Night Elf Level: 6   XP: 1840/2400\nItem: Claw and Ring x2\nCurrent Health: 64\nArmor: 100",
