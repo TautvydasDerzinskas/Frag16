@@ -10,6 +10,7 @@ import {
   readSayText,
   readTextMsg,
   sayTextLine,
+  shownLines,
   textMsgLine,
 } from "./chat";
 import { lexicon } from "./lexicon";
@@ -154,5 +155,9 @@ describe("chat messages", () => {
     expect(freshLines(lines, 1000 + CHAT_SHOW_MS).map((l) => l.id)).toEqual([3, 4, 5, 6]);
     expect(nextStale(lines, 5000)).toBe(1000 + CHAT_SHOW_MS);
     expect(nextStale(lines, 5000 + CHAT_SHOW_MS)).toBeNull();
+    // While the chat box is open, every line kept shows, however old; as it closes, only the fresh ones again.
+    const later = 60_000;
+    expect(shownLines(lines, later, true).map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(shownLines(lines, later, false)).toEqual([]);
   });
 });

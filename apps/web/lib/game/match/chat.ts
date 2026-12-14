@@ -149,6 +149,10 @@ export const CHAT_SHOW_MS = 8000;
 export const freshLines = (lines: readonly ChatLine[], now: number): ChatLine[] =>
   lines.filter((l) => now - l.at < CHAT_SHOW_MS).slice(-CHAT_SHOWN);
 
+/** The lines the HUD shows: the fresh ones, or while the chat box is open, every line kept, however old. */
+export const shownLines = (lines: readonly ChatLine[], now: number, boxOpen: boolean): ChatLine[] =>
+  boxOpen ? lines.slice(-CHAT_KEPT) : freshLines(lines, now);
+
 /** When the next shown line goes stale, for the HUD to redraw then; null with none shown. */
 export function nextStale(lines: readonly ChatLine[], now: number): number | null {
   const fresh = freshLines(lines, now);

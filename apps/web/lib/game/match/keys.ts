@@ -10,9 +10,10 @@
 //   1–0 pick in an open menu · Esc closes ours, or pauses when none is open
 //   In the skin step, ↑↓ preview a look and Enter picks it
 //   Shift+F or F8 shows or hides the FPS counter, over anything of ours (F alone stays the flashlight)
-// While the player types in the game's chat (Y, U), every other key goes to the game.
+//   Y and U open our chat box, to say to everyone or to the team (chatBox.ts), which then has the keyboard
 import type { Role } from "./admin";
 import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyRules, type BuyTeam, findGroup, findItem } from "./buy";
+import type { ChatAudience } from "./chatBox";
 import { keyAllowed } from "./menu";
 import type { Menu } from "./state";
 import { VOTE_KICK_COMMAND } from "./voteKick";
@@ -25,8 +26,6 @@ export type KeyContext = {
   /** What this server's buy screen offers beyond the stock list. */
   rules: BuyRules;
   buyZone: boolean;
-  /** The game's chat line or console is taking typing. */
-  typing: boolean;
   /** The look the skin step shows large (0 for the first). */
   preview: number;
   /** The command that brings out the next grenade (grenadeCommand); null when none is carried. */
@@ -46,7 +45,8 @@ export type KeyResult = {
   buy?: KeyContext["buy"];
   closeMenu?: boolean;
   scoreboard?: boolean;
-  typing?: boolean;
+  /** Open our chat box, saying to everyone or to the team. */
+  chat?: ChatAudience;
   /** Esc with nothing of ours open: the game screen's pause bar. */
   pause?: boolean;
   /** Skin step: move the preview by this many looks. */
@@ -79,17 +79,12 @@ export const isFpsKey = (code: string, shift: boolean): boolean => code === "F8"
 export function routeKey(code: string, down: boolean, ctx: KeyContext, shift = false): KeyResult {
   // Over anything of ours: the bar closes the buy screen as it opens.
   const openBar: KeyResult = { take: true, admin: true, buy: ctx.buy.open ? CLOSED : undefined };
-  // The game's console stays shut, even while typing in the chat.
-  if (code === "Backquote")
-    return down && !ctx.typing && ctx.admin !== null && ctx.admin !== "none" ? openBar : { take: true };
-  if (ctx.typing) {
-    // Enter sends the line and Esc drops it.
-    return down && (code === "Enter" || code === "NumpadEnter" || code === "Escape")
-      ? { take: false, typing: false }
-      : { take: false };
-  }
+  // The game's console stays shut.
+  if (code === "Backquote") return down && ctx.admin !== null && ctx.admin !== "none" ? openBar : { take: true };
   if (isFpsKey(code, shift)) return down ? { take: true, fps: true } : { take: true };
-  if (down && !ctx.buy.open && !ctx.menu && (code === "KeyY" || code === "KeyU")) return { take: false, typing: true };
+  // The game never sees Y or U, so its own chat line never opens; ours opens over any screen.
+  if (code === "KeyY" || code === "KeyU")
+    return down ? { take: true, chat: code === "KeyY" ? "all" : "team" } : { take: true };
   if (code === "Tab") return { take: true, scoreboard: down };
   if (code === "F2" && ctx.admin !== null) return down ? openBar : { take: true };
   if (!down) return { take: digitOf(code) !== null && (ctx.buy.open || ctx.menu !== null) };
