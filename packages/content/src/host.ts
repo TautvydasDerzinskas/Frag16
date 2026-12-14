@@ -95,7 +95,7 @@ export function createContentHost(sources: ContentSources): ContentHost {
     const files: { path: string; size: number; extra?: boolean }[] = [];
     for (const dir of ["valve", "cstrike"]) walk(game, join(game, dir), files);
     packFiles = new Map();
-    for (const folder of [...packs].reverse()) {
+    for (const folder of packs.toReversed()) {
       const added: { path: string; size: number }[] = [];
       walk(folder, folder, added);
       for (const f of added) {
