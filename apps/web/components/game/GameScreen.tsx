@@ -5,6 +5,7 @@
 // slot in the engine already running (design/join-full-server.html, option A).
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { adminKey } from "@/lib/game/adminKey";
 import { type Engine, stopEngine } from "@/lib/game/engine/boot";
 import { attachMatch, type MatchLink } from "@/lib/game/match/attach";
@@ -38,7 +39,12 @@ export type GameServerInfo = {
 };
 
 /** Where leaving goes, and the end screen's name for it. */
-export type GameExit = { href: string; label: string };
+export type GameExit = {
+  href: string;
+  label: string;
+  /** Hears why a match ended, as the screen goes back to `href` on its own: for that page to say so. */
+  onEnded?: (reason: string) => void;
+};
 
 /**
  * The play setup, shown before joining (the play page): the player profiles kept in this browser, from which the
@@ -128,6 +134,9 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
   const [fps, setFps] = useState(false);
   // The player profile playing, which keeps the FPS counter's switch.
   const chosen = useRef<string | undefined>(undefined);
+  // Where a match that ends goes back to: read then, long after the join started.
+  const exitTo = useRef(exit);
+  exitTo.current = exit;
 
   // Progress arrives per network chunk; the screen redraws at most once per frame.
   const onStatus = useCallback((next: JoinStatus) => {
@@ -169,7 +178,13 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
       adminKey: adminKey(pageStorage(), server.id),
       signal: abort.signal,
       onStatus,
-      onEnd: (message) => setPhase({ kind: "ended", message }),
+      // The engine left the match and shows its own console next. Our window covers the game at once, and the player
+      // goes back to where they came from, which says why.
+      onEnd: (message) => {
+        flushSync(() => setPhase({ kind: "ended", message }));
+        exitTo.current.onEnded?.(message);
+        window.location.assign(exitTo.current.href);
+      },
       onLine: process.env.NODE_ENV === "development" ? (line) => console.debug("[engine]", line) : undefined,
       onStarted: (booted) => {
         const linked = attachMatch(booted);
@@ -280,9 +295,11 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
     canvas.current?.focus();
     void canvas.current?.requestPointerLock?.();
   };
+  // The engine says goodbye to the server as it stops; the join's end then reports nothing.
   const leave = () => {
     stopEngine(engine.current);
-    window.location.assign("/");
+    closeJoin.current();
+    window.location.assign(exit.href);
   };
   const focusGame = useCallback(() => canvas.current?.focus(), []);
   // The admin bar closed: the game gets the keyboard back, and the mouse where the browser allows it (a key or a click
@@ -373,6 +390,8 @@ export function GameScreen({ server, name, contentBase, bridge, exit, setup, cou
           />
         </div>
       )}
+      {/* The game's last picture would show through the window's shade: the engine's console, after a drop. */}
+      {(phase.kind === "failed" || phase.kind === "ended") && <MapBackdrop map={server.map} pictures={pictures} />}
       {(phase.kind === "failed" || phase.kind === "ended") && (
         <div className={css.end}>
           <section className="win raised" aria-label={phase.kind === "failed" ? "Couldn't join" : "Left the server"}>

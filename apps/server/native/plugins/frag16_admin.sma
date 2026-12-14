@@ -11,10 +11,12 @@
 //   data/frag16_maps.ini     when each map last ran, for the command bar's "played yesterday"
 //
 // Each player's role goes to their HUD as StatusValue slot 44; an admin's command bar asks for its lists with oa_list,
-// and gets them as console lines starting "[oa] ", which the web HUD reads and keeps out of the console.
+// and gets them as console lines starting "[oa] ", which the web HUD reads and keeps out of the console. Players with a
+// role are never kicked for idling, so they can spectate as long as they like.
 #include <amxmodx>
 #include <amxmisc>
 #include <cstrike>
+#include <fakemeta>
 #include <message_stocks>
 #include "frag16_admin.inc"
 #include "votekick.inc"
@@ -74,6 +76,7 @@ public plugin_init()
 	load_maps()
 	write_players()
 	set_task(1.0, "send_roles", _, _, _, "b")
+	set_task(1.0, "keep_staff", _, _, _, "b")
 	set_task(60.0, "expire", _, _, _, "b")
 	server_print("[Frag16] Admins ready")
 }
@@ -857,6 +860,18 @@ public send_roles()
 		write_byte(OA_SLOT)
 		write_short(g_Role[p])
 		message_end()
+	}
+}
+
+// Each second, players with a role count as just having moved. ReGameDLL kicks a player as idle once the game time since
+// their last movement (CBasePlayer::m_fLastMovement) passes its limit (two rounds, or mp_autokick_timeout), and has no
+// setting that spares admins.
+public keep_staff()
+{
+	new Float:now = get_gametime()
+	for (new p = 1; p <= MaxClients; p++) {
+		if (is_user_connected(p) && oa_never_idle(g_Role[p]))
+			set_ent_data_float(p, "CBasePlayer", "m_fLastMovement", now)
 	}
 }
 

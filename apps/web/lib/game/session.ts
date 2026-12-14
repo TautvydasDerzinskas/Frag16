@@ -16,6 +16,7 @@ import {
 } from "./engine/boot";
 import { classify, describeRejection, type Rejection } from "./engine/console";
 import { JoinWatch, type JoinStep } from "./engine/joinWatch";
+import { LeaveWatch } from "./engine/leaving";
 import { ResourceCheck } from "./engine/resourceCheck";
 import type { Display } from "./engine/display";
 import { hudScale, joinCommands } from "./engine/startup";
@@ -51,7 +52,11 @@ export type JoinOptions = {
   adminKey?: string;
   signal: AbortSignal;
   onStatus: (status: JoinStatus) => void;
-  /** The game ended after it was running: kicked, disconnected or crashed. */
+  /**
+   * The game ended after it was running, for `reason`: kicked, disconnected or crashed. Called once: as the engine
+   * leaves when it says why (a kick, a server that stops answering), a few frames later when it leaves without a word
+   * (engine/leaving); not once `signal` has aborted.
+   */
   onEnd: (reason: string) => void;
   onLine?: (line: string) => void;
   /** The engine started and hasn't connected yet: the moment to hook its HUD messages (see lib/game/match). */
@@ -169,15 +174,24 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   let running: Engine | undefined;
   let fatal: string | undefined;
   const failures = deferred<never>();
+  // A match ends once, for the first reason heard: a kick's line comes before the engine sends its disconnect.
+  let ended = false;
+  const end = (reason: string) => {
+    if (ended || signal.aborted) return;
+    ended = true;
+    opts.onEnd(reason);
+  };
   const fail = (message: string) => {
     if (fatal) return;
     fatal = message;
     failures.reject(new Error(message));
     if (status.stage === "playing") {
       stopEngine(running);
-      opts.onEnd(message);
+      end(message);
     }
   };
+  // The engine leaving the match without a line that says why (engine/leaving).
+  const leaving = new LeaveWatch(() => end("The connection to the server ended."));
 
   // A file the server precaches that the engine can neither find nor download sends its resource check into a
   // synchronous loop that leaks memory until it aborts. cl_allowdownload 1 (below) avoids it; this names the files.
@@ -216,9 +230,10 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
       if (event.why === "other") fail(describeRejection(event.why, event.reason));
       else attempt?.refused.resolve(event.why);
     } else if (event.kind === "disconnected") {
-      if (status.stage === "playing") opts.onEnd(event.reason);
+      if (status.stage === "playing") end(event.reason);
       else if (attempt) fail(event.reason);
-    } else if (event.kind === "connected") {
+    } else if (event.kind === "reconnecting") leaving.reconnect();
+    else if (event.kind === "connected") {
       progressed("connected", 0.35, "Connected, loading the map");
       attempt?.connected.resolve();
     } else if (event.kind === "loading") progressed("loading", 0.6);
@@ -236,10 +251,14 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
 
   // The engine takes its network layer when it starts, so packets are wired up before the boot.
   const net = new GameNet({
-    sendto: ({ data }) => opts.transport.send(new Uint8Array(data.buffer, data.byteOffset, data.byteLength)),
+    sendto: ({ data }) => {
+      const packet = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+      opts.transport.send(packet);
+      if (status.stage === "playing") leaving.sent(packet);
+    },
   });
   opts.transport.onDatagram((d) => net.deliver(d, SERVER));
-  opts.transport.onClose((reason) => (status.stage === "playing" ? opts.onEnd(reason) : fail(reason)));
+  opts.transport.onClose((reason) => (status.stage === "playing" ? end(reason) : fail(reason)));
 
   const modules: Partial<Record<EngineModuleName, Uint8Array>> = {};
   const fsReady = deferred<EngineFS>();

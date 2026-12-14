@@ -171,7 +171,12 @@ export function init(change: (patch: Change) => void): void {
   ruleSwitch(change, 'allTalk', 'All talk', 'Both teams and the dead hear everyone.')
   ruleSwitch(change, 'flashlight', 'Flashlight')
   ruleSwitch(change, 'footsteps', 'Footsteps')
-  ruleSwitch(change, 'kickTeamKillers', 'Kick team killers', 'After three team kills.')
+  ruleSwitch(
+    change,
+    'kickTeamKillers',
+    'Kick team killers',
+    'After three team kills, and idle players after two rounds. Never admins.'
+  )
   const view = choice(
     'Dead players watch',
     [

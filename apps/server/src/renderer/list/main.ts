@@ -2,6 +2,7 @@
 // list, wires each part to the store and listens to the container's news. Each server's own page is index.html under
 // servers/<id>/.
 import { errorMessage } from '../dom.ts'
+import { LEFT_TOAST_MS, tabStorage, takeLeftNote } from '../left-note.ts'
 import { notify } from '../notify.ts'
 import * as updates from '../panels/updates.ts'
 import { fleetApi, hasPlayPage, listen } from './api.ts'
@@ -11,6 +12,9 @@ import * as store from './store.ts'
 import * as table from './table.ts'
 
 async function start(): Promise<void> {
+  // Back from a match that ended on its own: why it ended.
+  const left = takeLeftNote(tabStorage())
+  if (left) notify(left, LEFT_TOAST_MS)
   const fleet = await fleetApi.servers()
   store.start(fleet)
   table.init({ edit: dialog.openEdit, duplicate: dialog.openAdd, remove: dialog.confirmDelete })

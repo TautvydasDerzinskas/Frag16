@@ -13,7 +13,12 @@ export type EngineEvent =
   /** The engine got a file from the server itself (one the manifest didn't list). */
   | { kind: "downloaded"; name: string }
   /** The server turned the join down, for `reason` (its own words). See `Rejection` for `why`. */
-  | { kind: "rejected"; why: Rejection; reason: string };
+  | { kind: "rejected"; why: Rejection; reason: string }
+  /**
+   * A map change: the server tells the engine to reconnect, and the engine drops the connection (sending the server
+   * its disconnect, as when it leaves) and joins the next map at once. See engine/leaving.
+   */
+  | { kind: "reconnecting" };
 
 /**
  * Why a server turned a join down. `full`: no free slot. `busy`: too many players still joining from one address
@@ -56,6 +61,19 @@ export function describeRejection(why: Rejection, reason: string): string {
   return said ? `The server turned the join down: ${said}.` : "The server turned the join down.";
 }
 
+/**
+ * What to tell the player the server kicked them for. Xash3D FWGS prints the kick's message to the player as
+ * `You were kicked from the game with message: "…"`, or `You were kicked from the game` without one. Frag16 Server's
+ * plugins kick with whole sentences ("Kicked by Rookie."), shown as they are; ReGameDLL's idle kick says only
+ * "Player idle".
+ */
+function kickReason(message: string | undefined): string {
+  const said = message?.trim() ?? "";
+  if (!said) return "The server kicked you.";
+  if (/^player idle$/i.test(said)) return "The server kicked you for being idle.";
+  return /[.!?]$/.test(said) ? said : `${said}.`;
+}
+
 export function classify(raw: string): EngineEvent | undefined {
   const line = strip(raw);
   if (/^(Host_Error|Fatal Error|Sys_Error)\b/i.test(line))
@@ -72,6 +90,9 @@ export function classify(raw: string): EngineEvent | undefined {
   // The server went quiet for cl_timeout seconds: the engine drops the connection and opens its console over the game.
   if (/^Server connection timed out\b/i.test(line))
     return { kind: "disconnected", reason: "The server stopped answering." };
+  const kicked = /^You were kicked from the game(?: with message: "(.*)")?\s*$/i.exec(line);
+  if (kicked) return { kind: "disconnected", reason: kickReason(kicked[1]) };
+  if (/^reconnecting\.\.\.$/i.test(line)) return { kind: "reconnecting" };
   if (/^Disconnected\b|^Server disconnected|^Dropped\b|connection refused|You have been (kicked|banned)/i.test(line)) {
     return { kind: "disconnected", reason: line };
   }

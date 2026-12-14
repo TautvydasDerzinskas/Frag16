@@ -16,6 +16,8 @@ const fake = vi.hoisted(() => ({
   files: new Map<string, number>(),
   downloaded: [] as string[],
   quit: 0,
+  /** Sends a packet from the engine, as its network layer does. */
+  sendto: (_packet: { data: Int8Array }) => {},
 }));
 
 const engine = {
@@ -45,8 +47,12 @@ vi.mock("./engine/boot", async (original) => ({
     return { engine, runtime: undefined, frames: {} };
   },
 }));
-// The network layer only carries packets, and there are none here.
-vi.mock("./engine/net", () => ({ GameNet: function GameNet() {} }));
+// The network layer only carries packets: the engine's go out through the join's sender.
+vi.mock("./engine/net", () => ({
+  GameNet: function GameNet(sender: { sendto: (packet: { data: Int8Array }) => void }) {
+    fake.sendto = sender.sendto;
+  },
+}));
 vi.mock("./content/store", () => ({
   openStore: async () => ({ hashes: async () => new Set(), get: async () => undefined, put: async () => {} }),
   keepOnDevice: async () => true,
@@ -102,6 +108,10 @@ const connects = () => fake.commands.filter((c) => c.startsWith("connect "));
 beforeEach(() => {
   Object.assign(fake, { boots: 0, connects: 0, commands: [], files: new Map(), downloaded: [], quit: 0 });
   vi.stubGlobal("window", { alert: () => {}, devicePixelRatio: 1, addEventListener: () => {} });
+  // The page's frames, each long enough for the engine's grace after it leaves (engine/leaving).
+  vi.stubGlobal("requestAnimationFrame", (callback: (now: number) => void) =>
+    setTimeout(() => callback(performance.now() + 1000), 0),
+  );
   vi.stubGlobal("fetch", async (url: string) => {
     const map = new URL(url, "http://play/").searchParams.get("map") ?? "";
     return new Response(JSON.stringify(manifest(map)));
@@ -242,5 +252,66 @@ describe("the game's own HUD", () => {
     Object.assign(canvas, { clientWidth: 1280, clientHeight: 720 });
     resize();
     expect(fake.commands.at(-1)).toBe("hud_scale 2");
+  });
+});
+
+describe("a match ending", () => {
+  /** A netchan packet's header, then the engine's disconnect (engine/leaving), as it sends it when it leaves. */
+  const disconnect = {
+    data: Int8Array.from([1, 0, 0, 0, 1, 0, 0, 0, 125, 105, 3, ...new TextEncoder().encode("disconnect"), 0]),
+  };
+  const leave = () => [1, 2, 3].forEach(() => fake.sendto(disconnect));
+  const frameEnds = () => new Promise<void>((resolve) => setTimeout(resolve, 5));
+
+  async function playing(signal = new AbortController().signal) {
+    fake.answers = () => IN;
+    const onEnd = vi.fn();
+    await joinServer({ ...options(), signal, onEnd });
+    return onEnd;
+  }
+
+  it("ends once, for the kick's reason, though the engine then sends its disconnect", async () => {
+    const onEnd = await playing();
+    fake.onLine('You were kicked from the game with message: "Player idle"');
+    leave();
+    await frameEnds();
+    expect(onEnd.mock.calls).toEqual([["The server kicked you for being idle."]]);
+  });
+
+  it("ends when the engine leaves without a line that says why", async () => {
+    const onEnd = await playing();
+    leave();
+    expect(onEnd).not.toHaveBeenCalled();
+    await frameEnds();
+    expect(onEnd.mock.calls).toEqual([["The connection to the server ended."]]);
+  });
+
+  it("carries on through a map change, where the engine says it is reconnecting", async () => {
+    const onEnd = await playing();
+    leave();
+    fake.onLine("reconnecting...");
+    await frameEnds();
+    expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  it("says nothing once the page has stopped the join, as on Leave server", async () => {
+    const stop = new AbortController();
+    const onEnd = await playing(stop.signal);
+    leave();
+    stop.abort();
+    await frameEnds();
+    expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  it("doesn't watch the joining engine's packets", async () => {
+    fake.answers = () => [];
+    const onEnd = vi.fn();
+    const join = joinServer({ ...options(), onEnd }).catch(() => {});
+    await frameEnds();
+    leave();
+    await frameEnds();
+    expect(onEnd).not.toHaveBeenCalled();
+    fake.onLine("Host_Error: stopped");
+    await join;
   });
 });

@@ -5,7 +5,7 @@ import { MODE_NAMES } from '../../shared/modes.ts'
 import type { FleetServer } from '../../shared/types.ts'
 import { $, $$, element, errorMessage, icon } from '../dom.ts'
 import { notify } from '../notify.ts'
-import { fleetApi, playPage, serverPage } from './api.ts'
+import { fleetApi, playLink, serverPage } from './api.ts'
 import { type ListData, server as serverNow } from './store.ts'
 import { addBlock, deleteBlock, detail, playersText, playTitle, serverToggle } from './view.ts'
 
@@ -163,7 +163,7 @@ function row(server: FleetServer, data: ListData): HTMLTableRowElement {
   if (data.play) {
     const play = link(
       'Play',
-      server.status === 'Online' ? playPage(server.id) : undefined,
+      server.status === 'Online' ? playLink(server.id) : undefined,
       'btn sm',
       `play-${server.id}`
     )

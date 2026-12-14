@@ -23,6 +23,7 @@ public plugin_init()
 	check_expect("invite codes are read loosely")
 	check_expect("the map vote's winner")
 	check_expect("role names")
+	check_expect("who is never kicked as idle")
 	check_expect("an invite code is saved hashed")
 	check_expect("a password admin is saved hashed")
 	check_expect("Frag16 Server removes an entry")
@@ -103,6 +104,12 @@ public plugin_cfg()
 	check_int("the map vote's winner", oa_vote_winner(none, 3) * 100 + oa_vote_winner(tie, 3) * 10 + oa_vote_winner(first, 3), -90)
 
 	check_int("role names", oa_role("Admin") * 1000 + oa_role("owner") * 100 + (oa_role("") + 2) * 10 + oa_role("boss") + 2, 2311)
+
+	// Everyone with a role idles and spectates as long as they like (checks/check_admin_idle.sma sees it in a game).
+	new idle[8]
+	for (new role = OA_NONE; role <= OA_OWNER; role++)
+		yes_no(idle, role, oa_never_idle(role))
+	check_string("who is never kicked as idle", idle, "Nyyy")
 
 	// oa_list's lines, packed with long map names: AMX Mod X cuts what passes 125 bytes, and a cut entry is a wrong map.
 	new packed[OA_LIST_LINE + 1], longest, lines = 1
