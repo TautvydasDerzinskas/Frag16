@@ -1,7 +1,7 @@
 ---
 title: Bots and game rules
 description: YaPB bots that fill empty slots and make room for people, and the game rules you can change without config files.
-order: 4
+order: 5
 ---
 
 ## Bots
