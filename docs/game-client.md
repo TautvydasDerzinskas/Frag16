@@ -44,8 +44,10 @@ manifest in `@frag16/protocol/maps` lists for it: our own renders of the 25 stoc
 docs/DEVELOPMENT.md), the same files as frag16.com's server list. It's cropped to fill the window (`object-fit:
 cover`) and fades in over 0.4 s once it has loaded, only where `prefers-reduced-motion` allows it; otherwise it
 appears at once. A scrim (scanlines, a dark ellipse behind the name and a gradient that deepens at the bottom) keeps
-the map's name and the progress strip readable on any picture. A map without a picture, a page that passes no
-`pictures` folder, or a picture that fails to load leaves today's dark field. The web app's dev pages serve the
+the map's name and the progress strip readable on any picture. A map without a picture, or a picture that fails to
+load, gets a survey grid instead (`design/radar-extras.html`, 1A), as the radar shows such a map: the name in outline
+and, under it, what kind of map its prefix says it is (`@frag16/protocol/mapKind`: "Bomb defusal" for `de_`); the
+site's server list draws such a map's thumbnail as a small grid in its kind's colour. The web app's dev pages serve the
 same files from `apps/site/public/maps` (`app/dev/maps`, `lib/game/devMaps.ts`).
 The setup window's backdrop and the loading screen are separate views; the second shows a picture the first already
 loaded without fading it in again (`mapArt.ts` remembers what the page has shown).
