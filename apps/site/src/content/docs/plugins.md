@@ -20,6 +20,7 @@ while the server is stopped. Each switch saves at once; start the server again t
 | GunGame | Off | Game mode: climb a ladder of 23 weapons; a knife kill on the last level wins. |
 | Welcome message | Off | Greets people in chat when they join. |
 | Server info | Off | Answers `/server` in chat with the map and player count. |
+| High ping kicker | Off | Warns players whose ping is above 200 ms, and kicks them if it stays there for 30 seconds. |
 
 ## Game modes
 
@@ -45,3 +46,12 @@ CSDM or GunGame.
 Start one while dead from `/votekick` in chat or `votekick` in the console. You need 5 kills, and may start one vote
 every 5 minutes. Your team's other players get 30 seconds to vote; it passes with 60% and at least 2 yes votes, so a
 team needs 3 people. The player is kept out for 5 minutes. Admins can't be voted off.
+
+## High ping kicker
+
+When it's on, each player's ping is checked every 10 seconds. Above 200 ms, they're warned in chat; if it stays above
+for 30 seconds, they're kicked, and everyone sees why. One check within the limit starts the count again. Admins and
+moderators are never kicked, and no one is checked in their first 30 seconds after joining or a map change. To change
+the limits on a running server, set `frag16_maxping`, `frag16_ping_checks` and `frag16_ping_interval` in its console.
+Packet loss has no limit until you set `frag16_maxloss` to a percentage; players losing more than that are then
+warned and kicked in the same way.
