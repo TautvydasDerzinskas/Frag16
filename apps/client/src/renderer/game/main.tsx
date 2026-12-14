@@ -1,13 +1,14 @@
 // The game page (game.html): the web app's game screen (apps/web GameScreen, every Frag16 overlay with it), joining the
 // server the launcher got ready, as the profile picked there (join.ts's ticket). Datagrams go over UDP from the main
-// process (transport.ts), and the game files come from this computer (store.ts). It opens in full screen
-// (fullscreen.ts); leaving goes back to the launcher, in its window.
+// process (transport.ts), and the game files come from this computer (store.ts), the engine's own downloads too
+// (downloads.ts). It opens in full screen (fullscreen.ts); leaving goes back to the launcher, in its window.
 import { createRoot } from "react-dom/client";
 import "@/app/globals.scss";
 import { GameScreen } from "@/components/game/GameScreen";
 import { pageFullscreen } from "@/lib/game/fullscreen";
 import { memoryStorage, openProfileBook } from "@/lib/game/setup/profileBook";
 import { touchesProfiles } from "@/lib/game/setup/profileStore";
+import { contentReader, downloadSocket } from "../downloads";
 import { openInFullscreen } from "../fullscreen";
 import { leaveNote, passLink, readTicket } from "../join";
 import { PICTURES } from "../pictures";
@@ -32,6 +33,11 @@ else {
   const { address, contentBase, profile, password, server } = ticket;
   document.title = `${server.name} · Frag16`;
   void openInFullscreen(api.game, pageFullscreen());
+  // The engine's own downloads come from this computer (downloads.ts). Its class stands in for the browser's: SOCKFS
+  // asks only for what DownloadSocket has.
+  window.WebSocket = downloadSocket(
+    contentReader(window.fetch.bind(window), contentBase),
+  ) as unknown as typeof WebSocket;
   const book = openProfileBook({
     local: storage("localStorage") ?? memoryStorage(),
     session: session ?? memoryStorage(),
