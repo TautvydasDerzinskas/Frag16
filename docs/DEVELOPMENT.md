@@ -17,7 +17,7 @@ to do to fit in is tracked in `index-todo.html`. Rules for changing the code are
 | `packages/protocol` | Zod schemas and constants shared by everything: the registry's routes and payloads, the content manifest, player names. |
 | `packages/theme` | The Retro Panel theme in SCSS (tokens, mixins, primitives, the app shell), and the festive logo (`src/festive`): the days, their drawings and the card, shared by Frag16 Server and the site. |
 | `tools/dev-content`, `tools/dev-bridge` | Development-only file server, game server launcher and WebSocket-to-UDP bridge for the web client. |
-| `tools/map-pictures` | Renders the stock maps' pictures for the server list and the loading screen from a game folder (below). |
+| `tools/map-pictures` | Renders the maps' pictures for the server list, the loading screen and the radar from a game folder (below). |
 | `scripts/setup.ts` | `npm run setup`: everything a fresh clone needs. |
 | `design/` | Theme, layout and logo option pages. |
 | `docs/` | Design notes, and the README's images in `docs/assets/readme`. |
@@ -176,6 +176,24 @@ The maps it draws are `STOCK_MAPS` in `packages/protocol/src/maps.ts`; the look 
 pictures it writes on their own, apart from code. Browsers keep the files, so pictures that change need new file names
 in the manifest. The play page's build copies the same files into its `maps/`
 folder, so Frag16 Server's Docker image serves them too.
+
+### Radar pictures
+
+The HUD's radar shows each map seen straight down with north up (`design/hud-radar-map.html`), from the same tool:
+the stock maps and Frag16's map pack, at 3 map units a pixel, drawn at twice that detail and averaged down, toned
+down so the radar's marks lead. Each map gets a JPEG of its colours (`<map>.radar.jpg`) and a PNG of where the map is
+(`<map>.radar-mask.png`), beside the other pictures, and its place in the map goes into
+`packages/protocol/src/radarPlacements.ts`, which the tool writes (keeping the maps it didn't draw).
+
+```sh
+npm run map-radar -- "/path/to/Half-Life" --pack /path/to/frag16-maps     # every stock map and every map in the pack
+npm run map-radar -- "/path/to/Half-Life" --pack /path/to/frag16-maps --map de_dust2   # one map (repeat --map)
+```
+
+`--pack` is the folder holding the pack's `cstrike/`. The look is `RADAR_LOOK` in
+`tools/map-pictures/src/radar.ts`; `RADAR_TWEAKS` there leaves out what would hide a map's play area from above
+(a roof, a sheet over it, a texture on tops no player sees). The 51 maps come to about 13 MB. Look at every picture
+before committing it, and commit them on their own, apart from code.
 
 ## The festive logo
 

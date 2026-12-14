@@ -8,6 +8,9 @@ import { dot, type Vec3 } from "./vector";
 /** Linear RGB per pixel (1 is the texture's own colour; lightmaps can brighten past it), and which pixels were drawn. */
 export type Frame = { width: number; height: number; color: Float32Array; covered: Uint8Array };
 
+/** A part of the view: [left, top, right, bottom] in map units across it, as viewBounds gives. */
+export type Window = readonly [number, number, number, number];
+
 /** What a face with no texture found shows. */
 const UNTEXTURED = 0.55;
 
@@ -15,7 +18,7 @@ const UNTEXTURED = 0.55;
 export const brighten = (light: number): number => Math.min(1.6, Math.pow(light, 0.6) * 1.35);
 
 /** Where the camera sees the level, with a margin: [left, top, right, bottom] in map units across the view. */
-export function viewBounds(faces: readonly Face[], camera: Camera, margin = 0.02): [number, number, number, number] {
+export function viewBounds(faces: readonly Face[], camera: Camera, margin = 0.02): Window {
   let x0 = Infinity;
   let x1 = -Infinity;
   let y0 = Infinity;
@@ -101,9 +104,18 @@ function shade(
   return true;
 }
 
-/** The level as `camera` sees it, `width` pixels across and as tall as the view needs. */
-export function rasterize(level: Level, textures: ReadonlyMap<string, Texture>, camera: Camera, width: number): Frame {
-  const [left, top, right, bottom] = viewBounds(level.faces, camera);
+/**
+ * The level as `camera` sees it, `width` pixels across and as tall as the view needs: all of it, or only `window`
+ * (a picture drawn in tiles).
+ */
+export function rasterize(
+  level: Level,
+  textures: ReadonlyMap<string, Texture>,
+  camera: Camera,
+  width: number,
+  window: Window = viewBounds(level.faces, camera),
+): Frame {
+  const [left, top, right, bottom] = window;
   const scale = width / (right - left);
   const height = Math.max(1, Math.ceil((bottom - top) * scale));
   const color = new Float32Array(width * height * 3);

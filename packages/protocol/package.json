@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./maps": "./src/maps.ts"
+    "./maps": "./src/maps.ts",
+    "./radar": "./src/radar.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
