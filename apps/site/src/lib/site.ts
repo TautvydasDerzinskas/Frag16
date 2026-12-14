@@ -7,8 +7,6 @@ export const COFFEE = "https://buymeacoffee.com/TautvydasDerzinskas";
 export const IMAGE = "ghcr.io/tautvydasderzinskas/frag16-server";
 /** Another way to join: a Xash3D FWGS client with CS16Client, and the player's own game files. */
 export const XASH_CLIENT = "https://github.com/FWGS/cs16-client#installation";
-/** The servers page's name for it, until its Join panel offers Frag16's game client. */
-export const CLIENT = XASH_CLIENT;
 
 /** The registry's list (`REGISTRY_PATH` in @frag16/protocol), written out so the pages don't bundle Zod. */
 export const LIST_PATH = "/api/servers";

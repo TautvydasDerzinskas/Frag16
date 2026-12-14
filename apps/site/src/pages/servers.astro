@@ -1,20 +1,22 @@
 ---
 // The internet servers that frag16.com checks, like the game's own server browser. The page is static; its script
-// fills the table from /api/servers and keeps it fresh.
+// fills the table from /api/servers and keeps it fresh. Each row ends with Play (design/site-play-downloads.html, 1A).
 import ModeIcons from "../components/ModeIcons.astro";
+import PlayIcons from "../components/PlayIcons.astro";
 import Site from "../layouts/Site.astro";
 import { SORTS, type SortKey } from "../lib/servers";
-import { CLIENT } from "../lib/site";
+import { CLIENT_APPS, XASH_CLIENT } from "../lib/site";
 import css from "../styles/servers.module.scss";
 
 // The columns that sort when their header is clicked (design/server-list-modes.html, A), and the rest.
-const columns: { label: string; sort?: SortKey; className?: string }[] = [
+const columns: { label: string; sort?: SortKey; className?: string; hidden?: boolean }[] = [
   { label: "Server", sort: "name" },
   { label: "Mode", sort: "mode" },
   { label: "Players", sort: "players" },
   { label: "Map", sort: "map" },
   { label: "Address" },
   { label: "Version", className: css.version },
+  { label: "Play", className: css.play, hidden: true },
 ];
 ---
 
@@ -53,13 +55,15 @@ const columns: { label: string; sort?: SortKey; className?: string }[] = [
         <thead>
           <tr>
             {
-              columns.map(({ label, sort, className }) => (
+              columns.map(({ label, sort, className, hidden }) => (
                 <th scope="col" class={className} data-column={sort}>
                   {sort ? (
                     <button type="button" class={css.sort} data-sort-by={sort}>
                       {label}
                       <span class={css.arrow} aria-hidden="true" />
                     </button>
+                  ) : hidden ? (
+                    <span class="sr-only">{label}</span>
                   ) : (
                     label
                   )}
@@ -82,9 +86,22 @@ const columns: { label: string; sort?: SortKey; className?: string }[] = [
       <div class="panel-head"><h2>Join a server</h2></div>
       <div class="panel-body prose">
         <p>
-          Use a <a href={CLIENT}>Xash3D FWGS client with CS16Client</a> and your own Counter-Strike 1.6 game files.
-          Copy an address, then type <code>connect</code> and the address in the game's console. Steam's Counter-Strike
-          1.6 can't join Xash3D servers. Playing from this site in the browser is coming.
+          Press <b>Play</b> on a server, then <b>Play on downloaded client</b>: Frag16's game client opens and joins it.
+          It gets the game files from Steam on its first run, so there's nothing else to set up.
+        </p>
+        <p class={css.get}>
+          {
+            CLIENT_APPS.map((download) => (
+              <a class="button small" href={download.href} aria-label={`Download Frag16's game client for ${download.os}, ${download.detail}`}>
+                ⤓ {download.os}
+              </a>
+            ))
+          }
+        </p>
+        <p>
+          Playing from this site in the browser is coming. Any <a href={XASH_CLIENT}>Xash3D FWGS client with
+          CS16Client</a> joins too: <b>Copy</b> the address and type <code>connect</code> and the address in its console.
+          Steam's Counter-Strike 1.6 can't join Xash3D servers. <a href="/docs/client/">More about the client</a>.
         </p>
       </div>
     </div>
@@ -102,6 +119,7 @@ const columns: { label: string; sort?: SortKey; className?: string }[] = [
 
   <span slot="status" data-live>Loading servers…</span>
   <ModeIcons />
+  <PlayIcons />
 </Site>
 
 <script>

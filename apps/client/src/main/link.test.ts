@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { linkInArgs, linkTo, parseAddress, parseLink, resolveAddress, validHost } from "./link";
+import { formatAddress, linkInArgs, linkTo, parseAddress, parseLink, resolveAddress, validHost } from "./link";
+import { clientLink } from "../../../site/src/lib/site";
 
 describe("frag16:// links", () => {
   it("name a server by IPv4 address and port", () => {
@@ -83,5 +84,14 @@ describe("frag16:// links", () => {
     await expect(resolveAddress({ host: "gone.example.com", port: 1 }, fails)).rejects.toThrow(
       "Couldn't find the server gone.example.com.",
     );
+  });
+});
+
+describe("frag16.com's Play on downloaded client", () => {
+  it("opens the server the list names, its address and port read back as they were", () => {
+    for (const address of ["203.0.113.7:27015", "play.example.com:27016"]) {
+      const server = parseLink(clientLink(address));
+      expect(server && formatAddress(server)).toBe(address);
+    }
   });
 });
