@@ -1,4 +1,5 @@
 // Types shared by the main process, the preload bridge and the renderer.
+import type { GameMode } from './modes.ts'
 import type { ShownRelease } from './releases.ts'
 
 export type AmxxSettings = { enabled: boolean; plugins: string[] }
@@ -243,6 +244,61 @@ export const channels = [
   'adminAction',
   'clear',
   'copy',
+  'checkUpdates',
+  'seenUpdates'
+] as const
+
+/** One server on the Docker page's list of the servers its container runs. */
+export type FleetServer = {
+  id: number
+  name: string
+  mode: GameMode
+  map: string
+  port: number
+  slots: number
+  status: ServerStatus
+  /** Players, bots among them, while it's online. */
+  players: number
+  bots: number
+  /** Why it failed, when it did. */
+  error?: string
+  /** On frag16.com's list now. */
+  listed: boolean
+  /** Its engine and the game data are in place, so it can start. */
+  ready: boolean
+}
+
+/** The Docker page's list: every server the container runs, and what they share. */
+export type Fleet = {
+  servers: FleetServer[]
+  /** The most servers one container runs. */
+  max: number
+  /** The page's own port, which no server may take. */
+  webPort: number
+  /** The port a new server gets unless the host types another, or null when none is free. */
+  nextPort: number | null
+  gameData: GameData
+  /** Where the game data is, for every server. */
+  folder: string
+  updates: Updates
+}
+
+/** What the host chooses for a server on the list: its name, mode, port and player slots. */
+export type ServerDraft = { name: string; mode: GameMode; port: number; slots: number }
+/** A new server, with the server whose rules, bots and maps it starts from, or null for the defaults. */
+export type NewServer = ServerDraft & { from: number | null }
+/** New choices for the server with this id. */
+export type ServerEdit = ServerDraft & { id: number }
+
+/** The calls the Docker page's list makes, at /api/<name>; a server's own page makes `channels` under its path. */
+export const fleetChannels = [
+  'servers',
+  'addServer',
+  'editServer',
+  'removeServer',
+  'startServer',
+  'stopServer',
+  'downloadGame',
   'checkUpdates',
   'seenUpdates'
 ] as const

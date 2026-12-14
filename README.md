@@ -74,8 +74,8 @@ No game files? The Docker image downloads them for you.
 
 ## Host with Docker
 
-Everything runs in **one container**: the game server (Xash3D FWGS with ReGameDLL, Metamod-P, AMX Mod X and YaPB
-bots), the control page and the browser play page. There's no database or second service to set up.
+Everything runs in **one container**: up to 8 game servers (Xash3D FWGS with ReGameDLL, Metamod-P, AMX Mod X and
+YaPB bots), the control page and the browser play page. There's no database or second service to set up.
 
 **You need** an x64 (amd64) machine with Docker and about 2 GB of free disk. Linux is the supported host: a home
 server or a small VPS is plenty. Docker Desktop on Windows and Intel Macs runs it too; Apple Silicon Macs can only
@@ -90,9 +90,9 @@ emulate it, so use the desktop app there.
        container_name: frag16-server
        restart: unless-stopped
        ports:
-         - "8080:8080"       # the control page: keep it private (see below)
-         - "27015:27015/udp" # the game server
-         - "27015:27015/tcp" # frag16.com's check that a listed server is reachable
+         - "8080:8080"                   # the control page: keep it private (see below)
+         - "27015-27022:27015-27022/udp" # the game servers, a port each
+         - "27015-27022:27015-27022/tcp" # frag16.com's check that a listed server is reachable
        volumes:
          - frag16-server:/data
    volumes:
@@ -104,52 +104,69 @@ emulate it, so use the desktop app there.
 
    ```sh
    docker run -d --name frag16-server --restart unless-stopped \
-     -p 8080:8080 -p 27015:27015/udp -p 27015:27015/tcp -v frag16-server:/data \
+     -p 8080:8080 -p 27015-27022:27015-27022/udp -p 27015-27022:27015-27022/tcp -v frag16-server:/data \
      ghcr.io/tautvydasderzinskas/frag16-server:latest
    ```
 
    </details>
 
-2. **Open the page** at `http://<the machine's address>:8080/`. On the first run it offers to download the game
-   data from Steam (anonymously, about 800 MB) into the volume. If you already have the game files, mount the
-   folder holding `valve/` and `cstrike/` at `/data/game` instead (`/path/to/Half-Life:/data/game:ro`).
-3. **Start the server** from the page: pick a map, a game mode, plugins and bots, then press **Start**. Players on
-   your own network can join straight away.
-4. **Play from the browser.** While the server is online, **Play** in the page's header opens the game in a new tab
-   (`/play/`) and joins your server. The first join downloads about 150 MB of game files from the container. The
-   browser keeps them for next time when the page is on `localhost` or HTTPS; over plain HTTP on another address it
-   downloads them again on each join.
+2. **Open the page** at `http://<the machine's address>:8080/`. It lists the container's servers: one to start
+   with. On the first run it offers to download the game data from Steam (anonymously, about 800 MB) into the
+   volume. If you already have the game files, mount the folder holding `valve/` and `cstrike/` at `/data/game`
+   instead (`/path/to/Half-Life:/data/game:ro`).
+3. **Start the server**: **Open** it from the list, pick a map, a game mode, plugins and bots, then press
+   **Start**. Players on your own network can join straight away.
+4. **Play from the browser.** While a server is online, **Play** on its row, or in its page's header, opens the
+   game in a new tab (`/servers/1/play/` for the first) and joins that server. The first join downloads about
+   150 MB of game files from the container. The browser keeps them for next time when the page is on `localhost` or
+   HTTPS; over plain HTTP on another address it downloads them again on each join.
+
+### Run several servers
+
+One container runs up to 8 servers, say a Classic, a War3FT and a Zombie Plague one, all on the same page.
+**Add a server** on the list: choose its mode, name, port and players, and whether its rules, bots and maps start
+from the mode's defaults or from a server you already have. Each server needs a port of its own; the page checks as
+you type that no other server (and not the page) has it, and offers the next free one.
+
+The setup above publishes 27015 to 27022, a port for each of the 8. Docker passes on only the ports it published
+when the container started, so a server on any other port needs that port published too: the list's **Ports to
+publish** gives the lines for every server you have, then `docker compose up -d` recreates the container. The
+servers share the game data and the version check; each keeps its own settings, maps, plugins, admins and console,
+the first where it always was in the volume and the others under `/data/servers/<number>/`.
 
 ### Make it public
 
-Your server stays on your own network until you let the game port through. To let players on the internet in,
-open **only the game port, 27015, for UDP and TCP**. Players join over UDP; frag16.com checks over TCP that the
-server answers before it lists it.
+Your servers stay on your own network until you let their game ports through. To let players on the internet in,
+open **only the game ports, 27015 to 27022 (or just those your servers use), for UDP and TCP**. Players join over
+UDP; frag16.com checks over TCP that a server answers before it lists it.
 
-1. **Publish it from the container.** The setup above already does (`27015:27015/udp` and `27015:27015/tcp`). Use
-   the same number on both sides.
-2. **Allow it through the machine's firewall**, for example `sudo ufw allow 27015` on Ubuntu (UDP and TCP).
-3. **Forward it at your router**: port 27015, UDP and TCP, to the machine's address on your network. On a VPS
-   there's no router; check your provider's firewall rules instead.
-4. **Get listed.** The server shows up on [frag16.com's server list](https://frag16.com/servers) and in Xash3D's
-   internet server list (its master servers) unless you set `FRAG16_LISTED=0`. frag16.com lists it only once it
-   answers from the internet, checks it again every few minutes, and drops it when it stops; the control page says
-   whether it's listed, or why not. Unlisted, friends still join by address.
+1. **Publish them from the container.** The setup above already does (`27015-27022:27015-27022/udp` and
+   `27015-27022:27015-27022/tcp`). Use the same numbers on both sides.
+2. **Allow them through the machine's firewall**, for example `sudo ufw allow 27015:27022/udp` and
+   `sudo ufw allow 27015:27022/tcp` on Ubuntu.
+3. **Forward them at your router**: ports 27015 to 27022, UDP and TCP, to the machine's address on your network. On
+   a VPS there's no router; check your provider's firewall rules instead.
+4. **Get listed.** Each server shows up on [frag16.com's server list](https://frag16.com/servers) and in Xash3D's
+   internet server list (its master servers) unless you set `FRAG16_LISTED=0`. frag16.com lists one only once it
+   answers from the internet, checks it again every few minutes, and drops it when it stops; the list and the
+   server's page say whether it's listed, or why not. Unlisted, friends still join by address.
 5. **Join from anywhere** with a [Xash3D FWGS client with CS16Client](https://github.com/FWGS/cs16-client#installation):
-   `connect <your public IP>:27015` in its console. Steam's Counter-Strike 1.6 can't join Xash3D servers.
+   `connect <your public IP>:27015` in its console, with the server's own port. Steam's Counter-Strike 1.6 can't
+   join Xash3D servers.
 
 Never forward port 8080: that's the control page. If your router's WAN address differs from your public IP, your
-provider uses carrier-grade NAT and port forwarding can't reach you; a small VPS works instead. To run on another
-port, change **UDP port** in the page's Settings and publish that number (`27016:27016/udp` and `27016:27016/tcp`).
+provider uses carrier-grade NAT and port forwarding can't reach you; a small VPS works instead. A server on a port
+outside 27015 to 27022 needs that port published, allowed and forwarded too, on UDP and TCP.
 
 ### Keep the control page private
 
-The control page has no sign-in yet: anyone who can open port 8080 can start, stop and reconfigure the server, type
+The control page has no sign-in yet: anyone who can open port 8080 can add, start, stop and reconfigure servers, type
 console commands and play from the browser. Publish it only to a network you trust, or bind it to the machine
 (`"127.0.0.1:8080:8080"`) and reach it through an SSH tunnel (`ssh -L 8080:localhost:8080 you@server`).
 
 Behind a reverse proxy (nginx, Caddy, Traefik), proxy to port 8080 and pass WebSocket upgrades through, since browser
-play uses a WebSocket at `/play/socket`. HTTPS on the proxy also lets the browser keep the game files between joins.
+play uses a WebSocket at each server's `/servers/<number>/play/socket`. HTTPS on the proxy also lets the browser keep
+the game files between joins.
 
 ### Updating and settings
 
@@ -163,7 +180,7 @@ up to keep them. `latest` is always the newest release, and each release is also
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `FRAG16_LISTED` | listed | `0` keeps the server off frag16.com's list and Xash3D's master servers |
+| `FRAG16_LISTED` | listed | `0` keeps every server off frag16.com's list and Xash3D's master servers |
 | `FRAG16_REGISTRY` | frag16.com | `0` keeps a listed server off frag16.com's list only |
 | `FRAG16_GAME_DATA` | unset | `steam` downloads missing game data at start, for hosts that never open the page |
 | `FRAG16_WEB_PORT` | `8080` | The control page's TCP port inside the container |

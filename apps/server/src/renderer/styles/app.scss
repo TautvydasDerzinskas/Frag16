@@ -11,6 +11,7 @@
 @use 'panels';
 @use 'toast';
 @use 'updates';
+@use 'list';
 @use 'web';
 
 @layer tokens, base, components, shell;

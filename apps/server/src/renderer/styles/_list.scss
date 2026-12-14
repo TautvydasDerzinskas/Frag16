@@ -1,0 +1,705 @@
+// The Docker page's list of servers (design/multi-server.html, option A; src/renderer/list/): a table of servers, the
+// dock with what they share, the add and edit window and the delete check. Then the way back to it from a server's
+// page. On a phone each row is a card, the dock follows the list, and the window fills the screen.
+@use '@frag16/theme/scss' as theme;
+
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Each mode's colour, as frag16.com marks it.
+[data-mode='classic'] {
+  --mc: var(--team-ct);
+}
+
+[data-mode='war3'] {
+  --mc: var(--war3);
+}
+
+[data-mode='zombie'] {
+  --mc: var(--zombie);
+}
+
+svg.mi {
+  width: 14px;
+  height: 14px;
+  stroke: none;
+}
+
+// A server's page: All servers leads the title bar.
+.titlebar .all-servers {
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  @include theme.narrow {
+    width: 40px;
+    padding: 0;
+
+    span {
+      @include visually-hidden;
+    }
+  }
+}
+
+// Beside the way back, the address, Play and the bell, a phone's title bar keeps the brand to one line.
+@include theme.narrow {
+  .titlebar:has(.all-servers:not([hidden])) .brand small {
+    display: none;
+  }
+}
+
+.list {
+  .titlebar .add-icon {
+    display: none;
+  }
+
+  .tabs .count {
+    padding: 0 4px;
+    font: bold 10.5px/13px var(--ui);
+    background: var(--bg);
+    color: var(--text-2);
+  }
+}
+
+.servers {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  background: var(--row);
+
+  > .hdr {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  // On a wide page the tab above says it already; a phone has no tab.
+  @container main (width >= 560px) {
+    > .hdr {
+      display: none;
+    }
+  }
+}
+
+table.fleet {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 22px;
+    padding: 0 8px;
+    text-align: start;
+    font-weight: normal;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--bg);
+    border-bottom: 1px solid var(--lo);
+
+    &:nth-child(2) {
+      width: 104px;
+    }
+
+    &:nth-child(3) {
+      width: 70px;
+    }
+
+    &:nth-child(4) {
+      width: 62px;
+    }
+
+    &:last-child {
+      width: 212px;
+    }
+  }
+
+  td {
+    height: 46px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--bg);
+    vertical-align: middle;
+    @include theme.ellipsis;
+  }
+
+  tr:hover td {
+    background: var(--row-hover);
+  }
+
+  // The mode's colour down the row's edge.
+  .who {
+    box-shadow: inset 3px 0 0 var(--mc, transparent);
+
+    b {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--bright);
+      font-size: 12.5px;
+    }
+
+    .name {
+      @include theme.ellipsis;
+    }
+
+    small {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--muted);
+      overflow: hidden;
+    }
+
+    .why {
+      color: var(--bad-text);
+      @include theme.ellipsis;
+    }
+  }
+
+  .lamp.dot {
+    gap: 0;
+  }
+
+  .mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .num {
+    text-align: end;
+  }
+
+  .players .muted {
+    font-size: 11px;
+  }
+
+  .map.muted {
+    font-weight: normal;
+  }
+
+  .ac {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+
+    svg {
+      width: 11px;
+      height: 11px;
+    }
+  }
+
+  .btn.stop:not(:disabled) {
+    color: var(--bad-text);
+  }
+
+  .btn.start:not(:disabled) {
+    color: var(--good-text);
+  }
+
+  .btn.more {
+    width: 22px;
+    padding: 0;
+  }
+
+  a.btn[aria-disabled='true'] {
+    color: var(--muted);
+    cursor: default;
+  }
+}
+
+.add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  font-size: 11.5px;
+
+  svg {
+    width: 11px;
+    height: 11px;
+  }
+}
+
+.btn.dash {
+  background: transparent;
+  border: 1px dashed var(--hi);
+  color: var(--text-2);
+
+  &:disabled {
+    color: var(--dim);
+    border-color: var(--dim);
+  }
+}
+
+.btn.danger:not(:disabled) {
+  color: var(--bad-text);
+}
+
+// The menu under a row's ⋯ button: the theme's menu (panels), with icons.
+#serverMenu {
+  min-inline-size: 200px;
+
+  .item {
+    justify-content: flex-start;
+    gap: 7px;
+
+    svg {
+      width: 13px;
+      height: 13px;
+      flex: none;
+    }
+  }
+
+  .label {
+    flex: 1;
+  }
+
+  .now {
+    font-size: 10.5px;
+  }
+
+  hr {
+    margin: 3px 2px;
+    border: 0;
+    border-top: 1px solid var(--lo);
+    border-bottom: 1px solid var(--inner-hi);
+  }
+}
+
+// The dock: what the servers share.
+.list .dock {
+  #addServer {
+    height: 30px;
+    font-size: 13px;
+  }
+
+  .hdr .btn.sm {
+    height: 17px;
+
+    svg {
+      width: 11px;
+      height: 11px;
+    }
+  }
+
+  .line {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin: 0;
+    color: var(--text-2);
+
+    .lp {
+      margin-top: 4px;
+    }
+  }
+
+  .game-data[data-tone='missing'] .lp {
+    background: var(--bad);
+    box-shadow: 0 0 6px var(--bad);
+  }
+
+  .game-data .btn {
+    align-self: flex-start;
+  }
+
+  .cmd {
+    margin: 0;
+    padding: 6px 8px;
+    background: var(--console);
+    color: var(--console-text);
+    font: 10px/1.5 var(--mono);
+    white-space: pre;
+    overflow-x: auto;
+    user-select: text;
+  }
+}
+
+.small {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+
+  &[data-tone='warn'] {
+    color: var(--warn);
+  }
+}
+
+// The add and edit window, and the delete check: the theme's window as a modal dialog.
+.server-window,
+.confirm-window {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: var(--drop);
+  overflow: auto;
+
+  // The theme's window is a flex box, which would show a closed dialog.
+  &:not([open]) {
+    display: none;
+  }
+
+  &::backdrop {
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+  }
+
+  .win-title {
+    height: 24px;
+    padding-inline-end: 3px;
+
+    .close {
+      width: 20px;
+      height: 18px;
+      margin-inline-start: auto;
+      padding: 0;
+
+      svg {
+        width: 11px;
+        height: 11px;
+      }
+    }
+  }
+
+  .win-body {
+    gap: 8px;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .win-foot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--lo);
+
+    .sp {
+      flex: 1;
+    }
+  }
+}
+
+.confirm-window {
+  width: min(400px, calc(100vw - 32px));
+}
+
+.server-window {
+  .fields {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 9px 12px;
+    align-items: start;
+    align-content: start;
+    padding: 12px;
+
+    > label,
+    > .flabel {
+      padding-top: 3px;
+      color: var(--text-2);
+    }
+
+    > .field:not(.slots) {
+      width: 100%;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+      margin: 0;
+    }
+  }
+
+  .slots {
+    width: 96px;
+    font-weight: bold;
+  }
+
+  .note.lock {
+    color: var(--muted);
+  }
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+// A radio as a tile, in its mode's colour once chosen. The radio itself covers the tile, unseen, for the keyboard.
+.mode-tile {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  padding: 7px 8px;
+  background: var(--row);
+  color: var(--text-2);
+  cursor: pointer;
+  @include theme.raised;
+
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  b {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--bright);
+  }
+
+  small {
+    font-size: 10.5px;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+
+  &:has(input:checked) {
+    background: color-mix(in srgb, var(--mc) 16%, var(--row));
+    border-color: var(--mc);
+    box-shadow: inset 0 0 0 1px var(--mc);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 1px dotted var(--accent-text);
+    outline-offset: -4px;
+  }
+
+  &:has(input:disabled) {
+    cursor: default;
+
+    &:not(:has(input:checked)) {
+      opacity: 0.55;
+    }
+  }
+}
+
+.port-field {
+  display: grid;
+  gap: 4px;
+}
+
+.port-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  .field {
+    width: 96px;
+    font-weight: bold;
+  }
+}
+
+#serverPort[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--bad);
+  color: var(--bad-text);
+}
+
+input[readonly].field {
+  color: var(--muted);
+}
+
+.port-check {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--good);
+
+  &[data-tone='warn'] {
+    color: var(--warn);
+  }
+
+  &[data-tone='bad'] {
+    color: var(--bad-text);
+  }
+
+  &[data-tone='lock'] {
+    color: var(--muted);
+  }
+}
+
+// A phone's page: each server a card with its buttons in a row of their own.
+@container main (width < 560px) {
+  table.fleet {
+    table-layout: auto;
+
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: grid;
+      gap: 8px;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        'who who who port'
+        'map players . .'
+        'acts acts acts acts';
+      gap: 6px 10px;
+      padding: 9px 9px 9px 12px;
+      background: var(--row);
+      box-shadow: inset 3px 0 0 var(--mc, transparent);
+    }
+
+    tr:hover td {
+      background: none;
+    }
+
+    td {
+      height: auto;
+      padding: 0;
+      border: 0;
+    }
+
+    .who {
+      grid-area: who;
+      box-shadow: none;
+
+      b {
+        font: bold 13.5px var(--title);
+      }
+    }
+
+    .port {
+      grid-area: port;
+      color: var(--muted);
+    }
+
+    .map {
+      grid-area: map;
+    }
+
+    .players {
+      grid-area: players;
+      text-align: start;
+    }
+
+    .acts {
+      grid-area: acts;
+    }
+
+    .ac {
+      > * {
+        flex: 1;
+      }
+
+      .more {
+        flex: none;
+        width: 40px;
+      }
+    }
+  }
+
+  .servers {
+    overflow: visible;
+    background: none;
+  }
+}
+
+@include theme.narrow {
+  .list {
+    .titlebar .add-icon {
+      display: inline-flex;
+      width: 40px;
+      padding: 0;
+    }
+
+    // One page, so no tab bar along the bottom; the dock's ports and game data follow the list.
+    .tabs {
+      display: none;
+    }
+
+    .app {
+      padding-block-end: 0;
+    }
+
+    // The list keeps its own height, so the dock follows straight after it.
+    .main {
+      flex: none;
+    }
+
+    .dock {
+      display: flex;
+
+      > .hdr,
+      > .pad {
+        display: flex;
+      }
+
+      > .card {
+        display: none;
+      }
+    }
+  }
+
+  .server-window {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+
+    form {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+    }
+
+    .win-title {
+      height: 44px;
+
+      .close {
+        width: 36px;
+        height: 36px;
+      }
+    }
+
+    .fields {
+      flex: 1;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+
+      > label,
+      > .flabel {
+        padding-top: 6px;
+      }
+    }
+
+    .mode-tile small,
+    .win-foot .small,
+    .win-foot .sp {
+      display: none;
+    }
+
+    .win-foot .btn {
+      flex: 1;
+      height: 44px;
+    }
+  }
+}

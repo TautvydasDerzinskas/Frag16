@@ -66,14 +66,36 @@ function stylesheet(): string {
 }
 
 /** The desktop page's markup, allowed to reach the server it came from (the browser's calls go there over HTTP), with
- * Frag16 Server's mark as the tab icon. */
+ * Frag16 Server's mark as the tab icon, laid out for the width of a phone it's opened on. */
 export function webPage(html: string): string {
   const page = html.replace("connect-src 'none'", "connect-src 'self'")
   if (page === html) throw Error("index.html's Content-Security-Policy has no connect-src 'none' to open.")
-  return page.replace('<title>', '<link rel="icon" href="mark.svg" type="image/svg+xml">\n  <title>')
+  return page
+    .replace(
+      '<meta http-equiv',
+      '<meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta http-equiv'
+    )
+    .replace('<title>', '<link rel="icon" href="mark.svg" type="image/svg+xml">\n  <title>')
 }
 
-/** The Docker image's web server (dist-web/web.cjs) and the page it serves (dist-web/web/). */
+/**
+ * The list page (list.html) with what it shares with a server's page: the blocks of index.html between
+ * `<!-- shared:name -->` and `<!-- /shared:name -->` (the icons and the updates drawer), each in place of the list's
+ * `<!-- shared:name -->`.
+ */
+export function listPage(list: string, index: string): string {
+  return list.replace(/<!-- shared:([a-z]+) -->/g, (_marker, name: string) => {
+    const start = `<!-- shared:${name} -->`
+    const end = `<!-- /shared:${name} -->`
+    const from = index.indexOf(start)
+    const to = index.indexOf(end)
+    if (from < 0 || to < from) throw Error(`index.html has no shared ${name} block for list.html.`)
+    return index.slice(from + start.length, to).trim()
+  })
+}
+
+/** The Docker image's web server (dist-web/web.cjs) and the pages it serves (dist-web/web/): the list of servers and
+ * each server's own. */
 export async function buildWeb(): Promise<void> {
   const out = from('dist-web')
   const page = path.join(out, 'web')
@@ -96,10 +118,23 @@ export async function buildWeb(): Promise<void> {
       entryPoints: [from('src/renderer/web.ts')],
       outfile: path.join(page, 'app.js')
     }),
+    build({
+      ...common,
+      platform: 'browser',
+      format: 'iife',
+      target: BROWSERS,
+      entryPoints: [from('src/renderer/list/main.ts')],
+      outfile: path.join(page, 'list.js')
+    }),
     festive(BROWSERS, path.join(page, 'festive.js'))
   ])
   fs.writeFileSync(path.join(page, 'app.css'), stylesheet())
-  fs.writeFileSync(path.join(page, 'index.html'), webPage(fs.readFileSync(from('src/renderer/index.html'), 'utf8')))
+  const index = fs.readFileSync(from('src/renderer/index.html'), 'utf8')
+  fs.writeFileSync(path.join(page, 'index.html'), webPage(index))
+  fs.writeFileSync(
+    path.join(page, 'list.html'),
+    listPage(fs.readFileSync(from('src/renderer/list.html'), 'utf8'), index)
+  )
   fs.copyFileSync(from('src/assets/mark.svg'), path.join(page, 'mark.svg'))
 }
 

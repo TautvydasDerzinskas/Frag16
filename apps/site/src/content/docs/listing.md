@@ -25,7 +25,7 @@ The control page shows how it went under the server's address: **Listed on frag1
 
 | Message | What to do |
 | --- | --- |
-| Not reachable from the internet at … Forward port 27015, TCP and UDP, to this server. | Forward the port at your router for both UDP and TCP, and allow it through the computer's firewall. Docker: publish `27015:27015/tcp` as well as `/udp`. |
+| Not reachable from the internet at … Forward port 27015, TCP and UDP, to this server. | Forward the port at your router for both UDP and TCP, and allow it through the computer's firewall. Docker: publish the port on TCP as well as UDP (`27015-27022:27015-27022/tcp` in the examples). |
 | Port … answered, but not as a Frag16 Server. | Another program is on that TCP port, or the router forwards it to another computer. |
 | TCP port … is in use, so frag16.com can't check this server. | Another program on this computer uses the TCP port. Close it, or change the server's port in Settings. |
 | Can't reach frag16.com right now | This computer couldn't reach frag16.com. The server tries again by itself. |

@@ -1,5 +1,5 @@
 // Renderer entry: loads the snapshot, wires each panel to the store, and keeps the clocks running.
-import { errorMessage } from './dom.ts'
+import { $, errorMessage } from './dom.ts'
 import { notify } from './notify.ts'
 import * as admins from './panels/admins.ts'
 import * as terminal from './panels/console.ts'
@@ -14,6 +14,7 @@ import * as statusbar from './panels/statusbar.ts'
 import * as updates from './panels/updates.ts'
 import * as store from './store.ts'
 import { initTabs } from './tabs.ts'
+import { pageTitle } from './view.ts'
 
 const api = window.frag16
 
@@ -32,6 +33,8 @@ function keepTime(): void {
 async function start(): Promise<void> {
   document.documentElement.classList.toggle('mac', api.mac)
   document.documentElement.classList.toggle('web', api.web)
+  // In a container every server's page sits under the list of them all, and its tab goes by the server's name.
+  $('#allServers').hidden = !api.web
   initTabs()
   const snapshot = await api.snapshot()
   store.apply(snapshot)
@@ -39,13 +42,22 @@ async function start(): Promise<void> {
   for (const panel of [dock, server, rotation, plugins, settings, setup]) panel.init(data)
   players.init()
   admins.init()
-  updates.init()
+  updates.init({
+    updates: () => store.current().updates,
+    check: () => api.checkUpdates(),
+    seen: () => api.seenUpdates(),
+    set: store.setUpdates
+  })
   terminal.init(snapshot.logs)
   for (const panel of [dock, server, players, rotation, plugins, settings, admins, statusbar, updates, setup])
     store.subscribe(panel.render)
   store.subscribe(({ state }) => {
     if (state.error) notify(state.error)
   })
+  if (api.web)
+    store.subscribe(({ settings }) => {
+      document.title = pageTitle(settings.name)
+    })
   store.apply(snapshot)
   api.onLog(terminal.append)
   api.onState(store.setState)

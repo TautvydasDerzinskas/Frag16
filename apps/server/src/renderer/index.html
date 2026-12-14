@@ -8,6 +8,7 @@
   <script defer src="app.js"></script>
 </head>
 <body>
+  <!-- shared:symbols -->
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
     <symbol id="i-plug" viewBox="0 0 24 24"><path d="M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></symbol>
@@ -34,10 +35,25 @@
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></symbol>
     <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><path d="M5 12h.5m6.25 0h.5m6.25 0h.5" stroke-width="3.5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></symbol>
+    <symbol id="i-dup" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13"/><path d="M15 5V3H3v12h2M14.5 11.5v6M11.5 14.5h6"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
+    <!-- The game modes, as frag16.com draws them (apps/site/src/components/ModeIcons.astro). -->
+    <symbol id="mode-classic" viewBox="0 0 16 16"><path fill="var(--team-t)" d="M8 1.5H2.5v6.2c0 3.1 2.2 5.4 5.5 6.8z"/><path fill="var(--team-ct)" d="M8 1.5h5.5v6.2c0 3.1-2.2 5.4-5.5 6.8z"/><path fill="var(--on-accent)" opacity=".45" d="M7.6 1.5h.8v13h-.8z"/></symbol>
+    <symbol id="mode-zombie" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="var(--zombie)" d="M3 4h2v5H3zM6 2h2v7H6zM9 3h2v6H9zM12 6h2v2h-1v2h-1zM3 8h9v3H3zM5 11h6v2H5z"/><path fill="var(--on-accent)" opacity=".3" d="M3 8h1v3H3zM6 8h1v1H6zM9 8h1v1H9z"/><path fill="var(--team-t)" opacity=".55" d="M1 13h14v2H1z"/></symbol>
+    <symbol id="mode-war3" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="var(--war3)" d="M7 1h2v1h1v8H6V2h1zM3 10h10v2H3zM7 12h2v2H7zM6 14h4v1H6z"/><path fill="var(--bright)" opacity=".6" d="M8 2h1v8H8z"/><path fill="var(--on-accent)" opacity=".3" d="M3 11h10v1H3z"/><path fill="var(--accent-text)" d="M13 1h1v1h-1zM12 2h3v1h-3zM13 3h1v1h-1z"/></symbol>
   </svg>
+  <!-- /shared:symbols -->
 
   <div class="app">
     <header class="titlebar">
+      <!-- In a container that runs several servers, the way back to their list (src/renderer/list.html). -->
+      <a class="btn all-servers" id="allServers" href="../../" hidden><svg><use href="#i-back"/></svg><span>All servers</span></a>
       <span class="logo"><span class="festive-host" id="brandMark"><img src="mark.svg" width="24" height="24" alt=""></span><span class="brand"><span>FRAG<b>16</b></span><small>Self-hosted Server</small></span></span>
       <span class="muted">Counter-Strike 1.6</span>
       <span class="sp"></span>
@@ -275,6 +291,7 @@
     </section>
   </div>
 
+  <!-- shared:updates -->
   <!-- The version check and What's new: a drawer over the dock, a bottom sheet on a phone (panels/updates.ts). -->
   <div class="updates-veil" id="updatesVeil" hidden></div>
   <section class="updates" id="updates" role="dialog" aria-labelledby="updatesTitle" tabindex="-1" hidden>
@@ -290,6 +307,7 @@
       <a class="lnk" id="allReleases" target="_blank" rel="noreferrer">All releases on GitHub<svg><use href="#i-ext"/></svg></a>
     </div>
   </section>
+  <!-- /shared:updates -->
 
   <div class="toast raised" id="toast" role="status" hidden></div>
 </body>

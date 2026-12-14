@@ -1,8 +1,9 @@
-// Runs the Docker image the way a host would and checks it end to end. It exposes the game port on UDP and TCP, and
-// SteamCMD runs. With no game data, the page offers the download and the server would be listed. With game data in
-// the volume (and unlisted, for a check), a server started from the page's API answers queries with AMX Mod X loaded,
-// the play page lists the map's files, serves the map pictures and its bridge reaches the server, the server stops
-// cleanly, and the container stops on SIGTERM. CI runs it on the image it built.
+// Runs the Docker image the way a host would and checks it end to end. It exposes the game ports on UDP and TCP, and
+// SteamCMD runs. With no game data, the list and the first server's page offer the download and the server would be
+// listed. With game data in the volume (and unlisted, for a check), a second server can be added beside the first on
+// a port of its own, and none on a port taken; the first, started from its page's API, answers queries with AMX Mod X
+// loaded, its play page lists the map's files, serves the map pictures and its bridge reaches the server, the server
+// stops cleanly, and the container stops on SIGTERM. CI runs it on the image it built.
 //   node tests/docker-smoke.ts <image> <folder holding valve and cstrike>
 import assert from 'node:assert/strict'
 import { execFile as execFileCallback } from 'node:child_process'
@@ -12,7 +13,8 @@ import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { parseInfo, query } from '../src/main/query.ts'
-import type { Snapshot } from '../src/shared/types.ts'
+import { PUBLISHED_PORTS } from '../src/shared/ports.ts'
+import type { Fleet, Snapshot } from '../src/shared/types.ts'
 
 const execFile = promisify(execFileCallback)
 const [image, game] = process.argv.slice(2)
@@ -32,9 +34,10 @@ async function until<T>(what: string, seconds: number, check: () => Promise<T | 
   throw Error(`Timed out after ${seconds} s waiting for ${what}.`)
 }
 
-/** Calls the page's API as a program would: no browser, so no cross-site headers. */
-async function call<T>(name: string, arg?: unknown): Promise<T> {
-  const response = await fetch(`http://127.0.0.1:${WEB}/api/${name}`, {
+/** Calls a page's API as a program would: no browser, so no cross-site headers. The first server's, unless `base`
+ * says the list's (`/`) or another server's. */
+async function call<T>(name: string, arg?: unknown, base = '/servers/1/'): Promise<T> {
+  const response = await fetch(`http://127.0.0.1:${WEB}${base}api/${name}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ arg })
@@ -46,7 +49,7 @@ async function call<T>(name: string, arg?: unknown): Promise<T> {
 
 /** The server's answer to a query sent through the play page's bridge, as the browser game's packets go. */
 async function queryThroughBridge(): Promise<Buffer> {
-  const socket = new WebSocket(`ws://127.0.0.1:${WEB}/play/socket`)
+  const socket = new WebSocket(`ws://127.0.0.1:${WEB}/servers/1/play/socket`)
   socket.binaryType = 'arraybuffer'
   try {
     return await new Promise<Buffer>((resolve, reject) => {
@@ -64,7 +67,7 @@ async function queryThroughBridge(): Promise<Buffer> {
 
 /** The play page, its content for the map being played, and its bridge to the server. */
 async function checkPlay(map: string): Promise<void> {
-  const play = `http://127.0.0.1:${WEB}/play/`
+  const play = `http://127.0.0.1:${WEB}/servers/1/play/`
   assert.match(await (await fetch(play)).text(), /play\.js/, 'the play page is in the image')
   const server = (await (await fetch(play + 'server.json')).json()) as { map: string }
   assert.equal(server.map, map)
@@ -126,7 +129,11 @@ async function container(name: string, data: string, env: string[], checks: () =
 async function main(): Promise<void> {
   // Players reach the game on UDP; frag16.com checks a listed server on TCP, on the same port number.
   const exposed = JSON.parse(await docker('inspect', '-f', '{{json .Config.ExposedPorts}}', image!)) as object
-  for (const port of ['8080/tcp', '27015/udp', '27015/tcp']) assert.ok(port in exposed, `the image exposes ${port}`)
+  // One port for each server the container may run.
+  for (let port = PUBLISHED_PORTS.first; port <= PUBLISHED_PORTS.last; port++)
+    for (const protocol of ['udp', 'tcp'])
+      assert.ok(`${port}/${protocol}` in exposed, `the image exposes ${port}/${protocol}`)
+  assert.ok('8080/tcp' in exposed, 'the image exposes the page')
 
   // SteamCMD is a 32-bit program: it runs only if the image has its libraries. The image build already updated it, but
   // each run still asks Steam for updates, which sometimes fails on the first try.
@@ -143,6 +150,14 @@ async function main(): Promise<void> {
   console.log('SteamCMD runs.')
 
   await container('frag16-server-smoke-empty', volume(false), [], async () => {
+    assert.match(await (await fetch(`http://127.0.0.1:${WEB}/`)).text(), /list\.js/, 'the list is the first page')
+    const fleet = await call<Fleet>('servers', undefined, '/')
+    assert.deepEqual(
+      fleet.servers.map(server => server.id),
+      [1],
+      'a new volume has one server'
+    )
+    assert.equal(fleet.servers[0]?.ready, false, 'it waits for the game data')
     const snapshot = await call<Snapshot>('snapshot')
     assert.deepEqual(snapshot.gameData, { found: false, steam: true, downloading: false })
     assert.equal(snapshot.installed, true, "the image's engine was copied into the volume")
@@ -156,6 +171,26 @@ async function main(): Promise<void> {
     assert.equal(snapshot.settings.listed, false)
     assert.equal(snapshot.gameData.found, true)
     assert.equal(snapshot.amxxAvailable, true)
+    await assert.rejects(
+      call('addServer', { name: 'Clash', mode: 'zombie', port: PORT, slots: 20, from: null }, '/'),
+      /uses 27015/
+    )
+    const added = await call<Fleet>(
+      'addServer',
+      { name: 'Zombies', mode: 'zombie', port: PORT + 1, slots: 20, from: null },
+      '/'
+    )
+    assert.deepEqual(
+      added.servers.map(({ id, mode, port, ready }) => ({ id, mode, port, ready })),
+      [
+        { id: 1, mode: 'classic', port: PORT, ready: true },
+        { id: 2, mode: 'zombie', port: PORT + 1, ready: true }
+      ],
+      "the second server has the image's engine and the shared game data"
+    )
+    assert.equal((await call<Snapshot>('snapshot', undefined, '/servers/2/')).settings.name, 'Zombies')
+    await call('removeServer', 2, '/')
+    console.log('A second server is added on a port of its own, and deleted.')
     await call('start')
     await until(
       'the server to come online',

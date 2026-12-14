@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "lib": ["ES2023", "DOM"] },
+  // The contract test runs the server app's registry, whose imports name their .ts files as Node's type stripping needs.
+  "compilerOptions": { "lib": ["ES2023", "DOM"], "allowImportingTsExtensions": true },
   "include": [
     "src/**/*.test.ts",
     "src/testing",

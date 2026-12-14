@@ -13,13 +13,14 @@ import {
 import * as admins from './admins.ts'
 import * as amxx from './amxx.ts'
 import { defaults, lanAddress, maps, saveSettings, validate } from './config.ts'
+import { NO_STEAM, type SharedGameData } from './game-data.ts'
 import { checkData, checkMaps, hasGameData, plan, saveAndRefresh } from './launch.ts'
 import { renameLegacyFiles } from './legacy.ts'
 import { createRegistry, statusOf } from './registry.ts'
 import { botsInstalled, install, installBots, installed } from './runtime.ts'
 import { Server } from './server.ts'
 import { downloadGame } from './steam.ts'
-import { createUpdates } from './updates.ts'
+import { createUpdates, type UpdateCheck } from './updates.ts'
 
 export type Host = {
   /** The engine folder, which Frag16 Server writes. */
@@ -47,6 +48,12 @@ export type Host = {
   install?: Install
   /** GitHub's list of Frag16 Server's releases, which the version check reads; undefined checks nothing. */
   releases?: string
+  /** A version check the host shares between servers, which it starts and stops. Without it the server runs its own. */
+  updates?: UpdateCheck
+  /** Game data the host shares between servers, with one download for all of them. */
+  gameData?: SharedGameData
+  /** Why another server keeps this one from taking `port`, when one does. */
+  portProblem?: (port: number) => string | undefined
 }
 
 export type Channel = (typeof channels)[number]
@@ -61,6 +68,14 @@ export async function changeOf(read: () => number, before: number, limit = 1500)
     await new Promise(resolve => setTimeout(resolve, 50))
   }
   return read() !== before
+}
+
+/** Why AMX Mod X settings can't run with this bundle, if they can't: it lacks AMX Mod X or a chosen plugin. */
+export function pluginProblem(bundle: string | null, { amxx: settings }: Pick<Settings, 'amxx'>): string | undefined {
+  if (!settings.enabled) return undefined
+  if (!amxx.available(bundle)) return 'AMX Mod X is unavailable in this build.'
+  const missing = amxx.unavailable(bundle, settings.plugins)
+  return missing && `${missing.name} is not in this build yet.`
 }
 
 export function createController(host: Host) {
@@ -87,15 +102,17 @@ export function createController(host: Host) {
     }
   })
   // The version check keeps GitHub's last answer beside the settings, and tells the window when it has a new one.
-  const updates = createUpdates({
-    file: path.join(path.dirname(file), 'updates.json'),
-    version: host.version ?? 'dev',
-    install: host.install ?? 'desktop',
-    url: host.releases,
-    changed: () => {
-      if (!closing) server.emit('refresh', snapshot())
-    }
-  })
+  const updates =
+    host.updates ??
+    createUpdates({
+      file: path.join(path.dirname(file), 'updates.json'),
+      version: host.version ?? 'dev',
+      install: host.install ?? 'desktop',
+      url: host.releases,
+      changed: () => {
+        if (!closing) server.emit('refresh', snapshot())
+      }
+    })
   server.on('state', (state: ServerState) => {
     if (state.status === 'Online' && settings.listed) void registry.online(settings.port)
     else if (state.status === 'Offline' || state.status === 'Stopping' || state.status === 'Failed') {
@@ -115,7 +132,11 @@ export function createController(host: Host) {
     state: server.state,
     logs: server.logs,
     hasTray: host.hasTray,
-    gameData: { found: hasGameData(settings.folder), steam: !!host.steam, downloading: gameDownload },
+    gameData: {
+      found: hasGameData(settings.folder),
+      steam: host.gameData?.steam ?? !!host.steam,
+      downloading: host.gameData?.downloading() ?? gameDownload
+    },
     listing: registry.listing(),
     updates: updates.view()
   })
@@ -125,7 +146,8 @@ export function createController(host: Host) {
   }
 
   function requireIdle() {
-    if (server.run || installation || closing) throw Error('Wait for the current operation to finish.')
+    if (server.run || installation || closing || host.gameData?.downloading())
+      throw Error('Wait for the current operation to finish.')
   }
 
   function start() {
@@ -195,6 +217,8 @@ export function createController(host: Host) {
     save: input => {
       if (server.state.status !== 'Online') requireIdle()
       const next = { ...validate(input), ...host.fixed }
+      const clash = next.port === settings.port ? undefined : host.portProblem?.(next.port)
+      if (clash) throw Error(clash)
       const data = input as Partial<Settings>
       if (amxx.supported && (!data.amxx?.enabled || amxx.required.some(id => !data.amxx?.plugins.includes(id)))) {
         throw Error('AMX Mod X and all locked plugins are required on this server.')
@@ -206,9 +230,8 @@ export function createController(host: Host) {
       ) {
         throw Error('Stop the server to change startup settings.')
       }
-      if (next.amxx.enabled && !amxx.available(bundle)) throw Error('AMX Mod X is unavailable in this build.')
-      const missing = next.amxx.enabled ? amxx.unavailable(bundle, next.amxx.plugins) : undefined
-      if (missing) throw Error(`${missing.name} is not in this build yet.`)
+      const plugins = pluginProblem(bundle, next)
+      if (plugins) throw Error(plugins)
       if (next.folder !== settings.folder && next.folder !== selectedFolder)
         throw Error('Use Browse to choose game data.')
       if (next.folder) checkMaps(next)
@@ -223,9 +246,21 @@ export function createController(host: Host) {
     install: () => (installed(root) ? snapshot() : download(install)),
     installBots: () => (botsInstalled(root) ? snapshot() : download(installBots)),
     downloadGame: async () => {
+      const shared = host.gameData
+      if (shared) {
+        if (hasGameData(settings.folder)) return snapshot()
+        if (server.run || installation || closing) throw Error('Wait for the current operation to finish.')
+        try {
+          await shared.download(server.log.bind(server))
+        } catch (error) {
+          server.log(message(error), 'error')
+          throw error
+        }
+        if (installed(root)) server.log('Ready to start your server.')
+        return snapshot()
+      }
       const steam = host.steam
-      if (!steam)
-        throw Error('This Frag16 Server cannot download game data. Choose a folder that holds valve and cstrike.')
+      if (!steam) throw Error(NO_STEAM)
       if (hasGameData(settings.folder)) return snapshot()
       requireIdle()
       gameDownload = true
@@ -270,7 +305,7 @@ export function createController(host: Host) {
   }
 
   load()
-  updates.start()
+  if (!host.updates) updates.start()
 
   return {
     server,
@@ -278,6 +313,8 @@ export function createController(host: Host) {
     snapshot,
     address,
     settings: () => settings,
+    /** Its place on frag16.com's list while it's online and listed. */
+    listing: () => registry.listing(),
     installed: () => installed(root),
     installing: () => !!installation,
     /** A download or the game server is running. */
@@ -289,7 +326,7 @@ export function createController(host: Host) {
     /** Refuses new work, stops a download and the server, and resolves once both have ended. */
     close: async () => {
       closing = true
-      updates.stop()
+      if (!host.updates) updates.stop()
       abort?.abort()
       await Promise.allSettled([installation, server.stop()])
       await registry.offline()

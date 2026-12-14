@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { defaults } from '../src/main/config.ts'
-import { type Backend, createWebServer } from '../src/web/http.ts'
+import { createWebServer, type FleetBackend, type ServerBackend } from '../src/web/http.ts'
 import { loadPlay, type PlayContext, type PlayHost, playServer } from '../src/web/play.ts'
 
 /** A play host that records what reaches it. */
@@ -30,8 +30,14 @@ function fakeHost() {
 async function serve(play?: PlayHost) {
   const ui = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-play-ui-'))
   fs.writeFileSync(path.join(ui, 'index.html'), '<!doctype html><title>Frag16 Server</title>')
-  const backend = { handlers: {} as Backend['handlers'], server: new EventEmitter() }
-  const server = createWebServer(backend, ui, play)
+  const backend: ServerBackend = { handlers: {} as ServerBackend['handlers'], server: new EventEmitter() }
+  const fleet: FleetBackend = {
+    handlers: {} as FleetBackend['handlers'],
+    events: new EventEmitter(),
+    server: id => (id === 1 ? backend : undefined),
+    first: () => 1
+  }
+  const server = createWebServer(fleet, ui, id => (id === 1 ? play : undefined))
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   const port = (server.address() as AddressInfo).port
   const close = () => {
@@ -63,30 +69,45 @@ function upgrade(port: number, pathname: string, headers: Record<string, string>
   })
 }
 
-test('the web server hands requests under /play/ to the play page, with their query', async () => {
+test("the web server hands requests under a server's play/ to its play page, with their query", async () => {
   const { host, seen } = fakeHost()
   const { base, close } = await serve(host)
   try {
-    const page = await fetch(base + '/play', { redirect: 'manual' })
+    const page = await fetch(base + '/servers/1/play', { redirect: 'manual' })
     assert.equal(page.status, 308)
-    assert.equal(page.headers.get('location'), '/play/')
-    assert.equal(await (await fetch(base + '/play/')).text(), 'play')
-    await fetch(base + '/play/content/manifest.json?map=de_dust2')
+    assert.equal(page.headers.get('location'), 'play/')
+    assert.equal(await (await fetch(base + '/servers/1/play/')).text(), 'play')
+    await fetch(base + '/servers/1/play/content/manifest.json?map=de_dust2')
     assert.deepEqual(seen, [
       { pathname: '', query: '' },
       { pathname: 'content/manifest.json', query: 'map=de_dust2' }
     ])
-    assert.equal((await fetch(base + '/')).status, 200, "Frag16 Server's own page is still there")
+    assert.equal((await fetch(base + '/servers/1/')).status, 200, "the server's own page is still there")
   } finally {
     close()
   }
 })
 
-test('without a play page, /play/ is not found and no WebSocket opens', async () => {
+// Hosts shared http://host:8080/play/ with friends before a container ran several servers.
+test("an old link to /play/ opens the first server's play page", async () => {
+  const { host } = fakeHost()
+  const { base, close } = await serve(host)
+  try {
+    const page = await fetch(base + '/play/?name=Mira', { redirect: 'manual' })
+    assert.equal(page.status, 308)
+    assert.equal(page.headers.get('location'), '../servers/1/play/?name=Mira')
+    assert.equal(await (await fetch(base + '/play/')).text(), 'play', 'followed, it reaches the play page')
+  } finally {
+    close()
+  }
+})
+
+test('without a play page, play/ is not found and no WebSocket opens', async () => {
   const { base, port, close } = await serve()
   try {
+    assert.equal((await fetch(base + '/servers/1/play/')).status, 404)
     assert.equal((await fetch(base + '/play/')).status, 404)
-    assert.match(await upgrade(port, '/play/socket'), /403/)
+    assert.match(await upgrade(port, '/servers/1/play/socket'), /403/)
   } finally {
     close()
   }
@@ -96,11 +117,13 @@ test("only this server's own page may open the game's WebSocket", async () => {
   const fake = fakeHost()
   const { port, close } = await serve(fake.host)
   try {
-    assert.match(await upgrade(port, '/play/socket', { Origin: 'https://evil.example' }), /403/)
-    assert.match(await upgrade(port, '/play/socket', { 'Sec-Fetch-Site': 'cross-site' }), /403/)
-    assert.match(await upgrade(port, '/api/events', { Origin: `http://127.0.0.1:${port}` }), /403/)
+    const socket = '/servers/1/play/socket'
+    assert.match(await upgrade(port, socket, { Origin: 'https://evil.example' }), /403/)
+    assert.match(await upgrade(port, socket, { 'Sec-Fetch-Site': 'cross-site' }), /403/)
+    assert.match(await upgrade(port, '/servers/1/api/events', { Origin: `http://127.0.0.1:${port}` }), /403/)
+    assert.match(await upgrade(port, '/servers/2/play/socket', { Origin: `http://127.0.0.1:${port}` }), /403/)
     assert.equal(fake.upgrades(), 0)
-    assert.match(await upgrade(port, '/play/socket', { Origin: `http://127.0.0.1:${port}` }), /101/)
+    assert.match(await upgrade(port, socket, { Origin: `http://127.0.0.1:${port}` }), /101/)
     assert.equal(fake.upgrades(), 1)
   } finally {
     close()

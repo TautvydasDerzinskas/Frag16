@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frag16 Server: several servers in one Docker container</title>
+<meta name="claude:search" content="What it takes for Frag16 Self-hosted Server's Docker image to run several Counter-Strike servers (Classic, War3FT, Zombie Plague) in one container, and three options for the page that lists them, adds and edits them and checks their ports, as working mockups at desktop and phone sizes in the Retro Panel theme.">
+<style>
+/* VOICE a product decision: what is possible, then three working mockups to pick from
+   IDEA one container runs a Classic, a War3FT and a Zombie server; one page lists them, adds, edits, opens and plays them, and no two can share a port
+   PICTURE each option is the Docker page in a 960x600 browser viewport or on a 390x844 phone, scaled to fit; under it one server's entry in four states at true size
+   COLOUR Retro Panel tokens; the site's mode colours (team-t/team-ct for Classic, war3 violet, zombie green) mark each server's mode
+   TYPE Verdana bold titles, Tahoma 12px UI, Courier New for ports and commands
+   LAYOUT findings first, the port check shared by every option, then stacked option bands, a comparison and the groundwork */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--row-hover:#52604a;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--bright:#fff;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--on-accent:#1e2119;--sel:#958831;--sel-text:#f6f0cc;--good:#a9c76c;--good-bg:#46553a;--good-text:#e6f3cf;--warn:#dca44c;--bad:#d4623f;--bad-bg:#5a3a2c;--bad-text:#ffd9cc;--console:#20251c;--console-text:#c9d2bf;--team-t:#e0a35f;--team-ct:#8fb6e0;--zombie:#8edb5a;--war3:#b79cf0;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--title:Verdana,Tahoma,sans-serif;--mono:"Courier New",Courier,monospace;--bar:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px);--drop:3px 3px 0 rgb(0 0 0 / 30%)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 var(--title);letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 var(--title);color:#fff;margin:0}
+h3{font:bold 16px/1.2 var(--title);color:#fff;margin:0 0 6px}
+p{margin:0}
+.lead{max-width:80ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.lead b{color:var(--text)}
+.lead code,.find code,.cmp code,.gw code{font:12.5px var(--mono);color:var(--text)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+.controls>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.controls label{font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg)}
+.seg button{font:13px var(--ui);color:var(--text-2);background:none;border:0;padding:8px 13px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+.seg button:disabled{color:var(--dim);cursor:default}
+button:focus-visible,[tabindex]:focus-visible{outline:1px dotted var(--accent-text);outline-offset:-3px}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:12px 32px;align-items:start;margin-bottom:16px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:var(--on-accent);font:bold 17px var(--title);vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:64ch}
+.pitch+.pitch{margin-top:6px}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.rec{display:inline-block;margin-left:10px;padding:1px 7px;font:bold 11px var(--ui);color:var(--on-accent);background:var(--good);vertical-align:5px}
+.stage{position:relative;overflow:hidden;background:#2f3529;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);margin-inline:auto}
+.findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:16px}
+.find{padding:12px 14px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font-size:14px;color:var(--text-2)}
+.find h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.find p+p,.find p+ul,.find ul+p{margin-top:8px}
+.find ul{margin:6px 0 0;padding-left:18px}
+.find li+li{margin-top:4px}
+.find b{color:var(--text)}
+.tag{font:bold 10.5px var(--ui);color:var(--on-accent);background:var(--good);padding:1px 6px}
+.tag.todo{background:var(--accent)}
+.tag.limit{background:var(--warn)}
+.sub{margin:22px 0 8px;font:bold 14px var(--title);color:#fff}
+.sub small{font:13px var(--ui);color:var(--muted);margin-left:6px}
+.strip{display:grid;gap:12px;align-items:start}
+.cell{display:grid;gap:6px;align-content:start}
+.cell>span{font-size:12.5px;color:var(--muted)}
+.true{font:12px/1.35 var(--ui);color:var(--text)}
+.cmp-wrap{overflow-x:auto}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel)}
+.cmp th,.cmp td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--row);vertical-align:top}
+.cmp thead th{background:var(--panel-2);color:#fff}
+.cmp td:first-child{font-weight:bold;color:var(--accent-text);white-space:nowrap}
+.foot{color:var(--muted);font-size:13px;margin-top:10px}
+.gw{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:14px}
+.gw pre{margin:8px 0 0;padding:8px 10px;background:var(--console);color:var(--console-text);font:12px/1.5 var(--mono);overflow-x:auto;white-space:pre}
+.gw pre i{font-style:normal;color:var(--muted)}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- The Frag16 Server page, as today ---------- */
+.screen{position:absolute;left:0;top:0;transform-origin:0 0;font:12px/1.35 var(--ui);color:var(--text);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.screen svg,.true svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.screen svg.mi,.true svg.mi{width:14px;height:14px;stroke:none;fill:initial}
+.r{border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.s{border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;height:22px;padding:0 10px;background:var(--panel-2);color:#fff;white-space:nowrap;cursor:pointer;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.btn.pri{color:var(--accent-text);font-weight:bold}
+.btn.lg{height:28px;padding:0 16px}
+.btn.sm{height:20px;font-size:11px;padding:0 7px;gap:4px}
+.btn.sm svg{width:11px;height:11px}
+.btn.ic{width:26px;padding:0}
+.btn.sm.ic{width:20px}
+.btn.stop{color:var(--bad-text)}
+.btn.go{color:var(--good-text)}
+.btn.off,.btn[aria-disabled=true]{color:var(--dim);font-weight:normal;cursor:default}
+.btn.dash{background:transparent;border:1px dashed var(--hi);color:var(--text-2)}
+.mono{font-family:var(--mono);font-size:11.5px}
+.mut{color:var(--muted)}
+.sp{flex:1}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:6px;height:22px;padding:0 6px 0 8px;background:var(--panel-2);color:#fff;font-weight:bold;border-bottom:1px solid var(--lo);flex:none}
+.hdr>span:first-child{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+.hdr .lbl,.hdr small{font-weight:normal;color:var(--muted);font-size:12px}
+.pad{display:flex;flex-direction:column;gap:8px;padding:8px}
+.tb{position:relative;display:flex;align-items:center;gap:14px;flex:none;height:40px;padding:0 12px}
+.tb .acts{display:flex;align-items:center;gap:6px}
+.logo{display:flex;align-items:center;gap:7px;font:bold 15px var(--title);color:#fff;letter-spacing:.02em}
+.logo b{color:var(--accent-text)}
+.brand{display:grid;gap:2px;line-height:1}
+.brand small{font:9px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.screen .mk,.true .mk{width:24px;height:24px;stroke:none}
+.addr{max-width:190px;justify-content:space-between}
+.addr .mono{overflow:hidden;text-overflow:ellipsis}
+.tabs{display:flex;gap:2px;padding:0 10px;height:30px;align-items:flex-end;flex:none;position:relative;z-index:1}
+.tab{height:25px;padding:0 14px;display:flex;align-items:center;gap:6px;background:var(--row);color:var(--text-2);border:1px solid;border-color:var(--hi) var(--lo) transparent var(--hi);white-space:nowrap}
+.tab[aria-current=true]{height:30px;background:var(--panel);color:var(--accent-text);font-weight:bold;margin-bottom:-1px;border-bottom-color:var(--panel)}
+.tab .count{font:bold 10.5px/13px var(--ui);padding:0 4px;background:var(--bg);color:var(--text-2)}
+.frame{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:10px;flex:1;min-height:0;margin:0 10px;padding:10px;background:var(--panel)}
+.frame.wide{grid-template-columns:minmax(0,1fr)}
+.main{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}
+.dock{display:flex;flex-direction:column;gap:8px;min-height:0;background:var(--panel)}
+.card{display:grid;gap:8px;padding:10px;background:var(--row)}
+.card h1{margin:0;font:bold 14px/1.25 var(--title);color:#fff}
+.card .btn.lg{height:30px;font-size:13px}
+.lamp{display:inline-flex;align-items:center;gap:6px;font-weight:bold;color:var(--good)}
+.lamp::before{content:"";width:9px;height:9px;border:1px solid var(--lo);background:currentColor;box-shadow:0 0 6px currentColor}
+.bar{display:block;height:12px;background:var(--bg)}
+.bar i{display:block;height:100%;background:var(--bar)}
+.net{flex-direction:row;align-items:center;color:var(--text-2)}
+.listing{margin:0;padding-top:0;font-size:12px;color:var(--good)}
+.sb{display:flex;gap:3px;flex:none;height:26px;padding:3px 10px}
+.sb>span{display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--text-2);font-size:11px;white-space:nowrap;overflow:hidden}
+.sb .grow{flex:1}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
+.stat{display:grid;align-content:start;gap:3px;min-height:54px;padding:8px;background:var(--row)}
+.stat em{font-style:normal;font-size:11px;color:var(--muted)}
+.stat strong{font-size:14px;color:#fff}
+.field{height:22px;padding:0 6px;background:var(--bg);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;color:var(--text)}
+.field .caret{margin-left:auto;color:var(--muted)}
+.logbox{display:flex;flex-direction:column;flex:1;min-height:0;background:var(--row)}
+.log{flex:1;min-height:0;overflow:hidden;padding:6px 8px;background:var(--console);color:var(--console-text);font:11.5px/1.5 var(--mono)}
+.log .ok{color:var(--good)}
+.log .in{color:var(--accent-text)}
+.veil{position:absolute;inset:0;z-index:15;background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.win{position:absolute;z-index:20;display:flex;flex-direction:column;background:var(--panel);box-shadow:var(--drop)}
+.wt{display:flex;align-items:center;gap:6px;flex:none;height:24px;padding:0 4px 0 8px;background:var(--accent);color:var(--on-accent);font-weight:bold}
+.wt .x{margin-left:auto;width:20px;height:18px;display:grid;place-items:center;background:var(--panel-2);color:#fff;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.wt .x svg{width:11px;height:11px}
+.wft{display:flex;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--lo);background:var(--panel)}
+/* Phone */
+.ph .tb{height:48px;gap:8px;padding:0 8px}
+.ph .btn{height:36px;padding:0 12px}
+.ph .btn.sm{height:32px;font-size:12px;padding:0 10px}
+.ph .btn.ic{width:40px;padding:0}
+.ph .addr{max-width:150px}
+.pbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px;background:var(--panel);overflow:hidden}
+.btabs{flex:none;height:56px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--panel-2);border-top:1px solid var(--hi)}
+.btabs span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:var(--text-2)}
+.btabs span svg{width:18px;height:18px}
+.btabs span[aria-current=true]{color:var(--accent-text);box-shadow:inset 0 2px 0 var(--accent)}
+.ph .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pfoot{flex:none;display:flex;gap:8px;padding:8px;background:var(--panel-2);border-top:1px solid var(--hi)}
+.pfoot .btn{flex:1;height:44px}
+
+/* ---------- Shared by the options ---------- */
+.lp{display:inline-block;flex:none;width:9px;height:9px;border:1px solid var(--lo);background:var(--good);box-shadow:0 0 6px var(--good)}
+.lp.warn{background:var(--warn);box-shadow:0 0 6px var(--warn)}
+.lp.dim{background:var(--dim);box-shadow:none}
+.lp.bad{background:var(--bad);box-shadow:0 0 6px var(--bad)}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:bold;color:var(--good);white-space:nowrap}
+.st.warn{color:var(--warn)}
+.st.dim{color:var(--muted);font-weight:normal}
+.st.bad{color:var(--bad)}
+.mode{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.why{font-size:11px;color:var(--bad-text)}
+/* The port field */
+.flabel{display:flex;align-items:baseline;gap:6px;color:var(--text-2)}
+.flabel small{color:var(--muted);font-size:10.5px}
+.pf{display:grid;gap:4px}
+.prow{display:flex;align-items:center;gap:6px}
+.prow .field{width:86px;font-weight:bold}
+.prow .field.ok{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--good) 55%,transparent)}
+.prow .field.bad{box-shadow:inset 0 0 0 1px var(--bad);color:var(--bad-text)}
+.prow .field.lock{color:var(--muted)}
+.pmsg{display:flex;align-items:center;gap:5px;font-size:11.5px}
+.pmsg svg{width:12px!important;height:12px!important}
+.pmsg.ok{color:var(--good)}
+.pmsg.bad{color:var(--bad-text)}
+.pmsg.lock{color:var(--muted)}
+.pnote{font-size:11px;color:var(--muted);line-height:1.4}
+.lnk{color:var(--accent-text);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.ph .prow .field{width:110px;height:36px;font-size:14px}
+/* Ports to publish */
+.cmdblock{margin:0;padding:6px 8px;background:var(--console);color:var(--console-text);font:11px/1.5 var(--mono);white-space:pre;overflow:hidden}
+.cmdblock i{font-style:normal;color:var(--muted)}
+.dock .cmdblock{font-size:10px}
+.cmdblock.short{white-space:normal}
+.small{font-size:11px;color:var(--muted);line-height:1.4}
+/* Form rows in the add and edit windows */
+.form{display:grid;grid-template-columns:88px minmax(0,1fr);gap:9px 12px;align-items:start;padding:12px}
+.form>.flabel{padding-top:3px}
+.ph .form{grid-template-columns:minmax(0,1fr);gap:6px;padding:4px 2px}
+.ph .form>.flabel{padding-top:6px}
+.ph .form .field{height:36px;font-size:13px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mt{display:grid;gap:3px;align-content:start;padding:7px 8px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);color:var(--text-2)}
+.mt b{display:flex;align-items:center;gap:5px;color:#fff}
+.mt small{font-size:10.5px;line-height:1.35;color:var(--muted)}
+.mt[aria-checked=true]{background:color-mix(in srgb,var(--mc) 16%,var(--row));border-color:var(--mc);box-shadow:inset 0 0 0 1px var(--mc)}
+.ph .mt{padding:8px 6px}
+.chk{display:flex;align-items:center;gap:6px;color:var(--text-2)}
+.chk i{width:13px;height:13px;flex:none;background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);display:grid;place-items:center;font:bold 10px/1 var(--ui);color:var(--accent-text);font-style:normal}
+
+/* ---------- A: a list page, each server's page under it ---------- */
+.tbox{display:flex;flex-direction:column;background:var(--row);min-height:0}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{height:22px;padding:0 8px;text-align:left;font-weight:normal;font-size:11px;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--lo)}
+.tbl td{height:46px;padding:0 8px;border-bottom:1px solid var(--bg);vertical-align:middle;white-space:nowrap}
+.tbl tr.sel td{background:var(--row-hover)}
+.tbl .num{text-align:right}
+.nm{display:grid;gap:2px}
+.nm b{display:flex;align-items:center;gap:6px;color:#fff;font-size:12.5px}
+.nm small{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:11px;max-width:200px;overflow:hidden}
+.nm .why{overflow:hidden;text-overflow:ellipsis}
+.ac{position:relative;display:flex;gap:4px;justify-content:flex-end}
+.addrow td{height:36px;color:var(--muted)}
+.menu{position:absolute;z-index:5;top:24px;right:0;display:grid;min-width:196px;padding:3px;background:var(--panel-2);box-shadow:var(--drop);white-space:nowrap}
+.menu span{display:flex;align-items:center;gap:7px;height:24px;padding:0 8px;color:#fff}
+.menu span.on{background:var(--sel)}
+.menu span.off{color:var(--dim)}
+.menu span small{margin-left:auto;font-size:10.5px;color:var(--muted)}
+.menu hr{margin:3px 2px;border:0;border-top:1px solid var(--lo);border-bottom:1px solid var(--inner-hi)}
+.crumb{display:flex;align-items:center;gap:8px;color:#fff;font:bold 14px var(--title);white-space:nowrap}
+.crumb .mut{font:12px var(--ui)}
+.pcard{display:grid;gap:7px;padding:9px;background:var(--row)}
+.pcard header{display:flex;align-items:center;gap:7px}
+.pcard header b{font:bold 13.5px var(--title);color:#fff}
+.pcard .meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--text-2)}
+.pcard .row3{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:6px}
+.psec{display:grid;gap:6px;padding:8px;background:var(--row)}
+.psec h4{margin:0;font:bold 12px var(--title);color:#fff;display:flex;align-items:center;justify-content:space-between}
+
+/* ---------- B: a switcher rail beside today's page ---------- */
+.bwrap{display:grid;grid-template-columns:182px minmax(0,1fr);flex:1;min-height:0}
+.rail{display:flex;flex-direction:column;gap:2px;margin:0 0 0 10px;padding:6px;background:var(--bg);min-height:0}
+.ri{display:flex;align-items:center;gap:7px;min-height:42px;padding:5px 7px;background:var(--row);color:var(--text-2);border-left:3px solid transparent}
+.ri .t{display:grid;gap:1px;min-width:0}
+.ri .t b{color:#fff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri .t small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri[aria-current=true]{background:var(--sel);color:#fff;border-left-color:var(--mc,var(--accent))}
+.ri[aria-current=true] .t small{color:var(--sel-text)}
+.ri.ov{min-height:32px}
+.ri.ov svg{width:14px;height:14px}
+.rsep{display:flex;justify-content:space-between;padding:6px 4px 2px;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.rail .btn.dash{height:30px;margin-top:4px}
+.bmain{display:flex;flex-direction:column;min-height:0}
+.bmain .frame{margin-left:0;grid-template-columns:minmax(0,1fr) 206px}
+.bmain .frame.wide{grid-template-columns:minmax(0,1fr)}
+.bmain .tabs{padding-left:0}
+.ovgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-height:0}
+.ovt{display:flex;flex-direction:column;background:var(--row);min-height:0}
+.ovt .hdr{background:color-mix(in srgb,var(--mc) 14%,var(--panel-2))}
+.ovt .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;padding:7px 8px}
+.ovt .kv em{display:block;font-style:normal;font-size:10.5px;color:var(--muted)}
+.ovt .kv strong{color:#fff;font-size:12.5px}
+.ovt .log{flex:none;height:64px;font-size:10.5px}
+.ovt .row{display:flex;gap:4px;padding:6px 8px}
+.page{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}
+.grp{background:var(--row);display:flex;flex-direction:column}
+.switch{display:flex;align-items:center;gap:8px;flex:none;height:44px;padding:0 10px;background:var(--panel-2);border-top:1px solid var(--lo);border-bottom:1px solid var(--lo);color:#fff}
+.switch b{font:bold 13px var(--title)}
+.switch .caret{margin-left:auto;color:var(--muted);font-size:11px;display:flex;align-items:center;gap:6px}
+.sheet{position:absolute;z-index:20;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:4px;padding:8px 8px 12px;background:var(--panel);box-shadow:0 -3px 0 rgb(0 0 0 / 30%)}
+.grab{display:block;width:44px;height:5px;margin:0 auto 4px;background:var(--dim)}
+.sheet .ri{min-height:52px}
+.sheet .ri .btn{margin-left:auto}
+
+/* ---------- C: mode cards, and server tabs along the top ---------- */
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:start}
+.mc{display:flex;flex-direction:column;background:var(--row);border-top:3px solid var(--mc)}
+.mc .shot{position:relative;height:104px;background:#2a2f25}
+.mc .shot>.img{position:absolute;inset:0;background:center/cover no-repeat}
+.mc .shot.off>.img{filter:grayscale(.85) brightness(.75)}
+.mc .rib{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;height:20px;padding:0 7px 0 5px;background:color-mix(in srgb,var(--mc) 30%,var(--lo));color:#fff;font-weight:bold;font-size:11px}
+.mc .chip{position:absolute;right:5px;top:5px;display:flex;align-items:center;gap:5px;height:18px;padding:0 6px;background:rgb(30 33 25 / 82%);font-size:10.5px;font-weight:bold}
+.mc .body{display:grid;gap:6px;padding:8px}
+.mc h4{margin:0;font:bold 13px/1.2 var(--title);color:#fff}
+.mc .line{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--text-2)}
+.mc .pbar{display:block;height:6px;background:var(--bg)}
+.mc .pbar i{display:block;height:100%;background:var(--mc)}
+.mc .row{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.mc .row .wide{grid-column:1/-1}
+.mc.add{border:1px dashed var(--hi);border-top:3px dashed var(--hi);background:transparent;padding:10px;gap:8px;display:grid;align-content:start}
+.mc.add h4{display:flex;align-items:center;gap:6px}
+.mc.add .btn{justify-content:flex-start;height:30px}
+.strip2{display:flex;align-items:center;gap:10px;padding:7px 10px;background:var(--row);flex-wrap:wrap}
+.strip2 .cmdblock{flex:1;padding:4px 8px}
+.chips{display:flex;align-items:flex-end;gap:2px;height:40px;flex:1;min-width:0;overflow:hidden}
+.sc{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;background:var(--row);color:var(--text-2);white-space:nowrap;border:1px solid;border-color:var(--hi) var(--lo) transparent var(--hi);border-top:2px solid var(--mc,var(--hi))}
+.sc[aria-current=true]{height:34px;background:var(--panel-2);color:#fff;font-weight:bold}
+.sc.home{border-top-color:var(--hi)}
+.sc .n{font-size:10.5px;color:var(--muted);font-weight:normal}
+.cwin{display:grid;grid-template-columns:172px minmax(0,1fr);flex:1;min-height:0}
+.hero{display:flex;flex-direction:column;gap:6px;padding:10px;background:color-mix(in srgb,var(--mc) 12%,var(--bg))}
+.hero .big{display:grid;place-items:center;height:78px;background:color-mix(in srgb,var(--mc) 22%,var(--lo))}
+.hero .big svg{width:44px!important;height:44px!important}
+.hero .mt{grid-template-columns:auto 1fr;align-items:center}
+.ph .cgrid{grid-template-columns:minmax(0,1fr);gap:8px}
+.ph .mc{display:grid;grid-template-columns:96px minmax(0,1fr);border-top:0;border-left:3px solid var(--mc)}
+.ph .mc .shot{height:auto;min-height:100%}
+.ph .mc .row{grid-template-columns:1fr 1fr 1fr}
+.ph .mc .row .wide{grid-column:auto}
+.ph .mc .rib{font-size:0;gap:0;height:22px;padding:0 4px}
+.ph .mc .chip{top:auto;right:auto;left:5px;bottom:5px}
+.ph .mc.add{display:grid;grid-template-columns:minmax(0,1fr);border-left:1px dashed var(--hi)}
+.ph .mc.add .btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ph .mc.add .btn{justify-content:center;height:40px}
+.pchips{display:flex;gap:4px;flex:none;padding:6px 8px;background:var(--panel-2);overflow:hidden}
+.pchips .sc{height:34px;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);border-top:2px solid var(--mc,var(--hi))}
+.pchips .sc[aria-current=true]{background:var(--sel);height:34px}
+@media(prefers-reduced-motion:no-preference){.lp.blink{animation:blink 1s steps(2,jump-none) infinite}}
+@keyframes blink{50%{opacity:.35}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M5 17h14l-2-3V10a5 5 0 0 0-10 0v4z"/><path d="M10 20.5h4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13"/><path d="M15 5V3H3v12h2"/></symbol>
+  <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9v12h14V9"/></symbol>
+  <symbol id="i-prompt" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9 0h8"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 3a4 4 0 0 1 0 8m5 10v-2a5 5 0 0 0-3-4.6"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+  <symbol id="i-net" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6"/><rect x="2" y="16" width="7" height="6"/><rect x="15" y="16" width="7" height="6"/><path d="M12 8v4M5.5 16v-4h13v4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path d="M5 12h.5m6.25 0h.5m6.25 0h.5" stroke-width="3.5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></symbol>
+  <symbol id="i-start" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" fill="currentColor"/></symbol>
+  <symbol id="i-dup" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13"/><path d="M15 5V3H3v12h2M14.5 11.5v6M11.5 14.5h6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <!-- The game modes' icons, as frag16.com's server list draws them (apps/site/src/components/ModeIcons.astro). -->
+  <symbol id="mode-classic" viewBox="0 0 16 16"><path fill="var(--team-t)" d="M8 1.5H2.5v6.2c0 3.1 2.2 5.4 5.5 6.8z"/><path fill="var(--team-ct)" d="M8 1.5h5.5v6.2c0 3.1-2.2 5.4-5.5 6.8z"/><path fill="var(--on-accent)" opacity=".45" d="M7.6 1.5h.8v13h-.8z"/></symbol>
+  <symbol id="mode-zombie" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="var(--zombie)" d="M3 4h2v5H3zM6 2h2v7H6zM9 3h2v6H9zM12 6h2v2h-1v2h-1zM3 8h9v3H3zM5 11h6v2H5z"/><path fill="var(--on-accent)" opacity=".3" d="M3 8h1v3H3zM6 8h1v1H6zM9 8h1v1H9z"/><path fill="var(--team-t)" opacity=".55" d="M1 13h14v2H1z"/></symbol>
+  <symbol id="mode-war3" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="var(--war3)" d="M7 1h2v1h1v8H6V2h1zM3 10h10v2H3zM7 12h2v2H7zM6 14h4v1H6z"/><path fill="var(--bright)" opacity=".6" d="M8 2h1v8H8z"/><path fill="var(--on-accent)" opacity=".3" d="M3 11h10v1H3z"/><path fill="var(--accent-text)" d="M13 1h1v1h-1zM12 2h3v1h-3zM13 3h1v1h-1z"/></symbol>
+</svg>
+
+<section class="band"><div class="wrap">
+  <h1>Several servers in one Docker container</h1>
+  <p class="lead">The goal: <b>one Frag16 Server container running a Classic, a War3FT and a Zombie Plague server</b>, each on its own port, with one page that lists them and adds, edits, opens and plays each one. The desktop app stays as it is: one server.</p>
+  <p class="lead"><b>It is possible, and most of the parts exist.</b> Below: what it takes, the port check every option uses, then three options for the page. Each option is the Docker page with the feature in place; switch the controls to see the list, adding a server (with each port problem), and a server's own page, at desktop and phone sizes. Under each option, one server's entry in four states at true size.</p>
+  <p class="lead">Retro Panel is dark only by design (<code>packages/theme</code>), so there is no light mode to show.</p>
+
+  <div class="findings">
+    <div class="find"><h3>Each server is its own engine <span class="tag">ready</span></h3><p>Every server is a separate Xash3D process with its own port. The controller already drives one server from <b>one engine folder and one settings file</b> (<code>createController({ root, file })</code>), so several servers are several controllers in one Node process.</p></div>
+    <div class="find"><h3>Each needs its own engine folder <span class="tag todo">to build</span></h3><p>A server writes into its engine folder: <code>server.cfg</code>, the AMX Mod X plugin list, War3FT's and Zombie Plague's files, YaPB's settings, admins and bans. Two servers sharing one would overwrite each other's plugins, so <b>each added server gets its own copy of the image's engine</b> (<code>seedEngine</code> already makes that copy).</p><p>Valve's game data is read only (<code>-rodir</code>): <b>one download, shared by every server.</b></p></div>
+    <div class="find"><h3>Ports: one number each, on UDP and TCP <span class="tag todo">to build</span></h3><p>A server takes its port on <b>UDP</b> for the game and on <b>TCP</b> for frag16.com's status check. So no two servers may share a number, and none may take the page's own port (<code>FRAG16_WEB_PORT</code>, 8080). A running server's port stays locked, as today.</p></div>
+    <div class="find"><h3>Docker's published ports are fixed <span class="tag limit">limit</span></h3><p>Docker passes on only the ports published when the container started, and the app can't see them from inside. So the page <b>shows the <code>ports:</code> lines to publish</b> for the servers it has, and the README publishes <code>27015-27019</code> from the start, so adding up to five servers needs no new container.</p><p>The play page joins over loopback inside the container, so <b>Play works on every server even before its port is published.</b></p></div>
+    <div class="find"><h3>The server page moves under a path <span class="tag">ready</span></h3><p>Today's page calls <code>api/…</code>, <code>api/events</code> and <code>play/</code> by relative paths, and the play page does too. Served at <code>/servers/2/</code>, both work unchanged for server 2. <b>The new work is the list, the add and edit windows, and the routing.</b></p></div>
+    <div class="find"><h3>Up to 8 servers <span class="tag limit">limit</span></h3><p>frag16.com lists at most <b>8 servers from one address</b> (<code>MAX_PER_IP</code>), so the page stops at 8. Each server adds its own engine's memory and CPU, more with bots, so three servers cost roughly what three containers did, less one copy of the game data and the page.</p></div>
+  </div>
+
+  <h2 style="margin-top:28px">The port check <small class="mut" style="font:14px var(--ui)">every option uses it, in add and edit, true size</small></h2>
+  <p class="lead" style="margin-top:6px">Checked as the host types, with the next free port one click away. The free state reminds the host that Docker has to publish the port too.</p>
+  <div class="strip" id="ports" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin-top:12px"></div>
+
+  <div class="controls">
+    <div><label id="l-size">Size</label><div class="seg" role="group" aria-labelledby="l-size" data-key="size"><button type="button" data-v="desk">Browser 960 × 600</button><button type="button" data-v="phone">Phone 390 × 844</button></div></div>
+    <div><label id="l-screen">Screen</label><div class="seg" role="group" aria-labelledby="l-screen" data-key="screen"><button type="button" data-v="home">All servers</button><button type="button" data-v="add">Add a server</button><button type="button" data-v="inside">Inside a server</button></div></div>
+    <div><label id="l-port">Port typed</label><div class="seg" role="group" aria-labelledby="l-port" data-key="port"><button type="button" data-v="free">27017, free</button><button type="button" data-v="taken">27016, taken</button><button type="button" data-v="page">8080, the page's</button><button type="button" data-v="range">80, out of range</button></div></div>
+  </div>
+</div></section>
+
+<div id="options"></div>
+
+<section class="band opt"><div class="wrap">
+  <h2>Side by side</h2>
+  <div class="cmp-wrap" style="margin-top:14px"><table class="cmp">
+    <thead><tr><th></th><th>A · A list page</th><th>B · A switcher rail</th><th>C · Mode cards</th></tr></thead>
+    <tbody>
+      <tr><td>All servers at a glance</td><td>A table: status, map, players and port in one row each</td><td>An overview of three tiles with the latest console lines</td><td>A card each, with the map's picture and the mode's colour</td></tr>
+      <tr><td>From one server to another</td><td>Back to the list, then Open (two clicks)</td><td>One click on the rail, from anywhere</td><td>One click on the server tabs along the top</td></tr>
+      <tr><td>At 8 servers</td><td>8 rows, still on one screen</td><td>8 rail entries; the rail scrolls on short windows</td><td>Two rows of four cards; scrolls on a phone</td></tr>
+      <tr><td>Phone</td><td>Stacked server cards; a server's page as today</td><td>A switcher bar opens a sheet of servers</td><td>Stacked cards; server chips above the page</td></tr>
+      <tr><td>Change to today's page</td><td>A back button in its title bar, nothing else</td><td>Its width shrinks by the rail; the dock narrows</td><td>Its title bar becomes the server tabs</td></tr>
+      <tr><td>Adding a server</td><td>A window over the list</td><td>A page in the main area</td><td>Pick the mode on its card, then a window</td></tr>
+      <tr><td>Size of the work</td><td>Smallest: a new page, the server page untouched</td><td>Largest: the server page's layout changes too</td><td>Medium: a new page, and the server page's title bar</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+  <h2>The groundwork, whichever option</h2>
+  <div class="gw">
+    <div class="find"><h3>The volume</h3><p>Today's server stays where it is, so nothing moves on an upgrade. Added servers go under <code>servers/</code>.</p>
+<pre>/data/game/                <i>Valve's game data, shared, read only</i>
+/data/engine-v1/           <i>server 1's engine, as today</i>
+/data/server.json          <i>server 1's settings, as today</i>
+/data/servers/2/engine-v1/ <i>server 2: a copy of the image's engine</i>
+/data/servers/2/server.json
+/data/servers.json         <i>the list: ids, order</i>
+/data/updates.json         <i>the version check, one for all</i></pre></div>
+    <div class="find"><h3>The addresses</h3><p>Old bookmarks and the healthcheck keep working: <code>/</code> is the list, and <code>/play/</code> goes to server 1's play page.</p>
+<pre>/                        <i>the list (new)</i>
+/servers/2/              <i>server 2's page, today's page</i>
+/servers/2/api/&lt;call&gt;    <i>its calls and events</i>
+/servers/2/play/         <i>its play page, over loopback</i>
+/api/servers/…           <i>list, add, edit, delete (new)</i>
+/play/  →  /servers/1/play/</pre></div>
+    <div class="find"><h3>The backend</h3><ul>
+      <li>A <b>fleet</b> module (<code>src/main/fleet.ts</code>) loads <code>servers.json</code> and makes one controller per server, each with its own engine folder and settings file.</li>
+      <li>What belongs to the container moves out of the controller and is shared: the <b>game data download</b> and the <b>version check</b>.</li>
+      <li>The port rules are one pure function, <code>portProblem(port, servers, webPort)</code>, tested on its own and used by add, edit and each server's own Settings.</li>
+      <li>Deleting a server needs it stopped, and removes its folder; the last server can't be deleted.</li>
+    </ul></div>
+    <div class="find"><h3>In order</h3><ul>
+      <li><b>1.</b> The fleet backend and routing, with today's server at <code>/servers/1/</code> and a list of one. No visible change but the address.</li>
+      <li><b>2.</b> The chosen list page, the add and edit windows and the port check.</li>
+      <li><b>3.</b> Docs: the README's <code>docker run</code> and compose publish <code>27015-27019</code>, and the site's host guide explains several servers.</li>
+    </ul><p>The desktop app keeps one server; the fleet module could serve it later.</p></div>
+  </div>
+</div></section>
+
+<script>
+{
+// ---------- The data the options share ----------
+const THUMB = {
+de_dust2: "data:image/jpeg;base64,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",
+cs_italy: "data:image/jpeg;base64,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",
+cs_office: "data:image/jpeg;base64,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",
+de_inferno: "data:image/jpeg;base64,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"
+};
+const MARK = `<svg class="mk" viewBox="0 0 128 128" aria-hidden="true"><g fill="none" stroke="#c4b550" stroke-width="8"><circle cx="64" cy="64" r="46"/><path d="M64 4v24M64 100v24M4 64h24M100 64h24"/></g><path fill="#f4f0dc" d="M46 42H57V86H46V54H39V49Z"/><path fill="#f4f0dc" fill-rule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z"/></svg>`;
+const ic = (id) => `<svg aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const mi = (mode) => `<svg class="mi" viewBox="0 0 16 16" aria-hidden="true"><use href="#mode-${mode}"/></svg>`;
+
+const MODES = {
+  classic: { name: "Classic", text: "Bomb and hostage maps, the game's own rules.", color: "var(--team-ct)" },
+  war3: { name: "War3FT", text: "Races, XP and ultimates from Warcraft III.", color: "var(--war3)" },
+  zombie: { name: "Zombie Plague", text: "The infection spreads; the last humans hold out.", color: "var(--zombie)" },
+};
+const modeName = (m) => `<span class="mode">${mi(m)}${MODES[m].name}</span>`;
+
+const ALL = [
+  { id: 1, name: "Frag16 Classic", mode: "classic", map: "de_dust2", players: 14, bots: 6, slots: 22, port: 27015, status: "Online", up: "03:12:40", next: "de_inferno" },
+  { id: 2, name: "Frag16 War3FT", mode: "war3", map: "cs_italy", players: 9, bots: 4, slots: 20, port: 27016, status: "Online", up: "01:05:12", next: "de_dust2" },
+  { id: 3, name: "Frag16 Zombie", mode: "zombie", map: "cs_office", players: 0, bots: 0, slots: 24, port: 27017, status: "Offline" },
+];
+/** While adding, the list has the first two and the window adds the third. */
+const servers = (s) => (s.screen === "add" ? ALL.slice(0, 2) : ALL);
+/** The server open in "Inside a server". */
+const CUR = ALL[1];
+
+/** One server in each state, for the true-size strips. */
+const STATES = [
+  ["Online", { ...ALL[1] }],
+  ["Starting", { ...ALL[1], status: "Starting", players: 0, bots: 0 }],
+  ["Offline", { ...ALL[2] }],
+  ["Failed", { ...ALL[1], status: "Failed", players: 0, bots: 0, error: "Port 27016 is in use." }],
+];
+const LAMP = { Online: "", Starting: "warn blink", Offline: "dim", Failed: "bad", Stopping: "warn" };
+const ST = { Online: "", Starting: "warn", Offline: "dim", Failed: "bad", Stopping: "warn" };
+const lp = (status) => `<i class="lp ${LAMP[status]}"></i>`;
+const st = (status) => `<span class="st ${ST[status]}">${lp(status)}${status}</span>`;
+const on = (x) => x.status === "Online";
+const players = (x) => (on(x) ? `${x.players}<span class="mut"> / ${x.slots}</span>` : `<span class="mut">– / ${x.slots}</span>`);
+const startStop = (x, cls = "sm") =>
+  x.status === "Online" || x.status === "Starting"
+    ? `<span class="btn ${cls} stop">${ic("stop")}Stop</span>`
+    : `<span class="btn ${cls} go">${ic("start")}Start</span>`;
+const playBtn = (x, cls = "sm", label = "Play") => `<span class="btn ${cls}${on(x) ? "" : " off"}">${ic("aim")}${label}</span>`;
+
+// ---------- The port check ----------
+const NEXT = 27017;
+const PORTS = {
+  free: { value: NEXT, ok: true },
+  taken: { value: 27016, msg: "Frag16 War3FT uses 27016." },
+  page: { value: 8080, msg: "8080 is this page's own port." },
+  range: { value: 80, msg: "Use a port from 1024 to 65535." },
+  running: { value: 27016, locked: true, msg: "Stop Frag16 War3FT to change its port." },
+};
+const PORT_NAMES = { free: "Free", taken: "Taken by another server", page: "The page's own port", range: "Out of range", running: "Editing a running server" };
+
+function portField(key, { note = true } = {}) {
+  const p = PORTS[key];
+  const cls = p.ok ? "ok" : p.locked ? "lock" : "bad";
+  const fix = !p.ok && !p.locked ? `<span class="btn sm">Use ${NEXT}</span>` : "";
+  const msg = p.ok
+    ? `<p class="pmsg ok">${ic("check")}Free in this container, on UDP and TCP.</p>${note ? `<p class="pnote">Docker passes on only the ports it published at start. <span class="lnk">Ports to publish</span></p>` : ""}`
+    : `<p class="pmsg ${cls}">${ic(p.locked ? "lock" : "x")}${p.msg}</p>`;
+  return `<div class="pf"><div class="prow"><span class="field s mono ${cls}">${p.locked ? ic("lock") : ""}${p.value}</span>${fix}</div>${msg}</div>`;
+}
+const portLabel = `<span class="flabel">Port</span>`;
+
+/** The compose lines that publish the page and every server's port. */
+function publish(list, { short = false } = {}) {
+  const ports = list.map((x) => x.port).sort((a, b) => a - b);
+  const contiguous = ports.every((p, i) => i === 0 || p === ports[i - 1] + 1);
+  const r = ports.length === 1 ? `${ports[0]}` : contiguous ? `${ports[0]}-${ports.at(-1)}` : null;
+  const lines = r ? [`${r}:${r}/udp`, `${r}:${r}/tcp`] : ports.flatMap((p) => [`${p}:${p}/udp`, `${p}:${p}/tcp`]);
+  if (short) return `<pre class="cmdblock short"><i>ports:</i> "8080:8080", ${lines.map((l) => `"${l}"`).join(", ")}</pre>`;
+  return `<pre class="cmdblock"><i>ports:</i>\n- 8080:8080\n${lines.map((l) => `- ${l}`).join("\n")}</pre>`;
+}
+
+/** The add window's fields: mode, name, port, players, where its settings start from. */
+function addFields(s, { phone = false, modes = true } = {}) {
+  const tiles = `<div class="modes">${Object.entries(MODES).map(([id, m]) => `<span class="mt" role="radio" aria-checked="${id === "zombie"}" style="--mc:${m.color}"><b>${mi(id)}${m.name}</b>${phone ? "" : `<small>${m.text}</small>`}</span>`).join("")}</div>`;
+  return `<div class="form">${modes ? `<span class="flabel">Mode</span>${tiles}` : ""}<span class="flabel">Name</span><span class="field s">Frag16 Zombie</span>${portLabel}${portField(s.port)}<span class="flabel">Players</span><span class="field s mono" style="width:${phone ? 110 : 86}px">24</span><span class="flabel">Start from</span><span class="field s">Zombie Plague's defaults<span class="caret">▾</span></span><span class="flabel">Network</span><span class="field s">Internet, listed on frag16.com<span class="caret">▾</span></span></div>`;
+}
+const addOk = (s) => PORTS[s.port].ok;
+
+// ---------- Today's page, as it is ----------
+const TABS = [["server", "home", "Server"], ["console", "prompt", "Console"], ["players", "people", "Players"], ["maps", "map", "Maps"], ["plugins", "plug", "Plugins"], ["settings", "gear", "Settings"]];
+const tabs = (active, cls = "") => `<nav class="tabs ${cls}">${TABS.map(([id, icon, name]) => `<span class="tab" aria-current="${id === active}">${ic(icon)}${name}</span>`).join("")}</nav>`;
+const LOG = {
+  1: `<span>L 12:01:07: "Mira" killed "Bot Rex" with ak47</span><br><span>L 12:01:22: "dust_runner" triggered "Planted_The_Bomb"</span><br><span class="ok">Map rotation: de_inferno next, in 12:30.</span>`,
+  2: `<span>[War3FT] Mira reached level 9 (Night Elf)</span><br><span>L 12:02:41: "Nox" killed "Bot Ash" with m4a1</span><br><span>[War3FT] Nox used Entangling Roots on Bot Ash</span><br><span class="in">› status</span><br><span>hostname: Frag16 War3FT</span><br><span>players : 9 active (20 max)</span>`,
+  3: `<span>Server stopped.</span><br><span class="ok">Server settings saved.</span>`,
+};
+const addrOf = (x) => `203.0.113.7:${x.port}`;
+function dock(x, w) {
+  return `<aside class="dock"><section class="card s"><span class="lamp">Online</span><h1>${x.name}</h1><span class="btn lg stop">${ic("stop")}Stop server</span></section><div class="hdr"><span>Players</span><span class="lbl">${x.players - x.bots} + ${x.bots} bots / ${x.slots}</span></div><div class="pad"><span class="bar s"><i style="width:${Math.round((x.players / x.slots) * 100)}%"></i></span></div><div class="hdr"><span>Network</span></div><div class="pad net">${ic("net")}<span>Internet, listed publicly</span></div><p class="pad listing">On frag16.com's server list</p></aside>`;
+}
+function serverMain(x) {
+  return `<div class="stats"><div class="stat s"><em>Map</em><span class="field s mono" style="font-weight:bold">${x.map}<span class="caret">▾</span></span></div><div class="stat s"><em>Players</em><strong>${x.players} <span class="mut">/ ${x.slots}</span></strong></div><div class="stat s"><em>Uptime</em><strong>${x.up}</strong></div><div class="stat s"><em>Next map</em><strong>${x.next}</strong></div></div><div class="logbox s"><div class="hdr"><span>Console <span class="lbl">latest lines</span></span><span class="btn sm">Open console</span></div><div class="log">${LOG[x.id]}</div></div>`;
+}
+const statusbar = (x) => `<footer class="sb"><span class="s">UDP ${x.port} · Listed</span><span class="s">AMX Mod X · ${x.mode === "war3" ? "War3FT, 8 plugins" : "9 plugins"}</span><span class="s">YaPB · fill to 6</span><span class="s grow">Online on ${x.map}</span></footer>`;
+const bell = `<span class="btn ic">${ic("bell")}</span>`;
+const brand = (small = "Self-hosted Server") => `<span class="logo">${MARK}<span class="brand"><span>FRAG<b>16</b></span><small>${small}</small></span></span>`;
+const phoneServer = (x) => `<section class="card s"><span class="lamp">Online</span><h1>${x.name}</h1><span class="btn lg stop" style="height:40px">${ic("stop")}Stop server</span></section><div class="stats"><div class="stat s"><em>Map</em><strong class="mono">${x.map}</strong></div><div class="stat s"><em>Players</em><strong>${x.players} <span class="mut">/ ${x.slots}</span></strong></div><div class="stat s"><em>Uptime</em><strong>${x.up}</strong></div><div class="stat s"><em>Next map</em><strong>${x.next}</strong></div></div><div class="logbox s"><div class="hdr"><span>Console</span></div><div class="log">${LOG[x.id]}</div></div>`;
+const btabs = (active) => `<nav class="btabs">${TABS.map(([id, icon, name]) => `<span aria-current="${id === active}">${ic(icon)}${name}</span>`).join("")}</nav>`;
+const sumbar = (list) => `<footer class="sb"><span class="s">${list.length} of 8 servers · ${list.filter(on).length} online</span><span class="s">${list.reduce((n, x) => n + (on(x) ? x.players : 0), 0)} players</span><span class="s grow">${ic("disk")}Game data in /data/game, shared</span><span class="s">0.5.0 · up to date</span></footer>`;
+
+// ---------- Option A: a list page, each server's page under it ----------
+function aRow(x, menu) {
+  const m = menu ? `<div class="menu"><span class="on">${ic("pen")}Edit name, mode, port…</span><span>${ic("dup")}Duplicate</span><hr><span class="off">${ic("trash")}Delete…<small>stop it first</small></span></div>` : "";
+  return `<tr${menu ? ' class="sel"' : ""}><td><div class="nm"><b>${lp(x.status)}${x.name}</b><small>${modeName(x.mode)}${x.error ? `<span class="why">· ${x.error}</span>` : on(x) ? "· listed" : ""}</small></div></td><td class="mono">${on(x) ? x.map : `<span class="mut">${x.map}</span>`}</td><td class="num">${players(x)}</td><td class="mono num">${x.port}</td><td><div class="ac">${startStop(x)}${playBtn(x)}<span class="btn sm pri">Open${ic("next")}</span><span class="btn sm ic">${ic("dots")}</span>${m}</div></td></tr>`;
+}
+function aTable(list, menuId) {
+  return `<div class="tbox s"><table class="tbl"><thead><tr><th>Server</th><th>Map</th><th class="num">Players</th><th class="num">Port</th><th></th></tr></thead><tbody>${list.map((x) => aRow(x, x.id === menuId)).join("")}<tr class="addrow"><td colspan="5"><span class="btn sm dash">${ic("plus")}Add a server</span> <span style="margin-left:8px">${NEXT} is the next free port</span></td></tr></tbody></table></div>`;
+}
+function aDock(list) {
+  return `<aside class="dock"><section class="card s"><h1>This container</h1><span class="mut">${list.length} of 8 servers · ${list.filter(on).length} online</span><span class="btn lg pri">${ic("plus")}Add a server</span></section><div class="hdr"><span>Game data</span><span class="lbl">shared</span></div><div class="pad net"><i class="lp"></i><span>Half-Life and Counter-Strike, for every server</span></div><div class="hdr"><span>Ports to publish</span><span class="btn sm">${ic("copy")}Copy</span></div><div class="pad">${publish(list)}<p class="small">Docker passes on only these. Add a port, then recreate the container.</p></div></aside>`;
+}
+function aTitle(extra = "") {
+  return `<header class="tb">${brand()}<span class="mut">Counter-Strike 1.6</span><span class="sp"></span><span class="acts">${extra}${bell}</span></header>`;
+}
+const aHomeTabs = (list) => `<nav class="tabs"><span class="tab" aria-current="true">${ic("grid")}Servers <span class="count">${list.length}</span></span></nav>`;
+function aDesk(s) {
+  const list = servers(s);
+  if (s.screen === "inside") {
+    const x = CUR;
+    return `<div class="screen"><header class="tb"><span class="btn">${ic("back")}All servers</span><span class="crumb">${mi(x.mode)}${x.name}<span class="mut">${MODES[x.mode].name}</span></span><span class="sp"></span><span class="acts"><span class="btn addr"><span class="mono">${addrOf(x)}</span>${ic("copy")}</span><span class="btn">${ic("aim")}Play</span>${bell}</span></header>${tabs("server")}<div class="frame"><main class="main">${serverMain(x)}</main>${dock(x)}</div>${statusbar(x)}</div>`;
+  }
+  const page = `${aTitle()}${aHomeTabs(list)}<div class="frame"><main class="main">${aTable(list, s.screen === "home" ? 2 : 0)}</main>${aDock(list)}</div>${sumbar(list)}`;
+  if (s.screen === "home") return `<div class="screen">${page}</div>`;
+  const ok = addOk(s);
+  return `<div class="screen">${page}<div class="veil"></div><div class="win r" style="left:200px;top:58px;width:560px"><div class="wt">${ic("plus")}Add a server<span class="x">${ic("x")}</span></div>${addFields(s)}<div class="wft"><span class="small">It starts stopped. Open it for maps, plugins and admins.</span><span class="sp"></span><span class="btn">Cancel</span><span class="btn pri${ok ? "" : " off"}">Add server</span></div></div></div>`;
+}
+function aPCard(x) {
+  return `<article class="pcard s"><header>${lp(x.status)}<b>${x.name}</b><span class="sp"></span><span class="mono mut">:${x.port}</span></header><div class="meta">${modeName(x.mode)}<span class="mut">·</span><span class="mono">${x.map}</span><span class="mut">·</span>${players(x)}</div><div class="row3">${startStop(x)}${playBtn(x)}<span class="btn sm pri">Open${ic("next")}</span></div></article>`;
+}
+function aPhone(s) {
+  const list = servers(s);
+  if (s.screen === "inside") {
+    const x = CUR;
+    return `<div class="screen ph"><header class="tb"><span class="btn ic">${ic("back")}</span><span class="crumb" style="font-size:13px">${mi(x.mode)}${x.name}</span><span class="sp"></span><span class="acts"><span class="btn ic">${ic("aim")}</span>${bell}</span></header><div class="pbody">${phoneServer(x)}</div>${btabs("server")}</div>`;
+  }
+  if (s.screen === "add") {
+    const ok = addOk(s);
+    return `<div class="screen ph"><header class="tb"><span class="btn ic">${ic("x")}</span><span class="crumb" style="font-size:14px">Add a server</span></header><div class="pbody" style="overflow:hidden">${addFields(s, { phone: true })}</div><div class="pfoot"><span class="btn pri${ok ? "" : " off"}">Add server</span></div></div>`;
+  }
+  return `<div class="screen ph"><header class="tb">${brand("Self-hosted")}<span class="sp"></span><span class="acts"><span class="btn ic pri">${ic("plus")}</span>${bell}</span></header><div class="pbody"><div class="hdr" style="height:30px"><span>${ic("grid")}Servers</span><span class="lbl">${list.length} of 8 · ${list.filter(on).length} online</span></div>${list.map(aPCard).join("")}<section class="psec"><h4>Ports to publish<span class="btn sm">${ic("copy")}Copy</span></h4>${publish(list)}<p class="small">Game data: shared by every server.</p></section></div></div>`;
+}
+function aState(x) {
+  return `<div class="tbox s"><table class="tbl"><tbody>${aRow(x, false)}</tbody></table></div>`;
+}
+
+// ---------- Option B: a switcher rail beside today's page ----------
+function bItem(x, current) {
+  return `<span class="ri" aria-current="${current}" style="--mc:${MODES[x.mode].color}">${lp(x.status)}${mi(x.mode)}<span class="t"><b>${x.name}</b><small>${on(x) ? `${x.map} · ${x.players}/${x.slots}` : x.error ? x.error : `${x.status} · :${x.port}`}</small></span></span>`;
+}
+function bRail(list, current) {
+  return `<nav class="rail s"><span class="ri ov" aria-current="${current === "all"}">${ic("grid")}<span class="t"><b>All servers</b></span></span><span class="rsep"><span>Servers</span><span>${list.length} of 8</span></span>${list.map((x) => bItem(x, current === x.id)).join("")}<span class="sp"></span><span class="btn dash${current === "new" ? " pri" : ""}"${current === "new" ? ' style="border-style:solid;background:var(--sel);color:#fff"' : ""}>${ic("plus")}New server</span></nav>`;
+}
+function bTile(x) {
+  return `<section class="ovt s" style="--mc:${MODES[x.mode].color}"><div class="hdr"><span>${lp(x.status)}${mi(x.mode)}${x.name}</span><span class="lbl mono">:${x.port}</span></div><div class="kv"><span><em>Map</em><strong class="mono">${x.map}</strong></span><span><em>Players</em><strong>${players(x)}</strong></span><span><em>Mode</em><strong>${MODES[x.mode].name}</strong></span><span><em>Uptime</em><strong>${x.up ?? "–"}</strong></span></div><div class="log">${LOG[x.id]}</div><div class="row">${startStop(x)}${playBtn(x)}<span class="sp"></span><span class="btn sm pri">Open${ic("next")}</span></div></section>`;
+}
+function bDesk(s) {
+  const list = servers(s);
+  const x = CUR;
+  const title = (extra) => `<header class="tb">${brand()}<span class="mut">Counter-Strike 1.6</span><span class="sp"></span><span class="acts">${extra}${bell}</span></header>`;
+  if (s.screen === "inside") {
+    return `<div class="screen">${title(`<span class="btn addr"><span class="mono">${addrOf(x)}</span>${ic("copy")}</span><span class="btn">${ic("aim")}Play</span>`)}<div class="bwrap">${bRail(list, x.id)}<div class="bmain">${tabs("server")}<div class="frame"><main class="main">${serverMain(x)}</main>${dock(x)}</div></div></div>${statusbar(x)}</div>`;
+  }
+  if (s.screen === "home") {
+    return `<div class="screen">${title("")}<div class="bwrap">${bRail(list, "all")}<div class="bmain"><nav class="tabs"><span class="tab" aria-current="true">${ic("grid")}All servers</span></nav><div class="frame wide"><main class="main"><div class="ovgrid">${list.map(bTile).join("")}</div><div class="grp s"><div class="hdr"><span>Ports to publish</span><span class="btn sm">${ic("copy")}Copy</span></div><div class="pad" style="flex-direction:row;align-items:center">${publish(list, { short: true })}<span class="small" style="flex:none;max-width:200px">Docker passes on only these. Game data is shared.</span></div></div></main></div></div></div>${sumbar(list)}</div>`;
+  }
+  const ok = addOk(s);
+  return `<div class="screen">${title("")}<div class="bwrap">${bRail(list, "new")}<div class="bmain"><nav class="tabs"><span class="tab" aria-current="true">${ic("plus")}New server</span></nav><div class="frame wide"><main class="main"><div class="grp s" style="flex:1"><div class="hdr"><span>A new server</span><span class="lbl">it starts stopped</span></div>${addFields(s)}<span class="sp"></span><div class="wft" style="background:var(--row)"><span class="small">Maps, plugins and admins are on its own tabs once it exists.</span><span class="sp"></span><span class="btn">Cancel</span><span class="btn pri${ok ? "" : " off"}">Create server</span></div></div></main></div></div></div>${sumbar(list)}</div>`;
+}
+function bSwitch(label, extra = "") {
+  return `<div class="switch">${label}<span class="caret">${extra}${ic("down")}</span></div>`;
+}
+function bPhone(s) {
+  const list = servers(s);
+  const x = CUR;
+  const header = `<header class="tb">${brand("Self-hosted")}<span class="sp"></span><span class="acts"><span class="btn ic">${ic("aim")}</span>${bell}</span></header>`;
+  const sw = bSwitch(`${lp(x.status)}${mi(x.mode)}<b>${x.name}</b>`, `${list.filter(on).length} of ${list.length} online`);
+  if (s.screen === "add") {
+    const ok = addOk(s);
+    return `<div class="screen ph">${header}${bSwitch(`${ic("plus")}<b>New server</b>`)}<div class="pbody">${addFields(s, { phone: true })}</div><div class="pfoot"><span class="btn pri${ok ? "" : " off"}">Create server</span></div></div>`;
+  }
+  const page = `<div class="screen ph">${header}${sw}<div class="pbody">${phoneServer(x)}</div>${btabs("server")}`;
+  if (s.screen === "inside") return `${page}</div>`;
+  const rows = list.map((y) => `<span class="ri" aria-current="${y.id === x.id}" style="--mc:${MODES[y.mode].color}">${lp(y.status)}${mi(y.mode)}<span class="t"><b>${y.name}</b><small>${on(y) ? `${y.map} · ${y.players}/${y.slots} · :${y.port}` : `${y.status} · :${y.port}`}</small></span>${startStop(y)}</span>`).join("");
+  return `${page}<div class="veil"></div><div class="sheet"><span class="grab"></span><div class="hdr" style="height:30px"><span>${ic("grid")}Servers</span><span class="lbl">${list.length} of 8</span></div>${rows}<span class="btn dash" style="height:44px">${ic("plus")}New server</span><span class="small" style="text-align:center">Ports to publish and game data: in Settings › Container</span></div></div>`;
+}
+function bState(x) {
+  return `<div style="display:grid;background:var(--bg);padding:6px;width:182px">${bItem(x, false)}</div>`;
+}
+
+// ---------- Option C: mode cards, and server tabs along the top ----------
+function cCard(x) {
+  const m = MODES[x.mode];
+  const pct = on(x) ? Math.round((x.players / x.slots) * 100) : 0;
+  return `<article class="mc s" style="--mc:${m.color}"><div class="shot${on(x) ? "" : " off"}"><i class="img" style="background-image:url(${THUMB[x.map]})"></i><span class="rib">${mi(x.mode)}${m.name}</span><span class="chip">${st(x.status)}</span></div><div class="body"><h4>${x.name}</h4><div class="line"><span class="mono">${x.map}</span><span>${players(x)}</span></div><span class="pbar"><i style="width:${pct}%"></i></span><div class="line"><span><span class="mut">Port</span> <span class="mono">${x.port}</span></span>${x.error ? "" : on(x) ? `<span style="color:var(--good)">listed</span>` : ""}</div>${x.error ? `<span class="why">${x.error}</span>` : ""}<div class="row">${startStop(x)}${playBtn(x)}<span class="btn sm pri wide">Manage${ic("next")}</span></div></div></article>`;
+}
+function cAddCard(phone = false) {
+  const btns = Object.entries(MODES).map(([id, m]) => `<span class="btn">${mi(id)}${phone ? m.name.split(" ")[0] : m.name}</span>`).join("");
+  return `<article class="mc add"><h4>${ic("plus")}New server</h4><span class="small">Pick its mode. Port ${NEXT} is next.</span>${phone ? `<div class="btns">${btns}</div>` : btns}</article>`;
+}
+function cChips(list, current) {
+  return list.map((y) => `<span class="sc" aria-current="${y.id === current}" style="--mc:${MODES[y.mode].color}">${lp(y.status)}${mi(y.mode)}${y.name.replace("Frag16 ", "")}<span class="n">${on(y) ? `${y.players}/${y.slots}` : ""}</span></span>`).join("");
+}
+function cDesk(s) {
+  const list = servers(s);
+  const x = CUR;
+  if (s.screen === "inside") {
+    return `<div class="screen"><header class="tb" style="gap:10px">${MARK}<div class="chips"><span class="sc home">${ic("grid")}All</span>${cChips(list, x.id)}<span class="sc home" style="padding:0 8px">${ic("plus")}</span></div><span class="acts"><span class="btn addr"><span class="mono">${addrOf(x)}</span>${ic("copy")}</span><span class="btn">${ic("aim")}Play</span>${bell}</span></header>${tabs("server")}<div class="frame"><main class="main">${serverMain(x)}</main>${dock(x)}</div>${statusbar(x)}</div>`;
+  }
+  const home = `<header class="tb">${brand()}<span class="mut">Counter-Strike 1.6</span><span class="sp"></span><span class="acts">${bell}</span></header><nav class="tabs"><span class="tab" aria-current="true">${ic("grid")}Your servers <span class="count">${list.length} of 8</span></span></nav><div class="frame wide"><main class="main" style="gap:10px"><div class="cgrid">${list.map(cCard).join("")}${cAddCard()}</div><div class="strip2 s"><b style="color:#fff">Ports to publish</b>${publish(list, { short: true })}<span class="btn sm">${ic("copy")}Copy</span></div><div class="strip2 s" style="padding:5px 10px"><i class="lp"></i><span>Game data: Half-Life and Counter-Strike, shared by every server</span></div></main></div>${sumbar(list)}`;
+  if (s.screen === "home") return `<div class="screen">${home}</div>`;
+  const ok = addOk(s);
+  const m = MODES.zombie;
+  const modeList = Object.entries(MODES).map(([id, mm]) => `<span class="mt" role="radio" aria-checked="${id === "zombie"}" style="--mc:${mm.color}">${mi(id)}<b>${mm.name}</b></span>`).join("");
+  return `<div class="screen">${home}<div class="veil"></div><div class="win r" style="left:170px;top:70px;width:620px;height:430px;--mc:${m.color}"><div class="wt">${mi("zombie")}A new Zombie Plague server<span class="x">${ic("x")}</span></div><div class="cwin"><div class="hero"><div class="big">${mi("zombie")}</div><span class="small" style="color:var(--text-2)">${m.text}</span><span class="flabel" style="margin-top:4px">Mode</span>${modeList}</div><div style="display:flex;flex-direction:column">${addFields(s, { modes: false })}</div></div><div class="wft"><span class="small">It starts stopped. Manage it for maps, plugins and admins.</span><span class="sp"></span><span class="btn">Cancel</span><span class="btn pri${ok ? "" : " off"}">Create server</span></div></div></div>`;
+}
+function cPhone(s) {
+  const list = servers(s);
+  const x = CUR;
+  if (s.screen === "inside") {
+    return `<div class="screen ph"><header class="tb">${brand("Self-hosted")}<span class="sp"></span><span class="acts"><span class="btn ic">${ic("aim")}</span>${bell}</span></header><div class="pchips"><span class="sc home">${ic("grid")}</span>${cChips(list, x.id)}</div><div class="pbody">${phoneServer(x)}</div>${btabs("server")}</div>`;
+  }
+  if (s.screen === "add") {
+    const ok = addOk(s);
+    return `<div class="screen ph"><header class="tb"><span class="btn ic">${ic("x")}</span><span class="crumb" style="font-size:14px">${mi("zombie")}New Zombie Plague server</span></header><div class="pbody">${addFields(s, { phone: true })}</div><div class="pfoot"><span class="btn pri${ok ? "" : " off"}">Create server</span></div></div>`;
+  }
+  return `<div class="screen ph"><header class="tb">${brand("Self-hosted")}<span class="sp"></span><span class="acts">${bell}</span></header><div class="pbody"><div class="hdr" style="height:30px"><span>${ic("grid")}Your servers</span><span class="lbl">${list.length} of 8</span></div><div class="cgrid">${list.map(cCard).join("")}${cAddCard(true)}</div></div></div>`;
+}
+function cState(x) {
+  return `<div style="width:220px">${cCard(x)}</div>`;
+}
+
+// ---------- The options ----------
+const OPTIONS = [
+  {
+    id: "A",
+    name: "A list page, each server's page under it",
+    chosen: "14 Dec 2026",
+    pitch: [
+      "The page opens on a table of servers: status, mode, map, players and port in one row, with Start or Stop, Play and Open. The menu at the end edits the name, mode and port, duplicates or deletes.",
+      "Open goes to today's page for that server, unchanged but for an <b>All servers</b> button. The dock on the list holds what the container shares: the game data and the ports Docker has to publish.",
+    ],
+    good: ["Today's server page stays as it is: the smallest change", "Eight servers still fit on one screen", "One obvious home for shared things: game data, ports, updates"],
+    bad: ["Going from one server to another passes through the list", "A table is plainer than cards"],
+    desk: aDesk,
+    phone: aPhone,
+    state: aState,
+    stateMin: 560,
+  },
+  {
+    id: "B",
+    name: "A switcher rail beside today's page",
+    pitch: [
+      "A rail down the left lists every server with its lamp, mode and players. One click shows that server's tabs; <b>All servers</b> at the top shows a tile for each with its latest console lines; <b>New server</b> at the bottom opens the form in place.",
+      "On a phone the rail becomes a bar under the title: it shows the current server and opens a sheet of them all.",
+    ],
+    good: ["One click between servers, from any tab", "Every server's status is always in sight", "The overview shows each console without opening it"],
+    bad: ["Today's page loses 180 px of width; the dock narrows", "The most layout work, in the server page too"],
+    desk: bDesk,
+    phone: bPhone,
+    state: bState,
+    stateMin: 190,
+    stateMax: 200,
+  },
+  {
+    id: "C",
+    name: "Mode cards, and server tabs along the top",
+    pitch: [
+      "The page opens on a card per server: its map's picture, its mode's colour and icon, players, port, and Start or Stop, Play and Manage. The last card adds a server: pick the mode there, and the window opens with that mode's defaults.",
+      "Inside a server, its title bar becomes a row of server tabs, so the others are one click away.",
+    ],
+    good: ["Each server's mode reads at a glance, as on frag16.com's list", "Adding starts from the mode, which is the point of each server", "One click between servers once inside"],
+    bad: ["Cards take more room: at 8 servers the list scrolls", "Today's title bar changes to hold the server tabs"],
+    desk: cDesk,
+    phone: cPhone,
+    state: cState,
+    stateMin: 230,
+    stateMax: 240,
+  },
+];
+
+const query = new URLSearchParams(location.search);
+const pick = (key, values, fallback) => (values.includes(query.get(key)) ? query.get(key) : fallback);
+const S = {
+  size: pick("size", ["desk", "phone"], "desk"),
+  screen: pick("screen", ["home", "add", "inside"], "home"),
+  port: pick("port", ["free", "taken", "page", "range"], "taken"),
+};
+const SIZES = { desk: { w: 960, h: 600 }, phone: { w: 390, h: 844 } };
+
+function syncControls() {
+  for (const seg of document.querySelectorAll(".seg[data-key]")) {
+    for (const b of seg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === S[seg.dataset.key]));
+  }
+}
+
+function fit(stage) {
+  const { w, h } = SIZES[S.size];
+  const max = Math.min(stage.parentElement.clientWidth, S.size === "phone" ? 420 : 1240);
+  const scale = Math.min(S.size === "phone" ? 1 : 1.3, max / w);
+  stage.style.width = `${w * scale}px`;
+  stage.style.height = `${h * scale}px`;
+  const screen = stage.firstElementChild;
+  screen.style.width = `${w}px`;
+  screen.style.height = `${h}px`;
+  screen.style.transform = `scale(${scale})`;
+}
+
+document.getElementById("ports").innerHTML = Object.keys(PORTS).map((key) => `<div class="cell"><span>${PORT_NAMES[key]}</span><div class="true" style="padding:10px;background:var(--panel)">${portField(key)}</div></div>`).join("");
+
+const root = document.getElementById("options");
+const bands = [];
+for (const option of OPTIONS) {
+  const band = document.createElement("section");
+  band.className = "band opt";
+  band.id = `option-${option.id}`;
+  band.innerHTML = `<div class="wrap"><div class="head"><div><h2><span class="letter">${option.id}</span>${option.name}${option.chosen ? `<span class="rec">Chosen ${option.chosen}</span>` : ""}</h2>${option.pitch.map((p) => `<p class="pitch">${p}</p>`).join("")}</div><div class="verdict">${option.good.map((g) => `<span><b>+</b> ${g}</span>`).join("")}${option.bad.map((b) => `<span class="no"><b>−</b> ${b}</span>`).join("")}</div></div><div class="stage"></div><p class="sub">One server in each state <small>true size</small></p><div class="strip states" style="grid-template-columns:repeat(auto-fill,minmax(${option.stateMin}px,${option.stateMax ? `${option.stateMax}px` : "1fr"}))"></div></div>`;
+  band.querySelector(".states").innerHTML = STATES.map(([name, x]) => `<div class="cell"><span>${name}</span><div class="true">${option.state(x)}</div></div>`).join("");
+  root.append(band);
+  bands.push([option, band]);
+}
+
+function render() {
+  syncControls();
+  for (const [option, band] of bands) {
+    const stage = band.querySelector(".stage");
+    stage.innerHTML = S.size === "phone" ? option.phone(S) : option.desk(S);
+    fit(stage);
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".seg[data-key] button");
+  if (!b) return;
+  S[b.closest(".seg").dataset.key] = b.dataset.v;
+  render();
+});
+addEventListener("resize", () => bands.forEach(([, band]) => fit(band.querySelector(".stage"))));
+render();
+// The bands are built here, after the browser looked for #option-A and the like: go there now.
+if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}
+</script>
+</body>
+</html>
