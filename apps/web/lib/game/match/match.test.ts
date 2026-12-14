@@ -985,7 +985,7 @@ describe("the radar's marks", () => {
     let s = step(initialState(), "Radar", radar(7, 100, 200), 1000);
     s = step(s, "BombDrop", msg(["s", 80], ["s", 160], ["s", 0], ["b", 0]), 1000);
     s = withRadarCleared(s);
-    expect(s.radar).toEqual({ marks: {}, bomb: null });
+    expect(s.radar).toEqual({ marks: {}, bomb: null, planted: null, blast: null });
     expect(withRadarCleared(s)).toBe(s);
   });
 });

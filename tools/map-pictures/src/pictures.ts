@@ -3,7 +3,7 @@
 import { MAP_PICTURE_SIZES, type MapPictureSize } from "@frag16/protocol/maps";
 import { angledCamera, bestYaw } from "./camera";
 import { encodeJpeg } from "./jpeg";
-import { readLevel } from "./level";
+import { type Face, readLevel, unlit } from "./level";
 import { rasterize } from "./raster";
 import { type Fit, resample, type Rgb } from "./resample";
 import { loadTextures } from "./textures";
@@ -23,11 +23,27 @@ export const LOOK = {
   quality: { thumb: 75, backdrop: 70 } satisfies Record<MapPictureSize, number>,
 };
 
+/** What a map's picture leaves out, where the whole map would hide or shrink what a player sees of it. */
+export type MapTweaks = {
+  /** Textures the map puts only on surfaces no player sees. */
+  unseen?: readonly string[];
+  /** The heights the play area spans: faces wholly above or below are left out. */
+  heights?: readonly [low: number, high: number];
+  /** Draw faces no light reaches at their textures' own brightness, for a map whose lightmaps leave rooms black. */
+  lightUnlit?: boolean;
+};
+
 /**
- * Textures a stock map puts only on surfaces no player sees, which would cover the picture: de_inferno tops its
- * out-of-bounds blocks, level with the roofs, with a blue wall texture.
+ * Each map's tweaks. de_inferno tops its out-of-bounds blocks, level with the roofs, with a blue wall texture;
+ * zm_gorod_new's shaft runs thousands of units up and down; de_ancient's lightmaps leave its middle hall black;
+ * fy_pool_day's hall roof covers the pool.
  */
-export const UNSEEN: Readonly<Record<string, readonly string[]>> = { de_inferno: ["babtech_wall03"] };
+export const TWEAKS: Readonly<Record<string, MapTweaks>> = {
+  de_inferno: { unseen: ["babtech_wall03"] },
+  zm_gorod_new: { heights: [-200, 900] },
+  de_ancient: { lightUnlit: true },
+  fy_pool_day: { heights: [-Infinity, 170] },
+};
 
 export type MapPictures = {
   /** JPEG bytes at each size. */
@@ -39,11 +55,21 @@ export type MapPictures = {
 
 /**
  * Renders a map. `wads` are the WADs to search for the textures the map doesn't carry, in order: those its
- * worldspawn names, then the game's own (see cli.ts). Faces with an `unseen` texture are left out.
+ * worldspawn names, then the game's own (see cli.ts). The map's tweaks say what else to leave out.
  */
-export function renderMap(bsp: Uint8Array, wads: Iterable<Uint8Array>, unseen: readonly string[] = []): MapPictures {
+export function renderMap(
+  bsp: Uint8Array,
+  wads: Iterable<Uint8Array>,
+  { unseen = [], heights = [-Infinity, Infinity], lightUnlit = false }: MapTweaks = {},
+): MapPictures {
   const read = readLevel(bsp);
-  const level = { ...read, faces: read.faces.filter((face) => !unseen.includes(face.texture)) };
+  const within = (face: Face) => face.points.some((point) => point[2] >= heights[0] && point[2] <= heights[1]);
+  const level = {
+    ...read,
+    faces: read.faces
+      .filter((face) => !unseen.includes(face.texture) && within(face))
+      .map((face) => (lightUnlit && unlit(face, read.lighting) ? { ...face, light: null } : face)),
+  };
   const { textures, missing } = loadTextures(bsp, new Set(level.faces.map((face) => face.texture)), wads);
   const aspect = MAP_PICTURE_SIZES.backdrop.width / MAP_PICTURE_SIZES.backdrop.height;
   // One corner of each face is enough to measure the map's spread, and keeps the turn the previews were approved at.

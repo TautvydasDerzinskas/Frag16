@@ -3,11 +3,13 @@
 //   FRAG16_DATA      the data volume: settings, the engine folders and the game data (default /data)
 //   FRAG16_ENGINE    the engine the image was built with (default /opt/frag16-server/engine-v1)
 //   FRAG16_AMXX      the AMX Mod X bundle (default /opt/frag16-server/<bundle name>)
+//   FRAG16_MAP_PACK  Frag16's map pack (default /opt/frag16-server/map-pack)
 //   FRAG16_WEB_PORT  the web server's TCP port, which no game server may take (default 8080)
 //   FRAG16_STEAMCMD  SteamCMD, for downloading the game data (default /opt/steamcmd/steamcmd.sh, where the image has it)
 //   FRAG16_GAME_DATA set to steam to download missing game data at start, for hosts that never open the page
 //   FRAG16_LISTED    set to 0 to keep the server off Xash3D's master servers and frag16.com's list (listed by default)
 //   FRAG16_REGISTRY  frag16.com's server list, which a listed server registers with; 0 keeps it off that list only
+//   FRAG16_ADDRESS   the address players reach this host at (an IP address or a name), for their map downloads
 //   FRAG16_VERSION   the image's version, which the list and the version check use (set when the image is built)
 import fs from 'node:fs'
 import path from 'node:path'
@@ -16,6 +18,7 @@ import type { Controller } from '../main/controller.ts'
 import { createFleet, serverPaths } from '../main/fleet.ts'
 import { GITHUB_RELEASES } from '../main/github.ts'
 import { hasGameData } from '../main/launch.ts'
+import { PACK_FILES, PACK_FOLDER, packAt } from '../main/map-pack.ts'
 import { registryUrl } from '../main/registry.ts'
 import { createWebServer } from './http.ts'
 import { loadPlay, type PlayHost, playServer } from './play.ts'
@@ -26,6 +29,7 @@ const game = path.join(data, 'game')
 const seed = process.env.FRAG16_ENGINE ?? '/opt/frag16-server/engine-v1'
 const port = Number(process.env.FRAG16_WEB_PORT ?? 8080)
 const steamcmd = process.env.FRAG16_STEAMCMD ?? '/opt/steamcmd/steamcmd.sh'
+const pack = packAt(process.env.FRAG16_MAP_PACK ?? path.join('/opt/frag16-server', PACK_FOLDER))
 
 /** Each server's play page, made the first time it's asked for. */
 const plays = new Map<number, PlayHost | undefined>()
@@ -42,6 +46,7 @@ const fleet = createFleet({
   steam: fs.existsSync(steamcmd) ? [steamcmd] : undefined,
   host: {
     bundle: amxx.supported ? (process.env.FRAG16_AMXX ?? path.join('/opt/frag16-server', amxx.bundleName)) : null,
+    pack,
     hasTray: false,
     // In a container the game data is in the volume, and the servers listen on every interface: Docker's port mapping
     // decides who reaches them. They are listed on the master servers unless the host says not to.
@@ -49,7 +54,8 @@ const fleet = createFleet({
     registry: registryUrl(process.env.FRAG16_REGISTRY),
     version: process.env.FRAG16_VERSION ?? 'dev',
     install: 'docker',
-    releases: GITHUB_RELEASES
+    releases: GITHUB_RELEASES,
+    address: process.env.FRAG16_ADDRESS || undefined
   },
   // Each server writes into its engine folder (configs, AMX Mod X, plugin data), so each has its own copy of the
   // image's engine in the volume, copied again when the image's engine changes.
@@ -68,6 +74,7 @@ function play(id: number): PlayHost | undefined {
     dir: path.join(__dirname, 'play'),
     game,
     server: path.join(serverPaths(data, id).root, 'cstrike'),
+    ...(pack ? { pack: path.join(pack, PACK_FILES) } : {}),
     running: () => playServer(controller.snapshot())
   })
   plays.set(id, host)

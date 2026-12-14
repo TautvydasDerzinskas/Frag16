@@ -97,7 +97,10 @@ export function parseDraft(input: unknown): ServerDraft {
   return { name, mode, port, slots }
 }
 
-/** A new server's settings: the defaults, or another server's rules, bots and maps, with the host's choices. */
+/**
+ * A new server's settings: the defaults, or another server's rules, bots and maps, with the host's choices. Maps the
+ * chosen mode doesn't offer give way to its own (validate).
+ */
 export function newSettings(base: Settings, draft: ServerDraft): Settings {
   return validate({
     ...base,
@@ -291,7 +294,8 @@ export function createFleet(options: FleetOptions) {
     const source = from === null ? undefined : target(from)
     const problem = portProblem(draft.port, users(), webPort)
     if (problem) throw Error(problem)
-    const settings = { ...newSettings(source?.settings() ?? defaults(), draft), ...host.fixed }
+    // A server made from the defaults starts on its mode's maps: a Zombie Plague server on zm_ maps.
+    const settings = { ...newSettings(source?.settings() ?? defaults(draft.mode), draft), ...host.fixed }
     const plugin = withMode([], draft.mode)
     if (settings.amxx.enabled && plugin.length && !amxx.available(host.bundle, plugin))
       throw Error(`${amxx.catalog.find(entry => entry.id === plugin[0])?.name} is not in this build.`)

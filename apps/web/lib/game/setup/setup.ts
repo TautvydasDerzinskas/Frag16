@@ -1,7 +1,7 @@
 // What a player chooses before joining (design/play-setup.html, option A): name, spray, crosshair, mouse
 // sensitivity, the weapon in their hands, a graphics profile and the settings under it, brightness and the frame rate
-// (design/picture-settings.html, option A), and the FPS counter. Kept in the browser between visits, read back with
-// Zod, and turned into the console commands a join runs. Pure, so it is unit tested.
+// (design/picture-settings.html, option A), the FPS counter and the radar's luck roulette. Kept in the browser
+// between visits, read back with Zod, and turned into the console commands a join runs. Pure, so it is unit tested.
 import { checkPlayerName } from "@frag16/protocol";
 import { z } from "zod";
 import { Crosshair, crosshairCommands, DEFAULT_CROSSHAIR } from "./crosshair";
@@ -21,6 +21,8 @@ export type PlaySetup = {
   custom: Graphics;
   /** The HUD's FPS counter (components/game/overlay/FpsCounter), which Shift+F or F8 also turns on and off. */
   fps: boolean;
+  /** The radar's luck roulette between rounds (lib/game/match/radarTv): just for fun, so it can be turned off. */
+  roulette: boolean;
   /** Mouse sensitivity (picture.ts). */
   sensitivity: number;
   /** Brightness and frame rate (picture.ts): taste, so a graphics profile leaves them as they are. */
@@ -38,6 +40,7 @@ export function defaultSetup(name: string): PlaySetup {
     graphics: { ...PROFILES.performance },
     custom: { ...CUSTOM_START },
     fps: false,
+    roulette: true,
     sensitivity: SENSITIVITY.start,
     picture: { ...DEFAULT_PICTURE },
     hands: { ...DEFAULT_HANDS },
@@ -51,6 +54,7 @@ const Stored = z.object({
   profile: z.enum(PROFILE_NAMES).optional().catch(undefined),
   custom: Graphics.optional().catch(undefined),
   fps: z.boolean().optional().catch(undefined),
+  roulette: z.boolean().optional().catch(undefined),
   sensitivity: Sensitivity.optional().catch(undefined),
   picture: Picture.optional().catch(undefined),
   hands: Hands.optional().catch(undefined),
@@ -59,7 +63,7 @@ const Stored = z.object({
 /** The setup as kept, everything but the name: the page keeps the name on its own, a player profile beside it. */
 export type StoredSetup = Pick<
   PlaySetup,
-  "spray" | "crosshair" | "profile" | "custom" | "fps" | "sensitivity" | "picture" | "hands"
+  "spray" | "crosshair" | "profile" | "custom" | "fps" | "roulette" | "sensitivity" | "picture" | "hands"
 >;
 
 export function storedSetup({
@@ -68,11 +72,12 @@ export function storedSetup({
   profile,
   custom,
   fps,
+  roulette,
   sensitivity,
   picture,
   hands,
 }: PlaySetup): StoredSetup {
-  return { spray, crosshair, profile, custom, fps, sensitivity, picture, hands };
+  return { spray, crosshair, profile, custom, fps, roulette, sensitivity, picture, hands };
 }
 
 /** A kept setup read back part by part (a part it can't read gets its default), with `name`. */
@@ -91,6 +96,7 @@ export function parseSetup(raw: unknown, name: string): PlaySetup {
     graphics: profile === "custom" ? { ...custom } : { ...PROFILES[profile] },
     custom,
     fps: kept.fps ?? fallback.fps,
+    roulette: kept.roulette ?? fallback.roulette,
     sensitivity: kept.sensitivity ?? fallback.sensitivity,
     picture: kept.picture ?? fallback.picture,
     hands: kept.hands ?? fallback.hands,

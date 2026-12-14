@@ -33,6 +33,29 @@ describe("reading a map", () => {
     expect(faces[0]?.points).toHaveLength(4);
   });
 
+  it("leaves out a see-through brush entity without an amount, which the game draws at none", () => {
+    const walls = [
+      '{"classname" "worldspawn"}',
+      '{"classname" "func_wall" "model" "*1" "rendermode" "2"}',
+      '{"classname" "func_wall" "model" "*2" "rendermode" "2" "renderamt" "255"}',
+      '{"classname" "func_wall" "model" "*3"}',
+      '{"classname" "func_wall" "model" "*4" "rendermode" "4" "renderamt" "20"}',
+    ].join("");
+    const faces = readFaces(
+      fixtureBsp(
+        [1, 2, 3, 4].map((model) => ({
+          points: floor(model * 64, 0, 64, 0),
+          normal: [0, 0, 1] as const,
+          texture: "sand",
+          model,
+        })),
+        textures,
+        walls,
+      ),
+    ).faces;
+    expect(faces.map((face) => face.points[0]?.[0])).toEqual([128, 192]);
+  });
+
   it("finds each face's lightmap, one luxel every 16 texels", () => {
     const [lit, unlit] = readLevel(bsp).faces;
     expect(lit?.light).toEqual({ offset: 0, width: 5, height: 5, s0: 0, t0: -4 });

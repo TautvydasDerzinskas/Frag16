@@ -3,9 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Renders the stock maps' pictures for the server list and the loading screen from a local game folder, on the CPU.",
+  "description": "Renders the stock maps' pictures for the server list and the loading screen, and the radar's pictures of each map from above, from a local game folder, on the CPU.",
   "scripts": {
     "render": "tsx src/cli.ts",
+    "radar": "tsx src/radarCli.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

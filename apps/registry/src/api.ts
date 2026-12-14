@@ -108,7 +108,7 @@ async function register(request: Request, deps: Deps): Promise<Response> {
     status: result.status,
     now: deps.now(),
   });
-  return json(201, { id, token, interval: REREGISTER_INTERVAL } satisfies RegisterResponse);
+  return json(201, { id, token, interval: REREGISTER_INTERVAL, address: ip } satisfies RegisterResponse);
 }
 
 async function unregister(request: Request, id: string, deps: Deps): Promise<Response> {

@@ -10,6 +10,8 @@ import { onSelect } from '../tabs.ts'
 import { accessNote, accessOf, downloadLabel, isActive, networkOf } from '../view.ts'
 import * as game from './game.ts'
 import { initSections } from './sections.ts'
+import { fillMaps } from '../map-select.ts'
+import { modeOf } from '../../shared/modes.ts'
 
 const api = () => window.frag16
 const code = (text: string) => Object.assign(document.createElement('code'), { textContent: text })
@@ -46,8 +48,12 @@ function showError(message = ''): void {
 
 /** Puts the saved settings in the form. With `keep`, fields the host edited keep their unsaved values. */
 function fill(keep = false): void {
-  const { settings } = current()
+  const { settings, maps } = current()
   if (!keep) edited.clear()
+  // A game mode change changes the maps on offer: an edited map the server no longer offers gives way to the saved one.
+  const mapChoice = choice('mapChoice')
+  const chosen = mapChoice.value
+  if (fillMaps(mapChoice, maps, modeOf(settings)) && mapChoice.value !== chosen) edited.delete('map')
   const set = (key: keyof Settings, write: () => void) => {
     if (!edited.has(key)) write()
   }
@@ -55,7 +61,7 @@ function fill(keep = false): void {
     input('serverName').value = settings.name
   })
   set('map', () => {
-    choice('mapChoice').value = settings.map
+    mapChoice.value = settings.map
   })
   set('slots', () => {
     input('maxPlayers').value = String(settings.slots)
@@ -134,8 +140,7 @@ function guard<T>(task: () => Promise<T>): () => Promise<T | undefined> {
   }
 }
 
-export function init({ maps }: AppData): void {
-  choice('mapChoice').replaceChildren(...maps.map(map => new Option(map, map)))
+export function init(): void {
   if (api().web) {
     $('#folderHint').replaceChildren(
       'The container keeps its game data here. Mount a folder that holds ',

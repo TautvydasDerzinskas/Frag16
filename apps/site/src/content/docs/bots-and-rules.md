@@ -14,7 +14,8 @@ server** is on.
 Skill runs from Newbie to Godlike. **Bots' team** applies to bots that join after the change; the other settings apply
 at once. The control page counts people and bots apart, for example `3 + 3 bots / 22`.
 
-For a map without a navigation graph, YaPB downloads one from its graph database. Nothing is uploaded.
+Frag16's map pack brings a navigation graph for most of its maps. For a map without one, YaPB downloads one from its
+graph database, or makes its own the first time bots play it. Nothing is uploaded.
 
 ## Game rules
 

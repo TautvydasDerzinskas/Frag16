@@ -286,11 +286,14 @@ jobs:
           key: ${{ env.GAME_DATA_KEY }}
           enableCrossOsArchive: true
           fail-on-cache-miss: true
-      # The image takes the engine from the cache and AMX Mod X from the amxx job, in place of its own download and
-      # build stages, so the build fetches nothing from GitHub.
+      # The image takes the engine and the map pack from the cache and AMX Mod X from the amxx job, in place of its own
+      # download and build stages, so the build fetches nothing from GitHub.
       - uses: ./.github/actions/engine
         with:
           path: ${{ runner.temp }}/engine
+      - uses: ./.github/actions/map-pack
+        with:
+          path: ${{ runner.temp }}/map-pack
       - uses: actions/download-artifact@v8
         with:
           name: amxx-linux-x64
@@ -303,6 +306,7 @@ jobs:
           file: apps/server/Dockerfile
           build-contexts: |
             engine=${{ runner.temp }}/engine
+            maps=${{ runner.temp }}/map-pack
             amxx=${{ runner.temp }}/amxx-linux-x64
           platforms: linux/amd64
           load: true
@@ -392,7 +396,11 @@ jobs:
       - run: npm ci
       - if: env.VERSION != ''
         run: npm pkg set "version=$VERSION"
-      # predist builds AMX Mod X for this system and renders the icons; the apps aren't signed yet.
+      # Where predist looks for the map pack, which it then doesn't fetch again.
+      - uses: ./.github/actions/map-pack
+        with:
+          path: apps/server/build/map-pack
+      # predist builds AMX Mod X for this system, renders the icons and checks the map pack; the apps aren't signed yet.
       - run: npm run dist -- --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
@@ -425,10 +433,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      # The engine and AMX Mod X the docker job built with.
+      # The engine, map pack and AMX Mod X the docker job built with.
       - uses: ./.github/actions/engine
         with:
           path: ${{ runner.temp }}/engine
+      - uses: ./.github/actions/map-pack
+        with:
+          path: ${{ runner.temp }}/map-pack
       - uses: actions/download-artifact@v8
         with:
           name: amxx-linux-x64
@@ -461,6 +472,7 @@ jobs:
           file: apps/server/Dockerfile
           build-contexts: |
             engine=${{ runner.temp }}/engine
+            maps=${{ runner.temp }}/map-pack
             amxx=${{ runner.temp }}/amxx-linux-x64
           platforms: linux/amd64
           push: true

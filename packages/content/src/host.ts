@@ -12,6 +12,11 @@ import { trimWad } from "./wad";
 export type ContentSources = {
   /** A trusted folder holding valve/ and cstrike/: Valve's game data. Read only. */
   game: string;
+  /**
+   * A trusted folder laid out as cstrike/ that the game server reads above Valve's game data: Frag16's map pack (maps
+   * and their files). Its files are game files to clients, sent with the maps that need them. Read only.
+   */
+  pack?: string;
   /** The game server's own cstrike folder, where its plugins and their files are. */
   server: string;
   /** The engine's and the Counter-Strike client's WebAssembly modules. */
@@ -63,10 +68,13 @@ function walk(root: string, dir: string, out: { path: string; size: number }[]):
 const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
 
 export function createContentHost(sources: ContentSources): ContentHost {
-  const { game, server, engine, extras } = sources;
+  const { game, server, engine, extras, pack } = sources;
   const hashes = new Map<string, { key: string; sha256: string }>();
   const trimmed = new Map<string, Uint8Array>();
   let gameIndex: FileIndex | undefined;
+  /** Where the pack's files are, by their game path; any other indexed file is in the game folder. */
+  let packFiles = new Map<string, string>();
+  const real = (path: string) => packFiles.get(path) ?? join(game, path);
 
   function sha256File(file: string): string {
     const { size, mtimeMs } = statSync(file);
@@ -78,10 +86,15 @@ export function createContentHost(sources: ContentSources): ContentHost {
     return hash;
   }
 
-  // The game folder is listed again for each manifest, so game data downloaded after the server started is found.
+  // The game folder is listed again for each manifest, so game data downloaded after the server started is found. The
+  // pack's files come last, taking the game's paths, as the server's engine finds them first.
   function reindex(): FileIndex {
-    const files: { path: string; size: number }[] = [];
+    const files: { path: string; size: number; extra?: boolean }[] = [];
     for (const dir of ["valve", "cstrike"]) walk(game, join(game, dir), files);
+    const added: { path: string; size: number }[] = [];
+    if (pack) walk(pack, pack, added);
+    packFiles = new Map(added.map((f) => [`cstrike/${f.path}`, join(pack ?? "", f.path)]));
+    files.push(...added.map((f) => ({ path: `cstrike/${f.path}`, size: f.size, extra: true })));
     gameIndex = indexFiles(files);
     return gameIndex;
   }
@@ -120,10 +133,9 @@ export function createContentHost(sources: ContentSources): ContentHost {
     const idx = reindex();
     const bspPath = resolveFile(idx, `maps/${map}.bsp`);
     if (!bspPath) return undefined;
-    const bsp = readFileSync(join(game, bspPath));
+    const bsp = readFileSync(real(bspPath));
     const classes = new Set(readEntities(bsp).map((e) => e.classname));
-    const lines = (file: string | undefined) =>
-      file ? readFileSync(join(game, file), "latin1").split(/\r?\n/) : undefined;
+    const lines = (file: string | undefined) => (file ? readFileSync(real(file), "latin1").split(/\r?\n/) : undefined);
     const selection = selectMapFiles(
       idx,
       {
@@ -135,17 +147,18 @@ export function createContentHost(sources: ContentSources): ContentHost {
         vip: classes.has("func_vip_safetyzone"),
         resFile: lines(resolveFile(idx, `maps/${map}.res`)),
         detailFile: lines(resolveFile(idx, `maps/${map}_detail.txt`)),
+        overviewFile: lines(resolveFile(idx, `overviews/${map}.txt`)),
       },
       [...sources.base, ...screenImages],
     );
 
     const precache = resolvePrecache(idx, sources.precache());
     const files: ContentFile[] = [...new Set([...selection.files, ...precache.files])].map((path) => {
-      const file = join(game, path);
+      const file = real(path);
       return { path, size: statSync(file).size, sha256: sha256File(file) };
     });
     for (const { path, textures } of selection.trim) {
-      const { data } = trimWad(readFileSync(join(game, path)), textures);
+      const { data } = trimWad(readFileSync(real(path)), textures);
       const hash = sha256(data);
       keepTrimmed(hash, data);
       files.push({ path, size: data.length, sha256: hash });
@@ -173,8 +186,8 @@ export function createContentHost(sources: ContentSources): ContentHost {
     gameFile(path) {
       if (!GamePath.safeParse(path).success) return undefined;
       if (Object.hasOwn(extras, path)) return extras[path];
-      const real = (gameIndex ?? reindex()).files.get(path.toLowerCase())?.path;
-      return real ? join(game, real) : undefined;
+      const found = (gameIndex ?? reindex()).files.get(path.toLowerCase())?.path;
+      return found ? real(found) : undefined;
     },
     trimmedWad: (hash) => trimmed.get(hash),
   };

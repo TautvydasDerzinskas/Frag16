@@ -46,6 +46,11 @@ export const RegisterResponse = z.object({
   token: z.string(),
   /** Seconds until the server should register again. */
   interval: z.int().min(60),
+  /**
+   * The IPv4 address the server is listed at, the one the request came from: where players reach it, which it names
+   * as the place their games download a map's files from (sv_downloadurl).
+   */
+  address: z.string(),
 });
 export type RegisterResponse = z.infer<typeof RegisterResponse>;
 

@@ -13,9 +13,12 @@ export const FULL_WADS = new Set([
 /** Game-relative lookups resolve in the mod first, then in the base game, as the engine does. */
 const GAMES = ["cstrike", "valve"] as const;
 
+/** A file in the game data: its real path and size. `extra` marks an add-on's file (a map pack's), not the game's. */
+export type IndexedFile = { path: string; size: number; extra?: boolean };
+
 export type FileIndex = {
-  /** Every file in the game data, by lower-case path (`cstrike/sound/x.wav`), with its real path and size. */
-  files: Map<string, { path: string; size: number }>;
+  /** Every file in the game data, by lower-case path (`cstrike/sound/x.wav`). */
+  files: Map<string, IndexedFile>;
 };
 
 export type MapContext = {
@@ -32,6 +35,8 @@ export type MapContext = {
   resFile?: string[];
   /** Lines of maps/<map>_detail.txt, if the map has one. */
   detailFile?: string[];
+  /** Lines of overviews/<map>.txt, the spectator's map overview, if the map has one. */
+  overviewFile?: string[];
 };
 
 export type Selection = {
@@ -41,8 +46,9 @@ export type Selection = {
   trim: { path: string; textures: string[] }[];
 };
 
-export function indexFiles(list: Iterable<{ path: string; size: number }>): FileIndex {
-  const files = new Map<string, { path: string; size: number }>();
+/** The files by lower-case path. A later file takes an earlier one's path, as an add-on's file the game's. */
+export function indexFiles(list: Iterable<IndexedFile>): FileIndex {
+  const files = new Map<string, IndexedFile>();
   for (const f of list) files.set(f.path.toLowerCase(), f);
   return { files };
 }
@@ -66,12 +72,24 @@ export function resolve(index: FileIndex, relative: string): string | undefined 
 export const modelTextureFile = (relative: string): string | undefined =>
   /\.mdl$/i.test(relative) ? relative.replace(/\.mdl$/i, "T.mdl") : undefined;
 
+/**
+ * The pictures an overview file (overviews/<map>.txt) names, one per layer, game-relative: `IMAGE "overviews/x.tga"`.
+ * The game loads these, whatever their type, and no other picture for the overview.
+ */
+export function overviewImages(lines: readonly string[]): string[] {
+  // The game reads the file as tokens, so a layer may sit on one line: `layer { image overviews/x.bmp }`.
+  const text = lines.map((line) => line.replace(/\/\/.*$/, "")).join("\n");
+  return Array.from(text.matchAll(/(?:^|[\s{}])image\s+(?:"([^"]*)"|([^\s{}"]+))/gi), (m) => m[1] ?? m[2] ?? "").filter(
+    Boolean,
+  );
+}
+
 /** `relative` without its game folder (`valve/models/x.mdl` is `models/x.mdl`). */
 const gameRelative = (path: string): string => path.slice(path.indexOf("/") + 1);
 
 /**
  * The files for `context.map`: the shared base list (what a client opens in any match), all Counter-Strike sounds
- * (radio and weapon sounds load on demand), the map itself with its sky, overview, detail and custom resources,
+ * (radio and weapon sounds load on demand) but an add-on's, the map itself with its sky, overview, detail and custom resources,
  * whatever its entities name, and its texture WADs, to be trimmed.
  */
 export function selectMapFiles(index: FileIndex, context: MapContext, base: readonly string[]): Selection {
@@ -82,12 +100,14 @@ export function selectMapFiles(index: FileIndex, context: MapContext, base: read
   const map = context.map.toLowerCase();
 
   for (const path of base) add(index.files.get(path.toLowerCase())?.path);
-  for (const [key, f] of index.files) if (key.startsWith("cstrike/sound/")) add(f.path);
+  // An add-on's sounds go only with a map that names them, below.
+  for (const [key, f] of index.files) if (key.startsWith("cstrike/sound/") && !f.extra) add(f.path);
 
   // maps/<map>.txt is the map's briefing, which the server sends with the map.
   for (const ext of ["bsp", "res", "txt"]) add(resolve(index, `maps/${map}.${ext}`));
   add(resolve(index, `maps/${map}_detail.txt`));
-  for (const ext of ["bmp", "txt"]) add(resolve(index, `overviews/${map}.${ext}`));
+  add(resolve(index, `overviews/${map}.txt`));
+  for (const image of overviewImages(context.overviewFile ?? [])) add(resolve(index, image));
   if (context.sky) {
     for (const side of ["up", "dn", "lf", "rt", "ft", "bk"]) {
       for (const ext of ["tga", "bmp"]) add(resolve(index, `gfx/env/${context.sky}${side}.${ext}`));

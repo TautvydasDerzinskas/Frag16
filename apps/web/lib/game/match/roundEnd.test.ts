@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseRoundStats, ROUND_END_JOIN_MS, roundResult } from "./roundEnd";
-import { initialState, withRoundEnd } from "./state";
+import { apply, initialState, withRadarCleared, withRoundEnd } from "./state";
 
 // StatsX's round-end block as format_roundend_hudstats builds it from its English words (statsx.txt): the awards,
 // a gap, then the teams and the totals.
@@ -71,5 +71,35 @@ describe("round end", () => {
     // The next round's block has the new score, and is that round's end.
     const next = parseRoundStats(BLOCK.replace("TERRORIST 4", "TERRORIST 5"))!;
     expect(withRoundEnd(ended, { stats: next }, 60_000).roundEnd).toMatchObject({ id: 2, result: null, stats: next });
+  });
+
+  it("shows the bomb's end on the radar where it was planted, until the next life", () => {
+    const planted = apply(initialState(), { name: "BombDrop", data: { x: 300, y: 1900, z: 8, planted: true } }, 1000);
+    const blown = withRoundEnd(
+      apply(planted, { name: "BombPickup", data: {} }, 40_000),
+      {
+        result: roundResult("#Target_Bombed")!,
+      },
+      40_100,
+    );
+    expect(blown.radar.blast).toEqual({ x: 300, y: 1900, z: 8, kind: "exploded", at: 40_100 });
+    const defused = withRoundEnd(planted, { result: roundResult("#Bomb_Defused")! }, 30_000);
+    expect(defused.radar.blast).toMatchObject({ kind: "defused", at: 30_000 });
+    // Any other end leaves it be, and a new life clears it.
+    expect(withRoundEnd(planted, { result: roundResult("#Terrorists_Win")! }, 30_000).radar.blast).toBeNull();
+    expect(withRadarCleared(blown).radar).toMatchObject({ planted: null, blast: null });
+  });
+
+  it("notes when the next round goes live: a round's clock after the round's end, not a freeze time's", () => {
+    const clock = (seconds: number) => ({ name: "RoundTime", data: { seconds } }) as const;
+    const ended = withRoundEnd(apply(initialState(), clock(115), 0), { result: roundResult("#CTs_Win")! }, 60_000);
+    // Five seconds on the next round starts frozen, then goes live.
+    const frozen = apply(ended, clock(6), 65_000);
+    expect(frozen.roundEnd?.live).toBeUndefined();
+    const live = apply(frozen, clock(115), 71_000);
+    expect(live.roundEnd?.live).toBe(71_000);
+    // With no freeze time it's live at once, and later clocks keep when it went live.
+    expect(apply(ended, clock(115), 65_000).roundEnd?.live).toBe(65_000);
+    expect(apply(live, clock(100), 86_000).roundEnd?.live).toBe(71_000);
   });
 });

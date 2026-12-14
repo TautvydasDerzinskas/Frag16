@@ -1,0 +1,19 @@
+# Frag16's map pack, as scripts/fetch-maps.ts fetches it (the release it pins, checked by its SHA-256), kept in the
+# repository's cache until the script pins another release.
+name: Map pack
+description: Fetches the map pack Frag16 Server ships into a folder, from the cache when it has the pinned release
+inputs:
+  path:
+    description: The folder to put the pack in
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v6
+      with:
+        path: ${{ inputs.path }}
+        key: map-pack-${{ runner.os }}-${{ hashFiles('apps/server/scripts/fetch-maps.ts') }}
+    - shell: bash
+      run: node apps/server/scripts/fetch-maps.ts "$PACK"
+      env:
+        PACK: ${{ inputs.path }}

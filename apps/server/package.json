@@ -21,7 +21,8 @@
     "icons": "node scripts/icons.ts",
     "predist": "node scripts/predist.ts && npm run build",
     "dist": "electron-builder",
-    "build:amxx": "node scripts/build-amxx.ts"
+    "build:amxx": "node scripts/build-amxx.ts",
+    "maps": "node scripts/fetch-maps.ts"
   },
   "devDependencies": {
     "@frag16/theme": "file:../../packages/theme",
@@ -46,6 +47,10 @@
       {
         "from": "../../LICENSE",
         "to": "LICENSE.txt"
+      },
+      {
+        "from": "build/map-pack",
+        "to": "map-pack"
       }
     ],
     "mac": {

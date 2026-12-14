@@ -1,6 +1,7 @@
 // CSDM (deathmatch), Frag16 Server's own. No rounds: players come back a second after they die, protected for two
 // seconds, with free guns of their choice, full armour and grenades, as the game library's deathmatch settings below
-// and this plugin make it. No bomb, no buying.
+// and this plugin make it. No bomb, no buying. The host chooses whether everyone is an enemy (mp_freeforall), as Frag16
+// Server writes it to amxx.cfg; then players come back at spawns away from the others (frag16_spawns.inc).
 //
 // The web HUD (apps/web/lib/game/match/csdm.ts) picks the guns on its own screen and sends them with
 // "csdm_guns <primary> <pistol>" (csdm.inc's names, "-" for none); it gets each spawn, the protection and the wait to
@@ -12,6 +13,7 @@
 #include <fakemeta>
 #include <hamsandwich>
 #include "csdm.inc"
+#include "frag16_spawns.inc"
 #include "frag16_weapons.inc"
 
 #define MAXPLAYERS 32
@@ -94,6 +96,7 @@ public client_disconnected(id)
 public spawned(id)
 {
 	if (!is_user_alive(id)) return
+	spawn_apart(id)
 	g_SpawnedAt[id] = get_gametime()
 	g_Spawns[id] = (g_Spawns[id] + 1) % 32768
 	g_Protected[id] = true

@@ -273,6 +273,14 @@ export function PlaySetupWindow({
               <kbd>Shift</kbd>+<kbd>F</kbd> or <kbd>F8</kbd>
             </small>
           </label>
+          <label className="chk">
+            <input
+              type="checkbox"
+              checked={setup.roulette}
+              onChange={(e) => setSetup((s) => ({ ...s, roulette: e.target.checked }))}
+            />
+            Luck roulette between rounds
+          </label>
           <span className={css.spacer} />
           <Link className="btn" href={exitHref}>
             Back

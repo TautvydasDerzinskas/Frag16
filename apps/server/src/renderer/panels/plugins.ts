@@ -1,9 +1,9 @@
 // The Plugins tab: AMX Mod X plugins, with game modes that exclude each other. A plugin with settings has a cog, which
 // opens its settings in the list's place: each setting's choices as cards (design/plugin-settings-view.html).
-import { pluginSettings, withOption } from '../../shared/plugins.ts'
-import type { Plugin, PluginOption } from '../../shared/types.ts'
+import { choiceClimbs, climbKey, pluginSettings, withOption } from '../../shared/plugins.ts'
+import type { Plugin, PluginOption, PluginOptions } from '../../shared/types.ts'
 import { chart } from '../climb.ts'
-import { cards, setChoice } from '../controls.ts'
+import { cards, type Picture, setChoice, setPicture } from '../controls.ts'
 import { $, $$, element, errorMessage, icon } from '../dom.ts'
 import { notify } from '../notify.ts'
 import { type AppData, apply, current } from '../store.ts'
@@ -15,8 +15,11 @@ let saving = false
 /** The plugin whose settings are open, or null while the list shows. */
 let open: string | null = null
 
-/** A setting on its plugin's page: its name and when a change applies, then a card for each choice. */
-type Setting = { setting: PluginOption; choices: HTMLElement; lock: HTMLElement }
+/**
+ * A setting on its plugin's page: its name and when a change applies, then a card for each choice. `drawn` is the
+ * climbs key its cards' charts show, or null when they have none.
+ */
+type Setting = { setting: PluginOption; choices: HTMLElement; lock: HTMLElement; drawn: string | null }
 
 /** A plugin's settings view. */
 type Page = { plugin: Plugin; root: HTMLElement; state: HTMLElement; settings: Setting[] }
@@ -63,7 +66,16 @@ function row({ id, name, description, required, tier, options }: Plugin): HTMLDi
   return root
 }
 
-/** A setting's cards. When every choice has a climb, each card draws them all, its own bright. */
+/** Each choice's chart for a climbs key: every choice's climb, its own bright. None unless every choice has one. */
+function pictures(setting: PluginOption, key: string): (Picture | undefined)[] {
+  const climbs = choiceClimbs(setting, key)
+  return setting.choices.map((_, index) => {
+    const climb = climbs?.[index]
+    return climbs && climb ? { image: chart(climbs, index), caption: climbCaption(climb) } : undefined
+  })
+}
+
+/** A setting's cards, with the charts the plugin's default choices give until render() draws the host's. */
 function settingView(plugin: Plugin, setting: PluginOption): Setting & { root: HTMLElement } {
   const root = element('div', undefined, 'option')
   const lock = element('span', 'Stop the server to change it', 'lock')
@@ -75,21 +87,32 @@ function settingView(plugin: Plugin, setting: PluginOption): Setting & { root: H
     lock,
     element('small', setting.description)
   )
-  const climbs = setting.choices.flatMap(({ climb }) => (climb?.length ? [climb] : []))
-  const drawn = climbs.length === setting.choices.length
+  const key = climbKey(plugin, setting, {})
+  const drawn = pictures(setting, key)
   const choices = cards(
     setting.name,
-    setting.choices.map(({ id, name, tag, description, climb }, index) => ({
+    setting.choices.map(({ id, name, tag, description }, index) => ({
       value: id,
       name,
       tag,
       text: description,
-      picture: drawn && climb ? { image: chart(climbs, index), caption: climbCaption(climb) } : undefined
+      picture: drawn[index]
     })),
     value => void pick(plugin.id, setting.id, value, choices)
   )
   root.append(head, choices)
-  return { root, setting, choices, lock }
+  return { root, setting, choices, lock, drawn: drawn.some(Boolean) ? key : null }
+}
+
+/** Redraws a setting's charts when the choices they follow have changed. */
+function redraw(plugin: Plugin, entry: Setting, options: PluginOptions): void {
+  const key = climbKey(plugin, entry.setting, options)
+  if (entry.drawn === null || entry.drawn === key) return
+  pictures(entry.setting, key).forEach((picture, index) => {
+    const value = entry.setting.choices[index]?.id
+    if (picture && value !== undefined) setPicture(entry.choices, value, picture)
+  })
+  entry.drawn = key
 }
 
 function page(plugin: Plugin): Page {
@@ -210,8 +233,10 @@ export function render({ settings, catalog, amxxAvailable: available, state }: A
     root.hidden = plugin !== shown?.plugin
     label.textContent = available && plugins.includes(plugin.id) ? 'On' : 'Off'
     const picks = pluginSettings(plugin, options)
-    for (const { setting, choices, lock } of settings) {
-      const picked = picks.find(entry => entry.setting === setting)?.choice
+    for (const entry of settings) {
+      const { setting, choices, lock } = entry
+      redraw(plugin, entry, options)
+      const picked = picks.find(({ setting: other }) => other === setting)?.choice
       // A save in progress keeps showing the choice it saves.
       if (picked && !saving) setChoice(choices, picked.id, fixed)
       lock.hidden = !running

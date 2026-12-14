@@ -296,24 +296,30 @@ $thumb-height: 30px;
   @include sunken;
 }
 
-// A map without a picture: its name on a tile coloured by its type.
+// A map without a picture (design/radar-extras.html, 1A): its name on a survey grid, as the game's radar and loading
+// screen show such a map, the grid's lines in its type's colour. Dark in either theme, as the map pictures are.
 .tile {
+  --line: rgb(226 232 219 / 22%);
+
   position: relative;
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: color-mix(in srgb, var(--panel) 80%, var(--bright));
+  background:
+    linear-gradient(var(--line) 1px, transparent 0) 0 0 / 12px 12px,
+    linear-gradient(90deg, var(--line) 1px, transparent 0) 0 0 / 12px 12px,
+    #1b2017;
 
   &[data-kind="de"] {
-    background: color-mix(in srgb, var(--accent) 45%, var(--lo));
+    --line: color-mix(in srgb, var(--accent) 45%, transparent);
   }
 
   &[data-kind="cs"] {
-    background: color-mix(in srgb, var(--team-ct) 40%, var(--lo));
+    --line: color-mix(in srgb, var(--team-ct) 45%, transparent);
   }
 
   &[data-kind="as"] {
-    background: color-mix(in srgb, var(--war3) 35%, var(--lo));
+    --line: color-mix(in srgb, var(--war3) 45%, transparent);
   }
 
   // Long names get smaller type, from the name's length (`--chars`), down to a size that still reads.
@@ -322,8 +328,9 @@ $thumb-height: 30px;
     padding: 0 2px;
     overflow: hidden;
     font: bold clamp(6px, calc(70px / var(--chars, 6)), 10px) / 1 var(--mono);
-    color: var(--sel-text);
+    color: #fff;
     text-overflow: clip;
+    text-shadow: 0 1px 0 #000;
     white-space: nowrap;
   }
 
@@ -332,7 +339,7 @@ $thumb-height: 30px;
     top: 1px;
     left: 2px;
     font: bold 6.5px/1 var(--ui);
-    color: var(--sel-text);
+    color: #e2e8db;
     opacity: 0.75;
   }
 }

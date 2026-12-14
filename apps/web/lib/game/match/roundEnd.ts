@@ -4,17 +4,26 @@ import type { SplatSpec } from "./blood";
 import type { TeamName } from "./messages";
 
 export type RoundWinner = Extract<TeamName, "T" | "CT"> | null;
-/** Who won, and how when it wasn't by elimination; no winner for a draw or the game starting. */
-export type RoundResult = { winner: RoundWinner; title: string; reason: string | null };
+/**
+ * Who won, and how when it wasn't by elimination; no winner for a draw or the game starting (`commencing`). `bomb` is
+ * how the bomb's part ended, when that ended the round.
+ */
+export type RoundResult = {
+  winner: RoundWinner;
+  title: string;
+  reason: string | null;
+  bomb?: "exploded" | "defused";
+  commencing?: true;
+};
 
 /** The game's centre messages that end a round (ReGameDLL's CHalfLifeMultiplay round-end checks), by token. */
 const RESULTS: Record<string, RoundResult> = {
   terrorists_win: { winner: "T", title: "Terrorists win", reason: null },
   cts_win: { winner: "CT", title: "Counter-Terrorists win", reason: null },
   round_draw: { winner: null, title: "Round draw", reason: null },
-  game_commencing: { winner: null, title: "Game commencing", reason: null },
-  target_bombed: { winner: "T", title: "Terrorists win", reason: "Target bombed" },
-  bomb_defused: { winner: "CT", title: "Counter-Terrorists win", reason: "Bomb defused" },
+  game_commencing: { winner: null, title: "Game commencing", reason: null, commencing: true },
+  target_bombed: { winner: "T", title: "Terrorists win", reason: "Target bombed", bomb: "exploded" },
+  bomb_defused: { winner: "CT", title: "Counter-Terrorists win", reason: "Bomb defused", bomb: "defused" },
   target_saved: { winner: "CT", title: "Counter-Terrorists win", reason: "Target saved" },
   hostages_not_rescued: { winner: "T", title: "Terrorists win", reason: "Hostages not rescued" },
   all_hostages_rescued: { winner: "CT", title: "Counter-Terrorists win", reason: "Hostages rescued" },

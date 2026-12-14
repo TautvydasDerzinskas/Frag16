@@ -17,8 +17,10 @@ import {
   xrconArgs,
   xrconLink
 } from './console.ts'
-import { maps } from './config.ts'
 import { checkData, type Launch } from './launch.ts'
+import { validDownloadUrl } from './downloads.ts'
+import { mapsFor } from '../shared/maps.ts'
+import { modeOf } from '../shared/modes.ts'
 import { changes, ruleCvars } from './rules.ts'
 import { checkPort, query, queryPlayers } from './query.ts'
 
@@ -44,6 +46,8 @@ export type Run = {
   since?: number
   /** The engine folder the server runs in, where the admin plugin keeps its files. */
   root?: string
+  /** Where players' games download files from, as last set (sv_downloadurl). */
+  downloadUrl?: string
 }
 
 const pluginReady = new Map([
@@ -72,10 +76,13 @@ export class Server extends EventEmitter {
   logs: LogEntry[] = []
   run: Run | null = null
   private readonly launcher: (settings: Settings) => Launch
+  /** Frag16's map pack, where this build has it. */
+  private readonly pack: string | null
 
-  constructor(launcher: (settings: Settings) => Launch) {
+  constructor(launcher: (settings: Settings) => Launch, pack: string | null = null) {
     super()
     this.launcher = launcher
+    this.pack = pack
   }
 
   update(status: ServerStatus, details: Partial<ServerState> = {}): void {
@@ -188,11 +195,27 @@ export class Server extends EventEmitter {
     run.settings = settings
   }
 
+  /**
+   * Names where players' games download the files they lack (sv_downloadurl, from downloads.ts), or '' to leave it to
+   * the engine. Kept until the server stops, so it's sent again only when it changes.
+   */
+  downloadFrom(url: string): void {
+    const run = this.run
+    // The engine starts with none.
+    if (this.state.status !== 'Online' || !run?.link || (run.downloadUrl ?? '') === url) return
+    if (url && !validDownloadUrl(url)) {
+      this.log(`Ignoring the download address ${url}: it isn't an http:// or https:// address ending in /.`, 'error')
+      return
+    }
+    run.downloadUrl = url
+    run.link.send(`sv_downloadurl "${url}"`)
+  }
+
   changeMap(map: string): void {
     if (this.state.status !== 'Online') throw Error('The server must be online to change maps.')
     const run = this.run
-    if (!run?.child || !maps.includes(map)) throw Error('Choose a supported map.')
-    checkData(run.settings.folder, map)
+    if (!run?.child || !mapsFor(modeOf(run.settings)).includes(map)) throw Error('Choose a map this server offers.')
+    checkData(run.settings.folder, map, this.pack)
     this.log('Changing map to ' + map + '…')
     run.mapSince = Date.now()
     run.link?.send('changelevel ' + map)

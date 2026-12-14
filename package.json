@@ -20,6 +20,7 @@
     "dev:web": "npm run dev -w @frag16/web",
     "dev:content": "npm run start -w @frag16/dev-content",
     "map-pictures": "npm run render -w @frag16/map-pictures --",
+    "map-radar": "npm run radar -w @frag16/map-pictures --",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts && npm run typecheck --prefix apps/server",
     "test": "vitest run",
     "build": "npm run build --workspaces --if-present",
