@@ -10,12 +10,15 @@ import {
   type Settings,
   type Snapshot
 } from '../shared/types.ts'
+import { mapsFor } from '../shared/maps.ts'
+import { modeOf } from '../shared/modes.ts'
 import * as admins from './admins.ts'
 import * as amxx from './amxx.ts'
-import { defaults, lanAddress, maps, saveSettings, validate } from './config.ts'
+import { defaults, lanAddress, saveSettings, validate } from './config.ts'
 import { NO_STEAM, type SharedGameData } from './game-data.ts'
 import { checkData, checkMaps, hasGameData, plan, saveAndRefresh } from './launch.ts'
 import { renameLegacyFiles } from './legacy.ts'
+import { runnable } from './map-pack.ts'
 import { createRegistry, statusOf } from './registry.ts'
 import { botsInstalled, install, installBots, installed } from './runtime.ts'
 import { Server } from './server.ts'
@@ -29,6 +32,8 @@ export type Host = {
   file: string
   /** The AMX Mod X bundle, where this system has one. */
   bundle: string | null
+  /** Frag16's map pack (main/map-pack.ts), where this build has it. */
+  pack?: string | null
   hasTray: boolean
   /** Game data to use when no settings were saved yet, if that folder exists. */
   defaultFolder?: string
@@ -80,8 +85,9 @@ export function pluginProblem(bundle: string | null, { amxx: settings }: Pick<Se
 
 export function createController(host: Host) {
   const { root, file, bundle } = host
+  const pack = host.pack ?? null
   renameLegacyFiles(root)
-  const server = new Server(next => plan(next, root, bundle))
+  const server = new Server(next => plan(next, root, bundle, pack), pack)
   let settings: Settings = defaults()
   let installation: Promise<void> | null = null
   let abort: AbortController | undefined
@@ -122,7 +128,7 @@ export function createController(host: Host) {
   const address = () => ((settings.lan && lanAddress()) || '127.0.0.1') + ':' + settings.port
   const snapshot = (): Snapshot => ({
     settings,
-    maps,
+    maps: runnable(mapsFor(modeOf(settings)), pack),
     catalog: amxx.catalog,
     amxxAvailable: amxx.available(bundle),
     gamedataMismatch: amxx.gamedataMismatch(root, bundle),
@@ -177,7 +183,7 @@ export function createController(host: Host) {
     server.log('Frag16 Server initialized.')
     server.log(installed(root) ? 'Xash3D engine installed.' : 'Install the Xash3D engine in Settings.')
     try {
-      checkData(settings.folder, settings.map)
+      checkData(settings.folder, settings.map, pack)
       server.log('Counter-Strike 1.6 game files found.', 'success')
       if (installed(root)) server.log('Ready to start your server.')
     } catch (e) {
@@ -234,7 +240,7 @@ export function createController(host: Host) {
       if (plugins) throw Error(plugins)
       if (next.folder !== settings.folder && next.folder !== selectedFolder)
         throw Error('Use Browse to choose game data.')
-      if (next.folder) checkMaps(next)
+      if (next.folder) checkMaps(next, pack)
       if (next.bots.enabled && !botsInstalled(root)) throw Error('Download YaPB to add bots.')
       settings = saveAndRefresh(file, root, next, !!server.run)
       if (server.run) server.configure(settings)

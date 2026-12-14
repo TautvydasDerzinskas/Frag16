@@ -22,7 +22,7 @@ import {
   validateAmxx,
   war3Config
 } from '../src/main/amxx.ts'
-import { defaults, maps, saveSettings, validate } from '../src/main/config.ts'
+import { defaults, saveSettings, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
 import { library, metamodPlatform, moduleFile } from '../src/main/libraries.ts'
 import { plan, refreshConfig, saveAndRefresh } from '../src/main/launch.ts'
@@ -31,6 +31,7 @@ import { botPath, build } from '../src/main/runtime.ts'
 import { type Run, schedule, Server } from '../src/main/server.ts'
 import * as zombie from '../src/main/zombie.ts'
 import { defaultRules } from '../src/shared/game.ts'
+import { STOCK_MAPS } from '../src/shared/maps.ts'
 
 const REVISION = '29594522d2426af66cf18f9e5a0f4b3aee21bd95'
 
@@ -116,12 +117,13 @@ test('Xash launch binds locally, writes only its own config and checks every map
   const launch = plan(settings, root, bundle)
   assert.equal(launch.args.includes('-dll'), supported)
   if (supported) {
-    // The admin plugin's map list: the maps Frag16 Server can run, after a comment.
+    // The admin plugin's map list: the maps a Classic server offers that this build can run, after a comment. Without
+    // the map pack, that's the stock maps.
     const list = fs
       .readFileSync(path.join(root, 'cstrike/addons/amxmodx/data', mapList), 'utf8')
       .trim()
       .split('\n')
-    assert.deepEqual(list.slice(1), maps)
+    assert.deepEqual(list.slice(1), STOCK_MAPS)
     assert.match(list[0] ?? '', /^;/)
   }
   assert.ok(launch.args.includes('127.0.0.1'))

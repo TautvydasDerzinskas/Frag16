@@ -4,10 +4,13 @@ import type { SpawnOptions } from 'node:child_process'
 import type { Settings } from '../shared/types.ts'
 import { prepare, writeAmxxConfig } from './amxx.ts'
 import { prepareBots, writeBotConfig } from './bots.ts'
-import { maps, saveSettings, validate } from './config.ts'
+import { saveSettings, validate } from './config.ts'
 import { type ConsoleKind, consoleKind } from './console.ts'
+import { installGraphs, linkPack, packMap, runnable } from './map-pack.ts'
 import { ruleCvars } from './rules.ts'
 import { build, botsInstalled, installed } from './runtime.ts'
+import { inPack, mapsFor } from '../shared/maps.ts'
+import { modeOf } from '../shared/modes.ts'
 
 /**
  * How to start the server; `bots` says YaPB loads with it, so bot settings can change while it runs, and `console`
@@ -29,13 +32,16 @@ const isFile = (file: string) => !!fs.statSync(file, { throwIfNoEntry: false })?
 export const hasGameData = (folder: string): boolean =>
   !!folder && gameFiles.every(file => isFile(path.join(folder, file)))
 
-export function checkData(folder: string, map: string): void {
+/** Checks the game data is in `folder`, and `map` there or, for a map of Frag16's map pack, in `pack`. */
+export function checkData(folder: string, map: string, pack: string | null = null): void {
   if (!folder) throw Error('Choose a game folder in Settings.')
-  for (const required of [...gameFiles, 'cstrike/maps/' + map + '.bsp']) {
+  const own = inPack(map) ? [] : ['cstrike/maps/' + map + '.bsp']
+  for (const required of [...gameFiles, ...own]) {
     if (!isFile(path.join(folder, required))) {
       throw Error(`Missing ${required}. Choose the parent folder of valve and cstrike.`)
     }
   }
+  if (inPack(map) && !packMap(pack, map)) throw Error(`${map} is in Frag16's map pack, which this build lacks.`)
 }
 
 /**
@@ -94,9 +100,9 @@ export function saveAndRefresh(file: string, root: string, next: Settings, runni
   return saved
 }
 
-export function checkMaps({ folder, map, rotate, pool }: Settings): void {
-  checkData(folder, map)
-  if (rotate) for (const entry of pool) checkData(folder, entry.map)
+export function checkMaps({ folder, map, rotate, pool }: Settings, pack: string | null = null): void {
+  checkData(folder, map, pack)
+  if (rotate) for (const entry of pool) checkData(folder, entry.map, pack)
 }
 
 /** The engine's program in an engine folder, and the environment it needs to find its libraries on this OS. */
@@ -112,15 +118,22 @@ export function engineProcess(root: string): { file: string; env: NodeJS.Process
   return { file: path.join(root, build[2]), env }
 }
 
-/** Validates settings, prepares the engine folder and returns the command that starts the server. */
-export function plan(data: unknown, root: string, bundle: string | null = null): Launch {
+/**
+ * Validates settings, prepares the engine folder and returns the command that starts the server. `pack` is Frag16's
+ * map pack, where this build has it.
+ */
+export function plan(data: unknown, root: string, bundle: string | null = null, pack: string | null = null): Launch {
   const settings = validate(data)
   const { port, map, slots, lan, listed, folder } = settings
-  checkMaps(settings)
+  checkMaps(settings, pack)
   if (!build || !installed(root)) throw Error('Install Xash3D in Settings first.')
+  linkPack(root, pack)
   writeConfig(root, settings)
-  const metamod = prepare(root, bundle, settings.amxx, settings.rules, maps)
+  // The admin plugin offers the maps this mode does; it leaves out any the server lacks.
+  const metamod = prepare(root, bundle, settings.amxx, settings.rules, runnable(mapsFor(modeOf(settings)), pack))
   const bots = prepareBots(root, settings, metamod.length > 0)
+  // YaPB looks for a map's graph in its own folder before its database, which an offline server can't reach.
+  if (botsInstalled(root)) installGraphs(root, pack)
   const args = [
     ...metamod,
     ...bots,

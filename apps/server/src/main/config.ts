@@ -3,56 +3,35 @@ import os from 'node:os'
 import path from 'node:path'
 import type { PoolEntry, Settings } from '../shared/types.ts'
 import { defaultBots, defaultRules } from '../shared/game.ts'
+import { ALL_MAPS, fitMaps, startingMaps } from '../shared/maps.ts'
+import { type GameMode, withMode } from '../shared/modes.ts'
 import { validateAmxx } from './amxx.ts'
 import { validateBots } from './bots.ts'
 import { validateRules } from './rules.ts'
 
-export const maps = [
-  'de_dust2',
-  'de_inferno',
-  'de_nuke',
-  'de_dust',
-  'de_train',
-  'de_aztec',
-  'de_cbble',
-  'cs_office',
-  'cs_italy',
-  'cs_assault',
-  'cs_militia',
-  'as_oilrig',
-  'cs_747',
-  'cs_backalley',
-  'cs_estate',
-  'cs_havana',
-  'cs_siege',
-  'de_airstrip',
-  'de_chateau',
-  'de_piranesi',
-  'de_prodigy',
-  'de_storm',
-  'de_survivor',
-  'de_torn',
-  'de_vertigo'
-]
-
-export function defaults(): Settings {
+/** A new server's settings, running `mode` on the first of the maps it offers. */
+export function defaults(mode: GameMode = 'classic'): Settings {
+  const plain = validateAmxx()
+  const amxx = validateAmxx({ ...plain, plugins: withMode(plain.plugins, mode) })
   return {
     name: 'My CS 1.6 Server',
-    map: maps[0] ?? 'de_dust2',
+    ...startingMaps(mode),
     slots: 22,
     port: 27015,
     lan: false,
     listed: false,
     folder: '',
     rotate: false,
-    amxx: validateAmxx(),
+    amxx,
     rules: defaultRules(),
-    bots: defaultBots(),
-    pool: maps.slice(0, 3).map(map => ({ map, minutes: 20 }))
+    bots: defaultBots()
   }
 }
 
-/** Checks settings from disk or IPC (untrusted) and returns a clean copy. */
+/**
+ * Checks settings from disk or IPC (untrusted) and returns a clean copy, with a map and rotation its game mode offers
+ * (fitMaps): a mode change takes the server off the other mode's maps.
+ */
 export function validate(input: unknown): Settings {
   const data = (input ?? {}) as Record<string, unknown>
   const { name, map, slots, port, lan, folder, rotate, pool } = data
@@ -66,7 +45,7 @@ export function validate(input: unknown): Settings {
   ) {
     throw Error('Use a short name starting with a letter or number. Avoid command punctuation.')
   }
-  if (typeof map !== 'string' || !maps.includes(map)) throw Error('Select a supported map.')
+  if (typeof map !== 'string' || !ALL_MAPS.includes(map)) throw Error('Select a supported map.')
   if (typeof slots !== 'number' || !Number.isInteger(slots) || slots < 2 || slots > 32)
     throw Error('Choose 2 to 32 players.')
   if (typeof port !== 'number' || !Number.isInteger(port) || port < 1024 || port > 65535)
@@ -76,11 +55,16 @@ export function validate(input: unknown): Settings {
   const listed = data.listed ?? false
   if (typeof listed !== 'boolean' || (listed && !lan)) throw Error('Invalid network setting.')
   if (typeof folder !== 'string' || (folder && !path.isAbsolute(folder))) throw Error('Invalid game folder.')
-  if (typeof rotate !== 'boolean' || !Array.isArray(pool) || pool.length > maps.length || (rotate && pool.length < 2))
+  if (
+    typeof rotate !== 'boolean' ||
+    !Array.isArray(pool) ||
+    pool.length > ALL_MAPS.length ||
+    (rotate && pool.length < 2)
+  )
     throw Error('Add at least two maps for automatic rotation.')
   const seen = new Set()
   const rotation = (pool as Partial<PoolEntry>[]).map(entry => {
-    if (typeof entry?.map !== 'string' || !maps.includes(entry.map) || seen.has(entry.map))
+    if (typeof entry?.map !== 'string' || !ALL_MAPS.includes(entry.map) || seen.has(entry.map))
       throw Error('Choose a unique map for each row.')
     seen.add(entry.map)
     if (
@@ -93,7 +77,7 @@ export function validate(input: unknown): Settings {
     }
     return { map: entry.map, minutes: entry.minutes }
   })
-  return {
+  return fitMaps({
     name: name.trim(),
     map,
     slots,
@@ -106,7 +90,7 @@ export function validate(input: unknown): Settings {
     amxx: validateAmxx(data.amxx),
     rules: validateRules(data.rules),
     bots: validateBots(data.bots, slots)
-  }
+  })
 }
 
 export function saveSettings(file: string, data: unknown): Settings {

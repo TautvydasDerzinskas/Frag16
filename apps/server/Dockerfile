@@ -6,9 +6,9 @@
 # Build from the repository root (Linux x64 only, the engine's and SteamCMD's platform):
 #   docker build --platform linux/amd64 -f apps/server/Dockerfile -t frag16-server .
 #   docker run -d -p 8080:8080 -p 27015-27022:27015-27022/udp -p 27015-27022:27015-27022/tcp -v frag16-server:/data frag16-server
-# CI has already fetched the engine and built AMX Mod X when it builds the image, so it passes those folders in place
-# of the engine and amxx stages (--build-context engine=<folder> --build-context amxx=<folder>) and the build itself
-# asks GitHub for nothing.
+# CI has already fetched the engine and the map pack and built AMX Mod X when it builds the image, so it passes those
+# folders in place of the engine, maps and amxx stages (--build-context engine=<folder> --build-context maps=<folder>
+# --build-context amxx=<folder>) and the build itself asks GitHub for nothing.
 
 # AMX Mod X, Metamod-P and the bundled plugins, built as CI builds them: on the oldest supported Ubuntu, so the
 # libraries ask for no newer C library than most systems have.
@@ -35,6 +35,18 @@ RUN node scripts/install-engine.ts /engine
 FROM scratch AS engine
 COPY --from=engine-download /engine /
 
+# Frag16's map pack: the release scripts/fetch-maps.ts pins, checked by its SHA-256.
+FROM node:24-bookworm-slim AS maps-download
+WORKDIR /repo/apps/server
+COPY packages/protocol/src/maps.ts /repo/packages/protocol/src/maps.ts
+COPY apps/server/package.json ./
+COPY apps/server/scripts scripts
+COPY apps/server/src src
+RUN node scripts/fetch-maps.ts /map-pack
+
+FROM scratch AS maps
+COPY --from=maps-download /map-pack /
+
 # The web page and its server.
 FROM node:24-bookworm-slim AS app
 WORKDIR /repo/apps/server
@@ -44,6 +56,8 @@ COPY apps/server/package.json apps/server/package-lock.json ./
 RUN ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund
 COPY apps/server/scripts scripts
 COPY apps/server/src src
+# The map lists, which the server shares with frag16.com.
+COPY packages/protocol/src/maps.ts /repo/packages/protocol/src/maps.ts
 RUN npm run build:web
 
 # The play page (apps/play): the web client's game screen and the server side behind it, with the engine's files from
@@ -94,6 +108,7 @@ RUN apt-get update -qq \
 COPY --from=steamcmd --chown=node:node /opt/steamcmd /opt/steamcmd
 COPY --from=amxx / /opt/frag16-server/amxx-linux-x64
 COPY --from=engine / /opt/frag16-server/engine-v1
+COPY --from=maps / /opt/frag16-server/map-pack
 COPY --from=app /repo/apps/server/dist-web /opt/frag16-server
 COPY --from=play / /opt/frag16-server/play
 COPY LICENSE /opt/frag16-server/LICENSE
@@ -105,6 +120,7 @@ ENV FRAG16_VERSION=$VERSION \
     FRAG16_DATA=/data \
     FRAG16_ENGINE=/opt/frag16-server/engine-v1 \
     FRAG16_AMXX=/opt/frag16-server/amxx-linux-x64 \
+    FRAG16_MAP_PACK=/opt/frag16-server/map-pack \
     FRAG16_STEAMCMD=/opt/steamcmd/steamcmd.sh \
     FRAG16_WEB_PORT=8080
 VOLUME /data

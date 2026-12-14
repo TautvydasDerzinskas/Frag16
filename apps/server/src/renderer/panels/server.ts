@@ -4,13 +4,14 @@ import { pickOrRevert } from '../forms.ts'
 import { notify } from '../notify.ts'
 import { type AppData, apply, current } from '../store.ts'
 import { duration } from '../format.ts'
+import { fillMaps } from '../map-select.ts'
 import { isActive, isBusy, nextMap, uptime } from '../view.ts'
 
 const api = () => window.frag16
 
 export function init({ maps, settings }: AppData): void {
   const select = $<HTMLSelectElement>('#map')
-  select.replaceChildren(...maps.map(map => new Option(map, map)))
+  fillMaps(select, maps)
   select.value = settings.map
   on(
     '#map',
@@ -27,10 +28,13 @@ export function init({ maps, settings }: AppData): void {
   )
 }
 
-export function render({ state, settings }: AppData): void {
+export function render({ state, settings, maps }: AppData): void {
   const select = $<HTMLSelectElement>('#map')
   select.disabled = isBusy(state.status)
-  if (document.activeElement !== select) select.value = state.map || settings.map
+  if (document.activeElement !== select) {
+    fillMaps(select, maps)
+    select.value = state.map || settings.map
+  }
   $('#players').textContent = String(state.players ?? 0)
   $('#slots').textContent = String(state.slots || settings.slots)
   tick(state, settings.rotate)

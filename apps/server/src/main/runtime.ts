@@ -78,7 +78,8 @@ export async function releaseDigests(token?: string, signal?: AbortSignal): Prom
 
 type Log = (message: string, level?: LogLevel) => void
 
-const tar =
+/** The system's tar, which unpacks .tar.gz, .tar.xz and .zip: Windows ships bsdtar in System32. */
+export const tar =
   process.platform === 'win32'
     ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
     : '/usr/bin/tar'

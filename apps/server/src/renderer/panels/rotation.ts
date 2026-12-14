@@ -1,6 +1,8 @@
-// The Maps tab: the rotation pool, its order and minutes per map.
+// The Maps tab: the rotation pool, its order and minutes per map. The rows show the saved rotation again whenever it or
+// the maps on offer change.
 import type { PoolEntry } from '../../shared/types.ts'
 import { $, $$, element, on } from '../dom.ts'
+import { fillMaps } from '../map-select.ts'
 import { notify } from '../notify.ts'
 import { type AppData, apply, current } from '../store.ts'
 import { isBusy } from '../view.ts'
@@ -11,7 +13,7 @@ function addRow({ map, minutes }: PoolEntry): void {
   const row = element('li')
   const choice = element('select', undefined, 'field mono')
   choice.ariaLabel = 'Map in rotation'
-  choice.replaceChildren(...current().maps.map(name => new Option(name, name)))
+  fillMaps(choice, current().maps)
   choice.value = map
   const time = element('input', undefined, 'field')
   Object.assign(time, {
@@ -35,9 +37,21 @@ function addRow({ map, minutes }: PoolEntry): void {
   $('#pool').append(row)
 }
 
-export function init({ settings }: AppData): void {
+/** The saved rotation and maps the rows show, so a save that changes them (a game mode change does) redraws them. */
+let shown = ''
+
+/** Shows the saved rotation, unless the rows show it already. */
+function showPool({ settings, maps }: AppData): void {
+  const key = JSON.stringify([settings.pool, maps])
+  if (key === shown) return
+  shown = key
+  $('#pool').replaceChildren()
   settings.pool.forEach(addRow)
-  $<HTMLInputElement>('#rotate').checked = settings.rotate
+}
+
+export function init(data: AppData): void {
+  showPool(data)
+  $<HTMLInputElement>('#rotate').checked = data.settings.rotate
   on(
     '#add',
     'click',
@@ -65,6 +79,7 @@ export function init({ settings }: AppData): void {
   )
 }
 
-export function render({ state }: AppData): void {
-  $<HTMLButtonElement>('#savePool').disabled = isBusy(state.status)
+export function render(data: AppData): void {
+  showPool(data)
+  $<HTMLButtonElement>('#savePool').disabled = isBusy(data.state.status)
 }

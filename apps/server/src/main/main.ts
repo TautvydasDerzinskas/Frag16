@@ -9,13 +9,15 @@ import * as amxx from './amxx.ts'
 import { type Controller, createController } from './controller.ts'
 import { GITHUB_RELEASES } from './github.ts'
 import { legacyUserData, moveLegacyUserData } from './legacy.ts'
+import { PACK_FOLDER, packAt } from './map-pack.ts'
 import { registryUrl } from './registry.ts'
 import * as tray from './tray.ts'
 
 const page = path.join(__dirname, 'ui', 'index.html')
-const bundle = amxx.supported
-  ? path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'build'), amxx.bundleName)
-  : null
+/** Where the app keeps what it ships beside its code: its resources, or build/ in a checkout. */
+const resources = app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'build')
+const bundle = amxx.supported ? path.join(resources, amxx.bundleName) : null
+const pack = packAt(path.join(resources, PACK_FOLDER))
 let controller: Controller
 let win: BrowserWindow
 let quitting = false
@@ -94,6 +96,7 @@ function configure() {
     root: path.join(app.getPath('userData'), 'engine-v1'),
     file: path.join(app.getPath('userData'), 'server.json'),
     bundle,
+    pack,
     hasTray,
     defaultFolder: app.isPackaged ? undefined : path.join(app.getAppPath(), 'server-data'),
     pick: async () => {
