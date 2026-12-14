@@ -21,6 +21,7 @@ to do to fit in is tracked in `index-todo.html`. Rules for changing the code are
 | `packages/theme` | The Retro Panel theme in SCSS (tokens, mixins, primitives, the app shell), and the festive logo (`src/festive`): the days, their drawings and the card, shared by Frag16 Server and the site. |
 | `tools/host-sim` | Simulated server hosts for development and load tests. |
 | `tools/dev-content`, `tools/dev-bridge` | Development-only file server, game server launcher and WebSocket-to-UDP bridge for the web client. |
+| `tools/map-pictures` | Renders the stock maps' pictures for the server list and the loading screen from a game folder (below). |
 | `scripts/setup.ts` | `npm run setup`: everything a fresh clone needs. |
 | `design/` | Theme, layout and logo option pages. |
 | `docs/` | Design notes, and the README's images in `docs/assets/readme`. |
@@ -95,7 +96,8 @@ downloads it, keeps it in `.cache/dev-server`, and reads game data through `-rod
 
 The server app's version comes from the commits on `main` (semantic-release, `.releaserc.json`), and only from those
 that change what it ships: `apps/server`, the play page (`apps/play`) and the browser client it builds from
-(`apps/web/lib/game`, `apps/web/components/game`, the web app's icons and global styles), `packages/content`,
+(`apps/web/lib/game`, `apps/web/components/game`, the web app's icons and global styles, and the stock maps'
+pictures in `apps/site/public/maps`), `packages/content`,
 `packages/protocol`, `packages/theme`, the engine action and the licence (`SHIPPED` in
 `scripts/server-release.ts`). A `feat` makes a minor release, a `fix` or `perf` a patch, a breaking change
 (`feat!:` or `BREAKING CHANGE:`) a major one. After every check on main passes, CI tags the version, builds the
@@ -162,15 +164,37 @@ The servers page loads `/api/servers` in the browser and builds its rows with `t
 from a host. It filters by mode and sorts in the page (`design/server-list-modes.html`, option A), from the one cached
 list, and keeps the mode and the sort in its address (`?mode=zombie&sort=map&dir=desc`, defaults left out). Each row
 has a 48 × 30 map thumbnail: a picture listed in the manifest in `packages/protocol/src/maps.ts` (served from
-`public/maps/`, loaded lazily), or the map's name tile. The game's loading screen is to read the same manifest for its
-full-bleed picture, so each map's entry names a file at both sizes, `thumb` (96 × 60) and `backdrop` (1280 × 800),
-and each app passes the folder it serves them from. No pictures ship yet: pictures of Valve's maps wait on the
-owner's decision.
+`public/maps/`, loaded lazily), or the map's name tile for any other map, or when a picture fails to load. The game's
+loading screen reads the same manifest for its full-bleed picture, so each map's entry names a file at both sizes,
+`thumb` (96 × 60) and `backdrop` (1280 × 800), and each app passes the folder it serves them from: the site its
+`public/maps/`, the play page the `maps/` folder its build copies them into.
 
 `npm run dev -w @frag16/site` serves it at http://localhost:4321 with live reload, and passes `/api` to the Worker on
 port 8787 when that runs (above). The list's logic is in `src/lib/servers.ts`, tested with the rest. The type check
 covers the site's TypeScript but not its `.astro` files (`astro check` can't load its compiler in this workspace), so
 CI builds the site too.
+
+## Map pictures
+
+The 25 stock maps' pictures in `apps/site/public/maps` are our own renders of the stock maps, made by
+`tools/map-pictures` from the host's licensed game data. The owner decided to publish them. The tool needs only Node:
+it reads each map's BSP and textures (from the map itself and the WADs it names) and draws it on the CPU from above,
+at 35° and turned in 15° steps to fill the 16:10 frame best, with the map's own lightmaps, leaving out triggers,
+tool textures and the mapper credits. It writes each map's `thumb` (96 × 60, the whole map) and `backdrop`
+(1280 × 800, filled to the edges) as baseline JPEGs with its own encoder. It reads game data in place and never copies
+it.
+
+```sh
+npm run map-pictures -- "/path/to/Half-Life"                  # the folder holding valve/ and cstrike/; writes all 25
+npm run map-pictures -- "/path/to/Half-Life" --map de_dust2   # one map (repeat --map for more)
+npm run map-pictures -- "/path/to/Half-Life" --out /tmp/maps  # somewhere else
+```
+
+The maps it draws are `STOCK_MAPS` in `packages/protocol/src/maps.ts`; the look (angle, sizes, JPEG quality) is
+`LOOK` in `tools/map-pictures/src/pictures.ts`. All 25 take about a minute and come to about 2.5 MB. Commit the
+pictures it writes on their own, apart from code. Browsers keep the files, so pictures that change need new file names
+in the manifest. The play page's build copies the same files into its `maps/`
+folder, so Frag16 Server's Docker image serves them too.
 
 ## The festive logo
 
