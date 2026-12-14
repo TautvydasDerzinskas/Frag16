@@ -13,10 +13,11 @@ export type ContentSources = {
   /** A trusted folder holding valve/ and cstrike/: Valve's game data. Read only. */
   game: string;
   /**
-   * A trusted folder laid out as cstrike/ that the game server reads above Valve's game data: Frag16's map pack (maps
-   * and their files). Its files are game files to clients, sent with the maps that need them. Read only.
+   * Trusted folders laid out as cstrike/ that the game server reads above Valve's game data, each above the ones after
+   * it: Frag16's map pack (maps and their files), and for Frag16's game client a server's own files above that. Their
+   * files are game files to clients, sent with the maps that need them. Read only.
    */
-  pack?: string;
+  pack?: string | readonly string[];
   /** The game server's own cstrike folder, where its plugins and their files are. */
   server: string;
   /** The engine's and the Counter-Strike client's WebAssembly modules. */
@@ -69,6 +70,7 @@ const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFi
 
 export function createContentHost(sources: ContentSources): ContentHost {
   const { game, server, engine, extras, pack } = sources;
+  const packs: readonly string[] = typeof pack === "string" ? [pack] : (pack ?? []);
   const hashes = new Map<string, { key: string; sha256: string }>();
   const trimmed = new Map<string, Uint8Array>();
   let gameIndex: FileIndex | undefined;
@@ -87,14 +89,20 @@ export function createContentHost(sources: ContentSources): ContentHost {
   }
 
   // The game folder is listed again for each manifest, so game data downloaded after the server started is found. The
-  // pack's files come last, taking the game's paths, as the server's engine finds them first.
+  // packs' files come after it, the lowest first, each taking the paths of those under it, as the server's engine
+  // finds them first.
   function reindex(): FileIndex {
     const files: { path: string; size: number; extra?: boolean }[] = [];
     for (const dir of ["valve", "cstrike"]) walk(game, join(game, dir), files);
-    const added: { path: string; size: number }[] = [];
-    if (pack) walk(pack, pack, added);
-    packFiles = new Map(added.map((f) => [`cstrike/${f.path}`, join(pack ?? "", f.path)]));
-    files.push(...added.map((f) => ({ path: `cstrike/${f.path}`, size: f.size, extra: true })));
+    packFiles = new Map();
+    for (const folder of [...packs].reverse()) {
+      const added: { path: string; size: number }[] = [];
+      walk(folder, folder, added);
+      for (const f of added) {
+        packFiles.set(`cstrike/${f.path}`, join(folder, f.path));
+        files.push({ path: `cstrike/${f.path}`, size: f.size, extra: true });
+      }
+    }
     gameIndex = indexFiles(files);
     return gameIndex;
   }
