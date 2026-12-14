@@ -114,6 +114,8 @@ export type PluginChoice = {
   cvars?: Readonly<Record<string, string>>
   /** AMX Mod X modules the plugin needs with this choice, beyond its own. */
   modules?: readonly string[]
+  /** Plugins of a game mode's own plugin list that the choice leaves out, by file name. */
+  without?: readonly string[]
 }
 
 export type LogLevel = 'info' | 'error' | 'success' | 'output' | 'input'

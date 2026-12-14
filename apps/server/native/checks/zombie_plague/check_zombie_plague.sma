@@ -3,6 +3,7 @@
 // Frag16 Server's bridge (native/zombie_plague/frag16_zp.sma) must then send that player its role, health and the
 // counts. ZP's own notices skip a player whose userinfo has "_hud" "web" (native/zombie_plague/frag16_hud.inc).
 #include <amxmodx>
+#include <amxmisc>
 #include <fakemeta>
 #include <cstrike>
 #include <zp50_core>
@@ -19,6 +20,7 @@ public plugin_init()
 {
 	register_plugin("Check: Zombie Plague", "1.0", "Frag16 Server")
 	check_expect("zombie plague plugins run")
+	check_expect("zombie plague registers the chosen game modes")
 	check_expect("zombie plague game mode starts")
 	check_expect("zombie plague infects a player")
 	check_expect("zombie plague zombie team")
@@ -47,6 +49,8 @@ public plugin_cfg()
 		}
 	}
 	if (!bad) check_pass("zombie plague plugins run")
+	// The host's choice of rounds leaves game modes out of ZP's plugin list: every one still in it registers.
+	check_int("zombie plague registers the chosen game modes", zp_gamemodes_get_count(), listed_modes())
 	set_task(1.0, "join")
 }
 
@@ -146,4 +150,20 @@ public zombie_class()
 	new other = g_Bots[0] == g_Zombie ? g_Bots[1] : g_Bots[0]
 	new expected = mode == 1 || mode == 4 ? g_Zombie : mode == 5 ? other : 0
 	check_int("zombie plague bridge picked", g_Slots[g_Zombie][9], expected)
+}
+
+// The game mode plugins ZP's plugin list loads, as Frag16 Server wrote it.
+listed_modes()
+{
+	new path[128], line[96], count = 0
+	get_configsdir(path, charsmax(path))
+	add(path, charsmax(path), "/plugins-zombie_plague.ini")
+	new file = fopen(path, "rt")
+	if (!file) return -1
+	while (fgets(file, line, charsmax(line))) {
+		trim(line)
+		if (equal(line, "zp50_gamemode_", 14)) count++
+	}
+	fclose(file)
+	return count
 }

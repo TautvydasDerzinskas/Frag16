@@ -250,6 +250,7 @@ test('server rejects arbitrary commands and duplicate starts, and cleans up on s
 
 // The plugin settings a new server has: each setting's default.
 const defaultOptions = {
+  zombie_plague: { modes: 'all' },
   war3ft: { xp: 'quick' },
   frag16_csdm: { mode: 'ffa' },
   frag16_gungame: { mode: 'ffa', kills: '2' },
@@ -853,6 +854,38 @@ test('Zombie Plague installs its own plugin list, modules, configs and media', t
 test('plugin lists name the first word of each line that is not a comment', () => {
   assert.deepEqual(zombie.listed(ZOMBIE_LIST), ['zp50_core.amxx', 'zp50_class_zombie.amxx'])
   assert.deepEqual(zombie.listed('  a.amxx  ; note\n;b.amxx\n\n'), ['a.amxx'])
+  // Leaving plugins out drops the lines that load them, and keeps the rest as it was.
+  assert.equal(zombie.without('a.amxx\r\n; b.amxx\r\nb.amxx debug\r\n\r\n', ['b.amxx']), 'a.amxx\r\n; b.amxx\r\n\r\n')
+  assert.equal(zombie.without(ZOMBIE_LIST, []), ZOMBIE_LIST)
+})
+
+// Zombie Plague's rounds are its game mode plugins. Infection only leaves the other six out of its list, so ZP never
+// picks them; its own config still names them.
+test('Zombie Plague runs all its rounds, or infection only when the host chooses it', t => {
+  const bundle = fakeBundle(t)
+  const modes = ['infection', 'multi', 'swarm', 'nemesis', 'survivor', 'plague', 'armageddon'].map(
+    mode => `zp50_gamemode_${mode}.amxx`
+  )
+  const list = ZOMBIE_LIST + '; Game modes\r\n' + modes.join('\r\n') + '\r\n'
+  fs.writeFileSync(path.join(bundle, zombie.folder, zombie.list), list)
+  for (const file of modes) fs.writeFileSync(path.join(bundle, zombie.folder, 'amxmodx/plugins', file), 'test')
+  const setting = catalog.find(p => p.id === 'zombie_plague')?.options?.find(o => o.id === 'modes')
+  assert.deepEqual(setting?.choices.find(choice => choice.id === 'infection')?.without, modes.slice(1))
+  const root = temp(t)
+  fakeGame(root)
+  const installed = () =>
+    fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/plugins-zombie_plague.ini'), 'utf8')
+  prepare(root, bundle, validateAmxx({ enabled: true, plugins: ['zombie_plague'] }))
+  assert.equal(installed(), list)
+  prepare(
+    root,
+    bundle,
+    validateAmxx({ enabled: true, plugins: ['zombie_plague'], options: { zombie_plague: { modes: 'infection' } } })
+  )
+  assert.equal(installed(), ZOMBIE_LIST + '; Game modes\r\nzp50_gamemode_infection.amxx\r\n')
+  // Every round again on the next start: the list is copied afresh.
+  prepare(root, bundle, validateAmxx({ enabled: true, plugins: ['zombie_plague'] }))
+  assert.equal(installed(), list)
 })
 
 test('plugin diagnostics are read-only and available only for AMX servers', () => {

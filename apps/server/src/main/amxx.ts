@@ -73,7 +73,32 @@ export const catalog: Plugin[] = [
     name: 'Zombie Plague 5.0.8',
     tier: 1,
     description:
-      'Zombies infect humans in seven game modes, with classes, ammo packs and extra items. Press M for the menu.',
+      'Zombies infect humans in up to seven game modes, with classes, ammo packs and extra items. Press M for the menu.',
+    // Its modes are plugins of its own list (zp50_gamemode_*). Infection is the one zp50_gamemodes falls back to, so it
+    // stays; the others each come up now and then.
+    options: [
+      {
+        id: 'modes',
+        name: 'Modes',
+        description: 'Which of its rounds can come up.',
+        choices: [
+          {
+            id: 'all',
+            name: 'All seven',
+            description:
+              'Mostly infection, and now and then multiple infection, swarm, nemesis, survivor, plague or armageddon.'
+          },
+          {
+            id: 'infection',
+            name: 'Infection only',
+            description: 'Every round starts with one zombie, who infects the humans.',
+            without: ['multi', 'swarm', 'nemesis', 'survivor', 'plague', 'armageddon'].map(
+              mode => `zp50_gamemode_${mode}.amxx`
+            )
+          }
+        ]
+      }
+    ],
     // Its media pack, the stock sounds and models its plugins and configs name, and the sky it switches to. Also
     // Half-Life's zombie, the default model zp50_class_zombie always precaches, and the hostage model with its
     // textures and the smoke sprite the game library precaches with it, for the hidden hostage
@@ -549,7 +574,8 @@ export function prepare(
   if (plugins.includes('zombie_plague')) {
     modules.push(...zombie.modules)
     for (const name of zombie.modules) copy(moduleFile(name), 'amxmodx/modules')
-    zombie.install(root, bundle)
+    const leftOut = pluginSettings(fromCatalog('zombie_plague'), options).flatMap(({ choice }) => choice.without ?? [])
+    zombie.install(root, bundle, leftOut)
   }
   write('amxmodx/configs/modules.ini', [...new Set(modules)].join('\n'))
   writeAmxxConfig(root, rules, amxx)
