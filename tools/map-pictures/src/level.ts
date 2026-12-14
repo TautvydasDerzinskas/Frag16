@@ -61,7 +61,8 @@ function drawnModels(entities: Record<string, string>[]): Set<number> {
   for (const entity of entities) {
     const model = /^\*(\d+)$/.exec(entity.model ?? "")?.[1];
     if (!model || HIDDEN_ENTITY.test(entity.classname ?? "")) continue;
-    const faint = entity.rendermode && entity.rendermode !== "0" && Number(entity.renderamt ?? 255) < 40;
+    // A see-through render mode draws at the entity's amount, which, like every key a map leaves out, starts at 0.
+    const faint = entity.rendermode && entity.rendermode !== "0" && Number(entity.renderamt ?? 0) < 40;
     if (!faint) models.add(Number(model));
   }
   return models;
