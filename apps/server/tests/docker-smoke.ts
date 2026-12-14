@@ -69,8 +69,12 @@ async function queryThroughBridge(): Promise<Buffer> {
 async function checkPlay(map: string): Promise<void> {
   const play = `http://127.0.0.1:${WEB}/servers/1/play/`
   assert.match(await (await fetch(play)).text(), /play\.js/, 'the play page is in the image')
-  const server = (await (await fetch(play + 'server.json')).json()) as { map: string }
-  assert.equal(server.map, map)
+  // The page names the map the server's state has, which its next status check (every 2 s) brings up to date after a
+  // map change: a query can answer with the new map first.
+  await until(`the play page to name ${map}`, 10, async () => {
+    const server = (await (await fetch(play + 'server.json')).json()) as { map: string }
+    return server.map === map
+  })
   const manifest = (await (await fetch(`${play}content/manifest.json?map=${map}`)).json()) as {
     engine: Record<string, { size: number }>
     files: { path: string }[]
