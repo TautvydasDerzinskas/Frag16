@@ -1,11 +1,12 @@
 // What a player chooses before joining (design/play-setup.html, option A): name, spray, crosshair, mouse
-// sensitivity, a graphics profile and the settings under it, brightness and the frame rate
+// sensitivity, the weapon in their hands, a graphics profile and the settings under it, brightness and the frame rate
 // (design/picture-settings.html, option A), and the FPS counter. Kept in the browser between visits, read back with
 // Zod, and turned into the console commands a join runs. Pure, so it is unit tested.
 import { checkPlayerName } from "@frag16/protocol";
 import { z } from "zod";
 import { Crosshair, crosshairCommands, DEFAULT_CROSSHAIR } from "./crosshair";
 import { CUSTOM_START, Graphics, graphicsCommands, PROFILE_NAMES, PROFILES, type Profile } from "./graphics";
+import { DEFAULT_HANDS, Hands, handsCommands } from "./hands";
 import { DEFAULT_PICTURE, mouseCommands, Picture, pictureCommands, SENSITIVITY, Sensitivity } from "./picture";
 import { DEFAULT_SPRAY, Spray } from "./spray";
 
@@ -24,6 +25,8 @@ export type PlaySetup = {
   sensitivity: number;
   /** Brightness and frame rate (picture.ts): taste, so a graphics profile leaves them as they are. */
   picture: Picture;
+  /** The weapon in the player's hands (hands.ts): taste too. */
+  hands: Hands;
 };
 
 export function defaultSetup(name: string): PlaySetup {
@@ -37,6 +40,7 @@ export function defaultSetup(name: string): PlaySetup {
     fps: false,
     sensitivity: SENSITIVITY.start,
     picture: { ...DEFAULT_PICTURE },
+    hands: { ...DEFAULT_HANDS },
   };
 }
 
@@ -49,16 +53,26 @@ const Stored = z.object({
   fps: z.boolean().optional().catch(undefined),
   sensitivity: Sensitivity.optional().catch(undefined),
   picture: Picture.optional().catch(undefined),
+  hands: Hands.optional().catch(undefined),
 });
 
 /** The setup as kept, everything but the name: the page keeps the name on its own, a player profile beside it. */
 export type StoredSetup = Pick<
   PlaySetup,
-  "spray" | "crosshair" | "profile" | "custom" | "fps" | "sensitivity" | "picture"
+  "spray" | "crosshair" | "profile" | "custom" | "fps" | "sensitivity" | "picture" | "hands"
 >;
 
-export function storedSetup({ spray, crosshair, profile, custom, fps, sensitivity, picture }: PlaySetup): StoredSetup {
-  return { spray, crosshair, profile, custom, fps, sensitivity, picture };
+export function storedSetup({
+  spray,
+  crosshair,
+  profile,
+  custom,
+  fps,
+  sensitivity,
+  picture,
+  hands,
+}: PlaySetup): StoredSetup {
+  return { spray, crosshair, profile, custom, fps, sensitivity, picture, hands };
 }
 
 /** A kept setup read back part by part (a part it can't read gets its default), with `name`. */
@@ -79,6 +93,7 @@ export function parseSetup(raw: unknown, name: string): PlaySetup {
     fps: kept.fps ?? fallback.fps,
     sensitivity: kept.sensitivity ?? fallback.sensitivity,
     picture: kept.picture ?? fallback.picture,
+    hands: kept.hands ?? fallback.hands,
   };
 }
 
@@ -121,7 +136,7 @@ export function nameProblem(name: string): string | undefined {
 
 /**
  * Console commands for the setup, run before connecting: the crosshair, the graphics settings, brightness, the frame
- * rate, mouse sensitivity, and the spray the page wrote to logos/remapped.png (`sprayFile`), which the engine sends the
+ * rate, mouse sensitivity, the weapon in the player's hands, and the spray the page wrote to logos/remapped.png (`sprayFile`), which the engine sends the
  * server as the player's. The engine's own FPS text stays off, whatever the setup: it draws under the kill feed, and
  * the HUD has its own counter.
  */
@@ -131,6 +146,7 @@ export function setupCommands(setup: PlaySetup, sprayFile: boolean): string[] {
     ...graphicsCommands(setup.graphics),
     ...pictureCommands(setup.picture),
     ...mouseCommands(setup.sensitivity),
+    ...handsCommands(setup.hands),
     "cl_showfps 0",
     ...(sprayFile ? ["cl_logoext png"] : []),
   ];

@@ -25,7 +25,7 @@ export const FRAME_RATES = ["screen", "unlimited"] as const;
 export type FrameRate = (typeof FRAME_RATES)[number];
 
 /** A value of `range` on one of its steps, as a slider sets it. */
-const stepped = (range: Range) =>
+export const stepped = (range: Range) =>
   z
     .number()
     .min(range.min)
