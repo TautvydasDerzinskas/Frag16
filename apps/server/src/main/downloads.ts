@@ -8,7 +8,7 @@ import path from 'node:path'
 import type { Settings } from '../shared/types.ts'
 
 /** The folders a game client keeps downloaded files in. Texture WADs sit at the top, beside them. */
-const CLIENT_DIRS = new Set(['maps', 'models', 'sound', 'sprites', 'gfx', 'overviews', 'resource'])
+export const CLIENT_DIRS = new Set(['maps', 'models', 'sound', 'sprites', 'gfx', 'overviews', 'resource'])
 /** The file types a game client loads. */
 const CLIENT_TYPES = /\.(bsp|res|txt|wad|mdl|spr|wav|mp3|tga|bmp)$/i
 /**

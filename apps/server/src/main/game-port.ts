@@ -1,8 +1,10 @@
 // The game port's number over TCP, while the server is online. frag16.com's registry checks a listed server there
 // (GET /frag16/status), as Cloudflare's Workers can't send UDP, and players' games download the files a map needs
-// there (downloads.ts). Hosts forward the port for both, TCP and UDP.
+// there (downloads.ts). Frag16's game client reads the server's own files there too (GET /frag16/files,
+// client-files.ts), to fetch them before it joins. Hosts forward the port for all of it, TCP and UDP.
 import fs from 'node:fs'
 import http from 'node:http'
+import { FILES_PATH, type ServerFiles } from './client-files.ts'
 import { STATUS_PATH, type Status, statusResponse } from './registry.ts'
 
 export type GamePortHandlers = {
@@ -10,6 +12,8 @@ export type GamePortHandlers = {
   status: () => Status | undefined
   /** The file behind a download request's path (still URL-encoded), when it's one players may download. */
   file: (pathname: string) => string | undefined
+  /** The server's own files for players' games (client-files.ts), while it's online, for Frag16's game client. */
+  files?: () => Promise<ServerFiles> | undefined
 }
 
 /** Connections at once: a few for each player downloading, and the registry's check. */
@@ -38,6 +42,22 @@ function answer(request: http.IncomingMessage, response: http.ServerResponse, ha
   if (url.pathname === STATUS_PATH) {
     const { code, body } = statusResponse(method, url, handlers.status())
     reply(response, code, body)
+    return
+  }
+  if (url.pathname === FILES_PATH) {
+    const listing = method === 'GET' ? handlers.files?.() : undefined
+    if (!listing) {
+      reply(
+        response,
+        method === 'GET' ? 503 : 404,
+        method === 'GET' ? '{"error":"The server is not online."}' : '{"error":"Not found."}'
+      )
+      return
+    }
+    listing.then(
+      files => reply(response, 200, JSON.stringify(files)),
+      () => reply(response, 500, '{"error":"Could not list the files."}')
+    )
     return
   }
   const file = method === 'GET' || method === 'HEAD' ? handlers.file(url.pathname) : undefined

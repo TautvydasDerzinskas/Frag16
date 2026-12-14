@@ -1,1 +1,7 @@
-{ "extends": "../../tsconfig.base.json", "include": ["src"] }
+{
+  "extends": "../../tsconfig.base.json",
+  // The server files contract test runs the server app's lister, whose imports name their .ts files as Node's type
+  // stripping needs.
+  "compilerOptions": { "allowImportingTsExtensions": true },
+  "include": ["src"]
+}
