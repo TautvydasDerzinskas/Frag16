@@ -282,7 +282,14 @@ else {
     void gameFiles.stop();
   });
   void app.whenReady().then(() => {
-    protocol.handle(APP_SCHEME, createAppScheme({ ui: path.join(dist, "ui"), content: (name) => host.content(name) }));
+    protocol.handle(
+      APP_SCHEME,
+      createAppScheme({
+        ui: path.join(dist, "ui"),
+        content: (name) => host.content(name),
+        fetchCountry: (url, init) => net.fetch(url, init),
+      }),
+    );
     wire();
     updates.start();
     return openWindow();

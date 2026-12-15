@@ -505,11 +505,26 @@ describe("scoreboard rows", () => {
     expect(rows.spectators.map((r) => r.index)).toEqual([4]);
   });
 
-  it("shows a ping in milliseconds, and BOT for a bot, unless the server made one up for it", () => {
+  it("marks admins by server slot including spectators, never a bot even with a simulated ping", () => {
+    const info = [1, 2, 16, 17, 32].map((index) => ({
+      index,
+      name: "Admin",
+      ping: 38,
+      loss: 0,
+      me: false,
+      spectator: true,
+      model: "",
+      bot: index === 16,
+    }));
+    expect(scoreRows(info, {}, 0x80018001).spectators.map((r) => r.admin)).toEqual([true, false, false, true, true]);
+    expect(scoreRows(info, {}).spectators.some((r) => r.admin)).toBe(false);
+  });
+
+  it("keeps a simulated ping and leaves a dash when a bot has none", () => {
     expect(pingText({ ping: 42, bot: false })).toBe("42");
     expect(pingText({ ping: 0, bot: false })).toBe("0");
-    expect(pingText({ ping: 0, bot: true })).toBe("BOT");
-    expect(pingText({ ping: 5, bot: true })).toBe("BOT");
+    expect(pingText({ ping: 0, bot: true })).toBe("–");
+    expect(pingText({ ping: 5, bot: true })).toBe("–");
     expect(pingText({ ping: 64, bot: true })).toBe("64");
   });
 });

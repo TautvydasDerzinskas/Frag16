@@ -42,6 +42,7 @@ const TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".png": "image/png",
   ".webp": "image/webp",
+  ".svg": "image/svg+xml",
 };
 
 /** The page file a decoded request path names, or undefined for one outside the page folder. */

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ADMIN_SLOT,
+  BADGE_SLOT,
   adminCommand,
   type AdminAction,
   applyAdminSlot,
@@ -49,6 +50,7 @@ function readAll(lines: readonly string[]): ListDraft | null {
 describe("admins: the plugin's numbers and commands", () => {
   it("reads the slot, the roles and the limits as frag16_admin.inc has them", () => {
     expect(define("OA_SLOT")).toBe(ADMIN_SLOT);
+    expect(define("OA_BADGES")).toBe(BADGE_SLOT);
     expect(define("OA_VOTE_MAPS")).toBe(VOTE_MAPS);
     expect(define("OA_MODERATOR_BAN")).toBe(MODERATOR_BAN);
     const names = /OA_ROLE_NAMES\[\]\[\] = \{ ([^}]*) \}/
@@ -132,6 +134,20 @@ describe("admins: the plugin's numbers and commands", () => {
 });
 
 describe("admins: the role", () => {
+  it("keeps both halves of the public roster separate from local privileges, including signed shorts", () => {
+    const store = new MatchStore();
+    for (const index of [BADGE_SLOT, BADGE_SLOT + 1]) {
+      expect(replacedByUs(store, "StatusValue", Uint8Array.of(index, 1, 128))).toBe(true);
+      store.dispatch({ name: "StatusValue", data: { index, value: -32767 } });
+    }
+    expect(store.get().adminBadges >>> 0).toBe(0x80018001);
+    expect(store.get().admin).toBeNull();
+    store.dispatch({ name: "StatusValue", data: { index: BADGE_SLOT, value: 0 } });
+    expect(store.get().adminBadges >>> 0).toBe(0x80010000);
+    store.dispatch({ name: "StatusValue", data: { index: BADGE_SLOT + 1, value: 0 } });
+    expect(store.get().adminBadges).toBe(0);
+  });
+
   it("takes the role from slot 44, and keeps it from the game", () => {
     expect(isAdminSlot(ADMIN_SLOT)).toBe(true);
     expect(isAdminSlot(43)).toBe(false);

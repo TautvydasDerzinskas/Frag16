@@ -12,6 +12,13 @@
 
 // StatusValue slot that tells a player's web HUD their role, after the vote kick's 42 and 43.
 #define OA_SLOT 44
+// Public scoreboard shields after Zombie Plague's 57..61. Each short describes sixteen player slots.
+#define OA_BADGES 62
+
+stock oa_badge_bit(id, role)
+{
+	return role >= OA_ADMIN ? (1 << ((id - 1) % 16)) : 0
+}
 // A moderator's longest ban, in minutes.
 #define OA_MODERATOR_BAN 1440
 // The most characters of entries on one oa_list line. AMX Mod X cuts a console line it sends a player at 125 bytes, and

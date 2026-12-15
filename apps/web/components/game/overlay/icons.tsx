@@ -31,6 +31,25 @@ export const DefuserIcon = () => (
   </svg>
 );
 
+export const RobotIcon = () => (
+  <svg {...svg} fill="currentColor">
+    <path d="M11 3h2v5h-2zM0 11h2v6H0zm22 0h2v6h-2z" />
+    <circle cx="12" cy="3" r="2" />
+    <rect x="3" y="7" width="18" height="14" rx="3" />
+    <path fill="#171c17" d="M7 11h3v4H7zm7 0h3v4h-3zm-5 6h6v1H9z" />
+  </svg>
+);
+
+export const AdminShieldIcon = () => (
+  <svg {...svg}>
+    <path
+      fill="currentColor"
+      fillRule="evenodd"
+      d="M12 1 22 5v6q0 7-10 12Q2 18 2 11V5zM12 5 10 9 5.8 9.5 9 12.5 8.3 17 12 15 15.7 17 15 12.5 18.2 9.5 14 9z"
+    />
+  </svg>
+);
+
 export const SkullIcon = () => (
   <svg {...svg}>
     <path

@@ -60,6 +60,7 @@ const page = (entry: string, outfile: string): BuildOptions => ({
   outfile,
   format: "esm",
   platform: "browser",
+  loader: { ".svg": "file" },
   target: "chrome140",
   minify: true,
   legalComments: "linked",

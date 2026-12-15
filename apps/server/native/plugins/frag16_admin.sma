@@ -43,6 +43,7 @@ new g_Secret[ENTRIES][HASH_LEN], g_Until[ENTRIES], g_EName[ENTRIES][NAME_LEN], g
 new g_Role[MAX_PLAYERS + 1], g_SessionRole[MAX_PLAYERS + 1], g_Key[MAX_PLAYERS + 1][HASH_LEN], g_SentRole[MAX_PLAYERS + 1]
 new Float:g_LastTry[MAX_PLAYERS + 1]
 new g_MsgStatusValue
+new g_SentBadges[MAX_PLAYERS + 1][2]
 
 new g_Maps[MAPS][32], g_MapCount
 new g_PlayedMap[MAPS][32], g_PlayedAt[MAPS], g_PlayedCount
@@ -104,6 +105,7 @@ public client_authorized(id)
 public client_putinserver(id)
 {
 	g_SentRole[id] = -1
+	g_SentBadges[id][0] = g_SentBadges[id][1] = -1
 	reserve_name(id, "")
 	apply_role(id, role_of(id, ""))
 	players_changed()
@@ -125,7 +127,11 @@ public client_infochanged(id)
 
 public client_disconnected(id)
 {
+	new hadBadge = oa_badge_bit(id, g_Role[id])
 	g_Role[id] = OA_NONE
+	// Clear a departing admin's badge before another player takes this slot.
+	if (hadBadge)
+		send_badges(id)
 	g_SessionRole[id] = OA_NONE
 	g_Key[id][0] = 0
 	g_SentRole[id] = -1
@@ -862,6 +868,7 @@ duration_text(minutes, text[], len)
 // Each second, each human's role when it changed, for their HUD.
 public send_roles()
 {
+	send_badges(0)
 	for (new p = 1; p <= MaxClients; p++) {
 		if (!is_user_connected(p) || is_user_bot(p) || g_SentRole[p] == g_Role[p])
 			continue
@@ -870,6 +877,29 @@ public send_roles()
 		write_byte(OA_SLOT)
 		write_short(g_Role[p])
 		message_end()
+	}
+}
+
+// Only the public badge goes to everyone. The exact role and the command bar's lists stay private.
+send_badges(leaving)
+{
+	new masks[2]
+	for (new p = 1; p <= MaxClients; p++) {
+		if (p != leaving && is_user_connected(p) && !is_user_bot(p))
+			masks[(p - 1) / 16] |= oa_badge_bit(p, g_Role[p])
+	}
+	for (new p = 1; p <= MaxClients; p++) {
+		if (p == leaving || !is_user_connected(p) || is_user_bot(p))
+			continue
+		for (new half = 0; half < 2; half++) {
+			if (g_SentBadges[p][half] == masks[half])
+				continue
+			g_SentBadges[p][half] = masks[half]
+			message_begin(MSG_ONE, g_MsgStatusValue, _, p)
+			write_byte(OA_BADGES + half)
+			write_short(masks[half])
+			message_end()
+		}
 	}
 }
 

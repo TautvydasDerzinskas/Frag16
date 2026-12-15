@@ -41,6 +41,7 @@ import { war3ShopMenu } from "@/lib/game/match/war3Shop";
 import { zombieShop } from "@/lib/game/match/zombieShop";
 import { AdminBar } from "./AdminBar";
 import { Hud } from "./Hud";
+import { Scoreboard } from "./Scoreboard";
 import { radarOf } from "../mapArt";
 import { LoadoutScreen } from "./Loadout";
 import { QuickBar } from "./ModeHud";
@@ -286,6 +287,9 @@ export function HudPreview({
                   chatBox={chat ? { ...chat, team: "CT", onText: (text) => setChat({ ...chat, text }) } : null}
                 />
                 <PreviewShop key={moment} store={store} moment={moment} pictures={pictures} />
+                {moment === "scoreboard" && (
+                  <Scoreboard store={store} players={players} serverName={PREVIEW_SERVER} map={previewMap(moment)} />
+                )}
                 <PreviewCsdm store={store} moment={moment} pictures={pictures} />
                 {bar.open && <AdminBar store={store} players={players} bar={bar} onStep={(step) => setBar(step.bar)} />}
               </>

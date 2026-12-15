@@ -1,6 +1,6 @@
 // The match as the in-game screens show it, built from the server's HUD messages by a pure reducer. Each part of
 // the state is replaced only when it changes, so a screen re-renders only for its own part.
-import { type Admin, type AdminLists, applyAdminSlot, isAdminSlot } from "./admin";
+import { type Admin, type AdminLists, applyAdminSlot, applyBadgeSlot, isAdminSlot, isBadgeSlot } from "./admin";
 import type { Announcement } from "./announce";
 import { ROUND_END_JOIN_MS, type RoundResult, type RoundStats } from "./roundEnd";
 import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
@@ -80,6 +80,8 @@ export type MatchState = {
   voteKick: VoteKick | null;
   /** Our role and the admin command bar's lists, from Frag16 Server's admin plugin (see admin.ts); null on servers without it. */
   admin: Admin | null;
+  /** One public shield bit per player slot, starting at slot 1. */
+  adminBadges: number;
   /** Our level, the leader and the winner, from Frag16 Server's GunGame (see gungame.ts); null on other servers. */
   gunGame: GunGame | null;
   /** Our spawns, protection and the wait to come back, from Frag16 Server's CSDM (see csdm.ts); null on other servers. */
@@ -164,6 +166,7 @@ export const initialState = (): MatchState => ({
   zombie: null,
   voteKick: null,
   admin: null,
+  adminBadges: 0,
   gunGame: null,
   csdm: null,
   kills: [],
@@ -413,6 +416,10 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       if (isVoteKickSlot(index)) {
         const voteKick = applyVoteKickSlot(state.voteKick, index, value, now);
         return voteKick === state.voteKick ? state : { ...state, voteKick };
+      }
+      if (isBadgeSlot(index)) {
+        const adminBadges = applyBadgeSlot(state.adminBadges, index, value);
+        return adminBadges === state.adminBadges ? state : { ...state, adminBadges };
       }
       if (isAdminSlot(index)) {
         const admin = applyAdminSlot(state.admin, value);

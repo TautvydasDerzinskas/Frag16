@@ -7,7 +7,15 @@ import { PRINT, printedText, type TextMsg } from "./chat";
 
 /** After the vote kick's 42 and 43. CS clients ignore slots from 8 up. */
 export const ADMIN_SLOT = 44;
-export const isAdminSlot = (index: number): boolean => index === ADMIN_SLOT;
+/** Public shields for slots 1–16 and 17–32, independent of the local player's permissions. */
+export const BADGE_SLOT = 62;
+export const isBadgeSlot = (index: number): boolean => index === BADGE_SLOT || index === BADGE_SLOT + 1;
+export const isAdminSlot = (index: number): boolean => index === ADMIN_SLOT || isBadgeSlot(index);
+
+export function applyBadgeSlot(mask: number, index: number, value: number): number {
+  const shift = index === BADGE_SLOT ? 0 : 16;
+  return (mask & ~(0xffff << shift)) | ((value & 0xffff) << shift);
+}
 
 /** Asks the plugin for the lists (readListLine). */
 export const LIST_COMMAND = "oa_list";

@@ -23,6 +23,7 @@ public plugin_init()
 	check_expect("invite codes are read loosely")
 	check_expect("the map vote's winner")
 	check_expect("role names")
+	check_expect("scoreboard shields")
 	check_expect("who is never kicked as idle")
 	check_expect("an invite code is saved hashed")
 	check_expect("a password admin is saved hashed")
@@ -34,6 +35,8 @@ public plugin_init()
 
 public plugin_cfg()
 {
+	check_int("scoreboard shields", oa_badge_bit(1, OA_ADMIN) | oa_badge_bit(32, OA_OWNER)
+		| oa_badge_bit(3, OA_MODERATOR) | oa_badge_bit(30, OA_NONE), 32769)
 	hash_string("7K2QX9", Hash_Sha256, g_Code, charsmax(g_Code))
 	hash_string("hunter2", Hash_Sha256, g_Password, charsmax(g_Password))
 	new plugin = is_plugin_loaded("frag16_admin.amxx", true), status[16], unused[2]

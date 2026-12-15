@@ -4,6 +4,7 @@
 // between visits, read back with Zod, and turned into the console commands a join runs. Pure, so it is unit tested.
 import { checkPlayerName } from "@frag16/protocol";
 import { z } from "zod";
+import { FlagChoice } from "../country";
 import { Crosshair, crosshairCommands, DEFAULT_CROSSHAIR } from "./crosshair";
 import { CUSTOM_START, Graphics, graphicsCommands, PROFILE_NAMES, PROFILES, type Profile } from "./graphics";
 import { DEFAULT_HANDS, Hands, handsCommands } from "./hands";
@@ -12,6 +13,8 @@ import { DEFAULT_SPRAY, Spray } from "./spray";
 
 export type PlaySetup = {
   name: string;
+  /** Public scoreboard flag. Hidden until a player opts in. */
+  flag: string;
   spray: Spray;
   crosshair: Crosshair;
   profile: Profile;
@@ -34,6 +37,7 @@ export type PlaySetup = {
 export function defaultSetup(name: string): PlaySetup {
   return {
     name,
+    flag: "hidden",
     spray: DEFAULT_SPRAY,
     crosshair: DEFAULT_CROSSHAIR,
     profile: "recommended",
@@ -49,6 +53,7 @@ export function defaultSetup(name: string): PlaySetup {
 
 // Each part falls back on its own, so one stale or broken part doesn't throw away the rest.
 const Stored = z.object({
+  flag: FlagChoice.optional().catch(undefined),
   spray: Spray.optional().catch(undefined),
   crosshair: Crosshair.optional().catch(undefined),
   profile: z.enum(PROFILE_NAMES).optional().catch(undefined),
@@ -63,10 +68,11 @@ const Stored = z.object({
 /** The setup as kept, everything but the name: the page keeps the name on its own, a player profile beside it. */
 export type StoredSetup = Pick<
   PlaySetup,
-  "spray" | "crosshair" | "profile" | "custom" | "fps" | "roulette" | "sensitivity" | "picture" | "hands"
+  "flag" | "spray" | "crosshair" | "profile" | "custom" | "fps" | "roulette" | "sensitivity" | "picture" | "hands"
 >;
 
 export function storedSetup({
+  flag,
   spray,
   crosshair,
   profile,
@@ -77,7 +83,7 @@ export function storedSetup({
   picture,
   hands,
 }: PlaySetup): StoredSetup {
-  return { spray, crosshair, profile, custom, fps, roulette, sensitivity, picture, hands };
+  return { flag, spray, crosshair, profile, custom, fps, roulette, sensitivity, picture, hands };
 }
 
 /** A kept setup read back part by part (a part it can't read gets its default), with `name`. */
@@ -90,6 +96,7 @@ export function parseSetup(raw: unknown, name: string): PlaySetup {
   const profile = kept.profile ?? fallback.profile;
   return {
     name,
+    flag: kept.flag ?? fallback.flag,
     spray: kept.spray ?? fallback.spray,
     crosshair: kept.crosshair ?? fallback.crosshair,
     profile,
