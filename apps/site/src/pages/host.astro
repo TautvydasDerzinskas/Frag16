@@ -176,13 +176,17 @@ const sections = [
         <div class="panel-head"><h2 id="private-title">Keep the control page private</h2></div>
         <div class="panel-body prose">
           <p>
-            The control page has no sign-in yet: anyone who can open port 8080 can add, start, stop and reconfigure
-            servers, type console commands and play from the browser. Publish it only to a network you trust, or bind it
+            The control page starts unlocked. Anyone who can reach it can manage all servers. Keep it private or bind it
             to the machine (<code>"127.0.0.1:8080:8080"</code>) and reach it through an SSH tunnel
             (<code>ssh -L 8080:localhost:8080 you@server</code>).
           </p>
           <p>
-            Behind a reverse proxy (nginx, Caddy, Traefik), proxy to port 8080 and pass WebSocket upgrades through, since
+            On the server list, choose <strong>Admin lock → Set password</strong>. Get the one-time code on the host
+            with <code>docker exec frag16-server cat /data/admin-setup-code</code>. Set a password of at least 12
+            characters, then sign out and test the two-symbol check. Direct play links stay public.
+          </p>
+          <p>
+            For remote access, use HTTPS on a reverse proxy (nginx, Caddy, Traefik), proxy to port 8080 and pass WebSocket upgrades through, since
             browser play uses a WebSocket at each server's <code>/servers/&lt;number&gt;/play/socket</code>.
           </p>
         </div>

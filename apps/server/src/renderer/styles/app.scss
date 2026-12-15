@@ -13,6 +13,7 @@
 @use 'updates';
 @use 'list';
 @use 'web';
+@use 'admin';
 
 @layer tokens, base, components, shell;
 

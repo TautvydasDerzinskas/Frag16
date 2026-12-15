@@ -10,6 +10,8 @@ import type { Duplex } from 'node:stream'
 import { channels, fleetChannels } from '../shared/types.ts'
 import type { Channel } from '../main/controller.ts'
 import type { FleetChannel } from '../main/fleet.ts'
+import { adminRequest } from '../shared/admin.ts'
+import { type AdminLock, SESSION_MS } from './admin-lock.ts'
 import type { PlayHost } from './play.ts'
 
 /** The part of a server's controller the web server drives. */
@@ -48,7 +50,7 @@ const HEADERS = {
   'Content-Security-Policy': "frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
-  'Cache-Control': 'no-cache'
+  'Cache-Control': 'no-store'
 }
 
 type Headers = http.IncomingHttpHeaders
@@ -115,6 +117,44 @@ async function body(req: http.IncomingMessage): Promise<string | undefined> {
   return Buffer.concat(chunks).toString('utf8')
 }
 
+const COOKIE = 'frag16_admin'
+function session(req: http.IncomingMessage) {
+  return (
+    req.headers.cookie
+      ?.split(';')
+      .map(part => part.trim())
+      .find(part => part.startsWith(COOKIE + '='))
+      ?.slice(COOKIE.length + 1) ?? ''
+  )
+}
+
+async function adminCall(admin: AdminLock, req: http.IncomingMessage, res: http.ServerResponse) {
+  if (req.method !== 'POST') return json(res, 405, { error: 'Use POST.' })
+  if (!sameOrigin(req.headers)) return json(res, 403, { error: 'Use this control page.' })
+  if (req.headers['content-type']?.split(';')[0] !== 'application/json') return json(res, 415, { error: 'Send JSON.' })
+  const raw = await body(req)
+  if (raw === undefined) return json(res, 413, { error: 'Too large.' })
+  let input: unknown
+  try {
+    input = JSON.parse(raw)
+  } catch {
+    return json(res, 400, { error: 'Send JSON.' })
+  }
+  const parsed = adminRequest.safeParse(input)
+  if (!parsed.success) return json(res, 400, { error: 'Check the form fields.' })
+  const { token, status, ...result } = await admin.handle(parsed.data, session(req), req.socket.remoteAddress ?? '')
+  if (token !== undefined) {
+    const secure = req.headers.origin?.startsWith('https://') || req.headers['x-forwarded-proto'] === 'https'
+    // The endpoint is in the container root. The default cookie path also covers a proxy prefix.
+    res.setHeader(
+      'Set-Cookie',
+      `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Max-Age=${token ? SESSION_MS / 1000 : 0}${secure ? '; Secure' : ''}`
+    )
+  }
+  if (status === 429) res.setHeader('Retry-After', '60')
+  json(res, status, result)
+}
+
 type Handlers = Record<string, (arg: unknown) => unknown>
 
 async function call(
@@ -122,13 +162,15 @@ async function call(
   names: readonly string[],
   req: http.IncomingMessage,
   res: http.ServerResponse,
-  name: string
+  name: string,
+  access?: AbortSignal
 ): Promise<void> {
   if (!names.includes(name)) return json(res, 404, { error: 'No such call.' })
   if (!sameOrigin(req.headers)) return json(res, 403, { error: "Calls come from this server's own page." })
   if (!req.headers['content-type']?.startsWith('application/json')) return json(res, 415, { error: 'Send JSON.' })
   const text = await body(req)
   if (text === undefined) return json(res, 413, { error: 'Too large.' })
+  if (access?.aborted) return json(res, 401, { error: 'Sign in again.' })
   let arg: unknown
   try {
     arg = text ? (JSON.parse(text) as { arg?: unknown }).arg : undefined
@@ -195,7 +237,12 @@ type Scope = {
   play?: PlayHost
 }
 
-export function createWebServer(fleet: FleetBackend, ui: string, play?: (id: number) => PlayHost | undefined) {
+export function createWebServer(
+  fleet: FleetBackend,
+  ui: string,
+  play?: (id: number) => PlayHost | undefined,
+  admin?: AdminLock
+) {
   const streams = createStreams()
   // Proxies close a quiet connection; a comment every 25 seconds keeps the streams open.
   const beat = setInterval(() => {
@@ -220,6 +267,36 @@ export function createWebServer(fleet: FleetBackend, ui: string, play?: (id: num
     pathname: string,
     query: URLSearchParams
   ) {
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      if (scope.play && pathname === '/play') return redirect(res, 'play/')
+      if (scope.play && pathname.startsWith('/play/'))
+        return scope.play.request(req, res, pathname.slice('/play/'.length), query)
+    }
+    const access = admin?.access(session(req))
+    if (admin && !access) {
+      if (pathname.startsWith('/api/')) return json(res, 401, { error: 'Sign in to manage this container.' })
+      if (req.method !== 'GET' && req.method !== 'HEAD') return text(res, 405, 'Method not allowed')
+      if (pathname === '/' || pathname === '/' + scope.page)
+        return send(
+          res,
+          200,
+          fs.readFileSync(path.join(ui, 'login.html'), 'utf8').replace('ROOT/', scope === list ? './' : '../../'),
+          TYPES['.html']!
+        )
+      if (
+        ![
+          '/login.js',
+          '/app.css',
+          '/mark.svg',
+          '/manifest.webmanifest',
+          '/apple-touch-icon.png',
+          '/icon-192.png',
+          '/icon-512.png',
+          '/icon-512-maskable.png'
+        ].includes(pathname)
+      )
+        return text(res, 404, 'Not found')
+    }
     if (pathname === '/api/events' && req.method === 'GET') {
       if (!sameOrigin(req.headers)) return json(res, 403, { error: "Events go to this server's own page." })
       // nginx holds a proxied response back until its buffer fills, which would stall the events; this turns that off.
@@ -231,20 +308,25 @@ export function createWebServer(fleet: FleetBackend, ui: string, play?: (id: num
       })
       res.write('retry: 2000\n\n')
       const leave = streams.join(scope.emitter, scope.topics, res)
-      req.on('close', leave)
+      const expire = () => {
+        leave()
+        res.end('event: access\ndata: {}\n\n')
+      }
+      access?.addEventListener('abort', expire, { once: true })
+      res.on('close', () => {
+        access?.removeEventListener('abort', expire)
+        leave()
+      })
       return
     }
     if (pathname.startsWith('/api/')) {
       if (req.method !== 'POST') return json(res, 405, { error: 'Use POST.' })
-      call(scope.handlers, scope.names, req, res, pathname.slice(5)).catch(() => {
+      call(scope.handlers, scope.names, req, res, pathname.slice(5), access).catch(() => {
         if (!res.headersSent) json(res, 500, { error: 'Failed.' })
       })
       return
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return text(res, 405, 'Method not allowed')
-    if (scope.play && pathname === '/play') return redirect(res, 'play/')
-    if (scope.play && pathname.startsWith('/play/'))
-      return scope.play.request(req, res, pathname.slice('/play/'.length), query)
     const file = staticFile(ui, pathname, scope.page)
     if (!file || path.basename(file) === scope.other || !fs.statSync(file, { throwIfNoEntry: false })?.isFile())
       return text(res, 404, 'Not found')
@@ -271,6 +353,12 @@ export function createWebServer(fleet: FleetBackend, ui: string, play?: (id: num
 
   const server = http.createServer((req, res) => {
     const { pathname, search, searchParams } = new URL(req.url ?? '/', 'http://frag16')
+    if (admin && pathname === '/admin-auth') {
+      adminCall(admin, req, res).catch(() => {
+        if (!res.headersSent) json(res, 500, { error: 'Could not update admin access. Check the data volume.' })
+      })
+      return
+    }
     const target = serverScope(pathname)
     if (target) {
       if (!target.scope) return text(res, 404, 'No such server')

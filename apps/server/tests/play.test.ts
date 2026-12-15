@@ -6,6 +6,7 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { createAdminLock, type AdminLock } from '../src/web/admin-lock.ts'
 import { defaults } from '../src/main/config.ts'
 import { createWebServer, type FleetBackend, type ServerBackend } from '../src/web/http.ts'
 import { loadPlay, type PlayContext, type PlayHost, playServer } from '../src/web/play.ts'
@@ -27,7 +28,7 @@ function fakeHost() {
   return { host, seen, upgrades: () => upgrades }
 }
 
-async function serve(play?: PlayHost) {
+async function serve(play?: PlayHost, admin?: AdminLock) {
   const ui = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-play-ui-'))
   fs.writeFileSync(path.join(ui, 'index.html'), '<!doctype html><title>Frag16 Server</title>')
   const backend: ServerBackend = { handlers: {} as ServerBackend['handlers'], server: new EventEmitter() }
@@ -37,7 +38,7 @@ async function serve(play?: PlayHost) {
     server: id => (id === 1 ? backend : undefined),
     first: () => 1
   }
-  const server = createWebServer(fleet, ui, id => (id === 1 ? play : undefined))
+  const server = createWebServer(fleet, ui, id => (id === 1 ? play : undefined), admin)
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   const port = (server.address() as AddressInfo).port
   const close = () => {
@@ -161,4 +162,21 @@ test('the play page joins the server only while it is online, by what the server
     amxx: false,
     port: 27016
   })
+})
+
+test('locking admin keeps direct and legacy play links and game sockets public', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-play-lock-'))
+  const admin = createAdminLock(dir)
+  const code = fs.readFileSync(path.join(dir, 'admin-setup-code'), 'utf8').trim()
+  await admin.handle({ action: 'setup', code, next: 'container password' }, '', 'host')
+  const { host } = fakeHost()
+  const { base, port, close } = await serve(host, admin)
+  t.after(() => {
+    close()
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+  assert.equal((await fetch(base + '/servers/1/api/events')).status, 401)
+  assert.equal(await (await fetch(base + '/play/')).text(), 'play')
+  assert.equal(await (await fetch(base + '/servers/1/play/content/file')).text(), 'play')
+  assert.match(await upgrade(port, '/servers/1/play/socket'), /101 Switching/)
 })

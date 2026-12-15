@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>Docker admin lock · Frag16 Self-hosted Server</title>
+<style>
+/* Retro Panel tokens and bevels compiled from packages/theme/scss */
+:root{--bg: #3e4637;--panel: #4c5844;--panel-2: #56624e;--row: #46503f;--row-hover: #52604a;--hi: #8c9a80;--lo: #292e24;--inner-hi: #6b7a60;--text: #e2e8db;--bright: #fff;--text-2: #cbd3c1;--muted: #a3ad99;--dim: #7f8877;--accent: #c4b550;--accent-text: #d2c35c;--on-accent: #1e2119;--sel: #958831;--sel-text: #f6f0cc;--good: #a9c76c;--good-bg: #46553a;--good-text: #e6f3cf;--warn: #dca44c;--bad: #d4623f;--bad-bg: #5a3a2c;--bad-text: #ffd9cc;--team-t: #e0a35f;--team-ct: #8fb6e0;--zombie: #8edb5a;--human: #8fb6e0;--nemesis: #ef5b43;--survivor: #e8c35a;--war3: #b79cf0;--console: #20251c;--console-text: #c9d2bf;--engine-bg: #000;--ui: Tahoma, Verdana, "DejaVu Sans", "Segoe UI", sans-serif;--title: Verdana, Tahoma, sans-serif;--mono: "Courier New", var(--font-courier-prime, Courier), monospace;--chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3ad99' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");--bar: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 8px);--bar-full: repeating-linear-gradient(90deg, var(--warn) 0 6px, transparent 6px 8px);--drop: 3px 3px 0 rgb(0 0 0 / 30%);--drop-soft: 3px 3px 0 rgb(0 0 0 / 25%);color-scheme:dark}
+:root{--board:#20251e;--stage:#384032;--rule:#48513f;--paper:#f0f3e8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none !important}
+body{margin:0;color:var(--text);background:var(--board);font:14px/1.5 var(--ui)}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--title);color:var(--bright);line-height:1.2}
+main{max-width:1450px;margin:auto;padding:clamp(16px,3vw,44px)}
+header p,.demo,article>p,footer p{color:var(--text-2)}
+.kicker{display:flex;align-items:center;gap:10px;font:bold 11px var(--ui);letter-spacing:.11em;color:var(--accent-text)}
+.kicker span{color:var(--hi)}
+h1{font-size:clamp(28px,3vw,38px);letter-spacing:-0.03em;margin:12px 0 6px}
+.symbols{position:absolute;width:0;height:0}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mark,.rack{stroke:none;width:30px;height:30px}
+button,input,select{font:inherit;color:var(--bright)}
+button,select{border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;background:var(--panel-2);cursor:pointer;padding:0 12px}
+button:not(:disabled):hover{background:var(--inner-hi)}
+button:active:not(:disabled),button[aria-pressed=true]:not(.show){border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--accent);color:var(--on-accent)}
+button:disabled{color:var(--text-2);cursor:wait}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+.toolbar,.segment,.phone,.state,.demo,article h2,.brand,.top,.group,.tiles,.pair,.action,.instruction,.steps,.welcome,.servers,.mini{display:flex;align-items:center}
+.toolbar{margin-top:22px;gap:10px 18px;flex-wrap:wrap;font-size:13px;border-block:1px solid var(--rule);padding-block:12px}
+.segment{gap:2px}
+.segment button{font-weight:bold;min-width:40px}
+.phone,.state{gap:8px;cursor:pointer}
+.phone input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.state{margin-left:auto}
+select{padding-right:6px}
+.demo{display:block;font-size:13px;margin:12px 0 28px}
+a{color:var(--accent-text)}
+code{font:bold 1em var(--mono);color:var(--accent-text);overflow-wrap:anywhere}
+.demo code{background:var(--row);color:var(--paper);padding:3px 6px}
+#options{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:26px clamp(14px,1.8vw,26px)}
+#options:not([data-view=all]){grid-template-columns:1fr}
+article{display:flex;flex-direction:column}
+article h2{gap:10px;font-size:18px}
+article h2 span{display:grid;place-items:center;width:29px;height:29px;background:var(--accent);color:var(--on-accent);font-size:16px}
+article h2 button{margin-left:auto;min-height:28px;width:30px;padding:0;background:rgba(0,0,0,0);color:var(--text-2);border-color:var(--panel-2)}
+article>p{font-size:13px;margin:10px 0 14px;max-width:63ch}
+.stage{border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg);display:flex;flex-direction:column;container-type:inline-size;min-height:492px;flex:1}
+#options:not([data-view=all]) .stage{min-height:600px}
+#options.compact .stage{width:min(100%,390px);margin-inline:auto;min-height:640px}
+.stage,.stage button,.stage input{font:13px/1.4 var(--ui)}
+.stage button{min-height:38px}
+.center{padding:20px;display:grid;place-items:center;flex:1}
+form,.sample{border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);width:min(100%,342px);background:var(--panel);box-shadow:var(--drop)}
+.inside{display:grid;gap:16px;padding:20px}
+.brand{gap:8px;color:var(--bright);font:bold 15px/1 var(--title);letter-spacing:.02em}
+.brand small{display:block;color:var(--text-2);font:10px/1.1 var(--ui);text-transform:uppercase;letter-spacing:.11em;margin-top:3px}
+.brand b,.instruction strong{color:var(--accent-text)}
+.top{padding:12px 16px;justify-content:space-between;gap:6px}
+.top .group{gap:5px;color:var(--text-2);font-size:12px}
+.A .top,.sample .top{border-bottom:1px solid var(--lo);background:var(--panel-2)}
+h3{font-size:18px}
+.field{display:grid;gap:6px}
+.field>label,.instruction{color:var(--bright)}
+.pair,.group,.action,.instruction{gap:8px}
+input:not([type=checkbox]){border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--stage);flex:1;width:100%;height:38px;padding:0 10px;font-size:16px}
+.show,.new{padding:0;width:38px;flex:none}
+.show svg,.new svg{width:18px;height:18px}
+canvas{border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);display:block;width:100%;height:52px;background:var(--console)}
+.pair canvas{flex:1}
+.pair .new{height:52px}
+.action{justify-content:end}
+.stage .submit{color:var(--accent-text);font-weight:bold;padding-inline:20px}
+.stage .submit:disabled{color:var(--text-2)}
+.stage .submit:hover:not(:disabled){background:var(--row-hover)}
+.error{padding:9px 10px;background:var(--bad-bg);color:var(--bad-text);font-size:13px;border-left:3px solid var(--bad)}
+.error:empty{display:none}
+.B .stage{background:radial-gradient(var(--row) 0.9px, transparent 1px) var(--stage);background-size:8px 8px}
+.B .stage>.top{background:var(--bg);border-bottom:1px solid var(--lo)}
+.B .inside{gap:15px}
+.B .instruction{font-size:13px;justify-content:space-between;gap:4px}
+.B .instruction strong{color:var(--bright)}
+.B .field:has(.tiles){border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg);padding:8px 10px 12px;gap:8px}
+.B .submit,.C .submit{flex:1}
+.tiles{display:grid;grid-template-columns:repeat(4, 1fr);gap:6px}
+.tiles button{position:relative;padding:0;min-height:46px;color:var(--paper)}
+.tiles svg{width:24px;height:24px}
+.tiles small{position:absolute;inset:1px 3px auto auto;font:bold 11px var(--mono)}
+.C .stage{background:linear-gradient(to bottom, var(--bg) 42%, var(--lo) 42%, var(--inner-hi) calc(42% + 1px), var(--stage) calc(42% + 2px))}
+.C form{width:min(100%,332px)}
+.C .inside{padding:22px;gap:18px}
+.welcome{align-items:center;gap:12px}
+.welcome h3{margin-top:4px}
+.welcome small{font:bold 11px var(--ui);letter-spacing:.1em;color:var(--accent-text)}
+.rack{width:70px;height:auto;aspect-ratio:80/54}
+.steps{gap:8px}
+.steps span{flex:1;border-top:4px solid var(--lo);padding-top:6px;font-size:12px;color:var(--text-2)}
+.steps .active{border-color:var(--accent);color:var(--bright);font-weight:bold}
+.sample{width:min(100%,600px)}
+.sample .top{gap:4px;padding:10px}
+.sample .top button{font-size:12px;padding-inline:8px}
+.sample .inside{padding:14px;gap:8px}
+.servers{background:var(--row);padding:10px;justify-content:space-between;gap:8px}
+.mini{gap:6px;color:var(--good-text)}
+.mini:before{content:"";width:8px;height:8px;background:var(--good)}
+footer{border-top:1px solid var(--rule);margin-top:30px;padding-block:22px}
+footer h2{font-size:18px;margin-bottom:16px}
+footer div{display:grid;grid-template-columns:repeat(3, 1fr);gap:22px;font-size:13px}
+footer b{display:block;color:var(--paper);margin-bottom:4px}
+@container (max-width:365px){.center{padding:12px}
+.inside,.C .inside{padding:15px}
+.top{padding:10px}
+.brand{font-size:14px}
+.brand small{font-size:9px}
+.welcome{gap:6px}
+.rack{width:55px}
+.instruction{flex-wrap:wrap}
+.B .field:has(.tiles){padding:7px}
+}
+@container (max-width:290px){.brand small,.top .group,.sample .top svg:not(.mark){display:none}
+.rack{width:42px}
+.action{flex-wrap:wrap}
+}
+@media(max-width: 1020px){#options{grid-template-columns:1fr}
+footer div{grid-template-columns:1fr}
+article>p{max-width:none}
+}
+@media(max-width: 690px){.state{margin-left:0}
+.toolbar{gap:10px;justify-content:space-between}
+.kicker{letter-spacing:.05em;font-size:10px;gap:6px}
+.segment button{min-width:30px;padding-inline:8px}
+.stage button,.toolbar button,.toolbar select{min-height:44px}
+.stage input:not([type=checkbox]){height:44px}
+.show,.new{width:44px}
+}
+
+</style>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="mark" viewBox="0 0 128 128">
+  <g fill="none" stroke="#c4b550" stroke-width="8">
+    <circle cx="64" cy="64" r="46"/>
+    <path d="M64 4v24M64 100v24M4 64h24M100 64h24"/>
+  </g>
+  <path fill="#f4f0dc" d="M46 42H57V86H46V54H39V49Z"/>
+  <path fill="#f4f0dc" fill-rule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z"/>
+</symbol>
+
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M4.6 8a8 8 0 0 1 15.1 2M19.4 16a8 8 0 0 1-15.1-2"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="hidden" viewBox="0 0 24 24"><path d="m3 3 18 18M6 6Q4 8 2 12Q8 21 16 18M10 5Q17 4 22 12L19 16"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h13m-5-5 5 5-5 5"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+  <symbol id="crown" viewBox="0 0 24 24"><path d="M5 17 2 6l6 4 4-7 4 7 6-4-3 11ZM6 21h12"/></symbol>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M5 22V3q4-2 8 0t8 0v11q-4 2-8 0t-8 0"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/></symbol>
+  <symbol id="headphones" viewBox="0 0 24 24"><path d="M3 15v-4a9 9 0 0 1 18 0v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M10 21h4M12 2v2M3 17q2-2 2-6a7 7 0 0 1 14 0q0 4 2 6Z"/></symbol>
+  <symbol id="cloud" viewBox="0 0 24 24"><path d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13 1 4.5 4.5 0 0 1 0 9Z"/></symbol>
+  <symbol id="rack" viewBox="0 0 80 54">
+    <g shape-rendering="crispEdges">
+      <path fill="#292e24" d="M4 6h52v44H4z"/>
+      <path fill="#758368" d="M6 8h48v10H6zm0 14h48v10H6zm0 14h48v10H6z"/>
+      <path fill="#a3ad99" d="M6 8h48v2H6zm0 14h48v2H6zm0 14h48v2H6z"/>
+      <path fill="#303729" d="M10 12h20v4H10zm0 14h20v4H10zm0 14h20v4H10z"/>
+      <path fill="#c2ec72" d="M44 12h6v4h-6zm0 14h6v4h-6zm-8-14h4v4h-4z"/>
+      <path fill="#292e24" d="M46 30v-8h4v-4h4v-2h10v2h4v4h4v8h4v22H40V30z"/>
+      <path fill="#f3f1cc" d="M50 30v-8h4v-2h10v2h4v8h-4v-6H54v6Z"/>
+      <path fill="#c4b550" d="M44 32h28v18H44z"/><path fill="#f5df7a" d="M44 32h28v2H44z"/>
+      <path fill="#292e24" d="M56 36h6v6h-2v4h-3v-4h-1z"/>
+    </g>
+  </symbol>
+</svg>
+<main>
+<header>
+  <div class="kicker"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg> FRAG16 <span>/</span> SELF-HOSTED SERVER <span>/</span> DOCKER</div>
+  <h1>Admin lock</h1>
+  <p>One password for all servers in the container. Compare three ways to check for bots before opening the controls.</p>
+</header>
+<section class="toolbar" aria-label="Preview controls">
+  <div class="segment" role="group" aria-label="Layout">
+    <button data-layout="all" aria-pressed="true">Compare</button><button data-layout="A" aria-pressed="false">A</button><button data-layout="B" aria-pressed="false">B</button><button data-layout="C" aria-pressed="false">C</button>
+  </div>
+  <label class="phone"><input type="checkbox" id="phone"> Phone width</label>
+  <label class="state">Preview
+    <select id="state">
+      <option value="login">Sign in</option><option value="check">CAPTCHA</option><option value="failed">Failed attempt</option>
+      <option value="wait">Cooldown</option><option value="admin">Signed in</option>
+    </select>
+  </label>
+  <button id="reset"><svg aria-hidden="true"><use href="#refresh"/></svg>Reset</button>
+</section>
+<p class="demo"><a href="docker-admin-settings.html">Preview admin lock settings</a> &nbsp; · &nbsp; Try the password <code>demo</code> and solve the challenge. These previews run locally. Use sample data only.</p>
+<div id="options" data-view="all"></div>
+<footer>
+  <h2>How the lock would work</h2>
+  <div>
+    <p><b>Set the lock</b>Compare <a href="docker-admin-settings.html">three placements in the control page</a> for setting, changing and removing the password.</p>
+    <p><b>Protect the controls</b>Require a session for the server list, settings, API and live events. Players can still use their direct play links.</p>
+    <p><b>Limit repeated guesses</b>Check each short-lived CAPTCHA once on the server and slow repeated attempts. Use HTTPS for remote access.</p>
+  </div>
+</footer>
+</main>
+<script>
+const byId = (id) => document.getElementById(id);
+const options = byId("options");
+const preview = byId("state");
+const phone = byId("phone");
+const icon = (name) => `<svg class="${name}" aria-hidden="true"><use href="#${name}"/></svg>`;
+const brand = `<div class="brand">${icon("mark")}<div>FRAG<b>16</b><small>Self-hosted Server</small></div></div>`;
+const titleBar = `<div class="top">${brand}<span class="group">${icon("lock")} Locked</span></div>`;
+const admin = `<section class="sample"><div class="top">${brand}<button type="button" class="logout">${icon("out")} Sign out</button></div>
+  <div class="inside"><h3>Servers</h3><div class="servers"><b>Classic</b><span class="mini">Online</span></div></div></section>`;
+const instructions = ["crown", "flag", "star", "headphones", "bolt", "shield", "bell", "cloud"];
+const designs = [
+  ["A", "Image code", "Type the five characters shown below the password. Both fields stay on one screen."],
+  ["B", "Tap two symbols", "Pick two icons in order. The keyboard can stay closed after you enter the password."],
+  ["C", "Two steps", "Enter the password first, then copy five digits using the phone’s number pad."]
+];
+function draw(canvas, code) {
+  const ctx = canvas.getContext("2d");
+  ctx.scale(2, 2);
+  ctx.strokeStyle = "#49573e";
+  for (let i = 0; i < 60; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 7 - 40, 0);
+    ctx.lineTo(i * 7 - 70, 52);
+    ctx.stroke();
+  }
+  ctx.textAlign = "center";
+  ctx.font = 'bold 31px "Courier New",monospace';
+  Array.from(code).forEach((letter, i) => {
+    ctx.save();
+    ctx.translate(50 + 32 * i, 36 + (i % 2 === 0 ? 2 : -2));
+    ctx.rotate([-0.15, 0.19, -0.12, 0.08, -0.2][i]);
+    ctx.fillStyle = i % 2 ? "#f0f3e8" : "#e0d373";
+    ctx.fillText(letter, 0, 0);
+    ctx.restore();
+  });
+  ctx.strokeStyle = "#9eae8d";
+  ctx.beginPath();
+  ctx.moveTo(6, 35);
+  ctx.bezierCurveTo(55, 4, 125, 50, 222, 12);
+  ctx.stroke();
+}
+function mount([id, name, description]) {
+  const article = document.createElement("article");
+  article.className = id;
+  article.innerHTML = `<h2><span>${id}</span>${name}<button aria-label="View ${name} alone" title="View this option" data-layout="${id}">${icon("expand")}</button></h2>
+  <p>${description}</p><div class="stage"></div>`;
+  options.append(article);
+  const stage = article.querySelector(".stage");
+  const find = (s) => stage.querySelector(s);
+  const twoSteps = id === "C";
+  const symbols = id === "B";
+  const codes = id === "A" ? ["K7M4P", "3NR6D", "H9F5T", "W2J8Y"] : ["74286", "53917", "28149", "63723"];
+  let index = 0, second = false, tries = 0, ticks = 0, timer = 0;
+  let selected = [];
+  function reset(state = "login") {
+    clearInterval(timer);
+    index = tries = ticks = 0;
+    selected = [];
+    second = twoSteps && ["check", "failed", "wait"].includes(state);
+    if (state === "admin") {
+      stage.innerHTML = `<div class="center">${admin}</div>`;
+      find(".logout").onclick = () => {
+        reset();
+        find("input").focus();
+      };
+      return;
+    }
+    const password = `<div class="field"><label for="pw${id}">Admin password</label><div class="group">
+      <input id="pw${id}" type="password" autocomplete="off" required>
+      <button class="show" type="button" aria-label="Show password" title="Show password">${icon("eye")}</button></div></div>`;
+    const hero = `<div class="welcome">${icon("rack")}<div><small>FRAG16 SERVER</small><h3>Admin sign-in</h3></div></div>
+      <div class="steps"><span>1 &nbsp; Password</span><span>2 &nbsp; Image code</span></div>`;
+    stage.innerHTML = `${symbols ? titleBar : ""}<div class="center">
+    <form autocomplete="off">${id === "A" ? titleBar : ""}
+      <div class="inside">${twoSteps ? hero : "<h3>Unlock admin</h3>"}
+        ${password}<div class="challenge"></div>
+        <p class="error" role="status"></p>
+        <div class="action"><button class="back" type="button">Back</button><button type="submit" class="submit"></button></div>
+      </div>
+    </form></div>`;
+    const pw = find("#pw" + id);
+    const show = find(".show");
+    show.onclick = () => {
+      const reveal = pw.type === "password";
+      pw.type = reveal ? "text" : "password";
+      show.innerHTML = icon(reveal ? "hidden" : "eye");
+      show.title = reveal ? "Hide password" : "Show password";
+      show.setAttribute("aria-label", show.title);
+    };
+    if (["check", "failed", "wait"].includes(state)) pw.value = "demo";
+    find(".back").onclick = () => {
+      second = false;
+      setStep();
+      pw.focus();
+    };
+    find("form").onsubmit = (event) => {
+      event.preventDefault();
+      if (ticks) return;
+      if (twoSteps && !second) {
+        second = true;
+        setStep();
+        find("#code" + id).focus();
+        return;
+      }
+      if (symbols && selected.length !== 2) {
+        find(".error").textContent = "Select both symbols in order.";
+        return;
+      }
+      const correct = symbols ? selected.join() === target().join() : find("#code" + id).value.trim().toUpperCase() === codes[index];
+      if (pw.value === "demo" && correct) return reset("admin");
+      if (++tries >= 3) return cooldown();
+      failure();
+    };
+    setStep();
+    if (state === "failed") failure();
+    if (state === "wait") cooldown();
+  }
+  function setStep() {
+    const first = twoSteps && !second;
+    find(".field").hidden = second;
+    find("#pw" + id).disabled = second;
+    find(".back").hidden = !second;
+    find(".challenge").hidden = first;
+    find(".error").textContent = "";
+    find(".submit").innerHTML = first ? "Continue " + icon("arrow") : "Unlock admin " + icon("arrow");
+    stage.querySelectorAll(".steps span").forEach((element, i) => element.classList.toggle("active", i === Number(second)));
+    if (!first) challenge();
+  }
+  function target() {
+    return [["star", "flag"], ["shield", "crown"], ["bell", "cloud"], ["flag", "bolt"]][index];
+  }
+  function challenge() {
+    const box = find(".challenge");
+    const refresh = `<button type="button" class="new" title="New challenge" aria-label="New challenge">${icon("refresh")}</button>`;
+    if (symbols) {
+      selected = [];
+      const order = instructions.map((_, i) => instructions[(i + 3 * index) % instructions.length]);
+      box.innerHTML = `<div class="field"><div class="instruction"><span aria-live="polite">Select <strong>${target()[0]}</strong>, then <strong>${target()[1]}</strong>.</span>${refresh}</div>
+        <div class="tiles">${order.map((item) => `<button type="button" aria-label="${item}" aria-pressed="false">${icon(item)}<small></small></button>`).join("")}</div></div>`;
+      const tiles = box.querySelectorAll(".tiles button");
+      tiles.forEach((button, i) => button.onclick = () => {
+        if (selected.includes(order[i])) selected = selected.filter((n) => n !== order[i]);
+        else if (selected.length === 2) selected = [order[i]];
+        else selected.push(order[i]);
+        tiles.forEach((tile, j) => {
+          const number = selected.indexOf(order[j]) + 1;
+          tile.setAttribute("aria-pressed", String(number > 0));
+          tile.querySelector("small").textContent = number ? String(number) : "";
+        });
+      });
+    } else {
+      box.innerHTML = `<div class="field"><label for="code${id}">${twoSteps ? "Enter the five digits" : "Enter the image code"}</label>
+      <div class="pair"><canvas width="464" height="104" role="img" aria-label="CAPTCHA image"></canvas>${refresh}</div>
+      <input id="code${id}" autocomplete="off" spellcheck="false" maxlength="5" ${twoSteps ? 'inputmode="numeric"' : 'autocapitalize="characters"'} required></div>`;
+      draw(find("canvas"), codes[index]);
+    }
+    find(".new").onclick = () => {
+      index = (index + 1) % codes.length;
+      challenge();
+      find(symbols ? ".tiles button" : "#code" + id).focus();
+    };
+  }
+  function failure() {
+    index = (index + 1) % codes.length;
+    if (twoSteps) {
+      second = false;
+      setStep();
+    } else challenge();
+    find(".error").textContent = "Sign-in failed. Check the password and try a new challenge.";
+  }
+  function cooldown() {
+    ticks = 15;
+    find(".error").textContent = "Too many attempts. Please wait before trying again.";
+    const submit = find(".submit");
+    stage.querySelectorAll("button,input").forEach((node) => node.disabled = true);
+    const count = () => submit.textContent = `Try again in ${ticks}s`;
+    count();
+    timer = window.setInterval(() => {
+      if (--ticks === 0) reset();
+      else count();
+    }, 1e3);
+  }
+  reset();
+  return reset;
+}
+const demos = designs.map(mount);
+function choose(layout) {
+  options.dataset.view = layout;
+  document.querySelectorAll(".segment button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.layout === layout)));
+  options.querySelectorAll("article").forEach((article) => {
+    article.hidden = layout !== "all" && article.className !== layout;
+    article.querySelector("h2 button").toggleAttribute("hidden", layout !== "all");
+  });
+}
+document.querySelectorAll("[data-layout]").forEach((button) => button.onclick = () => {
+  choose(button.dataset.layout);
+  if (button.closest("article")) document.querySelector(".toolbar").scrollIntoView();
+});
+phone.onchange = () => options.classList.toggle("compact", phone.checked);
+preview.onchange = () => demos.forEach((reset) => reset(preview.value));
+byId("reset").onclick = () => {
+  preview.value = "login";
+  demos.forEach((reset) => reset());
+};
+
+</script>
+</body>
+</html>

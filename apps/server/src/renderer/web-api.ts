@@ -1,5 +1,6 @@
 // Frag16 Server's API in a browser: the calls the desktop app makes over IPC, sent to the Docker image's web server
 // instead. Paths are relative, so the page also works behind a reverse proxy under a sub-path.
+import { watchAccess } from './admin-api.ts'
 import {
   channels,
   type LogEntry,
@@ -17,6 +18,7 @@ async function call(name: string, arg?: unknown): Promise<unknown> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ arg })
   })
+  if (response.status === 401) location.reload()
   const { result, error } = (await response.json()) as { result?: unknown; error?: string }
   if (error) throw Error(error)
   return result ?? undefined
@@ -35,6 +37,7 @@ let events: EventSource | undefined
 function listen(): void {
   if (events) return
   events = new EventSource('api/events')
+  watchAccess(events)
   let opened = false
   events.addEventListener('open', () => {
     if (opened)

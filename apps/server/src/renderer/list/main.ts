@@ -5,6 +5,7 @@ import { errorMessage } from '../dom.ts'
 import { LEFT_TOAST_MS, tabStorage, takeLeftNote } from '../left-note.ts'
 import { notify } from '../notify.ts'
 import * as updates from '../panels/updates.ts'
+import { initLock } from './admin.ts'
 import { fleetApi, hasPlayPage, listen } from './api.ts'
 import * as dialog from './dialog.ts'
 import * as dock from './dock.ts'
@@ -19,6 +20,7 @@ async function start(): Promise<void> {
   store.start(fleet)
   table.init({ edit: dialog.openEdit, duplicate: dialog.openAdd, remove: dialog.confirmDelete })
   dialog.init()
+  initLock()
   dock.init(() => dialog.openAdd())
   updates.init({
     updates: () => store.current().fleet.updates,

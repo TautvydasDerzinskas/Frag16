@@ -235,11 +235,12 @@ outside 27015 to 27022 needs that port published, allowed and forwarded too, on 
 
 #### Security and updates
 
-The control page has no sign-in: anyone who can open port 8080 controls your servers. Keep it to a network you trust.
+The control page starts unlocked. Keep port 8080 private. On the server list, choose **Admin lock → Set password**
+to protect all server controls. [Set up the lock and remote access](docs/control-page-private.md) before sharing links.
 
 <!-- readme-art:cards-docker -->
 <p align="center">
-  <a href="docs/control-page-private.md"><img src="docs/assets/readme/cards/private.webp" width="400" alt="Keep the control page private: it has no sign-in. An SSH tunnel, or a reverse proxy with HTTPS"></a>
+  <a href="docs/control-page-private.md"><img src="docs/assets/readme/cards/private.webp" width="400" alt="Keep the control page private with the admin lock, an SSH tunnel or an HTTPS reverse proxy"></a>
   <a href="docs/updating-and-settings.md"><img src="docs/assets/readme/cards/updates.webp" width="400" alt="Updating and settings: how Frag16 Server tells you about a new release, how to update, and the container's variables"></a>
 </p>
 <!-- /readme-art:cards-docker -->

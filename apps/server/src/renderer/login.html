@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" class="web login" data-root="ROOT/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Unlock admin · Frag16 Self-hosted Server</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+  <script defer src="login.js"></script>
+</head>
+<body>
+  <header class="titlebar">
+    <span class="logo"><img src="mark.svg" width="28" height="28" alt=""><span class="brand"><span>FRAG<b>16</b></span><small>Self-hosted Server</small></span></span>
+    <span class="sp"></span>
+    <span class="locked"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg> Locked</span>
+  </header>
+  <main>
+    <form class="raised" id="login">
+      <h1 class="h">Unlock admin</h1>
+      <div id="password"></div>
+      <div class="sunken challenge" role="group" aria-labelledby="prompt">
+        <div class="instruction">
+          <span id="prompt" aria-live="polite">Loading symbols…</span>
+          <button type="button" class="btn" id="refresh" title="New challenge" aria-label="New challenge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M4 19v-6h6M4.6 8a8 8 0 0 1 15.1 2M19.4 16a8 8 0 0 1-15.1-2"/></svg></button>
+        </div>
+        <div id="tiles"></div>
+      </div>
+      <p class="note err" id="loginError" role="alert" hidden></p>
+      <button class="btn primary" type="submit" id="unlock" disabled>Unlock admin <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+    </form>
+  </main>
+</body>
+</html>

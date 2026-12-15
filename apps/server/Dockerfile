@@ -112,6 +112,8 @@ COPY --from=amxx / /opt/frag16-server/amxx-linux-x64
 COPY --from=engine / /opt/frag16-server/engine-v1
 COPY --from=maps / /opt/frag16-server/map-pack
 COPY --from=app /repo/apps/server/dist-web /opt/frag16-server
+# Render the login symbols as PNGs using the same native renderer that builds the app icons.
+COPY --from=app /repo/apps/server/node_modules/@resvg /opt/frag16-server/node_modules/@resvg
 COPY --from=play / /opt/frag16-server/play
 COPY LICENSE /opt/frag16-server/LICENSE
 RUN mkdir /data && chown node:node /data
