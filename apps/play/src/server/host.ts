@@ -38,9 +38,10 @@ const TYPES: Record<string, string> = {
   ".map": "application/json; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
   // The map pictures: the loading screen's JPEGs, and the radar's, whose PNG mask says where the map is. A mask that
-  // doesn't load hides its whole picture.
+  // doesn't load hides its whole picture. War3FT's race portraits are WebP (apps/web lib/game/match/war3Art.ts).
   ".jpg": "image/jpeg",
   ".png": "image/png",
+  ".webp": "image/webp",
 };
 
 /** The page file a decoded request path names, or undefined for one outside the page folder. */

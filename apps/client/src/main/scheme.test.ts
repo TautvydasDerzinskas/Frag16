@@ -10,6 +10,7 @@ const ui = join(root, "ui");
 mkdirSync(join(ui, "maps"), { recursive: true });
 writeFileSync(join(ui, "index.html"), "<!doctype html><title>Frag16</title>");
 writeFileSync(join(ui, "maps", "de_dust2.jpg"), "jpeg");
+writeFileSync(join(ui, "maps", "war3-race.orc.webp"), "webp");
 writeFileSync(join(root, "secret.txt"), "not for the page");
 const wasm = join(root, "xash.wasm");
 writeFileSync(wasm, "\0asm");
@@ -41,6 +42,8 @@ describe("app://frag16", () => {
     expect(picture.headers.get("content-length")).toBe("4");
     expect(picture.headers.get("content-security-policy")).toBeNull();
     expect((await get("/maps/none.jpg")).status).toBe(404);
+    // War3FT's race portraits.
+    expect((await get("/maps/war3-race.orc.webp")).headers.get("content-type")).toBe("image/webp");
   });
 
   it("never reads outside the pages' folder", async () => {
