@@ -4,7 +4,7 @@
 // Tab is held. Names and pings come from the game's player list, refreshed once a second while it is open.
 import { useEffect, useState } from "react";
 import type { PlayerInfo, PlayerSource } from "@/lib/game/engine/players";
-import { type Row, scoreRows } from "@/lib/game/match/scoreboard";
+import { pingText, type Row, scoreRows } from "@/lib/game/match/scoreboard";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { BombIcon, SkullIcon } from "./icons";
@@ -37,7 +37,7 @@ function TeamTable({ rows, team, showBomb }: { rows: Row[]; team: "T" | "CT"; sh
             <td className={team === "T" ? css.t : css.ct}>{r.name}</td>
             <td className={css.num}>{r.frags}</td>
             <td className={css.num}>{r.deaths}</td>
-            <td className={css.num}>{r.ping}</td>
+            <td className={css.num}>{pingText(r)}</td>
           </tr>
         ))}
       </tbody>

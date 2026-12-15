@@ -73,7 +73,7 @@ describe("engine runtime", () => {
     view.setInt16(list + 2 * 32 + 4, 35, true);
     bytes[list + 2 * 32 + 6] = 1;
     expect(readPlayerInfo(bytes, list)).toEqual([
-      { index: 2, name: "Guest42", ping: 35, me: true, spectator: false, loss: 0, model: "" },
+      { index: 2, name: "Guest42", ping: 35, me: true, spectator: false, loss: 0, model: "", bot: false },
     ]);
     // The model the player wears, behind its own pointer.
     bytes.set(new TextEncoder().encode("zombie_source"), 1600);

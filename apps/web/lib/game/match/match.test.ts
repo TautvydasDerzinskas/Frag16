@@ -7,7 +7,7 @@ import { gameMenu, keyAllowed, nativeMenu, parseTextMenu, radioMenu, withMenuWor
 import { KEY_BINDS } from "../engine/startup";
 import { RADIO_TABS, radioCalls } from "./radio";
 import { decode, MessageReader } from "./messages";
-import { scoreRows } from "./scoreboard";
+import { pingText, scoreRows } from "./scoreboard";
 import { formatStatus } from "./statusBar";
 import {
   chatListeners,
@@ -483,6 +483,7 @@ describe("scoreboard rows", () => {
       me: index === 2,
       spectator: false,
       model: "",
+      bot: false,
     }));
     const base = { dead: false, bomb: false, vip: false };
     const rows = scoreRows(info, {
@@ -493,6 +494,14 @@ describe("scoreboard rows", () => {
     expect(rows.T.map((r) => r.index)).toEqual([2, 1]);
     expect(rows.CT.map((r) => r.name)).toEqual(["p3"]);
     expect(rows.spectators.map((r) => r.index)).toEqual([4]);
+  });
+
+  it("shows a ping in milliseconds, and BOT for a bot, unless the server made one up for it", () => {
+    expect(pingText({ ping: 42, bot: false })).toBe("42");
+    expect(pingText({ ping: 0, bot: false })).toBe("0");
+    expect(pingText({ ping: 0, bot: true })).toBe("BOT");
+    expect(pingText({ ping: 5, bot: true })).toBe("BOT");
+    expect(pingText({ ping: 64, bot: true })).toBe("64");
   });
 });
 
