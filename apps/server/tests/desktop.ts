@@ -223,6 +223,7 @@ async function test(): Promise<void> {
         assert.ok(await input.isDisabled())
       }
       assert.equal(await page.isChecked('input[value="zombie_plague"]'), false)
+      assert.equal(await page.locator('input[value="serverinfo"]').count(), 0)
       assert.equal(
         await page.evaluate(async () => {
           const { settings } = await window.frag16.snapshot()
@@ -234,7 +235,7 @@ async function test(): Promise<void> {
         }),
         true
       )
-      for (const id of ['welcome', 'serverinfo', 'zombie_plague']) {
+      for (const id of ['welcome', 'zombie_plague']) {
         await page.check('input[value="' + id + '"]')
         await page.waitForSelector('input[value="welcome"]:enabled')
       }
@@ -417,7 +418,7 @@ async function test(): Promise<void> {
         await page.click('#toggle')
         await page.waitForSelector('#status[data-status="Online"]')
         await page.waitForFunction(() =>
-          /Server info.*running/.test(document.querySelector('#logs')?.textContent ?? '')
+          /Frag16 Server admin.*running/.test(document.querySelector('#logs')?.textContent ?? '')
         )
         assert.doesNotMatch(await logText(), /Welcome plugin ready/)
         await page.click('#toggle')

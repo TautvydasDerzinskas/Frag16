@@ -279,6 +279,11 @@ test('new and existing profiles enforce required plugins and only known plugin I
     validate({ ...old, amxx: { enabled: true, plugins: ['ultimate_sounds', 'welcome'] } }).amxx.plugins,
     ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'frag16_admin', 'welcome']
   )
+  assert.deepEqual(
+    validate({ ...old, amxx: { enabled: supported, plugins: [...expected, 'serverinfo'] } }).amxx.plugins,
+    expected,
+    'saved settings no longer load the removed plugin'
+  )
   for (const invalid of [
     null,
     {},

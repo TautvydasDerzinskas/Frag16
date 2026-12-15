@@ -86,7 +86,6 @@ mode starts on them.
 | Grenade drops | On | <kbd>G</kbd> drops the grenade in hand for someone else; the dead drop all of theirs |
 | Admins | On | Owners, admins and moderators with a menu in the game ([below](#admins-without-steam)) |
 | Welcome message | Off | Greets people in chat when they join |
-| Server info | Off | Answers `/server` in chat with the map and player count |
 | High ping kicker | Off | Warns players above a ping limit (150, 200 or 300 ms), and kicks them after 30 seconds |
 
 Each switch saves at once and applies at the next start. The plugin list is in

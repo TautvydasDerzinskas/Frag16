@@ -20,7 +20,6 @@ cog at the end of its row, which opens them; they save and apply the same way.
 | CSDM | Off | Game mode: deathmatch with no rounds and free guns of your choice. Type `/guns` in chat. |
 | GunGame | Off | Game mode: climb a ladder of 23 weapons; a knife kill on the last level wins. |
 | Welcome message | Off | Greets people in chat when they join. |
-| Server info | Off | Answers `/server` in chat with the map and player count. |
 | High ping kicker | Off | Warns players whose ping is above the limit, and kicks them if it stays there for 30 seconds. |
 
 ## Game modes
