@@ -97,6 +97,7 @@ function configure() {
     file: path.join(app.getPath('userData'), 'server.json'),
     bundle,
     pack,
+    packFetch: fetch,
     hasTray,
     defaultFolder: app.isPackaged ? undefined : path.join(app.getAppPath(), 'server-data'),
     pick: async () => {

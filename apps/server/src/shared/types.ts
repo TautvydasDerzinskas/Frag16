@@ -179,6 +179,14 @@ export type ServerState = Partial<ServerInfo> & {
   adminsChanged?: number
 }
 
+export type MapPackStatus = {
+  version: string | null
+  available: string | null
+  downloading: boolean
+  /** A running server still uses the previous copy. */
+  pending: boolean
+}
+
 export type Snapshot = {
   settings: Settings
   maps: string[]
@@ -194,6 +202,7 @@ export type Snapshot = {
   logs: LogEntry[]
   hasTray: boolean
   gameData: GameData
+  mapPack: MapPackStatus
   /** The server's place on frag16.com's list while it's online and listed; absent otherwise. */
   listing?: Listing
   updates: Updates
@@ -249,6 +258,7 @@ export type Frag16Api = {
   install(): Promise<Snapshot>
   installBots(): Promise<Snapshot>
   downloadGame(): Promise<Snapshot>
+  refreshMaps(): Promise<Snapshot>
   start(): Promise<void>
   stop(): Promise<void>
   command(text: string): Promise<void>
@@ -279,6 +289,7 @@ export const channels = [
   'install',
   'installBots',
   'downloadGame',
+  'refreshMaps',
   'start',
   'stop',
   'command',
@@ -321,6 +332,7 @@ export type Fleet = {
   /** The port a new server gets unless the host types another, or null when none is free. */
   nextPort: number | null
   gameData: GameData
+  mapPack: MapPackStatus
   /** Where the game data is, for every server. */
   folder: string
   updates: Updates
@@ -342,6 +354,7 @@ export const fleetChannels = [
   'startServer',
   'stopServer',
   'downloadGame',
+  'refreshMaps',
   'checkUpdates',
   'seenUpdates'
 ] as const

@@ -2,7 +2,7 @@
 // GunGame's gg_ maps show only on servers running that mode, and first there. The lists are frag16.com's
 // (packages/protocol/src/maps.ts), which also has each map's picture. Shared by the main process, which checks
 // settings and launches the server, and the renderer, which lists the maps.
-import { ALL_PACK_MAPS, MODE_MAPS, mapsForMode, PACK_MAPS } from '../../../../packages/protocol/src/maps.ts'
+import { ALL_PACK_MAPS, MODE_MAPS, mapsForMode } from '../../../../packages/protocol/src/maps.ts'
 import { type GameMode, MODE_NAMES, modeOf } from './modes.ts'
 import type { PoolEntry, Settings } from './types.ts'
 
@@ -35,14 +35,22 @@ export const STOCK_MAPS: readonly string[] = [
   'de_vertigo'
 ]
 
-/** Every map a server can run in some game mode. */
+/** Every map known at build time. The server discovers additional maps in the installed pack. */
 export const ALL_MAPS: readonly string[] = [...STOCK_MAPS, ...ALL_PACK_MAPS]
 
 /** The maps a server running `mode` offers: its own maps first, then the stock maps and the pack's other maps. */
-export const mapsFor = (mode: GameMode): string[] => mapsForMode(mode, STOCK_MAPS)
+export function mapsFor(mode: GameMode, extra: readonly string[] = []): string[] {
+  const maps = mapsForMode(mode, STOCK_MAPS)
+  // Releases newer than the app use the pack's usual mode prefixes.
+  maps.splice(modeMaps(mode).length, 0, ...extra.filter(map => exclusiveMode(map) === mode))
+  return maps.concat(extra.filter(map => !exclusiveMode(map)))
+}
 
-/** The map is Frag16's map pack's, not one the game comes with. */
-export const inPack = (map: string): boolean => ALL_PACK_MAPS.includes(map)
+const exclusiveMode = (map: string) => (/^zm_/i.test(map) ? 'zombie' : /^gg_/i.test(map) ? 'gungame' : undefined)
+
+/** A possible pack map name. The admin plugin stores names in 32 bytes including the terminator. */
+export const inPack = (map: string): boolean =>
+  /^[a-z0-9_][a-z0-9_.-]{0,30}$/i.test(map) && !STOCK_MAPS.includes(map.toLowerCase())
 
 /** A labelled part of a map list. */
 export type MapGroup = { label: string; maps: string[] }
@@ -57,12 +65,11 @@ const modeMaps = (mode: GameMode): readonly string[] =>
  * out.
  */
 export function mapGroups(maps: readonly string[], mode: GameMode): MapGroup[] {
-  const own = modeMaps(mode)
-  const of = (list: readonly string[]) => maps.filter(map => list.includes(map) && !own.includes(map))
+  const own = (map: string) => modeMaps(mode).includes(map) || exclusiveMode(map) === mode
   return [
-    { label: `${MODE_NAMES[mode]} maps`, maps: maps.filter(map => own.includes(map)) },
-    { label: 'Counter-Strike 1.6', maps: of(STOCK_MAPS) },
-    { label: 'Frag16 map pack', maps: of(PACK_MAPS) }
+    { label: `${MODE_NAMES[mode]} maps`, maps: maps.filter(own) },
+    { label: 'Counter-Strike 1.6', maps: maps.filter(map => STOCK_MAPS.includes(map)) },
+    { label: 'Frag16 map pack', maps: maps.filter(map => inPack(map) && !own(map)) }
   ].filter(group => group.maps.length > 0)
 }
 
@@ -80,9 +87,12 @@ export function startingMaps(mode: GameMode): Pick<Settings, 'map' | 'pool'> {
  * way to the mode's first map, and the rotation loses the maps it doesn't offer. A rotation left with fewer than two
  * maps takes the mode's first ones, so it keeps rotating.
  */
-export function fitMaps<T extends Pick<Settings, 'map' | 'pool' | 'rotate' | 'amxx'>>(settings: T): T {
+export function fitMaps<T extends Pick<Settings, 'map' | 'pool' | 'rotate' | 'amxx'>>(
+  settings: T,
+  extra: readonly string[] = []
+): T {
   const mode = modeOf(settings)
-  const offered = mapsFor(mode)
+  const offered = mapsFor(mode, extra)
   const start = startingMaps(mode)
   const kept = settings.pool.filter(entry => offered.includes(entry.map))
   const pool: PoolEntry[] =

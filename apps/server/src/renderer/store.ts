@@ -30,6 +30,7 @@ export function apply({
   state,
   hasTray,
   gameData,
+  mapPack,
   listing,
   updates
 }: Snapshot): void {
@@ -45,6 +46,7 @@ export function apply({
     state,
     hasTray,
     gameData,
+    mapPack,
     listing,
     updates
   }

@@ -19,6 +19,7 @@ import type {
 import * as amxx from './amxx.ts'
 import { defaults, validate } from './config.ts'
 import { type Controller, createController, type Host } from './controller.ts'
+import { createPackStore } from './pack-store.ts'
 import { createGameData } from './game-data.ts'
 import { hasGameData } from './game-folder.ts'
 import { modeOf } from '../shared/modes.ts'
@@ -101,14 +102,17 @@ export function parseDraft(input: unknown): ServerDraft {
  * A new server's settings: the defaults, or another server's rules, bots and maps, with the host's choices. Maps the
  * chosen mode doesn't offer give way to its own (validate).
  */
-export function newSettings(base: Settings, draft: ServerDraft): Settings {
-  return validate({
-    ...base,
-    name: draft.name,
-    port: draft.port,
-    slots: draft.slots,
-    amxx: { ...base.amxx, plugins: withMode(base.amxx.plugins, draft.mode) }
-  })
+export function newSettings(base: Settings, draft: ServerDraft, pack: string | null = null): Settings {
+  return validate(
+    {
+      ...base,
+      name: draft.name,
+      port: draft.port,
+      slots: draft.slots,
+      amxx: { ...base.amxx, plugins: withMode(base.amxx.plugins, draft.mode) }
+    },
+    pack
+  )
 }
 
 /** A server's settings with the host's new name, mode, port and players. Everything else stays. */
@@ -151,7 +155,7 @@ export type FleetOptions = {
   /** SteamCMD, where this host can download the game data with it. */
   steam?: readonly string[]
   /** What each server's controller gets from the host, beyond its own folders and what the fleet shares. */
-  host: Omit<Host, 'root' | 'file' | 'steam' | 'changed' | 'updates' | 'gameData' | 'portProblem'>
+  host: Omit<Host, 'root' | 'file' | 'steam' | 'changed' | 'updates' | 'gameData' | 'packs' | 'portProblem'>
   /** Puts the image's engine in a server's engine folder, as it opens or is added. */
   seed?: (root: string) => void
   /** Called with each server's controller as it opens, and with its id as it is deleted. */
@@ -194,6 +198,7 @@ export function createFleet(options: FleetOptions) {
         users().map(user => user.port),
         webPort
       ) ?? null,
+    mapPack: packs.view(),
     gameData: { found: hasGameData(game), steam: gameData.steam, downloading: gameData.downloading() },
     folder: game,
     updates: updates.view()
@@ -215,6 +220,7 @@ export function createFleet(options: FleetOptions) {
     url: host.releases,
     changed: refresh
   })
+  const packs = createPackStore(data, host.pack ?? null, host.packFetch, refresh)
   const gameData = createGameData({
     folder: game,
     steam: options.steam,
@@ -251,6 +257,7 @@ export function createFleet(options: FleetOptions) {
       steam: options.steam,
       updates,
       gameData,
+      packs,
       portProblem: port => portProblem(port, users(id), webPort),
       changed: () => {
         if (closing) return
@@ -295,7 +302,10 @@ export function createFleet(options: FleetOptions) {
     const problem = portProblem(draft.port, users(), webPort)
     if (problem) throw Error(problem)
     // A server made from the defaults starts on its mode's maps: a Zombie Plague server on zm_ maps.
-    const settings = { ...newSettings(source?.settings() ?? defaults(draft.mode), draft), ...host.fixed }
+    const settings = {
+      ...newSettings(source?.settings() ?? defaults(draft.mode), draft, packs.current()),
+      ...host.fixed
+    }
     const plugin = withMode([], draft.mode)
     if (settings.amxx.enabled && plugin.length && !amxx.available(host.bundle, plugin))
       throw Error(`${amxx.catalog.find(entry => entry.id === plugin[0])?.name} is not in this build.`)
@@ -361,6 +371,10 @@ export function createFleet(options: FleetOptions) {
       }
       return view()
     },
+    refreshMaps: async () => {
+      await packs.refresh()
+      return view()
+    },
     checkUpdates: () => updates.check(),
     seenUpdates: () => updates.seen()
   }
@@ -385,6 +399,7 @@ export function createFleet(options: FleetOptions) {
 
   for (const id of ids) open(id)
   updates.start()
+  packs.start()
 
   return {
     events,
@@ -397,7 +412,11 @@ export function createFleet(options: FleetOptions) {
     close: async () => {
       closing = true
       updates.stop()
-      await Promise.allSettled([gameData.close(), ...[...controllers.values()].map(controller => controller.close())])
+      await Promise.allSettled([
+        gameData.close(),
+        packs.close(),
+        ...[...controllers.values()].map(controller => controller.close())
+      ])
     }
   }
 }

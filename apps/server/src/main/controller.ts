@@ -22,7 +22,8 @@ import { renameLegacyFiles } from './legacy.ts'
 import { createClientFiles } from './client-files.ts'
 import { createDownloads, downloadUrl } from './downloads.ts'
 import { createGamePort } from './game-port.ts'
-import { PACK_FILES, runnable } from './map-pack.ts'
+import { createPackStore, type PackStore } from './pack-store.ts'
+import { extraMaps, PACK_FILES, runnable } from './map-pack.ts'
 import { createRegistry, statusOf } from './registry.ts'
 import { botsInstalled, install, installBots, installed } from './runtime.ts'
 import { Server } from './server.ts'
@@ -38,6 +39,10 @@ export type Host = {
   bundle: string | null
   /** Frag16's map pack (main/map-pack.ts), where this build has it. */
   pack?: string | null
+  /** Provided by the desktop and Docker entry points. Tests can omit it to stay offline. */
+  packFetch?: typeof fetch
+  /** One shared download and installed folder across the container. */
+  packs?: PackStore
   hasTray: boolean
   /** Game data to use when no settings were saved yet, if that folder exists. */
   defaultFolder?: string
@@ -91,9 +96,15 @@ export function pluginProblem(bundle: string | null, { amxx: settings }: Pick<Se
 
 export function createController(host: Host) {
   const { root, file, bundle } = host
-  const pack = host.pack ?? null
+  const packs =
+    host.packs ??
+    createPackStore(path.dirname(file), host.pack ?? null, host.packFetch, () => {
+      if (!closing) server.emit('refresh', snapshot())
+    })
+  let mounted: string | null | undefined
+  const pack = (): string | null => (mounted === undefined ? packs.current() : mounted)
   renameLegacyFiles(root)
-  const server = new Server(next => plan(next, root, bundle, pack), pack)
+  const server = new Server(next => plan(next, root, bundle, pack()), pack)
   let settings: Settings = defaults()
   let installation: Promise<void> | null = null
   let abort: AbortController | undefined
@@ -117,10 +128,14 @@ export function createController(host: Host) {
   // the files a map needs, from the server's game folder or the map pack: much faster than the engine sends them. It
   // also lists the server's own files, which Frag16's game client fetches before it joins.
   const status = () => statusOf(server.state, settings, host.version ?? 'dev')
-  const ownFiles = createClientFiles(path.join(root, 'cstrike'), () => pack)
+  const gameFolder = path.join(root, 'cstrike')
+  const downloads = (folder: string | null) =>
+    createDownloads([gameFolder, ...(folder ? [path.join(folder, PACK_FILES)] : [])])
+  let files = downloads(pack())
+  let ownFiles = createClientFiles(gameFolder, pack)
   const gamePort = createGamePort({
     status,
-    file: createDownloads([path.join(root, 'cstrike'), ...(pack ? [path.join(pack, PACK_FILES)] : [])]),
+    file: pathname => files(pathname),
     files: () => (status() ? ownFiles() : undefined)
   })
   /** The settings the engine runs with, which saved ones change only at its next start. */
@@ -156,6 +171,16 @@ export function createController(host: Host) {
       }
     })
   server.on('state', (state: ServerState) => {
+    if (state.status === 'Starting') {
+      mounted = packs.mount()
+      files = downloads(mounted)
+      ownFiles = createClientFiles(gameFolder, pack)
+    }
+    if ((state.status === 'Offline' || state.status === 'Failed') && mounted !== undefined) {
+      const previous = mounted
+      mounted = undefined
+      packs.release(previous)
+    }
     if (state.status === 'Online') {
       if (serving !== running().port) void serve(running())
     } else if (state.status === 'Offline' || state.status === 'Stopping' || state.status === 'Failed') {
@@ -167,7 +192,8 @@ export function createController(host: Host) {
   const address = () => ((settings.lan && lanAddress()) || '127.0.0.1') + ':' + settings.port
   const snapshot = (): Snapshot => ({
     settings,
-    maps: runnable(mapsFor(modeOf(settings)), pack),
+    maps: runnable(mapsFor(modeOf(settings), extraMaps(pack())), pack()),
+    mapPack: packs.view(pack()),
     catalog: amxx.catalog,
     amxxAvailable: amxx.available(bundle),
     gamedataMismatch: amxx.gamedataMismatch(root, bundle),
@@ -204,10 +230,10 @@ export function createController(host: Host) {
     try {
       if (fs.existsSync(file)) {
         const previous = JSON.parse(fs.readFileSync(file, 'utf8'))
-        settings = validate(previous)
+        settings = validate(previous, pack())
         if (amxx.supported && JSON.stringify(previous.amxx) !== JSON.stringify(settings.amxx)) {
           try {
-            saveSettings(file, settings)
+            saveSettings(file, settings, pack())
           } catch (error) {
             server.log('Could not persist the plugin upgrade. ' + message(error), 'error')
           }
@@ -222,7 +248,7 @@ export function createController(host: Host) {
     server.log('Frag16 Server initialized.')
     server.log(installed(root) ? 'Xash3D engine installed.' : 'Install the Xash3D engine in Settings.')
     try {
-      checkData(settings.folder, settings.map, pack)
+      checkData(settings.folder, settings.map, pack())
       server.log('Counter-Strike 1.6 game files found.', 'success')
       if (installed(root)) server.log('Ready to start your server.')
     } catch (e) {
@@ -261,7 +287,7 @@ export function createController(host: Host) {
     },
     save: input => {
       if (server.state.status !== 'Online') requireIdle()
-      const next = { ...validate(input), ...host.fixed }
+      const next = { ...validate(input, pack()), ...host.fixed }
       const clash = next.port === settings.port ? undefined : host.portProblem?.(next.port)
       if (clash) throw Error(clash)
       const data = input as Partial<Settings>
@@ -279,9 +305,9 @@ export function createController(host: Host) {
       if (plugins) throw Error(plugins)
       if (next.folder !== settings.folder && next.folder !== selectedFolder)
         throw Error('Use Browse to choose game data.')
-      if (next.folder) checkMaps(next, pack)
+      if (next.folder) checkMaps(next, pack())
       if (next.bots.enabled && !botsInstalled(root)) throw Error('Download YaPB to add bots.')
-      settings = saveAndRefresh(file, root, next, !!server.run)
+      settings = saveAndRefresh(file, root, next, !!server.run, pack())
       if (server.run) server.configure(settings)
       else server.update('Offline')
       server.log('Server settings saved.', 'success')
@@ -290,6 +316,10 @@ export function createController(host: Host) {
     },
     install: () => (installed(root) ? snapshot() : download(install)),
     installBots: () => (botsInstalled(root) ? snapshot() : download(installBots)),
+    refreshMaps: async () => {
+      await packs.refresh()
+      return snapshot()
+    },
     downloadGame: async () => {
       const shared = host.gameData
       if (shared) {
@@ -351,10 +381,12 @@ export function createController(host: Host) {
 
   load()
   if (!host.updates) updates.start()
+  if (!host.packs) packs.start()
 
   return {
     server,
     handlers,
+    pack,
     snapshot,
     address,
     settings: () => settings,
@@ -363,7 +395,7 @@ export function createController(host: Host) {
     installed: () => installed(root),
     installing: () => !!installation,
     /** A download or the game server is running. */
-    active: () => !!(server.run || installation),
+    active: () => !!(server.run || installation || (!host.packs && packs.view().downloading)),
     /** Starts the server unless something else runs; for menus outside the window. */
     startIfIdle: () => {
       if (!server.run && !installation && !closing) void start()
@@ -373,7 +405,7 @@ export function createController(host: Host) {
       closing = true
       if (!host.updates) updates.stop()
       abort?.abort()
-      await Promise.allSettled([installation, server.stop()])
+      await Promise.allSettled([installation, server.stop(), host.packs ? undefined : packs.close()])
       await Promise.all([registry.offline(), gamePort.close()])
     }
   }

@@ -1,6 +1,7 @@
 // The list's dock and status bar: what the container's servers share. How many there are, the game data every one of
 // them reads (and its download), and the ports Docker has to publish for them.
-import { $, copyText, errorMessage } from '../dom.ts'
+import { $, copyText, errorMessage, on } from '../dom.ts'
+import { renderPack } from '../map-pack-view.ts'
 import { notify } from '../notify.ts'
 import { fleetApi } from './api.ts'
 import { type ListData, setDownloading, setFleet } from './store.ts'
@@ -19,6 +20,15 @@ async function download(): Promise<void> {
 
 export function init(add: () => void): void {
   for (const id of ['#addServer', '#addRow', '#addTop']) $(id).addEventListener('click', add)
+  on(
+    '#refreshMaps',
+    'click',
+    async () => {
+      setFleet(await fleetApi.refreshMaps())
+      notify('Map pack refreshed for all servers.')
+    },
+    notify
+  )
   $('#downloadGame').addEventListener('click', () => void download())
   $('#copyPorts').addEventListener('click', () =>
     copyText($('#publish').textContent ?? '').then(
@@ -44,6 +54,7 @@ export function render({ fleet, progress, downloading }: ListData): void {
   }
   $('#nextPort').textContent = blocked ?? `${fleet.nextPort} is the next free port`
 
+  renderPack(fleet.mapPack)
   const game = gameDataView(fleet.gameData, fleet.folder, progress)
   const busy = downloading && game.tone === 'missing'
   $('#gameData').dataset.tone = busy ? 'busy' : game.tone

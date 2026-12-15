@@ -3,6 +3,7 @@
 import { $, $$, errorMessage, on } from '../dom.ts'
 import type { Bots, Rules, Settings } from '../../shared/types.ts'
 import { saveForm, settle, withEdits } from '../forms.ts'
+import { renderPack } from '../map-pack-view.ts'
 import { notify } from '../notify.ts'
 import { savingNote } from '../settings-view.ts'
 import { type AppData, apply, current, currentProgress } from '../store.ts'
@@ -188,6 +189,15 @@ export function init(): void {
     notify
   )
   on(
+    '#refreshMaps',
+    'click',
+    async () => {
+      apply(await api().refreshMaps())
+      notify('Map pack refreshed.')
+    },
+    notify
+  )
+  on(
     '#downloadGame',
     'click',
     guard(() => download('game', () => api().downloadGame())),
@@ -246,6 +256,7 @@ export function init(): void {
 }
 
 export function render(data: AppData): void {
+  renderPack(data.mapPack)
   const active = isActive(data.state.status)
   const installing = downloading === 'engine'
   fill(true)

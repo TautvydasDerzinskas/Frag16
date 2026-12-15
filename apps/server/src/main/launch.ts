@@ -7,7 +7,7 @@ import { prepareBots, writeBotConfig } from './bots.ts'
 import { saveSettings, validate } from './config.ts'
 import { type ConsoleKind, consoleKind } from './console.ts'
 import { gameFiles, isFile } from './game-folder.ts'
-import { installGraphs, linkPack, packMap, runnable } from './map-pack.ts'
+import { extraMaps, installGraphs, linkPack, packMap, runnable } from './map-pack.ts'
 import { ruleCvars } from './rules.ts'
 import { build, botsInstalled, installed } from './runtime.ts'
 import { inPack, mapsFor } from '../shared/maps.ts'
@@ -86,8 +86,14 @@ export function refreshConfig(root: string, settings: Settings): void {
  * Saves settings to `file`, then, while a server runs from `root`, the files it reads on the next map. Those change only
  * once the save succeeds, so a save that fails leaves the server on the settings it had.
  */
-export function saveAndRefresh(file: string, root: string, next: Settings, running: boolean): Settings {
-  const saved = saveSettings(file, next)
+export function saveAndRefresh(
+  file: string,
+  root: string,
+  next: Settings,
+  running: boolean,
+  pack: string | null = null
+): Settings {
+  const saved = saveSettings(file, next, pack)
   if (running) refreshConfig(root, saved)
   return saved
 }
@@ -115,14 +121,20 @@ export function engineProcess(root: string): { file: string; env: NodeJS.Process
  * map pack, where this build has it.
  */
 export function plan(data: unknown, root: string, bundle: string | null = null, pack: string | null = null): Launch {
-  const settings = validate(data)
+  const settings = validate(data, pack)
   const { port, map, slots, lan, listed, folder } = settings
   checkMaps(settings, pack)
   if (!build || !installed(root)) throw Error('Install Xash3D in Settings first.')
   linkPack(root, pack)
   writeConfig(root, settings)
   // The admin plugin offers the maps this mode does; it leaves out any the server lacks.
-  const metamod = prepare(root, bundle, settings.amxx, settings.rules, runnable(mapsFor(modeOf(settings)), pack))
+  const metamod = prepare(
+    root,
+    bundle,
+    settings.amxx,
+    settings.rules,
+    runnable(mapsFor(modeOf(settings), extraMaps(pack)), pack)
+  )
   const bots = prepareBots(root, settings, metamod.length > 0)
   // YaPB looks for a map's graph in its own folder before its database, which an offline server can't reach.
   if (botsInstalled(root)) installGraphs(root, pack)

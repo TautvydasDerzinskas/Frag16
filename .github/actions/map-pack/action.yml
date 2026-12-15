@@ -12,7 +12,7 @@ runs:
     - uses: actions/cache@v6
       with:
         path: ${{ inputs.path }}
-        key: map-pack-${{ runner.os }}-${{ hashFiles('apps/server/scripts/fetch-maps.ts') }}
+        key: map-pack-${{ runner.os }}-${{ hashFiles('apps/server/src/main/pack-archive.ts', 'apps/server/scripts/fetch-maps.ts') }}
     - shell: bash
       run: node apps/server/scripts/fetch-maps.ts "$PACK"
       env:
