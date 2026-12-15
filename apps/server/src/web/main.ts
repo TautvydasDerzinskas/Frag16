@@ -20,11 +20,13 @@ import { GITHUB_RELEASES } from '../../../../packages/protocol/src/githubRelease
 import { hasGameData } from '../main/game-folder.ts'
 import { PACK_FILES, PACK_FOLDER, packAt } from '../main/map-pack.ts'
 import { registryUrl } from '../main/registry.ts'
+import { createAdminLock } from './admin-lock.ts'
 import { createWebServer } from './http.ts'
 import { loadPlay, type PlayHost, playServer } from './play.ts'
 import { seedEngine } from './seed.ts'
 
 const data = process.env.FRAG16_DATA ?? '/data'
+const admin = createAdminLock(data)
 const game = path.join(data, 'game')
 const seed = process.env.FRAG16_ENGINE ?? '/opt/frag16-server/engine-v1'
 const port = Number(process.env.FRAG16_WEB_PORT ?? 8080)
@@ -92,7 +94,8 @@ const server = createWebServer(
     first: () => fleet.ids()[0]
   },
   path.join(__dirname, 'web'),
-  play
+  play,
+  admin
 )
 server.listen(port, () =>
   console.log(

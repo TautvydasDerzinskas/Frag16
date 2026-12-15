@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>Admin lock settings · Frag16 Self-hosted Server</title>
+<style>
+/* Retro Panel tokens and bevels compiled from packages/theme/scss */
+:root{--bg: #3e4637;--panel: #4c5844;--panel-2: #56624e;--row: #46503f;--row-hover: #52604a;--hi: #8c9a80;--lo: #292e24;--inner-hi: #6b7a60;--text: #e2e8db;--bright: #fff;--text-2: #cbd3c1;--muted: #a3ad99;--dim: #7f8877;--accent: #c4b550;--accent-text: #d2c35c;--on-accent: #1e2119;--sel: #958831;--sel-text: #f6f0cc;--good: #a9c76c;--good-bg: #46553a;--good-text: #e6f3cf;--warn: #dca44c;--bad: #d4623f;--bad-bg: #5a3a2c;--bad-text: #ffd9cc;--team-t: #e0a35f;--team-ct: #8fb6e0;--zombie: #8edb5a;--human: #8fb6e0;--nemesis: #ef5b43;--survivor: #e8c35a;--war3: #b79cf0;--console: #20251c;--console-text: #c9d2bf;--engine-bg: #000;--ui: Tahoma, Verdana, "DejaVu Sans", "Segoe UI", sans-serif;--title: Verdana, Tahoma, sans-serif;--mono: "Courier New", var(--font-courier-prime, Courier), monospace;--chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3ad99' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");--bar: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 8px);--bar-full: repeating-linear-gradient(90deg, var(--warn) 0 6px, transparent 6px 8px);--drop: 3px 3px 0 rgb(0 0 0 / 30%);--drop-soft: 3px 3px 0 rgb(0 0 0 / 25%);color-scheme:dark}
+:root{--board:#20251e;--stage:#384032;--rule:#48513f;--paper:#f0f3e8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none !important}
+body{margin:0;color:var(--text);background:var(--board);font:14px/1.5 var(--ui)}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--title);color:var(--bright);line-height:1.2}
+main{max-width:1450px;margin:auto;padding:clamp(16px,3vw,44px)}
+header p,.demo,article>p,footer p{color:var(--text-2)}
+.kicker{display:flex;align-items:center;gap:10px;font:bold 11px var(--ui);letter-spacing:.11em;color:var(--accent-text)}
+.kicker span{color:var(--hi)}
+h1{font-size:clamp(28px,3vw,38px);letter-spacing:-0.03em;margin:12px 0 6px}
+.symbols{position:absolute;width:0;height:0}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mark,.rack{stroke:none;width:30px;height:30px}
+button,input,select{font:inherit;color:var(--bright)}
+button,select{border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;background:var(--panel-2);cursor:pointer;padding:0 12px}
+button:not(:disabled):hover{background:var(--inner-hi)}
+button:active:not(:disabled),button[aria-pressed=true]:not(.show){border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--accent);color:var(--on-accent)}
+button:disabled{color:var(--text-2);cursor:wait}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+.toolbar,.segment,.phone,.state,.demo,article h2,.brand,.top,.group,.tiles,.pair,.action,.instruction,.steps,.welcome,.servers,.mini{display:flex;align-items:center}
+.toolbar{margin-top:22px;gap:10px 18px;flex-wrap:wrap;font-size:13px;border-block:1px solid var(--rule);padding-block:12px}
+.segment{gap:2px}
+.segment button{font-weight:bold;min-width:40px}
+.phone,.state{gap:8px;cursor:pointer}
+.phone input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.state{margin-left:auto}
+select{padding-right:6px}
+.demo{display:block;font-size:13px;margin:12px 0 28px}
+code{font:bold 1em var(--mono);color:var(--accent-text);overflow-wrap:anywhere}
+.demo code{background:var(--row);color:var(--paper);padding:3px 6px}
+.stage{border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg);display:flex;flex-direction:column;container-type:inline-size;min-height:492px;flex:1}
+.center{padding:20px;display:grid;place-items:center;flex:1}
+form,.sample{border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);width:min(100%,342px);background:var(--panel);box-shadow:var(--drop)}
+.inside{display:grid;gap:16px;padding:20px}
+.brand{gap:8px;color:var(--bright);font:bold 15px/1 var(--title);letter-spacing:.02em}
+.brand small{display:block;color:var(--text-2);font:10px/1.1 var(--ui);text-transform:uppercase;letter-spacing:.11em;margin-top:3px}
+.brand b,.instruction strong{color:var(--accent-text)}
+.top{padding:12px 16px;justify-content:space-between;gap:6px}
+.top .group{gap:5px;color:var(--text-2);font-size:12px}
+.A .top,.sample .top{border-bottom:1px solid var(--lo);background:var(--panel-2)}
+h3{font-size:18px}
+.field{display:grid;gap:6px}
+.field>label,.instruction{color:var(--bright)}
+.pair,.group,.action,.instruction{gap:8px}
+input:not([type=checkbox]){border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--stage);flex:1;width:100%;height:38px;padding:0 10px;font-size:16px}
+.show,.new{padding:0;width:38px;flex:none}
+.show svg,.new svg{width:18px;height:18px}
+canvas{border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);display:block;width:100%;height:52px;background:var(--console)}
+.pair canvas{flex:1}
+.pair .new{height:52px}
+.action{justify-content:end}
+.stage .submit{color:var(--accent-text);font-weight:bold;padding-inline:20px}
+.stage .submit:disabled{color:var(--text-2)}
+.stage .submit:hover:not(:disabled){background:var(--row-hover)}
+.error{padding:9px 10px;background:var(--bad-bg);color:var(--bad-text);font-size:13px;border-left:3px solid var(--bad)}
+.error:empty{display:none}
+.B .stage{background:radial-gradient(var(--row) 0.9px, transparent 1px) var(--stage);background-size:8px 8px}
+.B .stage>.top{background:var(--bg);border-bottom:1px solid var(--lo)}
+.B .inside{gap:15px}
+.B .instruction{font-size:13px;justify-content:space-between;gap:4px}
+.B .instruction strong{color:var(--bright)}
+.B .field:has(.tiles){border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg);padding:8px 10px 12px;gap:8px}
+.B .submit,.C .submit{flex:1}
+.tiles{display:grid;grid-template-columns:repeat(4, 1fr);gap:6px}
+.tiles button{position:relative;padding:0;min-height:46px;color:var(--paper)}
+.tiles svg{width:24px;height:24px}
+.tiles small{position:absolute;inset:1px 3px auto auto;font:bold 11px var(--mono)}
+footer{border-top:1px solid var(--rule);margin-top:30px;padding-block:22px}
+footer h2{font-size:18px;margin-bottom:16px}
+footer div{display:grid;grid-template-columns:repeat(3, 1fr);gap:22px;font-size:13px}
+footer b{display:block;color:var(--paper);margin-bottom:4px}
+main{max-width:1180px;padding-top:24px}
+h1{font-size:clamp(23px,3vw,32px)}
+.choices{display:grid;grid-template-columns:repeat(3, 1fr);gap:10px;margin-top:22px}
+.choices button{text-align:left;justify-content:start;padding:12px 14px;gap:12px;background:var(--bg);font:bold 15px var(--title)}
+.choices button strong{background:var(--board);color:var(--accent-text);display:grid;place-items:center;min-width:30px;height:30px}
+.choices small{display:block;font:12px var(--ui);margin-top:5px;color:var(--text-2)}
+.choices button[aria-pressed=true] small{color:var(--board)}
+.toolbar{margin-top:12px;gap:12px}
+.phone{margin-left:auto}
+.demo{margin-bottom:12px}
+.stage{display:grid;grid-template-columns:100%;min-height:555px;font-size:12px;line-height:1.4;isolation:isolate}
+.stage.compact{width:min(390px,100%);margin:auto}
+.stage.signedout{display:flex;background:radial-gradient(var(--row) 0.9px, transparent 1px) var(--stage);background-size:8px 8px;font-size:13px}
+.signedout .top{background:var(--bg);border-bottom:1px solid var(--lo)}
+.shell,.shade{grid-area:1/1}
+.shell{display:flex;flex-direction:column}
+.titlebar,.navrow,.fake,.entry,.bar,.add,.tools,.win,.actions,.success,aside b{display:flex;align-items:center;gap:6px}
+.titlebar{min-height:46px;padding:6px 12px;gap:10px}
+.grow{flex:1}
+.sub,aside span,.add,.bar span,.columns,.line small{color:var(--text-2)}
+.shell button,.fake{font-size:12px;min-height:25px;padding:0 10px}
+.shell svg:not(.mark){width:14px;height:14px}
+.fake{border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);background:var(--panel-2);justify-content:center;white-space:nowrap;color:var(--bright)}
+#preview .entry,.primary{color:var(--accent-text);font-weight:bold}
+#preview .protected .entry,.protected aside em{color:var(--good-text)}
+.entry b,aside em{font:11px var(--ui);background:var(--bg);padding:1px 5px;color:var(--warn)}
+.protected .entry b{color:var(--good)}
+.navrow{padding:0 10px;gap:2px;align-items:end}
+.navrow button{padding:0 14px;background:var(--row);border-bottom:none}
+.navrow .current,.editing[data-layout="3"] .navrow .entry{background:var(--panel);min-height:30px;color:var(--accent-text);font-weight:bold;position:relative;margin-bottom:-1px;z-index:1}
+.frame{border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);flex:1;background:var(--panel);display:grid;grid-template-columns:minmax(0, 1fr) 230px;gap:10px;padding:10px;margin:0 10px}
+.bar{margin:4px 10px;gap:3px}
+.bar span{border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);padding:1px 8px;font-size:11px}
+.listbox,aside,.card,.console{border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--row)}
+.columns,.line{display:grid;grid-template-columns:minmax(110px, 1fr) 95px 66px 54px 190px;align-items:center;padding:0 10px}
+.columns{background:var(--bg);height:24px;font-size:11px}
+.line{min-height:50px;border-bottom:1px solid var(--bg);box-shadow:inset 3px 0 var(--team-ct)}
+.line:nth-child(3){box-shadow:inset 3px 0 var(--war3)}
+.line:nth-child(4){box-shadow:inset 3px 0 var(--zombie)}
+.line small{display:block;margin-top:2px;font-size:11px}
+.line code,aside code{font:12px var(--mono);color:var(--text)}
+i{display:inline-block;background:var(--good);box-shadow:0 0 4px var(--good);width:7px;height:7px;margin-right:6px}
+.offline{background:var(--dim);box-shadow:none}
+.tools{justify-content:end;gap:4px}
+.tools .fake,.tools button{padding:0 7px;font-size:11px}
+.add{padding:10px;gap:12px}
+.add .fake{border:1px dashed var(--hi);background:rgba(0,0,0,0)}
+aside{background:var(--panel);display:flex;flex-direction:column;gap:8px}
+aside h3{font-size:14px}
+aside b{background:var(--panel-2);padding:4px 9px;border-bottom:1px solid var(--lo)}
+aside>div{padding:4px 10px}
+.card{display:grid;gap:6px;padding:10px}
+.card .fake{min-height:30px}
+.docksetting{background:var(--row);padding-bottom:10px}
+.docksetting p{padding:9px 10px}
+.docksetting em{margin-left:auto}
+.docksetting button{width:calc(100% - 20px);margin:auto}
+.detail,.inline{grid-column:1/-1}
+.detail{display:flex;flex-direction:column;gap:10px}
+.console{background:var(--console);flex:1;color:var(--console-text);font:13px var(--mono);padding:10px}
+.inline{display:grid;grid-template-columns:215px minmax(0, 460px);gap:24px;align-items:start;padding:18px}
+.inline section{display:grid;gap:12px;color:var(--text-2);font-size:13px}
+.shade{display:grid;align-items:center;justify-items:center;isolation:isolate;background:rgba(17,21,15,.48);padding:16px}
+[data-layout="1"] .shade{align-items:stretch;justify-items:end;margin-top:46px;padding:0;background:linear-gradient(90deg, transparent, rgba(17, 21, 15, 0.38))}
+[data-layout="1"].editing .entry,[data-layout="2"].editing .entry{outline:1px solid var(--accent-text);outline-offset:2px}
+.settings{width:min(100%,400px);display:flex;flex-direction:column;font-size:13px}
+.inline .settings{width:100%;box-shadow:none}
+.win{background:var(--panel-2);color:var(--bright);font-weight:bold;padding:7px 10px;border-bottom:1px solid var(--lo)}
+.win button{padding:0;width:25px;min-height:25px}
+.body{display:grid;gap:12px;padding:16px}
+.body h3{font-size:17px}
+.body p:not(.warning,.error,.success){color:var(--text-2)}
+.host,.session{display:grid;gap:6px;padding:10px;background:var(--row);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.host label{color:var(--bright)}
+.host small{font-size:12px;color:var(--text-2)}
+.host code{background:var(--console);color:var(--console-text);font:12px/1.35 var(--mono);padding:6px 8px;user-select:all;white-space:normal;overflow-wrap:anywhere}
+.host code span{display:inline-block;max-width:100%}
+.host input{font-family:var(--mono)}
+.settings input:not([type=checkbox]){height:35px}
+.settings .group button,.signin .group button{min-height:35px;padding:0 10px}
+.signin .group button{height:38px}
+.actions{justify-content:end;padding:12px 16px;border-top:1px solid var(--lo);margin-top:auto}
+.actions button,.body button{min-height:33px;font-size:13px}
+.manage{display:grid;gap:6px}
+.danger{color:var(--bad-text)}
+.warning{color:var(--bad-text);background:var(--bad-bg);padding:10px}
+.success{background:var(--good-bg);color:var(--good-text);padding:10px}
+#tip{color:var(--text-2);font-size:13px;margin-top:12px}
+@container (max-width:820px){.columns,.line{grid-template-columns:minmax(95px, 1fr) 80px 55px 88px}
+.line>code:nth-child(4),.columns span:last-child,.tools .fake:not(:nth-child(3)),.sub{display:none}
+.frame{grid-template-columns:minmax(0, 1fr) 190px}
+}
+@container (max-width:620px){.frame,.inline{grid-template-columns:1fr;margin:0 4px;padding:6px}
+.inline{gap:12px;padding:0;margin:0}
+.inline section,.columns,.bar,.titlebar button[data-action=list] span,.shell:has(.detail) .brand small,.titlebar:has(button[data-action=list]) .brand,.navrow button[data-action=ignore]{display:none}
+.line{grid-template-columns:1fr auto auto;gap:6px;padding:8px 10px}
+.line>span:first-child{grid-column:1/3}
+.line>code{grid-column:1}
+.tools{grid-area:1/3/3/4}
+.tools .fake{display:none}
+.shell button,.stage .body button,.actions button,.stage .group button,.stage .new,.win button{min-height:42px}
+.win button{width:42px}
+.titlebar{padding:7px 8px;gap:5px}
+.titlebar button{padding:0 7px}
+.titlebar .entry span{display:none}
+.brand{font-size:13px;gap:4px}
+.brand small{font-size:8px}
+.bell{padding:0;width:34px;min-height:42px}
+.navrow{padding:0 4px}
+.navrow button{padding:0 9px}
+.stage .current,.stage .entry{min-height:42px}
+.shade{padding:6px}
+[data-layout="1"] .shade{margin-top:56px}
+.body{padding:12px;gap:10px}
+.stage .settings input:not([type=checkbox]),.signin input:not([type=checkbox]){height:42px}
+.center{padding:12px}
+.inside{padding:14px}
+.editing:not([data-layout="3"]) .frame,.editing:not([data-layout="3"]) .navrow{visibility:hidden;height:0;flex:0;overflow:hidden;padding:0}
+.stage.editing:not([data-layout="3"]) .shell{align-self:start}
+}
+@media(max-width: 720px){.choices{grid-template-columns:1fr;gap:5px}
+.choices button{padding:8px 12px;font-size:14px}
+.choices small{margin-top:2px}
+.segment{flex-wrap:wrap}
+.segment button{min-width:0;padding:0 7px;font-size:12px}
+.toolbar{gap:8px}
+.phone{margin:4px auto 4px 0}
+footer div{grid-template-columns:1fr}
+.kicker{letter-spacing:.04em;font-size:10px;gap:6px}
+}
+
+</style>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="mark" viewBox="0 0 128 128">
+  <g fill="none" stroke="#c4b550" stroke-width="8">
+    <circle cx="64" cy="64" r="46"/>
+    <path d="M64 4v24M64 100v24M4 64h24M100 64h24"/>
+  </g>
+  <path fill="#f4f0dc" d="M46 42H57V86H46V54H39V49Z"/>
+  <path fill="#f4f0dc" fill-rule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z"/>
+</symbol>
+
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M4.6 8a8 8 0 0 1 15.1 2M19.4 16a8 8 0 0 1-15.1-2"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="hidden" viewBox="0 0 24 24"><path d="m3 3 18 18M6 6Q4 8 2 12Q8 21 16 18M10 5Q17 4 22 12L19 16"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h13m-5-5 5 5-5 5"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+  <symbol id="crown" viewBox="0 0 24 24"><path d="M5 17 2 6l6 4 4-7 4 7 6-4-3 11ZM6 21h12"/></symbol>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M5 22V3q4-2 8 0t8 0v11q-4 2-8 0t-8 0"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/></symbol>
+  <symbol id="headphones" viewBox="0 0 24 24"><path d="M3 15v-4a9 9 0 0 1 18 0v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M10 21h4M12 2v2M3 17q2-2 2-6a7 7 0 0 1 14 0q0 4 2 6Z"/></symbol>
+  <symbol id="cloud" viewBox="0 0 24 24"><path d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13 1 4.5 4.5 0 0 1 0 9Z"/></symbol>
+  <symbol id="open" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10-1M12 15v2"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M21 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="checkmark" viewBox="0 0 24 24"><path d="m3 13 6 6L21 5"/></symbol>
+</svg>
+<main>
+<header>
+  <div class="kicker"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg> FRAG16 <span>/</span> SELF-HOSTED SERVER <span>/</span> DOCKER</div>
+  <h1>Where to set the admin lock</h1>
+  <p>One password covers the whole container. All three layouts use the two-symbol challenge from option B.</p>
+</header>
+<nav class="choices" aria-label="Compare placement">
+  <button data-layout="1"><strong>1</strong><span>Header drawer<small>Next to the bell on every page</small></span></button>
+  <button data-layout="2"><strong>2</strong><span>Container panel<small>Below “Add a server” on the list</small></span></button>
+  <button data-layout="3"><strong>3</strong><span>Admin tab<small>Beside Servers on the list</small></span></button>
+</nav>
+<div class="toolbar">
+  <div class="segment" role="group" aria-label="Starting point">
+    <button data-state="off">Placement</button><button data-state="setup">Set password</button><button data-state="on">Lock on</button><button data-state="login">Signed out</button>
+  </div>
+  <label class="phone"><input type="checkbox" id="phone"> Phone width</label>
+  <button id="reset"><svg aria-hidden="true"><use href="#refresh"/></svg>Reset</button>
+</div>
+<p class="demo">Local preview only. Use setup code <code>416820</code> and sample password <code>demo</code>. No settings are saved.</p>
+<div id="preview" class="stage B" aria-label="Interactive Docker control page"></div>
+<p id="tip"></p>
+<footer>
+  <h2>First setup on a VPS</h2>
+  <div>
+    <p><b>1 &nbsp; Start privately</b>Keep the control page private while the lock is off. Anyone who can reach it can manage every server.</p>
+    <p><b>2 &nbsp; Set a password</b>Use a one-time code from the Docker host. Frag16 would save a password hash in the data volume so the lock survives restarts.</p>
+    <p><b>3 &nbsp; Test sign-in</b>Sign out and try the symbol check before allowing remote access over HTTPS. Direct play links stay public.</p>
+  </div>
+</footer>
+</main>
+<script>
+const byId = (id) => document.getElementById(id);
+const icon = (name) => `<svg class="${name}" aria-hidden="true"><use href="#${name}"/></svg>`;
+const brand = `<div class="brand">${icon("mark")}<div>FRAG<b>16</b><small>Self-hosted Server</small></div></div>`;
+const titleBar = `<div class="top">${brand}<span class="group">${icon("lock")} Locked</span></div>`;
+const instructions = ["crown", "flag", "star", "headphones", "bolt", "shield", "bell", "cloud"];
+const stage = byId("preview");
+const phone = byId("phone");
+const tips = [
+  "Open the lock beside the bell from the server list or any server. The drawer keeps your place when you close it.",
+  "Look under This container on the server list. The lock sits with the shared settings. On a phone, the panel follows the list.",
+  "Open Admin lock beside Servers. Settings get their own page, with room for setup instructions and recovery help."
+];
+let layout = 1, password = "", server = "", view = "setup", note = "", round = 0;
+let picked = [];
+const lockIcon = () => icon(password ? "lock" : "open");
+const btn = (action, text, style = "") => `<button type="button" class="${style}" data-action="${action}">${text}</button>`;
+const entry = () => btn("settings", lockIcon() + `<span>Admin lock</span> <b>${password ? "On" : "Off"}</b>`, "entry");
+const logout = () => btn("logout", icon("out") + "Sign out", "logout");
+const closeButton = `<button type="button" data-action="close" aria-label="Close settings">${icon("x")}</button>`;
+const servers = [
+  ["Classic #1", "Classic", "de_dust2", "12", "27015"],
+  ["Night shift", "War3FT", "de_inferno", "6", "27016"],
+  ["Outbreak", "Zombie Plague", "zm_dust2", "0", "27017"]
+];
+function table() {
+  return `<section class="listbox"><div class="columns"><span>Server</span><span>Map</span><span>Players</span><span>Port</span></div>
+  ${servers.map(([name, mode, map, count, port], i) => `<div class="line"><span><strong>${name}</strong><small><i class="${i === 2 ? "offline" : ""}"></i>${mode}</small></span><code>${map}</code><span>${count} / 32</span><code>${port}</code><div class="tools">${btn("server" + i, "Open", "primary")}<span class="fake">${i === 2 ? "Start" : "Stop"}</span><span class="fake">Play</span><span class="fake">•••</span></div></div>`).join("")}
+  <div class="add"><span class="fake">${icon("plus")} Add a server</span>Next port &nbsp; 27018</div></section>
+  <aside><div class="card"><h3>This container</h3><span>3 of 8 servers · 2 online</span><span class="fake primary">${icon("plus")} Add a server</span></div>
+    ${layout === 2 ? `<section class="docksetting"><b>${lockIcon()} Admin lock <em>${password ? "On" : "Off"}</em></b><p>${password ? "Password and symbol check required." : "Anyone with the link can manage all servers."}</p>${btn("settings", password ? "Manage lock" : "Set password", "entry")}</section>` : ""}
+    <b>Game data</b><div><i></i> Installed</div>
+    <b>Frag16 map pack</b><div>Up to date</div>
+    <b>Ports to publish</b><div><code>27015–27017 / TCP + UDP</code></div>
+  </aside>`;
+}
+function app() {
+  const tabs = server ? ["Server", "Console", "Players", "Maps", "Plugins", "Settings"] : ["Servers"];
+  const full = layout === 3 && !!view;
+  return `<div class="shell ${password ? "protected" : ""}" ${view && !full ? "inert" : ""}>
+    <div class="titlebar">${server ? btn("list", icon("back") + "<span>All servers</span>") : ""}${brand}<span class="sub">Counter-Strike 1.6</span><span class="grow"></span>
+    ${layout === 1 ? entry() : password ? logout() : ""}<span class="fake bell">${icon("bell")}</span></div>
+    <div class="navrow">${tabs.map((tab, i) => btn(i ? "ignore" : "list", (i ? "" : icon("grid")) + tab, !full && !i ? "current" : "")).join("")}
+    ${layout === 3 && !server ? entry() : ""}</div>
+    <div class="frame">${full ? `<div class="inline"><section><h3>Admin lock</h3><p>Applies to all servers in this container.</p><p>Players can still join through their play links.</p></section>${settings()}</div>` : server ? `<section class="detail"><h3>${server}</h3><div class="console">Server console<br><br>Game data loaded.<br>Map loaded.<br>Ready.</div></section>` : table()}</div>
+    <div class="bar"><span>2 online</span><span>18 players</span><span class="grow">Game data installed</span><span>Docker</span></div>
+  </div>`;
+}
+const fields = (key, label) => `<div class="field"><label for="${key}">${label}</label><div class="group"><input id="${key}" type="password" required autocomplete="off"><button type="button" data-action="show" aria-label="Show ${label.toLowerCase()}">${icon("eye")}</button></div></div>`;
+function settings() {
+  const manage = view === "manage", remove = view === "remove", setup = view === "setup";
+  const title = setup ? "Set admin password" : remove ? "Turn off admin lock?" : manage ? "Admin lock is on" : "Change password";
+  const submit = setup ? "Enable lock" : remove ? "Turn off lock" : "Save password";
+  return `<form class="settings" autocomplete="off" aria-label="${title}">
+    <div class="win">${lockIcon()} Admin lock <span class="grow"></span>${closeButton}</div>
+    <div class="body">
+      ${note ? `<p class="success" role="status">${icon("checkmark")}${note}</p>` : ""}
+      <h3>${title}</h3>
+      ${manage ? `<p>All servers in this container require the admin password and a two-symbol check. Players can still use their play links.</p>
+        <div class="manage">${btn("change", "Change password", "primary")}${btn("remove", "Turn off lock…", "danger")}</div>
+        <div class="session"><b>This browser</b><p>Signing out keeps the lock on.</p>${logout()}</div>` : `${setup ? `<p>Protect all servers in this container with one password and a two-symbol check.</p>
+        <div class="host"><label for="code">One-time setup code</label>
+        <small>To confirm you control this Docker host, run this command on it.</small>
+        <code>docker exec frag16-server cat <span>/data/admin-setup-code</span></code>
+        <input id="code" required inputmode="numeric" autocomplete="off" placeholder="Setup code"></div>` : `<p class="${remove ? "warning" : ""}">${remove ? "Anyone who can reach this page will be able to manage all servers. Make the page private first." : "Other browsers will be signed out. You’ll stay signed in here."}</p>${fields("current", "Current password")}`}
+      ${remove ? "" : fields("next", "New password") + fields("repeat", "Confirm new password")}`}
+      <p class="error" role="alert"></p>
+    </div>
+    <div class="actions">${btn(manage || setup ? "close" : "settings", manage ? "Done" : "Cancel")}${manage ? "" : `<button class="${remove ? "danger" : "primary"}" type="submit">${submit}</button>`}</div>
+  </form>`;
+}
+function login() {
+  const names = instructions.map((_, i) => instructions[(i + round * 3) % 8]);
+  return `${titleBar}<div class="center"><form autocomplete="off" class="signin"><div class="inside">
+  <h3>Unlock admin</h3>${fields("pw", "Admin password")}
+  <div class="field"><div class="instruction"><span>Select <strong>${target()[0]}</strong>, then <strong>${target()[1]}</strong>.</span><button type="button" class="new" data-action="refresh" aria-label="New challenge">${icon("refresh")}</button></div>
+  <div class="tiles">${names.map((item) => `<button type="button" data-action="pick" aria-label="${item}" aria-pressed="false">${icon(item)}<small></small></button>`).join("")}</div></div>
+  <p class="error" role="alert"></p><button type="submit" class="submit">Unlock admin ${icon("arrow")}</button>
+  </div></form></div>`;
+}
+function target() {
+  return [["star", "flag"], ["bell", "shield"], ["crown", "bolt"]][round % 3];
+}
+function render(focus = false) {
+  const signedOut = view === "login";
+  stage.dataset.layout = String(layout);
+  stage.classList.toggle("signedout", signedOut);
+  stage.classList.toggle("editing", !!view && !signedOut);
+  if (signedOut) picked = [];
+  stage.innerHTML = signedOut ? login() : app() + (view && layout !== 3 ? `<div class="shade">${settings()}</div>` : "");
+  byId("tip").textContent = tips[layout - 1];
+  document.querySelectorAll("[data-layout]:is(button),[data-state]").forEach((button) => {
+    const current = signedOut ? "login" : password ? "on" : view ? "setup" : "off";
+    button.setAttribute("aria-pressed", String(button.dataset.layout === String(layout) || button.dataset.state === current));
+  });
+  if (focus) {
+    const target2 = view ? "form input, .manage button" : server ? "[data-action=list]" : ".entry";
+    stage.querySelector(target2)?.focus();
+  }
+}
+function preset(state) {
+  password = ["on", "login"].includes(state) ? password || "demo" : "";
+  view = state === "off" ? "" : state === "on" ? "manage" : state;
+  note = server = "";
+  picked = [];
+  round = 0;
+  render();
+}
+function message(text) {
+  stage.querySelector(".error").textContent = text;
+}
+function retry() {
+  const value = byId("pw").value;
+  picked = [];
+  round++;
+  render();
+  byId("pw").value = value;
+  stage.querySelector(".tiles button").focus();
+}
+stage.onsubmit = (event) => {
+  event.preventDefault();
+  const value = (key) => byId(key).value;
+  if (view === "login") {
+    if (picked.length !== 2) return message("Select both symbols in order.");
+    if (value("pw") !== password || picked.join() !== target().join()) {
+      retry();
+      message("Sign-in failed. Check the password and try a new challenge.");
+      return;
+    }
+    view = "";
+  } else {
+    if (password && value("current") !== password) return message("Check the current password.");
+    if (!password && value("code") !== "416820") return message("Check the setup code. Use 416820 in this demo.");
+    if (view === "remove") {
+      password = "";
+      view = "";
+    } else {
+      if (value("next") !== value("repeat")) return message("The new passwords don’t match.");
+      if (!value("next").trim()) return message("Enter a password.");
+      note = password ? "Password changed. Other browsers signed out." : "Lock enabled. You’re signed in.";
+      password = value("next");
+      view = "manage";
+    }
+  }
+  render(true);
+};
+stage.onclick = (event) => {
+  if (!(event.target instanceof Element)) return;
+  const button = event.target.closest("button");
+  if (!button) return;
+  const action = button.dataset.action;
+  if (!action) return;
+  if (action === "show") {
+    const input = button.previousElementSibling;
+    const reveal = input.type === "password";
+    input.type = reveal ? "text" : "password";
+    button.innerHTML = icon(reveal ? "hidden" : "eye");
+    button.setAttribute("aria-label", (reveal ? "Hide " : "Show ") + input.labels[0].textContent.toLowerCase());
+    return;
+  }
+  if (action === "pick") {
+    const name = button.getAttribute("aria-label");
+    if (picked.includes(name)) picked = picked.filter((item) => item !== name);
+    else picked = picked.length === 2 ? [name] : [...picked, name];
+    stage.querySelectorAll(".tiles button").forEach((tile) => {
+      const position = picked.indexOf(tile.getAttribute("aria-label")) + 1;
+      tile.setAttribute("aria-pressed", String(position > 0));
+      tile.querySelector("small").textContent = position ? String(position) : "";
+    });
+    return;
+  }
+  if (action === "refresh") return retry();
+  if (action === "ignore") return;
+  note = "";
+  if (action === "logout") {
+    view = "login";
+    picked = [];
+    round = 0;
+  }
+  if (action === "settings") view = password ? "manage" : "setup";
+  if (action === "close") view = "";
+  if (action === "list") {
+    server = view = "";
+  }
+  if (action === "change" || action === "remove") view = action;
+  if (action.startsWith("server")) server = servers[Number(action.slice(-1))][0];
+  render(true);
+};
+stage.onkeydown = (event) => {
+  if (event.key === "Escape" && view && view !== "login") {
+    view = "";
+    note = "";
+    render(true);
+  }
+};
+document.querySelectorAll("button[data-layout]").forEach((button) => button.onclick = () => {
+  layout = Number(button.dataset.layout);
+  server = "";
+  picked = [];
+  render();
+});
+document.querySelectorAll("button[data-state]").forEach((button) => button.onclick = () => preset(button.dataset.state));
+phone.onchange = () => stage.classList.toggle("compact", phone.checked);
+byId("reset").onclick = () => preset("off");
+preset("setup");
+
+</script>
+</body>
+</html>

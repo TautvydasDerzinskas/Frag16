@@ -286,7 +286,7 @@ export const CARDS: Card[] = [
     href: "docs/control-page-private.md",
     kicker: "Before you share port 8080",
     title: "Keep the control page private",
-    alt: "Keep the control page private: it has no sign-in. An SSH tunnel, or a reverse proxy with HTTPS",
+    alt: "Keep the control page private with the admin lock, an SSH tunnel or an HTTPS reverse proxy",
     ...GUIDE,
     shot: "control/servers.webp",
     focus: { x: 0, y: 0, width: 0.7 },

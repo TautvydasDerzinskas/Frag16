@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { createAdminLock, type AdminLock } from '../src/web/admin-lock.ts'
 import { listPage, webPage } from '../scripts/build.ts'
 import { writeWebApp } from '../scripts/web-app.ts'
 import {
@@ -24,7 +25,11 @@ const temp = (name: string) => fs.mkdtempSync(path.join(os.tmpdir(), `frag16-${n
  * A web server over a fake list of one server, server 1, with the given handlers for that server's calls and the
  * list's, on a free port.
  */
-async function serve(handlers: Partial<ServerBackend['handlers']> = {}, list: Partial<FleetBackend['handlers']> = {}) {
+async function serve(
+  handlers: Partial<ServerBackend['handlers']> = {},
+  list: Partial<FleetBackend['handlers']> = {},
+  admin?: AdminLock
+) {
   const ui = temp('ui')
   fs.writeFileSync(path.join(ui, 'index.html'), '<!doctype html><title>A server</title>')
   fs.writeFileSync(path.join(ui, 'list.html'), '<!doctype html><title>Servers</title>')
@@ -36,7 +41,8 @@ async function serve(handlers: Partial<ServerBackend['handlers']> = {}, list: Pa
     server: id => (id === 1 ? backend : undefined),
     first: () => 1
   }
-  const server = createWebServer(fleet, ui)
+  fs.writeFileSync(path.join(ui, 'login.html'), '<html data-root="ROOT/">Unlock admin</html>')
+  const server = createWebServer(fleet, ui, undefined, admin)
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   const close = () => {
@@ -222,7 +228,7 @@ test("the list's calls run its handlers, and only its own", async () => {
   }
 })
 
-// With no sign-in, a page on another site must not be able to drive the server through a visitor's browser.
+// Even with the lock disabled, a page on another site must not be able to drive the server through a visitor's browser.
 test("another site's page can't call the server", async () => {
   let calls = 0
   const stop = () => {
@@ -417,4 +423,61 @@ test('a volume from before the rename keeps its engine under the new stamp, with
   assert.equal(fs.readFileSync(path.join(root, 'xash'), 'utf8'), 'engine 1, as copied before')
   assert.equal(fs.readFileSync(path.join(root, STAMP), 'utf8'), 'build 1')
   assert.equal(fs.existsSync(path.join(root, LEGACY_STAMP)), false)
+})
+
+test('the lock covers both pages, calls and live streams, including connections open during setup and logout', async t => {
+  const dir = temp('admin')
+  let calls = 0
+  const hit = () => ++calls
+  const { base, ui, close } = await serve({ snapshot: hit }, { servers: hit }, createAdminLock(dir))
+  t.after(() => {
+    close()
+    for (const folder of [dir, ui]) fs.rmSync(folder, { recursive: true, force: true })
+  })
+  const auth = (data: unknown, headers: Record<string, string> = {}) =>
+    fetch(base + '/admin-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(data)
+    })
+  const streams = await Promise.all(['/api/events', '/servers/1/api/events'].map(url => fetch(base + url)))
+  const setup = {
+    action: 'setup',
+    code: fs.readFileSync(path.join(dir, 'admin-setup-code'), 'utf8').trim(),
+    next: 'container password'
+  }
+  assert.equal((await auth(setup, { origin: 'https://other.example' })).status, 403)
+  assert.equal((await auth(setup, { 'Content-Type': 'text/plain' })).status, 415)
+  assert.equal((await auth({ action: 'setup' })).status, 400)
+  const result = await auth(setup, { 'x-forwarded-proto': 'https' })
+  const cookie = result.headers.get('set-cookie')!
+  assert.match(cookie, /HttpOnly/)
+  assert.match(cookie, /SameSite=Strict/)
+  assert.match(cookie, /Secure/)
+  const headers = { cookie: cookie.split(';')[0]! }
+  assert.deepEqual(await result.json(), { enabled: true }, 'the secret is only in the cookie')
+  for (const stream of streams) assert.match(await stream.text(), /event: access/)
+  for (const [route, name, root] of [
+    ['/', 'servers', './'],
+    ['/servers/1/', 'snapshot', '../../']
+  ] as const) {
+    const page = await fetch(base + route)
+    assert.equal(page.headers.get('cache-control'), 'no-store')
+    assert.ok((await page.text()).includes('data-root="' + root + '"'))
+    assert.equal((await fetch(base + route + 'api/events')).status, 401)
+    const api = base + route + 'api/' + name
+    assert.equal((await post(api, undefined)).status, 401)
+    assert.equal((await post(api, undefined, { cookie: 'frag16_admin=bogus' })).status, 401)
+    assert.equal((await post(api, undefined, { ...headers, origin: 'https://other.example' })).status, 403)
+    assert.equal((await post(api, undefined, headers)).status, 200)
+    assert.doesNotMatch(await (await fetch(base + route, { headers })).text(), /Unlock admin/)
+  }
+  assert.equal(calls, 2)
+  assert.equal((await fetch(base + '/app.js')).status, 404)
+  assert.equal((await fetch(base + '/app.js', { headers })).status, 200)
+  const stream = await fetch(base + '/servers/1/api/events', { headers })
+  const logout = await auth({ action: 'logout' }, headers)
+  assert.match(logout.headers.get('set-cookie')!, /Max-Age=0/)
+  assert.match(await stream.text(), /event: access/)
+  assert.equal((await post(base + '/api/servers', undefined, headers)).status, 401)
 })

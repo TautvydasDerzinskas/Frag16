@@ -109,6 +109,7 @@ export async function buildWeb(): Promise<void> {
       platform: 'node',
       format: 'cjs',
       target: 'node24',
+      external: ['@resvg/resvg-js'],
       entryPoints: [from('src/web/main.ts')],
       outfile: path.join(out, 'web.cjs')
     }),
@@ -128,6 +129,14 @@ export async function buildWeb(): Promise<void> {
       entryPoints: [from('src/renderer/list/main.ts')],
       outfile: path.join(page, 'list.js')
     }),
+    build({
+      ...common,
+      platform: 'browser',
+      format: 'iife',
+      target: BROWSERS,
+      entryPoints: [from('src/renderer/login.ts')],
+      outfile: path.join(page, 'login.js')
+    }),
     festive(BROWSERS, path.join(page, 'festive.js'))
   ])
   fs.writeFileSync(path.join(page, 'app.css'), stylesheet())
@@ -138,6 +147,7 @@ export async function buildWeb(): Promise<void> {
     listPage(fs.readFileSync(from('src/renderer/list.html'), 'utf8'), index)
   )
   fs.copyFileSync(from('src/assets/mark.svg'), path.join(page, 'mark.svg'))
+  fs.copyFileSync(from('src/renderer/login.html'), path.join(page, 'login.html'))
   writeWebApp(page)
 }
 

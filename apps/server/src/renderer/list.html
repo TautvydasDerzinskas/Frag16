@@ -50,6 +50,13 @@
           <span class="muted" id="containerLine"></span>
           <button class="btn lg primary" id="addServer" type="button"><svg><use href="#i-plus"/></svg><span>Add a server</span></button>
         </section>
+        <section class="admin-lock" id="adminLock" hidden>
+          <div class="hdr"><span><svg><use href="#i-lock"/></svg> Admin lock</span><span id="lockState"></span></div>
+          <div class="pad">
+            <p class="line" id="lockHint"></p>
+            <button type="button" class="btn primary" id="manageLock" aria-haspopup="dialog"></button>
+          </div>
+        </section>
         <div class="hdr"><span>Game data</span><span class="lbl">shared</span></div>
         <div class="pad game-data" id="gameData" data-tone="ok">
           <p class="line"><i class="lp" aria-hidden="true"></i><span id="gameDataText" role="status"></span></p>
@@ -127,6 +134,36 @@
         <span class="sp"></span>
         <button class="btn" value="cancel" id="deleteCancel" autofocus>Keep it</button>
         <button class="btn danger" value="delete" id="deleteConfirm">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="win confirm-window admin-window" id="lockWindow" aria-labelledby="lockTitle">
+    <form id="lockForm">
+      <div class="win-title"><svg><use href="#i-lock"/></svg>Admin lock<button type="button" class="btn close" id="lockClose" aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+      <div class="win-body">
+        <h2 class="h" id="lockTitle"></h2>
+        <p id="lockDetail"></p>
+        <div id="lockOptions">
+          <button type="button" class="btn primary" id="changePassword">Change password</button>
+          <button type="button" class="btn danger" id="removeLock">Turn off lock…</button>
+          <div class="sunken admin-note"><b>This browser</b><span>Signing out keeps the lock on.</span>
+            <button type="button" class="btn" id="lockLogout">Sign out</button>
+          </div>
+        </div>
+        <div class="sunken admin-note" id="lockSetup">
+          <label for="setupCode">One-time setup code</label>
+          <span>Run this on the Docker host. Replace the container name if you changed it.</span>
+          <code>docker exec frag16-server cat <span>/data/admin-setup-code</span></code>
+          <input class="field" id="setupCode" autocomplete="off" spellcheck="false" autocapitalize="off" required maxlength="64">
+        </div>
+        <div id="currentField"></div>
+        <div id="newFields"></div>
+        <p class="note err" id="lockError" role="alert" hidden></p>
+      </div>
+      <div class="win-foot">
+        <span class="sp"></span><button type="button" class="btn" id="lockCancel">Cancel</button>
+        <button type="submit" class="btn primary" id="lockSave"></button>
       </div>
     </form>
   </dialog>

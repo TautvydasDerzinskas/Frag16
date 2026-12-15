@@ -1,6 +1,7 @@
 // The Docker page's list of servers, talking to the container's web server: its calls as POST api/<name>, its news as
 // Server-Sent Events at api/events (src/web/http.ts). Paths are relative, so the page also works behind a reverse proxy
 // under a sub-path.
+import { watchAccess } from '../admin-api.ts'
 import type { Fleet, FleetServer, NewServer, Progress, ServerEdit, Updates } from '../../shared/types.ts'
 
 async function call<T>(name: string, arg?: unknown): Promise<T> {
@@ -9,6 +10,7 @@ async function call<T>(name: string, arg?: unknown): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ arg })
   })
+  if (response.status === 401) location.reload()
   const { result, error } = (await response.json()) as { result?: T; error?: string }
   if (error) throw Error(error)
   return result as T
@@ -39,6 +41,7 @@ export type FleetNews = {
 /** Listens to the list's news. After a reconnect the whole list is asked for again, since news may have been missed. */
 export function listen(news: FleetNews): void {
   const events = new EventSource('api/events')
+  watchAccess(events)
   let opened = false
   events.addEventListener('open', () => {
     if (opened) void fleetApi.servers().then(news.refresh, () => undefined)

@@ -167,6 +167,21 @@ async function main(): Promise<void> {
     assert.equal(snapshot.installed, true, "the image's engine was copied into the volume")
     assert.equal(snapshot.settings.listed, true, 'a container lists its server by default')
     console.log('Without game data, the page offers the download.')
+    const auth = (body: unknown) =>
+      fetch(`http://127.0.0.1:${WEB}/admin-auth`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      })
+    const code = await docker('exec', 'frag16-server-smoke-empty', 'cat', '/data/admin-setup-code')
+    const enabled = await auth({ action: 'setup', code, next: 'container test password' })
+    assert.equal(enabled.status, 200)
+    assert.match(await (await fetch(`http://127.0.0.1:${WEB}/`)).text(), /login\.js/)
+    await assert.rejects(call('snapshot'), /Sign in/)
+    const challenge = await auth({ action: 'challenge' })
+    assert.equal(challenge.status, 200)
+    assert.match(await challenge.text(), /data:image\/png;base64,/, 'the image renders login symbols')
+    console.log('The admin lock protects the control page and serves challenges.')
   })
 
   // A check run has no place on the public server lists.
