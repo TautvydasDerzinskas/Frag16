@@ -37,9 +37,10 @@ Each player on the computer has a profile: a name, an avatar, a spray, a crossha
 an admin password for servers whose host made them an admin. Pick yours and press **Next**, or <kbd>Enter</kbd>. The
 pencil edits a profile's settings, and **Add profile** makes another.
 
-Under **Scoreboard flag**, choose a country to represent, or choose **Automatic** to let frag16.com estimate your
-country from your connection when you join. Other players see the flag next to your name. **Hidden** is the default
-and skips the lookup. Choosing a country manually also skips the lookup.
+Under **Scoreboard flag**, choose **Automatic** to let frag16.com estimate your country when you join, search for a
+country by name or code, or narrow the list by region. Automatic is the default. Other players see the flag next to your
+name; **Hidden** skips the lookup and shows a neutral placeholder on the scoreboard. Choosing a country manually also
+skips the lookup.
 
 Hold **Tab** to see both teams. A robot marks a bot, even when it has a ping. A gold shield marks a server admin
 or owner on servers that share badges.

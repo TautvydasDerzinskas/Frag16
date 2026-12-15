@@ -9,6 +9,7 @@ import test, { type TestContext } from 'node:test'
 import {
   available,
   bloodPlugin,
+  botsPlugin,
   bundleName,
   catalog,
   gamedata,
@@ -63,6 +64,7 @@ function fakeBundle(t: TestContext): string {
     library('amxmodx'),
     rulesPlugin,
     bloodPlugin,
+    botsPlugin,
     ...catalog.map(p => p.id + '.amxx'),
     moduleFile('csx'),
     'csstats.amxx',
@@ -345,11 +347,11 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   prepare(second, bundle, { ...settings, plugins: ['zombie_plague'] })
   assert.equal(
     list(first),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwelcome.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwelcome.amxx'
   )
   assert.equal(
     list(second),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   )
   const amx = path.join(first, 'cstrike/addons/amxmodx')
   for (const file of [
@@ -360,6 +362,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
     'plugins/votekick.amxx',
     'plugins/nadedrop.amxx',
     'plugins/frag16_admin.amxx',
+    'plugins/frag16_bots.amxx',
     'modules/' + moduleFile('hamsandwich'),
     ...gamedata.map(file => 'data/' + file)
   ]) {
@@ -391,6 +394,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
     'votekick.amxx',
     'nadedrop.amxx',
     'frag16_admin.amxx',
+    'frag16_bots.amxx',
     moduleFile('hamsandwich'),
     ...gamedata
   ]) {
@@ -400,7 +404,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   }
   assert.equal(
     list(first),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   )
   assert.deepEqual(fs.readdirSync(path.join(first, 'cstrike/sound/frag16')).sort(), [...sounds].sort())
   assert.ok(fs.existsSync(path.join(first, 'cstrike/addons/amxmodx/data/lang/ultimate_sounds.txt')))
@@ -409,7 +413,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   fs.writeFileSync(path.join(bundle, 'source/sounds/prepare.wav'), 'test')
   assert.equal(
     list(second),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   )
   const external = temp(t)
   fs.mkdirSync(path.join(external, 'cstrike/addons'), { recursive: true })
@@ -431,6 +435,23 @@ test("every AMX Mod X server runs Frag16 Server's blood plugin, with Fakemeta", 
   ])
   assert.ok(fs.readFileSync(path.join(amx, 'configs/modules.ini'), 'utf8').split('\n').includes('fakemeta'))
   fs.unlinkSync(path.join(bundle, bloodPlugin))
+  assert.throws(() => prepare(root, bundle, none), /missing/)
+})
+
+test("every AMX Mod X server runs Frag16 Server's bot marker plugin", t => {
+  const bundle = fakeBundle(t)
+  const root = temp(t)
+  fakeGame(root)
+  const amx = path.join(root, 'cstrike/addons/amxmodx')
+  const none = { enabled: true, plugins: [] }
+  prepare(root, bundle, none)
+  assert.ok(fs.existsSync(path.join(amx, 'plugins', botsPlugin)))
+  assert.deepEqual(fs.readFileSync(path.join(amx, 'configs/plugins.ini'), 'utf8').trim().split('\n').slice(0, 3), [
+    rulesPlugin,
+    bloodPlugin,
+    botsPlugin
+  ])
+  fs.unlinkSync(path.join(bundle, botsPlugin))
   assert.throws(() => prepare(root, bundle, none), /missing/)
 })
 
@@ -538,7 +559,7 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nengine\nfun')
   assert.equal(
     read('configs/plugins.ini'),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwar3ft.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwar3ft.amxx'
   )
   for (const file of [
     'modules/' + moduleFile('engine'),
@@ -739,7 +760,7 @@ test('CSDM and GunGame are game modes of our own that load the modules they use,
   const amx = path.join(root, 'cstrike/addons/amxmodx')
   const read = (file: string) => fs.readFileSync(path.join(amx, file), 'utf8').trim()
   const required =
-    'frag16_rules.amxx\nfrag16_blood.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   for (const id of ['frag16_csdm', 'frag16_gungame']) {
     for (const name of ['fun', 'fakemeta', 'hamsandwich']) {
       const file = path.join(bundle, moduleFile(name))
@@ -893,7 +914,7 @@ test('Zombie Plague installs its own plugin list, modules, configs and media', t
   // AMX Mod X loads the release's own list after plugins.ini.
   assert.equal(
     read('configs/plugins.ini'),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   )
   assert.equal(fs.readFileSync(path.join(amx, 'configs/plugins-zombie_plague.ini'), 'utf8'), ZOMBIE_LIST)
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nfun')

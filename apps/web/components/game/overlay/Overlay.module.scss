@@ -2806,7 +2806,7 @@ $announce-widest: 290;
   }
 
   .mark,
-  .blankFlag,
+  .hiddenFlag,
   .botIcon,
   .adminShield {
     flex: none;
@@ -2816,6 +2816,20 @@ $announce-widest: 290;
       display: block;
       inline-size: hud(16);
       block-size: hud(16);
+    }
+  }
+
+  .hiddenFlag {
+    display: grid;
+    place-items: center;
+    inline-size: hud(16);
+    block-size: hud(12);
+    color: #a3ad99;
+    opacity: 0.85;
+
+    svg {
+      inline-size: 100%;
+      block-size: 100%;
     }
   }
 

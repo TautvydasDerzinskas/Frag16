@@ -393,6 +393,8 @@ export const rulesPlugin = 'frag16_rules.amxx'
 // Frag16 Server's own plugin that sends blood only to the players who want it (native/plugins/frag16_blood.sma), so a
 // player who turns blood off draws none. Every AMX Mod X server runs it too, outside the catalog, with Fakemeta.
 export const bloodPlugin = 'frag16_blood.amxx'
+// Xash and ReGameDLL know which clients are bots, but don't publish that in userinfo for the web scoreboard.
+export const botsPlugin = 'frag16_bots.amxx'
 const coreModules = ['csx', 'cstrike', 'fakemeta']
 /** The admin plugin's list of the server's maps, under amxmodx/data. */
 export const mapList = 'frag16_maplist.ini'
@@ -462,6 +464,7 @@ export function available(bundle: string | null, plugins: readonly string[] = []
       library('amxmodx'),
       rulesPlugin,
       bloodPlugin,
+      botsPlugin,
       moduleFile('cstrike'),
       moduleFile('fakemeta'),
       ...checked.map(p => p.id + '.amxx'),
@@ -563,6 +566,7 @@ export function prepare(
   for (const name of coreModules) copy(moduleFile(name), 'amxmodx/modules')
   copy(rulesPlugin, 'amxmodx/plugins')
   copy(bloodPlugin, 'amxmodx/plugins')
+  copy(botsPlugin, 'amxmodx/plugins')
   copy('csstats.amxx', 'amxmodx/data')
   copy('statsx.txt', 'amxmodx/data/lang')
   // Replace the folder, so files a newer bundle no longer ships do not linger. Offsets measured for another game
@@ -616,7 +620,7 @@ export function prepare(
   writeAmxxConfig(root, rules, amxx)
   const files = plugins.filter(id => !packs.has(id)).map(id => id + '.amxx')
   for (const file of files) copy(file, 'amxmodx/plugins')
-  write('amxmodx/configs/plugins.ini', [rulesPlugin, bloodPlugin, ...files].join('\n'))
+  write('amxmodx/configs/plugins.ini', [rulesPlugin, bloodPlugin, botsPlugin, ...files].join('\n'))
   write(
     'amxmodx/data/' + mapList,
     ['; Written by Frag16 Server: the maps admins can change to and vote on.', ...maps].join('\n')

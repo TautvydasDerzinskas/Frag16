@@ -13,7 +13,7 @@ import { DEFAULT_SPRAY, Spray } from "./spray";
 
 export type PlaySetup = {
   name: string;
-  /** Public scoreboard flag. Hidden until a player opts in. */
+  /** Public scoreboard flag. Automatic country lookup by default. */
   flag: string;
   spray: Spray;
   crosshair: Crosshair;
@@ -37,7 +37,7 @@ export type PlaySetup = {
 export function defaultSetup(name: string): PlaySetup {
   return {
     name,
-    flag: "hidden",
+    flag: "auto",
     spray: DEFAULT_SPRAY,
     crosshair: DEFAULT_CROSSHAIR,
     profile: "recommended",

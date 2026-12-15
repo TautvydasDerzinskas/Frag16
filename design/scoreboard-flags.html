@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Frag16 · scoreboard flag picker options</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #252b22;
+        --panel: #414b3a;
+        --panel2: #30382a;
+        --edge: #68755e;
+        --shade: #171d15;
+        --white: #f2f4ee;
+        --soft: #c2cbb9;
+        --gold: #d2c35c;
+        --ink: #1e2119;
+        --blue: #8fb6e0;
+        --muted: #9da795;
+        --ui: Tahoma, Verdana, sans-serif;
+      }
+      * { box-sizing: border-box }
+      body { margin: 0; background: var(--bg); color: var(--white); font: 14px/1.5 var(--ui) }
+      h1, h2, p { margin: 0 }
+      .wrap { width: min(1120px, 94%); margin: auto }
+      header { padding: 28px 0 24px; background: linear-gradient(110deg, #3e4837, #2e352a); border-top: 3px solid var(--gold) }
+      .eyebrow { color: var(--gold); font-size: 11px; font-weight: bold; letter-spacing: .13em; text-transform: uppercase }
+      h1 { margin: 8px 0 6px; font: bold clamp(25px, 4vw, 36px)/1.2 Verdana, sans-serif; letter-spacing: -.04em }
+      header p, article > p { max-width: 720px; color: var(--soft) }
+      main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; padding-block: 22px 34px }
+      article { min-width: 0; padding: 16px; background: #30372b; border: 1px solid var(--edge); box-shadow: inset 0 1px #ffffff12, 0 4px 16px #0003 }
+      .option { display: flex; align-items: baseline; gap: 10px; margin-bottom: 5px }
+      .letter { display: grid; flex: none; place-items: center; width: 30px; height: 30px; color: var(--gold); font: bold 16px Verdana, sans-serif; background: var(--panel); border: 1px solid var(--edge) }
+      h2 { font: bold 17px Verdana, sans-serif }
+      .note { min-height: 40px; margin: 0 0 15px; color: var(--soft); font-size: 12px }
+      .caption { margin: 14px 0 6px; color: var(--muted); font-size: 10px; font-weight: bold; letter-spacing: .1em; text-transform: uppercase }
+      .picker { padding: 10px; background: #252b22; border: 1px solid #131711; box-shadow: inset 0 1px #ffffff0d }
+      .label { display: block; margin-bottom: 5px; color: var(--soft); font-size: 11px }
+      .selected, .search { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 37px; padding: 0 10px; color: var(--white); background: var(--panel2); border: 1px solid var(--edge); font: 13px var(--ui); text-align: left }
+      .chevron { margin-left: auto; color: var(--soft) }
+      .search { margin: 8px 0; color: var(--muted); background: #20251e; border-color: #596350 }
+      .group { padding: 6px 5px 3px; color: var(--muted); font-size: 9px; font-weight: bold; letter-spacing: .1em; text-transform: uppercase }
+      .choices { display: grid; gap: 2px }
+      .choice { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 3px 7px; color: var(--white); border: 1px solid transparent }
+      .choice.active { color: #fff; background: #6a6940; border-color: #c1b759 }
+      .choice small { display: block; color: var(--soft); font-size: 10px }
+      .flag { display: grid; flex: none; place-items: center; width: 19px; height: 14px; border-radius: 1px; background: #d7ddce; box-shadow: 0 0 0 1px #ffffff35; font: 15px/1 var(--ui) }
+      .hidden-slash { color: #d6dacd; background: #41483c }
+      .hidden-slash svg { width: 16px; height: 14px }
+      .hidden-neutral { background: repeating-linear-gradient(0deg, #75806a 0 3px, #3e4737 3px 6px); box-shadow: 0 0 0 1px #a5af9a }
+      .region { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 }
+      .region span { padding: 4px 8px; color: var(--soft); background: #343c30; border: 1px solid #596350; font-size: 10px }
+      .region .active { color: var(--ink); background: var(--gold); border-color: #e7dc8d }
+      .country-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; max-height: 142px; overflow: hidden }
+      .country-grid .choice { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+      .sample { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 10px; background: #141810; border: 1px solid #4d5946; color: var(--blue) }
+      .sample b { color: var(--white) }
+      .sample small { margin-left: auto; color: var(--muted); font-size: 10px }
+      .row-flag { width: 19px; height: 14px }
+      .focus { outline: 2px solid #fff; outline-offset: 2px }
+      footer { padding: 15px 0 28px; border-top: 1px solid #525d4d; color: var(--soft); font-size: 12px }
+      footer b { color: var(--white) }
+      @media (max-width: 760px) {
+        main { grid-template-columns: 1fr; }
+        .note { min-height: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="eyebrow">Frag16 · Play setup</div>
+        <h1>Scoreboard flag picker</h1>
+        <p>Two searchable picker directions. Both put flags beside country names, keep Automatic and Hidden easy to find, and show a distinct placeholder in the scoreboard for a hidden flag.</p>
+      </div>
+    </header>
+    <main class="wrap">
+      <article>
+        <div class="option"><span class="letter">A</span><h2>Search-first dropdown</h2></div>
+        <p class="note">A compact control that opens a searchable list. Automatic and Hidden stay pinned above the alphabetized countries; the search narrows names and country codes.</p>
+        <div class="caption">Play setup · open dropdown</div>
+        <div class="picker">
+          <span class="label">Scoreboard flag</span>
+          <div class="selected focus"><span class="flag">🇱🇹</span> Lithuania <span class="chevron">▾</span></div>
+          <div class="search">⌕ <span>Search countries or codes…</span></div>
+          <div class="choices">
+            <div class="choice"><span class="flag">⌖</span><span>Automatic<small>Estimate from your connection</small></span></div>
+            <div class="choice active"><span class="flag hidden-slash"><svg viewBox="0 0 20 14" fill="none" aria-hidden="true"><path d="M3 13V1h12l-2 4 2 4H3" stroke="currentColor" stroke-width="1.5"/><path d="m2 12 15-10" stroke="#f08a72" stroke-width="2"/></svg></span><span>Hidden<small>Don't show a country</small></span></div>
+            <div class="group">Countries</div>
+            <div class="country-grid">
+              <div class="choice"><span class="flag">🇦🇺</span>Australia</div>
+              <div class="choice"><span class="flag">🇧🇷</span>Brazil</div>
+              <div class="choice"><span class="flag">🇨🇦</span>Canada</div>
+              <div class="choice"><span class="flag">🇩🇪</span>Germany</div>
+              <div class="choice"><span class="flag">🇯🇵</span>Japan</div>
+              <div class="choice"><span class="flag">🇱🇹</span>Lithuania</div>
+            </div>
+          </div>
+        </div>
+        <div class="caption">Scoreboard preview · hidden</div>
+        <div class="sample"><span class="flag row-flag hidden-slash"><svg viewBox="0 0 20 14" fill="none" aria-hidden="true"><path d="M3 13V1h12l-2 4 2 4H3" stroke="currentColor" stroke-width="1.5"/><path d="m2 12 15-10" stroke="#f08a72" stroke-width="2"/></svg></span><b>Viper</b><small>Hidden flag</small></div>
+      </article>
+      <article>
+        <div class="option"><span class="letter">B</span><h2>Filter-and-browse panel</h2></div>
+        <p class="note">A wider panel favors scanning: quick region filters work alongside search. The neutral striped flag reads as an intentional placeholder, not a missing image.</p>
+        <div class="caption">Play setup · country browser</div>
+        <div class="picker">
+          <span class="label">Scoreboard flag</span>
+          <div class="selected"><span class="flag hidden-neutral"></span> Hidden <span class="chevron">▾</span></div>
+          <div class="search">⌕ <span>Search country or code…</span></div>
+          <div class="region"><span class="active">All</span><span>Europe</span><span>Americas</span><span>Asia</span><span>Africa</span><span>Oceania</span></div>
+          <div class="choices">
+            <div class="choice"><span class="flag">⌖</span><span>Automatic<small>Estimate from your connection</small></span></div>
+            <div class="choice active"><span class="flag hidden-neutral"></span><span>Hidden<small>Don't show a country</small></span></div>
+            <div class="group">Popular · Europe</div>
+            <div class="country-grid">
+              <div class="choice"><span class="flag">🇫🇷</span>France</div>
+              <div class="choice"><span class="flag">🇩🇪</span>Germany</div>
+              <div class="choice"><span class="flag">🇮🇹</span>Italy</div>
+              <div class="choice"><span class="flag">🇱🇹</span>Lithuania</div>
+              <div class="choice"><span class="flag">🇵🇱</span>Poland</div>
+              <div class="choice"><span class="flag">🇬🇧</span>United Kingdom</div>
+            </div>
+          </div>
+        </div>
+        <div class="caption">Scoreboard preview · hidden</div>
+        <div class="sample"><span class="flag row-flag hidden-neutral"></span><b>Viper</b><small>Hidden flag</small></div>
+      </article>
+    </main>
+    <footer><div class="wrap"><b>Choose A or B.</b> A is denser and quicker to type; B is easier to explore by region. Both use the automatic default and preserve country flags as visible list items.</div></footer>
+  </body>
+</html>

@@ -50,6 +50,13 @@ export const AdminShieldIcon = () => (
   </svg>
 );
 
+export const HiddenFlagIcon = () => (
+  <svg {...svg} viewBox="0 0 20 14">
+    <path d="M3 13V1m1 1h13l-2 3 2 3H4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+    <path d="M5 3h10l-1 2H5zm0 3h11l1 2H5z" fill="currentColor" opacity=".38" />
+  </svg>
+);
+
 export const SkullIcon = () => (
   <svg {...svg}>
     <path

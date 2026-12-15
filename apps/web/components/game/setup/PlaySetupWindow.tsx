@@ -7,7 +7,6 @@
 // a join instead (Frag16's game client, whose profiles hold their setup): Done keeps them, Cancel or Esc doesn't.
 import Link from "next/link";
 import { type Dispatch, type SetStateAction, useId, useRef, useState } from "react";
-import { COUNTRIES } from "@/lib/game/country";
 import { BOB, type Hands, showBob } from "@/lib/game/setup/hands";
 import { SENSITIVITY, showSensitivity, snap } from "@/lib/game/setup/picture";
 import { passwordProblem, type PlayerProfile } from "@/lib/game/setup/profiles";
@@ -16,6 +15,7 @@ import { LogoIcon } from "../../Icons";
 import type { GameServerInfo } from "../GameScreen";
 import { Setting, Slider, Switch } from "./controls";
 import { CrosshairPicker, CrosshairPreview, crosshairSummary } from "./CrosshairPicker";
+import { CountryPicker } from "./CountryPicker";
 import { GraphicsSettings } from "./GraphicsSettings";
 import { reopen, useModal } from "./modal";
 import css from "./PlaySetup.module.scss";
@@ -181,27 +181,11 @@ export function PlaySetupWindow({
             <p id={`${id}-name-hint`} className={nameHint ? `${css.hint} ${css.problem}` : css.hint}>
               {nameHint ?? "Everyone on the server sees this."}
             </p>
-            <label className={css.flagChoice}>
-              Scoreboard flag
-              <select
-                value={setup.flag}
-                aria-describedby={`${id}-flag-hint`}
-                onChange={(e) => {
-                  const flag = e.currentTarget.value;
-                  setSetup((s) => ({ ...s, flag }));
-                }}
-              >
-                <option value="hidden">Hidden</option>
-                <option value="auto">Automatic</option>
-                <optgroup label="Represent a country">
-                  {Array.from(COUNTRIES, ([code, name]) => (
-                    <option key={code} value={code}>
-                      {name}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-            </label>
+            <CountryPicker
+              value={setup.flag}
+              describedBy={`${id}-flag-hint`}
+              onChange={(flag) => setSetup((s) => ({ ...s, flag }))}
+            />
             <p className={css.hint} id={`${id}-flag-hint`}>
               {setup.flag === "auto"
                 ? "Frag16.com estimates your country from your connection and shows its flag to other players."
