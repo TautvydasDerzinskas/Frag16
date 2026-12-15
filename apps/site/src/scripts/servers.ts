@@ -1,7 +1,7 @@
 // The servers page: loads the list, renders the rows the filters let through in the chosen order, keeps the mode and
 // the sort in the address, copies addresses, opens each server's Play menu, and refreshes while the page is visible.
 // Every server field is host-supplied text, so rows are built with textContent only.
-import type { ListedMode, ListedServer, ServerList } from "@frag16/protocol";
+import type { ListedServer, ServerList } from "@frag16/protocol";
 import { mapPicture } from "@frag16/protocol/maps";
 import { nameTile, PICTURES, THUMB } from "../lib/maps";
 import {
@@ -26,6 +26,7 @@ import {
 import { CLIENT_DOWNLOADS, clientLink, webLink } from "../lib/site";
 import css from "../styles/servers.module.scss";
 import { fetchServers } from "./api";
+import { countryFlags } from "./country";
 import { showLive, showLiveError } from "./live";
 
 /** The list is cached for 30 seconds and checked every 3 minutes; a minute between loads is plenty. */
@@ -67,13 +68,6 @@ function symbol(id: string): SVGSVGElement {
   use.setAttribute("href", `#${id}`);
   svg.append(use);
   return svg;
-}
-
-/** A mode's icon in its sunken well. */
-function modeIcon(mode: ListedMode): HTMLSpanElement {
-  const well = element("span", css.well);
-  well.append(symbol(`mode-${mode}`));
-  return well;
 }
 
 let menus = 0;
@@ -170,7 +164,7 @@ function nameTileOf(map: string): HTMLSpanElement {
   return tile;
 }
 
-/** The map's thumbnail: its picture, loaded when the row scrolls near, or its name tile. Always 48 × 30. */
+/** The map's thumbnail: its picture, loaded when the row scrolls near, or its name tile. */
 function thumbnail(map: string): HTMLElement {
   const picture = mapPicture(map, "thumb", PICTURES);
   if (!picture) return nameTileOf(map);
@@ -185,17 +179,19 @@ function thumbnail(map: string): HTMLElement {
   return image;
 }
 
-function row(server: ListedServer, onMenuClosed: () => void): HTMLTableRowElement {
+function row(
+  server: ListedServer,
+  flags: ReturnType<typeof countryFlags>,
+  onMenuClosed: () => void,
+): HTMLTableRowElement {
   const tr = element("tr", isFull(server) ? css.full : undefined);
 
   const name = element("td", css.name);
-  if (server.country) name.append(element("span", css.country, server.country));
-  name.append(document.createTextNode(server.name));
-
-  const mode = element("td", css.mode);
-  const modeLine = element("span");
-  modeLine.append(modeIcon(server.mode), element("span", undefined, MODES[server.mode]));
-  mode.append(modeLine);
+  const identity = element("span", css.identity);
+  const mode = element("span", css.mode);
+  mode.append(symbol(`mode-${server.mode}`), MODES[server.mode]);
+  identity.append(flags.button(server.country), element("strong", undefined, server.name), mode);
+  name.append(identity);
 
   const players = element("td", css.players);
   const wrap = element("span");
@@ -204,7 +200,7 @@ function row(server: ListedServer, onMenuClosed: () => void): HTMLTableRowElemen
   const level = element("i");
   level.style.width = `${fill(server)}%`;
   bar.append(level);
-  wrap.append(bar, document.createTextNode(playersText(server)));
+  wrap.append(playersText(server), bar);
   players.append(wrap);
 
   const map = element("td", css.map);
@@ -215,11 +211,9 @@ function row(server: ListedServer, onMenuClosed: () => void): HTMLTableRowElemen
   const address = element("td", css.address);
   const line = element("span");
   line.append(element("code", undefined, server.address), copyButton(server.address));
-  address.append(line);
+  address.append(line, element("span", css.version, `Version ${server.version}`));
 
-  const version = element("td", css.version, server.version);
-
-  tr.append(name, mode, players, map, address, version, playCell(server, onMenuClosed));
+  tr.append(name, map, address, players, playCell(server, onMenuClosed));
   return tr;
 }
 
@@ -235,11 +229,12 @@ export function start(): void {
   const hideEmpty = document.querySelector<HTMLInputElement>("[data-hide-empty]");
   const hideFull = document.querySelector<HTMLInputElement>("[data-hide-full]");
   const refresh = document.querySelector<HTMLButtonElement>("[data-refresh]");
-  const headers = [...document.querySelectorAll<HTMLTableCellElement>("th[data-column]")];
+  const sortButtons = [...document.querySelectorAll<HTMLButtonElement>("button[data-sort-by]")];
   if (!rows || !message || !updated || !query || !modeSelect || !sortSelect || !hideEmpty || !hideFull || !refresh) {
     return;
   }
 
+  const flags = countryFlags(() => symbol("country-unknown"));
   let list: ServerList | undefined;
   let loading: AbortController | undefined;
   let view: View = readView(location.search);
@@ -267,11 +262,12 @@ export function start(): void {
 
   /** The headers' arrows and aria-sort, and the phone's drop-down, for the current sort. */
   const showSort = () => {
-    for (const th of headers) {
-      const on = th.dataset.column === view.sort.key;
-      if (on) th.setAttribute("aria-sort", view.sort.dir === "asc" ? "ascending" : "descending");
-      else th.removeAttribute("aria-sort");
-      const arrow = th.querySelector(`.${css.arrow}`);
+    document.querySelector("th[aria-sort]")?.removeAttribute("aria-sort");
+    for (const button of sortButtons) {
+      const on = button.dataset.sortBy === view.sort.key;
+      if (on) button.closest("th")?.setAttribute("aria-sort", view.sort.dir === "asc" ? "ascending" : "descending");
+      button.setAttribute("aria-pressed", String(on));
+      const arrow = button.querySelector(`.${css.arrow}`);
       if (arrow) arrow.textContent = on ? (view.sort.dir === "asc" ? "▲" : "▼") : "";
     }
     sortSelect.value = view.sort.key;
@@ -295,7 +291,8 @@ export function start(): void {
     showModes();
     if (!list) return;
     const shown = visible(list.servers, filters(), view.sort);
-    rows.replaceChildren(...shown.map((server) => row(server, afterMenu)));
+    flags.hide();
+    rows.replaceChildren(...shown.map((server) => row(server, flags, afterMenu)));
     if (list.servers.length === 0) say("No servers online right now. Host one, and it shows up here.");
     else if (shown.length === 0) say(`None of the ${count(list.servers.length, "server")} match.`);
     else say("");
@@ -343,9 +340,9 @@ export function start(): void {
     const key = sortSelect.value;
     if (isSortKey(key)) change({ sort: { key, dir: SORTS[key].dir } });
   });
-  for (const th of headers) {
-    th.querySelector("button")?.addEventListener("click", () => {
-      const key = th.dataset.column;
+  for (const button of sortButtons) {
+    button.addEventListener("click", () => {
+      const key = button.dataset.sortBy;
       if (isSortKey(key)) change({ sort: toggleSort(view.sort, key) });
     });
   }

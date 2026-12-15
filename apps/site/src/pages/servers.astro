@@ -8,22 +8,15 @@ import { SORTS, type SortKey } from "../lib/servers";
 import { CLIENT_APPS, XASH_CLIENT } from "../lib/site";
 import css from "../styles/servers.module.scss";
 
-// The columns that sort when their header is clicked (design/server-list-modes.html, A), and the rest.
-const columns: { label: string; sort?: SortKey; className?: string; hidden?: boolean }[] = [
-  { label: "Server", sort: "name" },
-  { label: "Mode", sort: "mode" },
-  { label: "Players", sort: "players" },
-  { label: "Map", sort: "map" },
-  { label: "Address" },
-  { label: "Version", className: css.version },
-  { label: "Play", className: css.play, hidden: true },
-];
+// Server name and mode share a cell and keep separate sort buttons (design/server-row-options.html, B).
+const columns: (SortKey[] | string)[] = [["name", "mode"], ["map"], "Address", ["players"]];
+const headings: Record<SortKey, string> = { name: "Server", mode: "Mode", map: "Map", players: "Players" };
 ---
 
 <Site
-  title="Servers"
+  title="Counter-Strike 1.6 servers to play online"
   section="servers"
-  description="Counter-Strike 1.6 servers hosted with Frag16, checked every few minutes: who's playing, on which map, and the address to join."
+  description="Find a Counter-Strike 1.6 server by map, game mode or player count. Join from your browser or the Frag16 game client."
 >
   <section class="panel" aria-labelledby="servers-title">
     <div class="panel-head">
@@ -55,21 +48,21 @@ const columns: { label: string; sort?: SortKey; className?: string; hidden?: boo
         <thead>
           <tr>
             {
-              columns.map(({ label, sort, className, hidden }) => (
-                <th scope="col" class={className} data-column={sort}>
-                  {sort ? (
-                    <button type="button" class={css.sort} data-sort-by={sort}>
-                      {label}
-                      <span class={css.arrow} aria-hidden="true" />
-                    </button>
-                  ) : hidden ? (
-                    <span class="sr-only">{label}</span>
-                  ) : (
-                    label
-                  )}
+              columns.map((keys) => (
+                <th scope="col">
+                  {typeof keys === "string" ? keys : keys.map((key, index) => (
+                    <>
+                      {index > 0 && <span class={css.separator} aria-hidden="true">/</span>}
+                      <button type="button" class={css.sort} data-sort-by={key}>
+                        {headings[key]}
+                        <span class={css.arrow} aria-hidden="true" />
+                      </button>
+                    </>
+                  ))}
                 </th>
               ))
             }
+            <th scope="col" class={css.play}><span class="sr-only">Play</span></th>
           </tr>
         </thead>
         <tbody data-rows></tbody>
@@ -118,6 +111,13 @@ const columns: { label: string; sort?: SortKey; className?: string; hidden?: boo
   </section>
 
   <span slot="status" data-live>Loading servers…</span>
+  <svg width="0" height="0" class="sr-only" aria-hidden="true">
+    <symbol id="country-unknown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <circle cx="12" cy="12" r="10" />
+      <ellipse cx="12" cy="12" rx="4" ry="10" />
+      <path d="M2 12H22M4 6.5Q12 10 20 6.5M4 17.5Q12 14 20 17.5" />
+    </symbol>
+  </svg>
   <ModeIcons />
   <PlayIcons />
 </Site>

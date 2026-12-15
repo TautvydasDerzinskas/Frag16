@@ -36,9 +36,12 @@ internet can reach you; a small VPS works instead. frag16.com lists IPv4 address
 
 ## Finding a server
 
-[Servers](/servers/) lists the busiest servers first. Click a column's header to sort by it, and again to reverse it;
-on a phone, use **Sort**. **Mode** shows one game mode: Classic, Zombie Plague, Warcraft 3, CSDM or GunGame, which a
-server takes from the game mode it runs ([Plugins and game modes](/docs/plugins/)). A server from a newer release than
+[Servers](/servers/) lists the busiest servers first. Click **Server**, **Mode**, **Map** or **Players** to sort,
+and click again to reverse the order. On a phone, use **Sort**. Hover over a flag, focus it with the keyboard or tap
+it to see where the server is hosted. A globe means the location is unknown.
+
+The badge under the server name shows the [game mode](/docs/plugins/). Use the **Mode** filter to pick Classic,
+Zombie Plague, Warcraft 3, CSDM or GunGame. A server from a newer release than
 the site shows as **Other mode** until the site knows its mode. The page's address keeps the mode and the sort, so you
 can share the list as you see it. Each server shows a small picture of its map: our own renders of the 25 stock maps
 and Frag16's map pack, or the map's name for any other. The same picture fills the play page's loading screen.

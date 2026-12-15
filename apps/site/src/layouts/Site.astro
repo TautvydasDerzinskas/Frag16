@@ -5,6 +5,7 @@ import "../styles/global.scss";
 import Logo from "../components/Logo.astro";
 import festiveScript from "virtual:inline-script/festive";
 import share from "../../../../docs/assets/readme/play.jpg";
+import { jsonLd, searchData } from "../lib/search";
 import { REPO, SPONSOR, TABS, type Section } from "../lib/site";
 import css from "../styles/site.module.scss";
 
@@ -12,11 +13,14 @@ interface Props {
   title?: string;
   description: string;
   section?: Section;
+  noindex?: boolean;
 }
 
-const { title, description, section } = Astro.props;
-const fullTitle = title ? `${title} · Frag16` : "Frag16: your own Counter-Strike 1.6 server, self-hosted";
+const { title, description, section, noindex } = Astro.props;
+const fullTitle = title ? `${title} · Frag16` : "Frag16 · Self-hosted Counter-Strike 1.6 servers";
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const shareUrl = new URL(share.src, Astro.site);
+const shareAlt = "Playing Counter-Strike 1.6 on de_dust2 in Frag16";
 ---
 
 <!doctype html>
@@ -26,16 +30,26 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#3e4637" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Frag16" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={new URL(share.src, Astro.site)} />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={shareUrl} />
+    <meta property="og:image:width" content={String(share.width)} />
+    <meta property="og:image:height" content={String(share.height)} />
+    <meta property="og:image:alt" content={shareAlt} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={shareUrl} />
+    <meta name="twitter:image:alt" content={shareAlt} />
+    {!noindex && <script type="application/ld+json" is:inline set:html={jsonLd(searchData(canonical, title ?? fullTitle))}></script>}
   </head>
   <body>
     <a class={css.skip} href="#main">Skip to the page</a>

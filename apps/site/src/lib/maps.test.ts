@@ -5,9 +5,10 @@ import { describe, expect, it } from "vitest";
 import { PICTURES, THUMB } from "./maps";
 
 describe("map pictures", () => {
-  it("shows the manifest's thumbnail file in the list's 48 × 30, at twice the pixels", () => {
-    expect(THUMB).toEqual({ width: 48, height: 30 });
-    expect(MAP_PICTURE_SIZES.thumb).toEqual({ width: 2 * THUMB.width, height: 2 * THUMB.height });
+  it("fits the larger server list previews without upscaling the source images", () => {
+    expect(THUMB).toEqual({ width: 76, height: 46 });
+    expect(MAP_PICTURE_SIZES.thumb.width).toBeGreaterThanOrEqual(THUMB.width);
+    expect(MAP_PICTURE_SIZES.thumb.height).toBeGreaterThanOrEqual(THUMB.height);
   });
 
   it("serves every thumbnail the manifest lists from public/maps/", () => {

@@ -8,7 +8,7 @@ if (host) {
   dressForToday({
     host,
     focus: host.closest("a") ?? host,
-    icon: document.querySelector<HTMLLinkElement>('link[rel="icon"]'),
+    icon: document.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/svg+xml"]'),
     // The theme draws inline icons at 1em, so the 30 px logo shows at the wordmark's 19 px.
     size: 19,
   });

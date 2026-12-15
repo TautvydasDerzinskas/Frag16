@@ -1,9 +1,9 @@
-// The server browser (design/server-list-modes.html, A): filters, the table with its sortable headers, mode icons and
+// The server browser (design/server-row-options.html, B): filters, the table with its sortable headers, mode icons and
 // map thumbnails, each row's Play menu (design/site-play-downloads.html, 1A), and the rows that become cards on phones.
 @use "@frag16/theme/scss" as *;
 
-$thumb-width: 48px;
-$thumb-height: 30px;
+$thumb-width: 76px;
+$thumb-height: 46px;
 
 .filters {
   display: flex;
@@ -113,49 +113,72 @@ $thumb-height: 30px;
 
   th {
     text-align: left;
-    padding: 6px 10px;
+    padding: 8px 12px;
     background: var(--row);
     border-bottom: 1px solid var(--lo);
     font: bold 12px var(--ui);
     color: var(--muted);
     white-space: nowrap;
 
-    &[aria-sort] {
+    [aria-pressed="true"] {
       color: var(--bright);
     }
   }
 
   td {
-    padding: 7px 10px;
+    padding: 10px 12px;
     border-bottom: 1px solid var(--lo);
     white-space: nowrap;
+  }
+
+  @media (min-width: ($narrow + 1px)) and (max-width: 999px) {
+    th,
+    td {
+      padding-inline: 8px;
+    }
   }
 
   tbody tr:nth-child(even) td {
     background: var(--row);
   }
 
-  tbody tr:hover td {
+  tbody tr:hover td,
+  tbody tr:focus-within td {
     background: var(--row-hover);
   }
 
   @include narrow {
+    display: block;
+
     thead {
       display: none;
     }
 
+    tbody {
+      display: block;
+    }
+
     tbody tr {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) 96px;
       grid-template-areas:
-        "name name"
-        "map mode"
-        "players players"
-        "address version"
-        "play play";
-      gap: 4px 12px;
-      padding: 10px 12px;
+        "name map"
+        "address address"
+        "players play";
+      gap: 12px 4px;
+      align-items: center;
+      padding: 12px;
       border-bottom: 1px solid var(--lo);
+
+      @media (max-width: 366px) {
+        grid-template-areas:
+          "name name"
+          "map map"
+          "address address"
+          "players play";
+        gap: 8px 4px;
+        padding: 10px;
+      }
     }
 
     tbody tr:nth-child(even) {
@@ -164,6 +187,7 @@ $thumb-height: 30px;
 
     tbody tr td,
     tbody tr:nth-child(even) td,
+    tbody tr:focus-within td,
     tbody tr:hover td {
       padding: 0;
       border: 0;
@@ -174,22 +198,79 @@ $thumb-height: 30px;
 
 .name {
   grid-area: name;
-  max-width: 420px;
-  white-space: normal !important;
-  color: var(--bright);
-  font-weight: bold;
+  width: 30%;
+
+  @include narrow {
+    width: auto;
+  }
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+
+  strong {
+    align-self: end;
+    color: var(--bright);
+    font-size: 14px;
+    line-height: 1.28;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  @include narrow {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 5px 8px;
+  }
 }
 
 .country {
-  display: inline-block;
-  min-width: 24px;
-  margin-right: 8px;
-  padding: 0 4px;
-  border: 1px solid currentColor;
-  font: bold 10px/16px var(--ui);
-  text-align: center;
+  display: grid;
+  place-items: center;
+  grid-row: span 2;
+  min-height: 36px;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: help;
+
+  img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    box-shadow: 0 0 0 1px var(--lo);
+  }
+
+  svg {
+    width: 24px;
+    height: 24px;
+    color: var(--text-2);
+  }
+}
+
+.tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: calc(100vw - 16px);
+  padding: 8px 11px;
+  color: var(--bright);
+  background: var(--console);
+  border: 1px solid var(--hi);
+  box-shadow: var(--drop-soft);
+  font: 13px var(--ui);
+  pointer-events: none;
+
+  strong {
+    color: var(--accent-text);
+  }
+}
+
+.separator {
+  margin-inline: 8px;
   color: var(--muted);
-  vertical-align: 1px;
+  font-weight: normal;
 }
 
 // A header that sorts: the whole label is the button, with the direction beside it.
@@ -215,54 +296,48 @@ $thumb-height: 30px;
 }
 
 .mode {
-  grid-area: mode;
-  color: var(--text-2);
-
-  > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-  }
-
-  @include narrow {
-    justify-self: end;
-    align-self: center;
-  }
-}
-
-// A mode's icon in a sunken well, like the game's check boxes.
-.well {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 22px;
-  height: 22px;
+  grid-column: 2;
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  padding: 1px 6px 1px 3px;
   background: var(--bg);
+  color: var(--text-2);
+  font-size: 12px;
   @include sunken;
 
   svg {
-    display: block;
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
   }
 }
 
 .players {
   grid-area: players;
+  font-variant-numeric: tabular-nums;
 
-  span {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+  @media (min-width: ($narrow + 1px)) {
+    width: 14%;
+  }
+
+  > span {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
   }
 }
 
 .bar {
-  display: inline-block;
-  width: 64px;
+  width: min(100%, 121px);
   height: 9px;
   background: var(--bg);
   @include sunken;
+
+  @include narrow {
+    width: min(100%, 155px);
+  }
 
   i {
     display: block;
@@ -279,10 +354,34 @@ $thumb-height: 30px;
   grid-area: map;
   font: 13px var(--mono);
 
+  @media (min-width: ($narrow + 1px)) {
+    width: 22%;
+
+    // Keep common map names on one line even beside a long server name or version.
+    > span > span:last-child {
+      min-width: 11ch;
+    }
+  }
+
   > span {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+
+    > span:last-child {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  @media (min-width: 367px) and (max-width: $narrow) {
+    font-size: 12px;
+    text-align: center;
+
+    > span {
+      flex-direction: column;
+      gap: 3px;
+    }
   }
 }
 
@@ -348,8 +447,8 @@ $thumb-height: 30px;
 .address {
   grid-area: address;
 
-  span {
-    display: inline-flex;
+  > span:first-child {
+    display: flex;
     align-items: center;
     gap: 8px;
   }
@@ -361,19 +460,29 @@ $thumb-height: 30px;
     font-size: 13px;
     user-select: all;
   }
-}
-
-.version {
-  grid-area: version;
-  color: var(--muted);
 
   @include narrow {
-    align-self: center;
-    justify-self: end;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 8px;
   }
 }
 
-// Play ▾ ends each row, and each phone card at its full width.
+.version {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  @include narrow {
+    margin-top: 0;
+  }
+}
+
 .play {
   grid-area: play;
   width: 1%;
@@ -381,11 +490,12 @@ $thumb-height: 30px;
 
   @include narrow {
     width: auto;
-    padding-top: 4px !important;
   }
 }
 
-.playButton {
+.play .playButton {
+  min-height: 34px;
+
   svg {
     width: 11px;
     height: 11px;
@@ -399,6 +509,7 @@ $thumb-height: 30px;
 
   @include narrow {
     width: 100%;
+    min-height: 38px;
     justify-content: center;
   }
 }

@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frag16 · Server list options</title>
+<!-- Standalone comparison using the site theme, mode symbols and map thumbnails.
+     Flag SVGs from flag-icons 7.8.0, https://github.com/lipis/flag-icons
+The MIT License (MIT)
+
+Copyright (c) 2013 Panayiotis Lipiridis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<style>
+:root {
+  --bg: #3e4637;
+  --panel: #4c5844;
+  --panel-2: #56624e;
+  --row: #46503f;
+  --row-hover: #52604a;
+  --hi: #8c9a80;
+  --lo: #292e24;
+  --inner-hi: #6b7a60;
+  --text: #e2e8db;
+  --bright: #fff;
+  --text-2: #cbd3c1;
+  --muted: #a3ad99;
+  --dim: #7f8877;
+  --accent: #c4b550;
+  --accent-text: #d2c35c;
+  --on-accent: #1e2119;
+  --sel: #958831;
+  --sel-text: #f6f0cc;
+  --good: #a9c76c;
+  --good-bg: #46553a;
+  --good-text: #e6f3cf;
+  --warn: #dca44c;
+  --bad: #d4623f;
+  --bad-bg: #5a3a2c;
+  --bad-text: #ffd9cc;
+  --team-t: #e0a35f;
+  --team-ct: #8fb6e0;
+  --zombie: #8edb5a;
+  --human: #8fb6e0;
+  --nemesis: #ef5b43;
+  --survivor: #e8c35a;
+  --war3: #b79cf0;
+  --console: #20251c;
+  --console-text: #c9d2bf;
+  --engine-bg: #000;
+  --ui: Tahoma, Verdana, "DejaVu Sans", "Segoe UI", sans-serif;
+  --title: Verdana, Tahoma, sans-serif;
+  --mono: "Courier New", var(--font-courier-prime, Courier), monospace;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3ad99' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --bar: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 8px);
+  --bar-full: repeating-linear-gradient(90deg, var(--warn) 0 6px, transparent 6px 8px);
+  --drop: 3px 3px 0 rgb(0 0 0 / 30%);
+  --drop-soft: 3px 3px 0 rgb(0 0 0 / 25%);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--bg);
+  font: 14px/1.45 var(--ui);
+}
+
+main {
+  max-width: 1248px;
+  padding: 24px;
+  margin: auto;
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+header, .intro, .servers, .mode, .map, .count, .connect, .play, .switch, .intro h2, .brand {
+  display: flex;
+  align-items: center;
+}
+
+header {
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--inner-hi);
+  box-shadow: inset 0 -1px var(--lo);
+  flex-wrap: wrap;
+}
+
+.brand {
+  gap: 8px;
+  color: white;
+  font: bold 18px var(--title);
+  letter-spacing: 0.02em;
+}
+
+.brand em {
+  color: var(--accent-text);
+  font-style: normal;
+}
+
+.brand svg {
+  width: 32px;
+  height: 32px;
+}
+
+h1 {
+  color: white;
+  font: bold 22px var(--title);
+  border-left: 1px solid var(--inner-hi);
+  padding-left: 18px;
+}
+
+.switch {
+  margin-left: auto;
+  background: var(--bg);
+  border: 1px solid;
+  border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+}
+
+.switch label {
+  padding: 8px 15px;
+  cursor: pointer;
+  font: bold 13px var(--ui);
+  position: relative;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.switch label:has(:checked) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.switch label:has(:focus-visible), .flag:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+}
+
+.instructions {
+  color: var(--text-2);
+  margin: 14px 0 0;
+}
+
+.options {
+  display: grid;
+  gap: 26px;
+  margin-top: 22px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+section {
+  container-type: inline-size;
+}
+
+.intro {
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+h2 {
+  font: bold 17px var(--title);
+  color: white;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+h2 b {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: bold 16px var(--title);
+}
+
+.intro p {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid;
+  border-color: var(--hi) var(--lo) var(--lo) var(--hi);
+  box-shadow: var(--drop-soft);
+}
+
+.row, .head {
+  display: grid;
+  align-items: center;
+  padding: 7px 12px;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(145px, 0.55fr) minmax(215px, 0.75fr) 68px 177px 82px;
+  font-size: 13.5px;
+}
+
+.head {
+  background: var(--row);
+  color: var(--text-2);
+  font: bold 12px var(--ui);
+  padding-block: 8px;
+}
+
+.head span:last-child {
+  color: white;
+}
+
+.head em {
+  font: 10px var(--ui);
+  color: var(--accent-text);
+}
+
+.head i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--muted);
+  margin: 0 6px;
+}
+
+.row {
+  border-top: 1px solid var(--lo);
+}
+
+.row:nth-child(odd) {
+  background: var(--row);
+}
+
+.row:hover, .row:focus-within {
+  background: var(--row-hover);
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 1px 9px;
+}
+
+.name {
+  color: white;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  line-height: 1.28;
+}
+
+.flag {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 24px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: help;
+  touch-action: manipulation;
+}
+
+.flag img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  box-shadow: 0 0 0 1px var(--lo);
+}
+
+.globe {
+  color: var(--text-2);
+  width: 80%;
+  max-height: 24px;
+}
+
+.tip {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 6px);
+  left: -5px;
+  padding: 8px 11px;
+  background: var(--console);
+  color: white;
+  box-shadow: var(--drop-soft);
+  border: 1px solid var(--hi);
+  font: 13px var(--ui);
+  width: max-content;
+  max-width: min(275px, 85cqw);
+  text-align: left;
+  pointer-events: none;
+}
+
+.tip::after {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 100%;
+  border: 5px solid transparent;
+  border-top-color: var(--console);
+}
+
+.tip strong {
+  color: var(--accent-text);
+}
+
+.mode {
+  grid-column: 1/-1;
+  color: var(--text-2);
+  font-size: 12px;
+  gap: 9px;
+}
+
+.mode svg {
+  width: 24px;
+  height: 16px;
+}
+
+.map, .count, .connect {
+  gap: 8px;
+}
+
+.map, .connect code {
+  font: 13px var(--mono);
+  white-space: nowrap;
+}
+
+.map img {
+  width: 48px;
+  height: 30px;
+  object-fit: cover;
+  border: 1px solid;
+  border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+}
+
+.connect code {
+  user-select: all;
+}
+
+.copy, .play {
+  padding: 2px 10px;
+  font: bold 12px/20px var(--ui);
+  border: 1px solid;
+  border-color: var(--hi) var(--lo) var(--lo) var(--hi);
+  background: var(--panel);
+  text-align: center;
+  min-height: 26px;
+}
+
+.version {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  width: 64px;
+  height: 9px;
+  background: var(--bg);
+  border: 1px solid;
+  border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--bar);
+  width: var(--fill);
+}
+
+.play {
+  gap: 7px;
+  justify-content: center;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: #e1d998 #6b6129 #6b6129 #e1d998;
+}
+
+.play svg {
+  width: 11px;
+  height: 11px;
+}
+
+.play small {
+  font-size: 9px;
+}
+
+.b .head, .b .row {
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 0.75fr) minmax(221px, 0.85fr) 131px 82px;
+}
+.b .row {
+  padding-block: 10px;
+  grid-template-areas: "server map address players play" "server map version players play";
+  row-gap: 2px;
+}
+.b .identity {
+  grid-area: server;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 4px 12px;
+}
+.b .flag {
+  grid-row: span 2;
+  height: 36px;
+}
+.b .mode {
+  grid-column: 2;
+  gap: 5px;
+  background: var(--bg);
+  width: fit-content;
+  padding: 1px 6px 1px 3px;
+  border: 1px solid;
+  border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+}
+.b .mode svg {
+  width: 15px;
+  height: 15px;
+}
+.b .name {
+  font-size: 14px;
+}
+.b .map {
+  grid-area: map;
+  gap: 10px;
+}
+.b .map img {
+  width: 76px;
+  height: 46px;
+}
+.b .connect {
+  grid-area: address;
+  align-self: end;
+}
+.b .version {
+  grid-area: version;
+  align-self: start;
+  font-size: 12px;
+}
+.b .version:before {
+  content: "Version ";
+}
+.b .count {
+  grid-area: players;
+  flex-direction: column-reverse;
+  align-items: start;
+  gap: 5px;
+}
+.b .meter {
+  width: 121px;
+}
+.b .play {
+  grid-area: play;
+  min-height: 34px;
+}
+
+main:has(#phone:checked) .options {
+  grid-template-columns: repeat(auto-fit, minmax(min(390px, 100%), 390px));
+  justify-content: center;
+  gap: 32px;
+}
+
+@container (max-width:930px) {
+  .intro {
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
+  }
+  .intro p {
+    min-height: 38px;
+  }
+  .head {
+    display: none;
+  }
+  .panel .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "server server" "map version" "address address" "players play";
+    padding: 12px;
+    gap: 9px 10px;
+  }
+  .row:first-of-type {
+    border: 0;
+  }
+  .identity {
+    grid-area: server;
+  }
+  .flag {
+    min-height: 28px;
+  }
+  .map {
+    grid-area: map;
+  }
+  .connect {
+    grid-area: address;
+  }
+  .version {
+    grid-area: version;
+    justify-self: end;
+  }
+  .version:before {
+    content: "Version ";
+  }
+  .count {
+    grid-area: players;
+    flex-wrap: wrap;
+  }
+  .play {
+    grid-area: play;
+    min-height: 38px;
+    min-width: 94px;
+  }
+  .copy {
+    min-height: 31px;
+    display: grid;
+    place-items: center;
+  }
+  .b .panel .row {
+    grid-template-areas: "server map" "address version" "players play";
+    grid-template-columns: minmax(0, 1fr) 96px;
+    gap: 12px 4px;
+  }
+  .b .map {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .b .identity {
+    gap: 5px 8px;
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .b .name {
+    align-self: end;
+  }
+  .b .mode {
+    align-self: start;
+  }
+  .b .version {
+    align-self: center;
+    justify-self: center;
+  }
+  .b .meter {
+    width: min(155px, 100%);
+  }
+  .b .play {
+    min-height: 38px;
+  }
+}
+@container (max-width:345px) {
+  .panel .row, .b .panel .row {
+    padding: 10px;
+    grid-template-areas: "server server" "map version" "address address" "players play";
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .b .map {
+    flex-direction: row;
+    gap: 7px;
+  }
+  .b .map img {
+    width: 50px;
+    height: 31px;
+  }
+  .a .meter {
+    width: 42px;
+  }
+  .connect code, .map {
+    font-size: 12px;
+  }
+  .version, .b .version {
+    font-size: 11px;
+  }
+}
+@media (max-width: 980px) {
+  main {
+    padding: 16px;
+  }
+  header {
+    gap: 10px;
+  }
+  h1 {
+    font-size: 18px;
+  }
+}
+@media (max-width: 650px) {
+  main {
+    padding: 14px 10px;
+  }
+  .switch {
+    display: none;
+  }
+  h1 {
+    padding-left: 12px;
+    font-size: 16px;
+  }
+  .brand {
+    font-size: 15px;
+    gap: 4px;
+  }
+  .brand svg {
+    width: 25px;
+    height: 25px;
+  }
+  .instructions {
+    font-size: 13px;
+  }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" class="sr-only" aria-hidden="true">
+  <symbol id="mode-classic" viewBox="0 0 16 16">
+    <path fill="var(--team-t)" d="M8 1.5H2.5v6.2c0 3.1 2.2 5.4 5.5 6.8z"></path>
+    <path fill="var(--team-ct)" d="M8 1.5h5.5v6.2c0 3.1-2.2 5.4-5.5 6.8z"></path>
+    <path fill="var(--on-accent)" opacity=".45" d="M7.6 1.5h.8v13h-.8z"></path>
+  </symbol>
+  <symbol id="mode-zombie" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <path fill="var(--zombie)" d="M3 4h2v5H3zM6 2h2v7H6zM9 3h2v6H9zM12 6h2v2h-1v2h-1zM3 8h9v3H3zM5 11h6v2H5z"></path>
+    <path fill="var(--on-accent)" opacity=".3" d="M3 8h1v3H3zM6 8h1v1H6zM9 8h1v1H9z"></path>
+    <path fill="var(--team-t)" opacity=".55" d="M1 13h14v2H1z"></path>
+  </symbol>
+  <symbol id="mode-war3" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <path fill="var(--war3)" d="M7 1h2v1h1v8H6V2h1zM3 10h10v2H3zM7 12h2v2H7zM6 14h4v1H6z"></path>
+    <path fill="var(--bright)" opacity=".6" d="M8 2h1v8H8z"></path>
+    <path fill="var(--on-accent)" opacity=".3" d="M3 11h10v1H3z"></path>
+    <path fill="var(--accent-text)" d="M13 1h1v1h-1zM12 2h3v1h-3zM13 3h1v1h-1z"></path>
+  </symbol>
+  <!-- CSDM: a red sight, for deathmatch. -->
+  <symbol id="mode-csdm" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <path
+      fill="var(--bad)"
+      d="M5 1h6v1H5zM3 2h2v1H3zM11 2h2v1h-2zM2 3h1v2H2zM13 3h1v2h-1zM1 5h1v6H1zM14 5h1v6h-1zM2 11h1v2H2zM13 11h1v2h-1zM3 13h2v1H3zM11 13h2v1h-2zM5 14h6v1H5z"
+    ></path>
+    <path fill="var(--text-2)" d="M7 3h2v3H7zM7 10h2v3H7zM3 7h3v2H3zM10 7h3v2h-3z"></path>
+    <path fill="var(--bright)" d="M7 7h2v2H7z"></path>
+  </symbol>
+  <!-- GunGame: a staircase of levels with the gold one on top. -->
+  <symbol id="mode-gungame" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <path fill="var(--good)" d="M1 12h4v3H1zM5 9h4v6H5zM9 6h3v9H9z"></path>
+    <path fill="var(--on-accent)" opacity=".3" d="M1 14h11v1H1z"></path>
+    <path fill="var(--accent-text)" d="M12 3h3v12h-3z"></path>
+    <path fill="var(--bright)" opacity=".6" d="M12 3h3v1h-3z"></path>
+  </symbol>
+  <symbol id="mode-unknown" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <path fill="none" stroke="var(--dim)" stroke-dasharray="2 2" d="M1.5 1.5h13v13h-13z"></path>
+    <path fill="var(--text-2)" d="M6 3h4v1H6zM5 4h1v2H5zM10 4h1v3h-1zM9 7h1v1H9zM7 8h2v2H7zM7 11h2v2H7z"></path>
+  </symbol>
+</svg>
+<svg width="0" height="0" class="sr-only" aria-hidden="true">
+  <symbol id="play-go" viewBox="0 0 16 16">
+    <path fill="currentColor" d="M4 2.5l9 5.5-9 5.5z"></path>
+  </symbol>
+  <symbol id="play-web" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+      <rect x="2.5" y="4" width="19" height="16" rx="1.5"></rect>
+      <path d="M2.5 8.5h19"></path>
+    </g>
+    <path fill="currentColor" d="M10 11.5l5 2.75-5 2.75z"></path>
+  </symbol>
+  <symbol id="play-client" viewBox="0 0 128 128">
+    <g fill="none" stroke="currentColor" stroke-width="10">
+      <circle cx="64" cy="64" r="46"></circle>
+      <path d="M64 4v24M64 100v24M4 64h24M100 64h24"></path>
+    </g>
+    <path fill="currentColor" d="M46 42H57V86H46V54H39V49Z"></path>
+    <path fill="currentColor" fill-rule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z"></path>
+  </symbol>
+</svg>
+<main>
+<header>
+  <div class="brand"><svg viewBox="0 0 128 128" width="32" height="32" aria-hidden="true">
+  <g fill="none" stroke="var(--accent)" stroke-width="8">
+    <circle cx="64" cy="64" r="46"></circle>
+    <path d="M64 4v24M64 100v24M4 64h24M100 64h24"></path>
+  </g>
+  <g fill="var(--bright)">
+    <path d="M46 42H57V86H46V54H39V49Z"></path>
+    <path fill-rule="evenodd" d="M90 42H70L64 48V80L70 86H84L90 80V64L84 58H73V51H90ZM73 67H81V77H73Z"></path>
+  </g>
+</svg><span>FRAG<em>16</em></span></div>
+  <h1>Server list options</h1>
+  <div class="switch" role="radiogroup" aria-label="Preview width">
+    <label><input type="radio" name="width" checked>Desktop</label>
+    <label><input type="radio" name="width" id="phone">Phone</label>
+  </div>
+</header>
+<p class="instructions">Hover, tap or focus a flag to see where the server is hosted. The globe marks an unknown location.</p>
+<div class="options">
+<section class="a">
+  <div class="intro"><h2><b>A</b>Compact rows</h2><p>The mode icon lines up with the flag. Each detail keeps its own column.</p></div>
+  <div class="panel">
+  <div class="head"><span>Server <i>/</i> Mode</span><span>Map</span><span>Address</span><span>Version</span><span>Players <em>▼</em></span></div>
+  <div class="row">
+    <div class="identity">
+      <button type="button" class="flag" aria-label="This server is hosted in Poland."><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLXBsIiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPGcgZmlsbC1ydWxlPSJldmVub2RkIj4KICAgIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0wIDBoNjQwdjI0MEgweiIvPgogICAgPHBhdGggZmlsbD0iI2RjMTQzYyIgZD0iTTAgMjQwaDY0MHYyNDBIMHoiLz4KICA8L2c+Cjwvc3ZnPgo="><span hidden class="tip" role="tooltip">This server is hosted in <strong>Poland</strong>.</span></button>
+      <span class="name">Warsaw Night Shift</span>
+      <span class="mode"><svg aria-hidden="true"><use href="#mode-classic"></use></svg>Classic</span>
+    </div>
+    <div class="map"><img alt="" src="data:image/jpeg;base64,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">de_dust2</div>
+    <div class="connect"><code>192.0.2.16:27015</code><span class="copy">Copy</span></div>
+    <span class="version">1.24.0</span>
+    <div class="count"><span class="meter" aria-hidden="true"><i style="--fill:75%"></i></span>24 / 32</div>
+    <span class="play"><svg aria-hidden="true"><use href="#play-go"></use></svg>Play <small>▾</small></span>
+  </div>
+  <div class="row">
+    <div class="identity">
+      <button type="button" class="flag" aria-label="This server is hosted in Lithuania."><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLWx0IiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2Utd2lkdGg9IjFwdCIgdHJhbnNmb3JtPSJzY2FsZSguNjQxNDMgLjk2NzczKSI+CiAgICA8cmVjdCB3aWR0aD0iMTA2MyIgaGVpZ2h0PSI3MDguNyIgZmlsbD0iIzAwNmE0NCIgcng9IjAiIHJ5PSIwIiB0cmFuc2Zvcm09InNjYWxlKC45Mzg2NSAuNjk2ODYpIi8+CiAgICA8cmVjdCB3aWR0aD0iMTA2MyIgaGVpZ2h0PSIyMzYuMiIgeT0iNDc1LjYiIGZpbGw9IiNjMTI3MmQiIHJ4PSIwIiByeT0iMCIgdHJhbnNmb3JtPSJzY2FsZSguOTM4NjUgLjY5Njg2KSIvPgogICAgPHBhdGggZmlsbD0iI2ZkYjkxMyIgZD0iTTAgMGg5OTcuOHYxNjQuNkgweiIvPgogIDwvZz4KPC9zdmc+Cg=="><span hidden class="tip" role="tooltip">This server is hosted in <strong>Lithuania</strong>.</span></button>
+      <span class="name">Baltic Outbreak</span>
+      <span class="mode"><svg aria-hidden="true"><use href="#mode-zombie"></use></svg>Zombie Plague</span>
+    </div>
+    <div class="map"><img alt="" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDIBCQkJDAsMGA0NGDIhHCEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMv/AABEIADwAYAMBIgACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/APIaKKfHG80ixxqXdjhVHUmoEdN4E8KP4q14QSQTPYRAtcvE4UpkHbyQepHoa9Qh+Gng/S/Ntr6y1G5kkKlHkdv3Y6YBQKPzFVPghpGp2Y1PULjz4bQsIFgZSAzjBLEdeBgD/ePpXbNrN5eeKJY4MSaZEQkhUBvm2579PrXBWqy52k9DqowTWqPHdd+GclhdSwWN2LmTIYArsWNTk7e5JxiuL1LSbvSZvKu0RX9FcN79jx1r3bWdNQSS3luxu7d9xd1lOVOTnJGQfr2wc15lqfg6e8vZrpL1cSMWPmqRt9s55x9K0pVm/iZVWgrXgjiKK6o+BL/+G7tT/wB9n+SmsO90i+sLgQzwNuZtqFRkOfQe/t1roU4vZnNKnOO6KNFSzW09ucTwyRH0dCv86iqyAooooEFaWgf8h6yz/wA9Qaza2vDfh3UPEd9JBYfK0KeY8hBwg6DJA4qZWs7lQvzKx7boXiQ2GkXlmFld2XfEPvEDgN/MU/YYNOtkt7i6WcuZblhNw7EEbSvfAPA7Y/GvP30rxP4a09dV1B7Se23eVCRtY7uufug44/Sp4vijci0H9p2xvJ+QPKxGPbnBrz5UpP4NT0FUhvLQ7IR/YtO+wRIjtcspkVD6tyTk+gFUpNFvPPaOOONWCbv3TYz2yPmrzO/8Yazd6wl/DGbfaAI41GenvjJzk16R4f1+61Pw9Hqd6vkPJKYoT6hfvN06ZOPqD6U5U6kLMcKsHoh+m6TLqeoraRq/mYLEzOMAAgZ4U+tPj0Sx/wCEjv47uQwrpm2RA21g7EHaRjvjnGeCRxV/xEk9/oF3bWkCR3dwuwy78Ap3H4+tZ2n6Q+ni303TbbzyT5koln2tJgc4Y554AGalN2u9CpvWy2Ojt7OSSxjnfTWullXJRmCkYB/D2rK1Xwnp0pV/7Fs5C7r8mwAqpPOWAz0zzV1PGkZ1iezRXtLWBFQMzKFJGeQCMkeh+nStSbX5BbG7juxNA6NEoUBcMOd2cHPoegqOeSYrXV7XOKk+Geg3+vJZ29hJFblN0skVwdyH6NkY6fnXI/EvwTongz7FHYXt3LdXJZzDOVbZGOM5AHU9Poa9j0CO5P8ApClkaY8uQMY6mvA/iFrzeIfGN5ceaJYom8iFgMAop4IHbPJ/Gt8POc5avY58RGMdkctXtHgfTIdD8H/aC00ep3p3vnAUJ/CD3PHP415v4N0ZNa8QxRzrmztwbi5z08te34nC/jXsms3d1rOn2piy0soKgtwFAJGfpWuIn9knDwv7xJoG/VLOS4V7dJuYyJpjtbGMHAzj34rifi6kOnXmmWi29p5rRtLKUUFjyAMt1xweteh6TpstvapDcQwFEUbGHDE+pq3qkdlqQc6l4ds73y0YiR0RnYAcAZGck5A5rjp1kp3OqpTk42R8/aOZdU1W0sLWIo0rqhkAz5QJwX7dBzXpOpKl1Z2ulad9wRrBHt67V+8x9DnJPuaPhj4WuLXUdV1HWrU6as+YYYXGwHdy23P8IBAHbn2r1LS9C03SbQx2tujAkjzJAGZskk5Pcc1tXrJSsuhhT0XvHn11ZavDpn2PSYbaQeWUZrp5Nynn7pHT8fpVnR4ri00OEX9v52oM5RtsjN5YHTJXGSck1pXq2eqaxLDay8RtnKbgpXA3bSD1z+FVbvUbSxFyBdmN4CokDkqqlumWOB6VmmpaLc3tbV7FbUfDHhnxBfSyXcJW+bAkaO5kRuAAOCSBgAcY9KZJawm40zw/bRNBZ26Bdr5yyAnJ5AzuOSeOa1tJs72eKS8/tCGKEn5SUEhlPc7s9O1b9loG2/N1NNFLkY+Tg1Dm/hC0Fqc38S/EtroXgl7KxkWO4ul8mNUOCqDGT+WB+Jr5xJJOT1rs/ib4lj8ReKnWzl36dZILe3IPDY+834nPPoBXF16FCnyQ9Tz6kry0Ow8JeI7LRNOni+03dlfSzq5uoFDAoqkBCOuMsxOOvFdhH8Qbgx4tte02XjkT2zwbvrksM/hXj9FOdCMndlRrSirI9dtPjRGgHnaMo/vYYv8AlkjFXx8TPDt+VQy3Vk8hUtK6bwoU5A4Hqf0rxOioeEp9NCliZ9dT6GF3pHiCWOXTdfhW4Qg7kJzgdihzx+FX5bjaJYRLk8ruAxn+VfNisyMGVirDoQcEVfXXtWQAf2jcsB0DyFgPzqPq0ujNFiV1R63feINP8LTxm+lkae4UkGDnaBj+f9K4nxt4vh1y1t7SydzEWMsxZcZbsP5n8q5K9v7rUZ/Ou5mmkChdzenpVatadBRfM9zOpXck4rY3bDxJqCW8FjPqFx9it1YQQByEUk55A69zzUmreKNTuQkCX06Rxkn93KRuz9P5Vz1Faezje9jP2kuWwUUUVZmf/9k=">zm_dust2</div>
+    <div class="connect"><code>198.51.100.27:27015</code><span class="copy">Copy</span></div>
+    <span class="version">1.24.0</span>
+    <div class="count"><span class="meter" aria-hidden="true"><i style="--fill:67%"></i></span>12 + 4 bots / 24</div>
+    <span class="play"><svg aria-hidden="true"><use href="#play-go"></use></svg>Play <small>▾</small></span>
+  </div>
+  <div class="row">
+    <div class="identity">
+      <button type="button" class="flag" aria-label="This server is hosted in Japan."><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLWpwIiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPGRlZnM+CiAgICA8Y2xpcFBhdGggaWQ9ImpwLWEiPgogICAgICA8cGF0aCBmaWxsLW9wYWNpdHk9Ii43IiBkPSJNLTg4IDMyaDY0MHY0ODBILTg4eiIvPgogICAgPC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2Utd2lkdGg9IjFwdCIgY2xpcC1wYXRoPSJ1cmwoI2pwLWEpIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4OCAtMzIpIj4KICAgIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0tMTI4IDMyaDcyMHY0ODBoLTcyMHoiLz4KICAgIDxjaXJjbGUgY3g9IjUyMy4xIiBjeT0iMzQ0LjEiIHI9IjE5NC45IiBmaWxsPSIjYmMwMDJkIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTY4LjQgOC42KXNjYWxlKC43NjU1NCkiLz4KICA8L2c+Cjwvc3ZnPgo="><span hidden class="tip" role="tooltip">This server is hosted in <strong>Japan</strong>.</span></button>
+      <span class="name">Tokyo After Hours</span>
+      <span class="mode"><svg aria-hidden="true"><use href="#mode-war3"></use></svg>Warcraft 3</span>
+    </div>
+    <div class="map"><img alt="" src="data:image/jpeg;base64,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">de_inferno</div>
+    <div class="connect"><code>203.0.113.8:27015</code><span class="copy">Copy</span></div>
+    <span class="version">1.24.0</span>
+    <div class="count"><span class="meter" aria-hidden="true"><i style="--fill:30%"></i></span>6 / 20</div>
+    <span class="play"><svg aria-hidden="true"><use href="#play-go"></use></svg>Play <small>▾</small></span>
+  </div>
+  <div class="row">
+    <div class="identity">
+      <button type="button" class="flag" aria-label="Hosting country unknown"><svg class="globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12H22M4 6.5Q12 10 20 6.5M4 17.5Q12 14 20 17.5"/></svg><span hidden class="tip" role="tooltip">Hosting country unknown</span></button>
+      <span class="name">Old School Arena</span>
+      <span class="mode"><svg aria-hidden="true"><use href="#mode-csdm"></use></svg>CSDM</span>
+    </div>
+    <div class="map"><img alt="" src="data:image/jpeg;base64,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">cs_office</div>
+    <div class="connect"><code>192.0.2.81:27015</code><span class="copy">Copy</span></div>
+    <span class="version">1.24.0</span>
+    <div class="count"><span class="meter" aria-hidden="true"><i style="--fill:50%"></i></span>2 + 6 bots / 16</div>
+    <span class="play"><svg aria-hidden="true"><use href="#play-go"></use></svg>Play <small>▾</small></span>
+  </div>
+  </div>
+</section>
+<section class="b">
+  <div class="intro"><h2><b>B</b>Larger map previews</h2><p>The flag spans both lines. Stacking the version under the address makes room for a larger map.</p></div>
+  <div class="panel">
+  <div class="head"><span>Server <i>/</i> Mode</span><span>Map</span><span>Address</span><span>Players <em>▼</em></span></div>
+  <div class="row">
+    <div class="identity">
+      <button type="button" class="flag" aria-label="This server is hosted in Poland."><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLXBsIiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPGcgZmlsbC1ydWxlPSJldmVub2RkIj4KICAgIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0wIDBoNjQwdjI0MEgweiIvPgogICAgPHBhdGggZmlsbD0iI2RjMTQzYyIgZD0iTTAgMjQwaDY0MHYyNDBIMHoiLz4KICA8L2c+Cjwvc3ZnPgo="><span hidden class="tip" role="tooltip">This server is hosted in <strong>Poland</strong>.</span></button>
+      <span class="name">Warsaw Night Shift</span>
+      <span class="mode"><svg aria-hidden="true"><use href="#mode-classic"></use></svg>Classic</span>
+    </div>
+    <div class="map"><img alt="" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDIBCQkJDAsMGA0NGDIhHCEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMv/AABEIADwAYAMBIgACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/APIamSIBPNlyE7Du30/xqGtvSNInnW31F47ee1WbY0MkvLAcnIByB+VZSaSuwirvQk07QotS0qe+a5htvLcIqB9zOe/y9QPcn6ZqldaJd20byrsmiT7zxtnb9R1rvtO0qFrqQNp4SOTlI1GASe+PQA0t7pEWktI6xrEJASVd+G9cA9f/AK9cixPvWOp4f3bnl1FdS+jWE4cpkEj5Spxg1i3uly2UfmO6lS20DvXVGomc0qbRQoooqyAooooAKKKKALVhZtfXawqwQHlmPYV3UekDTdKW5iwq4GIv4mB43E+v9K5/wtHbtMrPG0khk2lVP8OBn+tdVrsry24SNhtcbhggA4JA/Adfw+lcdabc1FbHXRilBye5W0zx/FaXU8F5akKiMkbxjczMOgPQY+lZV949vb+523VnCLYNuWNRh1/4Ec/yrIj0a/jvUucJ5fO4Z9Rjoav3UFxsRpLJJYd2CxXIwPcdDR7KipXsHPVcbXOtitPDmuPEdOnVbqXG5I5dmCevBrk/Gdqml3IsodRS7MfEgRhkN3UgemKhn8OI67oJgjf3W5H51Sk0yS3gdZkHmA5BBBz706VNRldSuE5uSs4kFvYGaxaZcGQnaqE9enI/WtXSxHaIpntI3UE/Oyg5Ppz9axIZJ4ryPy8vIGG1Rzk+mK9IsBpSXMoui106IFEcijamfb16/lV15uK2uKjFN9gj8EaRqyEx3ltFMw+6uYyD9DwfoK43V/CV9pWovYia1up158uCUF+enyHBz7AGu7sdL0030pa9ms1lAIeMb1z6EY469zVKR/DNjraAeJLB9QVyPmtyUXH95xnB9ua56dWSe7fyNKlOMltY81likhkaOWNo3Xgq4wR+FMr3S71HUL22juItMtrnGTFeRIJQo/vDqUPXrj6V5f4qsdK0qZbKyuEvLpmMtzOpOIyeka4ODjuevTpyK3pYjndmtTCpR5FdMwba4e2uElR2UqedpxkelegaNcaReaPsvS0zyOS0sQIMbEAYI+g6c152o3Niuy0extVso3SO8eCTHmyxx5w3pyMelPERTWo6EmnoSTyW8epvax/amtl6S+WNzfQEjP5ipX8SavYW6mK1tJLCFMGJ/mZR3Jbjnr7VsDSnMQFtd70bgLLEVkU449jXP6tYQQWF1a29pdPKUMTMHHDcg8dxj0rni4TaTVzolzRV9hYLu2v0FxBBLaM7ncjMGQ57jp39qS+cWgAkxKHX5GQcA+9Yuh3sVndGC/t7h0YEKsY+ZW7HB6/mK622bTJpjCbx7RnC+Usw8wOe4JHTnpgGtJLkfkZxfMvMyLNrS3ZrmGCMzt/y0ySxJ9B2/wD110cWlWtrYL9qhMt7KPlwSCvuenrVXUfDd5o0jahJbkLGm8TxAFAOu7kY/MVx+r+JtQ1mSQzFURzwiDG1fT3qOV1X7r0K5o0viWpcm8X3EFw4sY4vKA2hpU3E+/6VyxhjNw85XMrsWZj6nrT6K7IwjHY5JTlLc2LPxTrmn2MtjbancJayIUaItuUAjBxn7v4YrHoopqKWyJbb3FrU0rxHq+it/wAS+/lhU9Y85Rvqp4NZVFNxUlZoE2tUdY/xC1eWdZJobJlHBRYtgPvkHOang1/Tr+63N9qs7iV+cuJI8n8jXGUVk6EOisaKtPq7nqF1oWpxvGWiSUHhZouQM92/+sa0vD+maXZ6xFPfxSuYwSHliyN+eCPbGa8nj1G9htzbxXlwkJOTGshC/lU0Gt6rbMDFqN0uO3mkj8ulYSw9Rq3MbKvC97Hf/FG9mnb/AI+C1k7L5KLLgZA5yvfv9M15hVu/1K71ScT3kxlcDaOAAB7AcVUrejTdOCizGrNTlzIKKKK2MgooooA//9k=">de_dust2</div>
+    <div class="connect"><code>192.0.2.16:27015</code><span class="copy">Copy</span></div>
+    <span class="version">1.24.0</span>
+    <div class="count"><span class="meter" aria-hidden="true"><i style="--fill:75%"></i></span>24 / 32</div>
+    <span class="play"><svg aria-hidden="true"><use href="#play-go"></use></svg>Play <small>▾</small></span>
+  </div>
+  <div class="row">
+    <div class="identity">
+      <button type="button" class="flag" aria-label="This server is hosted in Lithuania."><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLWx0IiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2Utd2lkdGg9IjFwdCIgdHJhbnNmb3JtPSJzY2FsZSguNjQxNDMgLjk2NzczKSI+CiAgICA8cmVjdCB3aWR0aD0iMTA2MyIgaGVpZ2h0PSI3MDguNyIgZmlsbD0iIzAwNmE0NCIgcng9IjAiIHJ5PSIwIiB0cmFuc2Zvcm09InNjYWxlKC45Mzg2NSAuNjk2ODYpIi8+CiAgICA8cmVjdCB3aWR0aD0iMTA2MyIgaGVpZ2h0PSIyMzYuMiIgeT0iNDc1LjYiIGZpbGw9IiNjMTI3MmQiIHJ4PSIwIiByeT0iMCIgdHJhbnNmb3JtPSJzY2FsZSguOTM4NjUgLjY5Njg2KSIvPgogICAgPHBhdGggZmlsbD0iI2ZkYjkxMyIgZD0iTTAgMGg5OTcuOHYxNjQuNkgweiIvPgogIDwvZz4KPC9zdmc+Cg=="><span hidden class="tip" role="tooltip">This server is hosted in <strong>Lithuania</strong>.</span></button>
+      <span class="name">Baltic Outbreak</span>
+      <span class="mode"><svg aria-hidden="true"><use href="#mode-zombie"></use></svg>Zombie Plague</span>
+    </div>
+    <div class="map"><img alt="" src="data:image/jpeg;base64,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">zm_dust2</div>
+    <div class="connect"><code>198.51.100.27:27015</code><span class="copy">Copy</span></div>
+    <span class="version">1.24.0</span>
+    <div class="count"><span class="meter" aria-hidden="true"><i style="--fill:67%"></i></span>12 + 4 bots / 24</div>
+    <span class="play"><svg aria-hidden="true"><use href="#play-go"></use></svg>Play <small>▾</small></span>
+  </div>
+  <div class="row">
+    <div class="identity">
+      <button type="button" class="flag" aria-label="This server is hosted in Japan."><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLWpwIiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPGRlZnM+CiAgICA8Y2xpcFBhdGggaWQ9ImpwLWEiPgogICAgICA8cGF0aCBmaWxsLW9wYWNpdHk9Ii43IiBkPSJNLTg4IDMyaDY0MHY0ODBILTg4eiIvPgogICAgPC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2Utd2lkdGg9IjFwdCIgY2xpcC1wYXRoPSJ1cmwoI2pwLWEpIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4OCAtMzIpIj4KICAgIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0tMTI4IDMyaDcyMHY0ODBoLTcyMHoiLz4KICAgIDxjaXJjbGUgY3g9IjUyMy4xIiBjeT0iMzQ0LjEiIHI9IjE5NC45IiBmaWxsPSIjYmMwMDJkIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTY4LjQgOC42KXNjYWxlKC43NjU1NCkiLz4KICA8L2c+Cjwvc3ZnPgo="><span hidden class="tip" role="tooltip">This server is hosted in <strong>Japan</strong>.</span></button>
+      <span class="name">Tokyo After Hours</span>
+      <span class="mode"><svg aria-hidden="true"><use href="#mode-war3"></use></svg>Warcraft 3</span>
+    </div>
+    <div class="map"><img alt="" src="data:image/jpeg;base64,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">de_inferno</div>
+    <div class="connect"><code>203.0.113.8:27015</code><span class="copy">Copy</span></div>
+    <span class="version">1.24.0</span>
+    <div class="count"><span class="meter" aria-hidden="true"><i style="--fill:30%"></i></span>6 / 20</div>
+    <span class="play"><svg aria-hidden="true"><use href="#play-go"></use></svg>Play <small>▾</small></span>
+  </div>
+  <div class="row">
+    <div class="identity">
+      <button type="button" class="flag" aria-label="Hosting country unknown"><svg class="globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12H22M4 6.5Q12 10 20 6.5M4 17.5Q12 14 20 17.5"/></svg><span hidden class="tip" role="tooltip">Hosting country unknown</span></button>
+      <span class="name">Old School Arena</span>
+      <span class="mode"><svg aria-hidden="true"><use href="#mode-csdm"></use></svg>CSDM</span>
+    </div>
+    <div class="map"><img alt="" src="data:image/jpeg;base64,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">cs_office</div>
+    <div class="connect"><code>192.0.2.81:27015</code><span class="copy">Copy</span></div>
+    <span class="version">1.24.0</span>
+    <div class="count"><span class="meter" aria-hidden="true"><i style="--fill:50%"></i></span>2 + 6 bots / 16</div>
+    <span class="play"><svg aria-hidden="true"><use href="#play-go"></use></svg>Play <small>▾</small></span>
+  </div>
+  </div>
+</section>
+</div>
+</main>
+<script>
+const flags = [...document.querySelectorAll(".flag")];
+function show(current) {
+  for (const flag of flags) flag.querySelector(".tip").hidden = flag !== current;
+}
+for (const flag of flags) {
+  flag.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse") show(flag);
+  });
+  flag.addEventListener("pointerleave", (event) => {
+    if (event.pointerType === "mouse") show();
+  });
+  flag.addEventListener("focus", () => show(flag));
+  flag.addEventListener("blur", () => show());
+  flag.addEventListener("click", () => show(flag));
+}
+document.addEventListener("pointerdown", (event) => {
+  if (!event.target.closest(".flag")) show();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") show();
+});
+
+</script>
+</body>
+</html>

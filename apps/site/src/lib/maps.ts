@@ -6,7 +6,7 @@
 export const PICTURES = "/maps";
 
 /** The thumbnail's size on the list, in CSS pixels: fixed, so a row never moves when its picture loads. */
-export const THUMB = { width: 48, height: 30 } as const;
+export const THUMB = { width: 76, height: 46 } as const;
 
 /** A map without a picture gets a name tile: its type from the prefix (@frag16/protocol/mapKind), and its name. */
 export { type MapKind, type NameTile, nameTile } from "@frag16/protocol/mapKind";
