@@ -65,7 +65,8 @@ One switch each, and one at a time: turning one on turns the others off. A liste
   extra items (<kbd>M</kbd>). **All seven** modes (mostly infection, now and then multiple infection, swarm, nemesis,
   survivor, plague or armageddon), or **Infection only**.
 - **Warcraft 3 Frozen Throne**: eight races, XP for kills and objectives, skills, an ultimate and a shop
-  (`/war3menu`). **Quick** XP (level 10 in about 120 kills, kept until you leave) or **Saved** XP (kept between maps
+  (`/war3menu`), with the ultimate on the middle mouse button, the race's action on H, its shops in the buy
+  screen (B, then 9 or 0) or on `-` and `=`, and a race picker of portraits. **Quick** XP (level 10 in about 120 kills, kept until you leave) or **Saved** XP (kept between maps
   and visits for 31 days), a **Double** XP rate, and a start level of 0, 3 or 5.
 - **CSDM**: deathmatch with no rounds and no bomb; back a second after dying, briefly protected, with the guns you
   chose (`/guns`). Free for all or teams.

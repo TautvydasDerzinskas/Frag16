@@ -342,6 +342,7 @@ describe("in-game overlay styles", () => {
       "ModeHud.module.scss",
       "RadarTv.module.scss",
       "Keypad.module.scss",
+      "War3.module.scss",
     ]) {
       const bare = compiled(file)
         .replace(/var\(--hud-(?:px|base), 1px\)/g, "")

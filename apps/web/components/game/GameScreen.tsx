@@ -498,6 +498,7 @@ export function GameScreen({
           onFps={onFps}
           guns={guns}
           onGuns={onGuns}
+          portraits={pictures}
         />
       )}
       {phase.kind === "loading" && !ready && <MapBackdrop map={server.map} pictures={pictures} />}

@@ -24,6 +24,7 @@ import {
   withXpGain,
 } from "./state";
 import { parseWar3Spec, type War3Award } from "./war3";
+import { itemPrice, SHOP_ITEMS } from "./war3Shop";
 import { VOTE_KICK_SLOTS } from "./voteKick";
 import { SLOTS } from "./zombie";
 import { GUNGAME_SLOTS } from "./gungame";
@@ -97,6 +98,11 @@ export const MOMENTS = {
   xpGain: "War3FT: XP for a kill and its headshot",
   levelUp: "War3FT: a level gained",
   xpLost: "War3FT: XP lost for a team kill",
+  war3Ultimate: "War3FT: Orc at level 6, ultimate ready",
+  war3Hunter: "War3FT: Shadow Hunter, Serpent Ward on H",
+  war3Shop: "War3FT: shop 1 in the buy screen (B 9)",
+  war3Shop2: "War3FT: shop 2 on its own (=)",
+  war3Races: "War3FT: choosing a race",
   radio: "Radio menu (V)",
   multiKill: "Announcer: Multi-Kill",
   monsterKill: "Announcer: Monster-Kill",
@@ -193,6 +199,22 @@ const ZP_MENUS = {
     "\\r9.\\w Next/Back\n\n\\r0.\\w Exit",
 };
 const showMenu = (text: string): Message => ({ name: "ShowMenu", data: { keys: 0x3ff, time: -1, more: false, text } });
+
+/** War3FT's shop menu (menus.inl MENU_Shopmenu) at an Orc's level 4 prices, and its race menu with XP saved. */
+const WAR3_SHOP = (page: 1 | 2): string =>
+  `\\yShopmenu ${page}\\R$  Cost\n\n${SHOP_ITEMS[page]
+    .map((item, i) => `\\w${i + 1}. ${item.name}\\y\\R${itemPrice(item.cost, 3, 4)}\n`)
+    .join("")}\n\\w0. Exit`;
+const WAR3_RACES =
+  "\\ySelect Race:\\RExperience\n\n" +
+  "\\w1. Undead Scourge\\y\\R1240\n\\w2. Human Alliance\\y\\R860\n\\d3. Orcish Horde\\d\\R2250\n" +
+  "\\w4. Night Elves of Kalimdor\\y\\R0\n\n\\ySelect Hero\n\n" +
+  "\\w5. Blood Mage\\y\\R420\n\\r6. Shadow Hunter\\r\\R0\n\\w7. Warden\\y\\R3100\n" +
+  "\\w8. Crypt Lord\\y\\R90\n\\w9. Chameleon\\y\\R0\n\n\\w0. Auto-select";
+
+/** The buy screen each War3FT shop moment opens: shop 1 as its category 9. */
+export const previewBuy = (moment: Moment): { open: boolean; first: number | null } | null =>
+  moment === "war3Shop" ? { open: true, first: 9 } : null;
 
 /** The report menu (C) with words like the game files' (titles.txt RadioC), which the client reads at run time. */
 const RADIO_C =
@@ -488,6 +510,39 @@ function script(moment: Moment): [Message[], Message[]] {
         ],
         [],
       ];
+    case "war3Ultimate":
+    case "war3Shop":
+    case "war3Shop2":
+    case "war3Races":
+    case "war3Hunter": {
+      const status =
+        moment === "war3Hunter"
+          ? "Shadow Hunter Level: 4   XP: 640/1000 Boots"
+          : moment === "war3Ultimate"
+            ? "Orc Level: 6   XP: 1840/2250 Claw and Ring[3]"
+            : "Orc Level: 4   XP: 640/1000 Claw";
+      const menu =
+        moment === "war3Shop"
+          ? [showMenu(WAR3_SHOP(1))]
+          : moment === "war3Shop2"
+            ? [showMenu(WAR3_SHOP(2))]
+            : moment === "war3Races"
+              ? [showMenu(WAR3_RACES)]
+              : [];
+      return [
+        [
+          ...base,
+          human,
+          { name: "StatusIcon", data: { status: 1, icon: "buyzone" } },
+          { name: "StatusText", data: { line: 0, text: status } },
+          ...(moment === "war3Ultimate"
+            ? [{ name: "StatusIcon", data: { status: 1, icon: "dmg_shock" } } as const]
+            : []),
+          ...menu,
+        ],
+        [],
+      ];
+    }
     case "radio":
       return [
         [

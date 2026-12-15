@@ -252,6 +252,30 @@ export function xpNote(gain: { xp: number; reasons: readonly string[]; levelUp: 
   return { tone: gain.xp < 0 ? "lost" : "gain", parts: [sum, ...gain.reasons] };
 }
 
+/**
+ * The same XP as a cut-in on the panel's face (War3Hud XpCut): a TV in the ring that shows, between bursts of static,
+ * the sum or the new level large with a word under it, then why, a few lines at most.
+ */
+export type XpScenes = {
+  tone: XpNote["tone"];
+  first: { big: string; small: string };
+  why: readonly string[];
+};
+
+/** Lines the ring has room for; more reasons end in "+N more". */
+export const XP_WHY_LINES = 3;
+
+export function xpScenes(gain: { xp: number; reasons: readonly string[]; levelUp: boolean }, level: number): XpScenes {
+  if (gain.levelUp)
+    return { tone: "level", first: { big: String(level), small: "Level up" }, why: ["New skill", "point"] };
+  const big = `${gain.xp < 0 ? "−" : "+"}${Math.abs(gain.xp).toLocaleString("en-US")}`;
+  const why =
+    gain.reasons.length > XP_WHY_LINES
+      ? [...gain.reasons.slice(0, XP_WHY_LINES - 1), `+${gain.reasons.length - XP_WHY_LINES + 1} more`]
+      : gain.reasons;
+  return { tone: gain.xp < 0 ? "lost" : "gain", first: { big, small: "XP" }, why };
+}
+
 /** The XP count part way (`progress`, 0 to 1) from one value to the next: quick at first, then settling. */
 export const countUp = (from: number, to: number, progress: number): number =>
   Math.round(from + (to - from) * (1 - (1 - Math.min(1, Math.max(0, progress))) ** 3));

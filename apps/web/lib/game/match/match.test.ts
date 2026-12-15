@@ -22,7 +22,16 @@ import {
 import { CHAT_KEPT, PRINT } from "./chat";
 import { lexicon } from "./lexicon";
 import { MatchStore } from "./store";
-import { countUp, isWar3RaceInfo, parseWar3, parseWar3Award, parseWar3Spec, parseWar3Xp, xpNote } from "./war3";
+import {
+  countUp,
+  isWar3RaceInfo,
+  parseWar3,
+  parseWar3Award,
+  parseWar3Spec,
+  parseWar3Xp,
+  xpNote,
+  xpScenes,
+} from "./war3";
 import {
   apply,
   BOMB_FUSE_WINDOW_MS,
@@ -575,6 +584,30 @@ describe("War3FT panel", () => {
       tone: "level",
       parts: ["Level 4", "new skill point"],
     });
+  });
+
+  it("puts XP in the face's TV: the sum, then why, a level gained in its place", () => {
+    expect(xpScenes({ xp: 35, reasons: ["Kill", "Headshot"], levelUp: false }, 3)).toEqual({
+      tone: "gain",
+      first: { big: "+35", small: "XP" },
+      why: ["Kill", "Headshot"],
+    });
+    expect(xpScenes({ xp: -40, reasons: ["Team kill"], levelUp: false }, 3)).toMatchObject({
+      tone: "lost",
+      first: { big: "\u221240" },
+    });
+    expect(xpScenes({ xp: 1200, reasons: ["From an admin"], levelUp: false }, 3).first.big).toBe("+1,200");
+    expect(xpScenes({ xp: 35, reasons: ["Kill"], levelUp: true }, 4)).toEqual({
+      tone: "level",
+      first: { big: "4", small: "Level up" },
+      why: ["New skill", "point"],
+    });
+  });
+
+  it("keeps the TV's reasons to what the ring holds", () => {
+    const reasons = ["Kill", "Headshot", "Planter killed", "Round won"];
+    expect(xpScenes({ xp: 90, reasons, levelUp: false }, 3).why).toEqual(["Kill", "Headshot", "+2 more"]);
+    expect(xpScenes({ xp: 60, reasons: reasons.slice(0, 3), levelUp: false }, 3).why).toEqual(reasons.slice(0, 3));
   });
 
   it("runs the XP count up quickly at first, then settles on the new value", () => {

@@ -498,15 +498,33 @@ any server, because they read what the server already sends every client:
   by the rules in `frag16_admin.inc`, and the plugin still decides. A player without a role gets a box for an
   invite code instead (`admin CODE`). The server knows an admin again by a secret this browser keeps per server
   (`lib/game/adminKey.ts`) and sends as userinfo `_oa` when joining; the plugin keeps only its hash.
-- **War3FT's XP** (`match/war3.ts` parseWar3Award, xpNote; `design/hud-feed-notices.html`, option C): its chat lines
-  about XP gained or lost ("You have been awarded 25 XP for killing the enemy") and its "You gained a Level" show in
-  the War3FT panel for 3.2 seconds, parts that come within 1.5 seconds added up: the panel glows, its XP count runs up
-  with the ring, and "+35 XP · Kill · Headshot" shows beside the count (red for XP lost; gold, with the level badge
-  popping, for a level). Frag16 Server turns on War3FT's kill XP lines (`wc3_show_kill_obj`). While dead the panel shows the
+- **War3FT's XP** (`match/war3.ts` parseWar3Award, xpScenes; `overlay/War3Hud.tsx` XpCut; `design/hud-feed-notices.html`,
+  option C): its chat lines about XP gained or lost ("You have been awarded 25 XP for killing the enemy") and its "You
+  gained a Level" show in the War3FT panel for 3.2 seconds, parts that come within 1.5 seconds added up: the ring
+  glows, the XP count runs up with it, and the face cuts to a small TV like the radar's: static, "+35 XP", static,
+  "Kill / Headshot", static, and the face again (red for XP lost; gold, with the level badge popping, for a level).
+  Nothing beside the ring moves; a screen reader hears "+35 XP, Kill, Headshot". Frag16 Server turns on War3FT's kill XP lines (`wc3_show_kill_obj`). While dead the panel shows the
   player watched, so the lines stay in the chat then.
 - **War3FT's race info** (`match/war3.ts` isWar3RaceInfo): the race, "Level 0" and a line per skill, which War3FT
   shows in the middle of the screen for 8 seconds at every spawn and for `/level`, never reaches the game's HUD. The
   panel shows the race and level, and War3FT's skills menu the skills.
+- **War3FT's keys** (`match/keys.ts` routeMouse, `match/war3Races.ts` RACE_ACTIONS; `design/war3-shop-races.html`):
+  on a War3FT server, and only there, the overlay sends War3FT's own commands, so the player's binds stay as they were.
+  The middle mouse button is `ultimate` for every race (Undead's Suicide Bomber is pressed too: once to arm it, again to
+  go off). H is the race's action: `ability` (Serpent Ward) for the Shadow Hunter and `levitation` for the Undead,
+  following the race as it changes; E stays the game's Use key. `-` and `=` open the two shops.
+- **War3FT's action slots** (`overlay/War3Hud.tsx`, option 1C): two Warcraft-style slots beside the War3FT panel, the
+  ultimate (locked until level 6, lit when ready, with its mouse key) and the H action for races that have one. The
+  panel's ring holds the race's face (`match/war3Art.ts`, the war3ft.net "Choose Your Race" pictures, served from the
+  pictures folder as `war3-race.<race>.webp`), with the race emblem if the picture doesn't load.
+- **War3FT's shops** (`match/war3Shop.ts`, `overlay/War3Shop.tsx`, option 2A): the buy screen (B) gets two more
+  categories, War3 shop 1 on 9 and shop 2 on 0, which send `shopmenu` or `shopmenu2` and show the shop as tiles with
+  each item's icon, what it does, its price, and whether it is owned or too dear; a digit buys with `menuselect`.
+  Prices are read from the menu War3FT sends (they rise with the level, 70% of full at level 0), so a server's own
+  prices show. A shop opened with `-`, `=` or `/shopmenu` shows the same tiles on their own.
+- **War3FT's race picker** (`match/war3Races.ts` war3RaceMenu, `overlay/RacePicker.tsx`, option 3C): War3FT's race
+  menu becomes a film strip of portraits, heroes after races; the chosen one opens wide with its skills, passive,
+  ultimate and XP. Arrow keys move, Enter or a digit picks, and the strip marks "Your race" and "Next round".
 - **Chat box** (`match/chatBox.ts`, `overlay/Chat.tsx`): Y says to everyone and U to the team, in a box under our
   chat lines in the bottom-left stack, in place of the game's own "say:" line, which it drew small and faint at the
   top of the screen. It opens over any screen. While it's open it has the keyboard (key ups still reach the game, so a

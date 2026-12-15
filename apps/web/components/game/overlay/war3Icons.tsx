@@ -217,15 +217,32 @@ export const BoltIcon = () => (
     <path d="M13 2L4 14h6l-1 8 9-12h-6z" fill="currentColor" />
   </svg>
 );
-/** XP gained: a four-point spark. */
-export const XpIcon = () => (
-  <svg {...svg}>
-    <path d="M12 2l2.3 7.2L21 12l-6.7 2.8L12 22l-2.3-7.2L3 12l6.7-2.8z" fill="currentColor" />
+/** Middle click: a mouse with its wheel lit. */
+export const MouseIcon = () => (
+  <svg viewBox="0 0 12 16" aria-hidden focusable={false}>
+    <rect x="1" y="1" width="10" height="14" rx="5" {...line} strokeWidth={1.5} />
+    <path d="M6 1v5" {...line} strokeWidth={1.2} />
+    <rect x="4.7" y="3" width="2.6" height="3.6" rx="1.3" fill="currentColor" />
   </svg>
 );
-/** A level gained: two chevrons up. */
-export const LevelUpIcon = () => (
+/** An ultimate before War3FT's ultimate level. */
+export const LockIcon = () => (
   <svg {...svg}>
-    <path d="M6 12l6-6 6 6M6 19l6-6 6 6" {...line} strokeWidth={2.6} strokeLinejoin="round" />
+    <rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor" />
+    <path d="M8 10V7a4 4 0 0 1 8 0v3" {...line} strokeWidth={2} />
+  </svg>
+);
+/** Shadow Hunter's Serpent Ward: a totem on its base. */
+export const WardIcon = () => (
+  <svg {...svg}>
+    <path d="M12 2l3 5h-2v9h-2V7H9z" fill="currentColor" />
+    <path d="M7 22h10l-2-5H9z" fill="currentColor" />
+  </svg>
+);
+/** Undead's levitation: a feather. */
+export const FeatherIcon = () => (
+  <svg {...svg}>
+    <path d="M20 3C11 3 5 9 5 17l-2 4 2-1c8 0 15-6 15-17z" fill="currentColor" />
+    <path d="M6 18L15 9" stroke={CUT} strokeWidth={1.4} strokeLinecap="round" />
   </svg>
 );

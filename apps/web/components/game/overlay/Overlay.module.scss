@@ -321,8 +321,17 @@ $announce-widest: 290;
     place-items: center;
     border-radius: 50%;
     color: var(--race);
+    overflow: hidden;
     background: color-mix(in srgb, var(--race) 22%, rgb(14 16 12 / 80%));
-    box-shadow: inset 0 0 0 hud(1) color-mix(in srgb, var(--race) 60%, transparent);
+
+    // The ring's inner edge, over the race's portrait (War3Hud RaceFace).
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 hud(1) color-mix(in srgb, var(--race) 60%, transparent);
+    }
 
     svg {
       inline-size: hud(30);
@@ -371,83 +380,38 @@ $announce-widest: 290;
     gap: hud(6);
   }
 
-  .war3Item,
-  .ultimate {
+  .war3Item {
     display: inline-flex;
     gap: hud(5);
     align-items: center;
     padding: hud(2) hud(7) hud(2) hud(3);
     border-radius: hud(5);
+    background: rgb(14 16 12 / 70%);
     font-size: hud(11);
 
     svg {
       inline-size: hud(16);
       block-size: hud(16);
-    }
-  }
-
-  .war3Item {
-    background: rgb(14 16 12 / 70%);
-
-    svg {
       color: $gold;
     }
   }
 
-  .ultimate {
-    padding-inline: hud(6) hud(8);
-    background: var(--race);
-    color: #1e2119;
-    font-weight: bold;
-    text-shadow: none;
-
-    svg {
-      inline-size: hud(12);
-      block-size: hud(12);
-    }
-  }
-
-  // XP War3FT just gave or took, beside the panel's XP count (War3Panel; design/hud-feed-notices.html, option C): the
-  // sum and why in the race's colour, red for XP lost, gold for a level gained, with a soft glow behind the panel.
-  .xpLine {
-    display: flex;
-    gap: hud(8);
-    align-items: baseline;
+  // Said to a screen reader alone: the XP the face's TV shows (War3Hud XpCut).
+  .srOnly {
+    position: absolute;
+    inline-size: hud(1);
+    block-size: hud(1);
+    overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
   }
 
-  .xpNote {
-    display: inline-flex;
-    gap: hud(4);
-    align-items: center;
-    font:
-      bold hud(11) Verdana,
-      sans-serif;
-    color: var(--race);
-
-    svg {
-      inline-size: hud(12);
-      block-size: hud(12);
-    }
-  }
-
-  .xpNoteLost {
-    color: var(--bad);
-  }
-
-  .xpNoteLevel {
-    color: $gold;
-  }
-
-  .xpDot {
-    opacity: 0.55;
-  }
-
+  // A glow round the ring while XP shows: the race's colour, gold for a level.
   .war3Glow {
     position: absolute;
-    inset: hud(-12) hud(-20) hud(-12) hud(-14);
+    inset: hud(-16);
     z-index: -1;
-    border-radius: hud(18);
+    border-radius: 50%;
     background: radial-gradient(closest-side, color-mix(in srgb, var(--race) 30%, transparent), transparent);
     opacity: 0;
     pointer-events: none;
@@ -2009,16 +1973,10 @@ $announce-widest: 290;
       }
     }
 
-    // The panel answers XP: a glow behind it, and the note sliding in beside the count and fading in the last 0.5 s of
-    // its 3.2 (XP_SHOW_MS in state.ts). A level gained pops the level badge.
+    // The ring answers XP: a glow round it, the TV over the face (War3.module.scss .cut), and a level gained pops the
+    // level badge.
     .war3Glow {
       animation: war3-glow 1.4s ease-out;
-    }
-
-    .xpNote {
-      animation:
-        xp-in 0.3s ease-out,
-        xp-out 0.5s ease-in 2.7s forwards;
     }
 
     .levelUp {
@@ -2028,19 +1986,6 @@ $announce-widest: 290;
     @keyframes war3-glow {
       25% {
         opacity: 1;
-      }
-    }
-
-    @keyframes xp-in {
-      from {
-        opacity: 0;
-        transform: translateX(hud(-8));
-      }
-    }
-
-    @keyframes xp-out {
-      to {
-        opacity: 0;
       }
     }
 
@@ -3241,6 +3186,17 @@ $announce-widest: 290;
 
     .bigTile {
       padding: hud(5) hud(8);
+    }
+
+    // With War3FT's two shops under the rest, the rail drops its key hints to stay in the window.
+    .buyCatsLong {
+      .cat {
+        padding-block: 0;
+      }
+
+      .foot {
+        display: none;
+      }
     }
   }
 

@@ -4,9 +4,11 @@
 // and plugin menus, with Zombie Plague's as a shop board, the admin command bar (F2, or ~ for admins) and the chat box
 // (Y, U). One key handler, ahead of the game's, decides which keys are ours (lib/game/match/keys); while the admin bar
 // or the chat box is open, it has the keyboard. The game's console never opens. On CSDM servers B opens the loadout
-// screen in place of the buy screen, and each spawn shows the quick bar with the guns (lib/game/match/csdm).
+// screen in place of the buy screen, and each spawn shows the quick bar with the guns (lib/game/match/csdm). On War3FT
+// servers its race menu is a film strip of portraits (RacePicker), its shops are the buy screen's categories 9 and 0
+// (War3Shop), and middle click is the ultimate (design/war3-shop-races.html).
 import type { RadarPicture } from "@frag16/protocol/radar";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LIST_COMMAND } from "@/lib/game/match/admin";
 import { type Bar, barKey, type BarStep, barView, CLOSED_BAR, openBar } from "@/lib/game/match/adminBar";
 import type { MatchLink } from "@/lib/game/match/attach";
@@ -24,11 +26,13 @@ import {
   QUICK_MS,
 } from "@/lib/game/match/csdm";
 import { grenadeCommand } from "@/lib/game/match/grenades";
-import { isConsoleKey, type KeyContext, pauseEsc, routeKey } from "@/lib/game/match/keys";
+import { isConsoleKey, type KeyContext, pauseEsc, routeKey, routeMouse } from "@/lib/game/match/keys";
 import { holdScoreButton } from "@/lib/game/match/scoreButton";
 import { closeMenu, playing } from "@/lib/game/match/state";
 import { useCamera } from "@/lib/game/match/useCamera";
 import { useMatch } from "@/lib/game/match/useMatch";
+import { firstFocus, moveFocus, war3RaceMenu } from "@/lib/game/match/war3Races";
+import { SHOP_COMMANDS, SHOP_KEYS, shopFor, shopPageOf, war3ShopMenu } from "@/lib/game/match/war3Shop";
 import { zombieShop } from "@/lib/game/match/zombieShop";
 import { AdminBar } from "./AdminBar";
 import type { FpsToggle } from "./FpsCounter";
@@ -36,11 +40,13 @@ import { Hud } from "./Hud";
 import { LoadoutScreen } from "./Loadout";
 import { QuickBar } from "./ModeHud";
 import { BuyScreen, SkinPicker, TeamPicker, TextMenu } from "./Menus";
+import { RacePicker } from "./RacePicker";
 import { RadioCard } from "./RadioCard";
 import type { TvSetup } from "./RadarTv";
 import { Scoreboard } from "./Scoreboard";
 import { useHudSize } from "./useHudSize";
 import { useShowing } from "./useShowing";
+import { War3ShopAlone } from "./War3Shop";
 import { ZombieShop } from "./ZombieShop";
 import css from "./Overlay.module.scss";
 
@@ -66,6 +72,8 @@ type Props = {
   guns: Loadout | null;
   /** Guns chosen on a CSDM server, for the screen to keep. */
   onGuns: (guns: Loadout) => void;
+  /** The page's pictures folder (the map pictures'), where War3FT's race portraits are; without it, race emblems. */
+  portraits?: string;
 };
 
 /** Our player index, from the game's player list; it doesn't change while connected. */
@@ -103,6 +111,7 @@ export function GameOverlay({
   onFps,
   guns,
   onGuns,
+  portraits,
 }: Props) {
   const { store } = link;
   const me = useMe(link);
@@ -125,6 +134,14 @@ export function GameOverlay({
   // Ammo packs on a Zombie Plague server, whose menus become a shop; null elsewhere.
   const packs = useMatch(store, (s) => s.zombie?.ammoPacks ?? null);
   const shop = menu?.kind === "text" && packs !== null ? zombieShop(menu.text, menu.menu) : undefined;
+  // War3FT: the player's race and level, and its race menu or one of its shops, when that's the menu open.
+  const war3 = useMatch(store, (s) => s.war3);
+  const raceMenu = useMemo(() => (menu?.kind === "text" ? war3RaceMenu(menu.text) : undefined), [menu]);
+  const war3Menu = useMemo(() => (menu?.kind === "text" ? war3ShopMenu(menu.text) : undefined), [menu]);
+  // The race the race menu's film strip has open, by its place in the menu.
+  const [raceFocus, setRaceFocus] = useState(0);
+  const raceRef = useRef(raceMenu);
+  raceRef.current = raceMenu;
   // Frag16 Server's admins: F2 opens the command bar on servers that run them, and ~ does for admins (adminBar.ts).
   const hasAdmins = useMatch(store, (s) => s.admin !== null);
   const role = useMatch(store, (s) => s.admin?.role ?? "none");
@@ -150,6 +167,8 @@ export function GameOverlay({
   const csdmKeys = csdm ? { screen: loadout, quick, kept: guns } : null;
 
   const admin = hasAdmins ? role : null;
+  const war3Keys = war3 ? { race: war3.race, level: war3.level } : null;
+  const raceKey = raceMenu?.races[raceFocus]?.key ?? null;
   const context = useRef<KeyContext>({
     menu,
     buy,
@@ -161,6 +180,8 @@ export function GameOverlay({
     voteKick,
     admin,
     csdm: csdmKeys,
+    war3: war3Keys,
+    raceKey,
   });
   context.current = {
     menu,
@@ -173,6 +194,8 @@ export function GameOverlay({
     voteKick,
     admin,
     csdm: csdmKeys,
+    war3: war3Keys,
+    raceKey,
   };
   const csdmRef = useRef({ spawns: csdm?.spawns ?? 0, onGuns });
   csdmRef.current = { spawns: csdm?.spawns ?? 0, onGuns };
@@ -281,6 +304,8 @@ export function GameOverlay({
       if (result.scoreboard !== undefined) setScores(result.scoreboard);
       if (result.buy) setBuy(result.buy);
       if (result.preview) setPreview((p) => (p + result.preview! + 4) % 4);
+      const races = raceRef.current;
+      if (result.raceFocus && races) setRaceFocus((f) => moveFocus(races, f, result.raceFocus!));
       if (result.closeMenu) store.update(closeMenu);
       if (result.commands) run(result.commands);
       if (result.pause) pauseRef.current.onPause();
@@ -313,6 +338,34 @@ export function GameOverlay({
       window.removeEventListener("blur", onBlur);
     };
   }, [link, openAdmin, run, step, store, toChat]);
+
+  // Middle click is War3FT's ultimate, while the game has the mouse. The game never sees that button there, so a
+  // player's own bind for it doesn't fire as well; held with the fire button, it still comes as its own mousedown.
+  useEffect(() => {
+    const onMouse = (e: MouseEvent) => {
+      if (!document.pointerLockElement) return;
+      const commands = routeMouse(e.button, context.current);
+      if (!commands) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.type === "mousedown") run(commands);
+    };
+    const types = ["mousedown", "mouseup", "pointerdown", "pointerup", "auxclick"] as const;
+    for (const type of types) window.addEventListener(type, onMouse, { capture: true });
+    return () => {
+      for (const type of types) window.removeEventListener(type, onMouse, { capture: true });
+    };
+  }, [run]);
+
+  // Each race menu opens its film strip on the race the player changes to, else their own.
+  useEffect(() => {
+    if (raceMenu) setRaceFocus(firstFocus(raceMenu));
+  }, [raceMenu]);
+
+  // War3FT's shop menu, come while the buy screen is open (its 9 or 0, - or =, /shopmenu), shows as its category.
+  useEffect(() => {
+    if (war3Menu) setBuy((b) => (b.open ? { open: true, first: SHOP_KEYS[war3Menu.page] } : b));
+  }, [war3Menu]);
 
   // The Esc menu drops the line being typed; the menu has the keyboard.
   useEffect(() => {
@@ -412,6 +465,20 @@ export function GameOverlay({
     run([command]);
     setBuy({ open: false, first: null });
   };
+  // A click on a buy screen category: War3FT's shops ask War3FT for their menu, and leaving one closes its menu.
+  const chooseCategory = (first: number | null) => {
+    const page = shopPageOf(first);
+    if (page) run([SHOP_COMMANDS[page]]);
+    else if (shopPageOf(buy.first)) store.update(closeMenu);
+    setBuy({ open: true, first });
+  };
+  // A War3FT item clicked in the buy screen: its number in War3FT's menu.
+  const buyShopItem = (key: number) => {
+    run([`menuselect ${key}`]);
+    setBuy({ open: false, first: null });
+    store.update(closeMenu);
+  };
+  const shopPage = shopPageOf(buy.first);
   // A click in the loadout screen, as its keys do.
   const loadoutStep = ({ screen, take }: LoadoutKey) => {
     setLoadout(screen);
@@ -428,6 +495,7 @@ export function GameOverlay({
         me={me}
         players={link.players}
         pictures={link}
+        portraits={portraits}
         command={(text) => run([text])}
         onAdmin={openAdmin}
         view={link.view}
@@ -462,17 +530,37 @@ export function GameOverlay({
             myModel={link.players?.read().find((p) => p.me)?.model}
             pick={pick}
           />
+        ) : raceMenu ? (
+          <RacePicker
+            menu={raceMenu}
+            keys={menu.keys}
+            focus={raceFocus}
+            portraits={portraits}
+            onFocus={setRaceFocus}
+            pick={pick}
+          />
+        ) : war3Menu ? (
+          // With the buy screen open, War3FT's shop is its category; alone, it stands in the same place.
+          !buy.open && <War3ShopAlone store={store} shop={war3Menu} buy={pick} />
         ) : (
           <TextMenu menu={menu.menu} keys={menu.keys} pick={pick} />
         ))}
       {buy.open && team && (
         <BuyScreen
-          link={link}
+          store={store}
+          pictures={link}
           team={team}
           rules={DEFAULT_RULES}
           first={buy.first}
-          choose={(first) => setBuy({ open: true, first })}
+          choose={chooseCategory}
           buy={buyItem}
+          war3={
+            war3Keys && {
+              status: war3,
+              shop: shopPage ? (war3Menu?.page === shopPage ? war3Menu : shopFor(shopPage, war3)) : null,
+              buy: buyShopItem,
+            }
+          }
         />
       )}
       {loadout && (
