@@ -97,6 +97,15 @@ describe("the play page's server side", () => {
     expect(await mask.text()).toBe("mask");
   });
 
+  it("serves War3FT's race portraits, which are WebP", async () => {
+    const base = await serve();
+    put("play/page/maps/war3-race.orc.webp", "webp");
+    const portrait = await fetch(`http://${base}maps/war3-race.orc.webp`);
+    expect(portrait.status).toBe(200);
+    expect(portrait.headers.get("content-type")).toBe("image/webp");
+    expect(await portrait.text()).toBe("webp");
+  });
+
   it("says which server to join while it is online, and that it isn't otherwise", async () => {
     const base = await serve();
     expect((await fetch(`http://${base}server.json`)).status).toBe(503);
