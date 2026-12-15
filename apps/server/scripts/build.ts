@@ -6,6 +6,7 @@ import path from 'node:path'
 import { build, type BuildOptions } from 'esbuild'
 import * as sass from 'sass'
 import { isEntry } from './entry.ts'
+import { installLinks, writeWebApp } from './web-app.ts'
 
 const root = path.resolve(import.meta.dirname, '..')
 const from = (name: string) => path.join(root, name)
@@ -75,7 +76,7 @@ export function webPage(html: string): string {
       '<meta http-equiv',
       '<meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta http-equiv'
     )
-    .replace('<title>', '<link rel="icon" href="mark.svg" type="image/svg+xml">\n  <title>')
+    .replace('<title>', installLinks('../../'))
 }
 
 /**
@@ -84,7 +85,8 @@ export function webPage(html: string): string {
  * `<!-- shared:name -->`.
  */
 export function listPage(list: string, index: string): string {
-  return list.replace(/<!-- shared:([a-z]+) -->/g, (_marker, name: string) => {
+  const page = list.replace('<title>', installLinks('./'))
+  return page.replace(/<!-- shared:([a-z]+) -->/g, (_marker, name: string) => {
     const start = `<!-- shared:${name} -->`
     const end = `<!-- /shared:${name} -->`
     const from = index.indexOf(start)
@@ -136,6 +138,7 @@ export async function buildWeb(): Promise<void> {
     listPage(fs.readFileSync(from('src/renderer/list.html'), 'utf8'), index)
   )
   fs.copyFileSync(from('src/assets/mark.svg'), path.join(page, 'mark.svg'))
+  writeWebApp(page)
 }
 
 if (isEntry(import.meta.url)) await (process.argv.includes('--web') ? buildWeb() : buildApp())

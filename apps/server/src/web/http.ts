@@ -35,6 +35,7 @@ const SERVER_PATH = /^\/servers\/([1-9]\d{0,2})(\/.*)?$/
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',

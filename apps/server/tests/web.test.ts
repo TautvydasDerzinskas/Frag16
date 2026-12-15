@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { listPage, webPage } from '../scripts/build.ts'
+import { writeWebApp } from '../scripts/web-app.ts'
 import {
   createWebServer,
   type FleetBackend,
@@ -42,7 +43,7 @@ async function serve(handlers: Partial<ServerBackend['handlers']> = {}, list: Pa
     server.close()
     server.closeAllConnections()
   }
-  return { base, backend, fleet, server, close }
+  return { base, backend, fleet, server, close, ui }
 }
 
 /** Reads a stream of events until `part` has come. */
@@ -79,6 +80,57 @@ test('the web server serves the page with headers that keep other sites from fra
     assert.equal((await fetch(base + '/missing.js')).status, 404)
   } finally {
     close()
+  }
+})
+
+test('both Docker pages install the same control panel under the proxy path', async t => {
+  const { base, ui, close } = await serve()
+  t.after(() => {
+    close()
+    fs.rmSync(ui, { recursive: true, force: true })
+  })
+  writeWebApp(ui)
+  const read = (file: string) => fs.readFileSync(path.join(import.meta.dirname, '../src/renderer', file), 'utf8')
+  const index = read('index.html')
+  assert.doesNotMatch(index, /rel="manifest"/, 'the Electron window stays unchanged')
+  for (const [page, route] of [
+    [listPage(read('list.html'), index), ''],
+    [webPage(index), 'servers/1/']
+  ] as const) {
+    for (const root of [base + '/', base + '/control/']) {
+      const link = (rel: string) => {
+        const href = page.match(new RegExp(`<link rel="${rel}"[^>]*href="([^"]+)"`))?.[1]
+        assert.ok(href)
+        return new URL(href, root + route).href
+      }
+      assert.equal(link('manifest'), root + 'manifest.webmanifest')
+      assert.equal(link('apple-touch-icon'), root + 'apple-touch-icon.png')
+    }
+  }
+
+  const response = await fetch(base + '/manifest.webmanifest')
+  assert.equal(response.headers.get('content-type'), 'application/manifest+json')
+  const app = (await response.json()) as {
+    start_url: string
+    scope: string
+    display: string
+    name: string
+    icons: { src: string; sizes: string; purpose: string }[]
+  }
+  assert.equal(app.name, 'Frag16 Self-hosted Server')
+  assert.equal(app.display, 'standalone')
+  assert.equal(app.start_url, './')
+  assert.equal(app.scope, './')
+  assert.deepEqual(
+    app.icons.filter(icon => icon.purpose === 'any').map(icon => icon.sizes),
+    ['192x192', '512x512']
+  )
+  assert.ok(app.icons.some(icon => icon.purpose === 'maskable'))
+  for (const { src, sizes } of [...app.icons, { src: 'apple-touch-icon.png', sizes: '180x180' }]) {
+    const icon = await fetch(new URL(src, response.url))
+    assert.equal(icon.headers.get('content-type'), 'image/png')
+    const bytes = Buffer.from(await icon.arrayBuffer())
+    assert.equal(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`, sizes)
   }
 })
 
