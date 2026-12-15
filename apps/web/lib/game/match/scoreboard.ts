@@ -4,6 +4,13 @@ import type { Player } from "./state";
 
 export type Row = PlayerInfo & Player;
 
+/**
+ * A player's ping as the scoreboard shows it: "BOT" for a bot, as the game's own scoreboard has it. A bot's ping is 0,
+ * unless the server makes one up (YaPB can), and then that shows, as it does in the game's. Pure.
+ */
+export const pingText = ({ ping, bot }: Pick<PlayerInfo, "ping" | "bot">): string =>
+  bot && ping <= 5 ? "BOT" : String(ping);
+
 /** Players of each team, best first (score, then fewer deaths), and the rest as spectators. Pure. */
 export function scoreRows(info: readonly PlayerInfo[], players: Readonly<Record<number, Player>>) {
   const rows = info.map((i): Row => ({

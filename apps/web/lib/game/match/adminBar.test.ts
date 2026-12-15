@@ -29,6 +29,7 @@ const info = (index: number, name: string, me = false): PlayerInfo => ({
   me,
   spectator: false,
   model: "",
+  bot: false,
 });
 const score = (team: Player["team"], frags = 0, dead = false): Player => ({
   team,

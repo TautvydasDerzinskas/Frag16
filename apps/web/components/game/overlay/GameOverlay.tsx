@@ -25,6 +25,7 @@ import {
 } from "@/lib/game/match/csdm";
 import { grenadeCommand } from "@/lib/game/match/grenades";
 import { isConsoleKey, type KeyContext, pauseEsc, routeKey } from "@/lib/game/match/keys";
+import { holdScoreButton } from "@/lib/game/match/scoreButton";
 import { closeMenu, playing } from "@/lib/game/match/state";
 import { useCamera } from "@/lib/game/match/useCamera";
 import { useMatch } from "@/lib/game/match/useMatch";
@@ -339,6 +340,10 @@ export function GameOverlay({
     window.addEventListener("pointerdown", onDown, { capture: true });
     return () => window.removeEventListener("pointerdown", onDown, { capture: true });
   }, [bar.open, step]);
+
+  // While the scoreboard shows, the game holds its score button, so the server sends everyone's pings (scoreButton.ts).
+  // Whatever closes the scoreboard (Tab let go, the window left, the chat or the bar opened) lets the button go.
+  useEffect(() => (scores ? holdScoreButton((text) => link.command(text)) : undefined), [scores, link]);
 
   // While the bar is open, its lists keep up with players who come and go.
   useEffect(() => {

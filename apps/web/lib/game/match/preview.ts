@@ -33,24 +33,30 @@ type Message = Parameters<typeof apply>[1];
 
 export const PREVIEW_ME = 5;
 export const PREVIEW_PLAYERS: PlayerInfo[] = [
-  { index: 3, name: "Ghost", ping: 40, loss: 0, me: false, spectator: false, model: "zombie_source" },
-  { index: PREVIEW_ME, name: "Rook", ping: 25, loss: 0, me: true, spectator: false, model: "gsg9" },
-  { index: 7, name: "Moss", ping: 60, loss: 0, me: false, spectator: false, model: "sas" },
-  { index: 8, name: "Viper", ping: 35, loss: 0, me: false, spectator: false, model: "leet" },
+  { index: 3, name: "Ghost", ping: 40, loss: 0, me: false, spectator: false, model: "zombie_source", bot: false },
+  { index: PREVIEW_ME, name: "Rook", ping: 25, loss: 0, me: true, spectator: false, model: "gsg9", bot: false },
+  { index: 7, name: "Moss", ping: 60, loss: 0, me: false, spectator: false, model: "sas", bot: false },
+  { index: 8, name: "Viper", ping: 35, loss: 0, me: false, spectator: false, model: "leet", bot: false },
 ];
 /** The full teams moment's other 28 players, in the slots left (1 to 32): 16 a side, so each side's count shows. */
 const CROWD_T = 15;
+/** The last few of them are bots, so the scoreboard shows its "BOT". */
+const CROWD_BOTS = 2;
 const CROWD: PlayerInfo[] = Array.from({ length: 32 }, (_, i) => i + 1)
   .filter((index) => !PREVIEW_PLAYERS.some((p) => p.index === index))
-  .map((index, i) => ({
-    index,
-    name: `Recruit ${i + 1}`,
-    ping: 30 + i,
-    loss: 0,
-    me: false,
-    spectator: false,
-    model: i < CROWD_T ? "terror" : "urban",
-  }));
+  .map((index, i, all) => {
+    const bot = i >= all.length - CROWD_BOTS;
+    return {
+      index,
+      name: `Recruit ${i + 1}`,
+      ping: bot ? 0 : 30 + i,
+      loss: 0,
+      me: false,
+      spectator: false,
+      model: i < CROWD_T ? "terror" : "urban",
+      bot,
+    };
+  });
 /** The game's player list in a moment. */
 export const previewPlayers = (moment: Moment): PlayerInfo[] =>
   moment === "fullTeams" ? [...PREVIEW_PLAYERS, ...CROWD] : PREVIEW_PLAYERS;
