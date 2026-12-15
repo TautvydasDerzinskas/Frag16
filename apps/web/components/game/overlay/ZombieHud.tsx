@@ -10,6 +10,7 @@ import { namer, type PlayerSource } from "@/lib/game/engine/players";
 import { type ModelLook, type Pictures, playerModelPath } from "@/lib/game/model/pictures";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
+import { watchedZombie } from "@/lib/game/match/watching";
 import {
   type Banner,
   isZombie,
@@ -161,12 +162,10 @@ function RoleIcon({ role }: { role: ZombieRole }) {
   return isZombie(role) ? <ZombieIcon /> : <HumanIcon />;
 }
 
-/** Our role over our real health (the game's own health message stops at 255), with a bar against the role's full health. */
-export function ZombieVitals({ store }: { store: MatchStore }) {
-  const role = useMatch(store, (s) => s.zombie?.role ?? "none");
-  const health = useMatch(store, (s) => s.zombie?.health ?? 0);
-  const full = useMatch(store, (s) => s.zombie?.maxHealth ?? 0);
-  const armor = useMatch(store, (s) => s.hud.armor);
+type RoleCardProps = { role: ZombieRole; health: number; full: number; armor: number };
+
+/** A role over its real health (the game's own health message stops at 255), with a bar against the role's full health. */
+function RoleCard({ role, health, full, armor }: RoleCardProps) {
   const zombie = isZombie(role);
   const share = full > 0 ? Math.min(100, (health / full) * 100) : 0;
   return (
@@ -193,6 +192,25 @@ export function ZombieVitals({ store }: { store: MatchStore }) {
       </span>
     </div>
   );
+}
+
+/** Our role over our real health. */
+export function ZombieVitals({ store }: { store: MatchStore }) {
+  const role = useMatch(store, (s) => s.zombie?.role ?? "none");
+  const health = useMatch(store, (s) => s.zombie?.health ?? 0);
+  const full = useMatch(store, (s) => s.zombie?.maxHealth ?? 0);
+  const armor = useMatch(store, (s) => s.hud.armor);
+  return <RoleCard role={role} health={health} full={full} armor={armor} />;
+}
+
+/**
+ * While dead or spectating, the same card for the player the camera follows, in place of Zombie Plague's own
+ * "Spectating" text, which Frag16 Server leaves out for the web client.
+ */
+export function WatchedZombieVitals({ store }: { store: MatchStore }) {
+  const watched = useMatch(store, watchedZombie);
+  if (!watched) return null;
+  return <RoleCard role={watched.role} health={watched.health} full={watched.maxHealth} armor={watched.armor} />;
 }
 
 /** ZP's currency, where the money is on other servers. */

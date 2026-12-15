@@ -125,6 +125,7 @@ export const MOMENTS = {
   survivor: "Zombie: someone is the survivor",
   zombiesWin: "Zombie: zombies win",
   humansWin: "Zombie: humans win",
+  zombieWatch: "Zombie: dead, watching a zombie",
   shopMain: "Zombie: main menu (M)",
   shopItems: "Zombie: extra items",
   shopClasses: "Zombie: zombie class",
@@ -683,6 +684,24 @@ function script(moment: Moment): [Message[], Message[]] {
         [...base, human, slot(SLOTS.mode, 1)],
         [...zp({ role: 1, health: 54, max: 100, zombies: 0, humans: 3, winner: 2 })],
       ];
+    case "zombieWatch":
+      // Infected and killed, we watch Moss, a zombie who has taken a few hits since.
+      return [
+        [
+          ...base,
+          zombie,
+          team(7, "T"),
+          slot(SLOTS.mode, 1),
+          ...zp({ role: 0, health: 0, max: 0, zombies: 4, humans: 5 }),
+        ],
+        [
+          down(PREVIEW_ME),
+          slot(SLOTS.watched, 7),
+          slot(SLOTS.watchedRole, 2),
+          slot(SLOTS.watchedHealth, 1240),
+          slot(SLOTS.watchedMaxHealth, 1800),
+        ],
+      ];
   }
 }
 
@@ -751,7 +770,8 @@ export function previewState(moment: Moment, now: number): MatchState {
     moment === "deadWait" ||
     moment === "deadWar3" ||
     moment === "adminDead" ||
-    moment === "keypadWatch";
+    moment === "keypadWatch" ||
+    moment === "zombieWatch";
   const camera = dead ? watch(state, { mode: SPEC.inEye, target: 7 }) : state;
   const note = parseWar3Spec(
     "Night Elf Level: 6   XP: 1840/2400\nItem: Claw and Ring x2\nCurrent Health: 64\nArmor: 100",

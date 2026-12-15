@@ -669,7 +669,7 @@ index 640e88f..54387a3 100644
  	write_byte((duration < 2) ? 3 : 0) //decay rate
  	message_end()
 diff --git a/scripting/zp50/zp50_hud_info.sma b/scripting/zp50/zp50_hud_info.sma
-index a247843..51cace3 100644
+index a247843..b09e58d 100644
 --- a/scripting/zp50/zp50_hud_info.sma
 +++ b/scripting/zp50/zp50_hud_info.sma
 @@ -10,6 +10,7 @@
@@ -680,15 +680,17 @@ index a247843..51cace3 100644
  #include <fun>
  #include <cstrike>
  #include <fakemeta>
-@@ -158,7 +159,7 @@ public ShowHUD(taskid)
- 		else
- 			ShowSyncHudMsg(ID_SHOWHUD, g_MsgSync, "%L: %s^nHP: %d - %L %s - %L $ %d", ID_SHOWHUD, "SPECTATING", player_name, get_user_health(player), ID_SHOWHUD, "CLASS_CLASS", class_name, ID_SHOWHUD, "MONEY1", cs_get_user_money(player))
- 	}
--	else
-+	else if (!frag16_web_hud(ID_SHOWHUD))
- 	{
- 		// Show health, class
- 		set_hudmessage(red, green, blue, HUD_STATS_X, HUD_STATS_Y, 0, 6.0, 1.1, 0.0, 0.0, -1)
+@@ -90,6 +91,10 @@ public client_disconnect(id)
+ // Show HUD Task
+ public ShowHUD(taskid)
+ {
++	// The web client draws the player's health and class, and those of the player they watch, itself.
++	if (frag16_web_hud(ID_SHOWHUD))
++		return;
++	
+ 	new player = ID_SHOWHUD
+ 	
+ 	// Player dead?
 diff --git a/scripting/zp50/zp50_human_ammo.sma b/scripting/zp50/zp50_human_ammo.sma
 index 9ffa811..bc87752 100644
 --- a/scripting/zp50/zp50_human_ammo.sma

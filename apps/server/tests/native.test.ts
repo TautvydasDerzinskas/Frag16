@@ -51,10 +51,13 @@ test("Zombie Plague's notices skip players whose HUD the web client draws", () =
       )
     }
   }
-  // The player's own health, class and ammo packs, drawn at the bottom left where the web HUD has its own.
+  // The player's own health, class and ammo packs, drawn at the bottom left where the web HUD has its own, and while
+  // dead those of the player watched, which the web HUD draws in the same place.
   const info = added('zp50_hud_info.sma')
   assert.ok(info.includes('#include <frag16_hud>'))
-  assert.ok(info.includes('\telse if (!frag16_web_hud(ID_SHOWHUD))'), 'zp50_hud_info skips web players')
+  const skip = info.indexOf('\tif (frag16_web_hud(ID_SHOWHUD))')
+  assert.notEqual(skip, -1, 'zp50_hud_info skips web players')
+  assert.equal(info[skip + 1], '\t\treturn;', 'zp50_hud_info shows web players nothing, watching or not')
 })
 
 // ZP's flare keeps its color on the grenade, in pev_punchangle (a float vector), for the light it sends every 2 s. The

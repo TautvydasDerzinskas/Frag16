@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { SPEC } from "../engine/spectator";
 import { decode, MessageReader } from "./messages";
 import { apply, initialState, type MatchState, watch } from "./state";
-import { watching } from "./watching";
+import { watchedZombie, watching } from "./watching";
+import { SLOTS } from "./zombie";
 
 const ME = 5;
 const NAMES: Record<number, string> = { 5: "Rook", 7: "Moss", 8: "Viper" };
@@ -38,6 +39,29 @@ describe("the label a dead player or spectator sees", () => {
     expect(watching(s, ME, nameOf)).toEqual({ kind: "player", name: "Viper", team: "CT", health: null });
     s = apply(s, { name: "DeathMsg", data: { killer: 7, victim: 8, headshot: false, weapon: "ak47" } }, 0);
     expect(watching(s, ME, nameOf)).toMatchObject({ name: "Viper", health: 0 });
+  });
+
+  it("on Zombie Plague, gives the player watched's role and real health once the bridge has sent them", () => {
+    const slot = (index: number, v: number) => ({ name: "StatusValue" as const, data: { index, value: v } });
+    let s = watch(match(), { mode: SPEC.inEye, target: 7 });
+    // The game's own health message stops at 255.
+    s = apply(s, { name: "SpecHealth2", data: { health: 255, player: 7 } }, 0);
+    expect(watchedZombie(s)).toBeNull();
+    for (const [index, v] of [
+      [SLOTS.watched, 7],
+      [SLOTS.watchedRole, 2],
+      [SLOTS.watchedHealth, 1240],
+      [SLOTS.watchedMaxHealth, 1800],
+    ] as const)
+      s = apply(s, slot(index, v), 0);
+    expect(watchedZombie(s)).toEqual({ player: 7, role: "zombie", health: 1240, maxHealth: 1800, armor: 0 });
+    expect(watching(s, ME, nameOf)).toMatchObject({ name: "Moss", health: 1240 });
+    // The camera moves on before the bridge does, or flies free: nothing to show for it yet.
+    expect(watchedZombie(watch(s, { mode: SPEC.inEye, target: 8 }))).toBeNull();
+    expect(watchedZombie(watch(s, { mode: SPEC.roaming, target: 7 }))).toBeNull();
+    // The bridge says no one alive is watched.
+    s = apply(apply(s, slot(SLOTS.watched, 0), 0), slot(SLOTS.watchedRole, 0), 0);
+    expect(watchedZombie(s)).toBeNull();
   });
 
   it("says the camera flies free when it follows no one", () => {
