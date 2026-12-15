@@ -122,10 +122,13 @@ describe("the maps each game mode offers", () => {
       expect(mapsForMode("classic")).toContain(map);
       expect(mapsForMode("zombie")).toContain(map);
     }
-    for (const map of ["de_kievpass", "de_pripyat"]) {
+    for (const map of ["de_pripyat"]) {
       expect(mapsForMode("zombie").indexOf(map)).toBeLessThan(zombie.length);
       expect(mapsForMode("gungame").filter((other) => other === map)).toEqual([map]);
     }
+    expect(mapsForMode("zombie").indexOf("zm_kievpass")).toBeLessThan(zombie.length);
+    expect(mapsForMode("gungame")).not.toContain("zm_kievpass");
+    expect(mapsForMode("classic")).not.toContain("zm_kievpass");
   });
 
   it("lists the stock maps in the order the app gives, and ignores an object's own keys as modes", () => {

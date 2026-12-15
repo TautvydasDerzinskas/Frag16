@@ -28,7 +28,7 @@ test("a download's path is a game path in a folder a game client downloads to, w
   assert.deepEqual(clientPath('/models/player/zombie/zombie.mdl'), ['models', 'player', 'zombie', 'zombie.mdl'])
   assert.deepEqual(clientPath('/sound/ambience/wind%20loop.wav'), ['sound', 'ambience', 'wind loop.wav'])
   assert.deepEqual(clientPath('/gfx/env/mirageup.tga'), ['gfx', 'env', 'mirageup.tga'])
-  assert.deepEqual(clientPath('/overviews/de_kievpass.txt'), ['overviews', 'de_kievpass.txt'])
+  assert.deepEqual(clientPath('/overviews/de_overpass.txt'), ['overviews', 'de_overpass.txt'])
   assert.deepEqual(clientPath('/SPRITES/Zombie.SPR'), ['SPRITES', 'Zombie.SPR'])
 
   for (const refused of [

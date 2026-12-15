@@ -33,9 +33,9 @@ export const RADAR_PLACEMENTS: RadarManifest = {
   de_dust2_extra: { left: -2912, top: 4032, unitsPerPixel: 3, width: 1686, height: 1931 },
   de_dust2_xmas: { left: -3456, top: 3520, unitsPerPixel: 3, width: 1579, height: 1728 },
   de_inferno: { left: -2176, top: 3584, unitsPerPixel: 3, width: 1728, height: 1515 },
-  de_kievpass: { left: -2752, top: 3912, unitsPerPixel: 3, width: 1835, height: 2520 },
   de_mirage: { left: -2992, top: 1984, unitsPerPixel: 3, width: 1448, height: 1184 },
   de_nuke: { left: -3416, top: 1056, unitsPerPixel: 3, width: 2419, height: 1328 },
+  de_overpass: { left: -3016, top: 2112, unitsPerPixel: 3, width: 1912, height: 1867 },
   de_piranesi: { left: -2976, top: 2784, unitsPerPixel: 3, width: 2016, height: 1270 },
   de_pripyat: { left: -3872, top: 3994, unitsPerPixel: 3, width: 2571, height: 2558 },
   de_prodigy: { left: -696, top: 1152, unitsPerPixel: 3, width: 1448, height: 950 },
@@ -53,4 +53,5 @@ export const RADAR_PLACEMENTS: RadarManifest = {
   gg_simpsons: { left: -901, top: 785, unitsPerPixel: 3, width: 707, height: 390 },
   zm_dust2: { left: -2304, top: 2752, unitsPerPixel: 3, width: 1579, height: 1867 },
   zm_gorod_new: { left: -2148, top: 2656, unitsPerPixel: 3, width: 1527, height: 1627 },
+  zm_kievpass: { left: -2752, top: 3896, unitsPerPixel: 3, width: 1835, height: 2515 },
 };

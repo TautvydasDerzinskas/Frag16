@@ -71,7 +71,7 @@ test('the map selectors group a mode’s maps, the stock maps and the pack’s',
     groups.map(group => group.label),
     ['Zombie Plague maps', 'Counter-Strike 1.6', 'Frag16 map pack']
   )
-  assert.deepEqual(groups[0]?.maps, ['zm_dust2', 'zm_gorod_new', 'de_kievpass', 'de_pripyat'])
+  assert.deepEqual(groups[0]?.maps, ['zm_dust2', 'zm_gorod_new', 'zm_kievpass', 'de_pripyat'])
   assert.deepEqual(
     mapGroups(mapsFor('classic'), 'classic').map(group => group.label),
     ['Counter-Strike 1.6', 'Frag16 map pack']
