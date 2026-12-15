@@ -2,9 +2,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
+import browser from "../../browser-client/package.json";
+import web from "../../web/package.json";
+import play from "../package.json";
 import { pageBundle } from "./page";
 
 describe("the play page's script", () => {
+  // Docker installs just the selected workspace. A root install can mask a missing dependency of the shared HUD.
+  it("installs the scoreboard flags with each standalone play page", () => {
+    for (const page of [play, browser]) {
+      expect(page.dependencies, page.name).toMatchObject({ "flag-icons": web.dependencies["flag-icons"] });
+    }
+  });
+
   // The page has no global React: JSX compiled the classic way (React.createElement) throws when it renders, as the
   // link that stands in for next/link did.
   it("compiles every component's JSX for React's automatic runtime", async () => {
