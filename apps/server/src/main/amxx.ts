@@ -286,7 +286,6 @@ export const catalog: Plugin[] = [
     ]
   },
   { id: 'welcome', name: 'Welcome message', description: 'Greet players in chat when they join.' },
-  { id: 'serverinfo', name: 'Server info', description: 'Show the map and player count with /server in chat.' },
   {
     id: 'ping_kicker',
     name: 'High ping kicker',
@@ -433,13 +432,14 @@ export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): 
     typeof value?.enabled !== 'boolean' ||
     !Array.isArray(value.plugins) ||
     value.plugins.some(id => typeof id !== 'string') ||
-    value.plugins.length > catalog.length ||
+    value.plugins.length > catalog.length + (value.plugins.includes('serverinfo') ? 1 : 0) ||
     new Set(value.plugins).size !== value.plugins.length ||
-    value.plugins.some(id => !catalog.some(plugin => plugin.id === id))
+    value.plugins.some(id => id !== 'serverinfo' && !catalog.some(plugin => plugin.id === id))
   ) {
     throw Error('Invalid AMX Mod X settings.')
   }
-  const chosen: string[] = value.plugins
+  // Ignore the removed plugin in old profiles so they keep launching without restoring it.
+  const chosen = value.plugins.filter(id => id !== 'serverinfo')
   if (modes.filter(id => chosen.includes(id)).length > 1) {
     throw Error('Choose only one gameplay mode per server.')
   }

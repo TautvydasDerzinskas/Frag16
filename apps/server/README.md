@@ -78,7 +78,6 @@ Frag16 Server builds AMX Mod X for Apple Silicon, Linux x64 and Windows x64. Ope
 | CSDM | Off | Game mode. Deathmatch with no rounds: players come back a second after dying, briefly protected, with free guns of their choice. Free for all, or teams. Frag16 Server's own. |
 | GunGame | Off | Game mode. Players climb a ladder of 23 weapons, two kills a gun unless the host chooses one or three; a knife kill steals a level, and one on the last level wins. Free for all, or teams. Frag16 Server's own. |
 | Welcome message | Off | Greets human players in chat when they join. |
-| Server info | Off | Responds to `/server` in normal or team chat with the current map and player count. |
 | High ping kicker | Off | Warns a player in chat while their ping is above the limit (200 ms unless the host chooses 150 or 300), and kicks them if it stays there for 30 seconds. Frag16 Server's own, after [High Ping Kicker + ColorChat](https://amxx.pl/topic/46067-high-ping-kicker-colorchat/). |
 
 **StatsX** supports `/me`, `/score`, `/hp`, `/statsme`, `/rank`, `/rankstats` and `/top15` in player chat. A player's `/switch` preference affects only their own HUD. The server continues collecting stats. CSX stores rankings per server in `engine-v1/cstrike/addons/amxmodx/data/csstats.dat`. Names are the ranking key, so using the same name shares a record and changing names starts a different one. Bots stay out of the ranking, but their hits and kills count: a round against bots has its best score and most damage, and a player's kills on bots count toward their own stats.
