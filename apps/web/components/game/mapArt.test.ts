@@ -7,8 +7,12 @@ describe("the loading screen's map picture", () => {
     expect(backdropOf("DE_Inferno", "/play/maps/")?.src).toBe("/play/maps/de_inferno.backdrop.jpg");
   });
 
-  it("is none for a map without a picture, or on a page that serves none", () => {
-    expect(backdropOf("fy_snow", "maps")).toBeUndefined();
+  it("has a backdrop for fy_snow, and none on a page that serves no pictures", () => {
+    expect(backdropOf("fy_snow", "maps")).toEqual({
+      src: "maps/fy_snow.backdrop.jpg",
+      width: 1280,
+      height: 800,
+    });
     expect(backdropOf("de_dust2", undefined)).toBeUndefined();
   });
 
@@ -27,8 +31,8 @@ describe("the radar's map picture", () => {
     expect(picture?.unitsPerPixel).toBeGreaterThan(0);
   });
 
-  it("is none for a map without one, or on a page that serves no pictures", () => {
-    expect(radarOf("fy_snow", "maps")).toBeUndefined();
+  it("has a radar for fy_snow, and none on a page that serves no pictures", () => {
+    expect(radarOf("fy_snow", "maps")?.src).toBe("maps/fy_snow.radar.jpg");
     expect(radarOf("de_dust2", undefined)).toBeUndefined();
   });
 });

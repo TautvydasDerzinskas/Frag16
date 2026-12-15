@@ -14,10 +14,10 @@ export type PackRelease = { version: string; url: string; size: number; sha256: 
 
 /** The release this build ships. A new release of the pack is a new pin here, and its maps in packages/protocol. */
 export const MAP_PACK: PackRelease = {
-  version: '1.2.1',
-  url: 'https://github.com/TautvydasDerzinskas/frag16-maps/releases/download/v1.2.1/frag16-maps-1.2.1.tar.gz',
-  size: 111_643_052,
-  sha256: '2820743d91a281edd819d61e275e824d9fa9fe580b73bf19b3d0823a109f9214'
+  version: '1.2.2',
+  url: 'https://github.com/TautvydasDerzinskas/frag16-maps/releases/download/v1.2.2/frag16-maps-1.2.2.tar.gz',
+  size: 119_444_647,
+  sha256: '4e07c9cb8c328d260baef9e8e665fe09d85d2c23b9bc7648e89388542dbf08d7'
 }
 
 export function checkDigest(size: number, digest: string, release: PackRelease): void {

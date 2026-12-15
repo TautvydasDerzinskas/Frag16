@@ -106,6 +106,15 @@ describe("the maps each game mode offers", () => {
     }
   });
 
+  it("offers the new community maps on every server", () => {
+    for (const map of ["de_dust2_2x2", "ffa_mongs", "fy_snow"]) {
+      expect(PACK_MAPS).toContain(map);
+      for (const mode of ["classic", "csdm", "war3", "zombie", "gungame"]) {
+        expect(mapsForMode(mode)).toContain(map);
+      }
+    }
+  });
+
   it("lists a mode's own maps first, then the rest once each, and never only another mode's", () => {
     const rest = (own: readonly string[]) => [...STOCK_MAPS, ...PACK_MAPS].filter((map) => !own.includes(map));
     expect(mapsForMode("zombie")).toEqual([...zombie, ...rest(zombie)]);
