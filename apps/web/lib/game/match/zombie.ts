@@ -1,6 +1,7 @@
 // Zombie Plague, as Frag16 Server's bridge (apps/server/native/zombie_plague/frag16_zp.sma) sends it: the player's role
 // and real health, the zombies and humans alive, the countdown, the game mode, the winner, ammo packs and the player
-// the mode picked, as StatusValue slots 32 to 41. CS clients ignore slots from 8 up. Infections arrive as DeathMsg
+// the mode picked, as StatusValue slots 32 to 41, and to a dead player or a spectator the player they watch, with that
+// player's role, health and armour, as slots 57 to 61. CS clients ignore slots from 8 up. Infections arrive as DeathMsg
 // with the weapon "infection". A web player joins with "_hud web", so ZP leaves its own notices out for them and this
 // HUD draws them (design/zombie-hud.html: meter B, banner D, role tag A; the kill feed is killFeed.ts's). Pure, so it
 // is unit tested.
@@ -18,9 +19,16 @@ export const SLOTS = {
   winner: 39,
   ammoPacks: 40,
   picked: 41,
+  // Slots 42 to 56 are other plugins'.
+  watched: 57,
+  watchedRole: 58,
+  watchedHealth: 59,
+  watchedMaxHealth: 60,
+  watchedArmor: 61,
 } as const;
 
-export const isZombieSlot = (index: number): boolean => index >= SLOTS.role && index <= SLOTS.picked;
+export const isZombieSlot = (index: number): boolean =>
+  (index >= SLOTS.role && index <= SLOTS.picked) || (index >= SLOTS.watched && index <= SLOTS.watchedArmor);
 
 export type ZombieRole = "none" | "human" | "zombie" | "first" | "nemesis" | "survivor";
 export type ZombieMode = "infection" | "multi" | "swarm" | "nemesis" | "survivor" | "plague" | "armageddon" | "other";
@@ -31,6 +39,13 @@ const ROLES: readonly ZombieRole[] = ["none", "human", "zombie", "first", "nemes
 /** 1 to 7; the bridge sends any other mode as 99. */
 const MODES: readonly ZombieMode[] = ["infection", "multi", "swarm", "nemesis", "survivor", "plague", "armageddon"];
 const WINNERS: readonly ZombieWinner[] = ["zombies", "humans", "no one"];
+
+/**
+ * The player a dead player or a spectator watches (0 for none), with their role, health, the role's full health and
+ * armour. Each is the bridge's last value for its slot: it sends only what changed, so moving to a player with the same
+ * role sends no role.
+ */
+export type ZombieWatched = { player: number; role: ZombieRole; health: number; maxHealth: number; armor: number };
 
 export type Zombie = {
   role: ZombieRole;
@@ -49,6 +64,7 @@ export type Zombie = {
   ammoPacks: number;
   /** The first zombie, the nemesis or the survivor: the player index a one-player mode picked. */
   picked: number | null;
+  watched: ZombieWatched;
 };
 
 export const initialZombie = (): Zombie => ({
@@ -64,9 +80,18 @@ export const initialZombie = (): Zombie => ({
   winnerAt: null,
   ammoPacks: 0,
   picked: null,
+  watched: { player: 0, role: "none", health: 0, maxHealth: 0, armor: 0 },
 });
 
 export const isZombie = (role: ZombieRole): boolean => role === "zombie" || role === "first" || role === "nemesis";
+
+const WATCHED_KEYS: Readonly<Partial<Record<number, keyof ZombieWatched>>> = {
+  [SLOTS.watched]: "player",
+  [SLOTS.watchedRole]: "role",
+  [SLOTS.watchedHealth]: "health",
+  [SLOTS.watchedMaxHealth]: "maxHealth",
+  [SLOTS.watchedArmor]: "armor",
+};
 
 /** One bridge slot into the state; the same object when nothing changed. */
 export function applySlot(zombie: Zombie | null, index: number, value: number, now: number): Zombie {
@@ -109,8 +134,12 @@ export function applySlot(zombie: Zombie | null, index: number, value: number, n
     case SLOTS.picked:
       change = { picked: n === 0 ? null : n };
       break;
-    default:
-      return before;
+    default: {
+      const key = WATCHED_KEYS[index];
+      if (key === undefined) return before;
+      const field = key === "role" ? (ROLES[n] ?? "none") : n;
+      change = before.watched[key] === field ? {} : { watched: { ...before.watched, [key]: field } };
+    }
   }
   const after = { ...before, ...change };
   return zombie && (Object.keys(change) as (keyof Zombie)[]).every((k) => before[k] === after[k]) ? zombie : after;

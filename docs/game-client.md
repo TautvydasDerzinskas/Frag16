@@ -562,7 +562,9 @@ any server, because they read what the server already sends every client:
   red and survivor gold with their own icons and a portrait in their banner (`design/zombie-menus.html`, R1); and
   ZP's English menus as a shop board (option B). The board's cards show the buy screen's pictures, prices in ammo
   packs, and each zombie class's model in a pose of its own, since all six share one model. Other plugin menus,
-  and ZP in other languages, stay the glass list.
+  and ZP in other languages, stay the glass list. While dead, the player watched gets the same role card as our own
+  (role, real health, armour, the bar), from the bridge's slots 57 to 61, in place of ZP's "Spectating" text, which
+  `zp508.patch` leaves out for the web client.
 
 ## Frame rate
 

@@ -16,7 +16,6 @@ const labels: Record<Stage, string> = { engine: "Engine", files: "Game files", m
 const tips = [
   "Game files stay on this device, so the next join starts in seconds.",
   "Press Esc during the match to pause or leave.",
-  "Your name, kills and rounds count towards the leaderboards when you're logged in.",
 ];
 
 type Props = {

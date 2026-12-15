@@ -1,7 +1,7 @@
 // Zombie Plague 5.0.8 on the Apple Silicon runtime, installed the way Frag16 Server installs it. Every plugin must
 // load, and with two fake clients a game mode must start and turn one of them into a zombie with ZP's model and claws.
 // Frag16 Server's bridge (native/zombie_plague/frag16_zp.sma) must then send that player its role, health and the
-// counts. ZP's own notices skip a player whose userinfo has "_hud" "web" (native/zombie_plague/frag16_hud.inc). A
+// counts, and a dead player the role and health of the player they watch. ZP's own notices skip a player whose userinfo has "_hud" "web" (native/zombie_plague/frag16_hud.inc). A
 // human's flare must keep its color for the light it sends.
 #include <amxmodx>
 #include <amxmisc>
@@ -14,8 +14,12 @@
 
 new g_Bots[2]
 new g_Zombie
-// The bridge's StatusValue slots (32 and up) each player was last sent.
-new g_Slots[33][16]
+// The bridge's StatusValue slots (32 to 61) each player was last sent.
+#define FIRST_SLOT 32
+#define LAST_SLOT 61
+new g_Slots[33][LAST_SLOT - FIRST_SLOT + 1]
+// The watched player's slots, from 57: the player, their role, health, full health and armour.
+#define WATCHED_SLOT 57
 
 public plugin_init()
 {
@@ -33,6 +37,7 @@ public plugin_init()
 	check_expect("zombie plague bridge counts")
 	check_expect("zombie plague bridge mode")
 	check_expect("zombie plague bridge picked")
+	check_expect("zombie plague bridge watched")
 	check_expect("zombie plague web hud flag")
 	check_expect("zombie plague flare color")
 	register_forward(FM_StartFrame, "think")
@@ -92,7 +97,7 @@ public think()
 public status_value(msg_id, msg_dest, id)
 {
 	new slot = get_msg_arg_int(1)
-	if (id >= 1 && id <= 32 && slot >= 32 && slot < 48) g_Slots[id][slot - 32] = get_msg_arg_int(2)
+	if (id >= 1 && id <= 32 && slot >= FIRST_SLOT && slot <= LAST_SLOT) g_Slots[id][slot - FIRST_SLOT] = get_msg_arg_int(2)
 }
 
 public pick_teams()
@@ -195,6 +200,28 @@ public zombie_class()
 	new other = g_Bots[0] == g_Zombie ? g_Bots[1] : g_Bots[0]
 	new expected = mode == 1 || mode == 4 ? g_Zombie : mode == 5 ? other : 0
 	check_int("zombie plague bridge picked", g_Slots[g_Zombie][9], expected)
+	// The other player dies and watches the zombie, as the game's camera would have them.
+	if (!is_user_alive(g_Zombie) || !is_user_alive(other)) {
+		check_fail("zombie plague bridge watched", "both players should be alive")
+		return
+	}
+	user_kill(other, 1)
+	set_pev(other, pev_iuser2, g_Zombie)
+	set_task(0.5, "watched_check", other)
+}
+
+public watched_check(watcher)
+{
+	new watched[5]
+	for (new i = 0; i < sizeof watched; i++)
+		watched[i] = g_Slots[watcher][WATCHED_SLOT - FIRST_SLOT + i]
+	// The zombie's player, its role as the bridge sends it to the zombie itself, its health and full health.
+	new role = g_Slots[g_Zombie][0], health = get_user_health(g_Zombie)
+	if (watched[0] == g_Zombie && watched[1] == role && watched[2] == health && watched[3] >= health)
+		check_pass("zombie plague bridge watched")
+	else
+		check_fail("zombie plague bridge watched", "got player %d, role %d, health %d of %d; expected %d, %d, %d",
+			watched[0], watched[1], watched[2], watched[3], g_Zombie, role, health)
 }
 
 // The game mode plugins ZP's plugin list loads, as Frag16 Server wrote it.

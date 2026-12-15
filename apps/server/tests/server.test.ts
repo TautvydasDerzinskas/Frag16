@@ -837,9 +837,10 @@ test('plugin choices set only variables their plugins create', () => {
 })
 
 // War3FT's config keeps the XP each kill earns quiet (wc3_show_kill_obj 0), so players never saw it, and the web
-// client's XP pop-up had nothing to show for kills. It also sets two settings War3FT doesn't register, which the server
-// warned about at every start. These are its lines as the pinned revision ships them.
-test("War3FT's config tells players the XP kills earn and sets only settings War3FT has", () => {
+// client's XP pop-up had nothing to show for kills. It shows the name, race and health of the player under the
+// crosshair in the middle of the screen (wc3_show_player 1), which players don't want. It also sets two settings War3FT
+// doesn't register, which the server warned about at every start. These are its lines as the pinned revision ships them.
+test("War3FT's config tells players the XP kills earn, shows nothing on aim and sets only settings War3FT has", () => {
   const shipped = [
     '// Experience Options',
     '',
@@ -849,6 +850,9 @@ test("War3FT's config tells players the XP kills earn and sets only settings War
     'wc3_show_objectives\t1\t\t// If enabled, will display message in chat to show XP they gain (default is 1)',
     'wc3_show_kill_obj\t0\t\t// Shows how much XP you gain for killing someone (each kill, default is 0)',
     'wc3_xp_radius\t\t750\t\t// Radius to give XP to teammates near where the special objective is completed',
+    '',
+    '// HUD Options',
+    'wc3_show_player\t\t1\t\t// Show teammate and enemy information in the center of the screen when they are on target? (not for DOD, default is 1)',
     ''
   ]
   assert.deepEqual(war3Config(shipped.join('\r\n')).split('\r\n'), [
@@ -856,9 +860,13 @@ test("War3FT's config tells players the XP kills earn and sets only settings War
     shipped[4],
     shipped[5],
     'wc3_show_kill_obj\t1\t\t// Shows how much XP you gain for killing someone (each kill, default is 0)',
+    '',
+    '// HUD Options',
+    'wc3_show_player\t\t0\t\t// Show teammate and enemy information in the center of the screen when they are on target? (not for DOD, default is 1)',
     ''
   ])
   assert.equal(war3Config('wc3_show_kill_obj "0"\n'), 'wc3_show_kill_obj 1\n')
+  assert.equal(war3Config('wc3_show_player "1"\n', { wc3_show_player: '1' }), 'wc3_show_player 0\n')
   // The host's choices replace the shipped values, whatever they are, and only those of the settings they name.
   assert.equal(war3Config('wc3_save_xp\t0\t// on\n', { wc3_save_xp: '1' }), 'wc3_save_xp\t1\t// on\n')
   assert.equal(war3Config('wc3_save_xp "1"\n', { wc3_save_xp: '0' }), 'wc3_save_xp 0\n')

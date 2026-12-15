@@ -1,8 +1,10 @@
 // Frag16 Server's Zombie Plague bridge, GPL-3.0-or-later. ZP shows a player's class, health, the round's countdown and
 // who a mode picked as HUD text, which the web client can't read, and the game's health message stops at 255. This
-// plugin sends those numbers to each player as StatusValue slots from 32 up. CS clients keep only slots below 8 and
-// ignore the rest, so players on the regular game see nothing. apps/web/lib/game/match/zombie.ts reads the same slots.
+// plugin sends those numbers to each player as StatusValue slots from 32 up, and to a dead player or a spectator the
+// role, health and armour of the player they watch. CS clients keep only slots below 8 and ignore the rest, so players
+// on the regular game see nothing. apps/web/lib/game/match/zombie.ts reads the same slots.
 #include <amxmodx>
+#include <fakemeta>
 #include <zp50_core>
 #include <zp50_gamemodes>
 #include <zp50_class_nemesis>
@@ -23,7 +25,17 @@ enum
 	SLOT_WINNER,
 	SLOT_AMMO_PACKS,
 	// The player a mode with one main player picked: the first zombie, the nemesis or the survivor. 0 otherwise.
-	SLOT_PICKED,
+	SLOT_PICKED
+}
+// The player a dead player or a spectator watches, and that player's role, health, full health and armour: all 0 while
+// playing, or watching no one alive. Slots 42 to 56 are other plugins'.
+enum
+{
+	SLOT_WATCHED = 57,
+	SLOT_WATCHED_ROLE,
+	SLOT_WATCHED_HEALTH,
+	SLOT_WATCHED_MAX_HEALTH,
+	SLOT_WATCHED_ARMOR,
 	SLOT_END
 }
 const SLOTS = SLOT_END - SLOT_ROLE
@@ -41,6 +53,7 @@ const MODE_OTHER = 99
 new g_Sent[MAXPLAYERS + 1][SLOTS]
 new g_MaxHealth[MAXPLAYERS + 1]
 new g_LastRole[MAXPLAYERS + 1]
+new g_Health[MAXPLAYERS + 1]
 new g_MsgStatusValue
 new g_Mode, g_Winner, g_Picked
 new Float:g_ModeAt
@@ -71,6 +84,7 @@ reset(id)
 		g_Sent[id][slot] = -1
 	g_MaxHealth[id] = 0
 	g_LastRole[id] = ROLE_NONE
+	g_Health[id] = 0
 }
 
 public round_start()
@@ -109,6 +123,7 @@ public update()
 	if (countdown < 0) countdown = 0
 	// ZP turns the picked player just after the mode starts. They stay the round's pick if they die.
 	if (!g_Picked) g_Picked = picked()
+	// Everyone's numbers first, so a player watched has theirs before they're sent to whoever watches them.
 	for (new id = 1; id <= MAXPLAYERS; id++) {
 		if (!is_user_connected(id)) continue
 		new role = role_of(id)
@@ -117,8 +132,12 @@ public update()
 		if (role != g_LastRole[id]) g_MaxHealth[id] = health
 		else if (health > g_MaxHealth[id]) g_MaxHealth[id] = health
 		g_LastRole[id] = role
-		send(id, SLOT_ROLE, role)
-		send(id, SLOT_HEALTH, health)
+		g_Health[id] = health
+	}
+	for (new id = 1; id <= MAXPLAYERS; id++) {
+		if (!is_user_connected(id)) continue
+		send(id, SLOT_ROLE, g_LastRole[id])
+		send(id, SLOT_HEALTH, g_Health[id])
 		send(id, SLOT_MAX_HEALTH, g_MaxHealth[id])
 		send(id, SLOT_ZOMBIES, zombies)
 		send(id, SLOT_HUMANS, humans)
@@ -127,7 +146,23 @@ public update()
 		send(id, SLOT_WINNER, g_Winner)
 		send(id, SLOT_AMMO_PACKS, zp_ammopacks_get(id))
 		send(id, SLOT_PICKED, g_Picked)
+		// The player first, so the client takes the numbers after it as theirs.
+		new watched = watched_by(id)
+		send(id, SLOT_WATCHED, watched)
+		send(id, SLOT_WATCHED_ROLE, watched ? g_LastRole[watched] : ROLE_NONE)
+		send(id, SLOT_WATCHED_HEALTH, watched ? g_Health[watched] : 0)
+		send(id, SLOT_WATCHED_MAX_HEALTH, watched ? g_MaxHealth[watched] : 0)
+		send(id, SLOT_WATCHED_ARMOR, watched ? get_user_armor(watched) : 0)
 	}
+}
+
+// The player alive whom a dead player or a spectator watches, as zp50_hud_info finds them; 0 for none.
+watched_by(id)
+{
+	if (is_user_alive(id)) return 0
+	new target = pev(id, pev_iuser2)
+	if (target < 1 || target > MAXPLAYERS || target == id || !is_user_alive(target)) return 0
+	return target
 }
 
 picked()

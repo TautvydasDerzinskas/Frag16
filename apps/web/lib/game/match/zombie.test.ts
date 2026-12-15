@@ -39,6 +39,22 @@ describe("Zombie Plague bridge", () => {
     expect(applySlot(z, SLOTS.mode, 4, 5000)).toBe(z);
   });
 
+  it("reads the player watched, and keeps each of their numbers until the bridge sends it again", () => {
+    let z = applySlot(null, SLOTS.watched, 7, 0);
+    z = applySlot(z, SLOTS.watchedRole, 2, 0);
+    z = applySlot(z, SLOTS.watchedHealth, 1240, 0);
+    z = applySlot(z, SLOTS.watchedMaxHealth, 1800, 0);
+    expect(z.watched).toEqual({ player: 7, role: "zombie", health: 1240, maxHealth: 1800, armor: 0 });
+    // The camera moves on to another zombie with the same full health: the bridge sends only what changed.
+    z = applySlot(z, SLOTS.watched, 8, 0);
+    z = applySlot(z, SLOTS.watchedHealth, 1800, 0);
+    expect(z.watched).toEqual({ player: 8, role: "zombie", health: 1800, maxHealth: 1800, armor: 0 });
+    expect(applySlot(z, SLOTS.watchedArmor, 100, 0).watched.armor).toBe(100);
+    expect(applySlot(z, SLOTS.watchedHealth, 1800, 5000)).toBe(z);
+    // Our own numbers are untouched.
+    expect(z).toMatchObject({ role: "none", health: 0 });
+  });
+
   it("keeps the bridge's slots out of the status line's values, and the game never sees them", () => {
     let s: MatchState = apply(initialState(), value(SLOTS.zombies, 4), 0);
     s = apply(s, value(2, 9), 0);
@@ -48,6 +64,11 @@ describe("Zombie Plague bridge", () => {
     const store = new MatchStore();
     expect(replacedByUs(store, "StatusValue", Uint8Array.of(SLOTS.humans, 3, 0))).toBe(true);
     expect(replacedByUs(store, "StatusValue", Uint8Array.of(2, 3, 0))).toBe(false);
+    for (const slot of [SLOTS.watched, SLOTS.watchedArmor])
+      expect(replacedByUs(store, "StatusValue", Uint8Array.of(slot, 3, 0))).toBe(true);
+    // Between the two ranges are other plugins' slots, which aren't Zombie Plague's.
+    for (let slot = SLOTS.picked + 1; slot < SLOTS.watched; slot++)
+      expect(apply(initialState(), value(slot, 1), 0).zombie).toBeNull();
   });
 
   it("feeds deaths and infections, and an infected player lives on", () => {
@@ -226,6 +247,7 @@ describe("HUD preview moments", () => {
     expect(banner("survivor")).toBe("SURVIVOR");
     expect(banner("zombiesWin")).toBe("ZOMBIES WIN");
     expect(banner("humansWin")).toBe("HUMANS WIN");
+    expect(previewState("zombieWatch", 100_000).zombie?.watched).toMatchObject({ player: 7, role: "zombie" });
     // Each menu moment opens the ZP menu it names, read as a shop.
     const shopKind = (moment: Moment) => {
       const menu = previewState(moment, 100_000).menu;
