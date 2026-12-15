@@ -388,8 +388,10 @@ any server, because they read what the server already sends every client:
 - **Names and pings** come from the client's `g_PlayerInfoList`, refreshed by calling its own
   `CHudScoreboard::GetAllPlayersInfo` (found with the engine's exported `dlsym`).
 - **Scoreboard icons** (`design/hud-scoreboard.html`, B) use the engine's `*bot` and public `f16cc` userinfo keys.
-  A robot takes the place of a flag. Each profile can hide its flag (the default), pick a country or opt into
-  `GET /api/country` on frag16.com at join. Only the two-letter code goes into userinfo. The admin plugin sends
+  A robot takes the place of a flag. The searchable country picker filters by name, code, capital and region.
+  Automatic country lookup (`GET /api/country` on frag16.com at join) is the default; Hidden skips lookup and shows a
+  neutral striped placeholder. A manually chosen country also skips lookup. Only the two-letter code goes into userinfo.
+  The admin plugin sends
   shields for admins and owners as two 16-bit masks in StatusValue slots 62 and 63. Slot 44 remains the local role.
 - **The game's HUD steps aside**: the parts ours replaces (health, armour, the clock, money and the scenario icon
   beside the clock) are switched off by their Draws (`engine/hudElements.ts`, as the spectator screen is).

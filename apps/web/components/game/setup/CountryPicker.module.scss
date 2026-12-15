@@ -1,0 +1,251 @@
+@use "@frag16/theme/scss" as theme;
+
+.picker {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.label,
+.searchLabel {
+  color: var(--text-2);
+  font-size: 11px;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 3px 8px;
+  color: var(--bright);
+  background: var(--bg);
+  cursor: pointer;
+  @include theme.sunken;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 1px;
+  }
+
+  @include theme.narrow {
+    min-height: 36px;
+  }
+}
+
+.selectedName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.autoIcon,
+.hiddenFlag {
+  flex: none;
+  width: 16px;
+  height: 12px;
+}
+
+.autoIcon {
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 1.4;
+}
+
+.hiddenFlag {
+  display: grid;
+  place-items: center;
+  color: #a3ad99;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.chevron {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-inline-start: auto;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+
+.panel {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  background: var(--panel-2);
+  @include theme.sunken;
+}
+
+.searchLabel {
+  font-size: 10.5px;
+}
+
+.search {
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 8px;
+  color: var(--bright);
+  background: var(--bg);
+  font: 11px var(--ui);
+  @include theme.sunken;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 1px;
+  }
+
+  &::placeholder {
+    color: var(--muted);
+  }
+
+  @include theme.narrow {
+    min-height: 36px;
+  }
+}
+
+.regions {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+
+  button {
+    min-width: 0;
+    min-height: 26px;
+    padding: 2px 3px;
+    color: var(--text-2);
+    background: var(--row);
+    font: 10px var(--ui);
+    cursor: pointer;
+    @include theme.raised;
+
+    &[aria-pressed="true"] {
+      color: var(--bright);
+      background: var(--sel);
+      @include theme.sunken;
+    }
+
+    &:focus-visible {
+      outline: 1px dotted var(--accent-text);
+      outline-offset: -3px;
+    }
+
+    @include theme.narrow {
+      min-height: 34px;
+    }
+  }
+
+  @include theme.narrow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.resultCount {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.options {
+  display: grid;
+  gap: 5px;
+  max-height: 190px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hi) var(--lo);
+}
+
+.choiceGroup,
+.countryGroup {
+  display: grid;
+  gap: 2px;
+}
+
+.groupTitle {
+  padding: 3px 4px 1px;
+  color: var(--muted);
+  font: bold 9px var(--title);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.countryOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 5px;
+  color: var(--text);
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+
+  &[data-active="true"] {
+    background: var(--sel);
+    color: var(--sel-text);
+  }
+
+  &[aria-selected="true"] {
+    box-shadow: inset 2px 0 var(--accent-text);
+  }
+
+  &:focus-visible {
+    outline: 1px dotted var(--accent-text);
+    outline-offset: -2px;
+  }
+}
+
+.specialOption {
+  min-height: 36px;
+}
+
+.optionCopy {
+  display: grid;
+  min-width: 0;
+
+  b {
+    font-size: 11px;
+    font-weight: normal;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 9px;
+  }
+}
+
+.optionName {
+  overflow: hidden;
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.countryCode {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--muted);
+  font: 9px var(--mono);
+}
+
+.empty {
+  margin: 0;
+  padding: 8px 4px;
+  color: var(--muted);
+  font-size: 10.5px;
+}

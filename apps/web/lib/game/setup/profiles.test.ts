@@ -20,17 +20,17 @@ const bytes = (start: number) => (n: number) => Uint8Array.from({ length: n }, (
 const roundTrip = (p: PlayerProfile) => parseProfile(p.id, JSON.parse(serializeProfile(p)));
 
 describe("player profiles", () => {
-  it("keeps flag sharing per profile and opts out for legacy, malformed and copied settings", () => {
+  it("defaults new, copied, legacy and malformed profile flags to automatic", () => {
     const player = newProfile("one", "One", [], 1);
-    expect(player.setup.flag).toBe("hidden");
+    expect(player.setup.flag).toBe("auto");
     for (const flag of ["auto", "LT", "hidden"]) {
       player.setup.flag = flag;
       expect(roundTrip(player)?.setup.flag).toBe(flag);
-      expect(newProfile("two", "Two", [player], 2, player.setup).setup.flag).toBe("hidden");
+      expect(newProfile("two", "Two", [player], 2, player.setup).setup.flag).toBe("auto");
     }
     player.setup.flag = 'LT";quit';
-    expect(roundTrip(player)?.setup.flag).toBe("hidden");
-    expect(parseProfile("old", { v: 1, setup: {} })?.setup.flag).toBe("hidden");
+    expect(roundTrip(player)?.setup.flag).toBe("auto");
+    expect(parseProfile("old", { v: 1, setup: {} })?.setup.flag).toBe("auto");
   });
 
   it("makes IDs that can name storage keys, different each time", () => {

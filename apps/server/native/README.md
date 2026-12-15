@@ -60,6 +60,13 @@ Frag16 Server's own plugin (`plugins/frag16_blood.sma`), which every AMX Mod X s
 
 Blood is `TE_BLOODSPRITE` (a spray with drips), `TE_BLOOD` and `TE_BLOODSTREAM` (particles), and the decal temp entities when they paint a blood stain (the `{blood`, `{bigblood`, `{bloodhand` and `{yblood` decals, looked up by name, as the engine numbers decals in its own order). A player's choice is their userinfo `_blood`, `1` or `0`; with neither, the server's `frag16_blood` (1 unless the host sets it) decides. The web client sends it from its Blood setting, and a desktop player can type `setinfo _blood 0` before joining. When everyone a message could reach wants blood it goes out as the game sent it, and when no one does it is dropped. Otherwise a copy goes to each player who wants it: for a message the game sent only near the blood (`MSG_PVS`, `MSG_PAS`), to those whose eyes see the spot, so no one is sent more than before. AMX Mod X sends a plugin's messages to the engine directly, so the copies don't come back through the hook. Bots get no messages and aren't counted. `frag16_blood.inc` holds the rules as pure functions; `check_blood` tests them, the plugin's load and setting, and that every blood decal name is one of the engine's.
 
+## Bot markers
+
+Frag16 Server's own plugin (`plugins/frag16_bots.sma`), which every AMX Mod X server runs. Xash and ReGameDLL know
+which clients are bots, but do not publish that fact as the `*bot` userinfo key the browser scoreboard reads. The
+plugin sets that public key for connected fake clients and reasserts it if their userinfo changes. Its runtime check
+creates a fake client and verifies AMX Mod X recognizes it as a bot and exposes `*bot=1`.
+
 ## Admins
 
 Frag16 Server's own plugin (`plugins/frag16_admin.sma`), after AMX Mod X's `admin.sma`. Each role sets AMX Mod X access flags too, so other plugins know an admin (the vote kick's immunity, say). Without Steam IDs, a player is known by the secret their web client keeps for each server and sends as userinfo `_oa`, or by name and password (`_pw`, AMX Mod X's own password field). Keys starting with `_` never reach other players, and only SHA-256 hashes of secrets, passwords and invite codes are saved. Desktop players who redeem an invite code (`admin CODE` in the console, or `/admin CODE` in chat, which no one else sees) get a secret set with `setinfo`, and a console line to keep it. Bans match the secret, then the Xash3D ID, then the name, as the vote kick's records do, never the address: a ban by address would keep out every web player at once. A ban by address that an earlier version made no longer applies.

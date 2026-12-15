@@ -8,7 +8,7 @@ import type { PlayerInfo, PlayerSource } from "@/lib/game/engine/players";
 import { pingText, type Row, scoreRows } from "@/lib/game/match/scoreboard";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
-import { AdminShieldIcon, BombIcon, RobotIcon, SkullIcon } from "./icons";
+import { AdminShieldIcon, BombIcon, HiddenFlagIcon, RobotIcon, SkullIcon } from "./icons";
 import css from "./Overlay.module.scss";
 import flags from "./Flags.module.scss";
 
@@ -34,7 +34,9 @@ function PlayerName({ row, showBomb }: { row: Row; showBomb?: boolean }) {
       ) : country ? (
         <span className={flags.flag} data-country={row.country} role="img" aria-label={country} title={country} />
       ) : (
-        <span className={css.blankFlag} />
+        <span className={css.hiddenFlag} role="img" aria-label="No country flag" title="No country flag">
+          <HiddenFlagIcon />
+        </span>
       )}
       <bdi className={css.playerName}>{row.name}</bdi>
       {row.admin && (

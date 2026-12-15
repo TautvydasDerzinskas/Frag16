@@ -23,6 +23,7 @@ describe("the play setup", () => {
   it("starts on the Recommended profile with the defaults", () => {
     const setup = readSetup(memory(), KEY, "Guest4821");
     expect(setup).toEqual(defaultSetup("Guest4821"));
+    expect(setup.flag).toBe("auto");
     expect(setup.profile).toBe("recommended");
     expect(setup.graphics).toEqual(PROFILES.recommended);
     expect(setup.custom).toEqual(CUSTOM_START);
@@ -39,6 +40,12 @@ describe("the play setup", () => {
     expect(setup.profile).toBe("recommended");
     expect(setup.graphics).toEqual(PROFILES.recommended);
     expect(setup.custom).toEqual({ ...PROFILES.recommended, weather: true });
+  });
+
+  it("preserves a previously saved Hidden flag choice", () => {
+    const storage = memory();
+    writeSetup(storage, KEY, { ...defaultSetup("Viper"), flag: "hidden" });
+    expect(readSetup(storage, KEY, "Viper").flag).toBe("hidden");
   });
 
   it("keeps everything but the name, and reads it back", () => {
