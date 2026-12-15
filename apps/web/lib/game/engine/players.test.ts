@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { botCheck, readPlayerInfo, saysBot, VALUE_FOR_KEY_AT } from "./players";
+import { botCheck, countryReader, readPlayerInfo, saysBot, VALUE_FOR_KEY_AT } from "./players";
 import { type EngineRuntime, readCString } from "./runtime";
 import { asWasmHandler } from "./userMessages";
 
@@ -46,6 +46,12 @@ function fakeEngine(userinfo: Record<number, Record<string, string>>, handedOver
   };
   return { rt, asked };
 }
+
+it("reads only known flag codes from public userinfo", () => {
+  const { rt, asked } = fakeEngine({ 1: { f16cc: "LT" }, 2: { f16cc: "XX" }, 3: { f16cc: "LTxyz" } });
+  expect([1, 2, 3, 4].map(countryReader(rt))).toEqual(["LT", undefined, undefined, undefined]);
+  expect(new Set(asked)).toEqual(new Set(["f16cc"]));
+});
 
 describe("which players are bots", () => {
   it("asks the engine for each player's *bot key, as the game's own scoreboard does", () => {

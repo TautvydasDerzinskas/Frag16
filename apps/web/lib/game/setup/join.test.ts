@@ -9,6 +9,34 @@ const png = new Uint8Array(4096);
 png.set([0x89, 0x50, 0x4e, 0x47]);
 
 describe("joining with the setup", () => {
+  it("only looks up an automatic flag and clears old flags on failure or opt-out", async () => {
+    let calls = 0;
+    const join = async (flag: string, result: string | null = "PL") => {
+      const { commands } = await joinSetupFor(
+        { ...defaultSetup("Viper"), flag },
+        {
+          canvas: { clientHeight: 900 },
+          devicePixelRatio: () => 1,
+          sprayPng: async () => undefined,
+          detectCountry: async () => {
+            calls++;
+            if (result === null) throw Error("offline");
+            return result;
+          },
+        },
+      );
+      return commands?.find((c) => c.startsWith("setinfo f16cc"));
+    };
+    expect(await join("LT")).toBe('setinfo f16cc "LT"');
+    expect(await join("hidden")).toBe('setinfo f16cc ""');
+    expect(await join('LT";quit')).toBe('setinfo f16cc ""');
+    expect(calls).toBe(0);
+    expect(await join("auto")).toBe('setinfo f16cc "PL"');
+    expect(await join("auto", "XX")).toBe('setinfo f16cc ""');
+    expect(await join("auto", null)).toBe('setinfo f16cc ""');
+    expect(calls).toBe(3);
+  });
+
   it("draws at the chosen resolution and sends the spray", async () => {
     const canvas = { clientHeight: 900 };
     let ratio = 2;

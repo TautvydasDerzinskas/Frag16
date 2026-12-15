@@ -115,7 +115,8 @@ export function newProfile(
   return {
     id,
     avatar: { kind: "initials", colour: freeColour(others) },
-    setup: setup ? { ...setup, name } : defaultSetup(name),
+    // Copy gameplay settings without opting another player into sharing their country.
+    setup: setup ? { ...setup, name, flag: "hidden" } : defaultSetup(name),
     password: NO_PASSWORD,
     created: now,
     used: now,

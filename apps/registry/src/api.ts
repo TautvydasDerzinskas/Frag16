@@ -3,6 +3,8 @@
 //   POST   /api/servers       a server registers ({ port }); it is checked at the address the request came from
 //   DELETE /api/servers/{id}  a server unregisters, with the token it got (Authorization: Bearer …)
 import {
+  COUNTRY_PATH,
+  type CountryReply,
   REGISTRY_PATH,
   REREGISTER_INTERVAL,
   RegisterRequest,
@@ -125,6 +127,14 @@ async function list(deps: Deps): Promise<Response> {
 
 export async function handle(request: Request, deps: Deps): Promise<Response> {
   const { pathname } = new URL(request.url);
+  if (pathname === COUNTRY_PATH) {
+    if (request.method !== "GET") return json(405, { error: "Use GET." }, { allow: "GET" });
+    // A self-hosted play page can request this too. Never share a cached visitor's country.
+    return json(200, { country: countryOf(request) } satisfies CountryReply, {
+      "cache-control": "private, no-store",
+      "access-control-allow-origin": "*",
+    });
+  }
   if (pathname === REGISTRY_PATH) {
     if (request.method === "GET") return list(deps);
     if (request.method === "POST") return register(request, deps);

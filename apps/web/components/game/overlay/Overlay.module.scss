@@ -2694,23 +2694,31 @@ $announce-widest: 290;
     transform: translateX(-50%);
   }
 
+  // design/hud-scoreboard.html B. Teams stay in the same half even on a portrait phone.
   .scoreboard {
-    inset-block-start: 8cqh;
-    inline-size: min(hud(760), 92cqw);
-    padding: hud(14) hud(16);
+    inset-block-start: min(8cqh, hud(58));
+    max-block-size: 91cqh;
+    overflow-y: auto;
+    inline-size: min(hud(880), 96cqw);
+    padding: hud(12) hud(16);
+    font-size: hud(13);
+    font-variant-numeric: tabular-nums;
   }
 
   .score {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    justify-content: center;
-    gap: hud(22);
+    text-align: center;
     margin-block-end: hud(6);
     font:
-      bold hud(15) Verdana,
+      bold hud(16) Verdana,
       sans-serif;
 
     b {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: hud(10);
       font:
         bold #{hud(40)}/1 Verdana,
         sans-serif;
@@ -2719,75 +2727,276 @@ $announce-widest: 290;
   }
 
   .sub {
-    margin-block-end: hud(8);
+    margin-block-end: hud(12);
     text-align: center;
     font-size: hud(11);
-    opacity: 0.6;
+    opacity: 0.8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .teams {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: hud(16);
-
-    @container (max-width: 560px) {
-      grid-template-columns: 1fr;
-    }
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: hud(18);
   }
 
   .table {
     inline-size: 100%;
     border-collapse: collapse;
     table-layout: fixed;
+    border-block-start: hud(2) solid var(--team-t);
+
+    & + & {
+      border-color: var(--team-ct);
+    }
+
+    th,
+    td {
+      padding: 0 hud(6);
+      text-align: start;
+      white-space: nowrap;
+    }
 
     th {
-      block-size: hud(22);
-      padding: 0 hud(8);
-      text-align: start;
+      block-size: hud(24);
       font-weight: normal;
       font-size: hud(11);
-      color: rgb(255 255 255 / 55%);
+      color: rgb(255 255 255 / 75%);
+
+      &:first-child {
+        padding-inline-start: hud(28);
+      }
     }
 
     td {
-      block-size: hud(25);
-      padding: 0 hud(8);
+      block-size: clamp(hud(20), 4.3cqh, hud(29));
       border-block-start: hud(1) solid $glass-line;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      font-variant-numeric: tabular-nums;
     }
 
     .num {
-      inline-size: hud(44);
+      inline-size: hud(48);
       text-align: end;
-    }
-
-    .mark {
-      inline-size: hud(26);
-      padding-inline-end: 0;
-
-      svg {
-        inline-size: hud(16);
-        block-size: hud(16);
-        vertical-align: hud(-3);
-      }
     }
   }
 
-  .me td {
+  .statLabel {
+    display: none;
+  }
+
+  .identity,
+  .adminShield,
+  .botIcon,
+  .legend,
+  .spectators {
+    display: flex;
+    align-items: center;
+    gap: hud(6);
+  }
+
+  .identity {
+    min-inline-size: 0;
+  }
+
+  .playerName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mark,
+  .blankFlag,
+  .botIcon,
+  .adminShield {
+    flex: none;
+    min-inline-size: hud(16);
+
+    svg {
+      display: block;
+      inline-size: hud(16);
+      block-size: hud(16);
+    }
+  }
+
+  .adminShield {
+    color: #ffe083;
+  }
+
+  .botIcon {
+    color: #d1d9e3;
+  }
+
+  .me {
     background: rgb(210 195 92 / 22%);
+    box-shadow: inset hud(3) 0 var(--accent-text);
   }
 
   .dead td {
-    color: rgb(255 255 255 / 38%);
+    color: rgb(255 255 255 / 63%);
   }
 
   .spectators {
-    margin-block-start: hud(8);
+    flex-wrap: wrap;
+    gap: hud(6) hud(12);
+    margin-block-start: hud(6);
+    border-block-start: hud(1) solid $glass-line;
+    padding-block-start: hud(8);
     font-size: hud(11);
-    opacity: 0.6;
+    color: rgb(255 255 255 / 80%);
+  }
+
+  .legend {
+    margin-inline-start: auto;
+    gap: hud(12);
+  }
+
+  @container (max-width: 800px) {
+    .scoreboard {
+      padding: hud(8);
+      font-size: hud(12);
+    }
+
+    .score {
+      font-size: hud(12);
+      b {
+        font-size: hud(24);
+        gap: hud(4);
+      }
+    }
+
+    .teams {
+      gap: hud(8);
+    }
+
+    .table .num {
+      inline-size: hud(42);
+      padding-inline: hud(3);
+    }
+  }
+
+  @container (max-width: 520px) or ((max-width: 700px) and (min-height: 600px)) {
+    .scoreboard {
+      inset-block-start: 2cqh;
+      max-block-size: 96cqh;
+    }
+
+    .score {
+      font-size: hud(10);
+    }
+
+    .table {
+      &,
+      tbody {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tr {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr);
+        align-items: center;
+        column-gap: hud(6);
+        padding: clamp(0rem, 2.7cqh - hud(18), hud(6)) hud(5);
+        border-block-start: hud(1) solid $glass-line;
+      }
+
+      td {
+        block-size: auto;
+        padding: 0;
+        border: 0;
+
+        &:first-child {
+          grid-column: 1 / -1;
+          min-inline-size: 0;
+          font-weight: bold;
+        }
+      }
+
+      .num {
+        inline-size: auto;
+        padding: 0;
+        font-size: hud(11);
+      }
+    }
+
+    .identity {
+      gap: hud(4);
+    }
+
+    .mark {
+      order: 1;
+      margin-inline-start: auto;
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    .statLabel {
+      display: inline;
+      font-size: hud(10);
+      color: #b7bcb1;
+    }
+  }
+
+  @container (max-height: 630px) {
+    .scoreboard {
+      inset-block-start: 1cqh;
+      max-block-size: 98cqh;
+      padding-block: hud(4);
+      line-height: 1.1;
+    }
+
+    .score {
+      margin-block-end: hud(2);
+    }
+
+    .score b {
+      font-size: hud(22);
+    }
+
+    .sub {
+      margin-block-end: hud(3);
+    }
+
+    .table td {
+      block-size: auto;
+    }
+
+    .spectators {
+      margin-block-start: hud(3);
+      padding-block-start: hud(3);
+    }
+  }
+
+  // Short landscape phones have room for one line per player.
+  @container (max-height: 400px) and (min-width: 521px) {
+    .scoreboard {
+      font-size: hud(11);
+    }
+
+    .table th {
+      block-size: hud(16);
+    }
+
+    .identity {
+      gap: hud(3);
+
+      svg {
+        inline-size: hud(13);
+        block-size: hud(13);
+      }
+    }
+
+    .table .num {
+      inline-size: hud(37);
+      padding-inline: hud(2);
+      font-size: hud(10);
+    }
   }
 
   // Team picker: each half of the screen washes in its team colour.

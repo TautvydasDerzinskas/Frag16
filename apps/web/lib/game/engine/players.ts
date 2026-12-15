@@ -1,6 +1,7 @@
 // Player names, pings and which player is us, from the game's client module. Scores and teams come from the
 // server's messages instead (see lib/game/match).
 import { type EngineRuntime, heap, readCString, symbol } from "./runtime";
+import { COUNTRIES, COUNTRY_KEY } from "../country";
 
 /** hud_player_info_t: char *name; short ping; byte thisplayer, spectator, packetloss; char *model; … (32 bytes). */
 const INFO_SIZE = 32;
@@ -18,6 +19,8 @@ export type PlayerInfo = {
   model: string;
   /** Whether the server says the player is a bot (their "*bot" user info key, which YaPB sets). */
   bot: boolean;
+  /** Validated public flag, read only for the scoreboard. */
+  country?: string;
 };
 
 /** Whether the player in a slot (1 to MAX_PLAYERS) is a bot. */
@@ -61,28 +64,38 @@ const BOT_KEY = "*bot";
 /** Whether a "*bot" value says yes, as the client reads it (atoi above 0). Pure. */
 export const saysBot = (value: string): boolean => Number.parseInt(value, 10) > 0;
 
-/**
- * Asks the engine for each player's "*bot" key through the client's copy of its functions, as the client's own
- * scoreboard does. Undefined when the client has no such copy.
- */
-export function botCheck(rt: EngineRuntime): BotCheck | undefined {
+/** Ask through the client's copy of the engine functions, as the client's own scoreboard does. */
+function playerKey(rt: EngineRuntime, name: string) {
   const funcs = symbol(rt, "gEngfuncs");
   if (!funcs) return undefined;
   // The key stays in the engine's memory for the page's life, like the scratch block below.
-  const key = rt.exports.malloc(BOT_KEY.length + 1);
+  const key = rt.exports.malloc(name.length + 1);
   if (!key) return undefined;
-  heap(rt).set(new TextEncoder().encode(`${BOT_KEY}\0`), key);
-  return (index) => {
+  heap(rt).set(new TextEncoder().encode(`${name}\0`), key);
+  return (index: number) => {
     // 0 until the engine has handed the client its functions.
     const slot = new DataView(rt.memory.buffer).getUint32(funcs + VALUE_FOR_KEY_AT, true);
     const valueForKey = slot ? (rt.table.get(slot) as ((player: number, key: number) => number) | null) : null;
     // NULL for an empty slot, "" for a player without the key.
     const value = valueForKey?.(index, key) ?? 0;
-    return value !== 0 && saysBot(readCString(heap(rt), value, 16));
+    return readCString(heap(rt), value, 16);
   };
 }
 
-export type PlayerSource = { read(): PlayerInfo[] };
+export function botCheck(rt: EngineRuntime): BotCheck | undefined {
+  const get = playerKey(rt, BOT_KEY);
+  return get && ((index) => saysBot(get(index)));
+}
+
+export function countryReader(rt: EngineRuntime) {
+  const get = playerKey(rt, COUNTRY_KEY);
+  return (index: number) => {
+    const code = get?.(index);
+    return code && COUNTRIES.has(code) ? code : undefined;
+  };
+}
+
+export type PlayerSource = { read(options?: { flags: boolean }): PlayerInfo[] };
 
 /** Names players as the scoreboard does, reading the list only when something first needs a name. */
 export function namer(players: PlayerSource | undefined): (index: number) => string | undefined {
@@ -102,10 +115,15 @@ export function playerSource(rt: EngineRuntime): PlayerSource | undefined {
   const scratch = rt.exports.malloc(64);
   if (!update || !scratch) return undefined;
   const isBot = botCheck(rt) ?? noBots;
+  const country = countryReader(rt);
   return {
-    read() {
+    read(options) {
       update(scratch);
-      return readPlayerInfo(heap(rt), list, isBot);
+      const roster = readPlayerInfo(heap(rt), list, isBot);
+      if (options?.flags) {
+        for (const player of roster) if (!player.bot) player.country = country(player.index);
+      }
+      return roster;
     },
   };
 }

@@ -28,6 +28,17 @@ describe("in-game overlay styles", () => {
   const rule = (selector: string) =>
     [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s?.trim() === selector)?.[2] ?? "";
 
+  it("keeps the two scoreboard teams side by side even when the stats move under the name", () => {
+    const teams = rules.filter(({ selector }) => selector === ".teams");
+    expect(
+      teams
+        .filter(({ body }) => body.includes("grid-template-columns"))
+        .map(({ body }) => body.match(/grid-template-columns: ([^;]+)/)?.[1]),
+    ).toEqual(["repeat(2, minmax(0, 1fr))"]);
+    expect(rule(".playerName")).toContain("text-overflow: ellipsis");
+    expect(rule(".table td:first-child")).toMatch(/grid-column: 1\s*\/\s*-1/);
+  });
+
   it("keeps the money above the game's own ammunition counter", () => {
     // The stock counter keeps the bottom-right corner (hiding it would also stop weapon switching), so ours sits
     // at least its height above the bottom edge.

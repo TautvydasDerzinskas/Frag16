@@ -2,19 +2,19 @@
 import type { PlayerInfo } from "../engine/players";
 import type { Player } from "./state";
 
-export type Row = PlayerInfo & Player;
+export type Row = PlayerInfo & Player & { admin: boolean };
 
 /**
- * A player's ping as the scoreboard shows it: "BOT" for a bot, as the game's own scoreboard has it. A bot's ping is 0,
- * unless the server makes one up (YaPB can), and then that shows, as it does in the game's. Pure.
+ * The robot marks every bot. Keep its simulated ping when the server supplies one.
  */
 export const pingText = ({ ping, bot }: Pick<PlayerInfo, "ping" | "bot">): string =>
-  bot && ping <= 5 ? "BOT" : String(ping);
+  bot && ping <= 5 ? "–" : String(ping);
 
 /** Players of each team, best first (score, then fewer deaths), and the rest as spectators. Pure. */
-export function scoreRows(info: readonly PlayerInfo[], players: Readonly<Record<number, Player>>) {
+export function scoreRows(info: readonly PlayerInfo[], players: Readonly<Record<number, Player>>, adminBadges = 0) {
   const rows = info.map((i): Row => ({
     ...i,
+    admin: !i.bot && (adminBadges & (1 << (i.index - 1))) !== 0,
     ...(players[i.index] ?? { team: "UNASSIGNED", frags: 0, deaths: 0, dead: false, bomb: false, vip: false }),
   }));
   const byScore = (a: Row, b: Row) => b.frags - a.frags || a.deaths - b.deaths || a.index - b.index;

@@ -2,6 +2,7 @@
 // console commands, and the spray as a PNG in the game folder. The browser parts (canvas, fetch) are passed in or kept
 // at the bottom, so the composition is unit tested.
 import type { JoinSetup } from "../session";
+import { detectCountry, flagCommand } from "../country";
 import { pixelRatioFor } from "./graphics";
 import { type PlaySetup, setupCommands } from "./setup";
 import {
@@ -19,6 +20,7 @@ import {
 import { frag16Spray, paintSpray } from "./sprays";
 
 export type JoinSetupDeps = {
+  detectCountry?: () => Promise<string | null>;
   /** The canvas the engine draws on: its CSS height and the screen's pixel ratio set the resolution. */
   canvas: { clientHeight: number };
   devicePixelRatio: () => number;
@@ -29,7 +31,10 @@ export type JoinSetupDeps = {
 export async function joinSetupFor(setup: PlaySetup, deps: JoinSetupDeps): Promise<JoinSetup> {
   const { resolution, antialias } = setup.graphics;
   // A spray that can't be made, or that the engine wouldn't send, only means joining without one.
-  const made = await deps.sprayPng().catch(() => undefined);
+  const [made, flag] = await Promise.all([
+    deps.sprayPng().catch(() => undefined),
+    flagCommand(setup.flag, deps.detectCountry ?? detectCountry),
+  ]);
   const spray = made && sprayFits(made) ? made : undefined;
   return {
     name: setup.name,
@@ -37,7 +42,7 @@ export async function joinSetupFor(setup: PlaySetup, deps: JoinSetupDeps): Promi
       pixelRatio: () => pixelRatioFor(resolution, deps.canvas.clientHeight, deps.devicePixelRatio()),
       antialias,
     },
-    commands: setupCommands(setup, spray !== undefined),
+    commands: [flag, ...setupCommands(setup, spray !== undefined)],
     files: spray ? [{ path: SPRAY_FILE, data: spray }] : [],
   };
 }

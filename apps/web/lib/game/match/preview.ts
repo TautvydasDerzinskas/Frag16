@@ -4,7 +4,7 @@ import type { PlayerInfo } from "../engine/players";
 import type { View } from "../engine/view";
 import { SPEC } from "../engine/spectator";
 import { parseAnnouncement } from "./announce";
-import { ADMIN_SLOT, type AdminLists, type Role } from "./admin";
+import { ADMIN_SLOT, BADGE_SLOT, type AdminLists, type Role } from "./admin";
 import { type Bar, CLOSED_BAR, openBar, withQuery } from "./adminBar";
 import { type ChatDraft } from "./chat";
 import type { ChatAudience } from "./chatBox";
@@ -34,14 +34,34 @@ type Message = Parameters<typeof apply>[1];
 
 export const PREVIEW_ME = 5;
 export const PREVIEW_PLAYERS: PlayerInfo[] = [
-  { index: 3, name: "Ghost", ping: 40, loss: 0, me: false, spectator: false, model: "zombie_source", bot: false },
-  { index: PREVIEW_ME, name: "Rook", ping: 25, loss: 0, me: true, spectator: false, model: "gsg9", bot: false },
+  {
+    index: 3,
+    name: "Ghost",
+    ping: 40,
+    loss: 0,
+    me: false,
+    spectator: false,
+    model: "zombie_source",
+    bot: false,
+    country: "LT",
+  },
+  {
+    index: PREVIEW_ME,
+    name: "Rook",
+    ping: 25,
+    loss: 0,
+    me: true,
+    spectator: false,
+    model: "gsg9",
+    bot: false,
+    country: "PL",
+  },
   { index: 7, name: "Moss", ping: 60, loss: 0, me: false, spectator: false, model: "sas", bot: false },
   { index: 8, name: "Viper", ping: 35, loss: 0, me: false, spectator: false, model: "leet", bot: false },
 ];
 /** The full teams moment's other 28 players, in the slots left (1 to 32): 16 a side, so each side's count shows. */
 const CROWD_T = 15;
-/** The last few of them are bots, so the scoreboard shows its "BOT". */
+/** The last few of them are bots, so the scoreboard shows its robot. */
 const CROWD_BOTS = 2;
 const CROWD: PlayerInfo[] = Array.from({ length: 32 }, (_, i) => i + 1)
   .filter((index) => !PREVIEW_PLAYERS.some((p) => p.index === index))
@@ -60,7 +80,7 @@ const CROWD: PlayerInfo[] = Array.from({ length: 32 }, (_, i) => i + 1)
   });
 /** The game's player list in a moment. */
 export const previewPlayers = (moment: Moment): PlayerInfo[] =>
-  moment === "fullTeams" ? [...PREVIEW_PLAYERS, ...CROWD] : PREVIEW_PLAYERS;
+  moment === "fullTeams" || moment === "scoreboard" ? [...PREVIEW_PLAYERS, ...CROWD] : PREVIEW_PLAYERS;
 
 /** The map the preview's radar shows. */
 export const PREVIEW_MAP = "de_dust2";
@@ -76,6 +96,7 @@ export const MOMENTS = {
   classic: "Classic round",
   killFeed: "Kill feed: a team kill, your headshot, a fall",
   fullTeams: "Full teams: 16 a side, some down",
+  scoreboard: "TAB scoreboard",
   noticeMoney: "Notice: not enough money",
   noticeBuyTime: "Notice: buy time is over",
   noticeFire: "Notice: burst fire",
@@ -372,12 +393,14 @@ function script(moment: Moment): [Message[], Message[]] {
         [...base, human],
         [{ name: "DeathMsg", data: { killer: 8, victim: 3, headshot: true, weapon: "m4a1" } }, down(3)],
       ];
+    case "scoreboard":
     case "fullTeams":
       // 16 a side: five Terrorists down and two Counter-Terrorists.
       return [
         [
           ...base,
           human,
+          slot(BADGE_SLOT, 1 << 2),
           ...CROWD.map((p, i) => team(p.index, i < CROWD_T ? "T" : "CT")),
           ...[0, 2, 4, 6, 8, CROWD_T + 1, CROWD_T + 3].map((i) => down(CROWD[i]!.index)),
         ],

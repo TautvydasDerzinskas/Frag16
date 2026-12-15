@@ -1,0 +1,40 @@
+@use "sass:string";
+@use "flag-icons/sass/variables" as flags;
+@use "kit" as *;
+
+/*! flag-icons, Copyright (c) 2013 Panayiotis Lipiridis
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+// Only flags on the current board load. Keep the SVGs local, including on desktop and LAN games.
+.flag {
+  flex: none;
+  inline-size: hud(16);
+  block-size: hud(12);
+  background: center / contain no-repeat;
+  border-radius: hud(1);
+  outline: hud(1) solid rgb(255 255 255 / 13%);
+
+  @each $code in flags.$flag-icons-included-countries {
+    @if string.length($code) == 2 {
+      &[data-country="#{string.to-upper-case($code)}"] {
+        // Turbopack resolves CSS URLs from this file, including bare package names.
+        background-image: url("../../../../../node_modules/flag-icons/flags/4x3/#{$code}.svg");
+      }
+    }
+  }
+}

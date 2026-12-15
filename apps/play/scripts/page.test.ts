@@ -11,6 +11,9 @@ describe("the play page's script", () => {
     const { outputFiles } = await build({ ...pageBundle(join(tmpdir(), "play.js")), write: false });
     const script = outputFiles.find((file) => file.path.endsWith("play.js"))?.text ?? "";
     expect(script).toContain("createRoot");
+    const css = outputFiles.find((file) => file.path.endsWith("play.css"))?.text ?? "";
+    expect(css).toContain("data-country=LT");
+    expect(outputFiles.some((file) => /lt-[\w-]+\.svg$/.test(file.path))).toBe(true);
     expect(script.match(/\bReact\.createElement\(.{0,40}/g)).toBeNull();
   }, 60_000);
 });

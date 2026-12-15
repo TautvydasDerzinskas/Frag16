@@ -27,6 +27,7 @@ await build({
   bundle: true,
   format: "esm",
   platform: "browser",
+  loader: { ".svg": "file" },
   target: ["chrome120", "firefox120", "safari17"],
   minify: true,
   // A public page: no source map, which would publish the code as written (LICENSE).

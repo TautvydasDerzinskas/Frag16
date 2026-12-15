@@ -6,6 +6,7 @@ import { createReadStream, promises as fs } from "node:fs";
 import { extname, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import type { ContentReply } from "@frag16/content/node";
+import { COUNTRY_PATH, CountryReply } from "@frag16/protocol";
 import type { ServerContent } from "./content";
 
 export const APP_SCHEME = "app";
@@ -98,6 +99,7 @@ export function pageFile(ui: string, path: string): string | undefined {
 }
 
 export type SchemeOptions = {
+  fetchCountry?: (url: string, init: RequestInit) => Promise<Response>;
   /** The pages' folder. */
   ui: string;
   /** The content of the server whose folder is named `server` (paths.ts serverFolder), once a join prepared it. */
@@ -105,11 +107,26 @@ export type SchemeOptions = {
 };
 
 /** Answers the window's requests to app://frag16 (Electron's protocol.handle). */
-export function createAppScheme({ ui, content }: SchemeOptions): (request: Request) => Promise<Response> {
+export function createAppScheme({ ui, content, fetchCountry }: SchemeOptions): (request: Request) => Promise<Response> {
   return async (request) => {
     const url = new URL(request.url);
     if (url.host !== APP_HOST) return plain(404, "Not found");
     if (request.method !== "GET" && request.method !== "HEAD") return plain(405, "Not allowed");
+    // Keep the renderer local. Only this fixed URL can be queried, without cookies or game data.
+    if (url.pathname === COUNTRY_PATH && fetchCountry) {
+      try {
+        const reply = await fetchCountry(`https://frag16.com${COUNTRY_PATH}`, {
+          credentials: "omit",
+          redirect: "error",
+          signal: AbortSignal.timeout(1500),
+        });
+        if (reply.ok)
+          return Response.json(CountryReply.parse(await reply.json()), { headers: { "Cache-Control": "no-store" } });
+      } catch {
+        // A missing flag should never block a game.
+      }
+      return plain(503, "Country unavailable");
+    }
     let path: string;
     try {
       path = decodeURIComponent(url.pathname).replace(/^\/+/, "");

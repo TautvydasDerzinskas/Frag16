@@ -7,6 +7,15 @@ import { z } from "zod";
 
 /** Where the registry takes registrations and serves the list. */
 export const REGISTRY_PATH = "/api/servers";
+/** The requesting player's approximate country, separate from the shared, cached server list. */
+export const COUNTRY_PATH = "/api/country";
+export const CountryReply = z.object({
+  country: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .nullable(),
+});
+export type CountryReply = z.infer<typeof CountryReply>;
 /** The server's status reply, on TCP at its game port. */
 export const STATUS_PATH = "/frag16/status";
 /** How often the registry checks each listed server, in seconds. */

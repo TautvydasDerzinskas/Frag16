@@ -30,6 +30,21 @@ const handle = createAppScheme({ ui, content: (name) => (name === "203.0.113.5_2
 const get = (path: string, init?: RequestInit) => handle(new Request(APP_ORIGIN + path, init));
 
 describe("app://frag16", () => {
+  it("limits the country request to Frag16 and returns only the country", async () => {
+    const handler = createAppScheme({
+      ui,
+      content: () => undefined,
+      fetchCountry: async (url, init) => {
+        expect(url).toBe("https://frag16.com/api/country");
+        expect(init.credentials).toBe("omit");
+        return Response.json({ country: "LT", extra: "discard" });
+      },
+    });
+    const response = await handler(new Request(APP_ORIGIN + "/api/country?ignored=1"));
+    expect(await response.json()).toEqual({ country: "LT" });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
   it("serves the pages with their policy, and the files beside them", async () => {
     const page = await get("/");
     expect(page.status).toBe(200);

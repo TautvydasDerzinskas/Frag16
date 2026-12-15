@@ -43,6 +43,18 @@ const post = (body: unknown, ip = "203.0.113.7", country?: string): Request => {
   return request;
 };
 
+it("returns only the current visitor's country without caching it", async () => {
+  const { deps } = setup();
+  for (const country of ["LT", "XX", "T1", null]) {
+    const request = new Request("https://frag16.com/api/country");
+    Object.defineProperty(request, "cf", { value: { country } });
+    const response = await handle(request, deps);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    expect(await response.json()).toEqual({ country: country === "LT" ? "LT" : null });
+  }
+});
+
 describe("POST /api/servers", () => {
   it("checks the address the request came from, never one in the body, and lists it", async () => {
     const { deps, dial, db } = setup();
