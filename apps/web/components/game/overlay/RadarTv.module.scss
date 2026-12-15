@@ -10,9 +10,6 @@
   @return calc($n * 100cqi / 168);
 }
 
-$tv-font: "Lucida Console", "Courier New", ui-monospace, monospace;
-// Static, as a tile: white noise of varying strength.
-$noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.25'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)'/%3E%3C/svg%3E");
 // A reel's window, and how long the first reel spins; each next one a little longer, the last landing by the luck
 // scene (lib/game/match/radarTv TV_TIMES).
 $reel: 40;
@@ -136,7 +133,7 @@ $reel-later: 0.45s;
     inset: 0;
     z-index: 4;
     opacity: 0;
-    background-image: $noise;
+    background-image: $tv-noise;
     background-size: tv(64);
     pointer-events: none;
   }

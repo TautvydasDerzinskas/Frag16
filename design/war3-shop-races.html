@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>War3FT: keys, shop and race pictures, options</title>
+<style>
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--row:#46503f;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--text-2:#cbd3c1;--accent:#c4b550;--accent-text:#d2c35c;--warn:#dca44c;--gold:#e9d58a;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,38px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 Verdana,Tahoma,sans-serif;letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 Verdana,Tahoma,sans-serif;color:#fff;margin:0}
+.group h2{font-size:26px}
+p{margin:0}
+.lead{max-width:80ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+.lead b{color:var(--text)}
+.bar-row{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--lo);box-shadow:0 1px 0 var(--inner-hi)}
+.seg{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+.seg a{font:13px var(--ui);color:var(--text-2);background:var(--row);padding:8px 12px;min-height:38px;display:inline-flex;align-items:center;text-decoration:none;border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.seg a:hover{color:#fff}
+.seg a:focus-visible{outline:1px dotted #fff;outline-offset:-4px}
+.opt,.group{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.group{background:var(--panel)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:12px 32px;align-items:start;margin-bottom:14px}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:#1e2119;font:bold 17px Verdana,sans-serif;vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:64ch}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}.verdict .no b{color:var(--warn)}
+.stage{position:relative;overflow:hidden;background:#000;aspect-ratio:16/10;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.strip{display:flex;flex-wrap:wrap;gap:28px 40px;align-items:flex-end;padding:22px 24px;background:linear-gradient(#2b3138,#20251f 60%,#171a14);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.strip figure{margin:0;display:grid;gap:10px}
+.strip figcaption{font-size:12.5px;color:var(--text-2)}
+.facts{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px;max-width:80ch;color:var(--text-2);font-size:14px}
+.facts li{padding-left:16px;position:relative}
+.facts li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;background:var(--accent)}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+
+/* key map */
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:16px}
+.keycard{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:12px 14px;background:var(--row);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.keycard .cap{grid-row:span 2}
+.keycard b{color:#fff}.keycard span{font-size:13px;color:var(--text-2)}
+.cap{display:inline-grid;place-items:center;min-width:44px;height:44px;padding:0 10px;border-radius:6px;background:#1e2119;border:1px solid #6b7a60;box-shadow:inset 0 -3px 0 rgb(0 0 0 / 40%);font:bold 16px Verdana,sans-serif;color:#fff}
+.cap svg{width:22px;height:26px}
+
+/* the game screen, 960x600, scaled to its stage */
+.screen{position:absolute;left:0;top:0;width:960px;height:600px;transform-origin:0 0;background:radial-gradient(120% 80% at 60% 30%,#3a4148,#262b2f 45%,#1a1d17 70%),#10120e;font:12px/1.35 var(--ui);color:#fff;overflow:hidden}
+.screen::before{content:"";position:absolute;inset:auto 0 0;height:44%;background:linear-gradient(#24281f,#13150f)}
+.screen>*{position:absolute}
+.screen svg{display:block}
+.glass{background:rgb(14 16 12 / 74%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:8px;box-shadow:0 10px 30px rgb(0 0 0 / 40%);color:#f2f4ee}
+kbd{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 .35em;border-radius:4px;background:rgb(255 255 255 / 14%);font:bold .85em/1 var(--ui);color:#fff;flex:none}
+kbd svg{width:.95em;height:1.15em}
+.dim{opacity:.38}
+.money{color:#a9c76c;font:bold 13px Verdana,sans-serif}
+.gold{color:var(--gold)}
+
+/* HUD as built, behind the screens */
+.vitals{left:22px;bottom:16px;display:flex;gap:22px;align-items:flex-end;font:bold 26px/1 Verdana,sans-serif;text-shadow:0 1px 0 #000}
+.vitals small{font-size:10px;opacity:.75;margin-left:3px}
+.wallet{right:24px;bottom:62px;font:bold 20px Verdana,sans-serif;color:#a9c76c;text-shadow:0 1px 0 #000}
+.ammo{right:24px;bottom:16px;font:bold 26px Verdana,sans-serif;text-shadow:0 1px 0 #000}
+.cross{left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);background:linear-gradient(#7f7,#7f7) center/2px 100% no-repeat,linear-gradient(#7f7,#7f7) center/100% 2px no-repeat;opacity:.8}
+
+/* the War3FT panel, as built (design/war3-hud.html, option D), with a portrait in the ring */
+.w3{display:flex;gap:12px;align-items:center;text-shadow:0 1px 0 #000,0 0 6px rgb(0 0 0 / 60%);--race:#e07a5f}
+.screen .w3{left:22px;bottom:58px}
+.w3 .ring{position:relative;flex:none;width:62px;height:62px}
+.w3 .ring>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.w3 .ring circle{fill:none;stroke-width:4}
+.w3 .ring .base{stroke:rgb(255 255 255 / 16%)}
+.w3 .ring .fill{stroke:var(--race);stroke-linecap:round}
+.w3 .face{position:absolute;inset:6px;border-radius:50%;overflow:hidden;background:#0d0f0b;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--race) 60%,transparent)}
+.w3 .lvl{position:absolute;right:-4px;bottom:-2px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#141710;box-shadow:inset 0 0 0 1.5px var(--race);font:bold 12px Verdana,sans-serif;text-shadow:none}
+.w3 .info{display:grid;gap:4px;justify-items:start}
+.w3 .name{font:bold 14px Verdana,sans-serif}
+.w3 .xp{font-size:10.5px;opacity:.75}
+.w3 .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;gap:5px;align-items:center;padding:2px 7px 2px 3px;border-radius:5px;font-size:11px;background:rgb(14 16 12 / 70%)}
+.chip>svg{width:16px;height:16px;color:var(--gold)}
+.ult{display:inline-flex;gap:5px;align-items:center;padding:2px 3px 2px 6px;border-radius:5px;background:var(--race);color:#1e2119;font-size:11px;font-weight:bold;text-shadow:none}
+.ult>svg{width:12px;height:12px}
+.ult kbd{background:rgb(0 0 0 / 22%);color:#1e2119;font-size:10px}
+.ult.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--race) 35%,transparent)}}
+@media (prefers-reduced-motion:reduce){.ult.pulse,.ring.ready::after{animation:none}}
+.racekey{display:inline-flex;gap:5px;align-items:center;padding:2px 7px 2px 3px;border-radius:5px;font-size:11px;background:rgb(14 16 12 / 70%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--race) 45%,transparent)}
+.racekey kbd{font-size:10px}
+/* B: key on the ring */
+.ring.ready::after{content:"";position:absolute;inset:2px;border-radius:50%;box-shadow:0 0 0 2px var(--race),0 0 14px 2px color-mix(in srgb,var(--race) 60%,transparent);animation:pulse 1.6s ease-in-out infinite}
+.ringkey{position:absolute;left:-6px;top:-6px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--race);color:#1e2119;box-shadow:0 0 0 2px #141710;z-index:1}
+.ringkey svg{width:12px;height:15px}
+/* C: action slots */
+.slots{display:flex;gap:6px;margin-left:4px;align-self:flex-end}
+.slot{position:relative;width:46px;height:46px;border-radius:7px;background:rgb(14 16 12 / 80%);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgb(255 255 255 / 12%)}
+.slot>svg{width:24px;height:24px;color:var(--race)}
+.slot.on{box-shadow:inset 0 0 0 2px var(--race),0 0 12px color-mix(in srgb,var(--race) 45%,transparent)}
+.slot.off>svg{opacity:.3}
+.slot kbd{position:absolute;right:-5px;bottom:-5px;font-size:9px;background:#141710;box-shadow:inset 0 0 0 1px rgb(255 255 255 / 25%)}
+.slot small{position:absolute;left:-6px;right:-6px;top:calc(100% + 8px);text-align:center;font-size:9px;line-height:1.15;opacity:.75}
+.slots{margin-bottom:22px}
+
+/* portraits */
+.pic{position:absolute;max-width:none;display:block;pointer-events:none}
+.cardpic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* SHOP A: the buy screen, with War3FT's shops as categories 9 and 0 */
+.buy{left:38px;top:60px;display:grid;grid-template-columns:220px 640px;gap:16px;align-items:start}
+.buy section{padding:10px 12px}
+.buy .h{display:flex;gap:10px;align-items:baseline;margin-bottom:6px;font:bold 16px Verdana,sans-serif}
+.buy .h .money{margin-left:auto}
+.buy .h small{font:11px var(--ui);opacity:.7}
+.cat{display:grid;grid-template-columns:auto 60px 1fr;gap:8px;align-items:center;padding:4px 6px;border-radius:6px;font-size:12.5px}
+.cat.on{background:rgb(210 195 92 / 24%)}
+.cat .thumb{height:22px;display:grid;place-items:center;color:#c8ccc0}
+.cat .thumb svg{width:56px;height:auto;max-height:20px}
+.cat .thumb.gold{color:var(--gold)}
+.sep{height:1px;background:rgb(255 255 255 / 10%);margin:5px 4px}
+.foot{margin-top:8px;font-size:11px;opacity:.68;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:9px 10px;border-radius:6px;background:rgb(255 255 255 / 7%);align-items:start}
+.tile .ic{grid-row:span 3;width:40px;height:40px;border-radius:8px;display:grid;place-items:center;background:rgb(233 213 138 / 10%);color:var(--gold)}
+.tile .ic svg{width:26px;height:26px}
+.tile .nm{display:flex;gap:6px;align-items:center;font-weight:bold;font-size:12.5px;white-space:nowrap}
+.tile .ds{font-size:10.5px;opacity:.72;line-height:1.3}
+.tile .pr{display:flex;gap:8px;align-items:center;font:bold 11.5px Verdana,sans-serif;color:#a9c76c}
+.tag{display:inline-block;padding:0 5px;border-radius:3px;font:bold 9px Verdana,sans-serif;letter-spacing:.05em;background:var(--gold);color:#1e2119}
+.tag.red{background:#d4623f;color:#fff}
+.tile.own{box-shadow:inset 0 0 0 1px rgb(233 213 138 / 55%)}
+.tile.poor{opacity:.42}
+
+/* SHOP B: a board of cards with shop tabs */
+.board{left:50%;top:46px;transform:translateX(-50%);width:760px;padding:12px 14px 10px}
+.board .top{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.tabs{display:flex;gap:4px}
+.tabs span{display:inline-flex;gap:6px;align-items:center;padding:5px 10px;border-radius:6px;font:bold 13px Verdana,sans-serif;background:rgb(255 255 255 / 6%)}
+.tabs span.on{background:rgb(210 195 92 / 26%);box-shadow:inset 0 -2px 0 var(--accent)}
+.board .top .money{margin-left:auto;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.card{position:relative;display:grid;grid-template-columns:52px 1fr;gap:3px 12px;padding:10px;border-radius:8px;background:linear-gradient(160deg,rgb(255 255 255 / 9%),rgb(255 255 255 / 4%))}
+.card .ic{grid-row:span 3;width:52px;height:52px;border-radius:10px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,rgb(233 213 138 / 22%),rgb(233 213 138 / 5%));color:var(--gold)}
+.card .ic svg{width:32px;height:32px}
+.card .ic kbd{position:absolute;left:6px;top:6px;font-size:10px;background:#141710;box-shadow:inset 0 0 0 1px rgb(255 255 255 / 25%)}
+.card .nm{font:bold 12.5px Verdana,sans-serif}
+.card .ds{font-size:10.5px;opacity:.72;line-height:1.3}
+.card .pr{justify-self:start;margin-top:3px;padding:1px 7px;border-radius:4px;background:rgb(169 199 108 / 16%);font:bold 11.5px Verdana,sans-serif;color:#a9c76c}
+.card.own{box-shadow:inset 0 0 0 1px rgb(233 213 138 / 55%)}
+.card.own .pr{background:var(--gold);color:#1e2119}
+.card.poor{opacity:.42}
+
+/* SHOP C: a narrow list at the side */
+.side{left:20px;top:84px;width:330px;padding:10px 12px}
+.side .h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;font:bold 14px Verdana,sans-serif}
+.side .h small{font:11px var(--ui);opacity:.7}
+.row{display:grid;grid-template-columns:auto 26px 1fr auto;gap:2px 8px;align-items:center;padding:4px 6px;border-radius:5px}
+.row:nth-child(odd){background:rgb(255 255 255 / 4%)}
+.row svg{width:20px;height:20px;color:var(--gold)}
+.row .nm{font-weight:bold;font-size:12px;line-height:1.2}
+.row .nm small{display:block;font-weight:normal;font-size:10px;opacity:.68}
+.row .pr{font:bold 11.5px Verdana,sans-serif;color:#a9c76c}
+.row.poor{opacity:.42}
+
+/* RACES A: a grid of portrait cards, races and heroes */
+.pick{left:50%;top:28px;transform:translateX(-50%);width:880px;padding:12px 16px 12px}
+.pick .h{display:flex;gap:12px;align-items:baseline;margin-bottom:8px;font:bold 17px Verdana,sans-serif}
+.pick .h small{font:11px var(--ui);opacity:.7}
+.pick .lbl{font:bold 10.5px Verdana,sans-serif;letter-spacing:.1em;text-transform:uppercase;opacity:.65;margin:6px 2px 6px}
+.prow{display:grid;gap:8px}
+.prow.four{grid-template-columns:repeat(4,1fr);padding-inline:calc((100% - 4 * (100% - 32px) / 5 - 24px) / 2)}
+.prow.five{grid-template-columns:repeat(5,1fr)}
+.pc{position:relative;height:196px;border-radius:8px;overflow:hidden;background:#0b0c09;box-shadow:inset 0 0 0 1px rgb(255 255 255 / 10%)}
+.pc::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 46%,rgb(10 11 8 / 92%) 84%);pointer-events:none}
+.pc .plate{position:absolute;left:8px;right:8px;bottom:7px;z-index:1;display:grid;gap:1px}
+.pc .plate b{display:flex;gap:6px;align-items:center;font:bold 13px Verdana,sans-serif}
+.pc .plate span{font-size:10.5px;opacity:.75}
+.pc.cur{box-shadow:inset 0 0 0 2px var(--race),0 0 16px color-mix(in srgb,var(--race) 40%,transparent)}
+.pc.cur .now{position:absolute;right:7px;top:7px;z-index:1}
+.pc.next{box-shadow:inset 0 0 0 2px #d4623f}
+.pick .foot{justify-content:center;margin-top:10px;font-size:11.5px}
+
+/* RACES B: list and spotlight */
+.spot{left:50%;top:34px;transform:translateX(-50%);width:860px;height:520px;display:grid;grid-template-columns:300px 1fr;overflow:hidden}
+.spot .list{padding:12px 10px;display:grid;align-content:start;gap:2px;border-right:1px solid rgb(255 255 255 / 8%)}
+.spot .list .h{font:bold 16px Verdana,sans-serif;margin:0 4px 6px}
+.spot .lbl{font:bold 10px Verdana,sans-serif;letter-spacing:.1em;text-transform:uppercase;opacity:.6;margin:6px 4px 2px}
+.lr{display:grid;grid-template-columns:auto 34px 1fr auto;gap:8px;align-items:center;padding:3px 6px;border-radius:6px;font-size:12.5px}
+.lr .av{position:relative;width:34px;height:34px;border-radius:50%;overflow:hidden;background:#0b0c09;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--race) 55%,transparent)}
+.lr small{font-size:10.5px;opacity:.65}
+.lr.on{background:color-mix(in srgb,var(--race) 26%,transparent);box-shadow:inset 3px 0 0 var(--race)}
+.lr .now{font:bold 9px Verdana,sans-serif;letter-spacing:.05em;color:var(--race)}
+.spot .big{position:relative;overflow:hidden}
+.spot .big img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.spot .big::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgb(10 11 8 / 70%),transparent 40%),linear-gradient(transparent 40%,rgb(10 11 8 / 94%) 82%)}
+.spot .about{position:absolute;left:22px;right:22px;bottom:18px;z-index:1;display:grid;gap:8px}
+.spot .about h3{margin:0;font:bold 26px/1 Verdana,sans-serif;text-shadow:0 2px 8px #000}
+.spot .about .sub{font-size:12px;opacity:.8}
+.skills{display:flex;flex-wrap:wrap;gap:6px}
+.skills span{padding:3px 8px;border-radius:5px;background:rgb(14 16 12 / 78%);font-size:11.5px;box-shadow:inset 0 0 0 1px rgb(255 255 255 / 10%)}
+.skills .u{background:var(--race);color:#1e2119;font-weight:bold;display:inline-flex;gap:6px;align-items:center}
+.skills .u kbd{background:rgb(0 0 0 / 22%);color:#1e2119;font-size:10px}
+.skills .p{font-style:italic}
+.spot .about .foot{margin-top:2px}
+
+/* RACES C: a film strip of tall slices; the chosen one opens wide */
+.film{left:20px;right:20px;top:40px;height:470px;display:flex;gap:5px}
+.fs{position:relative;flex:1 1 0;border-radius:8px;overflow:hidden;background:#0b0c09;box-shadow:inset 0 0 0 1px rgb(255 255 255 / 10%)}
+.fs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.75) brightness(.7)}
+.fs::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgb(10 11 8 / 92%) 88%)}
+.fs .k{position:absolute;left:0;right:0;bottom:12px;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px}
+.fs .k span{writing-mode:vertical-rl;transform:rotate(180deg);font:bold 12px Verdana,sans-serif;white-space:nowrap;text-shadow:0 1px 3px #000}
+.fs.on{flex:0 0 330px;box-shadow:inset 0 0 0 2px var(--race),0 0 20px color-mix(in srgb,var(--race) 40%,transparent)}
+.fs.on img{filter:none}
+.fs.on .k{display:none}
+.fs .about{position:absolute;left:14px;right:14px;bottom:14px;z-index:1;display:grid;gap:7px}
+.fs .about h3{margin:0;font:bold 22px/1 Verdana,sans-serif;display:flex;gap:8px;align-items:center}
+.film-foot{left:0;right:0;bottom:30px;text-align:center;font-size:11.5px;opacity:.75}
+.film-title{left:24px;top:12px;font:bold 15px Verdana,sans-serif}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <h1>War3FT: keys, shop and race pictures</h1>
+    <p class="lead">Three pieces need a pick: the <b>HUD panel</b> with race portraits and key hints, the <b>War3FT shop</b> opened by <kbd>-</kbd>, <kbd>=</kbd> and from the buy screen, and the <b>race picker</b>. Each has three options below. The keys are already agreed and shown first.</p>
+    <p class="lead">Portraits are war3ft.net's "Choose Your Race" pictures, bundled as decided (the licensing risk was accepted). The HUD crops each one to its face. Prices are War3FT's own for a level 4 race (70% of full price at level 0, rising to full at level 10). The game reads them from the shop menu the server sends, so a server's changes show as they are.</p>
+  </div>
+</header>
+
+<nav class="bar-row band" style="padding-block:10px" aria-label="Sections">
+  <div class="wrap seg">
+    <a href="#keys">Keys (agreed)</a><a href="#hud">1 · HUD panel</a><a href="#shop">2 · Shop</a><a href="#races">3 · Race picker</a>
+  </div>
+</nav>
+
+<section class="group band" id="keys">
+  <div class="wrap">
+    <h2>Keys (agreed)</h2>
+    <p class="pitch">Handled in the overlay, like B and M are now. They only apply on a War3FT server, so nothing changes elsewhere and the player's saved binds stay as they are. The overlay follows the race from War3FT's status line, so a race change moves the race key with it.</p>
+    <div class="keys" id="keymap"></div>
+  </div>
+</section>
+
+<section class="group band" id="hud">
+  <div class="wrap">
+    <h2>1 · HUD panel: portrait and key hints</h2>
+    <p class="pitch">All three put the race's face in the XP ring, in place of the drawn emblem. They differ in how the keys show. Each strip shows an Orc with the ultimate ready, a Shadow Hunter (race key H: Serpent Ward), and an Undead (race key H: levitation), all at real HUD size.</p>
+  </div>
+</section>
+<section class="opt band"><div class="wrap">
+  <div class="head"><div><h2><span class="letter">A</span>Key in the pill</h2><p class="pitch">The panel as built. "Ultimate ready" gains the middle-click key, and races with an H action get a quiet chip for it beside the items.</p></div>
+  <div class="verdict"><div><b>For:</b> smallest change; the key shows exactly when it's useful.</div><div class="no"><b>Against:</b> nothing says which key the ultimate is on until it's ready.</div></div></div>
+  <div class="strip" id="hudA"></div>
+</div></section>
+<section class="opt band"><div class="wrap">
+  <div class="head"><div><h2><span class="letter">B</span>Key on the ring</h2><p class="pitch">When the ultimate is ready, the portrait ring glows in the race colour and a mouse badge sits on it. The pill names the ultimate itself ("Chain Lightning"), not just "Ultimate".</p></div>
+  <div class="verdict"><div><b>For:</b> the face lights up, readable at a glance mid-fight; teaches the ultimate's name.</div><div class="no"><b>Against:</b> the badge overlaps the portrait a little.</div></div></div>
+  <div class="strip" id="hudB"></div>
+</div></section>
+<section class="opt band"><div class="wrap">
+  <div class="head"><div><h2><span class="letter">C</span>Action slots</h2><p class="pitch">A small command card beside the panel, like Warcraft's: an ultimate slot (dim until ready, locked before level 6) and a race key slot. Each has its key in the corner and its name under it.</p></div>
+  <div class="verdict"><div><b>For:</b> keys are always visible, so new players learn them; states are clear.</div><div class="no"><b>Against:</b> widest panel; more on screen at all times.</div></div></div>
+  <div class="strip" id="hudC"></div>
+</div></section>
+
+<section class="group band" id="shop">
+  <div class="wrap">
+    <h2>2 · War3FT shop</h2>
+    <p class="pitch"><kbd>-</kbd> and <kbd>=</kbd> open Shop 1 and Shop 2 anywhere War3FT lets you buy. In our buy screen, <kbd>9</kbd> and <kbd>0</kbd> open them too. All three options show each item's picture, what it does, its price, and whether you already own it or can't afford it. Clicking an item or pressing its number buys it.</p>
+  </div>
+</section>
+<section class="opt band"><div class="wrap">
+  <div class="head"><div><h2><span class="letter">A</span>Part of the buy screen</h2><p class="pitch">Shops 1 and 2 are two more categories under the weapons, so the War3FT items look like any other purchase. Opened with <kbd>-</kbd> or <kbd>=</kbd> outside a buy zone, only the items pane shows.</p></div>
+  <div class="verdict"><div><b>For:</b> one shop for everything; B 9 3 buys Claws just as B 4 3 buys a rifle.</div><div class="no"><b>Against:</b> descriptions have to fit three-across tiles.</div></div></div>
+  <div class="stage"><div class="screen" id="shopA"></div></div>
+</div></section>
+<section class="opt band"><div class="wrap">
+  <div class="head"><div><h2><span class="letter">B</span>Shop board</h2><p class="pitch">Its own board in the middle, like the Zombie shop: tabs for Shop 1 <kbd>-</kbd> and Shop 2 <kbd>=</kbd>, bigger cards, and the price on a badge. From the buy screen, 9 and 0 open this board in place of the buy screen.</p></div>
+  <div class="verdict"><div><b>For:</b> roomiest; matches the Zombie shop; Tab between shops.</div><div class="no"><b>Against:</b> a second shop look beside the buy screen.</div></div></div>
+  <div class="stage"><div class="screen" id="shopB"></div></div>
+</div></section>
+<section class="opt band"><div class="wrap">
+  <div class="head"><div><h2><span class="letter">C</span>Side list</h2><p class="pitch">A narrow list at the left, one row per item with a one-line description, leaving the view clear. It suits a quick purchase mid-round.</p></div>
+  <div class="verdict"><div><b>For:</b> covers the least of the game; fastest to scan.</div><div class="no"><b>Against:</b> smallest pictures; shortest descriptions.</div></div></div>
+  <div class="stage"><div class="screen" id="shopC"></div></div>
+</div></section>
+
+<section class="group band" id="races">
+  <div class="wrap">
+    <h2>3 · Race picker</h2>
+    <p class="pitch">Replaces War3FT's "Select Race" menu (changerace, and at first join). Like War3FT's menu, it keeps races 1–4 and heroes 5–9 apart, shows saved XP when the server saves it, marks your race and the one you'll change to, and offers Auto-select. A number key picks at once.</p>
+  </div>
+</section>
+<section class="opt band"><div class="wrap">
+  <div class="head"><div><h2><span class="letter">A</span>Portrait grid</h2><p class="pitch">Nine portrait cards: the four races over the five heroes, each with its name, key and XP.</p></div>
+  <div class="verdict"><div><b>For:</b> every race visible at once; the art carries it.</div><div class="no"><b>Against:</b> no skills shown; players need to know the races.</div></div></div>
+  <div class="stage"><div class="screen" id="raceA"></div></div>
+</div></section>
+<section class="opt band"><div class="wrap">
+  <div class="head"><div><h2><span class="letter">B</span>List and spotlight</h2><p class="pitch">Face avatars in a list, with a large portrait of the race under the pointer or the arrow keys, plus its skills and ultimate. ↑↓ move, Enter or a number picks, as in the skin picker.</p></div>
+  <div class="verdict"><div><b>For:</b> teaches each race before you pick; biggest art.</div><div class="no"><b>Against:</b> only one portrait large at a time.</div></div></div>
+  <div class="stage"><div class="screen" id="raceB"></div></div>
+</div></section>
+<section class="opt band"><div class="wrap">
+  <div class="head"><div><h2><span class="letter">C</span>Film strip</h2><p class="pitch">Nine tall slices across the screen. The one under the pointer or arrows opens wide to show the full portrait and its skills.</p></div>
+  <div class="verdict"><div><b>For:</b> most dramatic, a character-select feel.</div><div class="no"><b>Against:</b> slices are narrow on small screens; names run sideways.</div></div></div>
+  <div class="stage"><div class="screen" id="raceC"></div></div>
+</div></section>
+
+<footer class="band"><div class="wrap"><p class="lead">Pick one option in each of 1, 2 and 3, for example "1B, 2A, 3B". Mixing parts between options is fine.</p></div></footer>
+
+<script>
+const ICONS = {"item:ankh":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><ellipse cx=\"12\" cy=\"6.5\" rx=\"3.2\" ry=\"4.1\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"2.3\"></ellipse><path d=\"M12 10.6V22M6 13.2h12\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"2.5\"></path></svg>","item:boots":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M7 2.5h5.5v9.2l6.3 3.6c1.3.8 1.7 2.3 1.2 3.9H4.5V3zM4.5 19.2v2.3H20v-2.3z\" fill=\"currentColor\"></path></svg>","item:claw":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5.5 21C7.8 15 9 9.8 8.6 3.5M11.2 21c2.3-6 3.4-11.2 3-17.5M16.8 21c2.2-5.2 3-9.6 2.6-14.5\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"2.3\"></path></svg>","item:cloak":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 2c-3 0-5 2.5-5 5.5L3 21h18L17 7.5C17 4.5 15 2 12 2z\" fill=\"currentColor\"></path><path d=\"M9.5 8.5a2.5 2.5 0 0 0 5 0\" stroke=\"#141710\" stroke-width=\"1.4\" fill=\"none\"></path></svg>","item:mask":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 5c3-1.5 13-1.5 16 0 0 8-3 14-8 15C7 19 4 13 4 5z\" fill=\"currentColor\"></path><path d=\"M7 9.5l3.5 1L7 12zM17 9.5l-3.5 1L17 12z\" fill=\"#141710\"></path></svg>","item:necklace":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 3c0 6 3 9 7 10 4-1 7-4 7-10\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.8\"></path><path d=\"M12 13l3.2 4-3.2 4.5L8.8 17z\" fill=\"currentColor\"></path></svg>","item:orb":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"8.5\" fill=\"currentColor\"></circle><path d=\"M12 6v12M6.8 9l10.4 6M17.2 9L6.8 15\" stroke=\"#141710\" stroke-width=\"1.3\"></path></svg>","item:periapt":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 21C5 16 3 12.5 3 9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 2.5c0 3-2 6.5-9 11.5z\" fill=\"currentColor\"></path></svg>","item:tome":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 3.5h11a3 3 0 0 1 3 3v14H8a3 3 0 0 1-3-3z\" fill=\"currentColor\"></path><path d=\"M8 20.5a3 3 0 0 1 0-6h11\" stroke=\"#141710\" stroke-width=\"1.4\" fill=\"none\"></path></svg>","item:scroll":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M7 3h11a2 2 0 0 1 2 2v14h-2V6H7z\" fill=\"currentColor\"></path><path d=\"M4 7h12v12a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z\" fill=\"currentColor\"></path><path d=\"M7 11h6M7 14h6M7 17h4\" stroke=\"#141710\" stroke-width=\"1.3\"></path></svg>","item:protectant":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 2l7 3v6c0 5-3 9-7 11-4-2-7-6-7-11V5z\" fill=\"currentColor\"></path><circle cx=\"12\" cy=\"11.5\" r=\"3\" fill=\"#141710\"></circle></svg>","item:helm":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 15a8 8 0 0 1 16 0v3h-4v-3H8v3H4z\" fill=\"currentColor\"></path><path d=\"M12 7v6\" stroke=\"#141710\" stroke-width=\"1.6\"></path></svg>","item:amulet":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 4l3.5 4h7L19 4v9a7 7 0 0 1-14 0z\" fill=\"currentColor\"></path><circle cx=\"9.5\" cy=\"12\" r=\"1.3\" fill=\"#141710\"></circle><circle cx=\"14.5\" cy=\"12\" r=\"1.3\" fill=\"#141710\"></circle><path d=\"M11 15.5h2l-1 1.2z\" fill=\"#141710\"></path></svg>","item:sock":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M8 2h7v10l-3 6.5a3.5 3.5 0 0 1-6.3-3L8 11z\" fill=\"currentColor\"></path><path d=\"M8 5h7\" stroke=\"#141710\" stroke-width=\"1.4\"></path></svg>","item:gloves":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M7 21v-8L5 8.5a1.3 1.3 0 0 1 2.3-1.1L9 10V4a1.3 1.3 0 0 1 2.6 0v5V3a1.3 1.3 0 0 1 2.6 0v6V4.5a1.3 1.3 0 0 1 2.6 0V15c0 3.5-2 6-5 6z\" fill=\"currentColor\"></path></svg>","item:ring":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"14.5\" r=\"6\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"2.4\"></circle><path d=\"M12 3l3 3.5-3 2.8-3-2.8z\" fill=\"currentColor\"></path></svg>","item:chameleon":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 4a8 8 0 1 0 8 8c0-2.6-2-4.2-4-4.2s-3.6 1.6-3.6 3.6 1.6 3.4 3.1 3.4\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"2.4\"></path><circle cx=\"8.6\" cy=\"9\" r=\"1.7\" fill=\"currentColor\"></circle></svg>","item:mole":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M2 20c2-6 6-9 10-9s8 3 10 9z\" fill=\"currentColor\"></path><circle cx=\"12\" cy=\"7\" r=\"3.5\" fill=\"currentColor\"></circle></svg>","race:0":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"currentColor\"></circle><path d=\"M9.4 9.4a2.7 2.7 0 1 1 3.8 2.5c-.8.4-1.2 1-1.2 1.8v.6\" stroke=\"#141710\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"></path><circle cx=\"12\" cy=\"17.2\" r=\"1.2\" fill=\"#141710\"></circle></svg>","race:1":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 2.5c-4.7 0-8 3.2-8 7.6 0 2.6 1.2 4.4 3 5.4V19c0 .8.7 1.5 1.5 1.5h7c.8 0 1.5-.7 1.5-1.5v-3.5c1.8-1 3-2.8 3-5.4 0-4.4-3.3-7.6-8-7.6z\" fill=\"currentColor\"></path><circle cx=\"8.8\" cy=\"11\" r=\"2\" fill=\"#141710\"></circle><circle cx=\"15.2\" cy=\"11\" r=\"2\" fill=\"#141710\"></circle><path d=\"M12 13.4l-1.1 2.1h2.2z\" fill=\"#141710\"></path><path d=\"M10 17.6v2.6M12 17.6v2.6M14 17.6v2.6\" stroke=\"#141710\" stroke-width=\"1\"></path></svg>","race:2":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z\" fill=\"currentColor\"></path><path d=\"M12 6v12M7.5 10.5h9\" stroke=\"#141710\" stroke-width=\"2.2\"></path></svg>","race:3":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M6 5l13 15M18 5L5 20\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"2.2\"></path><path d=\"M2.5 7.5C2.5 4 5.5 2 8.6 2.6L9 3.5 5.2 8.8zM21.5 7.5C21.5 4 18.5 2 15.4 2.6L15 3.5l3.8 5.3z\" fill=\"currentColor\"></path></svg>","race:4":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M14.5 2.5a9.5 9.5 0 1 0 7 16A8 8 0 0 1 14.5 2.5z\" fill=\"currentColor\"></path><path d=\"M18 5.5l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z\" fill=\"currentColor\"></path></svg>","race:5":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 1.8c1 3.6 5.2 5.6 5.2 10.6A5.2 5.2 0 0 1 12 17.8a5.2 5.2 0 0 1-5.2-5.6c0-2.1 1-3.6 2.1-4.6 0 2.1 1 3.1 2.1 3.1-1-3.1 0-6.2 1-8.9z\" fill=\"currentColor\"></path><path d=\"M6 21h12\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"2.2\"></path></svg>","race:6":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 2c-4 0-7 1.5-7 1.5V11c0 5 3 9 7 11 4-2 7-6 7-11V3.5S16 2 12 2z\" fill=\"currentColor\"></path><path d=\"M7.4 9.3l3.3 1.4-3.3 1.4zM16.6 9.3l-3.3 1.4 3.3 1.4z\" fill=\"#141710\"></path><path d=\"M9 15.5h6l-3 3.5z\" fill=\"#141710\"></path><path d=\"M12 4v3.5\" stroke=\"#141710\" stroke-width=\"1.3\"></path></svg>","race:7":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z\" fill=\"currentColor\"></path><path d=\"M12 2c3 2 3.5 5 2 7.6C12.6 7 10.2 5.5 12 2zM20.7 17c-3.2 1.6-6.1.7-7.6-1.9 2.9.2 5.4-1 7.6 1.9zM3.3 17c.2-3.6 2.6-5.5 5.6-5.6-1.4 2.6-1.2 5.3-5.6 5.6z\" fill=\"currentColor\"></path></svg>","race:8":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><ellipse cx=\"12\" cy=\"14\" rx=\"5.5\" ry=\"7\" fill=\"currentColor\"></ellipse><path d=\"M12 7.5v13.5\" stroke=\"#141710\" stroke-width=\"1.3\"></path><circle cx=\"12\" cy=\"5.6\" r=\"2.6\" fill=\"currentColor\"></circle><path d=\"M6.5 11L3 9M6.5 15H2.8M6.6 18.5L3.6 21M17.5 11L21 9M17.5 15h3.7M17.4 18.5l3 2.5M10.6 3.6L9 1.6M13.4 3.6L15 1.6\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"1.5\"></path></svg>","race:9":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 4a8 8 0 1 0 8 8c0-2.6-2-4.2-4-4.2s-3.6 1.6-3.6 3.6 1.6 3.4 3.1 3.4\" stroke=\"currentColor\" fill=\"none\" stroke-linecap=\"round\" stroke-width=\"2.4\"></path><circle cx=\"8.6\" cy=\"9\" r=\"1.7\" fill=\"currentColor\"></circle></svg>","bolt":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M13 2L4 14h6l-1 8 9-12h-6z\" fill=\"currentColor\"></path></svg>"};
+const MOUSE = '<svg viewBox="0 0 12 16" aria-hidden="true"><rect x="1" y="1" width="10" height="14" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 1v5" stroke="currentColor" stroke-width="1.2"/><rect x="4.7" y="3" width="2.6" height="3.6" rx="1.3" fill="currentColor"/></svg>';
+const M3 = `<kbd title="Middle mouse button">${MOUSE}</kbd>`;
+const RACES = [null,
+  {n:'Undead Scourge',s:'Undead',img:'undead',c:'#9fd36b',f:[0.5,0.24,0.28],sk:['Vampiric Aura','Unholy Aura','Levitation'],u:'Suicide Bomber'},
+  {n:'Human Alliance',s:'Human',img:'human',c:'#8fb6e0',f:[0.45,0.21,0.16],sk:['Invisibility','Devotion Aura','Bash'],u:'Teleport'},
+  {n:'Orcish Horde',s:'Orc',img:'orc',c:'#e07a5f',f:[0.52,0.21,0.3],sk:['Critical Strike','Critical Grenade','Equipment Reincarnation'],u:'Chain Lightning'},
+  {n:'Night Elves of Kalimdor',s:'Night Elf',img:'night-elf',c:'#b39ce8',f:[0.46,0.25,0.22],sk:['Evasion','Thorns Aura','Trueshot Aura'],u:'Entangle Roots'},
+  {n:'Blood Mage',s:'Blood Mage',img:'blood-mage',c:'#ef6a4c',f:[0.485,0.205,0.2],sk:['Phoenix','Banish','Siphon Mana'],p:'Resistant Skin',u:'Immolate'},
+  {n:'Shadow Hunter',s:'Shadow Hunter',img:'shadow-hunter',c:'#4fc8b5',f:[0.46,0.31,0.24],sk:['Healing Wave','Hex','Serpent Ward'],p:'Unstable Concoction',u:'Big Bad Voodoo',bright:1.7},
+  {n:'Warden',s:'Warden',img:'warden',c:'#c9d2dc',f:[0.48,0.23,0.2],sk:['Fan of Knives','Blink','Shadow Strike'],p:'Hardened Skin',u:'Vengeance'},
+  {n:'Crypt Lord',s:'Crypt Lord',img:'crypt-lord',c:'#d8c35a',f:[0.47,0.31,0.17],sk:['Impale','Spiked Carapace','Carrion Beetles'],p:'Orb of Annihilation',u:'Locust Swarm'},
+  {n:'Chameleon',s:'Chameleon',img:'chameleon',c:'#a6d86e',f:[0.44,0.19,0.4],sk:['Skills from other races'],u:'Borrowed ultimate'},
+];
+const ASPECT = {undead:1.25,human:1.215,orc:1.25,'night-elf':1.25,'blood-mage':1.5,'shadow-hunter':1,warden:1,'crypt-lord':1,chameleon:1.5};
+const src = r => `../apps/site/public/maps/war3-race.${RACES[r].img}.webp`;
+const lift = r => RACES[r].bright ? `filter:brightness(${RACES[r].bright})` : '';
+/* A face crop in a box `size` px square: the head fills about 80% of it. */
+function face(r, size){
+  const [fx,fy,hw] = RACES[r].f, w = size*.8/hw, h = w*ASPECT[RACES[r].img];
+  return `<img class="pic" alt="" src="${src(r)}" style="width:${w}px;height:${h}px;left:${size/2-fx*w}px;top:${size/2-fy*h}px;${lift(r)}">`;
+}
+const ITEMS = [
+  ['ankh','Ankh of Reincarnation','Die and get your gear back next round',1500],
+  ['boots','Boots of Speed','Run faster with every weapon',2500],
+  ['claw','Claws of Attack','Extra damage on every hit',1000],
+  ['cloak','Cloak of Shadows','Partly invisible; more with the knife',800],
+  ['mask','Mask of Death','Heal from the damage you deal',2000],
+  ['necklace','Necklace of Immunity','Charges that block enemy ultimates',800],
+  ['orb','Orb of Frost','Slows the enemies you hit',2000],
+  ['periapt','Periapt of Health','Extra health',1000],
+  ['tome','Tome of Experience','XP at once; used on purchase',4000],
+  ['scroll','Scroll of Respawning','Respawn once after you die',6000],
+  ['protectant','Mole Protectant','Less damage from moles',1500],
+  ['helm','Helm of Excellence','Charges that block headshots',3000],
+  ['amulet','Amulet of the Cat','Silent running and ladders',1500],
+  ['sock','Sock of the Feather','Jump higher',1500],
+  ['gloves','Flaming Gloves of Warmth','A fresh HE grenade every few seconds',1750],
+  ['ring','Ring of Regeneration','+1 HP every 2 s; stack up to 5',1000],
+  ['chameleon','Chameleon','Look like the enemy',4500],
+  ['mole','Mole','Start next round in the enemy spawn',16000],
+];
+const LEVEL = 4, CASH = 2600, OWN = new Set(['claw']);
+const price = c => Math.round(c*(.7 + LEVEL*.03));
+const usd = n => '$'+n.toLocaleString('en-US');
+const ring = (r, p, extra='') => `<span class="ring ${extra}"><svg viewBox="0 0 62 62"><circle class="base" cx="31" cy="31" r="27"/><circle class="fill" cx="31" cy="31" r="27" pathLength="1" stroke-dasharray="${p} 1"/></svg><span class="face">${face(r,50)}</span><span class="lvl">${r===3?6:LEVEL}</span>${extra.includes('ready')?`<span class="ringkey">${MOUSE}</span>`:''}</span>`;
+
+/* key map */
+document.getElementById('keymap').innerHTML = [
+  [MOUSE,'Middle click','Ultimate, for every race (Undead\'s Suicide Bomber too: press once to arm, again to blow up)'],
+  ['H','Race key','Shadow Hunter: plant a Serpent Ward. Undead: levitation on or off. Other races: nothing, the key goes to the game.'],
+  ['-','Shop 1','Ankh to Tome'],
+  ['=','Shop 2','Scroll to Mole'],
+  ['B 9 · B 0','From the buy screen','Shop 1 and Shop 2 as categories after Equipment (8)'],
+].map(([k,t,d])=>`<div class="keycard"><span class="cap">${k}</span><b>${t}</b><span>${d}</span></div>`).join('');
+
+/* HUD strips */
+const items = r => r===3 ? `<span class="chip">${ICONS['item:claw']}Claw</span><span class="chip">${ICONS['item:ring']}Ring <small>×3</small></span>` : r===6 ? `<span class="chip">${ICONS['item:boots']}Boots</span>` : `<span class="chip">${ICONS['item:periapt']}Periapt</span>`;
+const xp = r => r===3 ? '1,840 / 2,250 XP' : '640 / 1,000 XP';
+const prog = r => r===3 ? .82 : .64;
+const panel = (r, ring_, chips) => `<div class="w3" style="--race:${RACES[r].c}">${ring_}<span class="info"><b class="name">${RACES[r].n}</b><span class="xp">${xp(r)}</span><span class="chips">${chips}</span></span></div>`;
+const raceAction = r => r===6 ? 'Serpent Ward' : r===1 ? 'Levitation' : null;
+const cases = [[3,'Orc, level 6: ultimate ready'],[6,'Shadow Hunter: Serpent Ward on H'],[1,'Undead: levitation on H']];
+document.getElementById('hudA').innerHTML = cases.map(([r,cap])=>`<figure>${panel(r, ring(r,prog(r)), items(r) + (r===3?`<span class="ult pulse">${ICONS.bolt}Ultimate ready ${M3}</span>`:'') + (raceAction(r)?`<span class="racekey"><kbd>H</kbd>${raceAction(r)}</span>`:''))}<figcaption>${cap}</figcaption></figure>`).join('');
+document.getElementById('hudB').innerHTML = cases.map(([r,cap])=>`<figure>${panel(r, ring(r,prog(r), r===3?'ready':''), items(r) + (r===3?`<span class="ult pulse">${ICONS.bolt}${RACES[r].u}</span>`:'') + (raceAction(r)?`<span class="racekey"><kbd>H</kbd>${raceAction(r)}</span>`:''))}<figcaption>${cap}</figcaption></figure>`).join('');
+const slot = (r, icon, key, label, state) => `<span class="slot ${state}"><small>${label}</small>${icon}${key}</span>`;
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+const WARD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 5h-2v9h-2V7H9z" fill="currentColor"/><path d="M7 22h10l-2-5H9z" fill="currentColor"/></svg>';
+const FEATHER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3C11 3 5 9 5 17l-2 4 2-1c8 0 15-6 15-17z" fill="currentColor"/></svg>';
+document.getElementById('hudC').innerHTML = cases.map(([r,cap])=>{
+  const ult = r===3 ? slot(r, ICONS.bolt.replace('<svg','<svg'), M3, RACES[r].u, 'on') : slot(r, r===6?ICONS.bolt:LOCK, M3, r===6?RACES[r].u:'Level 6', 'off');
+  const act = raceAction(r) ? slot(r, r===6?WARD:FEATHER, '<kbd>H</kbd>', raceAction(r), r===6?'on':'') : '';
+  return `<figure><div style="display:flex;align-items:flex-end;gap:8px">${panel(r, ring(r,prog(r)), items(r))}<span class="slots">${ult}${act}</span></div><figcaption>${cap}</figcaption></figure>`;
+}).join('');
+
+/* backdrop HUD, with the race's panel */
+const hud = (r=3, chips='') => `<div class="cross"></div>${panel(r, ring(r,prog(r)), items(r)+chips)}<div class="vitals">100<small>HP</small> 100<small>AP</small></div><div class="wallet">${usd(CASH)}</div><div class="ammo">30 <small style="font-size:12px;opacity:.7">/ 90</small></div>`;
+const shop = page => ITEMS.slice(page*9, page*9+9);
+
+/* SHOP A */
+{
+  const cats = [['1','Pistols','<svg viewBox="0 0 40 14"><path d="M2 3h26v4H14l-2 6H7l1-6H2z" fill="currentColor"/></svg>'],['2','Shotguns'],['3','SMGs'],['4','Rifles'],['5','Machine gun'],['8','Equipment']];
+  const gun = '<svg viewBox="0 0 60 14"><path d="M2 5h44l4-2h8v4H46l-6 2-4 5h-6l2-5H18l-3 5H9l2-5H2z" fill="currentColor"/></svg>';
+  const rows = cats.map(([k,t])=>`<div class="cat"><kbd>${k}</kbd><span class="thumb">${gun}</span><span>${t}</span></div>`).join('')
+    + `<div class="cat"><kbd>6</kbd><span class="thumb"></span><span>Primary ammo</span></div><div class="cat"><kbd>7</kbd><span class="thumb"></span><span>Secondary ammo</span></div><div class="sep"></div>`
+    + `<div class="cat on"><kbd>9</kbd><span class="thumb gold">${ICONS['item:ankh']}</span><span>War3 shop 1</span></div><div class="cat"><kbd>0</kbd><span class="thumb gold">${ICONS['item:scroll']}</span><span>War3 shop 2</span></div>`;
+  const tiles = shop(0).map(([k,n,d,c],i)=>{const p=price(c),own=OWN.has(k),poor=!own&&p>CASH;return `<div class="tile ${own?'own':''} ${poor?'poor':''}"><span class="ic">${ICONS['item:'+k]}</span><span class="nm"><kbd>${i+1}</kbd>${n.replace(' of Reincarnation','').replace(' of Immunity','').replace(' of Experience','')}</span><span class="ds">${d}</span><span class="pr">${usd(p)}${own?'<span class="tag">OWNED</span>':''}</span></div>`}).join('');
+  document.getElementById('shopA').innerHTML = hud() + `<div class="buy"><section class="glass"><div class="h">Buy<span class="money">${usd(CASH)}</span></div>${rows}<p class="foot"><kbd>,</kbd><kbd>.</kbd> a magazine · F3 rebuy · Esc</p></section><section class="glass"><div class="h">9 · War3 shop 1 <small>press 1–9 · Orc level ${LEVEL} prices</small></div><div class="tiles">${tiles}</div><p class="foot"><span><kbd>-</kbd> shop 1</span><span><kbd>=</kbd> shop 2</span><span>Backspace: categories</span></p></section></div>`;
+}
+
+/* SHOP B */
+{
+  const cards = shop(0).map(([k,n,d,c],i)=>{const p=price(c),own=OWN.has(k),poor=!own&&p>CASH;return `<div class="card ${own?'own':''} ${poor?'poor':''}"><span class="ic"><kbd>${i+1}</kbd>${ICONS['item:'+k]}</span><span class="nm">${n}</span><span class="ds">${d}</span><span class="pr">${own?'Owned':usd(p)}</span></div>`}).join('');
+  document.getElementById('shopB').innerHTML = hud() + `<div class="board glass"><div class="top"><div class="tabs"><span class="on"><kbd>-</kbd>Shop 1</span><span><kbd>=</kbd>Shop 2</span></div><span class="money">${usd(CASH)}</span></div><div class="cards">${cards}</div><p class="foot" style="justify-content:center"><span>1–9 buys</span><span>Tab: other shop</span><span>Esc closes</span><span>Prices at Orc level ${LEVEL}</span></p></div>`;
+}
+
+/* SHOP C */
+{
+  const rows = shop(1).map(([k,n,d,c],i)=>{const p=price(c),poor=p>CASH;return `<div class="row ${poor?'poor':''}"><kbd>${i===9?0:i+1}</kbd>${ICONS['item:'+k]}<span class="nm">${n}<small>${d}</small></span><span class="pr">${usd(p)}</span></div>`}).join('');
+  document.getElementById('shopC').innerHTML = hud() + `<div class="side glass"><div class="h">War3 shop 2<small><span class="money">${usd(CASH)}</span></small></div>${rows}<p class="foot"><span><kbd>-</kbd> shop 1</span><span><kbd>0</kbd>/Esc close</span></p></div>`;
+}
+
+/* RACES */
+const XP = [0,1240,860,2250,0,420,0,3100,90,0], CUR = 3, NEXT = 6;
+const card = r => `<div class="pc ${r===CUR?'cur':''} ${r===NEXT?'next':''}" style="--race:${RACES[r].c}"><img class="cardpic" alt="" src="${src(r)}" style="object-position:${RACES[r].f[0]*100}% ${Math.max(0,RACES[r].f[1]*100-14)}%;${lift(r)}">${r===CUR?'<span class="now tag">YOUR RACE</span>':''}${r===NEXT?'<span class="now tag red" style="position:absolute;right:7px;top:7px;z-index:1">NEXT ROUND</span>':''}<span class="plate"><b><kbd>${r}</kbd>${RACES[r].s}</b><span>${XP[r]?XP[r].toLocaleString('en-US')+' XP':'New'}</span></span></div>`;
+document.getElementById('raceA').innerHTML = `<div class="cross"></div><div class="pick glass"><div class="h">Choose your race<small>Saved XP shown · a number picks</small></div><div class="lbl">Races</div><div class="prow four">${[1,2,3,4].map(card).join('')}</div><div class="lbl">Heroes</div><div class="prow five">${[5,6,7,8,9].map(card).join('')}</div><p class="foot"><span><kbd>0</kbd> Auto-select</span><span>Esc cancel</span></p></div>`;
+
+{
+  const SEL = 6;
+  const lr = r => `<div class="lr ${r===SEL?'on':''}" style="--race:${RACES[r].c}"><kbd>${r}</kbd><span class="av">${face(r,34)}</span><span>${RACES[r].s}${r===CUR?' <span class="now">· YOURS</span>':''}</span><small>${XP[r]?XP[r].toLocaleString('en-US')+' XP':''}</small></div>`;
+  const R = RACES[SEL];
+  document.getElementById('raceB').innerHTML = `<div class="spot glass" style="--race:${R.c}"><div class="list"><div class="h">Choose your race</div><div class="lbl">Races</div>${[1,2,3,4].map(lr).join('')}<div class="lbl">Heroes</div>${[5,6,7,8,9].map(lr).join('')}<div class="lr"><kbd>0</kbd><span></span><span>Auto-select</span><small></small></div></div><div class="big"><img alt="" src="${src(SEL)}" style="${lift(SEL)}"><div class="about"><h3>${R.n}</h3><span class="sub">Hero · 0 XP saved · Serpent Ward on <kbd>H</kbd></span><div class="skills">${R.sk.map(s=>`<span>${s}</span>`).join('')}<span class="p">${R.p} (passive)</span><span class="u">${ICONS.bolt.replace('<svg','<svg width="12" height="12"')}${R.u} ${M3}</span></div><p class="foot"><span>↑↓ look</span><span>Enter or <kbd>6</kbd> picks</span><span>Esc cancel</span></p></div></div></div>`;
+}
+
+{
+  const SEL = 4;
+  const fs = r => { const R = RACES[r]; return `<div class="fs ${r===SEL?'on':''}" style="--race:${R.c}"><img alt="" src="${src(r)}" style="object-position:${R.f[0]*100}% ${Math.max(0,R.f[1]*100-12)}%;${lift(r)}">${r===SEL?`<div class="about"><h3><kbd>${r}</kbd>${R.n}</h3><div class="skills">${R.sk.map(s=>`<span>${s}</span>`).join('')}<span class="u">${ICONS.bolt.replace('<svg','<svg width="12" height="12"')}${R.u} ${M3}</span></div><span style="font-size:11px;opacity:.75">${XP[r]?XP[r]+' XP saved':'New race'}</span></div>`:`<span class="k"><span>${R.s}</span><kbd>${r}</kbd></span>`}</div>`; };
+  document.getElementById('raceC').innerHTML = `<div class="film-title">Choose your race</div><div class="film">${[1,2,3,4,5,6,7,8,9].map(fs).join('')}</div><div class="film-foot"><kbd>←</kbd><kbd>→</kbd> look · Enter or a number picks · <kbd>0</kbd> Auto-select · Esc cancel</div>`;
+}
+
+/* scale each 960x600 screen to its stage */
+const fit = () => document.querySelectorAll('.stage').forEach(s => { s.firstElementChild.style.transform = `scale(${s.clientWidth/960})`; });
+addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>

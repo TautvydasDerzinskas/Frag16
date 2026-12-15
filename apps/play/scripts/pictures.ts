@@ -1,9 +1,11 @@
 // The map pictures the play page shows: the loading screen's and the radar's (@frag16/protocol/radar), the same files
-// frag16.com keeps, copied into the page's own folder so the page works on a network without the internet.
+// frag16.com keeps, copied into the page's own folder so the page works on a network without the internet. War3FT's
+// race portraits live in the same folder (apps/web lib/game/match/war3Art.ts) and come along.
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { MAP_PICTURES, type MapPictureManifest } from "@frag16/protocol/maps";
 import { RADAR_PLACEMENTS, type RadarManifest, radarFiles } from "@frag16/protocol/radar";
+import { PORTRAIT_FILES } from "../../web/lib/game/match/war3Art";
 
 /**
  * Copies every file the manifests name from `from` into `to`, and returns how many. Throws if one is missing. A map's
@@ -14,10 +16,12 @@ export function copyMapPictures(
   to: string,
   pictures: MapPictureManifest = MAP_PICTURES,
   radars: RadarManifest = RADAR_PLACEMENTS,
+  portraits: readonly string[] = PORTRAIT_FILES,
 ): number {
   const files = [
     ...Object.values(pictures).flatMap((sizes) => Object.values(sizes)),
     ...Object.keys(radars).flatMap((map) => Object.values(radarFiles(map))),
+    ...portraits,
   ];
   const missing = files.filter((file) => !existsSync(join(from, file)));
   if (missing.length) throw new Error(`Map pictures missing from ${from}: ${missing.join(", ")}`);

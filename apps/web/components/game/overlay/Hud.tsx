@@ -1,7 +1,7 @@
 "use client";
 
 // The HUD, style C (broadcast): health and armour bottom left, the bomb and buy-zone flags above them, War3FT's
-// panel, the server's status line (target ID, a plugin's text) and the chat above those, scores and the round clock in a strip
+// panel (its race's face, and its ultimate and race key beside ours: War3Hud), the server's status line (target ID, a plugin's text) and the chat above those, scores and the round clock in a strip
 // at the top, with a planted bomb's fuse burning along the top edge, money bottom right. Ammunition stays the game's
 // own: the flag that hides it also turns off weapon switching. Each part re-renders only when its own numbers change;
 // the clock ticks once a second on its own. The kill feed is ours on every server (KillFeed), and so are the game's
@@ -9,7 +9,7 @@
 // under the crosshair (Keypad). On Zombie Plague servers the strip, health and money give way to ZombieHud's parts; on
 // GunGame and CSDM servers the strip and money to ModeHud's.
 import type { RadarPicture } from "@frag16/protocol/radar";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { FrameCounter } from "@/lib/game/engine/frames";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { ViewSource } from "@/lib/game/engine/view";
@@ -17,13 +17,14 @@ import type { Pictures } from "@/lib/game/model/pictures";
 import { aliveCount, pips, type Side } from "@/lib/game/match/alive";
 import { playing, XP_SHOW_MS, type XpGain } from "@/lib/game/match/state";
 import { formatStatus } from "@/lib/game/match/statusBar";
-import { RACES, type War3Status, xpNote } from "@/lib/game/match/war3";
+import { RACES, type War3Status, xpNote, xpScenes } from "@/lib/game/match/war3";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { VOTE_KICK_COMMAND, voteKickButton } from "@/lib/game/match/voteKick";
 import { watching } from "@/lib/game/match/watching";
 import { BombIcon, CartIcon, DefuserIcon, KickIcon, ShieldIcon } from "./icons";
-import { BoltIcon, ItemIcon, LevelUpIcon, RaceEmblem, XpIcon } from "./war3Icons";
+import { ItemIcon } from "./war3Icons";
+import { ActionSlots, RaceFace, XpCut } from "./War3Hud";
 import { AnnounceFlash, Announcer } from "./Announcer";
 import { Chat, type ChatBoxProps } from "./Chat";
 import { Clock } from "./Clock";
@@ -166,19 +167,24 @@ const RING = 27;
 const count = (n: number) => n.toLocaleString("en-US");
 
 /**
- * War3FT, option D (design/war3-hud.html): the race emblem in a ring that fills with XP towards the next level, the
- * level on it, and the race, XP, items and a ready ultimate beside it. Ours while alive; the watched player's when dead.
- * XP just gained or lost shows in the panel itself (design/hud-feed-notices.html, option C): a glow behind it, the
- * count running up, the ring filling, and what it was for beside the count, which keeps the panel's height so the chat
- * above doesn't jump. A level gained glows gold and pops the level badge.
+ * War3FT, option D (design/war3-hud.html): the race's face (design/war3-shop-races.html, option 1C) in a ring that
+ * fills with XP towards the next level, the level on it, and the race, XP and items beside it. Ours while alive, with
+ * the ultimate's and the race key's slots (ActionSlots); the watched player's when dead.
+ * XP just gained or lost shows in the ring (design/hud-feed-notices.html, option C, with the radar's TV): a glow round
+ * it, the count running up, the ring filling, and a TV cut-in over the face with the sum and why (XpCut), so nothing
+ * beside the ring moves. A level gained glows gold and pops the level badge.
  */
 function War3Panel({
   war3,
   ultimate,
+  portraits,
   gain = null,
 }: {
   war3: War3Status | null;
-  ultimate: boolean;
+  /** Our own panel: War3FT says the ultimate is ready (true) or not (false). Null for the player watched. */
+  ultimate: boolean | null;
+  /** The page's pictures folder, where the race portraits are. */
+  portraits: string | undefined;
   gain?: XpGain | null;
 }) {
   const shownXp = useCountUp(war3?.xp ?? 0);
@@ -192,13 +198,14 @@ function War3Panel({
         ? `${count(shownXp)} XP · top level`
         : `${count(shownXp)} / ${count(war3.next)} XP`;
   const note = gain && war3.race > 0 ? xpNote(gain, war3.level) : null;
+  const scenes = gain && war3.race > 0 ? xpScenes(gain, war3.level) : null;
   const level = note?.tone === "level";
   return (
     <div className={`${css.war3} ${css[`race${war3.race}`] ?? ""}`}>
-      {note && (
-        <span key={gain!.id} className={`${css.war3Glow} ${level ? css.war3GlowLevel : ""}`} aria-hidden="true" />
-      )}
       <span className={css.ring}>
+        {note && (
+          <span key={gain!.id} className={`${css.war3Glow} ${level ? css.war3GlowLevel : ""}`} aria-hidden="true" />
+        )}
         <svg className={css.ringTrack} viewBox="0 0 62 62" aria-hidden="true" focusable="false">
           <circle className={css.ringBase} cx="31" cy="31" r={RING} />
           {/* A new level starts the ring afresh rather than winding it back. */}
@@ -215,7 +222,8 @@ function War3Panel({
           )}
         </svg>
         <span className={css.emblem}>
-          <RaceEmblem race={war3.race} />
+          <RaceFace race={war3.race} portraits={portraits} />
+          {scenes && <XpCut key={gain!.id} scenes={scenes} />}
         </span>
         {war3.race > 0 && (
           <span
@@ -229,29 +237,13 @@ function War3Panel({
       </span>
       <span className={css.war3Info}>
         <b className={css.raceName}>{race.name}</b>
-        <span className={css.xpLine}>
-          <span className={css.xpText}>{xp}</span>
-          {note && (
-            <span
-              key={gain!.id}
-              className={`${css.xpNote} ${note.tone === "lost" ? css.xpNoteLost : level ? css.xpNoteLevel : ""}`}
-              role="status"
-            >
-              {level ? <LevelUpIcon /> : <XpIcon />}
-              {note.parts.map((part, i) => (
-                <Fragment key={i}>
-                  {i > 0 && (
-                    <span className={css.xpDot} aria-hidden="true">
-                      ·
-                    </span>
-                  )}
-                  {part}
-                </Fragment>
-              ))}
-            </span>
-          )}
-        </span>
-        {(war3.items.length > 0 || ultimate) && (
+        <span className={css.xpText}>{xp}</span>
+        {note && (
+          <span key={gain!.id} className={css.srOnly} role="status">
+            {note.parts.join(", ")}
+          </span>
+        )}
+        {war3.items.length > 0 && (
           <span className={css.war3Items}>
             {war3.items.map((item) => (
               <span key={item.key} className={css.war3Item} title={item.name}>
@@ -260,32 +252,27 @@ function War3Panel({
                 {item.charges !== undefined && <small> ×{item.charges}</small>}
               </span>
             ))}
-            {ultimate && (
-              <span className={`${css.ultimate} ${css.pulse}`}>
-                <BoltIcon />
-                Ultimate ready
-              </span>
-            )}
           </span>
         )}
       </span>
+      {ultimate !== null && <ActionSlots race={war3.race} level={war3.level} ready={ultimate} />}
     </div>
   );
 }
 
 /** Our panel, with the XP War3FT just gave or took for a few seconds (XP_SHOW_MS). */
-function MyWar3({ store }: { store: MatchStore }) {
+function MyWar3({ store, portraits }: { store: MatchStore; portraits: string | undefined }) {
   const war3 = useMatch(store, (s) => s.war3);
   const ultimate = useMatch(store, (s) => s.hud.ultimate);
   const gain = useMatch(store, (s) => s.xpGain);
   const showing = useShowing(gain?.at ?? null, XP_SHOW_MS);
-  return <War3Panel war3={war3} ultimate={ultimate} gain={showing ? gain : null} />;
+  return <War3Panel war3={war3} ultimate={ultimate} portraits={portraits} gain={showing ? gain : null} />;
 }
 
-/** The player watched, from War3FT's note on them; their ultimate isn't in it. */
-function WatchedWar3({ store }: { store: MatchStore }) {
+/** The player watched, from War3FT's note on them; their ultimate isn't in it, and their keys aren't ours. */
+function WatchedWar3({ store, portraits }: { store: MatchStore; portraits: string | undefined }) {
   const war3 = useMatch(store, (s) => (s.spectator.target ? (s.spectator.war3[s.spectator.target] ?? null) : null));
-  return <War3Panel war3={war3} ultimate={false} />;
+  return <War3Panel war3={war3} ultimate={null} portraits={portraits} />;
 }
 
 /**
@@ -419,6 +406,8 @@ type HudProps = {
   me: number | null;
   players: PlayerSource | undefined;
   pictures?: Pictures;
+  /** The page's pictures folder (the map pictures'), where War3FT's race portraits are; without it, race emblems. */
+  portraits?: string;
   /** Runs a console command, for the HUD's own buttons. */
   command: (text: string) => void;
   /** Opens the admin command bar, for an admin's key in the spectator bar. */
@@ -445,6 +434,7 @@ export function Hud({
   me,
   players,
   pictures,
+  portraits,
   command,
   onAdmin,
   view,
@@ -492,13 +482,13 @@ export function Hud({
         <StatusLine store={store} players={players} />
         {alive ? (
           <>
-            <MyWar3 store={store} />
+            <MyWar3 store={store} portraits={portraits} />
             <Flags store={store} />
             {csdm && <ProtectedTag store={store} />}
             {zombie ? <ZombieVitals store={store} /> : <Vitals store={store} />}
           </>
         ) : (
-          <WatchedWar3 store={store} />
+          <WatchedWar3 store={store} portraits={portraits} />
         )}
       </div>
       {/* Money buys nothing on GunGame and CSDM: GunGame's level card takes its place. */}

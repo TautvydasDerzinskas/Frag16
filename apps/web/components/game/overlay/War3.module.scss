@@ -1,0 +1,684 @@
+// War3FT's parts (design/war3-shop-races.html): the race's face in the HUD panel's ring and the action slots beside it
+// (option 1C, War3Hud.tsx), its shops' items in the buy screen (option 2A, War3Shop.tsx), and the race picker's film
+// strip (option 3C, RacePicker.tsx). Colours come from the panel's race classes (--race, Overlay.module.scss); every
+// length is the HUD's own pixel (hud() in _kit.scss).
+@use "kit" as *;
+
+// How long the cut-in runs: the panel shows a gain this long (XP_SHOW_MS in state.ts).
+$cut-run: 3.2s;
+
+@layer game-overlay {
+  // ---- The panel's face: the portrait, moved so the face sits in the ring's middle (war3Art.ts faceCrop) ----
+  .face {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    max-inline-size: none;
+    inline-size: var(--face-width);
+    block-size: auto;
+    translate: var(--face-shift);
+    filter: brightness(var(--face-lift, 1));
+  }
+
+  // ---- XP as a TV cut-in over the face (War3Hud XpCut; the radar's TV, RadarTv.module.scss, small) ----
+  // One run lasts as long as the panel shows the gain ($cut-run, XP_SHOW_MS in state.ts): static, the first scene to
+  // about 45%, static, why to about 88%, static, and the face again.
+  .cut {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    overflow: hidden;
+    color: var(--cut);
+    font: bold hud(8)/1.15 $tv-font;
+    text-align: center;
+    text-transform: uppercase;
+    text-shadow: 0 0 hud(4) color-mix(in srgb, var(--cut) 70%, transparent);
+    --cut: var(--race);
+  }
+
+  // The screen: the scenes on a dark tube, with scanlines. The static is over it, and over the face once it's gone.
+  .cutScreen {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    background: radial-gradient(circle, color-mix(in srgb, var(--cut) 18%, #0d100c) 30%, #070806 100%);
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: repeating-linear-gradient(rgb(0 0 0 / 0%) 0 hud(1.5), rgb(0 0 0 / 30%) hud(1.5) hud(2.5));
+      pointer-events: none;
+    }
+  }
+
+  .cutLost {
+    --cut: var(--bad);
+  }
+
+  .cutLevel {
+    --cut: #{$gold};
+  }
+
+  .cutScene {
+    grid-area: 1 / 1;
+    display: grid;
+    place-content: center;
+    padding-inline: hud(3);
+
+    small {
+      margin-block-start: hud(1);
+      font-size: hud(8);
+      letter-spacing: 0.06em;
+    }
+  }
+
+  .cutBig,
+  .cutBigLong {
+    font-size: hud(17);
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .cutBigLong {
+    font-size: hud(12);
+  }
+
+  // Why: a few short lines, which the first scene hides until its turn.
+  .cutWhy {
+    display: none;
+    padding-inline: hud(4);
+    font-size: hud(7.5);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  .cutStatic {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: none;
+    background-image: $tv-noise;
+    background-size: hud(32);
+    pointer-events: none;
+  }
+
+  // ---- Action slots: the ultimate on middle click, the race key's action on H ----
+  .slots {
+    display: flex;
+    flex: none;
+    gap: hud(6);
+    align-self: flex-start;
+    margin-block-start: hud(2);
+  }
+
+  .slot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: hud(40);
+    block-size: hud(40);
+    margin-block-end: hud(16);
+    border-radius: hud(7);
+    background: $hud-bg;
+    box-shadow: inset 0 0 0 hud(1) rgb(255 255 255 / 12%);
+    color: var(--race);
+    text-shadow: none;
+
+    > svg {
+      inline-size: hud(22);
+      block-size: hud(22);
+    }
+  }
+
+  .slotIdle > svg {
+    opacity: 0.32;
+  }
+
+  .slotReady {
+    box-shadow:
+      inset 0 0 0 hud(2) var(--race),
+      0 0 hud(12) color-mix(in srgb, var(--race) 45%, transparent);
+  }
+
+  .slotKey {
+    position: absolute;
+    inset-inline-end: hud(-5);
+    inset-block-end: hud(-5);
+    font-size: hud(9);
+    background: #141710;
+    box-shadow: inset 0 0 0 hud(1) rgb(255 255 255 / 25%);
+
+    svg {
+      inline-size: hud(8);
+      block-size: hud(10.5);
+    }
+  }
+
+  .slotName {
+    position: absolute;
+    inset-block-start: calc(100% + hud(6));
+    inset-inline: hud(-8);
+    font-size: hud(9);
+    line-height: 1.15;
+    text-align: center;
+    color: #f2f4ee;
+    opacity: 0.78;
+    text-shadow: $shadow;
+  }
+
+  // ---- War3FT's shops in the buy screen: three items a row, each with its picture, what it does and its price ----
+  .shopTiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: hud(8);
+
+    @container (max-width: 640px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .shopTile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: hud(2) hud(10);
+    align-content: start;
+    padding: hud(9) hud(10);
+    border: 0;
+    border-radius: hud(6);
+    background: rgb(255 255 255 / 7%);
+    font: inherit;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      background: rgb(255 255 255 / 14%);
+    }
+
+    &:focus-visible {
+      box-shadow: inset 0 0 0 hud(2) var(--accent);
+    }
+
+    &:disabled {
+      opacity: 0.42;
+      cursor: default;
+    }
+  }
+
+  // An item the player has: outlined in gold, and not dimmed when War3FT won't sell it again.
+  .owned {
+    box-shadow: inset 0 0 0 hud(1) color-mix(in srgb, $gold 55%, transparent);
+
+    &:disabled {
+      opacity: 1;
+    }
+  }
+
+  .shopIcon {
+    grid-row: span 3;
+    display: grid;
+    place-items: center;
+    inline-size: hud(40);
+    block-size: hud(40);
+    border-radius: hud(8);
+    background: color-mix(in srgb, $gold 10%, transparent);
+    color: $gold;
+
+    svg {
+      inline-size: hud(26);
+      block-size: hud(26);
+    }
+  }
+
+  .shopName {
+    display: flex;
+    gap: hud(6);
+    align-items: center;
+    font-weight: bold;
+    line-height: 1.2;
+
+    kbd {
+      flex: none;
+    }
+  }
+
+  .shopAbout {
+    font-size: hud(10.5);
+    line-height: 1.3;
+    opacity: 0.72;
+  }
+
+  .shopPrice {
+    display: flex;
+    gap: hud(8);
+    align-items: center;
+    font:
+      bold #{hud(11.5)} Verdana,
+      sans-serif;
+    color: #a9c76c;
+  }
+
+  .ownedTag {
+    padding: 0 hud(5);
+    border-radius: hud(3);
+    background: $gold;
+    color: #1e2119;
+    font-size: hud(9);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  // The buy screen's rail: War3FT's shops under a rule, their icons in gold.
+  .railRule {
+    block-size: hud(1);
+    margin: hud(4) hud(4);
+    background: rgb(255 255 255 / 10%);
+  }
+
+  .railIcon {
+    display: grid;
+    place-items: center;
+    color: $gold;
+
+    svg {
+      inline-size: hud(20);
+      block-size: hud(20);
+    }
+  }
+
+  // War3FT's shop on its own (- and =): the buy screen's items column alone. The element in the selector puts it over
+  // .buy's two columns (Overlay.module.scss), whichever sheet loads last.
+  div.shopAlone {
+    grid-template-columns: minmax(0, hud(660));
+  }
+
+  // ---- The race picker: a film strip of tall slices, the open one wide, over the HUD dimmed ----
+  .pickerShade {
+    position: absolute;
+    inset: 0;
+    background: rgb(8 9 7 / 62%);
+  }
+
+  .picker {
+    position: absolute;
+    inset-block-start: clamp(hud(20), 7cqh, hud(60));
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    display: grid;
+    gap: hud(10);
+    inline-size: min(94cqw, hud(960));
+    pointer-events: auto;
+  }
+
+  .pickerTitle {
+    font:
+      bold #{hud(17)} Verdana,
+      sans-serif;
+    text-shadow: $shadow;
+  }
+
+  .film {
+    display: flex;
+    gap: hud(5);
+    block-size: clamp(hud(260), 68cqh, hud(480));
+  }
+
+  .slice {
+    position: relative;
+    flex: 1 1 0;
+    min-inline-size: 0;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    border-radius: hud(8);
+    background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--race) 24%, #0b0c09), #0b0c09);
+    box-shadow: inset 0 0 0 hud(1) rgb(255 255 255 / 10%);
+    font: inherit;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    // A dark fade at the foot, under the name and skills.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(transparent 55%, rgb(10 11 8 / 92%) 88%);
+      pointer-events: none;
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow:
+        inset 0 0 0 hud(2) var(--accent),
+        0 0 hud(20) color-mix(in srgb, var(--race) 40%, transparent);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+
+  // A gap between War3FT's four original races and its heroes, as its menu's "Select Hero".
+  .heroes {
+    margin-inline-start: hud(10);
+  }
+
+  .sliceOpen {
+    flex: 0 0 clamp(hud(220), 34cqw, hud(340));
+    box-shadow:
+      inset 0 0 0 hud(2) var(--race),
+      0 0 hud(20) color-mix(in srgb, var(--race) 40%, transparent);
+  }
+
+  .slicePic {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    filter: brightness(calc(var(--face-lift, 1) * 0.7)) saturate(0.75);
+  }
+
+  .sliceOpen .slicePic {
+    filter: brightness(var(--face-lift, 1));
+  }
+
+  .sliceEmblem {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--race);
+
+    svg {
+      inline-size: 45%;
+      max-inline-size: hud(90);
+      block-size: auto;
+    }
+  }
+
+  .sliceLabel {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: hud(12);
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: hud(8);
+    align-items: center;
+
+    span {
+      writing-mode: vertical-rl;
+      rotate: 180deg;
+      font:
+        bold #{hud(12)} Verdana,
+        sans-serif;
+      white-space: nowrap;
+      text-shadow: 0 hud(1) hud(3) #000;
+    }
+  }
+
+  .sliceTag {
+    position: absolute;
+    inset-block-start: hud(7);
+    inset-inline-end: hud(7);
+    z-index: 1;
+    padding: 0 hud(5);
+    border-radius: hud(3);
+    background: $gold;
+    color: #1e2119;
+    font:
+      bold #{hud(9)} Verdana,
+      sans-serif;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .sliceTagNext {
+    background: #d4623f;
+    color: #fff;
+  }
+
+  // A narrow slice has room for its tag only as a dot.
+  .slice:not(.sliceOpen) .sliceTag {
+    inset-inline: 50% auto;
+    translate: -50% 0;
+    inline-size: hud(10);
+    block-size: hud(10);
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+  }
+
+  .sliceCurrent:not(.sliceOpen) {
+    box-shadow: inset 0 0 0 hud(1) color-mix(in srgb, $gold 60%, transparent);
+  }
+
+  .about {
+    position: absolute;
+    inset-inline: hud(14);
+    inset-block-end: hud(14);
+    z-index: 1;
+    display: grid;
+    gap: hud(7);
+    text-shadow: $shadow;
+  }
+
+  .aboutName {
+    display: flex;
+    gap: hud(8);
+    align-items: center;
+    font:
+      bold #{hud(20)}/1.05 Verdana,
+      sans-serif;
+  }
+
+  .skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: hud(5);
+
+    > span {
+      padding: hud(2) hud(7);
+      border-radius: hud(5);
+      background: rgb(14 16 12 / 78%);
+      box-shadow: inset 0 0 0 hud(1) rgb(255 255 255 / 10%);
+      font-size: hud(11);
+      text-shadow: none;
+    }
+  }
+
+  .passive {
+    font-style: italic;
+  }
+
+  .skills > .ultimateSkill {
+    display: inline-flex;
+    gap: hud(5);
+    align-items: center;
+    background: var(--race);
+    color: #1e2119;
+    font-weight: bold;
+
+    > svg {
+      inline-size: hud(11);
+      block-size: hud(11);
+    }
+
+    kbd {
+      background: rgb(0 0 0 / 22%);
+      color: #1e2119;
+      font-size: hud(9);
+
+      svg {
+        inline-size: hud(8);
+        block-size: hud(10.5);
+      }
+    }
+  }
+
+  .aboutXp {
+    font-size: hud(11);
+    opacity: 0.78;
+  }
+
+  .pickerFoot {
+    margin: 0;
+    font-size: hud(11.5);
+    text-align: center;
+    opacity: 0.8;
+    text-shadow: $shadow;
+
+    kbd + kbd {
+      margin-inline-start: hud(3);
+    }
+  }
+
+  .footButton {
+    padding: hud(1) hud(4);
+    border: 0;
+    border-radius: hud(4);
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      background: rgb(255 255 255 / 12%);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    // The cut-in's run: static over each cut, the scenes in turn, and the face back for the last moment.
+    .cutScreen {
+      animation: cut-off $cut-run step-end both;
+    }
+
+    .cutScene:not(.cutWhy):has(+ .cutWhy) {
+      animation: cut-first $cut-run step-end both;
+    }
+
+    .cutWhy {
+      display: grid;
+      animation: cut-why $cut-run step-end both;
+    }
+
+    .cutStatic {
+      display: block;
+      animation:
+        tv-static 0.2s steps(4) infinite,
+        cut-static $cut-run linear both;
+    }
+
+    @keyframes cut-off {
+      88% {
+        visibility: visible;
+      }
+
+      90%,
+      100% {
+        visibility: hidden;
+      }
+    }
+
+    @keyframes cut-first {
+      45%,
+      100% {
+        visibility: hidden;
+      }
+    }
+
+    // Its own visibility outlasts the screen's, so it goes when the screen does.
+    @keyframes cut-why {
+      0% {
+        visibility: hidden;
+      }
+
+      45% {
+        visibility: visible;
+      }
+
+      90%,
+      100% {
+        visibility: hidden;
+      }
+    }
+
+    // A burst as each scene comes in, and as the face comes back.
+    @keyframes cut-static {
+      0% {
+        opacity: 1;
+      }
+
+      10%,
+      42% {
+        opacity: 0;
+      }
+
+      45% {
+        opacity: 0.9;
+      }
+
+      54%,
+      85% {
+        opacity: 0;
+      }
+
+      89% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0;
+      }
+    }
+
+    @keyframes tv-static {
+      25% {
+        background-position: hud(-23) hud(11);
+      }
+
+      50% {
+        background-position: hud(17) hud(-29);
+      }
+
+      75% {
+        background-position: hud(-9) hud(-13);
+      }
+
+      100% {
+        background-position: hud(31) hud(7);
+      }
+    }
+
+    .slotReady {
+      animation: slot-ready 1.6s ease-in-out infinite;
+    }
+
+    .slice {
+      transition: flex-basis 0.22s ease-out;
+    }
+
+    .slicePic {
+      transition: filter 0.22s ease-out;
+    }
+  }
+
+  @keyframes slot-ready {
+    50% {
+      box-shadow:
+        inset 0 0 0 hud(2) var(--race),
+        0 0 hud(18) color-mix(in srgb, var(--race) 70%, transparent);
+    }
+  }
+}

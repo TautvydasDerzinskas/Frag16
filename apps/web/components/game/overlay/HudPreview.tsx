@@ -26,6 +26,7 @@ import {
   PREVIEW_SERVER,
   PREVIEW_VIEW,
   previewBar,
+  previewBuy,
   previewChatBox,
   previewLoadout,
   previewMap,
@@ -34,13 +35,18 @@ import {
 } from "@/lib/game/match/preview";
 import { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
+import { DEFAULT_RULES } from "@/lib/game/match/buy";
+import { firstFocus, war3RaceMenu } from "@/lib/game/match/war3Races";
+import { war3ShopMenu } from "@/lib/game/match/war3Shop";
 import { zombieShop } from "@/lib/game/match/zombieShop";
 import { AdminBar } from "./AdminBar";
 import { Hud } from "./Hud";
 import { radarOf } from "../mapArt";
 import { LoadoutScreen } from "./Loadout";
 import { QuickBar } from "./ModeHud";
-import { TextMenu } from "./Menus";
+import { BuyScreen, TextMenu } from "./Menus";
+import { RacePicker } from "./RacePicker";
+import { War3ShopAlone } from "./War3Shop";
 import { RadioCard } from "./RadioCard";
 import { useHudSize } from "./useHudSize";
 import { ZombieShop } from "./ZombieShop";
@@ -51,13 +57,56 @@ import css from "./HudPreview.module.scss";
 const view: ViewSource = { read: () => PREVIEW_VIEW };
 const frames: FrameCounter = { drew: () => {}, tick: () => {}, fps: () => 62 };
 
-/** A ZP menu, radio menu or other plugin menu the moment opened, as the game would show it; picks go nowhere here. */
-function PreviewShop({ store, pictures }: { store: MatchStore; pictures: ReturnType<typeof picturesFrom> }) {
+/**
+ * A ZP menu, radio menu, War3FT's race menu or shop, or other plugin menu the moment opened, as the game would show it;
+ * picks go nowhere here. A War3FT shop moment with the buy screen shows the shop as its category.
+ */
+function PreviewShop({
+  store,
+  moment,
+  pictures,
+}: {
+  store: MatchStore;
+  moment: Moment;
+  pictures: ReturnType<typeof picturesFrom>;
+}) {
   const menu = useMatch(store, (s) => s.menu);
   const packs = useMatch(store, (s) => s.zombie?.ammoPacks ?? 0);
+  const war3 = useMatch(store, (s) => s.war3);
+  const races = menu?.kind === "text" ? war3RaceMenu(menu.text) : undefined;
+  const [focus, setFocus] = useState<number | null>(null);
+  const buy = previewBuy(moment);
+  if (buy) {
+    const shop = menu?.kind === "text" ? (war3ShopMenu(menu.text) ?? null) : null;
+    return (
+      <BuyScreen
+        store={store}
+        pictures={pictures}
+        team="CT"
+        rules={DEFAULT_RULES}
+        first={buy.first}
+        choose={() => {}}
+        buy={() => {}}
+        war3={{ status: war3, shop, buy: () => {} }}
+      />
+    );
+  }
   if (menu?.kind === "text" && menu.radio)
     return <RadioCard radio={menu.radio} menu={menu.menu} keys={menu.keys} pick={() => {}} run={() => {}} />;
   if (menu?.kind !== "text") return null;
+  if (races)
+    return (
+      <RacePicker
+        menu={races}
+        keys={menu.keys}
+        focus={focus ?? firstFocus(races)}
+        portraits={DEV_MAPS}
+        onFocus={setFocus}
+        pick={() => {}}
+      />
+    );
+  const war3Shop = war3ShopMenu(menu.text);
+  if (war3Shop) return <War3ShopAlone store={store} shop={war3Shop} buy={() => {}} />;
   const shop = zombieShop(menu.text, menu.menu);
   if (!shop) return <TextMenu menu={menu.menu} keys={menu.keys} pick={() => {}} />;
   return (
@@ -226,6 +275,7 @@ export function HudPreview({
                   me={PREVIEW_ME}
                   players={players}
                   pictures={pictures}
+                  portraits={DEV_MAPS}
                   command={() => {}}
                   onAdmin={() => setBar((b) => openBar(b, store.get().admin?.role ?? "none"))}
                   view={view}
@@ -235,7 +285,7 @@ export function HudPreview({
                   fps
                   chatBox={chat ? { ...chat, team: "CT", onText: (text) => setChat({ ...chat, text }) } : null}
                 />
-                <PreviewShop store={store} pictures={pictures} />
+                <PreviewShop key={moment} store={store} moment={moment} pictures={pictures} />
                 <PreviewCsdm store={store} moment={moment} pictures={pictures} />
                 {bar.open && <AdminBar store={store} players={players} bar={bar} onStep={(step) => setBar(step.bar)} />}
               </>

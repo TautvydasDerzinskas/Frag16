@@ -1,15 +1,21 @@
 "use client";
 
-// The screens that replace the game's menus, style B (glass): team picker, skin step, buy screen and AMX Mod X (or
-// any plugin) text menus. Keys work as listed on screen (see lib/game/match/keys); a click does the same when the
+// The screens that replace the game's menus, style B (glass): team picker, skin step, buy screen (with War3FT's shops
+// as its categories 9 and 0 on War3FT servers: War3Shop) and AMX Mod X (or any plugin) text menus. Keys work as listed on screen (see lib/game/match/keys); a click does the same when the
 // mouse is free.
 import type { MatchLink } from "@/lib/game/match/attach";
 import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyRules, type BuyTeam, buyMenu, SKINS } from "@/lib/game/match/buy";
 import { keyAllowed, keyLabel, type TextMenu as Parsed } from "@/lib/game/match/menu";
+import type { Pictures } from "@/lib/game/model/pictures";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
+import type { War3Status } from "@/lib/game/match/war3";
+import { SHOP_ITEMS, SHOP_KEYS, type ShopPage, type War3Shop } from "@/lib/game/match/war3Shop";
 import { GameImage } from "./GamePictures";
+import { ItemIcon } from "./war3Icons";
+import { War3ShopPane } from "./War3Shop";
 import css from "./Overlay.module.scss";
+import war3Css from "./War3.module.scss";
 
 const money = (n: number) => `$${n.toLocaleString("en-US")}`;
 
@@ -126,26 +132,35 @@ export function SkinPicker({
  * right as large tiles. B, a category, an item: B 4 3 buys the team's main rifle.
  */
 export function BuyScreen({
-  link,
+  store,
+  pictures,
   team,
   rules,
   first,
   choose,
   buy,
+  war3 = null,
 }: {
-  link: MatchLink;
+  store: MatchStore;
+  pictures: Pictures;
   team: BuyTeam;
   rules: BuyRules;
   first: number | null;
   choose: (key: number | null) => void;
   buy: (command: string) => void;
+  /**
+   * On War3FT servers: the player's race and items, the shop open as category 9 or 0 (War3FT's menu once it comes, its
+   * prices until then), and how to buy from it, by the item's number in War3FT's menu. Null elsewhere.
+   */
+  war3?: { status: War3Status | null; shop: War3Shop | null; buy: (key: number) => void } | null;
 }) {
-  const cash = useMatch(link.store, (s) => s.hud.money);
+  const cash = useMatch(store, (s) => s.hud.money);
   const groups = buyMenu(team, rules);
   const chosen = groups.find((g) => g.key === first);
+  const shops: readonly ShopPage[] = war3 ? [1, 2] : [];
   return (
     <div className={css.buy}>
-      <section className={`${css.glass} ${css.buyCats}`} aria-label="Buy">
+      <section className={`${css.glass} ${css.buyCats} ${shops.length > 0 ? css.buyCatsLong : ""}`} aria-label="Buy">
         <div className={css.head}>
           Buy<span className={css.money}>{money(cash)}</span>
         </div>
@@ -159,7 +174,7 @@ export function BuyScreen({
           >
             <kbd>{g.key}</kbd>
             <span className={css.catPic}>
-              <GameImage pictures={link} path={g.items[0]!.image} alt="" />
+              <GameImage pictures={pictures} path={g.items[0]!.image} alt="" />
             </span>
             <span>{g.title}</span>
           </button>
@@ -171,6 +186,25 @@ export function BuyScreen({
             <span>{a.name}</span>
           </button>
         ))}
+        {shops.length > 0 && <span className={war3Css.railRule} aria-hidden="true" />}
+        {shops.map((page) => {
+          const key = SHOP_KEYS[page];
+          return (
+            <button
+              key={key}
+              type="button"
+              className={`${css.cat} ${key === first ? css.on : ""}`}
+              aria-pressed={key === first}
+              onClick={() => choose(key === first ? null : key)}
+            >
+              <kbd>{keyLabel(key)}</kbd>
+              <span className={`${css.catPic} ${war3Css.railIcon}`}>
+                <ItemIcon item={SHOP_ITEMS[page][0]!.key} />
+              </span>
+              <span>War3 shop {page}</span>
+            </button>
+          );
+        })}
         <p className={css.foot}>
           {Object.values(AMMO_SHORTCUTS).map((m) => (
             <kbd key={m.key}>{m.key}</kbd>
@@ -178,6 +212,9 @@ export function BuyScreen({
           a magazine · F3 rebuy · F4 autobuy · Esc closes
         </p>
       </section>
+      {war3?.shop && (first === SHOP_KEYS[1] || first === SHOP_KEYS[2]) && (
+        <War3ShopPane shop={war3.shop} war3={war3.status} cash={cash} alone={false} buy={war3.buy} />
+      )}
       {chosen && (
         <section className={`${css.glass} ${css.buyItems}`} aria-label={chosen.title}>
           <div className={css.head}>
@@ -194,7 +231,7 @@ export function BuyScreen({
                 onClick={() => buy(item.command)}
               >
                 <span className={css.bigPic}>
-                  <GameImage pictures={link} path={item.image} alt="" />
+                  <GameImage pictures={pictures} path={item.image} alt="" />
                 </span>
                 <span className={css.name}>
                   <kbd>{item.code.slice(1)}</kbd>

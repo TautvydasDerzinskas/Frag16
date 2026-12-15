@@ -56,3 +56,8 @@ $gold: #e9d58a;
   font: bold 0.85em/1 var(--ui);
   color: #fff;
 }
+
+// The radar TV's lettering and static (RadarTv.module.scss), which War3FT's XP cut-in shares (War3.module.scss .cut).
+$tv-font: "Lucida Console", "Courier New", ui-monospace, monospace;
+// Static, as a tile: white noise of varying strength.
+$tv-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.25'/%3E%3C/filter%3E%3Crect width='64' height='64' filter='url(%23n)'/%3E%3C/svg%3E");
