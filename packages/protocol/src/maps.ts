@@ -76,9 +76,9 @@ export const PACK_MAPS = [
   "fy_iceworld",
   "fy_pool_day",
   "cs_swetofor",
+  "de_overpass",
   "csgo_mirage",
   "cs_deathmatch",
-  "de_kievpass",
   "de_pripyat",
 ] as const;
 
@@ -91,7 +91,7 @@ export type MapPackMode = "zombie" | "gungame";
  * PACK_MAPS, which every server offers, that suit the mode too.
  */
 export const MODE_MAPS: Readonly<Record<MapPackMode, readonly string[]>> = {
-  zombie: ["zm_dust2", "zm_gorod_new", "de_kievpass", "de_pripyat"],
+  zombie: ["zm_dust2", "zm_gorod_new", "zm_kievpass", "de_pripyat"],
   gungame: ["gg_bikini", "gg_adrenalin", "gg_dust", "gg_simpsons", "cs_deathmatch", "de_dust2_xmas"],
 };
 
