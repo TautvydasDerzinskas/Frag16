@@ -57,6 +57,11 @@
           <span class="bar" id="gameDataBar" hidden><i></i></span>
           <button class="btn" id="downloadGame" type="button" hidden><svg><use href="#i-tray"/></svg>Download from Steam</button>
         </div>
+        <div class="hdr"><span>Frag16 map pack</span><span class="lbl">shared</span></div>
+        <div class="pad game-data">
+          <span id="mapPackState" role="status"></span>
+          <button class="btn" id="refreshMaps" type="button" aria-describedby="mapPackState" title="Download the full pack again for all servers. Running servers switch on restart.">Re-fetch maps</button>
+        </div>
         <div class="hdr"><span>Ports to publish</span><button class="btn sm" id="copyPorts" type="button"><svg><use href="#i-copy"/></svg>Copy</button></div>
         <div class="pad ports">
           <pre class="cmd" id="publish" aria-label="The ports: lines of a compose file"></pre>

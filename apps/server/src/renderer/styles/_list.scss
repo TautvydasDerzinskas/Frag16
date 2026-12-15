@@ -290,6 +290,12 @@ table.fleet {
 
 // The dock: what the servers share.
 .list .dock {
+  overflow: auto;
+
+  @include theme.narrow {
+    overflow: visible;
+  }
+
   #addServer {
     height: 30px;
     font-size: 13px;

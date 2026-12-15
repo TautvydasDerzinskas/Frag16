@@ -32,7 +32,7 @@ const steamcmd = process.env.FRAG16_STEAMCMD ?? '/opt/steamcmd/steamcmd.sh'
 const pack = packAt(process.env.FRAG16_MAP_PACK ?? path.join('/opt/frag16-server', PACK_FOLDER))
 
 /** Each server's play page, made the first time it's asked for. */
-const plays = new Map<number, PlayHost | undefined>()
+const plays = new Map<number, { folder: string | null; host?: PlayHost }>()
 // The container's log shows each server's console too, from the lines written while its controller started.
 const attach = (id: number, controller: Controller) => {
   const line = (message: string) => console.log(`[server ${id}] ${message}`)
@@ -47,6 +47,7 @@ const fleet = createFleet({
   host: {
     bundle: amxx.supported ? (process.env.FRAG16_AMXX ?? path.join('/opt/frag16-server', amxx.bundleName)) : null,
     pack,
+    packFetch: fetch,
     hasTray: false,
     // In a container the game data is in the volume, and the servers listen on every interface: Docker's port mapping
     // decides who reaches them. They are listed on the master servers unless the host says not to.
@@ -67,17 +68,19 @@ const fleet = createFleet({
 })
 
 function play(id: number): PlayHost | undefined {
-  if (plays.has(id)) return plays.get(id)
   const controller = fleet.get(id)
   if (!controller) return undefined
+  const folder = controller.pack()
+  const cached = plays.get(id)
+  if (cached?.folder === folder) return cached.host
   const host = loadPlay({
     dir: path.join(__dirname, 'play'),
     game,
     server: path.join(serverPaths(data, id).root, 'cstrike'),
-    ...(pack ? { pack: path.join(pack, PACK_FILES) } : {}),
+    ...(folder ? { pack: path.join(folder, PACK_FILES) } : {}),
     running: () => playServer(controller.snapshot())
   })
-  plays.set(id, host)
+  plays.set(id, { folder, host })
   return host
 }
 

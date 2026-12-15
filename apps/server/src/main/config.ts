@@ -6,6 +6,7 @@ import { defaultBots, defaultRules } from '../shared/game.ts'
 import { ALL_MAPS, fitMaps, startingMaps } from '../shared/maps.ts'
 import { type GameMode, withMode } from '../shared/modes.ts'
 import { validateAmxx } from './amxx.ts'
+import { extraMaps } from './map-pack.ts'
 import { validateBots } from './bots.ts'
 import { validateRules } from './rules.ts'
 
@@ -32,7 +33,9 @@ export function defaults(mode: GameMode = 'classic'): Settings {
  * Checks settings from disk or IPC (untrusted) and returns a clean copy, with a map and rotation its game mode offers
  * (fitMaps): a mode change takes the server off the other mode's maps.
  */
-export function validate(input: unknown): Settings {
+export function validate(input: unknown, pack: string | null = null): Settings {
+  const extra = extraMaps(pack)
+  const allowed = [...ALL_MAPS, ...extra]
   const data = (input ?? {}) as Record<string, unknown>
   const { name, map, slots, port, lan, folder, rotate, pool } = data
   // GoldSrc interprets command separators even when spawn() bypasses the shell.
@@ -45,7 +48,7 @@ export function validate(input: unknown): Settings {
   ) {
     throw Error('Use a short name starting with a letter or number. Avoid command punctuation.')
   }
-  if (typeof map !== 'string' || !ALL_MAPS.includes(map)) throw Error('Select a supported map.')
+  if (typeof map !== 'string' || !allowed.includes(map)) throw Error('Select a supported map.')
   if (typeof slots !== 'number' || !Number.isInteger(slots) || slots < 2 || slots > 32)
     throw Error('Choose 2 to 32 players.')
   if (typeof port !== 'number' || !Number.isInteger(port) || port < 1024 || port > 65535)
@@ -58,13 +61,13 @@ export function validate(input: unknown): Settings {
   if (
     typeof rotate !== 'boolean' ||
     !Array.isArray(pool) ||
-    pool.length > ALL_MAPS.length ||
+    pool.length > allowed.length ||
     (rotate && pool.length < 2)
   )
     throw Error('Add at least two maps for automatic rotation.')
   const seen = new Set()
   const rotation = (pool as Partial<PoolEntry>[]).map(entry => {
-    if (typeof entry?.map !== 'string' || !ALL_MAPS.includes(entry.map) || seen.has(entry.map))
+    if (typeof entry?.map !== 'string' || !allowed.includes(entry.map) || seen.has(entry.map))
       throw Error('Choose a unique map for each row.')
     seen.add(entry.map)
     if (
@@ -77,24 +80,27 @@ export function validate(input: unknown): Settings {
     }
     return { map: entry.map, minutes: entry.minutes }
   })
-  return fitMaps({
-    name: name.trim(),
-    map,
-    slots,
-    port,
-    lan,
-    listed,
-    folder,
-    rotate,
-    pool: rotation,
-    amxx: validateAmxx(data.amxx),
-    rules: validateRules(data.rules),
-    bots: validateBots(data.bots, slots)
-  })
+  return fitMaps(
+    {
+      name: name.trim(),
+      map,
+      slots,
+      port,
+      lan,
+      listed,
+      folder,
+      rotate,
+      pool: rotation,
+      amxx: validateAmxx(data.amxx),
+      rules: validateRules(data.rules),
+      bots: validateBots(data.bots, slots)
+    },
+    extra
+  )
 }
 
-export function saveSettings(file: string, data: unknown): Settings {
-  const settings = validate(data)
+export function saveSettings(file: string, data: unknown, pack: string | null = null): Settings {
+  const settings = validate(data, pack)
   fs.writeFileSync(file + '.tmp', JSON.stringify(settings, null, 2), { mode: 0o600 })
   fs.renameSync(file + '.tmp', file)
   return settings

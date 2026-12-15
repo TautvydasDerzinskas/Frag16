@@ -41,6 +41,7 @@ const fleet = (servers: FleetServer[], extra: Partial<Fleet> = {}): Fleet => ({
   webPort: 8080,
   nextPort: 27015 + servers.length,
   gameData: { found: true, steam: true, downloading: false },
+  mapPack: { version: null, available: null, pending: false, downloading: false },
   folder: '/data/game',
   updates: {} as Fleet['updates'],
   ...extra

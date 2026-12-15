@@ -19,6 +19,7 @@ import {
 } from './console.ts'
 import { checkData, type Launch } from './launch.ts'
 import { validDownloadUrl } from './downloads.ts'
+import { extraMaps } from './map-pack.ts'
 import { mapsFor } from '../shared/maps.ts'
 import { modeOf } from '../shared/modes.ts'
 import { changes, ruleCvars } from './rules.ts'
@@ -77,9 +78,9 @@ export class Server extends EventEmitter {
   run: Run | null = null
   private readonly launcher: (settings: Settings) => Launch
   /** Frag16's map pack, where this build has it. */
-  private readonly pack: string | null
+  private readonly pack: () => string | null
 
-  constructor(launcher: (settings: Settings) => Launch, pack: string | null = null) {
+  constructor(launcher: (settings: Settings) => Launch, pack: () => string | null = () => null) {
     super()
     this.launcher = launcher
     this.pack = pack
@@ -214,8 +215,9 @@ export class Server extends EventEmitter {
   changeMap(map: string): void {
     if (this.state.status !== 'Online') throw Error('The server must be online to change maps.')
     const run = this.run
-    if (!run?.child || !mapsFor(modeOf(run.settings)).includes(map)) throw Error('Choose a map this server offers.')
-    checkData(run.settings.folder, map, this.pack)
+    if (!run?.child || !mapsFor(modeOf(run.settings), extraMaps(this.pack())).includes(map))
+      throw Error('Choose a map this server offers.')
+    checkData(run.settings.folder, map, this.pack())
     this.log('Changing map to ' + map + '…')
     run.mapSince = Date.now()
     run.link?.send('changelevel ' + map)

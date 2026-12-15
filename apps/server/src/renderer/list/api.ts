@@ -21,6 +21,7 @@ export const fleetApi = {
   remove: (id: number) => call<Fleet>('removeServer', id),
   start: (id: number) => call<unknown>('startServer', id),
   stop: (id: number) => call<unknown>('stopServer', id),
+  refreshMaps: () => call<Fleet>('refreshMaps'),
   downloadGame: () => call<Fleet>('downloadGame'),
   checkUpdates: () => call<Updates>('checkUpdates'),
   seenUpdates: () => call<Updates>('seenUpdates')

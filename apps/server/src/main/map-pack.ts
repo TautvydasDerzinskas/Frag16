@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { inPack } from '../shared/maps.ts'
+import { ALL_MAPS, inPack } from '../shared/maps.ts'
 
 /** The pack's folder: under build/ in a checkout (scripts/fetch-maps.ts), the app's resources, and the image's /opt. */
 export const PACK_FOLDER = 'map-pack'
@@ -31,6 +31,23 @@ export function packAt(folder: string): string | null {
   const pack = path.resolve(folder)
   return fs.statSync(path.join(pack, PACK_FILES, 'maps'), { throwIfNoEntry: false })?.isDirectory() ? pack : null
 }
+
+// Only real BSPs with console-safe names are candidates for the selectors and launch settings.
+export function packMaps(pack: string | null): string[] {
+  if (!pack) return []
+  try {
+    return fs
+      .readdirSync(path.join(pack, PACK_FILES, 'maps'), { withFileTypes: true })
+      .filter(entry => entry.isFile() && entry.name.endsWith('.bsp'))
+      .map(entry => entry.name.slice(0, -4))
+      .filter(inPack)
+      .sort()
+  } catch {
+    return []
+  }
+}
+
+export const extraMaps = (pack: string | null) => packMaps(pack).filter(map => !ALL_MAPS.includes(map))
 
 /** The pack's BSP of `map`, when `pack` has it. */
 export function packMap(pack: string | null, map: string): string | undefined {
