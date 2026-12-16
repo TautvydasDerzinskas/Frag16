@@ -1,6 +1,6 @@
 // Checks a server from outside: an HTTP request over a raw TCP socket (Workers can't send UDP) to its status reply,
 // which must carry back the nonce sent. The socket comes in as `dial`, so tests need no network.
-import { STATUS_PATH, StatusReply } from "@frag16/protocol";
+import { servicePath, STATUS_PATH, StatusReply } from "@frag16/protocol";
 
 /** The parts of a Cloudflare socket the probe uses. */
 export type Socket = {
@@ -55,15 +55,16 @@ export async function probe(
   port: number,
   nonce: string,
   timeout = PROBE_TIMEOUT,
+  servicePort?: number,
 ): Promise<ProbeResult> {
   let socket: Socket;
   try {
-    socket = dial(ip, port);
+    socket = dial(ip, servicePort ?? port);
   } catch {
     return { ok: false, reason: "unreachable" };
   }
   const request =
-    `GET ${STATUS_PATH}?nonce=${nonce} HTTP/1.1\r\nHost: ${ip}:${port}\r\nUser-Agent: Frag16-Registry\r\n` +
+    `GET ${servicePort ? servicePath(port).slice(0, -1) : ""}${STATUS_PATH}?nonce=${nonce} HTTP/1.1\r\nHost: ${ip}:${servicePort ?? port}\r\nUser-Agent: Frag16-Registry\r\n` +
     "Connection: close\r\n\r\n";
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<"timeout">((resolve) => {

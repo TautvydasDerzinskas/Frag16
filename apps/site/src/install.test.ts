@@ -55,7 +55,9 @@ describe.skipIf(process.platform === "win32")("install.sh", () => {
     expect(compose).toContain("image: ghcr.io/tautvydasderzinskas/frag16-server:latest");
     expect(compose).toContain('- "8080:8080"');
     expect(compose).toContain('- "27015-27022:27015-27022/udp"');
-    expect(compose).toContain('- "27015-27022:27015-27022/tcp"');
+    expect(compose).toContain('- "27023:27023/udp"');
+    expect(compose).toContain('- "27023:27023/tcp"');
+    expect(compose).not.toContain("27015-27022/tcp");
     expect(compose).toContain("- frag16-server:/data");
     expect(calls.slice(-2)).toEqual(["compose pull", "compose up -d"]);
     expect(calls.some((call) => /^compose -f \.\/frag16-compose\.\w+ config --quiet$/.test(call))).toBe(true);

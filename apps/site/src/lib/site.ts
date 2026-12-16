@@ -48,7 +48,7 @@ export const CLIENT_DOWNLOADS = "/downloads/";
  */
 export const clientLink = (address: string): string => `frag16://${address}`;
 
-/** The page that plays a server in this browser tab, through play.frag16.com (apps/browser-client). */
+/** The page that plays a server in this browser tab, directly on its host (apps/browser-client). */
 export const webLink = (address: string): string =>
   `/play/?server=${encodeURIComponent(address).replace(/%3A/gi, ":")}`;
 

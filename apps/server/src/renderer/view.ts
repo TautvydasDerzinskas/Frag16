@@ -115,12 +115,12 @@ export function listingView(
 }
 
 /** The note under the Network choice: what opening the server up means. */
-export function accessNote(access: string, port: number): string | undefined {
+export function accessNote(access: string, port: number, services = 27023): string | undefined {
   if (access === 'lan') return 'LAN opens the port on all IPv4 interfaces. Use it only on a network you trust.'
   if (access === 'internet') {
     return (
       `Lists the server on frag16.com and Xash3D's master servers, and lets anyone join. Players on the internet ` +
-      `reach it when port ${port} is forwarded to this computer, TCP and UDP.`
+      `need UDP port ${port} for gameplay and port ${services} on TCP and UDP for listings, downloads and web play.`
     )
   }
   return undefined

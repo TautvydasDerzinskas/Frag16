@@ -93,7 +93,7 @@ test('the port check names the server in the way and offers a free port', () => 
   assert.deepEqual(portCheck(8080, list), { tone: 'bad', text: "8080 is this page's own port.", fix: 27017 })
   assert.equal(portCheck(80, list).text, 'Use a port from 1024 to 65535.')
   assert.equal(portCheck(Number.NaN, list).tone, 'bad', 'an empty field')
-  assert.deepEqual(portCheck(27017, list), { tone: 'ok', text: 'Free in this container, on UDP and TCP.' })
+  assert.deepEqual(portCheck(27017, list), { tone: 'ok', text: 'Free in this container, on UDP.' })
   assert.equal(portCheck(27040, list).tone, 'warn', 'free, but not among the ports the examples publish')
 })
 
@@ -147,8 +147,8 @@ test('the ports to publish are a compose file’s lines, in runs, on UDP and TCP
       '  - "8080:8080"',
       '  - "27015-27017:27015-27017/udp"',
       '  - "27030:27030/udp"',
-      '  - "27015-27017:27015-27017/tcp"',
-      '  - "27030:27030/tcp"'
+      '  - "27023:27023/udp"',
+      '  - "27023:27023/tcp"'
     ].join('\n')
   )
   assert.equal(publishNote(list).tone, 'warn')

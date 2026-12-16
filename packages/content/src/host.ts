@@ -4,7 +4,14 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { ContentManifest, type ContentFile, type EngineModuleName, GamePath, screenImages } from "@frag16/protocol";
+import {
+  GameManifest,
+  ContentManifest,
+  type ContentFile,
+  type EngineModuleName,
+  GamePath,
+  screenImages,
+} from "@frag16/protocol";
 import { entityResources, externalTextures, readEntities, readMapInfo } from "./bsp";
 import { indexFiles, resolve as resolveFile, resolvePrecache, selectMapFiles, type FileIndex } from "./select";
 import { trimWad } from "./wad";
@@ -30,9 +37,9 @@ export type ContentSources = {
   precache(): string[];
 };
 
-export type ContentHost = {
+export type ContentHost<M = ContentManifest> = {
   /** The files a client needs to play `map`, or undefined when the game data has no such map. */
-  manifest(map: string): ContentManifest | undefined;
+  manifest(map: string): M | undefined;
   /** The file behind an engine module's name. */
   engineFile(name: string): string | undefined;
   /** The file behind a manifest's game path: an extras pack or a file in the game folder. */
@@ -69,7 +76,29 @@ function walk(root: string, dir: string, out: { path: string; size: number }[]):
 const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
 
 export function createContentHost(sources: ContentSources): ContentHost {
-  const { game, server, engine, extras, pack } = sources;
+  const host = createGameContent(sources);
+  return {
+    ...host,
+    engineFile: (name) => (Object.hasOwn(sources.engine, name) ? sources.engine[name as EngineModuleName] : undefined),
+    manifest(map) {
+      const game = host.manifest(map);
+      if (!game) return undefined;
+      const engine = Object.fromEntries(
+        Object.entries(sources.engine).map(([name, file]) => [name, host.describe(file)]),
+      );
+      return ContentManifest.parse({ ...game, engine });
+    },
+  };
+}
+
+/** A host without engine builds, optionally restricted to a public subset of the local game installation. */
+export function createGameContent(
+  sources: Omit<ContentSources, "engine" | "extras"> & {
+    extras?: Record<string, string>;
+    allow?: (path: string) => boolean;
+  },
+) {
+  const { game, server, extras = {}, pack, allow } = sources;
   const packs: readonly string[] = typeof pack === "string" ? [pack] : (pack ?? []);
   const hashes = new Map<string, { key: string; sha256: string }>();
   const trimmed = new Map<string, Uint8Array>();
@@ -103,7 +132,7 @@ export function createContentHost(sources: ContentSources): ContentHost {
         files.push({ path: `cstrike/${f.path}`, size: f.size, extra: true });
       }
     }
-    gameIndex = indexFiles(files);
+    gameIndex = indexFiles(allow ? files.filter((f) => allow(f.path)) : files);
     return gameIndex;
   }
 
@@ -136,7 +165,7 @@ export function createContentHost(sources: ContentSources): ContentHost {
       .map((f) => ({ ...f, sha256: sha256File(join(server, f.path.slice("cstrike/".length))) }));
   }
 
-  function manifest(map: string): ContentManifest | undefined {
+  function manifest(map: string): GameManifest | undefined {
     if (!MAP_NAME.test(map)) return undefined;
     const idx = reindex();
     const bspPath = resolveFile(idx, `maps/${map}.bsp`);
@@ -174,9 +203,6 @@ export function createContentHost(sources: ContentSources): ContentHost {
     for (const [path, file] of Object.entries(extras))
       files.push({ path, size: statSync(file).size, sha256: sha256File(file) });
 
-    const modules = Object.fromEntries(
-      Object.entries(engine).map(([name, file]) => [name, { size: statSync(file).size, sha256: sha256File(file) }]),
-    );
     const custom = customFiles();
     for (const rel of precache.missing) {
       const path = `cstrike/${rel}`;
@@ -184,19 +210,20 @@ export function createContentHost(sources: ContentSources): ContentHost {
       if (file && !custom.some((f) => f.path === path))
         custom.push({ path, size: statSync(file).size, sha256: sha256File(file) });
     }
-    return ContentManifest.parse({ version: 1, map, engine: modules, files, custom });
+    return GameManifest.parse({ version: 1, map, files, custom });
   }
 
   return {
     manifest,
     serverFile,
-    engineFile: (name) => (Object.hasOwn(engine, name) ? engine[name as EngineModuleName] : undefined),
-    gameFile(path) {
+    engineFile: () => undefined,
+    describe: (file: string) => ({ size: statSync(file).size, sha256: sha256File(file) }),
+    gameFile(path: string) {
       if (!GamePath.safeParse(path).success) return undefined;
       if (Object.hasOwn(extras, path)) return extras[path];
       const found = (gameIndex ?? reindex()).files.get(path.toLowerCase())?.path;
       return found ? real(found) : undefined;
     },
-    trimmedWad: (hash) => trimmed.get(hash),
+    trimmedWad: (hash: string) => trimmed.get(hash),
   };
 }

@@ -83,8 +83,7 @@ function moveFocus(menu: HTMLElement, event: KeyboardEvent): void {
 }
 
 /**
- * Play ▾ and its menu (design/site-play-downloads.html, 1A): Play on web, the play page in this tab (through
- * play.frag16.com), and Play on downloaded client, the server's frag16:// link, which opens it in Frag16's game client.
+ * Play ▾ and its menu (design/site-play-downloads.html, 1A): Play on web, the play page in this tab, and Play on downloaded client, the server's frag16:// link, which opens it in Frag16's game client.
  * The menu is a popover, so the table's scroller never clips it: it opens under the button, its right edge on the
  * button's, or above when there's no room below.
  */
@@ -122,7 +121,8 @@ function playCell(server: ListedServer, onClosed: () => void): HTMLTableCellElem
   const get = element("a", undefined, "Download Frag16 ▸");
   get.href = CLIENT_DOWNLOADS;
   foot.append(get);
-  menu.append(web, client, rule, foot);
+  if (server.fingerprints?.length) menu.append(web);
+  menu.append(client, rule, foot);
 
   menu.addEventListener("beforetoggle", (event) => {
     if (event.newState !== "open") return;
@@ -139,7 +139,7 @@ function playCell(server: ListedServer, onClosed: () => void): HTMLTableCellElem
     if (at.bottom + 3 + height > window.innerHeight && at.top - 3 - height > 0) {
       menu.style.top = `${at.top - 3 - height}px`;
     }
-    web.focus();
+    (server.fingerprints?.length ? web : client).focus();
   });
   menu.addEventListener("keydown", (event) => moveFocus(menu, event));
 

@@ -2,6 +2,7 @@
 // keeps it on the device, and hands the bytes on. Cached files come straight from the device.
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
+import type { Transport } from "../transport/types";
 import type { Item } from "./plan";
 import type { ContentStore } from "./store";
 
@@ -25,8 +26,9 @@ async function fetchVerified(
   item: Item,
   onBytes: (n: number) => void,
   signal: AbortSignal,
+  fetchContent?: Transport["fetchContent"],
 ): Promise<Uint8Array> {
-  const res = await fetch(url, { signal, cache: "no-store" });
+  const res = await (item.base ? fetch : (fetchContent ?? fetch))(url, { signal, cache: "no-store" });
   if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status}): ${label(item)}`);
   const out = new Uint8Array(item.size);
   let at = 0;
@@ -51,6 +53,7 @@ export type DownloadOptions = {
   store: ContentStore;
   signal: AbortSignal;
   concurrency?: number;
+  fetchContent?: Transport["fetchContent"];
   /** Bytes became available for `item` (downloaded or read from the device). */
   onBytes: (item: Item, bytes: number) => void;
   /** The file is complete and verified. May wait (the engine's file system isn't ready yet). */
@@ -60,7 +63,7 @@ export type DownloadOptions = {
 /** Loads every item, `concurrency` at a time, in plan order. Fails on the first error. */
 export async function download(
   items: readonly Item[],
-  { base, store, signal, concurrency = 8, onBytes, onItem }: DownloadOptions,
+  { base, store, signal, fetchContent, concurrency = 8, onBytes, onItem }: DownloadOptions,
 ): Promise<void> {
   const queue = [...items];
   const folder = (url: string) => (url.endsWith("/") ? url : url + "/");
@@ -71,7 +74,13 @@ export async function download(
       if (data) onBytes(item, data.length);
       else {
         // An item of the page's own build (plan.ts Builds) is under its base, the rest under the content host's.
-        data = await fetchVerified(folder(item.base ?? base) + item.url, item, (n) => onBytes(item, n), signal);
+        data = await fetchVerified(
+          folder(item.base ?? base) + item.url,
+          item,
+          (n) => onBytes(item, n),
+          signal,
+          fetchContent,
+        );
         await store.put(item.sha256, data);
       }
       await onItem(item, data);

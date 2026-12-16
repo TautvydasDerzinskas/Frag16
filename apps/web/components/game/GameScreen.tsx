@@ -30,7 +30,7 @@ import {
   type MapChangeStep,
   ServerFull,
 } from "@/lib/game/session";
-import { joinSetupFor, sprayPng } from "@/lib/game/setup/join";
+import { joinSetupFor, sprayPng, type LogoSource } from "@/lib/game/setup/join";
 import { keepFps, type ProfileBook } from "@/lib/game/setup/profileBook";
 import { joinPassword } from "@/lib/game/setup/profiles";
 import type { PlaySetup } from "@/lib/game/setup/setup";
@@ -79,6 +79,7 @@ type Props = {
   server: GameServerInfo;
   name: string;
   contentBase: string;
+  logoSource?: LogoSource;
   bridge: BridgeTarget;
   exit: GameExit;
   setup?: GameSetup;
@@ -135,6 +136,7 @@ export function GameScreen({
   server,
   name,
   contentBase,
+  logoSource = contentBase,
   bridge,
   exit,
   setup,
@@ -297,7 +299,7 @@ export function GameScreen({
       joinSetupFor(picked, {
         canvas: canvas.current!,
         devicePixelRatio: () => window.devicePixelRatio,
-        sprayPng: () => sprayPng(contentBase, picked, picture),
+        sprayPng: () => sprayPng(logoSource, picked, picture),
       }).then(
         (joining) => ({ ...joining, admin }),
         () => ({ name: picked.name, admin }),
@@ -523,7 +525,7 @@ export function GameScreen({
         />
       )}
       {phase.kind === "loading" && !ready && setup && !setup.profile && (
-        <PlayStart server={server} book={setup.book} contentBase={contentBase} exitHref={exit.href} onPlay={onPlay} />
+        <PlayStart server={server} book={setup.book} contentBase={logoSource} exitHref={exit.href} onPlay={onPlay} />
       )}
       {phase.kind === "playing" && paused && (
         <GameMenu

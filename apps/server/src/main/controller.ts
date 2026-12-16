@@ -21,6 +21,8 @@ import { checkData, checkMaps, plan, saveAndRefresh } from './launch.ts'
 import { renameLegacyFiles } from './legacy.ts'
 import { createClientFiles } from './client-files.ts'
 import { createDownloads, downloadUrl } from './downloads.ts'
+import type { createServices } from './services.ts'
+import { playServer } from '../web/play.ts'
 import { createGamePort } from './game-port.ts'
 import { createPackStore, type PackStore } from './pack-store.ts'
 import { extraMaps, PACK_FILES, runnable } from './map-pack.ts'
@@ -56,6 +58,8 @@ export type Host = {
   changed?: () => void
   /** frag16.com's server list, which a listed server registers with; undefined keeps it off that list. */
   registry?: string
+  directDir?: string
+  services?: ReturnType<typeof createServices>
   /** This app's version, in the status the list shows and for the version check. */
   version?: string
   /** How this app was installed, which decides how it updates. The desktop app unless said otherwise. */
@@ -124,39 +128,70 @@ export function createController(host: Host) {
       if (!closing) server.emit('refresh', snapshot())
     }
   })
-  // While the server is online, its game port's number over TCP answers frag16.com's check and gives players' games
-  // the files a map needs, from the server's game folder or the map pack: much faster than the engine sends them. It
-  // also lists the server's own files, which Frag16's game client fetches before it joins.
-  const status = () => statusOf(server.state, settings, host.version ?? 'dev')
+  const shared = host.services
+  const registration = () => shared?.registration(running().port) ?? {}
+  const status = () => {
+    const value = statusOf(server.state, running(), host.version ?? 'dev')
+    return value && { ...value, ...registration() }
+  }
   const gameFolder = path.join(root, 'cstrike')
   const downloads = (folder: string | null) =>
     createDownloads([gameFolder, ...(folder ? [path.join(folder, PACK_FILES)] : [])])
   let files = downloads(pack())
   let ownFiles = createClientFiles(gameFolder, pack)
-  const gamePort = createGamePort({
+  const routes = {
     status,
-    file: pathname => files(pathname),
+    file: (pathname: string) => files(pathname),
     files: () => (status() ? ownFiles() : undefined)
-  })
+  }
+  const gamePort = createGamePort(routes)
   /** The settings the engine runs with, which saved ones change only at its next start. */
   const running = () => server.run?.settings ?? settings
   // A container's own network address isn't one players reach.
   const lan = () => (host.install === 'docker' ? undefined : lanAddress())
   const updateDownloads = () =>
-    server.downloadFrom(downloadUrl(running(), { public: registry.address(), lan: lan(), host: host.address }))
-  /** The port the game port was opened on, while the server is online. */
+    server.downloadFrom(
+      downloadUrl(running(), { public: registry.address(), lan: lan(), host: host.address, servicePort: shared?.port })
+    )
+  /** This controller’s game on the shared listener. */
   let serving: number | undefined
   async function serve({ port, lan, listed }: Settings): Promise<void> {
     serving = port
-    const open = await gamePort.open(port, lan ? '0.0.0.0' : '127.0.0.1')
+    const folder = pack()
+    const context =
+      host.directDir && listed && host.registry
+        ? {
+            dir: host.directDir,
+            game: running().folder,
+            server: gameFolder,
+            pack: folder ? path.join(folder, PACK_FILES) : undefined,
+            running: () => playServer({ state: server.state, settings: running() })
+          }
+        : undefined
+    const bind = lan ? '0.0.0.0' : '127.0.0.1'
+    const open = shared
+      ? await shared.attach(port, bind, routes, context, registry.refresh).then(
+          () => true,
+          () => false
+        )
+      : await gamePort.open(port, bind)
     if (serving !== port) return
     if (!open) {
-      server.log(`TCP port ${port} is in use, so players' games download maps from the server slowly.`, 'error')
-      if (listed) await registry.blocked(port)
+      const tcp = shared?.port ?? port
+      server.log(`TCP port ${tcp} is in use, so players' games download maps from the server slowly.`, 'error')
+      if (listed) await registry.blocked(tcp)
       return
     }
+    if (context && shared && !shared.registration(port).fingerprints)
+      server.log(`Web play is unavailable. Check UDP port ${shared.port} and the server installation.`, 'error')
     updateDownloads()
-    if (listed) await registry.online(port)
+    if (listed) await registry.online(port, registration)
+  }
+  function stopServing() {
+    const port = serving
+    serving = undefined
+    if (!shared) return gamePort.close()
+    return port !== undefined ? shared.detach(port) : shared.finished()
   }
   // The version check keeps GitHub's last answer beside the settings, and tells the window when it has a new one.
   const updates =
@@ -184,13 +219,13 @@ export function createController(host: Host) {
     if (state.status === 'Online') {
       if (serving !== running().port) void serve(running())
     } else if (state.status === 'Offline' || state.status === 'Stopping' || state.status === 'Failed') {
-      serving = undefined
       void registry.offline()
-      void gamePort.close()
+      void stopServing()
     }
   })
   const address = () => ((settings.lan && lanAddress()) || '127.0.0.1') + ':' + settings.port
   const snapshot = (): Snapshot => ({
+    servicePort: shared?.port,
     settings,
     maps: runnable(mapsFor(modeOf(settings), extraMaps(pack())), pack()),
     mapPack: packs.view(pack()),
@@ -223,6 +258,8 @@ export function createController(host: Host) {
 
   function start() {
     requireIdle()
+    if (settings.port === shared?.port)
+      throw Error('Choose a different game port. This port is reserved for web play and downloads.')
     return server.start(settings)
   }
 
@@ -289,6 +326,7 @@ export function createController(host: Host) {
       if (server.state.status !== 'Online') requireIdle()
       const next = { ...validate(input, pack()), ...host.fixed }
       const clash = next.port === settings.port ? undefined : host.portProblem?.(next.port)
+      if (next.port === shared?.port) throw Error('This port is reserved for web play and downloads.')
       if (clash) throw Error(clash)
       const data = input as Partial<Settings>
       if (amxx.supported && (!data.amxx?.enabled || amxx.required.some(id => !data.amxx?.plugins.includes(id)))) {
@@ -406,7 +444,7 @@ export function createController(host: Host) {
       if (!host.updates) updates.stop()
       abort?.abort()
       await Promise.allSettled([installation, server.stop(), host.packs ? undefined : packs.close()])
-      await Promise.all([registry.offline(), gamePort.close()])
+      await Promise.all([registry.offline(), stopServing()])
     }
   }
 }

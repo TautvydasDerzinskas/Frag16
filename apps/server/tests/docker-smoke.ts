@@ -1,4 +1,4 @@
-// Runs the Docker image the way a host would and checks it end to end. It exposes the game ports on UDP and TCP, and
+// Runs the Docker image the way a host would and checks it end to end. It exposes the game ports on UDP and shared services on UDP and TCP, and
 // SteamCMD runs. With no game data, the list and the first server's page offer the download and the server would be
 // listed. With game data in the volume (and unlisted, for a check), a second server can be added beside the first on
 // a port of its own, and none on a port taken; the first, started from its page's API, answers queries with AMX Mod X
@@ -83,6 +83,8 @@ async function checkPlay(map: string): Promise<void> {
     manifest.files.some(file => file.path === `cstrike/maps/${map}.bsp`),
     'the manifest lists the map'
   )
+  const direct = await fetch(`http://127.0.0.1:27023/servers/${PORT}/frag16/status?nonce=abcdefghijklmnop`)
+  assert.equal(((await direct.json()) as { map: string }).map, map)
   const picture = await fetch(play + 'maps/de_dust2.backdrop.jpg')
   assert.equal(picture.headers.get('content-type'), 'image/jpeg', 'the map pictures are in the image')
   assert.ok((await picture.arrayBuffer()).byteLength > 0)
@@ -113,6 +115,8 @@ async function container(name: string, data: string, env: string[], checks: () =
     `127.0.0.1:${WEB}:8080`,
     '-p',
     `127.0.0.1:${PORT}:${PORT}/udp`,
+    '-p',
+    '127.0.0.1:27023:27023/tcp',
     '-v',
     `${data}:/data`,
     // A test container never goes on frag16.com's list.
@@ -131,12 +135,22 @@ async function container(name: string, data: string, env: string[], checks: () =
 }
 
 async function main(): Promise<void> {
-  // Players reach the game on UDP; frag16.com checks a listed server on TCP, on the same port number.
+  // Browser play and status share one port for the whole fleet.
   const exposed = JSON.parse(await docker('inspect', '-f', '{{json .Config.ExposedPorts}}', image!)) as object
   // One port for each server the container may run.
-  for (let port = PUBLISHED_PORTS.first; port <= PUBLISHED_PORTS.last; port++)
-    for (const protocol of ['udp', 'tcp'])
-      assert.ok(`${port}/${protocol}` in exposed, `the image exposes ${port}/${protocol}`)
+  for (let port = PUBLISHED_PORTS.first; port <= PUBLISHED_PORTS.last; port++) assert.ok(`${port}/udp` in exposed)
+  for (const protocol of ['udp', 'tcp']) assert.ok(`27023/${protocol}` in exposed)
+  await docker(
+    'run',
+    '--rm',
+    '--entrypoint',
+    'node',
+    '-w',
+    '/opt/frag16-server',
+    image!,
+    '-e',
+    `import('@fails-components/webtransport-transport-http3-quiche')`
+  )
   assert.ok('8080/tcp' in exposed, 'the image exposes the page')
 
   // SteamCMD is a 32-bit program: it runs only if the image has its libraries. The image build already updated it, but

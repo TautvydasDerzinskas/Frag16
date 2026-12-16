@@ -49,15 +49,17 @@ export async function joinSetupFor(setup: PlaySetup, deps: JoinSetupDeps): Promi
 
 // ---- In the browser ----
 
+export type LogoSource = string | { base: string; get: (url: string) => Promise<Response> };
 const logos = new Map<string, Promise<Logo | undefined>>();
 
 /** A stock logo from the content host (`base`, as the session's contentBase), fetched once per page. */
-export function loadLogo(base: string, logo: SprayLogo): Promise<Logo | undefined> {
+export function loadLogo(source: LogoSource, logo: SprayLogo): Promise<Logo | undefined> {
+  const base = typeof source === "string" ? source : source.base;
   const root = base.endsWith("/") ? base : `${base}/`;
   const url = `${root}files/${logoPath(logo)}`;
   let hit = logos.get(url);
   if (!hit) {
-    hit = fetch(url)
+    hit = (typeof source === "string" ? fetch : source.get)(url)
       .then((res) => (res.ok ? res.arrayBuffer() : undefined))
       .then((bytes) => (bytes ? readLogo(new Uint8Array(bytes)) : undefined))
       .catch(() => undefined);
@@ -103,7 +105,7 @@ export function drawArt(canvas: HTMLCanvasElement, id: string): void {
 
 /** The spray's PNG: one of Frag16's, the player's picture, or a stock logo in its colour. */
 export async function sprayPng(
-  base: string,
+  base: LogoSource,
   setup: PlaySetup,
   picture: string | null,
 ): Promise<Uint8Array | undefined> {

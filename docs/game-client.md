@@ -181,28 +181,10 @@ has how it's built and run.
 
 ## Web play on frag16.com (`apps/browser-client`)
 
-Playing frag16.com's servers in the browser, decided on 2026-12-14: **the page on frag16.com, a relay on a VPS.** A
-browser can't send UDP and Cloudflare's free plan can't hold a match-long WebSocket, so a small service at
-play.frag16.com does both of those things; everything static stays on Cloudflare. `apps/browser-client/README.md` has
-how to run it.
-
-- **Page:** `frag16.com/play/?server=<ip>:<port>`, which the server list's **Play › Play on web** opens, the web app's
-  game screen as the play page bundles it
-  (`src/page/main.tsx`), built into the site's files. It names its service in a `<meta>` at build time, never from the
-  address, so a link can't send a player's game to another relay. Leaving goes to the site's `/servers/`.
-- **Builds:** the engine's modules and the packs that ship with them come from beside the page (`/play/build/`), the
-  same build as its script, so the engine and its JavaScript never disagree. The join plan takes them in place of the
-  manifest's (`lib/game/content/plan.ts` `Builds`), and they're about a third of a cold join.
-- **Network:** each join opens `wss://play.frag16.com/servers/<ip:port>/socket`, one WebSocket carrying the game's
-  datagrams, which the service sends on over a UDP socket connected to that server (Frag16's game client's own link,
-  `apps/client/src/main/udp.ts`). It links only to servers frag16.com's list names, at public IPv4 addresses, and only
-  for pages on frag16.com; at most 256 links, 8 from one address, and 200 datagrams a second from each player.
-- **Content:** the same protocol as the play page, under `/servers/<ip:port>/content/`, answered as Frag16's game
-  client answers it (`apps/client/src/main/content.ts`): Valve's game data in the service's volume, then the map pack,
-  then the server's own files, fetched from its game port at most once a minute. What the engine still asks the server
-  for as it joins, the page answers from the same content (the game client's `renderer/downloads.ts`).
-- **Status:** `server.json` asks the server itself (A2S_INFO), one answer serving every reader for 2 seconds, and falls
-  back to the list's entry.
+The page at `frag16.com/play/?server=<ip>:<port>` gets the services port and certificate fingerprints from
+the site's server list. The game screen, engine builds and extra packs come from the site. Status, game data
+and gameplay travel directly to the host over WebTransport. Each browser gets its own loopback UDP socket.
+See [web play](../apps/browser-client/README.md) for rollout, limits and certificate rotation.
 
 ## Targets
 
@@ -289,7 +271,7 @@ server; Frag16 Server will serve the same over the bridge (index-todo D7, D9).
    dependencies to reach none, since the engine keeps loading its libraries after `init()` resolves: `main()` run
    before then corrupts its memory ("memory access out of bounds", then "table index is out of bounds"). With every
    file already on the device, `main()` follows the boot at once.
-5. `connect` goes through the transport (`transport/`, the dev bridge's WebSocket now, WebRTC later).
+5. `connect` goes through the transport (`transport/`, WebTransport on frag16.com, WebSocket on Docker's local play page).
    `engine/console.ts` reads the engine's log for the loading screen: `BUILD … SERVER` (connected),
    `Setting up renderer` (map loading), `client connected at` (in the match), and files it fetched itself. It also
    reads a server turning the join down (`Server was reject the connection: …`, Xash3D FWGS's wording) as `full`,
@@ -329,8 +311,7 @@ which brings the window back with the engine still up.
   (`lib/game/chime.ts`, `lib/game/waitView.ts`). A background tab's timers run slower, so a hidden tab may look less
   often than every 4 s.
 - **Busy:** Xash3D FWGS turns away a join from an address that already has `sv_connect_max_per_ip` joins loading (3 by
-  default). Every play page player comes through the bridge from 127.0.0.1, and every web play player through
-  frag16.com's relay, so Frag16 Server turns the limit off (`JOINS_PER_ADDRESS` in `apps/server/src/main/launch.ts`).
+  default). Every browser player comes through the host's bridge from 127.0.0.1, so Frag16 Server turns the limit off (`JOINS_PER_ADDRESS` in `apps/server/src/main/launch.ts`).
   Other Xash3D servers may still be busy.
 
 ### When a match ends

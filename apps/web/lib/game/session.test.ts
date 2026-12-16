@@ -1,4 +1,4 @@
-import { engineModules } from "@frag16/protocol";
+import { ContentManifest, engineModules } from "@frag16/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BootOptions } from "./engine/boot";
 import { STALL_MS } from "./engine/joinWatch";
@@ -496,4 +496,11 @@ describe("a match ending", () => {
     fake.onLine("Host_Error: stopped");
     await join;
   });
+});
+
+it("takes only game data from the direct host and boots the site's engine", async () => {
+  const { engine: modules, ...game } = ContentManifest.parse(manifest("de_dust2"));
+  vi.stubGlobal("fetch", async () => Response.json(game));
+  fake.answers = () => IN;
+  expect(await joinServer({ ...options(), builds: { engine: modules, base: "build/", files: [] } })).toBe(engine);
 });

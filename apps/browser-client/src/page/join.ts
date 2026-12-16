@@ -1,59 +1,57 @@
-// What the play page reads before it opens the game: the server it joins (?server=<ip>:<port>, from the server list's
-// Play menu), the service that links it there (play.frag16.com, named in the page's own <meta> at build time, never
-// by the address: a link that named another service would hand it the player's secrets), and the server as it is now.
-// Free of the DOM, so it's unit tested.
+// Invite links name a game address only. The site's own registry supplies the connection destination.
+import { servicePath, REGISTRY_PATH, ServerList } from "@frag16/protocol";
 import type { GameServerInfo } from "@/components/game/GameScreen";
 import type { SlotCount } from "../../../web/lib/game/slotWait";
-import { formatServerAddress, parseServerAddress, PlayError, PlayServer, serverPath } from "../contract";
-
-/** The service's address in the page: `<meta name="frag16-service" content="https://play.frag16.com">`. */
-export const SERVICE_META = "frag16-service";
+import { formatServerAddress, parseServerAddress, PlayServer } from "../contract";
 
 export type JoinPlace = {
-  /** The server, as `ip:port`. */
   address: string;
-  /** The server's part of the service, ending in /: server.json, content/ and socket are under it. */
+  port: number;
+  country: string | null;
   base: string;
-  socket: string;
+  fingerprints: string[];
 };
 
-/** Where the page's server is on the service at `service`, from the page's query; undefined without a server. */
-export function joinPlace(search: string, service: string): JoinPlace | undefined {
-  const address = parseServerAddress(new URLSearchParams(search).get("server") ?? "");
-  if (!address) return undefined;
-  const base = new URL(serverPath(address), service).href;
-  const socket = new URL("socket", base);
-  socket.protocol = socket.protocol === "https:" ? "wss:" : "ws:";
-  return { address: formatServerAddress(address), base, socket: socket.href };
+export async function joinPlace(search: string, get: Get, local = false): Promise<JoinPlace | undefined> {
+  const target = parseServerAddress(new URLSearchParams(search).get("server") ?? "");
+  if (!target) return undefined;
+  const address = formatServerAddress(target);
+  const response = await get(REGISTRY_PATH, { cache: "no-store", redirect: "error" });
+  if (!response.ok) return undefined;
+  const list = ServerList.parse(await response.json());
+  const entry = list.servers.find((s) => s.address === address);
+  if (!entry?.servicePort || !entry.fingerprints?.length || target.port === entry.servicePort) return undefined;
+  if (target.host.startsWith("127.") && !(local && target.host === "127.0.0.1")) return undefined;
+  const base = `https://${target.host}:${entry.servicePort}${servicePath(target.port)}`;
+  return { address, port: target.port, country: entry.country, base, fingerprints: entry.fingerprints };
 }
 
 export type ServerLoad = { kind: "ready"; server: GameServerInfo } | { kind: "offline"; message: string };
 
 type Get = (url: string, init: RequestInit) => Promise<Response>;
 
-const UNREACHABLE = "Web play didn't answer. It may be restarting: try again in a minute.";
+const UNREACHABLE = "The game server didn't answer. Try again in a minute.";
 
-/** The server to join, from the service, or why there is none. */
+/** The server to join, from its host, or why there is none. */
 export async function loadServer(get: Get, place: JoinPlace, signal?: AbortSignal): Promise<ServerLoad> {
   let res: Response;
   try {
-    res = await get(`${place.base}server.json`, { cache: "no-store", ...(signal ? { signal } : {}) });
+    res = await get(`${place.base}server.json`, {
+      cache: "no-store",
+      credentials: "omit",
+      redirect: "error",
+      ...(signal ? { signal } : {}),
+    });
   } catch {
     return { kind: "offline", message: UNREACHABLE };
   }
   const body: unknown = await res.json().catch(() => null);
-  if (!res.ok) {
-    const said = PlayError.safeParse(body);
-    return {
-      kind: "offline",
-      message: said.success ? said.data.error : `Web play couldn't load the server (${res.status}).`,
-    };
-  }
+  if (!res.ok) return { kind: "offline", message: `Web play couldn't load the server (${res.status}).` };
   const parsed = PlayServer.safeParse(body);
-  if (!parsed.success) return { kind: "offline", message: "Web play's answer about the server didn't make sense." };
-  const { name, map, players, slots, country } = parsed.data;
-  // The browser keeps its admin secret per server by its address, as Frag16's game client does.
-  return { kind: "ready", server: { id: place.address, name, map, players, slots, region: country, amxx: false } };
+  if (!parsed.success || parsed.data.port !== place.port)
+    return { kind: "offline", message: "The game server sent an unexpected reply." };
+  const { name, map, players, slots, amxx } = parsed.data;
+  return { kind: "ready", server: { id: place.address, name, map, players, slots, region: place.country, amxx } };
 }
 
 /** The server's players and map now, for waiting out a full server; null when web play can't say. */

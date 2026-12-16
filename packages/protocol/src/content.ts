@@ -58,6 +58,9 @@ export const ContentManifest = z.object({
   custom: z.array(ContentFile).max(4000).default([]),
 });
 export type ContentManifest = z.infer<typeof ContentManifest>;
+/** A direct game host supplies only game data. The site supplies its own engine. */
+export const GameManifest = ContentManifest.omit({ engine: true });
+export type GameManifest = z.infer<typeof GameManifest>;
 
 /** Where each kind of file is fetched from, relative to the content base URL. */
 export const contentUrl = {
@@ -67,7 +70,7 @@ export const contentUrl = {
 } as const;
 
 /**
- * GET http://<address>/frag16/files, on a Frag16 Server's game port while it's online: the files it adds to Valve's
+ * GET /servers/<gamePort>/frag16/files, on a Frag16 Server's shared TCP port while it's online: the files it adds to Valve's
  * game data and Frag16's map pack (plugins' sounds, models and sprites, its own maps), for Frag16's game client to
  * fetch before it joins. Each file downloads from the same port at its path (`/sound/…`), as the engine's own HTTP
  * download asks for it. apps/server/src/main/client-files.ts answers it.

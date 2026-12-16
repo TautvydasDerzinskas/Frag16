@@ -1,7 +1,4 @@
-// The game port's number over TCP, while the server is online. frag16.com's registry checks a listed server there
-// (GET /frag16/status), as Cloudflare's Workers can't send UDP, and players' games download the files a map needs
-// there (downloads.ts). Frag16's game client reads the server's own files there too (GET /frag16/files,
-// client-files.ts), to fetch them before it joins. Hosts forward the port for all of it, TCP and UDP.
+// Registry status, file lists and FastDL. A shared listener selects the game by its URL prefix.
 import fs from 'node:fs'
 import http from 'node:http'
 import { FILES_PATH, type ServerFiles } from './client-files.ts'
@@ -30,7 +27,11 @@ function reply(response: http.ServerResponse, code: number, body: string): void 
   response.end(body)
 }
 
-function answer(request: http.IncomingMessage, response: http.ServerResponse, handlers: GamePortHandlers): void {
+function answer(
+  request: http.IncomingMessage,
+  response: http.ServerResponse,
+  handlers: GamePortHandlers | Map<number, GamePortHandlers>
+): void {
   const method = request.method ?? ''
   let url: URL
   try {
@@ -38,6 +39,13 @@ function answer(request: http.IncomingMessage, response: http.ServerResponse, ha
   } catch {
     reply(response, 400, '{"error":"Bad request."}')
     return
+  }
+  if (handlers instanceof Map) {
+    const route = /^\/servers\/([1-9]\d{3,4})(\/.*)$/.exec(url.pathname)
+    const game = route && handlers.get(Number(route[1]))
+    if (!game) return reply(response, 404, '{"error":"Not found."}')
+    handlers = game
+    url.pathname = route?.[2] ?? '/'
   }
   if (url.pathname === STATUS_PATH) {
     const { code, body } = statusResponse(method, url, handlers.status())
@@ -77,7 +85,11 @@ function answer(request: http.IncomingMessage, response: http.ServerResponse, ha
 }
 
 /** Answers the registry's check and players' downloads on TCP `port`. Rejects if it can't listen (the port is taken). */
-export function listenOnGamePort(port: number, handlers: GamePortHandlers, host = '0.0.0.0'): Promise<http.Server> {
+export function listenOnGamePort(
+  port: number,
+  handlers: GamePortHandlers | Map<number, GamePortHandlers>,
+  host = '0.0.0.0'
+): Promise<http.Server> {
   const server = http.createServer(
     {
       maxHeaderSize: 4096,
@@ -89,7 +101,7 @@ export function listenOnGamePort(port: number, handlers: GamePortHandlers, host 
     },
     (request, response) => answer(request, response, handlers)
   )
-  server.maxConnections = MAX_CONNECTIONS
+  server.maxConnections = handlers instanceof Map ? MAX_CONNECTIONS * 8 : MAX_CONNECTIONS
   server.setTimeout(IDLE_MS, socket => socket.destroy())
   return new Promise((resolve, reject) => {
     server.once('error', reject)

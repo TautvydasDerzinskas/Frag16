@@ -18,6 +18,8 @@ const others = [
 ]
 
 test("a server's port is a whole number from 1024 to 65535, not the page's, and no other server's", () => {
+  assert.match(portProblem(27023, others, 8080) ?? '', /reserved/)
+  assert.equal(nextPort([], 8080, 27015, 27015), 27016)
   assert.equal(portProblem(27017, others, 8080), undefined)
   assert.equal(portProblem(27016, others, 8080), 'Frag16 War3FT uses 27016.')
   assert.equal(portProblem(8080, others, 8080), "8080 is this page's own port.")
@@ -40,14 +42,15 @@ test('ports to publish go in runs, as Docker writes a range, on UDP and on TCP',
   assert.deepEqual(publishLines([27015, 27016, 27017], 8080), [
     '8080:8080',
     '27015-27017:27015-27017/udp',
-    '27015-27017:27015-27017/tcp'
+    '27023:27023/udp',
+    '27023:27023/tcp'
   ])
   assert.deepEqual(publishLines([27015, 27020], 8080), [
     '8080:8080',
     '27015:27015/udp',
     '27020:27020/udp',
-    '27015:27015/tcp',
-    '27020:27020/tcp'
+    '27023:27023/udp',
+    '27023:27023/tcp'
   ])
 })
 
@@ -70,11 +73,13 @@ test("a server's mode is its game mode plugin, swapped for another's or taken aw
 test('the image exposes, and every Docker example publishes, the game ports for every server', () => {
   const read = (file: string) => fs.readFileSync(path.join(import.meta.dirname, '../../..', file), 'utf8')
   const range = `${PUBLISHED_PORTS.first}-${PUBLISHED_PORTS.last}`
-  assert.match(read('apps/server/Dockerfile'), new RegExp(`^EXPOSE 8080/tcp ${range}/udp ${range}/tcp$`, 'm'))
+  assert.match(read('apps/server/Dockerfile'), new RegExp('^EXPOSE 8080/tcp 27015-27023/udp 27023/tcp$', 'm'))
   for (const file of ['README.md', 'apps/server/README.md', 'apps/site/src/pages/host.astro']) {
     const text = read(file)
+    assert.ok(text.includes(`${range}:${range}/udp`))
+    assert.ok(!text.includes(`${range}:${range}/tcp`))
     for (const protocol of ['udp', 'tcp'])
-      assert.ok(text.includes(`${range}:${range}/${protocol}`), `${file} publishes ${range}/${protocol}`)
+      assert.ok(text.includes(`27023:27023/${protocol}`), `${file} publishes ${range}/${protocol}`)
     assert.doesNotMatch(text, /27015:27015\//, `${file} publishes no single port`)
   }
 })

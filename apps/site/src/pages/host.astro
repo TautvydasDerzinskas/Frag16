@@ -14,14 +14,15 @@ const compose = `services:
     ports:
       - "8080:8080"                   # the control page: keep it private
       - "27015-27022:27015-27022/udp" # the game servers, a port each
-      - "27015-27022:27015-27022/tcp" # frag16.com's check that a listed server is reachable
+      - "27023:27023/udp" # browser play
+      - "27023:27023/tcp" # status and downloads
     volumes:
       - frag16-server:/data
 volumes:
   frag16-server:`;
 
 const run = `docker run -d --name frag16-server --restart unless-stopped \\
-  -p 8080:8080 -p 27015-27022:27015-27022/udp -p 27015-27022:27015-27022/tcp -v frag16-server:/data \\
+  -p 8080:8080 -p 27015-27022:27015-27022/udp -p 27023:27023/udp -p 27023:27023/tcp -v frag16-server:/data \\
   ${IMAGE}:latest`;
 
 const sections = [
@@ -135,12 +136,11 @@ const sections = [
       </section>
 
       <section class="panel" id="public" aria-labelledby="public-title">
-        <div class="panel-head"><h2 id="public-title">Make it public</h2><small>Ports 27015–27022, UDP and TCP</small></div>
+        <div class="panel-head"><h2 id="public-title">Make it public</h2><small>UDP 27015–27023 · TCP 27023</small></div>
         <div class="panel-body prose">
           <p>
-            Your server stays on your own network until you let its game port through: 27015 unless you chose another,
-            or 27015 to 27022 for a container's servers. Players join over UDP; frag16.com checks over TCP, on the same
-            port number, that the server answers before it lists it.
+            Native players use UDP 27015, or one UDP port per game in a container. All games share UDP 27023
+            for browser play and TCP 27023 for status checks and downloads. Keep the control page private.
           </p>
           <ol>
             <li>
@@ -152,11 +152,11 @@ const sections = [
               numbers on both sides.
             </li>
             <li>
-              <b>Allow it through the firewall</b>, for example <code>sudo ufw allow 27015</code> on Ubuntu, or
-              <code>sudo ufw allow 27015:27022/udp</code> and <code>/tcp</code> for a container's servers.
+              <b>Allow it through the firewall</b>, for example <code>sudo ufw allow 27023/tcp</code> and
+              <code>sudo ufw allow 27015:27023/udp</code> on Ubuntu for a container's servers.
             </li>
             <li>
-              <b>Forward it at your router</b>: port 27015 (or 27015 to 27022), UDP and TCP, to the machine's address on
+              <b>Forward it at your router</b>: the game ports on UDP and 27023 on UDP and TCP, to the machine's address on
               your network. On a VPS there's no router; check your provider's firewall rules instead.
             </li>
           </ol>

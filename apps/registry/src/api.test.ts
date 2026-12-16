@@ -188,3 +188,17 @@ describe("addresses", () => {
     expect(countryOf(new Request("https://x"))).toBeNull();
   });
 });
+
+it("checks both pins on the host's shared port before publishing them", async () => {
+  const fingerprints = ["a".repeat(64), "b".repeat(64)];
+  const body = { port: 27016, servicePort: 27023, fingerprints };
+  const { deps, dial } = setup((request) => {
+    expect(request).toContain("GET /servers/27016/frag16/status?nonce=");
+    return httpJson({ ...status(nonceOf(request)), servicePort: 27023, fingerprints });
+  });
+  expect((await handle(post({ ...body, servicePort: 27016 }), deps)).status).toBe(400);
+  expect((await handle(post({ ...body, fingerprints: ["bad"] }), deps)).status).toBe(400);
+  expect((await handle(post({ ...body, fingerprints: fingerprints.toReversed() }), deps)).status).toBe(422);
+  expect((await handle(post(body), deps)).status).toBe(201);
+  expect(JSON.stringify(dial.calls)).toContain("27023");
+});

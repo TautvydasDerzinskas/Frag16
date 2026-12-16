@@ -1,6 +1,6 @@
 // The files a server adds to Valve's game data and Frag16's map pack for players' games: its own sounds, models,
 // sprites and maps, as plugins put them in its game folder. The game port lists them with their sizes and SHA-256
-// (GET /frag16/files), so Frag16's game client fetches what it lacks over HTTP before it joins, rather than through
+// (GET /servers/<port>/frag16/files), so Frag16's game client fetches what it lacks over HTTP before it joins, rather than through
 // the engine's slow download; the files themselves come from the game port as downloads (downloads.ts). Only files a
 // player's game may download are listed: never Valve's game data, the server's settings or plugin code. The contract is
 // `ServerFiles` in `packages/protocol/src/content.ts`; this side has no dependencies, so it keeps its own types.
@@ -21,7 +21,7 @@ const MAX_DEPTH = 8
 
 export type ClientFile = { path: string; size: number; sha256: string }
 
-/** What GET /frag16/files answers. */
+/** What GET /servers/<port>/frag16/files answers. */
 export type ServerFiles = {
   version: 1
   /** The SHA-256 of the map pack's archive the server runs, or null without one. */

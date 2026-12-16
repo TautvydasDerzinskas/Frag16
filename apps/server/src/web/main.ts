@@ -19,6 +19,7 @@ import { createFleet, serverPaths } from '../main/fleet.ts'
 import { GITHUB_RELEASES } from '../../../../packages/protocol/src/githubReleases.ts'
 import { hasGameData } from '../main/game-folder.ts'
 import { PACK_FILES, PACK_FOLDER, packAt } from '../main/map-pack.ts'
+import { createServices, servicesPort } from '../main/services.ts'
 import { registryUrl } from '../main/registry.ts'
 import { createAdminLock } from './admin-lock.ts'
 import { createWebServer } from './http.ts'
@@ -30,6 +31,7 @@ const admin = createAdminLock(data)
 const game = path.join(data, 'game')
 const seed = process.env.FRAG16_ENGINE ?? '/opt/frag16-server/engine-v1'
 const port = Number(process.env.FRAG16_WEB_PORT ?? 8080)
+if (port === servicesPort()) throw Error('Use different ports for FRAG16_SERVICES_PORT and FRAG16_WEB_PORT.')
 const steamcmd = process.env.FRAG16_STEAMCMD ?? '/opt/steamcmd/steamcmd.sh'
 const pack = packAt(process.env.FRAG16_MAP_PACK ?? path.join('/opt/frag16-server', PACK_FOLDER))
 
@@ -54,6 +56,8 @@ const fleet = createFleet({
     // In a container the game data is in the volume, and the servers listen on every interface: Docker's port mapping
     // decides who reaches them. They are listed on the master servers unless the host says not to.
     fixed: { folder: game, lan: true, listed: process.env.FRAG16_LISTED !== '0' },
+    services: createServices(servicesPort(), registryUrl(process.env.FRAG16_REGISTRY)),
+    directDir: path.join(__dirname, 'direct'),
     registry: registryUrl(process.env.FRAG16_REGISTRY),
     version: process.env.FRAG16_VERSION ?? 'dev',
     install: 'docker',

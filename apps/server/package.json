@@ -26,17 +26,23 @@
   },
   "devDependencies": {
     "@frag16/theme": "file:../../packages/theme",
+    "@peculiar/x509": "3.1.0",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "26.6.11",
     "electron": "45.7.0",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
     "playwright-core": "1.66.0",
+    "reflect-metadata": "0.2.2",
     "sass": "1.108.2",
     "typescript": "6.0.3",
     "zod": "4.6.7"
   },
   "build": {
+    "asarUnpack": [
+      "dist/direct/**/*",
+      "node_modules/**/*"
+    ],
     "appId": "app.frag16.server",
     "files": [
       "dist/**/*"
@@ -87,5 +93,9 @@
       "category": "Utility",
       "artifactName": "frag16-server-linux-x64.${ext}"
     }
+  },
+  "dependencies": {
+    "@fails-components/webtransport": "1.6.14",
+    "@fails-components/webtransport-transport-http3-quiche": "1.6.14"
   }
 }

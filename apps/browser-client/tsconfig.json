@@ -4,10 +4,9 @@
     "lib": ["dom", "dom.iterable", "ES2024"],
     "jsx": "react-jsx",
     "types": ["node"],
-    // The service reads Frag16's game client's and Frag16 Server's own modules (apps/client, apps/server) directly.
     "allowImportingTsExtensions": true,
     // The page is the web app's game screen.
     "paths": { "@/*": ["../web/*"] }
   },
-  "include": ["src", "scripts", "tests"]
+  "include": ["src", "scripts"]
 }

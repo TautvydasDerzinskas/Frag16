@@ -2,8 +2,7 @@ import { z } from "zod";
 
 // The server registry at frag16.com: a public Frag16 Server registers when it comes online and unregisters when it
 // stops. The registry checks that the server answers from the internet before it lists it, and checks again every
-// few minutes. Workers can't send UDP, so the check is an HTTP request to the server's status reply on the game
-// port's number over TCP (the host forwards that port for both).
+// few minutes. Workers can't send UDP, so the check is an HTTP request to the server's status reply over TCP.
 
 /** Where the registry takes registrations and serves the list. */
 export const REGISTRY_PATH = "/api/servers";
@@ -16,7 +15,7 @@ export const CountryReply = z.object({
     .nullable(),
 });
 export type CountryReply = z.infer<typeof CountryReply>;
-/** The server's status reply, on TCP at its game port. */
+/** The server's status reply, on the TCP services port. */
 export const STATUS_PATH = "/frag16/status";
 /** How often the registry checks each listed server, in seconds. */
 export const CHECK_INTERVAL = 180;
@@ -43,10 +42,24 @@ export type ListedMode = z.infer<typeof ListedMode>;
 /** A mode as a server reports it: one that's missing or unknown reads as UNKNOWN_MODE, and the server is still listed. */
 export const ReportedMode = ListedMode.catch(UNKNOWN_MODE);
 
+const Port = z.int().min(1024).max(65535);
+const services = {
+  servicePort: Port.optional(),
+  /** SHA-256 of the current and upcoming WebTransport certificates. */
+  fingerprints: z
+    .array(z.string().regex(/^[a-f0-9]{64}$/))
+    .min(1)
+    .max(2)
+    .optional(),
+};
+
 /** POST /api/servers. The address is the one the request came from; only the port is the server's to say. */
-export const RegisterRequest = z.object({
-  port: z.int().min(1024).max(65535),
-});
+export const RegisterRequest = z
+  .object({
+    port: Port,
+    ...services,
+  })
+  .refine(({ port, servicePort, fingerprints }) => port !== servicePort && (!fingerprints || !!servicePort));
 export type RegisterRequest = z.infer<typeof RegisterRequest>;
 
 /** 201 from POST /api/servers. `token` unregisters it (DELETE /api/servers/{id}, Authorization: Bearer). */
@@ -72,6 +85,7 @@ export type RegisterError = z.infer<typeof RegisterError>;
 
 /** GET {STATUS_PATH}?nonce=…: what the server says about itself, all of it public. */
 export const StatusReply = z.object({
+  ...services,
   nonce: Nonce,
   name: z.string().trim().min(1).max(64),
   map: z.string().regex(/^[A-Za-z0-9_\-.]{1,32}$/),
@@ -86,6 +100,7 @@ export type StatusReply = z.infer<typeof StatusReply>;
 
 /** One server in GET /api/servers. Times are in milliseconds. */
 export const ListedServer = z.object({
+  ...services,
   id: z.string(),
   /** ip:port, for a Xash3D client's `connect`. */
   address: z.string(),

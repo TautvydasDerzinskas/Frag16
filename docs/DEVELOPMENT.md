@@ -13,7 +13,7 @@ to do to fit in is tracked in `index-todo.html`. Rules for changing the code are
 | `apps/client` | Frag16's game client: an Electron app that plays on frag16.com's servers with the web client's game screen, over UDP from its main process, and opens `frag16://` links. Own `package.json` and lockfile. See [apps/client/README.md](../apps/client/README.md). |
 | `apps/web` | The browser game client (`components/game`, `lib/game`), which the play page builds, and its development pages on Next.js 16. |
 | `apps/play` | The play page the Docker image serves at `/play/`: the web client's game screen joining the image's server, and its server side (content and the WebSocket bridge). |
-| `apps/browser-client` | Web play on frag16.com: the page the site's build puts at `/play/`, and the service at play.frag16.com (a Docker image on a VPS) that relays its WebSocket to any listed server over UDP and sends it the game's files. See [apps/browser-client/README.md](../apps/browser-client/README.md). |
+| `apps/browser-client` | The site’s `/play/` page and engine build. The browser connects directly to the selected game host. |
 | `apps/registry` | frag16.com's server list: a Cloudflare Worker with D1 that listed servers register with, and that checks them every few minutes. It serves the site too. |
 | `apps/site` | frag16.com's pages: an Astro site built to static files (Home, Servers, Host a server, Docs). |
 | `packages/protocol` | Zod schemas and constants shared by everything: the registry's routes and payloads, the content manifest, player names. |
@@ -69,6 +69,9 @@ map and port. AMX Mod X is built only for Apple Silicon; on other machines the d
 The dev server uses the server app's own launch code: it copies the engine from an installed server app or
 downloads it, keeps it in `.cache/dev-server`, and reads game data through `-rodir`.
 
+The [WebTransport experiment](../tools/dev-bridge/webtransport/README.md) runs a separate local browser test
+against that game or a temporary Linux container. It checks file downloads, certificate fingerprints and gameplay.
+
 ### Checks
 
 `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test` and `npm run test:server`. A pre-commit hook
@@ -104,9 +107,9 @@ frag16.com's server list is a Cloudflare Worker (`apps/registry`) with a D1 data
 `packages/protocol/src/registry.ts`.
 
 1. A listed server (Settings > Network > **Internet, listed publicly**, or the Docker image unless
-   `FRAG16_LISTED=0`) opens a small TCP listener on its game port's number that answers
-   `GET /frag16/status?nonce=…` with its name, map, players, game mode and the nonce. Then it sends
-   `POST /api/servers` with its port. Workers can't send UDP, so this TCP reply stands in for the game's own query.
+   `FRAG16_LISTED=0`) shares a TCP listener on port 27023 that answers
+   `GET /servers/<gamePort>/frag16/status?nonce=…` with its name, map, players, game mode and the nonce. Then it sends
+   `POST /api/servers` with its game and services ports and WebTransport fingerprints. Workers can't send UDP, so this TCP reply stands in for the game's own query.
    The mode ids (`GAME_MODES`: `classic`, `zombie`, `war3`, `csdm`, `gungame`) are what released servers send, so
    they're never renamed and a new one is appended; a missing or unknown mode is listed as `unknown` rather than
    refused.
@@ -160,8 +163,8 @@ loading screen reads the same manifest for its full-bleed picture, so each map's
 `npm run dev -w @frag16/site` serves it at http://localhost:4321 with live reload, and passes `/api` to the Worker on
 port 8787 when that runs (above). The list's logic is in `src/lib/servers.ts`, tested with the rest. The type check
 covers the site's TypeScript but not its `.astro` files (`astro check` can't load its compiler in this workspace), so
-CI builds the site too. The build puts the web play page in `dist/play` as well (`apps/browser-client`, playing through
-play.frag16.com unless `FRAG16_SERVICE` names another service); the first build fetches the Counter-Strike client's
+CI builds the site too. The build puts the web play page in `dist/play` as well (`apps/browser-client`). See the
+[web play setup](../apps/browser-client/README.md) for the Worker migration and certificate flow. The first build fetches the client’s
 pinned files into `.cache/vendor`.
 
 ## Map pictures

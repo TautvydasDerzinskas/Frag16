@@ -30,7 +30,7 @@ export function requestedFile(head: string): string | null | undefined {
   if (!target?.startsWith("/")) return null;
   let path: string;
   try {
-    path = decodeURIComponent(target.split(/[?#]/)[0]!.slice(1));
+    path = decodeURIComponent(target.split(/[?#]/)[0]!.slice(1)).replace(/^servers\/\d{4,5}\//, "");
   } catch {
     return null;
   }
@@ -147,7 +147,7 @@ export function downloadSocket(read: ReadGameFile) {
 }
 
 /** Reads the game's content as the game page serves it, at `contentBase` (the page's content/<server>/). */
-export function contentReader(fetch: typeof globalThis.fetch, contentBase: string): ReadGameFile {
+export function contentReader(fetch: (url: string) => Promise<Response>, contentBase: string): ReadGameFile {
   const base = contentBase.endsWith("/") ? contentBase : `${contentBase}/`;
   return async (path) => {
     const response = await fetch(`${base}files/${path.split("/").map(encodeURIComponent).join("/")}`);

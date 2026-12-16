@@ -62,7 +62,7 @@ The tabs are the control page's: **Server** (the map, players, uptime, the next 
 - **Local network (LAN)**: players on your network, at this computer's local address. Use it on a network you trust.
 - **Internet, listed publicly**: anyone. While it's online the server is on
   [frag16.com's server list](https://frag16.com/servers/) and in Xash3D's internet server list, once frag16.com can
-  reach it. Forward its port (27015 unless you changed it) at your router to this computer, for **UDP and TCP**, and
+  reach it. Forward UDP 27015 (or your chosen game port) and **TCP and UDP 27023** to this computer and
   allow it through the computer's firewall. The line under the address says whether it's listed, or what to fix.
 
 Players on frag16.com press **Play** on your server to play it in their browser or in

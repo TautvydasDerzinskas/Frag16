@@ -4,7 +4,7 @@ import { outsideLink } from "./outside";
 describe("what the window may open in the browser", () => {
   it("opens frag16.com's pages", () => {
     expect(outsideLink("https://frag16.com/downloads/")).toBe("https://frag16.com/downloads/");
-    expect(outsideLink("https://play.frag16.com/")).toBe("https://play.frag16.com/");
+    expect(outsideLink("https://www.frag16.com/")).toBe("https://www.frag16.com/");
   });
 
   it("opens an update's installer and release, in Frag16's repository on GitHub", () => {

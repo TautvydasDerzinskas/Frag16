@@ -1,6 +1,5 @@
 // The engine's and the Counter-Strike client's build files (packages/content ENGINE_MODULES and EXTRA_PACKS): the
-// engine's from xash3d-fwgs on npm, the client's downloaded from jsDelivr and checked against their pins. Both builds
-// take them: the page's (page.ts) serves them from frag16.com, the service's (build.ts) lists them in its manifests.
+// engine's from xash3d-fwgs on npm, the client's downloaded from jsDelivr and checked against their pins.
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -19,16 +18,6 @@ async function sources(): Promise<Record<BuildFile["from"], string>> {
   await fetchClient(client);
   const engine = dirname(createRequire(join(app, "package.json")).resolve("xash3d-fwgs/xash.wasm"));
   return { engine, client };
-}
-
-/** Copies the build files into `out`, in the folders packages/content buildFiles reads them from. */
-export async function copyBuildFiles(out: string): Promise<void> {
-  const from = await sources();
-  for (const file of [...Object.values(ENGINE_MODULES), ...Object.values(EXTRA_PACKS)]) {
-    const target = join(out, file.from, file.path);
-    mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(join(from[file.from], file.path), target);
-  }
 }
 
 const described = (data: Uint8Array) => ({

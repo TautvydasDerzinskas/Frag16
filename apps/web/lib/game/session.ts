@@ -1,7 +1,7 @@
 // Joining a server, start to finish: manifest, files from the device or the network, engine start,
 // connection. Reports progress per loading stage for the loading screen. A full server leaves the engine up, so the
 // player can keep trying in it (ServerFull).
-import { ContentManifest, type EngineModuleName, engineModules } from "@frag16/protocol";
+import { GameManifest, ContentManifest, type EngineModuleName, engineModules } from "@frag16/protocol";
 import { download } from "./content/download";
 import { type Builds, type Item, missingFiles, planJoin, type Stage, stages } from "./content/plan";
 import { type ContentStore, keepOnDevice, openStore } from "./content/store";
@@ -168,12 +168,13 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
 
   const base = opts.contentBase.endsWith("/") ? opts.contentBase : opts.contentBase + "/";
   const manifestFor = async (map: string, abort: AbortSignal) => {
-    const res = await fetch(`${base}manifest.json?map=${encodeURIComponent(map)}`, {
+    const res = await (opts.transport.fetchContent ?? fetch)(`${base}manifest.json?map=${encodeURIComponent(map)}`, {
       signal: abort,
       cache: "no-store",
     });
     if (!res.ok) throw new Error(`The server's file list didn't load (HTTP ${res.status}).`);
-    return ContentManifest.parse(await res.json());
+    const data: unknown = await res.json();
+    return opts.builds ? { ...GameManifest.parse(data), engine: opts.builds.engine } : ContentManifest.parse(data);
   };
   const manifest = await manifestFor(opts.map, signal);
   const store = await (opts.store ?? openStore)();
@@ -350,6 +351,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   await Promise.race([
     download(plan.items, {
       base,
+      fetchContent: opts.transport.fetchContent,
       store,
       signal,
       onBytes,
@@ -503,6 +505,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     const fs = engine.em!.FS;
     await download(missingFiles(next.items, written), {
       base,
+      fetchContent: opts.transport.fetchContent,
       store,
       signal: abort,
       onBytes: () => {},

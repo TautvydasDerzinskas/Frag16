@@ -1,0 +1,213 @@
+import { randomBytes } from 'node:crypto'
+import { createSocket } from 'node:dgram'
+import { createReadStream, statSync } from 'node:fs'
+import type { WebTransportSession } from '@fails-components/webtransport'
+import type { Content } from './web-content.ts'
+import type { Identity } from './certificate.ts'
+import { createLinkLimits, tokenBucket } from '../../../play/src/server/limits.ts'
+import { assembler, fragments } from '../../../../packages/protocol/src/webPackets.ts'
+import { requestReceiver, LANES, lengthPrefix, MISSING } from '../../../../packages/protocol/src/webFiles.ts'
+
+/** Bound disk reads and pending writes across the whole fleet. */
+// Match the browser's file deadline. A peer that stops reading must not keep every slot.
+export function transferQueue(max: number, timeoutMs = 90000) {
+  const queue: (() => void)[] = []
+  let available = max
+  return async (work: () => Promise<void>) => {
+    if (available) available--
+    else await new Promise<void>(resolve => queue.push(resolve))
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(Error('Web play download timed out')), timeoutMs)
+      })
+      await Promise.race([work(), deadline])
+    } finally {
+      clearTimeout(timer)
+      const next = queue.shift()
+      if (next) next()
+      else available++
+    }
+  }
+}
+type Transfer = ReturnType<typeof transferQueue>
+async function serve(reply: Content, writer: WritableStreamDefaultWriter<Uint8Array>, path: string) {
+  const url = new URL('/' + path, 'http://local')
+  const result = await reply(url.pathname.slice(1), url.search)
+  if (result.kind === 'missing') {
+    await writer.write(lengthPrefix(MISSING))
+  } else if (result.kind === 'file') {
+    await writer.write(lengthPrefix(statSync(result.file).size))
+    for await (const chunk of createReadStream(result.file)) await writer.write(chunk)
+  } else {
+    const body = result.kind === 'json' ? Buffer.from(JSON.stringify(result.body)) : result.data
+    await writer.write(lengthPrefix(body.length))
+    if (body.length) await writer.write(body)
+  }
+}
+
+async function downloads(session: WebTransportSession, reply: Content, transfer: Transfer) {
+  const receive = requestReceiver()
+  const lanes = await Promise.all(
+    Array.from({ length: LANES }, async (_, index) => {
+      const stream = await session.createUnidirectionalStream({ sendGroup: null, waitUntilAvailable: true })
+      const writer = stream.getWriter()
+      await writer.write(Uint8Array.of(index))
+      return { writer, pending: Promise.resolve(), queued: 0 }
+    })
+  )
+  return (data: Uint8Array) => {
+    const request = receive(data)
+    if (!request) return
+    const lane = lanes[request.index]!
+    // The browser can finish a file before Node reports the previous write flushed.
+    if (++lane.queued > 2) throw Error('Too many pending requests')
+    lane.pending = lane.pending
+      .then(() =>
+        transfer(async () => {
+          if (session.state === 'connected') {
+            await Promise.race([session.closed, serve(reply, lane.writer, request.path)])
+          }
+        })
+      )
+      .catch(() => session.close())
+      .finally(() => {
+        lane.queued--
+      })
+  }
+}
+
+async function play(session: WebTransportSession, port: number, reply: Content, transfer: Transfer) {
+  const download = await downloads(session, reply, transfer)
+  const udp = createSocket('udp4')
+  let sent = 0
+  const unpack = assembler()
+  const writer = session.datagrams.createWritable().getWriter()
+  const reader = session.datagrams.readable.getReader()
+  const requests = tokenBucket(500, 1000)
+  const limit = tokenBucket(250, 500)
+  const close = () => session.close()
+  let released = false
+  function release() {
+    if (!released) {
+      released = true
+      udp.close()
+    }
+  }
+  udp.on('error', close)
+  udp.on('message', data => {
+    for (const part of fragments(data, ++sent)) void writer.write(part).catch(close)
+  })
+  try {
+    await new Promise<void>((resolve, reject) => {
+      udp.once('error', reject)
+      udp.connect(port, '127.0.0.1', resolve)
+    })
+    void session.closed.then(release, release)
+    for (;;) {
+      const next = await reader.read()
+      if (next.done) break
+      if (next.value[3] === 0) {
+        if (requests.take()) download(next.value)
+        continue
+      }
+      if (!limit.take()) continue
+      const packet = unpack(next.value)
+      if (packet) {
+        udp.send(packet)
+      }
+    }
+  } finally {
+    release()
+  }
+}
+
+export type Game = { content: Content; sessions: Set<WebTransportSession> }
+
+export async function listenForPlay(
+  port: number,
+  host: string,
+  origin: string,
+  games: Map<number, Game>,
+  identity: Identity,
+  changed?: (active: number) => void
+) {
+  const { Http3Server } = await import('@fails-components/webtransport')
+  const server = new Http3Server({
+    host,
+    port,
+    defaultDatagramsReadableMode: 'bytes',
+    quicheNodeSocketOptions: { type: 'udp4', reuseAddr: false },
+    secret: randomBytes(32).toString('hex'),
+    cert: identity.cert,
+    privKey: identity.privKey
+  })
+  const transfer = transferQueue(8)
+  const limits = createLinkLimits({ total: 320, perAddress: 40 })
+  function route(header: Record<string, string>) {
+    const port = Number(/^\/servers\/([1-9]\d{3,4})\/play$/.exec(header[':path'] ?? '')?.[1])
+    const game = games.get(port)
+    return header.origin === origin && game && game.sessions.size < 40 ? { game, port } : undefined
+  }
+  server.setRequestCallback(async ({ header }: { header: Record<string, string> }) => ({
+    status: route(header) ? 200 : 403,
+    path: '/play'
+  }))
+  const reader = server.sessionStream('/play').getReader()
+  server.startServer()
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      server.ready,
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(Error('QUIC startup timed out')), 10000)
+      })
+    ])
+  } catch (error) {
+    if (server.transportInt) server.stopServer()
+    throw error
+  } finally {
+    clearTimeout(timeout)
+  }
+  async function accept() {
+    for (;;) {
+      const { value: session, done } = await reader.read()
+      if (done) return
+      session.closed.catch(() => {})
+      // libquiche forwards the validated CONNECT headers to the session.
+      const { header, peerAddress } = session as WebTransportSession & {
+        header?: Record<string, string>
+        peerAddress?: string
+      }
+      const target = header && route(header)
+      const release = target && limits.take(peerAddress?.split(':')[0] ?? 'unknown')
+      if (!target || !release) {
+        session.close()
+        continue
+      }
+      const { game, port } = target
+      game.sessions.add(session)
+      changed?.(limits.size)
+      void Promise.race([session.closed, play(session, port, game.content, transfer)])
+        .catch(() => {})
+        .finally(() => {
+          game.sessions.delete(session)
+          release()
+          changed?.(limits.size)
+          session.close()
+        })
+    }
+  }
+  void accept().catch(error => console.error('WebTransport listener failed', error))
+  return {
+    alive: true,
+    get active() {
+      return limits.size
+    },
+    async close() {
+      for (const game of games.values()) for (const session of game.sessions) session.close()
+      server.stopServer()
+      await server.closed
+    }
+  }
+}

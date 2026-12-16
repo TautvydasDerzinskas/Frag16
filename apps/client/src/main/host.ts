@@ -119,10 +119,21 @@ export function createClientHost(options: ClientHostOptions) {
       const server = await resolveAddress(given, lookup);
       const folder = serverFolder(paths, server);
       const [files, answer] = await Promise.all([
-        sync({ address: server, folder, fetch, onProgress }).then(
-          (result) => ({ kind: result.kind }),
-          (error: unknown) => ({ kind: "failed" as const, message: (error as Error).message }),
-        ),
+        list
+          .get()
+          .then(({ servers }) =>
+            sync({
+              address: server,
+              servicePort: servers.find((entry) => entry.address === formatAddress(server))?.servicePort,
+              folder,
+              fetch,
+              onProgress,
+            }),
+          )
+          .then(
+            (result) => ({ kind: result.kind }),
+            (error: unknown) => ({ kind: "failed" as const, message: (error as Error).message }),
+          ),
         probe(server.host, server.port),
       ]);
       const name = `${server.host}_${server.port}`;

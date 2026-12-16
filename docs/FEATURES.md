@@ -130,8 +130,8 @@ Each switch saves at once and applies at the next start. The plugin list is in
 ## Play in the browser
 
 - **Play** on the control page opens the game in a browser tab and joins the server, with nothing to install.
-- On [frag16.com's list](https://frag16.com/servers/), **Play › Play on web** plays any listed server in the browser,
-  through play.frag16.com, which passes the game's traffic on.
+- On [frag16.com's list](https://frag16.com/servers/), **Play › Play on web** connects directly to hosts
+  with web play ready. Each listed host sets up WebTransport and rotates its own certificate automatically.
 - The first join downloads the game's files (100 to 150 MB); the browser keeps them for next time.
 - A profile for each player on the computer: name, avatar, spray, crosshair, mouse and graphics presets
   (Recommended, Performance, Best graphics or your own).
@@ -176,7 +176,7 @@ game, on any server:
   it when it stops.
 - The control page says whether it's listed, or what to fix (the port to forward, another program on it).
 - `FRAG16_LISTED=0` keeps a Docker server off both lists, and `FRAG16_REGISTRY=0` off frag16.com's only.
-- No limits by address: every browser player arrives from one relay, so many can play from one address.
+- No limits by address: browser players share the host’s local bridge, so many can play from one address.
 
 ## Updates
 

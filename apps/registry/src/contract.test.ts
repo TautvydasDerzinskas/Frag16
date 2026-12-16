@@ -120,3 +120,39 @@ describe("server app and registry", () => {
     expect(after.servers).toEqual([]);
   });
 });
+
+it("routes two games on one host, keeping pins from registration through a heartbeat", async () => {
+  const deps: Deps = {
+    db: memoryDb(),
+    dial: nodeDial,
+    random: (n) => crypto.getRandomValues(new Uint8Array(n)),
+    now: Date.now,
+    allowPrivate: true,
+  };
+  const worker = await serveWorker(deps);
+  cleanups.push(worker.close);
+  const url = worker.base + "/api/servers";
+  const servicePort = await freePort();
+  const services = { servicePort, fingerprints: ["a".repeat(64), "b".repeat(64)] };
+  const routes = new Map(
+    [27015, 27016].map((port) => [
+      port,
+      { status: () => ({ ...status, ...services, name: String(port) }), file: () => undefined },
+    ]),
+  );
+  const listener = await listenOnGamePort(servicePort, routes, "127.0.0.1");
+  cleanups.push(() => listener.close());
+  for (const port of routes.keys()) {
+    const app = createRegistry({ url, log: () => {} });
+    cleanups.push(app.offline);
+    await app.online(port, () => services);
+    expect(app.listing()?.status).toBe("listed");
+  }
+  const now = Date.now() + 240000;
+  const { sweep } = await import("./heartbeat");
+  expect((await sweep({ ...deps, now: () => now })).ok).toBe(2);
+  const list = ServerList.parse(await (await fetch(url)).json());
+  expect(list.servers).toMatchObject(
+    [27015, 27016].map((port) => ({ ...services, name: String(port), address: "127.0.0.1:" + port })),
+  );
+});

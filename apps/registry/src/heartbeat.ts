@@ -22,10 +22,18 @@ export async function sweep(deps: Deps, limit = SWEEP_LIMIT): Promise<SweepResul
     while (next < servers.length) {
       const server = servers[next++];
       if (!server) break;
-      const result = await probe(deps.dial, server.ip, server.port, newNonce(deps.random));
-      if (result.ok) ok++;
+      const result = await probe(
+        deps.dial,
+        server.ip,
+        server.port,
+        newNonce(deps.random),
+        undefined,
+        server.service_port ?? undefined,
+      );
+      const verified = result.ok && (result.status.servicePort ?? null) === server.service_port;
+      if (verified) ok++;
       updates.push(
-        result.ok
+        verified && result.ok
           ? recordOk(deps.db, server.id, result.status, deps.now())
           : recordFailure(deps.db, server.id, deps.now()),
       );

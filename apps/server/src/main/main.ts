@@ -10,6 +10,7 @@ import { type Controller, createController } from './controller.ts'
 import { GITHUB_RELEASES } from '../../../../packages/protocol/src/githubReleases.ts'
 import { legacyUserData, moveLegacyUserData } from './legacy.ts'
 import { PACK_FOLDER, packAt } from './map-pack.ts'
+import { createServices, servicesPort } from './services.ts'
 import { registryUrl } from './registry.ts'
 import * as tray from './tray.ts'
 
@@ -108,6 +109,11 @@ function configure() {
       return filePaths[0]
     },
     changed: refreshTray,
+    services: createServices(servicesPort(), registryUrl(process.env.FRAG16_REGISTRY)),
+    directDir: path.join(
+      app.isPackaged ? path.join(process.resourcesPath, 'app.asar.unpacked', 'dist') : __dirname,
+      'direct'
+    ),
     registry: registryUrl(process.env.FRAG16_REGISTRY),
     version: app.getVersion(),
     install: 'desktop',

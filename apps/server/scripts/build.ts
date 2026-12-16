@@ -29,12 +29,42 @@ const festive = (target: BuildOptions['target'], outfile: string) =>
 /** The browsers the Docker image's page supports. */
 const BROWSERS = ['chrome120', 'firefox120', 'safari17']
 // Electron 45 runs Node 22 and Chromium 140.
-const node: BuildOptions = { ...common, platform: 'node', format: 'cjs', target: 'node22', external: ['electron'] }
+const node: BuildOptions = {
+  ...common,
+  platform: 'node',
+  format: 'cjs',
+  target: 'node22',
+  external: ['electron', '@fails-components/*']
+}
+
+// The public host is shared by Electron and Docker. It needs no page, client download or engine builds.
+async function directHost(out: string) {
+  const dir = path.join(out, 'direct')
+  fs.mkdirSync(dir, { recursive: true })
+  fs.copyFileSync(from('../../packages/content/data/base-files.txt'), path.join(dir, 'base-files.txt'))
+  await build({
+    ...node,
+    entryPoints: [from('../play/src/server/directWorker.ts')],
+    outfile: path.join(dir, 'host.cjs'),
+    alias: {
+      '@frag16/content/node': from('../../packages/content/src/node.ts'),
+      '@frag16/protocol': from('../../packages/protocol/src/index.ts'),
+      zod: from('node_modules/zod')
+    },
+    legalComments: 'linked'
+  })
+}
 
 export async function buildApp(): Promise<void> {
   fs.rmSync(dist, { recursive: true, force: true })
   fs.mkdirSync(ui, { recursive: true })
   await Promise.all([
+    directHost(dist),
+    build({
+      ...node,
+      entryPoints: [from('src/main/desktop-listener.ts')],
+      outfile: path.join(dist, 'direct', 'listener.cjs')
+    }),
     build({ ...node, entryPoints: [from('src/main/main.ts')], outfile: path.join(dist, 'main.cjs') }),
     build({ ...node, entryPoints: [from('src/preload/preload.ts')], outfile: path.join(dist, 'preload.cjs') }),
     build({
@@ -47,6 +77,14 @@ export async function buildApp(): Promise<void> {
     }),
     festive('chrome140', path.join(ui, 'festive.js'))
   ])
+  // Ship the same standalone Node runtime used for this platform's build, with its licence.
+  const runtime = path.join(dist, 'direct')
+  const win = process.platform === 'win32'
+  fs.copyFileSync(process.execPath, path.join(runtime, win ? 'node.exe' : 'node'))
+  const license = path.resolve(path.dirname(process.execPath), win ? '.' : '..', 'LICENSE')
+  if (fs.existsSync(license)) fs.copyFileSync(license, path.join(runtime, 'NODE-LICENSE.txt'))
+  else if (process.env.CI)
+    throw Error('Use an official Node distribution with its LICENSE file to package the desktop listener.')
   fs.writeFileSync(path.join(ui, 'app.css'), stylesheet())
   for (const [source, target] of [
     ['src/renderer/index.html', 'ui/index.html'],
@@ -104,12 +142,13 @@ export async function buildWeb(): Promise<void> {
   fs.rmSync(out, { recursive: true, force: true })
   fs.mkdirSync(page, { recursive: true })
   await Promise.all([
+    directHost(out),
     build({
       ...common,
       platform: 'node',
       format: 'cjs',
       target: 'node24',
-      external: ['@resvg/resvg-js'],
+      external: ['@resvg/resvg-js', '@fails-components/*'],
       entryPoints: [from('src/web/main.ts')],
       outfile: path.join(out, 'web.cjs')
     }),

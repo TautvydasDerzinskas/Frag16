@@ -48,8 +48,8 @@ export const networkCvars = (listed: boolean): string[] => [
 
 /**
  * Joins from one address that may be loading at once (Xash3D FWGS's sv_connect_max_per_ip, 3 by default): none, as
- * an address names no one here. Every web player comes from one address, the host's play page bridge (127.0.0.1) or
- * frag16.com's web play relay, and a school or a household shares one too, so a limit turns real players away. Joins
+ * an address names no one here. Every web player comes from one address, the host's play page bridge (127.0.0.1),
+ * and a school or a household shares one too, so a limit turns real players away. Joins
  * that never finish still time out, and a server fills only to its slots.
  */
 export const JOINS_PER_ADDRESS = 0
@@ -65,7 +65,7 @@ export function writeConfig(root: string, { name, rules, listed }: Pick<Settings
       'sv_cheats 0',
       'sv_aim 0',
       // Server browsers' queries, per address: they stop a server being used to flood someone else with replies, and
-      // limit no player. frag16.com's web play asks a server at most once in 2 seconds.
+      // limit no player.
       'sv_query_rate_limit 4',
       'sv_connect_max_per_ip ' + JOINS_PER_ADDRESS,
       'mp_timelimit 0',
