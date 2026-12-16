@@ -11,6 +11,9 @@ export type SlotCount = {
   slots: number;
   /** The map it's on, where the page can tell: a try on a new map gets that map's files first. */
   map?: string;
+  /** The next map and its deadline, when Frag16 Server manages the rotation. */
+  next?: string;
+  until?: number;
 };
 
 /** How one try to join ended: in the server, or turned down again for a reason that passes (no slot, too busy). */

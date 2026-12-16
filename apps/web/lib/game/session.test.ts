@@ -267,6 +267,27 @@ describe("game files kept elsewhere", () => {
   });
 });
 
+describe("preparing a scheduled map change", () => {
+  it("writes the advertised next map's files before the server switches", async () => {
+    fake.answers = () => IN;
+    const stop = new AbortController();
+    const look = vi.fn(async () => ({
+      players: 1,
+      slots: 22,
+      map: "de_dust2",
+      next: "de_inferno",
+      until: Date.now() + 60_000,
+    }));
+
+    await joinServer({ ...options(), signal: stop.signal, look });
+    await vi.waitFor(() => expect(fake.files.has("/rodir/cstrike/maps/de_inferno.bsp")).toBe(true));
+
+    expect(look).toHaveBeenCalled();
+    expect(fake.downloaded).toContain("cstrike/maps/de_inferno.bsp");
+    stop.abort();
+  });
+});
+
 describe("the game's own HUD", () => {
   it("joins at the size of ours for the game picture, and keeps it so when the window changes size", async () => {
     fake.answers = () => IN;

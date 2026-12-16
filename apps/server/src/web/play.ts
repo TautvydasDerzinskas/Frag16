@@ -9,7 +9,16 @@ import type { Duplex } from 'node:stream'
 import type { Snapshot } from '../shared/types.ts'
 
 /** The server the play page joins, as it shows it. */
-export type PlayServer = { name: string; map: string; players: number; slots: number; amxx: boolean; port: number }
+export type PlayServer = {
+  name: string
+  map: string
+  players: number
+  slots: number
+  amxx: boolean
+  port: number
+  next?: string
+  until?: number
+}
 
 /** What Frag16 Server gives the play page's server side. */
 export type PlayContext = {
@@ -53,6 +62,8 @@ export function playServer({ state, settings }: Pick<Snapshot, 'state' | 'settin
     players: state.players ?? 0,
     slots: state.slots || settings.slots,
     amxx: state.amxxLoaded ?? false,
-    port: settings.port
+    port: settings.port,
+    ...(state.next ? { next: state.next } : {}),
+    ...(state.until ? { until: state.until } : {})
   }
 }

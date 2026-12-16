@@ -52,6 +52,8 @@ export type GameServerInfo = {
   id: string;
   name: string;
   map: string;
+  next?: string;
+  until?: number;
   players: number;
   slots: number;
   region: string | null;
@@ -249,6 +251,7 @@ export function GameScreen({
       map: server.map,
       transport: link,
       setup: ready,
+      look: (signal) => look.current?.(signal) ?? Promise.resolve(null),
       adminKey: adminKey(pageStorage(), server.id),
       store,
       builds,

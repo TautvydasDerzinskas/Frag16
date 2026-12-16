@@ -22,6 +22,24 @@ describe("the play page's start", () => {
     });
   });
 
+  it("keeps the scheduled next map and deadline for preloading", async () => {
+    const until = 1_800_000_000_000;
+    expect(await loadServer(answer(200, { ...server, next: "de_inferno", until }))).toEqual({
+      kind: "ready",
+      server: {
+        id: "server",
+        region: "Frag16 Server",
+        name: "My server",
+        map: "de_dust2",
+        players: 3,
+        slots: 12,
+        amxx: true,
+        next: "de_inferno",
+        until,
+      },
+    });
+  });
+
   it("says why there is nothing to join", async () => {
     expect(await loadServer(answer(503, { error: "The server isn't running." }))).toEqual({
       kind: "offline",
@@ -48,6 +66,13 @@ describe("the play page's start", () => {
     expect(await countPlayers(get, stop.signal)).toEqual({ players: 12, slots: 12, map: "de_dust2" });
     expect(asked).toEqual([{ cache: "no-store", signal: stop.signal }]);
     expect(await countPlayers(answer(503, { error: "The server isn't running." }), stop.signal)).toBeNull();
+  });
+
+  it("reads the next map and its deadline for preparing a rotation", async () => {
+    const until = 1_800_000_000_000;
+    expect(
+      await countPlayers(answer(200, { ...server, next: "de_inferno", until }), new AbortController().signal),
+    ).toEqual({ players: 3, slots: 12, map: "de_dust2", next: "de_inferno", until });
   });
 
   it("finds the bridge beside the page, over TLS when the page is", () => {

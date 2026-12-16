@@ -16,6 +16,11 @@ const PlayServer = z.object({
   map: z.string(),
   players: z.number().int().nonnegative(),
   slots: z.number().int().positive(),
+  next: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,32}$/)
+    .optional(),
+  until: z.number().int().positive().optional(),
   amxx: z.boolean(),
 });
 
@@ -39,7 +44,16 @@ export async function loadServer(get: (url: string) => Promise<Response>): Promi
   if (!parsed?.success)
     return { kind: "offline", message: `Frag16 Server couldn't say which server to join (${res.status}).` };
   // One Frag16 Server runs one server, and the browser keeps the admin secret per origin anyway.
-  return { kind: "ready", server: { id: SERVER_ID, region: "Frag16 Server", ...parsed.data } };
+  return {
+    kind: "ready",
+    server: {
+      id: SERVER_ID,
+      region: "Frag16 Server",
+      ...parsed.data,
+      ...(parsed.data.next ? { next: parsed.data.next } : {}),
+      ...(parsed.data.until ? { until: parsed.data.until } : {}),
+    },
+  };
 }
 
 /**
@@ -52,8 +66,8 @@ export async function countPlayers(
 ): Promise<SlotCount | null> {
   const load = await loadServer((url) => get(url, { cache: "no-store", signal }));
   if (load.kind === "offline") return null;
-  const { players, slots, map } = load.server;
-  return { players, slots, map };
+  const { players, slots, map, next, until } = load.server;
+  return { players, slots, map, ...(next ? { next } : {}), ...(until ? { until } : {}) };
 }
 
 /** The bridge's WebSocket address, beside the page: ws:// or wss:// as the page was loaded. */

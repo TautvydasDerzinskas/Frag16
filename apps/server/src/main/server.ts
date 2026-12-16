@@ -49,6 +49,10 @@ export type Run = {
   root?: string
   /** Where players' games download files from, as last set (sv_downloadurl). */
   downloadUrl?: string
+  /** The next map and deadline last sent to Frag16's map-change plugin. */
+  rotationConfig?: string
+  /** The map whose due signal was sent to Frag16's map-change plugin. */
+  rotationPending?: string
 }
 
 const pluginReady = new Map([
@@ -57,7 +61,8 @@ const pluginReady = new Map([
   ['[Frag16] War3FT ready', 'war3ft'],
   ['[Frag16] Zombie Plague 5.0.8 ready', 'zombie_plague'],
   ['[Frag16] CSDM ready', 'frag16_csdm'],
-  ['[Frag16] GunGame ready', 'frag16_gungame']
+  ['[Frag16] GunGame ready', 'frag16_gungame'],
+  ['[Frag16] Map change plugin ready', 'frag16_mapchange']
 ])
 
 export function schedule(
@@ -191,8 +196,13 @@ export class Server extends EventEmitter {
       ...(run.bots ? botCvars(bots) : [])
     ]
     for (const line of changes(cvars(run.settings), cvars(settings))) run.link?.send(line)
-    if (JSON.stringify(run.settings.pool) !== JSON.stringify(settings.pool) || run.settings.rotate !== settings.rotate)
+    const rotationChanged =
+      JSON.stringify(run.settings.pool) !== JSON.stringify(settings.pool) || run.settings.rotate !== settings.rotate
+    if (rotationChanged) {
       run.mapSince = Date.now()
+      run.rotationConfig = undefined
+      run.rotationPending = undefined
+    }
     run.settings = settings
   }
 
@@ -270,6 +280,8 @@ export class Server extends EventEmitter {
         }
         run.map = info.map
         run.mapSince = Date.now()
+        run.rotationConfig = undefined
+        run.rotationPending = undefined
       }
       const rotation = schedule(run.settings, info.map, run.mapSince ?? Date.now())
       const unconfirmed = [...pluginReady.values()].filter(
@@ -284,12 +296,40 @@ export class Server extends EventEmitter {
         ...rotation,
         ...(admin ? { adminsChanged: changedAt(admin) } : {})
       })
-      if (rotation.next && rotation.until && Date.now() >= rotation.until) {
+      const mapChangePluginReady = run.settings.amxx?.enabled && run.readyPlugins.has('frag16_mapchange')
+      if (rotation.next && rotation.until) {
+        if (mapChangePluginReady) {
+          try {
+            const config = `${rotation.next}:${Math.floor(rotation.until / 1000)}`
+            if (run.rotationConfig !== config) {
+              run.link?.send(`frag16_mapchange_set ${rotation.next} ${Math.floor(rotation.until / 1000)}`)
+              run.rotationConfig = config
+            }
+            if (Date.now() >= rotation.until && run.rotationPending !== rotation.next) {
+              run.link?.send(`frag16_mapchange_due ${rotation.next}`)
+              run.rotationPending = rotation.next
+              this.log(`The map rotation is due. Waiting for the final round before changing to ${rotation.next}.`)
+            }
+          } catch (e) {
+            this.log(e instanceof Error ? e.message : String(e), 'error')
+            run.mapSince = Date.now()
+          }
+        } else if (Date.now() >= rotation.until) {
+          this.log(`The final-round warning plugin isn't ready; changing to ${rotation.next} now.`)
+          try {
+            this.changeMap(rotation.next)
+          } catch (e) {
+            this.log(e instanceof Error ? e.message : String(e), 'error')
+            run.mapSince = Date.now()
+          }
+        }
+      } else if (mapChangePluginReady && run.rotationConfig !== '') {
         try {
-          this.changeMap(rotation.next)
+          run.link?.send('frag16_mapchange_clear')
+          run.rotationConfig = ''
+          run.rotationPending = undefined
         } catch (e) {
           this.log(e instanceof Error ? e.message : String(e), 'error')
-          run.mapSince = Date.now()
         }
       }
     } else if (Date.now() > (run.deadline ?? 0) && this.state.status !== 'No response') {

@@ -45,6 +45,8 @@ export type JoinOptions = {
   contentBase: string;
   map: string;
   transport: Transport;
+  /** Reads the server's current map and scheduled next map, where the page can. */
+  look?: (signal: AbortSignal) => Promise<SlotCount | null>;
   /**
    * Who joins and how the game is set up. Downloads start at once; the engine starts once this is known, since its
    * resolution is set as it starts. The play page joins on its setup window's Play, so this waits only for the spray.
@@ -202,12 +204,14 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   // A map change under way, and its check for a stall.
   let changing = false;
   let changeWatch: ReturnType<typeof setInterval> | undefined;
+  let mapPreloadTimer: ReturnType<typeof setInterval> | undefined;
   // A match ends once, for the first reason heard: a kick's line comes before the engine sends its disconnect.
   let ended = false;
   const end = (reason: string) => {
     if (ended || signal.aborted) return;
     ended = true;
     clearInterval(changeWatch);
+    clearInterval(mapPreloadTimer);
     opts.onEnd(reason);
   };
   const fail = (message: string) => {
@@ -347,6 +351,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   // change while waiting for a slot.
   const writes: Promise<void>[] = [];
   const written = new Map<string, string>();
+  const preparedMaps = new Set([opts.map]);
   await Promise.race([
     download(plan.items, {
       base,
@@ -458,6 +463,83 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     }
   };
 
+  const mapLoads = new Map<string, Promise<void>>();
+  let mapLoadQueue = Promise.resolve();
+  const loadMap = (map: string, abort: AbortSignal): Promise<void> => {
+    if (preparedMaps.has(map)) return Promise.resolve();
+    const active = mapLoads.get(map);
+    if (active) return active;
+
+    const task = mapLoadQueue.then(async () => {
+      if (preparedMaps.has(map)) return;
+      const next = planJoin(await manifestFor(map, abort), await store.hashes(), opts.builds);
+      const fs = engine.em!.FS;
+      await download(missingFiles(next.items, written), {
+        base,
+        store,
+        signal: abort,
+        onBytes: () => {},
+        onItem: (item, data) => {
+          if (item.target.kind !== "file") return;
+          writeGameFile(fs, item.target.path, data);
+          written.set(item.target.path, item.sha256);
+        },
+      });
+      preparedMaps.add(map);
+    });
+    mapLoadQueue = task.catch(() => {});
+    mapLoads.set(map, task);
+    task.then(
+      () => {
+        if (mapLoads.get(map) === task) mapLoads.delete(map);
+      },
+      () => {
+        if (mapLoads.get(map) === task) mapLoads.delete(map);
+      },
+    );
+    return task;
+  };
+
+  let checkingNextMap = false;
+  let lastPreloadWarning = "";
+  const preloadNextMap = async () => {
+    if (!opts.look || checkingNextMap || signal.aborted) return;
+    checkingNextMap = true;
+    let map: string | undefined;
+    try {
+      const state = await opts.look(signal);
+      map = state?.next;
+      if (!map || map === state?.map || !state?.until || preparedMaps.has(map)) {
+        lastPreloadWarning = "";
+        return;
+      }
+      await loadMap(map, signal);
+      lastPreloadWarning = "";
+    } catch (error) {
+      if (!signal.aborted) {
+        const warning = `${map ?? "next map"}: ${error instanceof Error ? error.message : String(error)}`;
+        if (warning !== lastPreloadWarning) console.warn(`[game] Couldn't prepare map files (${warning}).`);
+        lastPreloadWarning = warning;
+      }
+    } finally {
+      checkingNextMap = false;
+    }
+  };
+
+  const startMapPreload = () => {
+    if (!opts.look || mapPreloadTimer || signal.aborted) return;
+    void preloadNextMap();
+    mapPreloadTimer = setInterval(() => void preloadNextMap(), 2000);
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearInterval(mapPreloadTimer);
+        mapPreloadTimer = undefined;
+      },
+      { once: true },
+    );
+  };
+
   /** Follows a try the server let in to the match. */
   const inGame = async (current: Attempt): Promise<Engine> => {
     try {
@@ -470,6 +552,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     status.detail = "In game";
     emit();
     playing = true;
+    startMapPreload();
     return engine;
   };
 
@@ -496,24 +579,6 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
 
   // Turned down for now. The engine stays up, not connected, until the player keeps trying.
   let tries = 1;
-  let loadedMap = opts.map;
-  /** Puts the files of `map` the engine doesn't hold yet in place: the server changed map during the wait. */
-  const loadMap = async (map: string, abort: AbortSignal) => {
-    const next = planJoin(await manifestFor(map, abort), await store.hashes(), opts.builds);
-    const fs = engine.em!.FS;
-    await download(missingFiles(next.items, written), {
-      base,
-      store,
-      signal: abort,
-      onBytes: () => {},
-      onItem: (item, data) => {
-        if (item.target.kind !== "file") return;
-        writeGameFile(fs, item.target.path, data);
-        written.set(item.target.path, item.sha256);
-      },
-    });
-    loadedMap = map;
-  };
   throw new ServerFull(first, async ({ look, signal: stop, onWait, onJoining }) => {
     // Ends the wait on Stop waiting, and on any failure, so no try follows it.
     const quit = new AbortController();
@@ -529,7 +594,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
           signal: quit.signal,
           onStatus: onWait,
           tryJoin: async (abort, count) => {
-            if (count?.map && count.map !== loadedMap) await loadMap(count.map, abort);
+            if (count?.map && !preparedMaps.has(count.map)) await loadMap(count.map, abort);
             tries++;
             const answer = await knock([`connect ${address}`], abort);
             if (typeof answer === "string") return "refused";
