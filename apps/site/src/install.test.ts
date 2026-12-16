@@ -94,6 +94,13 @@ describe.skipIf(process.platform === "win32")("install.sh", () => {
     expect(stderr).toContain("FRAG16_PORT has to be a port number");
   });
 
+  it("rejects the shared services port before writing Compose", () => {
+    const { status, stderr } = install([], { FRAG16_PORT: "27023" });
+    expect(status).toBe(1);
+    expect(stderr).toContain("TCP 27023 is reserved");
+    expect(existsSync(join(root, "frag16"))).toBe(false);
+  });
+
   it("takes an empty FRAG16_PORT as unset: 8080", () => {
     const { status } = install([], { FRAG16_PORT: "" });
     expect(status).toBe(0);

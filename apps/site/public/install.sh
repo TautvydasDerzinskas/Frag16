@@ -30,6 +30,8 @@ main() {
   esac
   [ "$port" -le 65535 ] || fail "FRAG16_PORT has to be a port number from 1 to 65535, not '$port'."
 
+  [ "$port" != 27023 ] || fail "Choose another FRAG16_PORT. TCP 27023 is reserved for status and downloads."
+
   if docker container inspect frag16-server > /dev/null 2>&1; then
     fail "A container named frag16-server is already here. Update it instead: docker compose pull && docker compose up -d in its directory, or remove it first."
   fi
