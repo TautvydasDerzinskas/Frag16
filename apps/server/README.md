@@ -60,7 +60,7 @@ The version at the end of the status bar says whether this is the newest release
 Frag16 Server never updates itself.
 
 - **Desktop app:** **Updates** offers this system's installer from the newest release, opened in the browser. Quit the app, which stops the server, and install the new one over it: on macOS drag it into Applications (the first open needs right-click › **Open** again, as the app isn't notarized); on Windows run the installer; on Linux put the new AppImage in place of the old one and make it executable. The server's settings, engine and admins stay in the app's user data.
-- **Docker:** pull the new image and start the container again, `docker compose pull && docker compose up -d`. With `docker run`, pull `ghcr.io/tautvydasderzinskas/frag16-server`, remove the container and run it again with the same command. The `/data` volume keeps everything.
+- **Docker** — Before upgrading an older installation, replace the game TCP range with `27023:27023/tcp` and `27023:27023/udp`. Keep the game UDP and control page mappings. For public servers, forward both protocols on port 27023. Then run `docker compose pull && docker compose up -d`. With `docker run`, pull `ghcr.io/tautvydasderzinskas/frag16-server`, remove the container and run it again with the updated ports and the same `/data` volume.
 
 ## Game rules and bots
 

@@ -202,10 +202,15 @@ const sections = [
             couldn't check and still shows the notes it read before. It never updates itself.
           </p>
           <p>
-            <b>Docker:</b> run <code>docker compose pull &amp;&amp; docker compose up -d</code>. Settings, the engine and
+            <b>Upgrading an existing Docker installation?</b> If your Compose file publishes the game ports on TCP,
+            replace that TCP range with <code>27023:27023/tcp</code> and <code>27023:27023/udp</code>.
+            Keep the game UDP mappings and your control page mapping. For public servers, allow and forward
+            port 27023 on both protocols for listing, downloads and browser play.
+          </p>
+          <p>
+            Run <code>docker compose pull &amp;&amp; docker compose up -d</code>. Settings, the engine and
             the game data stay in the volume, and the servers that were running start again with the new container.
-            <code>latest</code> is always the newest release; each release is also tagged with its version and its minor
-            line, to stay on one.
+            Use <code>latest</code> for the newest release or pin a version or minor release line.
           </p>
           <p>
             <b>The desktop app:</b> quit it, then install the new release over it from the download in <b>Updates</b>, or
