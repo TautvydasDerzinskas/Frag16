@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MapName } from "@frag16/protocol";
+import { MapName, ReportedMode } from "@frag16/protocol";
 
 /** A server's address as the list gives it: an IPv4 address and its game port. */
 const ADDRESS = /^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d):(\d{1,5})$/;
@@ -25,4 +25,5 @@ export const PlayServer = z.object({
   slots: z.int().min(1).max(64),
   port: z.int().min(1024).max(65535),
   amxx: z.boolean(),
+  mode: ReportedMode.optional(),
 });

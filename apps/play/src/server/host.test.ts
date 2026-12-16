@@ -94,7 +94,7 @@ describe("the play page's server side", () => {
   it("says which server to join while it is online, and that it isn't otherwise", async () => {
     const base = await serve();
     expect((await fetch(`http://${base}server.json`)).status).toBe(503);
-    running = { name: "My server", map: "de_dust2", players: 1, slots: 12, amxx: true, port: 27015 };
+    running = { mode: "classic", name: "My server", map: "de_dust2", players: 1, slots: 12, amxx: true, port: 27015 };
     expect(await (await fetch(`http://${base}server.json`)).json()).toEqual(running);
   });
 

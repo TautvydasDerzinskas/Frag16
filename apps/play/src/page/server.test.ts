@@ -22,6 +22,10 @@ describe("the play page's start", () => {
     });
   });
 
+  it("passes the live game mode to the loading screen", async () => {
+    expect(await loadServer(answer(200, { ...server, mode: "war3" }))).toMatchObject({ server: { mode: "war3" } });
+  });
+
   it("says why there is nothing to join", async () => {
     expect(await loadServer(answer(503, { error: "The server isn't running." }))).toEqual({
       kind: "offline",

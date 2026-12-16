@@ -59,7 +59,7 @@ describe("a join, from the launcher to the game page", () => {
       address: "play.example.com:27016",
       profile: "p1",
       password: "hunter2",
-      listed: { name: "Listed", country: "LT" },
+      listed: { name: "Listed", country: "LT", mode: "zombie" as const },
     };
     expect(await prepareJoin(client, session, request, (p) => progress.push(p))).toBe(prepared);
     expect(progress).toEqual([{ done: 1, total: 2, files: 0, of: 1 }]);
@@ -70,7 +70,7 @@ describe("a join, from the launcher to the game page", () => {
       profile: "p1",
       password: "hunter2",
       listed: true,
-      server: { name: "Zombie night", map: "zm_pack", players: 5, slots: 24, region: "LT" },
+      server: { name: "Zombie night", map: "zm_pack", players: 5, slots: 24, region: "LT", mode: "zombie" },
     });
   });
 
@@ -80,9 +80,16 @@ describe("a join, from the launcher to the game page", () => {
     await prepareJoin(api(quiet).api, session, {
       address: "a",
       profile: "p1",
-      listed: { name: "Listed", country: null },
+      listed: { name: "Listed", country: null, mode: "unknown" },
     });
-    expect(readTicket(session)?.server).toEqual({ name: "Listed", map: "", players: 0, slots: 0, region: null });
+    expect(readTicket(session)?.server).toEqual({
+      name: "Listed",
+      map: "",
+      players: 0,
+      slots: 0,
+      region: null,
+      mode: "unknown",
+    });
     await prepareJoin(api(quiet).api, session, { address: "a", profile: "p1" });
     expect(readTicket(session)?.server.name).toBe("198.51.100.7:27016");
     expect(readTicket(session)?.listed).toBe(false);

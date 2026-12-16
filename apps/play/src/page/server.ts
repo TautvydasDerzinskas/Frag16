@@ -1,7 +1,7 @@
 // What the play page needs before it opens the game: the server it joins (server.json, from Frag16 Server), the
 // browser support for web play, and what the page kept in the browser before player profiles (profiles.ts makes the
 // first profile from it). Kept free of the DOM so it is unit tested.
-import { guestNick } from "@frag16/protocol";
+import { guestNick, ReportedMode } from "@frag16/protocol";
 import { z } from "zod";
 import type { GameServerInfo } from "@/components/game/GameScreen";
 import { adminKeyName } from "../../../web/lib/game/adminKey";
@@ -17,6 +17,7 @@ const PlayServer = z.object({
   players: z.number().int().nonnegative(),
   slots: z.number().int().positive(),
   amxx: z.boolean(),
+  mode: ReportedMode.optional(),
 });
 
 export type ServerLoad = { kind: "ready"; server: GameServerInfo } | { kind: "offline"; message: string };

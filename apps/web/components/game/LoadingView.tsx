@@ -4,8 +4,9 @@
 // the next map loads (lib/game/mapChange).
 import { mapKindLabel } from "@frag16/protocol/mapKind";
 import Link from "next/link";
-import { useState } from "react";
-import { megabytes, type Stage, stages, stageWeights } from "@/lib/game/content/plan";
+import { type CSSProperties, useState } from "react";
+import { loadingArt } from "@/lib/game/loadingArt";
+import { megabytes, progressPercent, type Stage, stages, stageWeights } from "@/lib/game/content/plan";
 import type { JoinStatus } from "@/lib/game/session";
 import type { GameServerInfo } from "./GameScreen";
 import css from "./GameScreen.module.scss";
@@ -80,6 +81,7 @@ export function MapBackdrop({ map, pictures }: { map: string; pictures?: string 
 }
 
 export function LoadingView({ server, status, name, map, leave, pictures }: Props) {
+  const art = loadingArt(server.mode, pictures);
   const changing = leave.kind === "leave";
   const tip = changing ? "Changing map" : tips[(map ?? server.map).length % tips.length];
   const current = status.stage === "playing" ? "connect" : status.stage;
@@ -89,32 +91,73 @@ export function LoadingView({ server, status, name, map, leave, pictures }: Prop
       : status.detail;
   return (
     <div
-      className={css.loading}
+      className={art ? `${css.loading} ${css.illustrated}` : css.loading}
+      data-mode={art?.mode}
+      style={
+        art ? ({ "--scene": `url("${art.image}")`, "--crest": `url("${art.frame}")` } as CSSProperties) : undefined
+      }
       role="status"
       aria-live="polite"
       aria-label={changing ? `Changing map on ${server.name}` : `Joining ${server.name}`}
     >
-      {map && <MapArt key={map} map={map} pictures={pictures} />}
-      <div className={css.bigmap}>
-        {/* Until a map change says which map is next, an empty line keeps the place of its name. */}
-        <b>{map ?? "\u00a0"}</b>
-        {map && <MapKind map={map} />}
-        <span>{tip}</span>
-      </div>
+      {art ? (
+        <>
+          <div className={css.scene} />
+          <div className={css.crest} role="img" aria-label={art.name} />
+          <div className={css.destination}>
+            {map && backdropOf(map, pictures) && (
+              <div className={css.tile}>
+                <MapArt key={map} map={map} pictures={pictures} />
+              </div>
+            )}
+            <div className={css.description}>
+              <strong>{changing ? "Changing map" : "Joining server"}</strong>
+              <b>{map || server.name}</b>
+              <span>
+                {[
+                  map && server.name,
+                  server.region,
+                  server.slots ? `${server.players} of ${server.slots} players` : null,
+                ]
+                  .filter(Boolean)
+                  .join("  /  ")}
+              </span>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          {map && <MapArt key={map} map={map} pictures={pictures} />}
+          <div className={css.bigmap}>
+            {/* Until a map change says which map is next, an empty line keeps the place of its name. */}
+            <b>{map ?? "\u00a0"}</b>
+            {map && <MapKind map={map} />}
+            <span>{tip}</span>
+          </div>
+        </>
+      )}
       <div className={css.strip}>
-        <div className={css.srv}>
-          <b>{server.name}</b>
-          <small>
-            {[
-              server.region,
-              server.slots ? `${server.players}/${server.slots} players` : null,
-              server.amxx ? "AMX Mod X" : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </small>
-        </div>
-        <div>
+        {!art && (
+          <div className={css.srv}>
+            <b>{server.name}</b>
+            <small>
+              {[
+                server.region,
+                server.slots ? `${server.players}/${server.slots} players` : null,
+                server.amxx ? "AMX Mod X" : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </small>
+          </div>
+        )}
+        <div className={css.progress}>
+          {art && (
+            <div className={css.transfer}>
+              <span>{detail}</span>
+              <b>{progressPercent(status.progress)}%</b>
+            </div>
+          )}
           <div
             className={css.segs}
             style={{ gridTemplateColumns: stages.map((s) => `${stageWeights[s]}fr`).join(" ") }}
@@ -138,10 +181,10 @@ export function LoadingView({ server, status, name, map, leave, pictures }: Prop
               </span>
             ))}
           </div>
-          <div className={css.detail}>{detail}</div>
+          {!art && <div className={css.detail}>{detail}</div>}
         </div>
         <div className={css.who}>
-          <small>{changing ? "Playing as" : "You join as"}</small>
+          <small>{changing ? "Playing as" : art ? "Joining as" : "You join as"}</small>
           <b>{name}</b>
           {leave.kind === "leave" ? (
             <button type="button" className="btn" onClick={leave.onLeave}>

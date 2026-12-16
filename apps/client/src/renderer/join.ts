@@ -2,6 +2,7 @@
 // server, where its content is, who's playing and what the list said about the server. The engine starts once a page,
 // so each join is a page of its own; a reload of that page joins again from the same ticket. A match that ends on its
 // own leaves why for the launcher, as the play page does for its list (apps/play back.ts).
+import { ListedMode } from "@frag16/protocol";
 import { z } from "zod";
 import type { ClientApi, Prepared, SyncProgress } from "../shared/api";
 
@@ -22,6 +23,7 @@ const Ticket = z.object({
     map: z.string().max(100),
     players: z.number().int().min(0),
     slots: z.number().int().min(0),
+    mode: ListedMode.optional(),
     region: z.string().max(100).nullable(),
   }),
 });
@@ -95,8 +97,8 @@ export type JoinRequest = {
   address: string;
   profile: string;
   password?: string;
-  /** What frag16.com's list says about the server, when it's listed: its name and country. */
-  listed?: { name: string; country: string | null };
+  /** What frag16.com's list says about the server, when it's listed: its name, mode and country. */
+  listed?: { name: string; country: string | null; mode: ListedMode };
 };
 
 /**
@@ -124,6 +126,7 @@ export async function prepareJoin(
         map: probe?.map ?? "",
         players: probe?.players ?? 0,
         slots: probe?.slots ?? 0,
+        mode: request.listed?.mode,
         region: request.listed?.country ?? null,
       },
     });

@@ -1,0 +1,242 @@
+// Frozen Alliance and Last Stand. Keep the map thumbnail and transfer controls clear of the faces.
+@use "@frag16/theme/scss" as theme;
+
+.loading.illustrated {
+  --ink: #030d19;
+  --glow: #99e5ff;
+  --fill: linear-gradient(#defbff, #78dfff 55%, #2ca8df);
+  --edge: max(4.5vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: clamp(14px, 5vh, 68px);
+  padding: 0 var(--edge) max(5vh, env(safe-area-inset-bottom));
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--ink);
+  color: #f9fbff;
+  font: clamp(12px, 1.02vw, 20px)/1.35 var(--ui);
+  text-shadow: 0 2px 4px #000;
+
+  &[data-mode="zombie"] {
+    --ink: #090f0b;
+    --glow: #cef853;
+    --fill: repeating-linear-gradient(-55deg, #ddff86 0 5px, #accd37 5px 9px);
+    .crest {
+      background-size: 192%;
+      aspect-ratio: 2.93;
+    }
+    .description strong::before {
+      content: "///";
+    }
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(0deg, var(--ink), color-mix(in srgb, var(--ink) 82%, transparent) 14%, transparent 43%),
+      radial-gradient(ellipse at 2% 83%, #000a, transparent 46%),
+      var(--scene) center 36%/cover;
+  }
+
+  .crest {
+    position: absolute;
+    inset: 3.5% auto auto 2.5%;
+    width: min(28vw, 55vh);
+    aspect-ratio: 2.53;
+    background: var(--crest) center top / 181% auto no-repeat;
+    filter: drop-shadow(0 0.4em 0.5em #000b);
+    mask-image: linear-gradient(90deg, transparent, black 8% 92%, transparent);
+  }
+
+  .destination {
+    display: flex;
+    align-items: center;
+    gap: 1.6em;
+  }
+
+  .tile {
+    position: relative;
+    flex: none;
+    width: min(12vw, 24vh);
+    aspect-ratio: 1.6;
+    border: 1px solid var(--glow);
+    box-shadow:
+      0 0 0 4px #060e15ab,
+      0 0.6em 1.5em #0007;
+    .scrim {
+      display: none;
+    }
+  }
+
+  .description {
+    display: grid;
+    min-width: 0;
+    gap: 0.12em;
+    strong {
+      color: var(--glow);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-size: 0.92em;
+      &::before {
+        content: "◆";
+        margin-right: 0.55em;
+      }
+    }
+    b {
+      font: bold clamp(22px, 3.7vw, 86px)/1.12 var(--mono);
+      letter-spacing: -0.05em;
+    }
+    b,
+    span {
+      @include theme.ellipsis;
+    }
+  }
+
+  .strip {
+    position: static;
+    background: none;
+    padding: 0;
+    min-height: 0;
+    border: 0;
+    grid-template-columns: minmax(0, 3fr) minmax(15em, 1fr);
+    gap: 2em;
+  }
+
+  .progress {
+    min-width: 0;
+  }
+  .transfer {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5em;
+    margin-bottom: 0.65em;
+    span {
+      @include theme.ellipsis;
+    }
+    b {
+      color: var(--glow);
+      font-family: var(--mono);
+    }
+  }
+  .segs :global(.bar) {
+    background: #ffffff19;
+    border: 1px solid #ffffff21;
+    height: 0.7em;
+    i {
+      background: var(--fill);
+      box-shadow: 0 0 1em color-mix(in srgb, var(--glow) 50%, transparent);
+    }
+  }
+  .seglab {
+    color: #e6eaef;
+    font-size: 0.94em;
+  }
+  .on {
+    color: var(--glow);
+  }
+
+  .who {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 1em;
+    text-align: end;
+    small {
+      align-self: end;
+      color: #e6eaef;
+      font-size: 0.91em;
+    }
+    b {
+      font-size: 1.2em;
+      align-self: start;
+    }
+    :global(.btn) {
+      grid-area: 1/2/3/3;
+      background: var(--ink);
+      color: white;
+      border: 1px solid color-mix(in srgb, var(--glow) 56%, transparent);
+      padding: 0.8em 1.5em;
+      font-size: inherit;
+      &:hover,
+      &:focus-visible {
+        background: var(--glow);
+        color: var(--ink);
+      }
+    }
+  }
+
+  @media (max-aspect-ratio: 5/4) {
+    gap: 3vh;
+    padding-bottom: max(2.5vh, env(safe-area-inset-bottom));
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      background:
+        linear-gradient(transparent 25%, var(--ink) 85%),
+        var(--scene) center/cover;
+      filter: blur(4vw);
+      opacity: 0.42;
+    }
+    .scene {
+      inset: max(12%, 35vh - 36vw) 0 auto;
+      height: min(55vh, 82vw);
+      background-position: 72% center;
+      mask-image: linear-gradient(transparent, black 13% 79%, transparent);
+    }
+    .crest {
+      width: min(58vw, 28vh);
+      left: 50%;
+      top: 2%;
+      transform: translateX(-50%);
+    }
+    .destination {
+      gap: 1em;
+    }
+    .tile {
+      width: 20vw;
+    }
+    .description b {
+      font-size: min(7.7vw, 5.6vh);
+    }
+    .description span {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .strip {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.5vh;
+    }
+    .who {
+      text-align: start;
+    }
+  }
+
+  @media (max-width: 700px) {
+    font-size: 11px;
+    .segs,
+    .seglab {
+      grid-template-columns: 1fr 1.65fr 1fr 1fr !important;
+    }
+  }
+
+  @media (max-height: 480px) and (min-aspect-ratio: 5/4) {
+    font-size: 10px;
+    .strip {
+      gap: 1em;
+    }
+    .tile {
+      width: 11vw;
+    }
+    .who :global(.btn) {
+      padding: 0.7em 1em;
+    }
+  }
+}
