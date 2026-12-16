@@ -34,7 +34,7 @@ export function pageBundle(outfile: string): BuildOptions {
     bundle: true,
     format: "esm",
     platform: "browser",
-    loader: { ".svg": "file" },
+    loader: { ".svg": "file", ".webp": "file" },
     target: ["chrome120", "firefox120", "safari17"],
     minify: true,
     sourcemap: true,

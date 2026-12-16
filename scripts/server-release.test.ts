@@ -28,6 +28,7 @@ describe("Frag16 Server's releases", () => {
   it("counts commits to Frag16 Server, the play page it serves and what that builds from, its packages and the licence", () => {
     // The play page's loading screen shows the stock maps' pictures, which the image copies from the site's folder.
     expect(ships(files.pictures!)).toBe(true);
+    expect(ships(["apps/site/src/assets/shots/game/classic-bomb-planted.webp"])).toBe(true);
     expect(ships(files.server!)).toBe(true);
     expect(ships(files.client!)).toBe(true);
     expect(ships(files.play!)).toBe(true);

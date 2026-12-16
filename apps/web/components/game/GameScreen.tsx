@@ -527,7 +527,14 @@ export function GameScreen({
         />
       )}
       {phase.kind === "loading" && !ready && setup && !setup.profile && (
-        <PlayStart server={server} book={setup.book} contentBase={logoSource} exitHref={exit.href} onPlay={onPlay} />
+        <PlayStart
+          server={server}
+          pictures={pictures}
+          book={setup.book}
+          contentBase={logoSource}
+          exitHref={exit.href}
+          onPlay={onPlay}
+        />
       )}
       {phase.kind === "playing" && paused && (
         <GameMenu

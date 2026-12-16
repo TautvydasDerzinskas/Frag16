@@ -71,7 +71,9 @@ function Resolution({ resolution }: { resolution: Resolution }) {
 
 const NONE: ReadonlySet<keyof Graphics> = new Set();
 
-export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChange: (setup: PlaySetup) => void }) {
+type Props = { setup: PlaySetup; onChange: (setup: PlaySetup) => void };
+
+export function GraphicsSettings({ setup, onChange }: Props) {
   // The rows a preset just changed, lit for a moment.
   const [flash, setFlash] = useState(NONE);
   const timer = useRef(0);
@@ -118,7 +120,6 @@ export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChan
         ))}
       </div>
       <div className={css.settings}>
-        <div className={css.group}>Display</div>
         <Setting
           label="Resolution"
           cost="GPU"
@@ -172,65 +173,69 @@ export function GraphicsSettings({ setup, onChange }: { setup: PlaySetup; onChan
             show={showBrightness}
           />
         </Setting>
-        <div className={css.group}>Effects</div>
-        <Setting
-          label="Muzzle-flash lighting"
-          hint="Shots and blasts light up the walls. Always on in Zombie Plague, for its flares"
-          cost="CPU"
-          changed={lit("dynamicLights")}
-        >
-          <Switch label="Muzzle-flash lighting" on={g.dynamicLights} onChange={(v) => set("dynamicLights", v)} />
-        </Setting>
-        <Setting label="Player shadows" cost="CPU" changed={lit("shadows")}>
-          <Switch label="Player shadows" on={g.shadows} onChange={(v) => set("shadows", v)} />
-        </Setting>
-        <Setting
-          label="One model per team"
-          hint="Every terrorist and every counter-terrorist looks the same. Zombie Plague and Warcraft 3 servers turn it off"
-          cost="GPU"
-          changed={lit("minModels")}
-        >
-          <Switch label="One model per team" on={g.minModels} onChange={(v) => set("minModels", v)} />
-        </Setting>
-        <Setting label="Bullet impact sparks and dust" cost="CPU" changed={lit("impacts")}>
-          <Switch label="Bullet impact sparks and dust" on={g.impacts} onChange={(v) => set("impacts", v)} />
-        </Setting>
-        <Setting label="Gun smoke" cost="CPU" changed={lit("smoke")}>
-          <Switch label="Gun smoke" on={g.smoke} onChange={(v) => set("smoke", v)} />
-        </Setting>
-        <Setting label="Rain and snow" hint="On maps that have weather" cost="CPU" changed={lit("weather")}>
-          <Switch label="Rain and snow" on={g.weather} onChange={(v) => set("weather", v)} />
-        </Setting>
-        <Setting
-          label="Blood"
-          hint="Server's follows the server. With Off you're sent none, so none is drawn"
-          cost="CPU"
-          changed={lit("blood")}
-        >
-          <Pick label="Blood" options={options(BLOOD, BLOOD_NAMES)} value={g.blood} onChange={(v) => set("blood", v)} />
-        </Setting>
-        <Setting
-          label="Bullet holes and blood"
-          hint="None also hides the marks the map has painted on"
-          cost="GPU"
-          changed={lit("decals")}
-        >
-          <Pick
-            label="Bullet holes and blood"
-            options={options(DECALS, DECAL_NAMES)}
-            value={g.decals}
-            onChange={(v) => set("decals", v)}
-          />
-        </Setting>
-        <Setting label="Bodies stay" cost="GPU" changed={lit("bodies")}>
-          <Pick
-            label="Bodies stay"
-            options={options(BODIES, BODY_NAMES)}
-            value={g.bodies}
-            onChange={(v) => set("bodies", v)}
-          />
-        </Setting>
       </div>
     </>
+  );
+}
+
+export function PresetLink({ profile, onDisplay }: { profile: Profile; onDisplay: () => void }) {
+  return (
+    <button className="btn" type="button" onClick={onDisplay}>
+      {PROFILE_TEXT[profile].name} preset ›
+    </button>
+  );
+}
+
+export function EffectsSettings({ setup, onChange }: Props) {
+  const g = setup.graphics;
+  const set = <K extends keyof Graphics>(key: K, value: Graphics[K]) => onChange(withSetting(setup, key, value));
+  return (
+    <div className={css.settings}>
+      <Setting
+        label="Muzzle-flash lighting"
+        hint="Shots and blasts light up the walls. Always on in Zombie Plague, for its flares"
+        cost="CPU"
+      >
+        <Switch label="Muzzle-flash lighting" on={g.dynamicLights} onChange={(v) => set("dynamicLights", v)} />
+      </Setting>
+      <Setting label="Player shadows" cost="CPU">
+        <Switch label="Player shadows" on={g.shadows} onChange={(v) => set("shadows", v)} />
+      </Setting>
+      <Setting
+        label="One model per team"
+        hint="Every terrorist and every counter-terrorist looks the same. Zombie Plague and Warcraft 3 servers turn it off"
+        cost="GPU"
+      >
+        <Switch label="One model per team" on={g.minModels} onChange={(v) => set("minModels", v)} />
+      </Setting>
+      <Setting label="Bullet impact sparks and dust" cost="CPU">
+        <Switch label="Bullet impact sparks and dust" on={g.impacts} onChange={(v) => set("impacts", v)} />
+      </Setting>
+      <Setting label="Gun smoke" cost="CPU">
+        <Switch label="Gun smoke" on={g.smoke} onChange={(v) => set("smoke", v)} />
+      </Setting>
+      <Setting label="Rain and snow" hint="On maps that have weather" cost="CPU">
+        <Switch label="Rain and snow" on={g.weather} onChange={(v) => set("weather", v)} />
+      </Setting>
+      <Setting label="Blood" hint="Server's follows the server. With Off you're sent none, so none is drawn" cost="CPU">
+        <Pick label="Blood" options={options(BLOOD, BLOOD_NAMES)} value={g.blood} onChange={(v) => set("blood", v)} />
+      </Setting>
+      <Setting label="Bullet holes and blood" hint="None also hides the marks the map has painted on" cost="GPU">
+        <Pick
+          label="Bullet holes and blood"
+          options={options(DECALS, DECAL_NAMES)}
+          value={g.decals}
+          onChange={(v) => set("decals", v)}
+        />
+      </Setting>
+      <Setting label="Bodies stay" cost="GPU">
+        <Pick
+          label="Bodies stay"
+          options={options(BODIES, BODY_NAMES)}
+          value={g.bodies}
+          onChange={(v) => set("bodies", v)}
+        />
+      </Setting>
+    </div>
   );
 }

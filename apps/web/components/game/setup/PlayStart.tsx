@@ -3,14 +3,15 @@
 // Who's playing, then the setup (design/play-profiles.html, flow B), over the play page before anything loads. The
 // player profiles come from the book the page gives (lib/game/setup/profileBook). With several profiles, a tab that
 // hasn't chosen asks who's playing first; then comes the setup window for that profile, with Switch to go back and
-// its avatar to edit it. The profile editor opens over either. Play keeps what was chosen in the profile, and joins
+// Edit avatar in Profile. The full editor opens from the picker. Play keeps the choices in the profile and joins
 // with the profile's name, admin secret and password.
 import type { LogoSource } from "@/lib/game/setup/join";
 import { type SetStateAction, useEffect, useRef, useState } from "react";
 import type { JoinAdmin } from "@/lib/game/session";
 import type { ProfileBook } from "@/lib/game/setup/profileBook";
 import { draftPassword, editDraft, newDraft, type ProfileDraft, sentInClear } from "@/lib/game/setup/profileDraft";
-import { joinPassword, nameTaken } from "@/lib/game/setup/profiles";
+import { playPassword, type PlayPassword } from "@/lib/game/setup/playPassword";
+import { nameTaken, NO_PASSWORD } from "@/lib/game/setup/profiles";
 import { tabProfile } from "@/lib/game/setup/profileStore";
 import { nameProblem, type PlaySetup } from "@/lib/game/setup/setup";
 import type { GameServerInfo } from "../GameScreen";
@@ -20,6 +21,7 @@ import { ProfilePicker } from "./ProfilePicker";
 
 type Props = {
   server: GameServerInfo;
+  pictures?: string;
   book: ProfileBook;
   contentBase: LogoSource;
   exitHref: string;
@@ -28,7 +30,7 @@ type Props = {
 };
 
 /** The profile in the setup window, with what the window has changed so far. */
-type Playing = { id: string; setup: PlaySetup; picture: string | null };
+type Playing = { id: string; password?: PlayPassword; setup: PlaySetup; picture: string | null };
 /** The editor, for a profile (or a new one, without an ID), and what it opened with. */
 type Editing = { id: string | undefined; draft: ProfileDraft };
 
@@ -39,12 +41,13 @@ function opened(book: ProfileBook, id: string): Playing | undefined {
   return open && { id, setup: open.setup, picture: open.picture };
 }
 
-export function PlayStart({ server, book, contentBase, exitHref, onPlay }: Props) {
+export function PlayStart({ server, pictures, book, contentBase, exitHref, onPlay }: Props) {
   const [profiles, setProfiles] = useState(() => book.list());
   const [playing, setPlaying] = useState<Playing | undefined>(() => {
     const { profile, chosen } = book.tab();
     return profile && (chosen || book.list().length === 1) ? opened(book, profile.id) : undefined;
   });
+  const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<Editing | undefined>(undefined);
   // What had focus when the editor opened, for when it closes.
   const opener = useRef<HTMLElement | null>(null);
@@ -65,40 +68,49 @@ export function PlayStart({ server, book, contentBase, exitHref, onPlay }: Props
   const refresh = () => setProfiles(book.list());
   const profile = playing && profiles.find((p) => p.id === playing.id);
 
+  const admin = playPassword(profile?.password ?? NO_PASSWORD, playing?.password);
+
   const pick = (id: string) => {
     book.choose(id);
     setPlaying(opened(book, id));
   };
   /** Keeps what the window changed, with the name only if it can be used. */
-  const keep = (p: Playing) => {
+  const keep = (p: Playing, used?: number) => {
     const kept = profiles.find((q) => q.id === p.id)?.setup.name ?? p.setup.name;
     const name = nameProblem(p.setup.name) === undefined ? p.setup.name.trim() : kept;
-    book.save(p.id, { setup: { ...p.setup, name } }, p.picture);
+    const saved = book.save(
+      p.id,
+      {
+        setup: { ...p.setup, name },
+        ...(admin.keep && { password: admin.keep }),
+        ...(used !== undefined && { used }),
+      },
+      p.picture,
+    );
+    // Never silently keep an old password after the player cleared or replaced it.
+    const passwordFailed = !saved && admin.keep !== undefined;
+    setFailed(passwordFailed);
+    return !passwordFailed;
   };
   const switchProfile = () => {
-    if (playing) keep(playing);
+    if (playing && !keep(playing)) return;
     refresh();
     setPlaying(undefined);
   };
-  const play = (password: string | undefined) => {
-    if (!playing || !profile) return;
+  const play = () => {
+    if (!playing || !profile || admin.problem || !keep(playing, Date.now())) return;
     const setup = { ...playing.setup, name: playing.setup.name.trim() };
-    // The picture is kept even while a logo is chosen, for choosing it again next time.
-    book.save(playing.id, { setup, used: Date.now() }, playing.picture);
     book.choose(playing.id);
-    onPlay(
-      setup,
-      playing.picture,
-      { key: book.adminKey(playing.id), password: joinPassword(profile, password) },
-      playing.id,
-    );
+    onPlay(setup, playing.picture, { key: book.adminKey(playing.id), password: admin.send }, playing.id);
   };
 
   const openEditor = (id: string | undefined) => {
     const edited = id === undefined ? undefined : profiles.find((p) => p.id === id);
     if (id !== undefined && !edited) return;
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setEditing({ id, draft: edited ? editDraft(edited) : newDraft(profiles) });
+    const draft = edited ? editDraft(edited) : newDraft(profiles);
+    if (playing && playing.id === id) draft.name = playing.setup.name;
+    setEditing({ id, draft });
   };
   const closeEditor = () => {
     setEditing(undefined);
@@ -136,9 +148,9 @@ export function PlayStart({ server, book, contentBase, exitHref, onPlay }: Props
     const here = playing?.id === id ? playing : undefined;
     const kept = profiles.find((p) => p.id === id);
     if (!kept) return STORAGE_FULL;
-    const setup = { ...(here?.setup ?? kept.setup), name };
-    if (!book.save(id, { avatar: draft.avatar, password, setup }, here?.picture)) return STORAGE_FULL;
-    if (here) setPlaying({ ...here, setup });
+    // The active profile edits only its avatar here. Name and password are drafts in the join window.
+    const change = here ? { avatar: draft.avatar } : { avatar: draft.avatar, password, setup: { ...kept.setup, name } };
+    if (!book.save(id, change)) return STORAGE_FULL;
     refresh();
     closeEditor();
     return undefined;
@@ -168,6 +180,17 @@ export function PlayStart({ server, book, contentBase, exitHref, onPlay }: Props
         <PlaySetupWindow
           key={profile.id}
           server={server}
+          pictures={pictures}
+          admin={{
+            ...admin.field,
+            problem: admin.problem,
+            inClear,
+            onChange: (password) => {
+              setFailed(false);
+              setPlaying((p) => p && { ...p, password });
+            },
+          }}
+          failure={failed ? STORAGE_FULL : undefined}
           profile={profile}
           setup={playing.setup}
           onSetup={setSetup}
@@ -194,6 +217,7 @@ export function PlayStart({ server, book, contentBase, exitHref, onPlay }: Props
       {editing && (editing.id === undefined || edited) && (
         <ProfileEditor
           editing={edited}
+          avatarOnly={!!edited && playing?.id === edited.id}
           initial={editing.draft}
           profiles={profiles}
           copyFrom={copyFrom}

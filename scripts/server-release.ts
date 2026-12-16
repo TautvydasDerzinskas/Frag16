@@ -23,6 +23,7 @@ export const SHIPPED = [
   "apps/web/components/Icons.tsx",
   "apps/web/app/globals.scss",
   "apps/site/public/maps/",
+  "apps/site/src/assets/shots/game/classic-bomb-planted.webp",
   "packages/content/",
   "packages/protocol/",
   "packages/theme/",

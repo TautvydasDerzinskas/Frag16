@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Before you play · Frag16 design options</title>
+<link rel="icon" href="../apps/site/public/favicon.svg">
+<style>
+/* Standalone design study. Retro Panel tokens and an optional daylight preview. */
+:root {
+  --bg:#3e4637; --panel:#4c5844; --panel-2:#56624e; --row:#46503f; --hover:#52604a;
+  --hi:#8c9a80; --lo:#292e24; --inner:#6b7a60; --text:#e2e8db; --bright:#fff; --sub:#cbd3c1;
+  --gold:#c4b550; --accent:#ecdd78; --ink:#1e2119; --active:#65663b; --error:#ffcca7;
+  --ui:Tahoma,Verdana,"DejaVu Sans",sans-serif; --title:Verdana,Tahoma,sans-serif;
+  --mono:"Courier New",monospace; --map:url("../apps/site/public/maps/de_dust2.backdrop.jpg");
+  color-scheme:dark;
+}
+.light {
+  --bg:#e0e5d7; --panel:#f2f4ea; --panel-2:#e6eadc; --row:#ebeee4; --hover:#d9dfcf;
+  --hi:white; --lo:#94a184; --inner:#c3ccb7; --text:#2e3925; --bright:#191f14; --sub:#4c5a43;
+  --accent:#695604; --active:#f2e7a5; --error:#922804; color-scheme:light;
+}
+* {box-sizing:border-box;min-width:0}
+body {margin:0;background:#171c15;color:#e2e8db;font:13px/1.4 var(--ui)}
+h1,h2,p {margin:0}
+button,input,select {font:inherit;color:inherit;border:0;border-radius:0;background:none;margin:0;padding:0}
+button,select,input[type=range],input[type=checkbox] {cursor:pointer}
+button {display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:disabled {opacity:.55;cursor:default}
+:focus-visible {outline:2px solid var(--accent);outline-offset:2px;z-index:2}
+svg,img {flex:none;display:block}
+.icon {width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ellipsis {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.toolbar,.tools,.brand,.choices,.caption {display:flex;align-items:center}
+.toolbar {justify-content:space-between;gap:16px;min-height:74px;padding:12px clamp(16px,3vw,48px);background:#20261d;border-bottom:1px solid #49513e}
+.brand {gap:11px;font:bold 15px var(--title)}
+.brand img {width:34px}
+.brand small,.caption b {display:block;color:#ccbd62;font:bold 10px var(--ui);letter-spacing:.13em;text-transform:uppercase}
+.brand small {margin-bottom:3px}
+.tools,.choices {gap:4px}
+.toolbar button {min-height:38px;padding:0 12px;color:#c5cfbc;border:1px solid transparent;font-weight:bold}
+.toolbar button:hover {background:#323a2d}
+.toolbar button[aria-pressed=true] {color:white;background:#3c4534;border-color:#637058}
+.choices i {font:bold 12px var(--title);color:#c4b550}
+.choices [aria-pressed=true] i {background:#c4b550;color:#1e2119}
+.choices i {width:20px;line-height:20px}
+.tools button {padding:0 10px}
+.tools button:last-child {margin-left:8px}
+.stage {position:relative;isolation:isolate;display:grid;place-items:center;min-height:calc(100dvh - 146px);padding:24px 12px}
+.stage::before {content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(#0b100710 0 1px,transparent 1px 3px),radial-gradient(ellipse,#151b108c,#0b0f09d9),var(--map) center/cover}
+.caption {justify-content:center;gap:18px;min-height:72px;border-top:1px solid #414a38;padding:12px 20px;color:#c7cfbe}
+.caption b {flex:none;font-size:11px}
+.caption span {max-width:76ch}
+@media (max-width:980px) {
+  .toolbar {flex-wrap:wrap;gap:8px;padding:10px 12px}
+  .choices {order:3;width:100%;justify-content:center}
+  .stage {min-height:calc(100dvh - 185px);padding-block:16px}
+}
+@media (max-width:600px) {
+  .brand {font-size:13px;gap:6px}
+  .brand img {width:28px}
+  .brand small {font-size:9px}
+  .choices button {font-size:12px;flex:auto;padding:0 3px;gap:4px}
+  .tools button:not(:last-child) {display:none}
+  .tools button:last-child {margin:0}
+  .caption {display:block;font-size:12px;padding:12px 16px}
+  .caption b {margin-bottom:4px}
+  .stage {padding:8px}
+}
+
+/* Fixed window chrome, section navigation and one independent scrolling pane. */
+#frame {container:preview / inline-size;width:min(100%,804px);color:var(--text);font:13px/1.35 var(--ui)}
+#frame.phone {width:min(100%,390px)}
+.window,.popup {background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:4px 4px #090e084d,0 24px 70px #080c0655}
+.window {display:flex;flex-direction:column;height:clamp(470px,calc(100dvh - 196px),562px)}
+.bar,.bottom,.row,.head,.inline,.person,.namebox,.join,.profileBar,.subtabs,.shortcuts,.slide {display:flex;align-items:center}
+.bar {gap:9px;background:var(--gold);color:var(--ink);height:34px;flex:none;padding:0 6px 0 10px}
+.bar strong {white-space:nowrap}
+.bar img {width:20px}
+.bar small {margin-left:6px;font-size:12px;opacity:.82}
+.close {margin-left:auto;background:#ffffff42;width:23px;height:22px;border:1px solid;border-color:#fff8 #0006 #0006 #fff8;flex:none}
+.close:hover {background:#ffffff87}
+.close:focus-visible,.primary:focus-visible {outline-color:var(--ink);outline-offset:-4px}
+.close svg {width:15px}
+.middle {display:flex;flex:1;min-height:0}
+.rail {background:var(--bg);width:208px;flex:none;display:flex;flex-direction:column;gap:14px;padding:14px 11px;border-right:1px solid var(--lo);overflow:auto}
+nav {display:grid;gap:3px}
+nav button {padding:0 12px;text-align:left;justify-content:flex-start;gap:12px;min-height:42px;border-left:3px solid transparent;color:var(--sub)}
+nav button:hover,.person:hover {background:var(--hover);color:var(--bright)}
+nav [aria-pressed=true] {border-left-color:var(--gold);color:var(--bright);background:var(--active);font-weight:bold}
+nav [aria-pressed=true] .icon {color:var(--accent)}
+nav small,.person small {display:block;font-weight:normal;color:var(--sub);font-size:11.5px;margin-top:3px}
+nav .arrow {margin-left:auto;visibility:hidden;width:14px}
+nav [aria-pressed=true] .arrow {visibility:visible}
+.person {text-align:left;gap:10px;padding:8px;background:var(--panel);border:1px solid;border-color:var(--inner) var(--lo) var(--lo) var(--inner)}
+.person b {display:block;font-size:14px;color:var(--bright)}
+.person>.icon {margin-left:auto;width:15px}
+.avatar {width:46px;aspect-ratio:1;display:grid;place-items:center;flex:none;background:var(--tile);border:1px solid #0008;box-shadow:inset 1px 1px #fff5}
+.avatar svg {width:90%;height:90%}
+.pane,.rail {scrollbar-width:thin;scrollbar-color:var(--hi) var(--lo)}
+.pane {flex:1;overflow:auto;padding:22px 24px;overscroll-behavior:contain}
+.head {gap:10px;margin-bottom:18px;justify-content:space-between}
+h2 {font:bold 19px/1.25 var(--title);color:var(--bright)}
+.head small {font-size:12px;color:var(--sub)}
+.bottom,.profileBar {gap:10px;flex:none;padding:12px 16px;background:var(--panel-2);border-top:1px solid var(--lo);box-shadow:inset 0 1px var(--inner)}
+.bottom {min-height:65px}
+.spacer {flex:1}
+.btn,select,.subtabs button,.segment button,.tile,.preset,.pick {background:var(--panel-2);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);min-height:32px;padding:0 12px}
+.btn:hover,.subtabs button:hover,.segment button:hover,.tile:hover,.preset:hover,.pick:hover {background:color-mix(in srgb,var(--panel-2),var(--bright) 9%)}
+.btn:active,.pick:active {border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+.btn .icon {width:15px}
+.bottom .btn {height:37px;min-width:74px}
+.btn.primary {min-width:132px;color:var(--ink);font:bold 15px var(--title);background:var(--gold);border-color:#f7ecac #70642b #70642b #f7ecac}
+.btn.primary:hover {background:#dac95b}
+.primary svg {fill:currentColor;width:14px}
+kbd {font:11px var(--ui);padding:1px 4px;border:1px solid currentColor;opacity:.75}
+.join {gap:10px;color:var(--sub);font-size:12px}
+.join img {width:60px;height:38px;object-fit:cover;border:1px solid var(--lo)}
+.join b {display:block;font:bold 14px var(--mono);color:var(--bright)}
+.bottom .person {padding:0 8px 0 0;background:none;border-color:transparent;max-width:48%}
+.bottom .person:hover {border-color:var(--hi)}
+.bottom .avatar {width:38px}
+.profileBar {background:var(--row);border-bottom:1px solid var(--lo);padding:12px 16px}
+.profileBar .avatar {width:42px}
+.profileBar .namebox {flex:1}
+.profileBar label.flag {display:flex;gap:8px;align-items:center;font-size:12px}
+.profileBar select {width:162px}
+.profileBar .btn {min-height:36px}
+.profileBar .avatar {cursor:pointer}
+.c nav button {min-height:59px}
+.b nav button {min-height:48px}
+.b .rail {width:178px}
+.subtabs {gap:3px;margin-bottom:14px}
+.subtabs button {flex:1}
+
+/* Settings and interactive previews */
+.label {display:block;color:var(--bright);font-weight:bold;margin-bottom:6px}
+.hint {font-size:12px;color:var(--sub);margin-top:5px}
+.hint.error,.invalid {color:var(--error)}
+.namebox,select {background:var(--bg);border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);height:36px;color:var(--bright);padding:0 10px}
+.namebox {gap:6px}
+.namebox input {flex:1;height:100%;font-size:14px;font-weight:bold}
+.namebox:focus-within {outline:1px solid var(--accent)}
+.namebox input:focus-visible {outline:none}
+.namebox small {color:var(--sub)}
+.fields {display:grid;grid-template-columns:1.28fr 1fr;gap:14px}
+.fields select {width:100%}
+.group {display:flex;align-items:center;gap:12px;color:var(--accent);font:bold 11px var(--title);letter-spacing:.08em;text-transform:uppercase;margin:20px 0 10px}
+.group::after {content:"";flex:1;height:1px;background:var(--lo);box-shadow:0 1px var(--inner)}
+.shortcuts {gap:12px}
+.tile,.preset {display:block;text-align:left}
+.tile {flex:1;padding:5px}
+.tile .inline {padding:8px 7px 4px;justify-content:space-between}
+.tile b,.preset b,.pick b {display:block;color:var(--bright)}
+.tile small,.preset small,.pick small {display:block;font-size:12px;color:var(--sub);margin-top:2px}
+.preview {position:relative;display:grid;place-items:center;isolation:isolate;height:144px;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:linear-gradient(#0002,#0004),url("../apps/site/src/assets/shots/game/classic-bomb-planted.webp") 37% 40% / max(185%,680px) auto}
+.preview.wall {background-size:cover,max(290%,950px) auto;background-position:center,98% 43%}
+.preview svg {height:118px;width:118px}
+.tile .preview {height:113px}
+.tile .wall svg {height:90px}
+.preview.aim svg {width:100px;height:100px}
+.aim.spread:hover rect {transform:translateY(-5px)}
+.aim.spread:hover .south {transform:translateY(5px)}
+.aim.spread:hover .east {transform:translateX(5px)}
+.aim.spread:hover .west {transform:translateX(-5px)}
+.row {justify-content:space-between;gap:10px;padding:8px 12px;min-height:45px;background:var(--row);border-bottom:1px solid color-mix(in srgb,var(--lo) 60%,transparent)}
+.row:nth-child(even) {background:color-mix(in srgb,var(--panel),var(--row) 40%)}
+.row:last-child {border-bottom:none}
+.row small {display:block;font-size:11.5px;color:var(--sub);margin-top:2px}
+.row input[type=checkbox] {appearance:none;width:42px;height:22px;border:1px solid var(--lo);background:var(--bg);padding:2px;flex:none}
+.row input[type=checkbox]::before {content:"";display:block;width:17px;height:16px;background:var(--sub);box-shadow:inset 1px 1px #fff5}
+.row input:checked {background:var(--gold)}
+.row input:checked::before {margin-left:auto;background:var(--ink)}
+.row select {height:30px;min-height:30px;font-size:12px}
+.slide {gap:8px;width:46%;flex:none}
+input[type=range] {width:100%;accent-color:var(--gold)}
+output {width:48px;flex:none;font:bold 13px var(--mono);text-align:right;color:var(--bright)}
+.segment,.swatches,.artwork,.presets {display:flex;gap:4px}
+.segment button {padding:0 10px;min-height:29px;font-size:12px}
+:is(.segment,.subtabs,.presets,.artwork) [aria-pressed=true] {color:var(--accent);background:var(--active);border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.swatches button {width:29px;height:29px;border:3px solid var(--row);background:var(--swatch);outline:1px solid var(--lo);outline-offset:-2px}
+.swatches [aria-pressed=true] {outline:2px solid var(--bright);outline-offset:-1px}
+.swatches button:focus-visible {outline:2px dashed var(--accent);outline-offset:1px}
+.artwork {gap:8px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.artwork button {padding:3px;height:auto;aspect-ratio:1}
+.artwork svg {width:100%;height:100%}
+.presets {margin-bottom:14px}
+.preset {flex:1;padding:10px 8px}
+.preset b {font-size:12px}
+.preset small {font-size:11px}
+.stack {margin-top:14px;border:1px solid var(--lo);box-shadow:0 1px var(--inner)}
+.stack.tight .row {min-height:38px;padding-block:4px}
+.banner {height:126px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:15px 18px;background:linear-gradient(90deg,#131910e6,transparent),var(--map) center 53%/cover;color:#fff;border:1px solid var(--lo)}
+.banner b {font:bold 26px var(--mono);margin:2px 0 5px}
+.banner small {font-weight:bold;text-transform:uppercase;letter-spacing:.12em;color:#ecdd78}
+.popup {position:fixed;inset:0;margin:auto;padding:0;width:min(410px,calc(100% - 20px));max-height:calc(100% - 20px);color:var(--text);font:13px/1.35 var(--ui)}
+.popup::backdrop {background:#0b1009a6}
+.popup .content {padding:18px}
+.popup .btn {margin-top:16px}
+.pick {display:flex;justify-content:flex-start;gap:12px;width:100%;text-align:left;padding:9px;margin-bottom:6px}
+.pick[aria-pressed=true] {border-color:var(--gold)}
+.pick .icon {margin-left:auto;color:var(--accent)}
+.popup .swatches {margin-bottom:12px}
+.popup .artwork {gap:4px}
+.popup p {overflow-wrap:anywhere}
+[hidden] {display:none}
+.invalid {text-decoration:underline;font-size:12px}
+.bottom:has(.invalid:not([hidden])) :is(.join,.person) {display:none}
+.admin {margin-top:14px}
+.admin .label small {font-weight:normal;color:var(--sub)}
+.admin .inline {gap:14px}
+.admin .namebox {flex:1}
+.admin input::placeholder {font-size:12px;font-weight:normal;color:var(--sub)}
+.admin button {height:100%;font-size:12px;color:var(--accent)}
+.remember {display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12px}
+.remember input {accent-color:var(--gold);width:16px;height:16px}
+.a[data-section="Profile"] .tile .preview {height:94px}
+.a[data-section="Profile"] .tile .preview svg {height:82px}
+@container preview (min-width:711px) {
+  .b .pane,.c .pane {padding-block:15px}
+  :is(.b,.c) .head {margin-bottom:12px}
+  :is(.b,.c) .row {min-height:40px;padding-block:5px}
+  :is(.b,.c) .stack.tight .row {min-height:35px;padding-block:2px}
+  :is(.b,.c) .preview:not(.tile .preview) {height:122px}
+  .group {margin-block:14px 8px}
+  .group + .stack,.head + .stack {margin-top:0}
+  .row {min-height:43px}
+}
+@container preview (max-width:710px) {
+  .window {height:clamp(530px,calc(100dvh - 135px),720px)}
+  .middle {flex-direction:column}
+  .rail,.b .rail {width:100%;padding:8px;gap:8px;border:0;border-bottom:1px solid var(--lo);max-height:45%}
+  nav {grid-template-columns:repeat(3,1fr);gap:3px}
+  nav button,.b nav button,.c nav button {padding:0 2px;min-height:40px;justify-content:center;gap:6px;font-size:12px;border:0;border-bottom:2px solid transparent}
+  nav [aria-pressed=true] {border-bottom-color:var(--gold)}
+  nav .arrow,nav small,.join img,.bottom .person>.icon,kbd {display:none}
+  .bar small {font-size:11px;margin:0}
+  .join {font-size:11px}
+  .rail .person {padding:4px 9px 4px 4px}
+  .rail .person span:nth-child(2) {display:flex;flex:1;align-items:center;justify-content:space-between;gap:8px}
+  .person small {margin-top:0;white-space:nowrap}
+  .rail .avatar,.bottom .avatar {width:34px}
+  .b nav {grid-template-columns:repeat(4,1fr)}
+  .b nav .icon,.c nav .icon {display:none}
+  .c nav {grid-template-columns:repeat(5,1fr)}
+  .c nav button {font-size:11.5px}
+  .pane {padding:16px 13px}
+  .head {margin-bottom:14px}
+  h2 {font-size:17px}
+  .bar {height:40px;padding:0 4px 0 10px}
+  .close {width:34px;height:32px}
+  .bottom,.profileBar {gap:7px;min-height:0;padding:9px}
+  .bottom .btn {height:42px;min-width:60px}
+  .bottom .primary {min-width:95px}
+  .profileBar {flex-wrap:wrap}
+  .profileBar label.flag {order:1;width:100%;justify-content:space-between}
+  .profileBar select {width:60%}
+  .profileBar .btn {padding:0 9px}
+  .profileBar .avatar {width:36px}
+  .fields {grid-template-columns:1fr}
+  .a .fields {grid-template-columns:1.15fr 1fr;gap:8px}
+  .a .fields :is(.namebox,select) {padding-inline:6px}
+  .a .fields .namebox small {display:none}
+  .admin .inline {flex-direction:column;align-items:stretch;gap:4px}
+  .remember {min-height:32px}
+  .a[data-section="Profile"] .shortcuts {display:grid;grid-template-columns:repeat(2,1fr)}
+  .a[data-section="Profile"] .tile {display:flex;justify-content:start;gap:5px}
+  .a[data-section="Profile"] .tile .preview {height:44px;width:44px;flex:none}
+  .a[data-section="Profile"] .tile .preview svg {height:40px;width:40px}
+  .a[data-section="Profile"] .tile .inline {flex:1;padding:0}
+  .a[data-section="Profile"] .tile .icon {display:none}
+  .a[data-section="Profile"] .group {margin-block:12px 8px}
+  .namebox,select,.btn,.subtabs button {min-height:39px}
+  .shortcuts {gap:7px}
+  .tile .inline {padding:6px 3px 4px}
+  .tile .preview {height:92px}
+  .tile .wall svg {height:76px}
+  .tile small {font-size:11px}
+  .tile .icon {width:14px}
+  .row {padding:8px;min-height:48px}
+  .row:has(.segment),.row:has(.slide) {align-items:stretch;flex-direction:column;gap:6px}
+  .slide {width:100%;height:28px}
+  .segment button {min-height:36px;flex:1;padding:0 4px}
+  .presets {display:grid;grid-template-columns:repeat(2,1fr)}
+  .artwork {grid-template-columns:repeat(3,1fr)}
+  .stack.tight .row {min-height:42px}
+  .banner {height:106px}
+  .preview {height:116px}
+}
+@container preview (max-width:365px) {
+  nav .icon,.tile .icon,.head small {display:none}
+  .c nav {grid-template-columns:repeat(3,1fr)}
+  .b nav {grid-template-columns:repeat(2,1fr)}
+  .head {gap:4px}
+  .btn {padding-inline:7px}
+  .person {gap:5px}
+}
+</style>
+</head>
+<body>
+<header class="toolbar">
+  <h1 class="brand"><img src="../apps/site/public/favicon.svg" alt=""><span><small>Frag16 · Design options</small>Before you play</span></h1>
+  <div class="choices" role="group" aria-label="Layout">
+    <button data-layout="a"><i>A</i>Sidebar</button>
+    <button data-layout="b"><i>B</i>Overview</button>
+    <button data-layout="c"><i>C</i>Player bar</button>
+  </div>
+  <div class="tools" role="group" aria-label="Preview">
+    <button data-device="desktop" title="Desktop" aria-label="Desktop"></button>
+    <button data-device="phone" title="Phone" aria-label="Phone"></button>
+    <button id="theme" title="Light preview" aria-label="Light preview"></button>
+  </div>
+</header>
+<main class="stage">
+  <div id="frame">
+    <section id="mock" class="window" role="dialog" aria-label="Before you play"></section>
+    <dialog class="popup" aria-labelledby="popTitle"></dialog>
+  </div>
+</main>
+<footer class="caption"><b></b><span></span></footer>
+<!-- A sample of Frag16’s own artwork from apps/web/lib/game/setup/sprays.ts -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="frag16" data-name="Frag16" viewBox="0 0 128 128" stroke-linecap="round" stroke-linejoin="round">
+<path fill="none" stroke="#15130e" stroke-width="14" d="M18 64A46 46 0 1 0 110 64A46 46 0 1 0 18 64Z"/>
+<path fill="none" stroke="#15130e" stroke-width="14" d="M64 9L64 28M64 100L64 119M9 64L28 64M100 64L119 64"/>
+<path fill="none" stroke="#15130e" stroke-width="6" d="M46 42L57 42L57 86L46 86L46 54L39 54L39 49Z"/>
+<path fill="none" stroke="#15130e" stroke-width="6" d="M90 42L70 42L64 48L64 80L70 86L84 86L90 80L90 64L84 58L73 58L73 51L90 51ZM73 67L81 67L81 77L73 77Z"/>
+<path fill="none" stroke="#c4b550" stroke-width="8" d="M18 64A46 46 0 1 0 110 64A46 46 0 1 0 18 64Z"/>
+<path fill="none" stroke="#c4b550" stroke-width="8" d="M64 9L64 28M64 100L64 119M9 64L28 64M100 64L119 64"/>
+<path fill="#f6f2e6" d="M46 42L57 42L57 86L46 86L46 54L39 54L39 49Z"/>
+<path fill="#f6f2e6" fill-rule="evenodd" d="M90 42L70 42L64 48L64 80L70 86L84 86L90 80L90 64L84 58L73 58L73 51L90 51ZM73 67L81 67L81 77L73 77Z"/>
+</symbol>
+<symbol id="headshot" data-name="Headshot" viewBox="0 0 128 128" stroke-linecap="round" stroke-linejoin="round">
+<path fill="none" stroke="#15130e" stroke-width="6" d="M64 22C38 22 24 40 24 62C24 76 31 86 40 92L40 104Q40 110 46 110L82 110Q88 110 88 104L88 92C97 86 104 76 104 62C104 40 90 22 64 22Z"/>
+<path fill="none" stroke="#15130e" stroke-width="10.5" d="M46 42A18 18 0 1 0 82 42A18 18 0 1 0 46 42Z"/>
+<path fill="none" stroke="#15130e" stroke-width="10.5" d="M64 14L64 31M64 53L64 70M36 42L53 42M75 42L92 42"/>
+<path fill="#efe6cf" d="M64 22C38 22 24 40 24 62C24 76 31 86 40 92L40 104Q40 110 46 110L82 110Q88 110 88 104L88 92C97 86 104 76 104 62C104 40 90 22 64 22Z"/>
+<path fill="#15130e" d="M38 64Q38 52 50 54Q58 56 57 66Q55 76 46 75Q38 73 38 64ZM90 64Q90 52 78 54Q70 56 71 66Q73 76 82 75Q90 73 90 64Z"/>
+<path fill="#15130e" d="M64 76L58 88L70 88Z"/>
+<path fill="none" stroke="#15130e" stroke-width="2.4" d="M46 98L82 98M54 98L54 110M64 98L64 110M74 98L74 110"/>
+<path fill="none" stroke="#e2352a" stroke-width="4.5" d="M46 42A18 18 0 1 0 82 42A18 18 0 1 0 46 42Z"/>
+<path fill="none" stroke="#e2352a" stroke-width="4.5" d="M64 14L64 31M64 53L64 70M36 42L53 42M75 42L92 42"/>
+<path fill="#15130e" d="M59.5 42A4.5 4.5 0 1 0 68.5 42A4.5 4.5 0 1 0 59.5 42Z"/>
+<path fill="#e2352a" d="M61.5 46L66.5 46L65.6 56Q64 59 62.4 56Z"/>
+</symbol>
+<symbol id="rush-b" data-name="Rush B" viewBox="0 0 128 128" stroke-linecap="round" stroke-linejoin="round">
+<path fill="none" stroke="#15130e" stroke-width="10" d="M4 42L22 42M8 86L26 86"/>
+<path fill="none" stroke="#15130e" stroke-width="6" d="M4 54L36 54L36 38L60 64L36 90L36 74L4 74Z"/>
+<path fill="none" stroke="#15130e" stroke-width="6" d="M46 64A38 38 0 1 0 122 64A38 38 0 1 0 46 64Z"/>
+<path fill="none" stroke="#15130e" stroke-width="6" d="M70 44L90 44L97 50L97 59L93 63L98 68L98 78L92 84L70 84ZM78 51L87 51L89 53L89 57L87 59L78 59ZM78 67L88 67L90 69L90 75L88 77L78 77Z"/>
+<path fill="none" stroke="#f7861c" stroke-width="4" d="M4 42L22 42M8 86L26 86"/>
+<path fill="#f7861c" d="M4 54L36 54L36 38L60 64L36 90L36 74L4 74Z"/>
+<path fill="#e2352a" d="M46 64A38 38 0 1 0 122 64A38 38 0 1 0 46 64Z"/>
+<path fill="none" stroke="#f6f2e6" stroke-width="3" d="M53 64A31 31 0 1 0 115 64A31 31 0 1 0 53 64Z"/>
+<path fill="#f6f2e6" fill-rule="evenodd" d="M70 44L90 44L97 50L97 59L93 63L98 68L98 78L92 84L70 84ZM78 51L87 51L89 53L89 57L87 59L78 59ZM78 67L88 67L90 69L90 75L88 77L78 77Z"/>
+</symbol>
+<symbol id="ace" data-name="Ace" viewBox="0 0 128 128" stroke-linecap="round" stroke-linejoin="round">
+<path fill="none" stroke="#15130e" stroke-width="6" d="M32.8 31.2L84 22.2L90.9 27L104.1 101.9L99.2 108.8L48 117.8L41.1 113L27.9 38.1Z"/>
+<path fill="none" stroke="#15130e" stroke-width="6" d="M61.1 44.4C71.1 54.9 87.9 58 90.3 71.8C92.1 81.6 82.9 87.3 74 82.8C75 88.7 78 94.2 82.7 97.5L59 101.7C62.3 97 63.2 90.8 62.2 84.9C55.3 92.2 44.8 90 43.1 80.1C40.6 66.3 55.3 57.6 61.1 44.4Z"/>
+<path fill="none" stroke="#15130e" stroke-width="6" d="M28.5 43.8L20.7 26.3L33.4 31.1L34.1 15L46.6 25.3L51.4 12.6L59.2 30.1Z"/>
+<path fill="#f6f2e6" d="M32.8 31.2L84 22.2L90.9 27L104.1 101.9L99.2 108.8L48 117.8L41.1 113L27.9 38.1Z"/>
+<path fill="#15130e" d="M61.1 44.4C71.1 54.9 87.9 58 90.3 71.8C92.1 81.6 82.9 87.3 74 82.8C75 88.7 78 94.2 82.7 97.5L59 101.7C62.3 97 63.2 90.8 62.2 84.9C55.3 92.2 44.8 90 43.1 80.1C40.6 66.3 55.3 57.6 61.1 44.4Z"/>
+<path fill="#e2352a" fill-rule="evenodd" d="M37.7 41.4L39.4 27.9L42.3 27.3L48.5 39.4L45.6 40L44.1 37.2L41.1 37.7L40.7 40.8ZM41.3 35.1L43.1 34.8L41.6 31.5ZM94.3 98.6L92.6 112.1L89.7 112.7L83.5 100.6L86.4 100L87.9 102.8L90.9 102.3L91.3 99.2ZM90.7 104.9L88.9 105.2L90.4 108.5Z"/>
+<path fill="#f4c23a" d="M28.5 43.8L20.7 26.3L33.4 31.1L34.1 15L46.6 25.3L51.4 12.6L59.2 30.1Z"/>
+</symbol>
+<symbol id="1hp" data-name="1 HP" viewBox="0 0 128 128" stroke-linecap="round" stroke-linejoin="round">
+<path fill="none" stroke="#15130e" stroke-width="6" d="M64 110C40 92 12 74 12 46C12 30 24 18 40 18C52 18 60 26 64 34C68 26 76 18 88 18C104 18 116 30 116 46C116 74 88 92 64 110Z"/>
+<path fill="none" stroke="#15130e" stroke-width="6" d="M36 56.6L42.9 52L47.5 52L47.5 77.3L40.6 77.3L40.6 60.1L36 61.2ZM53 52L59.9 52L59.9 61.2L66.8 61.2L66.8 52L73.7 52L73.7 77.3L66.8 77.3L66.8 68.1L59.9 68.1L59.9 77.3L53 77.3ZM77 52L94.3 52L98.9 56.6L98.9 64.7L94.3 69.3L83.9 69.3L83.9 77.3L77 77.3ZM83.9 57.8L92 57.8L92 63.5L83.9 63.5Z"/>
+<path fill="#e2352a" d="M64 110C40 92 12 74 12 46C12 30 24 18 40 18C52 18 60 26 64 34C68 26 76 18 88 18C104 18 116 30 116 46C116 74 88 92 64 110Z"/>
+<path fill="none" stroke="#ff8a7e" stroke-width="4" d="M26 44C26 34 32 28 40 28"/>
+<path fill="none" stroke="#15130e" stroke-width="3" d="M64 34L58 46L68 54L60 64M62 84L68 92L64 100"/>
+<path fill="#f6f2e6" fill-rule="evenodd" d="M36 56.6L42.9 52L47.5 52L47.5 77.3L40.6 77.3L40.6 60.1L36 61.2ZM53 52L59.9 52L59.9 61.2L66.8 61.2L66.8 52L73.7 52L73.7 77.3L66.8 77.3L66.8 68.1L59.9 68.1L59.9 77.3L53 77.3ZM77 52L94.3 52L98.9 56.6L98.9 64.7L94.3 69.3L83.9 69.3L83.9 77.3L77 77.3ZM83.9 57.8L92 57.8L92 63.5L83.9 63.5Z"/>
+</symbol>
+<symbol id="bhop" data-name="Bunny hop" viewBox="0 0 128 128" stroke-linecap="round" stroke-linejoin="round">
+<path fill="none" stroke="#15130e" stroke-width="6" d="M46 60C34 40 34 12 44 8C54 6 60 30 58 58Z"/>
+<path fill="none" stroke="#15130e" stroke-width="6" d="M80 58C78 30 86 6 96 10C106 16 98 42 88 62Z"/>
+<path fill="none" stroke="#15130e" stroke-width="6" d="M64 46C88 46 104 62 104 82C104 104 86 118 64 118C42 118 24 104 24 82C24 62 40 46 64 46Z"/>
+<path fill="none" stroke="#15130e" stroke-width="6" d="M28 74L58 71L56 88L48 93L36 91L29 83ZM100 74L70 71L72 88L80 93L92 91L99 83ZM56 72L72 72L72 77L56 77Z"/>
+<path fill="#f6f2e6" d="M46 60C34 40 34 12 44 8C54 6 60 30 58 58Z"/>
+<path fill="#f6f2e6" d="M80 58C78 30 86 6 96 10C106 16 98 42 88 62Z"/>
+<path fill="#f2a7b4" d="M48 52C42 38 42 20 46 16C50 16 54 34 54 52Z"/>
+<path fill="#f2a7b4" d="M84 52C84 34 88 18 94 18C98 22 94 40 88 54Z"/>
+<path fill="#f6f2e6" d="M64 46C88 46 104 62 104 82C104 104 86 118 64 118C42 118 24 104 24 82C24 62 40 46 64 46Z"/>
+<path fill="#15130e" d="M28 74L58 71L56 88L48 93L36 91L29 83ZM100 74L70 71L72 88L80 93L92 91L99 83ZM56 72L72 72L72 77L56 77Z"/>
+<path fill="none" stroke="#f6f2e6" stroke-width="2.5" d="M35 78L44 76M77 78L86 76"/>
+<path fill="#f2a7b4" d="M59 96L69 96L64 102Z"/>
+<path fill="none" stroke="#15130e" stroke-width="2" d="M64 102Q64 108 57 108M64 102Q64 108 71 108"/>
+</symbol>
+</defs></svg>
+<script type="module">
+const $ = selector => document.querySelector(selector);
+const frame = $("#frame"), mock = $("#mock"), popup = $(".popup");
+const paths = {
+  desktop:"M2 4H22V18H2Z M8 21H16 M12 18V21",
+  phone:"M6 2H18V22H6Z M11 19H13",
+  light:"M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6 6M18 18L19 19M5 19L6 18M18 6L19 5",
+  close:"M5 5L19 19M5 19L19 5", next:"M9 5L16 12L9 19", down:"M5 9L12 16L19 9",
+  play:"M5 3L20 12L5 21Z", check:"M4 13L9 18L20 6",
+  edit:"M3 21L4 16L17 3L21 7L8 20Z M14 6L18 10",
+  swap:"M3 7H20L16 3M21 17H4L8 21",
+  Overview:"M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z",
+  Profile:"M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21V19Q4 14 12 14T20 19V21Z",
+  Spray:"M4 10Q9 5 14 10V22H4Z M7 7V4H11V7 M15 5H16M19 3H20M19 7H20M4 13H14M4 19H14",
+  Crosshair:"M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M1 12H7M17 12H23M12 1V7M12 17V23",
+  Controls:"M5 10Q5 2 12 2T19 10V14Q19 22 12 22T5 14Z M12 2V10M5 10H19",
+  Display:"M2 3H22V18H2Z M8 21H16 M12 18V21M6 7H10M6 10H8",
+  Effects:"M10 3Q10 12 2 13Q10 14 10 22Q11 14 18 13Q11 12 10 3Z M18 2V8M15 5H21M20 17V21M18 19H22",
+};
+const icon = key => `<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`;
+const art = key => `<svg aria-hidden="true" viewBox="0 0 128 128"><use href="#${key}"/></svg>`;
+const artNames = Object.fromEntries([...document.querySelectorAll("symbol")].map(s => [s.id,s.dataset.name]));
+const escapeText = text => text.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;");
+const layouts = {
+  a:{
+    sections:["Profile","Spray","Crosshair","Controls","Display","Effects"],
+    title:"A · Profile in sidebar",
+    note:"Try the optional admin password with sample text only. Remembering it is simulated until you reload."
+  },
+  b:{
+    sections:["Overview","Profile","Controls","Display"],
+    title:"B · Profile beside Play",
+    note:"Check the server and adjust common settings before joining. Four menu items keep the sidebar short, with a second click for finer details."
+  },
+  c:{
+    sections:["Crosshair","Spray","Controls","Display","Effects"],
+    title:"C · Editable player bar",
+    note:"Change name, flag or profile from any section. The extra row leaves less room for settings on small screens."
+  }
+};
+const pairs = {Profile:["Profile","Spray"],Controls:["Controls","Crosshair"],Display:["Display","Effects"]};
+const labels = {Profile:"Player",Display:"Graphics"};
+const countries = ["Automatic","Hidden","🇱🇹 Lithuania","🇵🇱 Poland","🇩🇪 Germany","🇬🇧 United Kingdom","🇫🇮 Finland"];
+const colours = {Green:"#32fa32",Red:"#fa3232",Blue:"#3232fa",Yellow:"#fafa32","Light blue":"#32fafa"};
+const tiles = {Sand:"#c4b550",Sky:"#8fb6e0",Rust:"#d4623f",Moss:"#a9c76c",Lilac:"#a99ad6",Rose:"#e39ab0"};
+const recommended = {resolution:"1080p",filter:"16×",aa:false,lighting:false,shadows:false,models:false,
+  impacts:false,smoke:false,weather:false,blood:"Server’s",decals:"Few",bodies:"10 s"};
+const presets = {
+  Recommended:recommended,
+  Performance:{...recommended,resolution:"720p",filter:"Off",models:true},
+  "Best graphics":{...recommended,resolution:"Native",lighting:true,shadows:true,impacts:true,smoke:true,weather:true,decals:"All",bodies:"Round"}
+};
+const presetNotes = {Recommended:"1080p · Sharp",Performance:"720p · Fast","Best graphics":"Native · Full FX",Custom:"Your settings"};
+const player = (name,avatar,tile,spray,colour,preset) => ({
+  name,avatar,tile,spray,colour,preset,flag:"Automatic",size:"Auto",translucent:true,spread:true,
+  password:"",remember:false,
+  fps:false,roulette:true,sensitivity:3,hands:true,right:true,bob:100,brightness:2,rate:"Unlimited",
+  custom:{...recommended,filter:"4×",lighting:true,impacts:true,weather:true,decals:"Some",bodies:"Round",models:true},
+  ...presets[preset]
+});
+const players = [
+  player("BunnyHop","bhop","Sky","rush-b","Green","Recommended"),
+  player("Ace","ace","Sand","1hp","Light blue","Performance"),
+  player("NightShift","1hp","Lilac","frag16","Yellow","Best graphics")
+];
+let p = players[0];
+let layout = Object.hasOwn(layouts,location.hash.slice(1)) ? location.hash.slice(1) : "a";
+let section = layouts[layout].sections[0];
+const avatar = who => `<span class="avatar" style="--tile:${tiles[who.tile]}">${art(who.avatar)}</span>`;
+const displayName = who => escapeText(who.name.trim() || "Unnamed");
+const person = () => `<button class="person" data-action="switch" aria-label="Switch profile">
+  ${avatar(p)}<span><b class="ellipsis nick">${displayName(p)}</b><small>Switch profile</small></span>${icon("down")}</button>`;
+const nameField = () => `<label class="namebox"><input id="name" aria-label="Player name" maxlength="24" autocomplete="off" spellcheck="false" value="${escapeText(p.name)}">
+  <small id="count">${p.name.length}/24</small></label>`;
+const select = (key,label,values) => `<select aria-label="${label}" data-key="${key}">${values.map(value =>
+  `<option ${p[key]===value?"selected":""}>${value}</option>`).join("")}</select>`;
+const flagField = () => select("flag","Scoreboard flag",countries);
+const adminField = () => `<div class="admin">
+  <label class="label" for="password">Admin password <small>(optional)</small></label>
+  <div class="inline">
+    <div class="namebox">
+      <input id="password" type="password" autocomplete="off" spellcheck="false" maxlength="32"
+        aria-describedby="passwordHint" placeholder="Use a sample password">
+      <button data-action="reveal" aria-controls="password" aria-label="Show admin password">Show</button>
+    </div>
+    <label class="remember"><input type="checkbox" data-key="remember" ${p.remember?"checked":""}>Remember on this device</label>
+  </div>
+  <p class="hint" id="passwordHint">Use this if the server host registered your name as an admin. Leave blank to play without admin.</p>
+</div>`;
+const playerBar = () => `<div class="profileBar"><button data-action="edit" aria-label="Edit avatar" title="Edit avatar">${avatar(p)}</button>
+  ${nameField()}<label class="flag">Scoreboard flag ${flagField()}</label><button class="btn" data-action="switch">${icon("swap")} Switch</button></div>`;
+const row = (label,control,hint="") => `<div class="row"><span>${label}${hint?`<small>${hint}</small>`:""}</span>${control}</div>`;
+const toggle = (key,label,hint="") => row(label,`<input type="checkbox" role="switch" aria-label="${label}" data-key="${key}" ${p[key]?"checked":""}>`,hint);
+const showValue = (key,v) => key==="bob" ? v+"%" : key==="sensitivity" ? Number(v).toFixed(1) : String(v);
+const slider = (key,label,min,max,step) => row(label,`<span class="slide"><input aria-label="${label}" type="range" min="${min}" max="${max}" step="${step}" value="${p[key]}" data-key="${key}"><output>${showValue(key,p[key])}</output></span>`);
+const choose = (key,value,body,label=value,swatch="") => `<button data-choose="${key}" data-value="${value}" aria-label="${label}" title="${label}" aria-pressed="${p[key]===value}" style="--swatch:${swatch}">${body}</button>`;
+const segment = (key,label,values) => row(label,`<div role="group" aria-label="${label}" class="segment">${values.map(v=>choose(key,v,v)).join("")}</div>`);
+const swatches = (key,values) => `<div class="swatches">${Object.entries(values).map(([v,hex])=>choose(key,v,"",v,hex)).join("")}</div>`;
+const artwork = key => `<div class="artwork">${Object.entries(artNames).map(([v,name])=>choose(key,v,art(v),name)).join("")}</div>`;
+const title = (name,extra="") => `<div class="head"><h2>${name}</h2>${extra}</div>`;
+const presetPicker = () => `<div class="presets">${Object.entries(presetNotes).map(([name,note]) =>
+  `<button class="preset" data-choose="preset" data-value="${name}" aria-pressed="${p.preset===name}"><b>${name}</b><small>${note}</small></button>`).join("")}</div>`;
+const sprayPreview = () => `<div class="preview wall">${art(p.spray)}</div>`;
+function aimPreview(){
+  const length = {Auto:8,Small:6,Medium:9,Large:13}[p.size];
+  return `<div class="preview aim ${p.spread?"spread":""}"><svg viewBox="0 0 100 100" aria-hidden="true" fill="${colours[p.colour]}" opacity="${p.translucent ? .75 : 1}">
+    <rect x="49" y="${46-length}" width="2" height="${length}"/><rect class="south" x="49" y="54" width="2" height="${length}"/>
+    <rect class="west" x="${46-length}" y="49" width="${length}" height="2"/><rect class="east" x="54" y="49" width="${length}" height="2"/></svg></div>`;
+}
+const summaries = () => ({
+  Crosshair:p.colour+" · "+p.size, Spray:artNames[p.spray], Controls:"Sensitivity "+showValue("sensitivity",p.sensitivity),
+  Display:p.resolution+" · "+p.rate,Effects: p.preset
+});
+const shortcut = (key,preview) => `<button class="tile" data-section="${key}">${preview}
+  <span class="inline"><span><b>${key}</b><small>${summaries()[key]}</small></span>${icon("next")}</span></button>`;
+const flagHint = () => p.flag==="Automatic" ? "Frag16.com estimates your country from your connection and shows its flag to other players." :
+  p.flag==="Hidden" ? "No flag or country lookup." : "Other players see your chosen flag wherever you play.";
+const sensitivity = () => slider("sensitivity","Mouse sensitivity",.5,10,.1);
+const hud = () => toggle("fps","FPS counter","Shift + F or F8 in game")+toggle("roulette","Luck roulette between rounds");
+const panels = {
+  Profile:()=>`${title("Player profile",`<button class="btn" data-action="edit">${icon("edit")} Edit avatar</button>`)}
+    <div class="fields"><div><label class="label" for="name">Name in game</label>${nameField()}</div>
+    <div><span class="label">Scoreboard flag</span>${flagField()}</div></div>
+    <p class="hint">${flagHint()}</p>
+    ${layout==="a"?adminField():""}
+    <div class="group">In-game appearance</div>
+    <div class="shortcuts">${shortcut("Spray",sprayPreview())}${shortcut("Crosshair",aimPreview())}</div>`,
+  Overview:()=>`<div class="banner"><small>Frag16 · Classic EU</small><b>de_dust2</b><span>Playing as <strong>${displayName(p)}</strong></span></div>
+    <div class="group">Graphics preset</div>${presetPicker()}
+    <div class="stack">${sensitivity()}${hud()}</div>`,
+  Crosshair:()=>`${title("Crosshair",`<small>${summaries().Crosshair}</small>`)}${aimPreview()}
+    <div class="stack">${row("Colour",swatches("colour",colours))}
+    ${segment("size","Size",["Auto","Small","Medium","Large"])}
+    ${toggle("translucent","See-through")}
+    ${toggle("spread","Spread while moving","Hover over the preview to see the spread.")}</div>`,
+  Spray:()=>`${title("Spray",`<small>${artNames[p.spray]}</small>`)}${sprayPreview()}
+    <div class="group">Frag16 sprays</div>${artwork("spray")}
+    <p class="hint">Preview selection · The full picker also includes logos and picture uploads.</p>`,
+  Controls:()=>`${title("Controls")}<div class="stack">${sensitivity()}</div>
+    <div class="group">View</div><div class="stack">${toggle("hands","Show weapons in hands")}
+    ${toggle("right","Right hand mode")}
+    ${slider("bob","Hand bob while running",0,200,25)}</div>
+    <div class="group">In game</div><div class="stack">${hud()}</div>`,
+  Display:()=>`${title("Display","<small>Graphics preset</small>")}${presetPicker()}
+    <div class="stack">${segment("resolution","Resolution",["720p","1080p","1440p","Native"])}
+    ${toggle("aa","Anti-aliasing","Smooths jagged edges.")}
+    ${segment("filter","Texture filtering",["Off","4×","16×"])}
+    ${segment("rate","Frame rate",["With the screen","Unlimited"])}
+    ${slider("brightness","Brightness",0,2,.25)}</div>
+    <p class="hint">Presets change display quality and effects. Brightness and frame rate stay as you set them.</p>`,
+  Effects:()=>`${title("Effects",`<button class="btn" data-section="Display">${p.preset} preset ${icon("next")}</button>`)}
+    <div class="stack tight">${toggle("lighting","Muzzle-flash lighting")}${toggle("shadows","Player shadows")}
+    ${toggle("models","One model per team")}${toggle("impacts","Bullet impact sparks and dust")}
+    ${toggle("smoke","Gun smoke")}${toggle("weather","Rain and snow")}
+    ${row("Blood",select("blood","Blood",["Server’s","On","Off"]))}
+    ${row("Bullet holes and blood",select("decals","Bullet holes and blood",["None","Few","Some","All"]))}
+    ${row("Bodies stay",select("bodies","Bodies stay",["10 s","1 min","Round"]))}</div>`
+};
+
+function validate(){
+  const name = p.name.trim();
+  const valid = /^[A-Za-z0-9 _.\-[\]()!*|~^:=+]{3,24}$/.test(name) && !name.includes("  ");
+  const warning = $("#warning");
+  const badPassword = layout==="a" && p.password!=="" && (p.password.length<4 || /["\\\p{Cc}]/u.test(p.password));
+  if($("#password")){
+    $("#password").setAttribute("aria-invalid",String(badPassword));
+    const hint = $("#passwordHint");
+    hint.classList.toggle("error",badPassword);
+    hint.textContent = badPassword ? "Use 4–32 characters without quotes or backslashes." :
+      p.remember ? "Anyone using this browser could read a saved password. This preview only remembers it until reload." :
+      "Use this if the host registered your name as an admin. Leave blank to play without admin.";
+  }
+  warning.textContent = !valid ? "Check name (3–24 characters)" : badPassword ? "Check admin password" : "";
+  warning.dataset.action = valid ? "password" : "name";
+  warning.hidden = valid && !badPassword;
+  $(".primary").disabled = !warning.hidden;
+  $("#name")?.setAttribute("aria-invalid",String(!valid));
+}
+function render(){
+  const option = layouts[layout];
+  const parent = layout==="b" ? Object.keys(pairs).find(key=>pairs[key].includes(section)) ?? section : section;
+  const tabs = layout==="b" && pairs[parent];
+  const focus = document.activeElement;
+  const oldScroll = $(".pane")?.scrollTop ?? 0;
+  const same = mock.dataset.section===section && mock.classList.contains(layout);
+  mock.dataset.section = section;
+  mock.className = "window "+layout;
+  mock.innerHTML = `<div class="bar"><img src="../apps/site/public/favicon.svg" alt=""><strong>Before you play</strong>
+    ${layout==="a"?"":'<small class="ellipsis">de_dust2 · Classic EU</small>'}
+    <button class="close" aria-label="Close" data-action="back">${icon("close")}</button></div>
+    ${layout==="c"?playerBar():""}
+    <div class="middle">
+      <div class="rail">${layout==="a"?person():""}<nav aria-label="Setup sections">
+      ${option.sections.map(key=>`<button data-section="${key}" aria-pressed="${parent===key}">
+        ${icon(key)}<span>${layout==="b"?labels[key]??key:key}
+        ${layout==="c"?`<small data-summary="${key}">${summaries()[key]}</small>`:""}</span>
+        <span class="arrow">${icon("next")}</span></button>`).join("")}</nav>
+      </div>
+      <div class="pane" role="region" aria-label="${section}" tabindex="0">
+        ${tabs?`<div class="subtabs">${tabs.map(key=>`<button data-section="${key}" aria-pressed="${section===key}">${key}</button>`).join("")}</div>`:""}
+        ${panels[section]()}
+      </div>
+    </div>
+    <div class="bottom">
+      ${layout==="b"?person():layout==="a"?`<div class="join"><img src="../apps/site/public/maps/de_dust2.thumb.jpg" alt=""><span><b>de_dust2</b>Frag16 · Classic EU</span></div>`:""}
+      <button class="invalid" id="warning" data-action="name" hidden></button>
+      <span class="spacer"></span><button class="btn" data-action="back">Back</button>
+      <button class="btn primary" data-action="play">${icon("play")} Play <kbd>Enter</kbd></button>
+    </div>`;
+  if($("#password")) $("#password").value=p.password;
+  if(same) $(".pane").scrollTop = oldScroll;
+  if(focus && !focus.isConnected){
+    const {action,key,choose,value,section:target} = focus.dataset;
+    const selector = action ? `[data-action="${action}"]` : key ? `[data-key="${key}"]` :
+      choose ? `[data-choose="${choose}"][data-value="${value}"]` :
+      target ? `[data-section="${target}"][aria-pressed=true]` : ".pane";
+    (mock.querySelector(selector) ?? $(".pane")).focus({preventScroll:true});
+  }
+  for(const btn of document.querySelectorAll("[data-layout]")) btn.setAttribute("aria-pressed",String(btn.dataset.layout===layout));
+  $(".caption b").textContent=option.title;
+  $(".caption span").textContent=option.note;
+  validate();
+}
+function showPopup(heading,body){
+  popup.innerHTML=`<div class="bar"><strong id="popTitle">${heading}</strong><button class="close" data-action="dismiss" aria-label="Close">${icon("close")}</button></div><div class="content">${body}</div>`;
+  popup.showModal();
+}
+const actions = {
+  switch:()=>showPopup("Who’s playing?",players.map((who,index)=>`<button class="pick" data-player="${index}" aria-pressed="${who===p}">
+      ${avatar(who)}<span class="ellipsis"><b class="ellipsis">${displayName(who)}</b><small>${who.preset} · ${who.resolution}${layout!=="a" && index===2?" · Admin prompt":""}</small></span>
+      ${who===p?icon("check"):""}</button>`).join("")+'<p class="hint">Each sample profile keeps its own changes until you reload.</p>'),
+  edit:()=>showPopup("Edit avatar",`<div class="inline" style="gap:12px">${avatar(p)}<b class="ellipsis">${displayName(p)}</b></div>
+    <div class="group">Avatar</div>${artwork("avatar")}<div class="group">Background</div>${swatches("tile",tiles)}
+    <p class="hint">Only you see this avatar.</p><button class="btn" data-action="dismiss">Done</button>`),
+  dismiss:()=>popup.close(),
+  name:()=>{if(layout!=="c"){section="Profile";render()}$("#name").focus()},
+  password:()=>{section="Profile";render();$("#password").focus()},
+  reveal:()=>{
+    const input=$("#password");
+    const button=$('[data-action="reveal"]');
+    input.type=input.type==="password"?"text":"password";
+    button.textContent=input.type==="password"?"Show":"Hide";
+    button.setAttribute("aria-label",button.textContent+" admin password");
+  },
+  play:()=>{
+    const usingPassword=layout==="a" && p.password!=="";
+    if(!p.remember) p.password="";
+    showPopup("Play preview",`<p><b>${displayName(p)}</b> would join Frag16 · Classic EU on <b>de_dust2</b>.</p>
+    ${usingPassword?'<p class="hint">The server would check your name and password for admin access.</p>':""}
+    ${layout!=="a" && p===players[2]?'<label class="admin label">Admin password (optional)<input class="namebox" disabled placeholder="Preview only · Leave blank to play without admin"></label>':""}
+    <p class="hint">This mockup does not connect to a server or save changes outside this page.</p>
+    <button class="btn" data-action="dismiss">Return to setup</button>`);
+  },
+  back:()=>showPopup("Back to servers",'<p>This would leave setup and return to the server list.</p><button class="btn" data-action="dismiss">Return to setup</button>')
+};
+function update(key,value){
+  if(key==="preset") Object.assign(p,value==="Custom"?p.custom:presets[value]);
+  p[key]=value;
+  if(Object.hasOwn(recommended,key)){
+    p.preset="Custom";
+    p.custom=Object.fromEntries(Object.keys(recommended).map(k=>[k,p[k]]));
+  }
+  if(popup.open){
+    for(const btn of popup.querySelectorAll(`[data-choose="${key}"]`)) btn.setAttribute("aria-pressed",String(btn.dataset.value===value));
+    popup.querySelector(".avatar").outerHTML=avatar(p);
+  } else render();
+}
+function previewDevice(device){
+  frame.classList.toggle("phone",device==="phone");
+  for(const btn of document.querySelectorAll("[data-device]")){
+    btn.innerHTML=icon(btn.dataset.device);
+    btn.setAttribute("aria-pressed",String(btn.dataset.device===device));
+  }
+}
+function changeLayout(value){
+  layout=value;
+  section=layouts[layout].sections[0];
+  render();
+}
+document.addEventListener("click",event=>{
+  const btn = event.target.closest("button");
+  if(!btn) return;
+  const data = btn.dataset;
+  if(data.layout){
+    if(location.hash==="#"+data.layout) changeLayout(data.layout);
+    else location.hash=data.layout;
+  } else if(data.device) previewDevice(data.device);
+  else if(btn.id==="theme") btn.setAttribute("aria-pressed",String(frame.classList.toggle("light")));
+  else if(data.section){section=data.section;render()}
+  else if(data.action) actions[data.action]();
+  else if(data.player!==undefined){
+    const next=players[Number(data.player)];
+    if(next!==p && !p.remember) p.password="";
+    p=next;
+    actions.dismiss();
+  }
+  else if(data.choose) update(data.choose,data.value);
+});
+mock.addEventListener("input",event=>{
+  const input = event.target;
+  if(input.id==="name"){
+    p.name=input.value;
+    $("#count").textContent=p.name.length+"/24";
+    if($(".nick")) $(".nick").textContent=p.name.trim()||"Unnamed";
+    validate();
+  } else if(input.id==="password"){
+    p.password=input.value;
+    validate();
+  } else if(input.type==="range"){
+    const key=input.dataset.key;
+    p[key]=input.valueAsNumber;
+    input.nextElementSibling.textContent=showValue(key,p[key]);
+    const summary=$('[data-summary="Controls"]');
+    if(summary) summary.textContent=summaries().Controls;
+  }
+});
+mock.addEventListener("change",event=>{
+  const input=event.target;
+  if(input.type==="checkbox") update(input.dataset.key,input.checked);
+  if(input.tagName==="SELECT") update(input.dataset.key,input.value);
+});
+document.addEventListener("keydown",event=>{
+  if(popup.open || event.defaultPrevented) return;
+  if(event.key==="Enter" && !event.target.closest("button,select")){
+    event.preventDefault();
+    $(".primary").click();
+  }
+  if(event.target.closest("nav") && ["ArrowUp","ArrowLeft","ArrowRight","ArrowDown"].includes(event.key)){
+    event.preventDefault();
+    const buttons=[...mock.querySelectorAll("nav button")];
+    const delta=["ArrowLeft","ArrowUp"].includes(event.key)?-1:1;
+    buttons[(buttons.indexOf(event.target)+delta+buttons.length)%buttons.length].click();
+  }
+});
+popup.addEventListener("close",render);
+window.addEventListener("hashchange",()=>changeLayout(Object.hasOwn(layouts,location.hash.slice(1))?location.hash.slice(1):"a"));
+$("#theme").innerHTML=icon("light");
+$("#theme").setAttribute("aria-pressed","false");
+previewDevice("desktop");
+render();
+</script>
+</body>
+</html>
