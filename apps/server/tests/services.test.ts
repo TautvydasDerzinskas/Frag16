@@ -1,10 +1,13 @@
+import { appendFile, mkdtemp, rename, rm, truncate, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import net, { type AddressInfo } from 'node:net'
 import { X509Certificate, createPrivateKey } from 'node:crypto'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { certificates, rotationDue } from '../src/main/certificate.ts'
 import { createServices, servicesPort } from '../src/main/services.ts'
-import { transferQueue } from '../src/main/direct.ts'
+import { sendFile, transferQueue } from '../src/main/direct.ts'
 import { downloadUrl } from '../src/main/downloads.ts'
 test('a pinned certificate can rotate repeatedly, with an overlap for the server list', async () => {
   const day = 86400000
@@ -94,6 +97,7 @@ test('two game routes share a live QUIC listener, rotate together and detach ind
     const before = host.registration(27015)
     assert.equal(before.fingerprints?.length, 2)
     assert.deepEqual(host.registration(27016), before)
+    assert.equal(changed.mock.callCount(), 0)
     assert.equal((await get('')).status, 404)
     assert.equal((await get('/servers/27017')).status, 404)
     assert.equal((await get('/servers/27016')).status, 200)
@@ -102,12 +106,50 @@ test('two game routes share a live QUIC listener, rotate together and detach ind
     await host.finished()
     assert.equal(host.registration(27016).fingerprints?.[0], before.fingerprints?.[1])
     assert.equal(changed.mock.callCount(), 2)
+    // A new game can trigger the next rotation before the periodic timer runs.
+    const rotated = host.registration(27015)
+    t.mock.method(Date, 'now', () => start + 21 * 86400000)
+    await attach(27017)
+    assert.equal(host.registration(27017).fingerprints?.[0], rotated.fingerprints?.[1])
+    assert.equal(changed.mock.callCount(), 4)
+    t.mock.timers.tick(60000)
+    await host.finished()
+    assert.equal(changed.mock.callCount(), 4)
     await host.detach(27015)
     assert.equal((await get('/servers/27015')).status, 404)
     assert.equal((await get('/servers/27016')).status, 200)
   } finally {
     await host.detach(27015)
     await host.detach(27016)
+    await host.detach(27017)
   }
   await assert.rejects(get('/servers/27016'))
+})
+
+test('web file replies stay framed across replacement, growth, truncation and empty files', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'frag16-web-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const file = join(dir, 'map.bsp')
+  async function reply(text: string, change: () => Promise<void>) {
+    await writeFile(file, text)
+    const parts: Buffer[] = []
+    await sendFile(file, {
+      async write(data) {
+        parts.push(Buffer.from(data!))
+        if (parts.length === 1) await change()
+      }
+    })
+    assert.equal(parts[0]?.readUInt32BE(), text.length)
+    assert.equal(Buffer.concat(parts.slice(1)).toString(), text)
+  }
+  await reply('old', async () => {
+    await rename(file, file + '.old')
+    await writeFile(file, 'a new file')
+  })
+  await reply('old', () => appendFile(file, 'more'))
+  await reply('', () => appendFile(file, 'later'))
+  await assert.rejects(
+    reply('old', () => truncate(file, 1)),
+    /truncated/
+  )
 })

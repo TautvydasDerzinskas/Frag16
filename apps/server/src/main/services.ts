@@ -39,17 +39,18 @@ export function createServices(port: number, registry?: string, desktop = !!proc
     if (!games.size) return
     const now = Date.now()
     if (udp?.alive && keys && !rotationDue(keys.current, udp.active, now)) return
+    const previous = udp
     try {
       if (!keys || rotationDue(keys.current, udp?.active ?? 0, now)) keys = await certificates(now, keys?.next)
-      const old = udp
       udp = undefined
-      await old?.close()
+      await previous?.close()
       udp = single
         ? await desktopPlay(port, host, origin, single.gamePort, single.context, keys.current)
         : await listenForPlay(port, host, origin, games, keys.current)
     } catch (error) {
       console.error(`Web play unavailable on UDP ${port}, retrying in one minute.`, error)
     }
+    if (previous !== udp) for (const notify of changes.values()) notify()
   }
   function registration(gamePort: number) {
     return { servicePort: port, fingerprints: udp?.alive && games.has(gamePort) ? keys?.fingerprints : undefined }
@@ -69,17 +70,10 @@ export function createServices(port: number, registry?: string, desktop = !!proc
         try {
           if (desktop) single = { gamePort, context }
           games.set(gamePort, { content: directContent(context), sessions: new Set() })
-          changes.set(gamePort, changed)
+          // Existing games need fresh pins. This game registers once attach returns.
           await refresh(host)
-          timer ??= setInterval(
-            () =>
-              void schedule(async () => {
-                const previous = udp
-                await refresh(host)
-                if (previous !== udp) for (const notify of changes.values()) notify()
-              }),
-            60000
-          ).unref()
+          changes.set(gamePort, changed)
+          timer ??= setInterval(() => void schedule(() => refresh(host)), 60000).unref()
         } catch (error) {
           console.error('Could not load web play content', error)
         }

@@ -119,6 +119,8 @@ export function createRegistry(host: RegistryHost) {
     /** The public address the registry lists the server at. */
     address?: string
     timer?: ReturnType<typeof setTimeout>
+    pending?: Promise<void>
+    queued?: boolean
     attempt: number
     /** The last problem logged, so a retry that fails the same way stays quiet. */
     problem?: string
@@ -143,15 +145,33 @@ export function createRegistry(host: RegistryHost) {
     run.problem = text
   }
 
-  async function register(run: Active): Promise<void> {
+  // A successful POST replaces the deletion token. Only one may be in flight per game.
+  function register(run: Active): Promise<void> {
+    if (run.pending) {
+      run.queued = true
+      return run.pending
+    }
+    clearTimeout(run.timer)
+    run.pending = post(run).finally(() => {
+      run.pending = undefined
+      if (run.queued && active === run) {
+        run.queued = false
+        return register(run)
+      }
+    })
+    return run.pending
+  }
+
+  async function post(run: Active): Promise<void> {
     if (active !== run || !host.url) return
     try {
       const reply = await send('POST', host.url, { port: run.port, ...run.services?.() })
-      if (active !== run) return
       const body = reply.body as { id?: unknown; token?: unknown; interval?: unknown; address?: unknown } | undefined
       if (reply.status === 201 && typeof body?.id === 'string' && typeof body.token === 'string') {
-        if (!run.registration || run.problem) host.log('Listed on frag16.com/servers.', 'success')
+        const newlyListed = !run.registration || run.problem
         run.registration = { id: body.id, token: body.token }
+        if (active !== run) return
+        if (newlyListed) host.log('Listed on frag16.com/servers.', 'success')
         const address = typeof body.address === 'string' && IPV4.test(body.address) ? body.address : undefined
         if (address !== run.address) {
           run.address = address
@@ -163,6 +183,7 @@ export function createRegistry(host: RegistryHost) {
         later(run, (typeof body.interval === 'number' ? body.interval : 1800) / 60)
         return
       }
+      if (active !== run) return
       const message = messageOf(reply.body) ?? `The server list answered ${reply.status}.`
       if (reply.status === 422) {
         problem(run, message)
@@ -190,14 +211,13 @@ export function createRegistry(host: RegistryHost) {
     set(undefined)
     clearTimeout(run.timer)
     if (run.address) host.changed?.()
-    const registration = run.registration
     const url = host.url
-    if (!registration || !url) return leaving
-    leaving = send('DELETE', `${url}/${registration.id}`, undefined, registration.token, 3000).then(
-      () => {},
-      // The registry drops it after its next checks fail.
-      () => {}
-    )
+    leaving = Promise.resolve(run.pending).then(async () => {
+      const registration = run.registration
+      if (!registration || !url) return
+      // If the last POST was still in flight, delete with its new token.
+      await send('DELETE', `${url}/${registration.id}`, undefined, registration.token, 3000).catch(() => {})
+    })
     return leaving
   }
 
@@ -225,7 +245,7 @@ export function createRegistry(host: RegistryHost) {
   return {
     online,
     refresh: () => {
-      if (active?.registration) later(active, 0)
+      if (active && (active.registration || active.pending)) return register(active)
     },
     offline,
     blocked,

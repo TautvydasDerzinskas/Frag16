@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { createSocket } from 'node:dgram'
-import { createReadStream, statSync } from 'node:fs'
+import { open } from 'node:fs/promises'
 import type { WebTransportSession } from '@fails-components/webtransport'
 import type { Content } from './web-content.ts'
 import type { Identity } from './certificate.ts'
@@ -31,14 +31,32 @@ export function transferQueue(max: number, timeoutMs = 90000) {
   }
 }
 type Transfer = ReturnType<typeof transferQueue>
+// Keep the prefix and body on the same open file, even if a map pack replaces the path.
+export async function sendFile(file: string, writer: Pick<WritableStreamDefaultWriter<Uint8Array>, 'write'>) {
+  const handle = await open(file, 'r')
+  try {
+    const { size } = await handle.stat()
+    if (size >= MISSING) throw Error('File too large for web play')
+    await writer.write(lengthPrefix(size))
+    if (!size) return
+    let remaining = size
+    for await (const chunk of handle.createReadStream({ end: size - 1, autoClose: false })) {
+      remaining -= chunk.length
+      await writer.write(chunk)
+    }
+    if (remaining) throw Error('File truncated during download')
+  } finally {
+    await handle.close()
+  }
+}
+
 async function serve(reply: Content, writer: WritableStreamDefaultWriter<Uint8Array>, path: string) {
   const url = new URL('/' + path, 'http://local')
   const result = await reply(url.pathname.slice(1), url.search)
   if (result.kind === 'missing') {
     await writer.write(lengthPrefix(MISSING))
   } else if (result.kind === 'file') {
-    await writer.write(lengthPrefix(statSync(result.file).size))
-    for await (const chunk of createReadStream(result.file)) await writer.write(chunk)
+    await sendFile(result.file, writer)
   } else {
     const body = result.kind === 'json' ? Buffer.from(JSON.stringify(result.body)) : result.data
     await writer.write(lengthPrefix(body.length))

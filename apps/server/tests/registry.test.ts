@@ -252,3 +252,42 @@ test("a game port another program holds is reported once, and the server isn't r
     await registry.close()
   }
 })
+
+test('listener refreshes coalesce behind a POST and shutdown deletes with the last token', async () => {
+  const started = Promise.withResolvers<void>()
+  const finish = Promise.withResolvers<void>()
+  let count = 0
+  const registry = await fakeRegistry(async ({ method }) => {
+    if (method === 'DELETE') return [204, undefined]
+    const n = ++count
+    if (n === 3) {
+      started.resolve()
+      await finish.promise
+    }
+    return [201, { id: 'game', token: 'token-' + n }]
+  })
+  const list = createRegistry({ url: registry.url, log: logger().log })
+  let snapshots = 0
+  try {
+    await list.online(27015, () => ({ servicePort: 27023 + snapshots++ }))
+    const first = list.refresh()
+    list.refresh()
+    list.refresh()
+    assert.equal(snapshots, 2)
+    await started.promise
+    assert.equal(snapshots, 3)
+    const stopped = list.offline()
+    finish.resolve()
+    await Promise.all([first, stopped])
+    assert.deepEqual(
+      registry.seen.map(r => r.method),
+      ['POST', 'POST', 'POST', 'DELETE']
+    )
+    assert.equal(registry.seen[3]?.authorization, 'Bearer token-3')
+    assert.equal(list.listing(), undefined)
+  } finally {
+    finish.resolve()
+    await list.offline()
+    await registry.close()
+  }
+})
