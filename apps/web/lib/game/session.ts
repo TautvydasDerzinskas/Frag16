@@ -486,6 +486,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
         hudSize: size(),
         adminKey: setup.admin?.key ?? opts.adminKey,
         adminPassword: setup.admin?.password,
+        hasGameConfig: written.has("cstrike/config.cfg"),
         // The map's needs win over the player's settings, and are set before the map loads, so it loads as it needs.
         settings: [...(setup.commands ?? []), ...mapCommands(opts.map)],
       }),
