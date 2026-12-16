@@ -165,7 +165,8 @@ emulate it, so use the [server app](docs/server-app.md) there.
        ports:
          - "8080:8080"                   # the control page: keep it private (see below)
          - "27015-27022:27015-27022/udp" # the game servers, a port each
-         - "27015-27022:27015-27022/tcp" # frag16.com's check that a listed server is reachable
+         - "27023:27023/udp" # browser play
+         - "27023:27023/tcp" # status and downloads
        volumes:
          - frag16-server:/data
    volumes:
@@ -177,7 +178,7 @@ emulate it, so use the [server app](docs/server-app.md) there.
 
    ```sh
    docker run -d --name frag16-server --restart unless-stopped \
-     -p 8080:8080 -p 27015-27022:27015-27022/udp -p 27015-27022:27015-27022/tcp -v frag16-server:/data \
+     -p 8080:8080 -p 27015-27022:27015-27022/udp -p 27023:27023/udp -p 27023:27023/tcp -v frag16-server:/data \
      ghcr.io/tautvydasderzinskas/frag16-server:latest
    ```
 
@@ -209,16 +210,13 @@ the first where it always was in the volume and the others under `/data/servers/
 
 #### Make it public
 
-Your servers stay on your own network until you let their game ports through. To let players on the internet in,
-open **only the game ports, 27015 to 27022 (or just those your servers use), for UDP and TCP**. Players join over
-UDP; frag16.com checks over TCP that a server answers before it lists it.
+Forward **UDP 27015–27022** (or just the game ports in use) for native players. All games share **UDP 27023**
+for browser play and **TCP 27023** for status checks and downloads. Keep the control page private. Its host port
+and reverse proxy can stay as they are.
 
-1. **Publish them from the container.** The setup above already does (`27015-27022:27015-27022/udp` and
-   `27015-27022:27015-27022/tcp`). Use the same numbers on both sides.
-2. **Allow them through the machine's firewall**, for example `sudo ufw allow 27015:27022/udp` and
-   `sudo ufw allow 27015:27022/tcp` on Ubuntu.
-3. **Forward them at your router**: ports 27015 to 27022, UDP and TCP, to the machine's address on your network. On
-   a VPS there's no router; check your provider's firewall rules instead.
+1. **Publish the ports** using the Compose example above. Keep the game and services port numbers the same on both sides.
+2. **Allow them through the firewall.** On Ubuntu, use `sudo ufw allow 27015:27023/udp` and `sudo ufw allow 27023/tcp`.
+3. **Forward those ports at your router** to the host's address on your network. On a VPS, check your provider's firewall.
 4. **Get listed.** Each server shows up on [frag16.com's server list](https://frag16.com/servers/) and in Xash3D's
    internet server list (its master servers) unless you set `FRAG16_LISTED=0`. frag16.com lists one only once it
    answers from the internet, checks it again every few minutes, and drops it when it stops; the list and the
@@ -231,7 +229,7 @@ UDP; frag16.com checks over TCP that a server answers before it lists it.
 
 Never forward port 8080: that's the control page. If your router's WAN address differs from your public IP, your
 provider uses carrier-grade NAT and port forwarding can't reach you; a small VPS works instead. A server on a port
-outside 27015 to 27022 needs that port published, allowed and forwarded too, on UDP and TCP.
+outside 27015 to 27022 needs that port published, allowed and forwarded too, on UDP. Reserve 27023 for shared services or set `FRAG16_SERVICES_PORT` and publish its new number on TCP and UDP.
 
 #### Security and updates
 

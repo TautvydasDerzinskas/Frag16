@@ -1,8 +1,4 @@
-// The service's own guards, so one visitor can't use it to flood a server or take every link: how many links it holds
-// at once, from one address and in all, and how fast one link may send. A game sends about 100 small datagrams a
-// second, well inside them. These are the service's limits on its visitors; the game servers see every web player
-// come from the service's one address, and keep no limit on it (Frag16 Server: launch.ts).
-
+// Per-server connection and datagram limits for browser players.
 export type LinkLimits = {
   /** A place for one more link from `address`, with its release, or undefined when it would go over a limit. */
   take(address: string): (() => void) | undefined;

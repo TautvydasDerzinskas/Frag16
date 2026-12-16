@@ -5,6 +5,7 @@
 // hasn't chosen asks who's playing first; then comes the setup window for that profile, with Switch to go back and
 // its avatar to edit it. The profile editor opens over either. Play keeps what was chosen in the profile, and joins
 // with the profile's name, admin secret and password.
+import type { LogoSource } from "@/lib/game/setup/join";
 import { type SetStateAction, useEffect, useRef, useState } from "react";
 import type { JoinAdmin } from "@/lib/game/session";
 import type { ProfileBook } from "@/lib/game/setup/profileBook";
@@ -20,7 +21,7 @@ import { ProfilePicker } from "./ProfilePicker";
 type Props = {
   server: GameServerInfo;
   book: ProfileBook;
-  contentBase: string;
+  contentBase: LogoSource;
   exitHref: string;
   /** Joins with the setup, as the profile, with its admin secret and password. */
   onPlay: (setup: PlaySetup, picture: string | null, admin: JoinAdmin, profile: string) => void;

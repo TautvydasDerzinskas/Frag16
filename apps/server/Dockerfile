@@ -5,7 +5,7 @@
 # a folder holding valve and cstrike at /data/game. Every server reads the same game data.
 # Build from the repository root (Linux x64 only, the engine's and SteamCMD's platform):
 #   docker build --platform linux/amd64 -f apps/server/Dockerfile -t frag16-server .
-#   docker run -d -p 8080:8080 -p 27015-27022:27015-27022/udp -p 27015-27022:27015-27022/tcp -v frag16-server:/data frag16-server
+#   docker run -d -p 8080:8080 -p 27015-27022:27015-27022/udp -p 27023:27023/tcp -p 27023:27023/udp -v frag16-server:/data frag16-server
 # CI has already fetched the engine and the map pack and built AMX Mod X when it builds the image, so it passes those
 # folders in place of the engine, maps and amxx stages (--build-context engine=<folder> --build-context maps=<folder>
 # --build-context amxx=<folder>) and the build itself asks GitHub for nothing.
@@ -48,7 +48,7 @@ FROM scratch AS maps
 COPY --from=maps-download /map-pack /
 
 # The web page and its server.
-FROM node:24-bookworm-slim AS app
+FROM node:24-trixie-slim AS app
 WORKDIR /repo/apps/server
 COPY packages/theme /repo/packages/theme
 COPY apps/server/package.json apps/server/package-lock.json ./
@@ -56,11 +56,14 @@ COPY apps/server/package.json apps/server/package-lock.json ./
 RUN ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund
 COPY apps/server/scripts scripts
 COPY apps/server/src src
-# The map lists, which the server shares with frag16.com, and the releases and GitHub's answer, which it shares with
-# the game client.
-COPY packages/protocol/src/maps.ts packages/protocol/src/releases.ts packages/protocol/src/changelog.ts \
-  packages/protocol/src/githubReleases.ts /repo/packages/protocol/src/
+# Direct play uses the shared content protocol and WebTransport session limits.
+COPY packages/protocol /repo/packages/protocol
+COPY packages/content /repo/packages/content
+COPY apps/play/src/server /repo/apps/play/src/server
+COPY tsconfig.base.json /repo/tsconfig.base.json
 RUN npm run build:web
+FROM app AS runtime-deps
+RUN npm prune --omit=dev --ignore-scripts --no-audit --no-fund
 
 # The play page (apps/play): the web client's game screen and the server side behind it, with the engine's files from
 # npm and the Counter-Strike client's from jsDelivr, checked against their pins. It is built in the repository's root
@@ -102,7 +105,7 @@ RUN for attempt in 1 2 3 4 5; do \
       echo "SteamCMD update failed (attempt $attempt of 5), trying again."; sleep 10; \
     done
 
-FROM node:24-bookworm-slim
+FROM node:24-trixie-slim
 # tini passes stop signals to Frag16 Server, which stops the game server cleanly. SteamCMD is a 32-bit program.
 RUN apt-get update -qq \
   && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates lib32gcc-s1 tini \
@@ -111,6 +114,7 @@ COPY --from=steamcmd --chown=node:node /opt/steamcmd /opt/steamcmd
 COPY --from=amxx / /opt/frag16-server/amxx-linux-x64
 COPY --from=engine / /opt/frag16-server/engine-v1
 COPY --from=maps / /opt/frag16-server/map-pack
+COPY --from=runtime-deps /repo/apps/server/node_modules /opt/frag16-server/node_modules
 COPY --from=app /repo/apps/server/dist-web /opt/frag16-server
 # Render the login symbols as PNGs using the same native renderer that builds the app icons.
 COPY --from=app /repo/apps/server/node_modules/@resvg /opt/frag16-server/node_modules/@resvg
@@ -128,9 +132,8 @@ ENV FRAG16_VERSION=$VERSION \
     FRAG16_STEAMCMD=/opt/steamcmd/steamcmd.sh \
     FRAG16_WEB_PORT=8080
 VOLUME /data
-# The game on UDP, and on TCP the status reply frag16.com checks a listed server with: a port for each server, from
-# 27015 (PUBLISHED_PORTS in src/shared/ports.ts).
-EXPOSE 8080/tcp 27015-27022/udp 27015-27022/tcp
+# Native games use UDP 27015-27022. All games share 27023 for WebTransport, status and downloads.
+EXPOSE 8080/tcp 27015-27023/udp 27023/tcp
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
   CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.FRAG16_WEB_PORT}/`).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 ENTRYPOINT ["tini", "--"]

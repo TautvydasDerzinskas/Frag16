@@ -193,10 +193,13 @@ export function createFleet(options: FleetOptions) {
     servers: servers(),
     max: MAX_SERVERS,
     webPort,
+    servicePort: host.services?.port,
     nextPort:
       nextPort(
         users().map(user => user.port),
-        webPort
+        webPort,
+        undefined,
+        host.services?.port
       ) ?? null,
     mapPack: packs.view(),
     gameData: { found: hasGameData(game), steam: gameData.steam, downloading: gameData.downloading() },
@@ -258,7 +261,7 @@ export function createFleet(options: FleetOptions) {
       updates,
       gameData,
       packs,
-      portProblem: port => portProblem(port, users(id), webPort),
+      portProblem: port => portProblem(port, users(id), webPort, host.services?.port),
       changed: () => {
         if (closing) return
         controller.server.emit('refresh', controller.snapshot())
@@ -299,7 +302,7 @@ export function createFleet(options: FleetOptions) {
     const draft = parseDraft(input)
     const from = (input as Partial<NewServer>).from ?? null
     const source = from === null ? undefined : target(from)
-    const problem = portProblem(draft.port, users(), webPort)
+    const problem = portProblem(draft.port, users(), webPort, host.services?.port)
     if (problem) throw Error(problem)
     // A server made from the defaults starts on its mode's maps: a Zombie Plague server on zm_ maps.
     const settings = {

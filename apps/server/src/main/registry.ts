@@ -1,7 +1,6 @@
 // The server list at frag16.com: a listed server registers when it comes online and unregisters when it stops. The
-// registry checks it from outside first, and every few minutes after, by asking for its status over TCP on the game
-// port's number (Cloudflare's Workers can't send UDP), which game-port.ts answers while the server runs. The
-// contract is `packages/protocol/src/registry.ts`; this side has no dependencies, so it keeps its own types.
+// registry checks it from outside first, and every few minutes after, by asking for its status on the shared TCP port.
+// game-port.ts answers while the server runs. packages/protocol/src/registry.ts defines the public contract.
 import http from 'node:http'
 import https from 'node:https'
 import { type GameMode, modeOf } from '../shared/modes.ts'
@@ -15,7 +14,8 @@ export const RETRY_MINUTES = [1, 2, 5, 10]
 export const UNREACHABLE_RETRY_MINUTES = 10
 
 /** What the status reply says, all of it public. */
-export type Status = {
+export type Services = { servicePort?: number; fingerprints?: string[] }
+export type Status = Services & {
   name: string
   map: string
   players: number
@@ -114,10 +114,13 @@ const messageOf = (body: unknown): string | undefined =>
 export function createRegistry(host: RegistryHost) {
   type Active = {
     port: number
+    services?: () => Services
     registration?: { id: string; token: string }
     /** The public address the registry lists the server at. */
     address?: string
     timer?: ReturnType<typeof setTimeout>
+    pending?: Promise<void>
+    queued?: boolean
     attempt: number
     /** The last problem logged, so a retry that fails the same way stays quiet. */
     problem?: string
@@ -142,15 +145,33 @@ export function createRegistry(host: RegistryHost) {
     run.problem = text
   }
 
-  async function register(run: Active): Promise<void> {
+  // A successful POST replaces the deletion token. Only one may be in flight per game.
+  function register(run: Active): Promise<void> {
+    if (run.pending) {
+      run.queued = true
+      return run.pending
+    }
+    clearTimeout(run.timer)
+    run.pending = post(run).finally(() => {
+      run.pending = undefined
+      if (run.queued && active === run) {
+        run.queued = false
+        return register(run)
+      }
+    })
+    return run.pending
+  }
+
+  async function post(run: Active): Promise<void> {
     if (active !== run || !host.url) return
     try {
-      const reply = await send('POST', host.url, { port: run.port })
-      if (active !== run) return
+      const reply = await send('POST', host.url, { port: run.port, ...run.services?.() })
       const body = reply.body as { id?: unknown; token?: unknown; interval?: unknown; address?: unknown } | undefined
       if (reply.status === 201 && typeof body?.id === 'string' && typeof body.token === 'string') {
-        if (!run.registration || run.problem) host.log('Listed on frag16.com/servers.', 'success')
+        const newlyListed = !run.registration || run.problem
         run.registration = { id: body.id, token: body.token }
+        if (active !== run) return
+        if (newlyListed) host.log('Listed on frag16.com/servers.', 'success')
         const address = typeof body.address === 'string' && IPV4.test(body.address) ? body.address : undefined
         if (address !== run.address) {
           run.address = address
@@ -162,6 +183,7 @@ export function createRegistry(host: RegistryHost) {
         later(run, (typeof body.interval === 'number' ? body.interval : 1800) / 60)
         return
       }
+      if (active !== run) return
       const message = messageOf(reply.body) ?? `The server list answered ${reply.status}.`
       if (reply.status === 422) {
         problem(run, message)
@@ -189,28 +211,27 @@ export function createRegistry(host: RegistryHost) {
     set(undefined)
     clearTimeout(run.timer)
     if (run.address) host.changed?.()
-    const registration = run.registration
     const url = host.url
-    if (!registration || !url) return leaving
-    leaving = send('DELETE', `${url}/${registration.id}`, undefined, registration.token, 3000).then(
-      () => {},
-      // The registry drops it after its next checks fail.
-      () => {}
-    )
+    leaving = Promise.resolve(run.pending).then(async () => {
+      const registration = run.registration
+      if (!registration || !url) return
+      // If the last POST was still in flight, delete with its new token.
+      await send('DELETE', `${url}/${registration.id}`, undefined, registration.token, 3000).catch(() => {})
+    })
     return leaving
   }
 
-  /** Lists the server, whose game port (game-port.ts) answers the registry's check, while it's online. */
-  async function online(port: number): Promise<void> {
+  /** Lists the server, whose services port answers the registry's check, while it's online. */
+  async function online(port: number, services?: () => Services): Promise<void> {
     if (!host.url || active?.port === port) return
     await offline()
-    const run: Active = { port, attempt: 0 }
+    const run: Active = { port, services, attempt: 0 }
     active = run
     set({ status: 'checking', text: 'Checking with frag16.com…' })
     await register(run)
   }
 
-  /** Says why the server can't be listed: another program holds its game port's number over TCP. */
+  /** Says why the server can't be listed: another program holds the services port. */
   async function blocked(port: number): Promise<void> {
     if (!host.url || active?.port === port) return
     await offline()
@@ -223,6 +244,9 @@ export function createRegistry(host: RegistryHost) {
 
   return {
     online,
+    refresh: () => {
+      if (active && (active.registration || active.pending)) return register(active)
+    },
     offline,
     blocked,
     /** The public address frag16.com lists the server at, once it has. */

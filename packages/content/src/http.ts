@@ -12,7 +12,7 @@ export type ContentReply =
   | { kind: "missing" };
 
 /** The reply to a request for `path` (relative to the content base, decoded) with its query string. */
-export function contentReply(host: ContentHost, path: string, query: URLSearchParams): ContentReply {
+export function contentReply(host: ContentHost<unknown>, path: string, query: URLSearchParams): ContentReply {
   if (path === "manifest.json") {
     const manifest = host.manifest(query.get("map") ?? "");
     return manifest ? { kind: "json", body: manifest } : { kind: "missing" };

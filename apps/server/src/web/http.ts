@@ -6,7 +6,7 @@ import type { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
-import type { Duplex } from 'node:stream'
+import { playOrigin } from '../main/local-play.ts'
 import { channels, fleetChannels } from '../shared/types.ts'
 import type { Channel } from '../main/controller.ts'
 import type { FleetChannel } from '../main/fleet.ts'
@@ -267,6 +267,13 @@ export function createWebServer(
     pathname: string,
     query: URLSearchParams
   ) {
+    if (scope.play && pathname === '/play/connect') {
+      if (req.method !== 'POST') return text(res, 405, 'Method not allowed')
+      const origin = req.headers.origin
+      if (!origin || !playOrigin(origin) || !sameOrigin(req.headers)) return text(res, 403, 'Forbidden')
+      const endpoint = scope.play.connect?.(origin)
+      return endpoint ? json(res, 200, endpoint) : text(res, 503, 'Web play is unavailable')
+    }
     if (req.method === 'GET' || req.method === 'HEAD') {
       if (scope.play && pathname === '/play') return redirect(res, 'play/')
       if (scope.play && pathname.startsWith('/play/'))
@@ -371,13 +378,6 @@ export function createWebServer(
       return redirect(res, legacyPlay(pathname, first, search))
     }
     answer(list, req, res, pathname, searchParams)
-  })
-  // The play page's game reaches its server over a WebSocket, which only this server's own page may open.
-  server.on('upgrade', (req: http.IncomingMessage, socket: Duplex, head: Buffer) => {
-    const target = serverScope(new URL(req.url ?? '/', 'http://frag16').pathname)
-    const host = target?.scope?.play
-    if (host && target.rest === '/play/socket' && sameOrigin(req.headers)) return host.upgrade(req, socket, head)
-    socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
   })
   server.on('close', () => {
     clearInterval(beat)

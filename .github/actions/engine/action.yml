@@ -14,21 +14,34 @@ runs:
       shell: bash
       run: |
         release=$(node apps/server/scripts/engine-release.ts)
-        echo "name=$release" >> "$GITHUB_OUTPUT"
+        echo "key=$PREFIX$release" >> "$GITHUB_OUTPUT"
+        if [[ "$release" == "unavailable" ]]; then
+          echo "::warning::FWGS has no verified archive for this platform. Restoring the last compatible engine."
+          echo "fallback=$PREFIX" >> "$GITHUB_OUTPUT"
+        fi
       env:
         GITHUB_TOKEN: ${{ github.token }}
+        PREFIX: engine-${{ runner.os }}-${{ hashFiles('apps/server/src/main/runtime.ts', 'apps/server/scripts/install-engine.ts', 'apps/server/src/web/seed.ts') }}-
     - id: cache
       uses: actions/cache/restore@v6
       with:
         path: ${{ inputs.path }}
-        key: engine-${{ runner.os }}-${{ hashFiles('apps/server/src/main/runtime.ts', 'apps/server/scripts/install-engine.ts', 'apps/server/src/web/seed.ts') }}-${{ steps.release.outputs.name }}
-    - if: steps.cache.outputs.cache-hit != 'true'
+        key: ${{ steps.release.outputs.key }}
+        restore-keys: ${{ steps.release.outputs.fallback }}
+        fail-on-cache-miss: ${{ steps.release.outputs.fallback != '' }}
+    # A prefix match has cache-hit=false. Never try to install or save under the fallback key.
+    - if: steps.cache.outputs.cache-hit == 'true' || steps.release.outputs.fallback != ''
+      shell: bash
+      run: node apps/server/scripts/engine-release.ts --check "$ENGINE"
+      env:
+        ENGINE: ${{ inputs.path }}
+    - if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.fallback == ''
       shell: bash
       run: node apps/server/scripts/install-engine.ts "$ENGINE"
       env:
         ENGINE: ${{ inputs.path }}
         GITHUB_TOKEN: ${{ github.token }}
-    - if: steps.cache.outputs.cache-hit != 'true'
+    - if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.fallback == ''
       uses: actions/cache/save@v6
       with:
         path: ${{ inputs.path }}

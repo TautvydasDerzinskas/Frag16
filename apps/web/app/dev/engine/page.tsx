@@ -27,7 +27,7 @@ export default async function EngineSpikePage({
       noTrace={trace === "0"}
       noMap={nomap === "1"}
       mapDelayMs={Math.min(Number(delay) || 0, 30000)}
-      bridge={connect === "1" ? (process.env.NEXT_PUBLIC_DEV_BRIDGE_URL ?? "ws://127.0.0.1:4101") : undefined}
+      bridge={connect === "1" ? (process.env.NEXT_PUBLIC_DEV_BRIDGE_URL ?? "http://127.0.0.1:4101") : undefined}
     />
   );
 }

@@ -1,5 +1,6 @@
 // The spray: a preview on a wall, Frag16's own sprays, the game's Half-Life logos with their colours, and the player's
 // own picture.
+import type { LogoSource } from "@/lib/game/setup/join";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { drawArt, drawLogo, loadLogo, pictureSpray } from "@/lib/game/setup/join";
 import {
@@ -41,7 +42,7 @@ function LogoCanvas({
   rgb,
   onMissing,
 }: {
-  base: string;
+  base: LogoSource;
   logo: SprayLogo;
   rgb: readonly [number, number, number];
   onMissing?: (logo: SprayLogo) => void;
@@ -63,7 +64,7 @@ function LogoCanvas({
 }
 
 /** The spray on a bit of wall, as the game blends it over one. */
-export function SprayWall({ base, spray, picture }: { base: string; spray: Spray; picture: string | null }) {
+export function SprayWall({ base, spray, picture }: { base: LogoSource; spray: Spray; picture: string | null }) {
   return (
     <div className={css.wall} aria-hidden="true">
       {spray.kind === "picture" ? (
@@ -83,7 +84,7 @@ const choiceKey = (spray: Spray) =>
 const KEYS = [...FRAG16_SPRAYS.map((a) => `frag16:${a.id}`), ...SPRAY_LOGOS.map((l) => `logo:${l}`)];
 
 type Props = {
-  base: string;
+  base: LogoSource;
   spray: Spray;
   picture: string | null;
   onChange: (spray: Spray, picture: string | null) => void;

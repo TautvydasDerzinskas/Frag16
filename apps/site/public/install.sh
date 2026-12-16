@@ -30,6 +30,8 @@ main() {
   esac
   [ "$port" -le 65535 ] || fail "FRAG16_PORT has to be a port number from 1 to 65535, not '$port'."
 
+  [ "$port" != 27023 ] || fail "Choose another FRAG16_PORT. TCP 27023 is reserved for status and downloads."
+
   if docker container inspect frag16-server > /dev/null 2>&1; then
     fail "A container named frag16-server is already here. Update it instead: docker compose pull && docker compose up -d in its directory, or remove it first."
   fi
@@ -55,7 +57,8 @@ services:
     ports:
       - "$port:8080"                   # the control page: keep it private
       - "27015-27022:27015-27022/udp" # the game servers, a port each
-      - "27015-27022:27015-27022/tcp" # frag16.com's check that a listed server is reachable
+      - "27023:27023/udp" # browser play
+      - "27023:27023/tcp" # status and downloads
     volumes:
       - frag16-server:/data
 volumes:
@@ -80,7 +83,7 @@ EOF
   printf '\nFrag16 Server is running. Open the control page at http://localhost:%s/\n' "$port"
   printf '%s\n' "(or this machine's address from another device). On the first run it offers to download the game data."
   printf 'Keep port %s private: anyone who can open it controls your servers. https://frag16.com/host/#private\n' "$port"
-  printf '%s\n' "To list a server on frag16.com, forward its game port, 27015, UDP and TCP. https://frag16.com/host/#public"
+  printf '%s\n' "To list a server on frag16.com, forward UDP 27015 and both TCP and UDP 27023. https://frag16.com/host/#public"
   printf 'Installed in: %s\n' "$PWD"
   printf '%s\n' "Update later with: docker compose pull && docker compose up -d (in that directory)"
   printf '%s\n' "Logs: docker compose logs -f"

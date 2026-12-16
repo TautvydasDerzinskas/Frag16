@@ -10,8 +10,8 @@ hosting from the menu bar or the system tray. It's free and needs no account.
   <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-linux-x64.AppImage"><img src="assets/readme/download-linux.png" width="196" alt="Download Frag16 Server for Linux (x64 AppImage)"></a>
 </p>
 
-The app runs one server. To run several (up to 8), host for friends in their browsers, or keep a server up on a home
-server or a VPS, [host with Docker](../README.md#host-with-docker) instead.
+The desktop app runs one server and accepts browser players. To run several servers (up to 8) or keep a server
+running on a home server or VPS, [host with Docker](../README.md#host-with-docker).
 
 <table>
   <tr>
@@ -62,7 +62,7 @@ The tabs are the control page's: **Server** (the map, players, uptime, the next 
 - **Local network (LAN)**: players on your network, at this computer's local address. Use it on a network you trust.
 - **Internet, listed publicly**: anyone. While it's online the server is on
   [frag16.com's server list](https://frag16.com/servers/) and in Xash3D's internet server list, once frag16.com can
-  reach it. Forward its port (27015 unless you changed it) at your router to this computer, for **UDP and TCP**, and
+  reach it. Forward UDP 27015 (or your chosen game port) and **TCP and UDP 27023** to this computer and
   allow it through the computer's firewall. The line under the address says whether it's listed, or what to fix.
 
 Players on frag16.com press **Play** on your server to play it in their browser or in

@@ -65,10 +65,15 @@ export const otherPorts = (servers: readonly FleetServer[], except?: number): Po
   servers.filter(server => server.id !== except).map(({ name, port }) => ({ name, port }))
 
 /** The first free port for a server, beside every other one. */
-export const freePort = (fleet: Pick<Fleet, 'servers' | 'webPort'>, except?: number): number | undefined =>
+export const freePort = (
+  fleet: Pick<Fleet, 'servers' | 'webPort' | 'servicePort'>,
+  except?: number
+): number | undefined =>
   nextPort(
     otherPorts(fleet.servers, except).map(user => user.port),
-    fleet.webPort
+    fleet.webPort,
+    undefined,
+    fleet.servicePort
   )
 
 export type PortCheck = {
@@ -81,16 +86,16 @@ export type PortCheck = {
 /** What the port field says as the host types: free, outside what the examples publish, taken, or locked. */
 export function portCheck(
   port: number,
-  fleet: Pick<Fleet, 'servers' | 'webPort'>,
+  fleet: Pick<Fleet, 'servers' | 'webPort' | 'servicePort'>,
   editing?: Pick<FleetServer, 'id' | 'name' | 'status'>
 ): PortCheck {
   if (editing && isActive(editing.status)) return { tone: 'lock', text: `Stop ${editing.name} to change its port.` }
-  const problem = portProblem(port, otherPorts(fleet.servers, editing?.id), fleet.webPort)
+  const problem = portProblem(port, otherPorts(fleet.servers, editing?.id), fleet.webPort, fleet.servicePort)
   if (problem) return { tone: 'bad', text: problem, fix: freePort(fleet, editing?.id) }
   const { first, last } = PUBLISHED_PORTS
   if (port < first || port > last)
     return { tone: 'warn', text: `Free, but outside ${first}–${last}: publish it too, then recreate the container.` }
-  return { tone: 'ok', text: 'Free in this container, on UDP and TCP.' }
+  return { tone: 'ok', text: 'Free in this container, on UDP.' }
 }
 
 /** A name no other server has: `name`, or `name 2`, `name 3`… */
@@ -107,7 +112,7 @@ export const modeName = (mode: GameMode, servers: readonly Pick<FleetServer, 'na
   freeName(`Frag16 ${MODE_NAMES[mode]}`, servers)
 
 /** The add window's first choices: a Classic server, or a copy of `from`, on the next free port. */
-export function newDraft(fleet: Pick<Fleet, 'servers' | 'webPort'>, from?: FleetServer): ServerDraft {
+export function newDraft(fleet: Pick<Fleet, 'servers' | 'webPort' | 'servicePort'>, from?: FleetServer): ServerDraft {
   const mode = from?.mode ?? 'classic'
   return {
     name: from ? freeName(from.name, fleet.servers) : modeName(mode, fleet.servers),
@@ -134,10 +139,15 @@ export const addBlock = ({ servers, max, nextPort }: Pick<Fleet, 'servers' | 'ma
       : undefined
 
 /** The compose file's `ports:`, for the page and every server's port. */
-export function publishText({ servers, webPort }: Pick<Fleet, 'servers' | 'webPort'>): string {
+export function publishText({
+  servers,
+  webPort,
+  servicePort
+}: Pick<Fleet, 'servers' | 'webPort' | 'servicePort'>): string {
   const lines = publishLines(
     servers.map(server => server.port),
-    webPort
+    webPort,
+    servicePort
   )
   return ['ports:', ...lines.map(line => `  - "${line}"`)].join('\n')
 }

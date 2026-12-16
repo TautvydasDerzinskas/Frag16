@@ -5,6 +5,8 @@
 // every file the engine opens. The record becomes the include list for the pack builder.
 import { useEffect, useRef, useState } from "react";
 import type { Xash3D as Engine } from "xash3d-fwgs";
+import { openTransport } from "@/lib/game/transport/open";
+import { installDownloads } from "@/lib/game/engine/downloads";
 import css from "./EngineSpike.module.scss";
 
 type Entry = { p: string; s: number; url?: string };
@@ -47,7 +49,7 @@ type Props = {
   noMap?: boolean;
   /** Wait this long after main() before starting the map. */
   mapDelayMs?: number;
-  /** Join the real server behind this dev bridge (WebSocket URL) instead of starting a local map. */
+  /** Join the real server behind this dev bridge (HTTP URL) instead of starting a local map. */
   bridge?: string;
 };
 
@@ -131,20 +133,18 @@ export function EngineSpike({
         },
       });
       if (bridge) {
-        const ws = new WebSocket(bridge);
-        ws.binaryType = "arraybuffer";
-        const waiting: Uint8Array<ArrayBuffer>[] = [];
-        const net = new GameNet({
-          // `data` is a view into engine memory (a plain ArrayBuffer: this build has no threads), so it is
-          // copied if it has to wait for the socket. send() copies it straight away otherwise.
-          sendto: ({ data }) =>
-            ws.readyState === WebSocket.OPEN
-              ? ws.send(data as Int8Array<ArrayBuffer>)
-              : waiting.push(new Uint8Array(data)),
+        installDownloads(async (path) => {
+          const res = await fetch(`${base}/data/${encodePath(path)}`);
+          return res.ok ? new Uint8Array(await res.arrayBuffer()) : undefined;
         });
-        ws.onopen = () => waiting.splice(0).forEach((d) => ws.send(d));
-        ws.onmessage = (ev: MessageEvent<ArrayBuffer>) => net.deliver(ev.data, { ip: SERVER_IP, port: SERVER_PORT });
-        ws.onclose = () => console.warn("[spike] bridge closed");
+        const link = openTransport({ kind: "host", url: bridge });
+        const net = new GameNet({
+          sendto: ({ data }) => link.send(new Uint8Array(data.buffer, data.byteOffset, data.byteLength)),
+        });
+        link.onDatagram((data) => net.deliver(data, { ip: SERVER_IP, port: SERVER_PORT }));
+        link.onClose((reason) => console.warn("[spike]", reason));
+        window.addEventListener("pagehide", () => link.close(), { once: true });
+        await link.ready;
         x.net = net;
       }
       const phase = (name: string) => {

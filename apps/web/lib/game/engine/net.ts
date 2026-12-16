@@ -1,4 +1,4 @@
-// Network layer between the engine and our transport (the dev bridge now, the host's WebRTC bridge later).
+// Network layer between the engine and our transport.
 // Extends the engine package's Net to fix how it reports "no packet waiting".
 import { Net, type Packet, type SendtoSender } from "xash3d-fwgs";
 

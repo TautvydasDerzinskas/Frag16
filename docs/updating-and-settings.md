@@ -11,13 +11,17 @@ brought. Offline or on a LAN it says it couldn't check, and still shows the note
 
 ## Updating
 
+If you published the game ports on TCP, replace that TCP range with `27023:27023/tcp` and `27023:27023/udp`
+before updating. Keep the existing game UDP ports and control page mapping. For public servers, allow and forward
+both protocols on port 27023 for listing, downloads and browser play.
+
 Run `docker compose pull && docker compose up -d`. Settings, the engine and the game data stay in the volume; back it
 up to keep them. The servers that were running when the container stopped start again with the new one. `latest` is
 always the newest release, and each release is also tagged with its version (such as `:0.1.0`) and its minor line
 (`:0.1`, which takes that line's fixes) to stay on one.
 
 With `docker run`, pull `ghcr.io/tautvydasderzinskas/frag16-server`, remove the container and run it again with the
-same command.
+updated port mappings and the same data volume.
 
 ## Settings
 

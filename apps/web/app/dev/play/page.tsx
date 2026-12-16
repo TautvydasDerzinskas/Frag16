@@ -28,7 +28,7 @@ export default async function DevPlayPage({ searchParams }: { searchParams: Prom
       }}
       name={guestNick()}
       contentBase={`${content}/content`}
-      bridge={{ kind: "dev", url: process.env.NEXT_PUBLIC_DEV_BRIDGE_URL ?? "ws://127.0.0.1:4101" }}
+      bridge={{ kind: "host", url: process.env.NEXT_PUBLIC_DEV_BRIDGE_URL ?? "http://127.0.0.1:4101" }}
       exit={{ href: "/", label: "Back to the dev pages" }}
       pictures={DEV_MAPS}
     />

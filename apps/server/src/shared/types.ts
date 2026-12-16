@@ -188,6 +188,7 @@ export type MapPackStatus = {
 }
 
 export type Snapshot = {
+  servicePort?: number
   settings: Settings
   maps: string[]
   catalog: Plugin[]
@@ -329,6 +330,7 @@ export type Fleet = {
   max: number
   /** The page's own port, which no server may take. */
   webPort: number
+  servicePort?: number
   /** The port a new server gets unless the host types another, or null when none is free. */
   nextPort: number | null
   gameData: GameData

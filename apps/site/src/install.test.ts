@@ -55,7 +55,9 @@ describe.skipIf(process.platform === "win32")("install.sh", () => {
     expect(compose).toContain("image: ghcr.io/tautvydasderzinskas/frag16-server:latest");
     expect(compose).toContain('- "8080:8080"');
     expect(compose).toContain('- "27015-27022:27015-27022/udp"');
-    expect(compose).toContain('- "27015-27022:27015-27022/tcp"');
+    expect(compose).toContain('- "27023:27023/udp"');
+    expect(compose).toContain('- "27023:27023/tcp"');
+    expect(compose).not.toContain("27015-27022/tcp");
     expect(compose).toContain("- frag16-server:/data");
     expect(calls.slice(-2)).toEqual(["compose pull", "compose up -d"]);
     expect(calls.some((call) => /^compose -f \.\/frag16-compose\.\w+ config --quiet$/.test(call))).toBe(true);
@@ -90,6 +92,13 @@ describe.skipIf(process.platform === "win32")("install.sh", () => {
     const { status, stderr } = install([], { FRAG16_PORT: port });
     expect(status).toBe(1);
     expect(stderr).toContain("FRAG16_PORT has to be a port number");
+  });
+
+  it("rejects the shared services port before writing Compose", () => {
+    const { status, stderr } = install([], { FRAG16_PORT: "27023" });
+    expect(status).toBe(1);
+    expect(stderr).toContain("TCP 27023 is reserved");
+    expect(existsSync(join(root, "frag16"))).toBe(false);
   });
 
   it("takes an empty FRAG16_PORT as unset: 8080", () => {

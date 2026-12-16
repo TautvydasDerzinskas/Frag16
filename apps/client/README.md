@@ -32,7 +32,7 @@ them for every release of Frag16 Server, under the same version (`.github/workfl
   Server's game port (`GET /frag16/files`), checked by SHA-256. The game then reads every file from this computer
   through `app://frag16/content/<server>/`, so nothing downloads while it loads. What the engine still asks the server
   for as it joins (Valve's own sounds and models a plugin precaches, mostly) the game page answers from this computer
-  too (`src/renderer/downloads.ts`). The game opens in full screen, Esc kept for the game; leaving it brings the
+  too (`apps/web/lib/game/engine/downloads.ts`). The game opens in full screen, Esc kept for the game; leaving it brings the
   launcher back in its window.
 - **frag16:// links.** frag16.com's **Play with client** opens `frag16://<address>:<port>`. The link opens the app on
   that server; the player still presses Join.

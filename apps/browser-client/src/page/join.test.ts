@@ -1,87 +1,75 @@
-import { describe, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
+
 import { countPlayers, inviteLink, joinPlace, loadServer } from "./join";
 
-const place = joinPlace("?server=85.12.34.56:27015", "https://play.frag16.com")!;
+const address = "85.12.34.56:27015";
+const pins = ["a".repeat(64), "b".repeat(64)];
+const search = "?server=" + address;
+const server = { name: "Zombies", map: "zm_ice", players: 4, slots: 20, amxx: true, port: 27015 };
+const registry = (fingerprints?: string[], target = address) =>
+  vi.fn(async () =>
+    Response.json({
+      servers: [
+        {
+          ...server,
+          id: "one",
+          address: target,
+          bots: 1,
+          country: "LT",
+          version: "1",
+          mode: "zombie",
+          since: 1,
+          checkedAt: 1,
+          fingerprints,
+          servicePort: 27023,
+        },
+      ],
+      generatedAt: 1,
+    }),
+  );
 
-describe("where the play page joins", () => {
-  it("is the server its address names, on the service the page was built for", () => {
-    expect(place).toEqual({
-      address: "85.12.34.56:27015",
-      base: "https://play.frag16.com/servers/85.12.34.56:27015/",
-      socket: "wss://play.frag16.com/servers/85.12.34.56:27015/socket",
-    });
-    expect(joinPlace("?server=127.0.0.1:27115", "http://localhost:8080")?.socket).toBe(
-      "ws://localhost:8080/servers/127.0.0.1:27115/socket",
-    );
+it("resolves invites only through the site list and loads the live state from the selected host", async () => {
+  const list = registry(pins);
+  const link = inviteLink("https://frag16.com/play/", address);
+  const place = await joinPlace(new URL(link).search + "&socket=wss://elsewhere.test", list);
+  expect(list).toHaveBeenCalledWith("/api/servers", expect.anything());
+  expect(place).toMatchObject({ address, fingerprints: pins, base: "https://85.12.34.56:27023/servers/27015/" });
+  const get = vi.fn(async () => Response.json(server));
+  expect(await loadServer(get, place!)).toMatchObject({
+    kind: "ready",
+    server: { id: address, region: "LT", amxx: true },
   });
-
-  it("is nowhere without a server's address", () => {
-    expect(joinPlace("", "https://play.frag16.com")).toBeUndefined();
-    expect(joinPlace("?server=evil.example:27015", "https://play.frag16.com")).toBeUndefined();
-    expect(joinPlace("?server=85.12.34.56:27015/../../x", "https://play.frag16.com")).toBeUndefined();
-  });
-});
-
-describe("the server the play page joins", () => {
-  const server = {
-    address: "85.12.34.56:27015",
-    name: "Zombies",
-    map: "zm_ice",
+  expect(get).toHaveBeenCalledWith(
+    place!.base + "server.json",
+    expect.objectContaining({ credentials: "omit", redirect: "error" }),
+  );
+  expect(await countPlayers(get, place!, new AbortController().signal)).toEqual({
     players: 4,
     slots: 20,
-    mode: "zombie",
-    country: "LT",
-  };
-
-  it("comes from the service, kept by its address", async () => {
-    const get = vi.fn(async () => Response.json(server));
-    expect(await loadServer(get, place)).toEqual({
-      kind: "ready",
-      server: {
-        id: "85.12.34.56:27015",
-        name: "Zombies",
-        map: "zm_ice",
-        players: 4,
-        slots: 20,
-        region: "LT",
-        amxx: false,
+    map: "zm_ice",
+  });
+  expect((await loadServer(async () => Response.json({ ...server, port: 27016 }), place!)).kind).toBe("offline");
+  expect(
+    await countPlayers(
+      async () => {
+        throw Error();
       },
-    });
-    expect(get).toHaveBeenCalledWith("https://play.frag16.com/servers/85.12.34.56:27015/server.json", {
-      cache: "no-store",
-    });
-    expect(await countPlayers(get, place, new AbortController().signal)).toEqual({
-      players: 4,
-      slots: 20,
-      map: "zm_ice",
-    });
-  });
-
-  it("is none, with the service's reason, when there's nothing to join", async () => {
-    const unlisted = async () =>
-      Response.json({ error: "frag16.com doesn't list this server right now." }, { status: 404 });
-    expect(await loadServer(unlisted, place)).toEqual({
-      kind: "offline",
-      message: "frag16.com doesn't list this server right now.",
-    });
-    const down = async () => {
-      throw new TypeError("Failed to fetch");
-    };
-    expect((await loadServer(down, place)).kind).toBe("offline");
-    expect(await countPlayers(down, place, new AbortController().signal)).toBeNull();
-    const garbled = async () => new Response("<html>", { status: 502 });
-    expect(await loadServer(garbled, place)).toEqual({
-      kind: "offline",
-      message: "Web play couldn't load the server (502).",
-    });
-  });
+      place!,
+      new AbortController().signal,
+    ),
+  ).toBeNull();
 });
 
-describe("inviteLink", () => {
-  it("is this page for the same server, which the page reads back as it opens", () => {
-    const link = inviteLink("https://frag16.com/play/", "85.12.34.56:27015");
-    expect(link).toBe("https://frag16.com/play/?server=85.12.34.56:27015");
-    const url = new URL(link);
-    expect(joinPlace(url.search, "https://play.frag16.com")?.address).toBe("85.12.34.56:27015");
-  });
+it("refuses arbitrary destinations, unavailable servers and mismatched ports", async () => {
+  expect(await joinPlace(search, registry())).toBeUndefined();
+  await expect(joinPlace(search, registry(["short"]))).rejects.toThrow();
+  expect(await joinPlace(search, registry(pins, "1.2.3.4:27015"))).toBeUndefined();
+  expect(await joinPlace("?server=evil.test:27015", registry(pins))).toBeUndefined();
+});
+
+it("permits loopback only on a local site for a local listing", async () => {
+  const local = "127.0.0.1:27015";
+  const list = registry(pins, local);
+  expect(await joinPlace("?server=" + local, list)).toBeUndefined();
+  expect((await joinPlace("?server=" + local, list, true))?.base).toBe("https://127.0.0.1:27023/servers/27015/");
 });

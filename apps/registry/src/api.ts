@@ -85,21 +85,27 @@ async function register(request: Request, deps: Deps): Promise<Response> {
   }
   const body = RegisterRequest.safeParse(await readBody(request));
   if (!body.success) return refuse(400, "invalid", "Send { port } with the game port, 1024 to 65535.");
-  const { port } = body.data;
+  const { port, servicePort, fingerprints } = body.data;
+  const checkPort = servicePort ?? port;
   const existing = await findByAddress(deps.db, ip, port);
   if (!existing && (await countByIp(deps.db, ip)) >= MAX_PER_IP) {
     return refuse(429, "limit", `One address can list ${MAX_PER_IP} servers.`);
   }
-  const result = await probe(deps.dial, ip, port, newNonce(deps.random));
+  const result = await probe(deps.dial, ip, port, newNonce(deps.random), undefined, servicePort);
   if (!result.ok) {
     return result.reason === "unreachable"
       ? refuse(
           422,
           "unreachable",
-          `Not reachable from the internet at ${ip}:${port}. Forward port ${port}, TCP and UDP, to this server.`,
+          `Not reachable from the internet at ${ip}:${checkPort}. Forward port ${checkPort}, TCP and UDP, to this server.`,
         )
-      : refuse(422, "reply", `Port ${port} at ${ip} answered, but not as a Frag16 Server.`);
+      : refuse(422, "reply", `Port ${checkPort} at ${ip} answered, but not as a Frag16 Server.`);
   }
+  if (
+    result.status.servicePort !== servicePort ||
+    JSON.stringify(result.status.fingerprints) !== JSON.stringify(fingerprints)
+  )
+    return refuse(422, "reply", "The services port or certificate fingerprints differ from the registration.");
   const token = newToken(deps.random);
   const id = await upsert(deps.db, {
     id: existing?.id ?? newId(deps.random),

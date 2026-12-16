@@ -4,8 +4,7 @@
 # releases Frag16 Server when the commits call for a new version (.releaserc.json): the desktop apps on a GitHub release
 # and the image, under one version, the image as latest too. Frag16's game client (apps/client) goes on the same
 # release, with the same version, for Windows, macOS and Linux. Without a new version nothing is published. On main it
-# also deploys frag16.com once the checks pass, and publishes the web play service's image (apps/browser-client, which
-# play.frag16.com runs) once it and its checks pass.
+# also deploys frag16.com once the checks pass.
 name: CI
 
 on:
@@ -181,6 +180,7 @@ jobs:
           curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C "$RUNNER_TEMP/steamcmd"
           # SteamCMD often needs more than one pass for app 90.
           for attempt in 1 2 3 4 5; do
+            echo "SteamCMD game data download, attempt $attempt of 5"
             "$RUNNER_TEMP/steamcmd/steamcmd.sh" +force_install_dir "$RUNNER_TEMP/hlds" +login anonymous \
               +app_set_config 90 mod cstrike +app_update 90 validate +quit || true
             if [ -f "$RUNNER_TEMP/hlds/cstrike/maps/de_dust2.bsp" ] && [ -f "$RUNNER_TEMP/hlds/valve/gfx.wad" ]; then break; fi
@@ -329,99 +329,10 @@ jobs:
           tags: frag16-server:ci
           cache-from: type=gha,scope=frag16-server
           cache-to: type=gha,mode=max,scope=frag16-server
+      - name: Install browser test dependencies
+        run: npm ci --prefix apps/server --ignore-scripts --no-audit --no-fund
       - name: Image checks
         run: node apps/server/tests/docker-smoke.ts frag16-server:ci "$GITHUB_WORKSPACE/.cache/game-data"
-
-  # The web play service's image (apps/browser-client), which play.frag16.com runs: built and checked on every push.
-  browser-client:
-    name: Web play service image
-    needs: game-data
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: package-lock.json
-      # The image checks' WebSocket client.
-      - run: npm ci --workspace @frag16/browser-client --ignore-scripts
-      - uses: actions/cache/restore@v6
-        with:
-          path: .cache/game-data
-          key: ${{ env.GAME_DATA_KEY }}
-          enableCrossOsArchive: true
-          fail-on-cache-miss: true
-      # The image takes the map pack from the cache in place of its own download stage.
-      - uses: ./.github/actions/map-pack
-        with:
-          path: ${{ runner.temp }}/map-pack
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: apps/browser-client/Dockerfile
-          build-contexts: maps=${{ runner.temp }}/map-pack
-          platforms: linux/amd64
-          load: true
-          tags: frag16-browser-client:ci
-          cache-from: type=gha,scope=frag16-browser-client
-          cache-to: type=gha,mode=max,scope=frag16-browser-client
-      - name: Image checks
-        run: node apps/browser-client/tests/docker-smoke.ts frag16-browser-client:ci "$GITHUB_WORKSPACE/.cache/game-data"
-
-  # On main, once the checks and the image checks pass, the web play service's image goes to GitHub's registry as
-  # latest and as its commit, from the layers the browser-client job built. It isn't one of Frag16 Server's releases:
-  # play.frag16.com follows main.
-  publish-browser-client:
-    name: Publish the web play service image
-    needs: [checks, browser-client]
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - uses: ./.github/actions/map-pack
-        with:
-          path: ${{ runner.temp }}/map-pack
-      # Registry names are lowercase.
-      - id: image
-        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/frag16-browser-client" >> "$GITHUB_OUTPUT"
-      - id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ${{ steps.image.outputs.name }}
-          tags: |
-            type=raw,value=latest
-            type=sha,format=long
-          labels: |
-            org.opencontainers.image.title=Frag16 web play service
-            org.opencontainers.image.description=Links frag16.com's web play page to the servers it lists, and sends it their game files
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: apps/browser-client/Dockerfile
-          build-contexts: maps=${{ runner.temp }}/map-pack
-          platforms: linux/amd64
-          push: true
-          # One image per commit: a provenance attestation would be a second, untagged entry in the registry.
-          provenance: false
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=frag16-browser-client
 
   # Frag16 Server's next version from the commits since the last release that change what it ships
   # (scripts/server-release.ts): a v tag and a draft GitHub release with the notes. The desktop and publish jobs add

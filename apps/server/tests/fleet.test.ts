@@ -270,7 +270,7 @@ test('one container runs eight servers at most', async () => {
     for (let port = 27016; port < 27016 + MAX_SERVERS - 1; port++)
       await add(instance, { ...draft, name: `Server ${port}`, port })
     assert.equal(instance.view().servers.length, MAX_SERVERS)
-    assert.equal(instance.view().nextPort, 27023)
+    assert.equal(instance.view().nextPort, 27024)
     await assert.rejects(add(instance, { ...draft, port: 27030 }), /8 servers at most/)
   } finally {
     await instance.close()

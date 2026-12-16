@@ -1,8 +1,9 @@
-// Map downloads for players' game clients: the files a map needs that a player lacks, over HTTP on the game port's
-// number (game-port.ts), which the server names as its sv_downloadurl. The engine's own download runs at about 35 KB/s
+// Map downloads for players' game clients: the files a map needs that a player lacks, over HTTP on the shared TCP
+// port (game-port.ts), which the server names as its sv_downloadurl. The engine's own download runs at about 35 KB/s
 // and holds up the server on a large file; over HTTP a map's files take seconds. A client that can't reach the address
 // downloads from the server as before. Only files a game client loads are sent, from the server's own game folder or
 // Frag16's map pack, the way the engine finds them: never Valve's game data, the server's settings or plugin code.
+import { servicePath } from '../../../../packages/protocol/src/webPlay.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Settings } from '../shared/types.ts'
@@ -88,10 +89,13 @@ export function createDownloads(roots: readonly string[]): (pathname: string) =>
  */
 export function downloadUrl(
   settings: Pick<Settings, 'lan' | 'listed' | 'port'>,
-  addresses: { public?: string; lan?: string; host?: string }
+  addresses: { public?: string; lan?: string; host?: string; servicePort?: number }
 ): string {
   const address = !settings.lan ? '127.0.0.1' : addresses.host || (settings.listed ? addresses.public : addresses.lan)
-  return address ? `http://${address}:${settings.port}/` : ''
+  const { servicePort } = addresses
+  return address
+    ? `http://${address}:${servicePort ?? settings.port}${servicePort ? servicePath(settings.port) : '/'}`
+    : ''
 }
 
 /** A download URL the server can set: http or https, with no character the console would read as more. */

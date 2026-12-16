@@ -88,7 +88,7 @@ reviews:
 
     - path: "tools/**"
       instructions: |
-        Development-only tools (simulated hosts, the local content server, the WebSocket-to-UDP bridge and the local
+        Development-only tools (simulated hosts, the local content server, the WebTransport-to-UDP bridge and the local
         game server launcher). Don't ask for production hardening; do flag anything that listens beyond loopback or
         reads files outside the folders it is meant to serve.
 

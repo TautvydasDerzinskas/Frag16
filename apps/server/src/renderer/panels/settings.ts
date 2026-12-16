@@ -87,7 +87,11 @@ function fill(keep = false): void {
 
 /** The note under the Network choice, for the choice and port in the form. */
 function showNote(): void {
-  const note = accessNote(choice('access').value, input('port').valueAsNumber || current().settings.port)
+  const note = accessNote(
+    choice('access').value,
+    input('port').valueAsNumber || current().settings.port,
+    current().servicePort
+  )
   $('#warning').textContent = note ?? ''
   $('#warning').hidden = !note
 }

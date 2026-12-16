@@ -19,6 +19,8 @@ export type Row = {
   ip: string;
   port: number;
   token_hash: string;
+  service_port: number | null;
+  fingerprints: string | null;
   country: string | null;
   name: string;
   map: string;
@@ -67,12 +69,12 @@ export async function upsert(db: Db, r: Registration): Promise<string> {
   const row = await db
     .prepare(
       `INSERT INTO servers (id, ip, port, token_hash, country, name, map, players, bots, slots, mode, version,
-         registered_at, ok_at, checked_at, failures)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+         registered_at, ok_at, checked_at, service_port, fingerprints, failures)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
        ON CONFLICT (ip, port) DO UPDATE SET token_hash = excluded.token_hash, country = excluded.country,
          name = excluded.name, map = excluded.map, players = excluded.players, bots = excluded.bots,
          slots = excluded.slots, mode = excluded.mode, version = excluded.version, ok_at = excluded.ok_at,
-         checked_at = excluded.checked_at, failures = 0
+         checked_at = excluded.checked_at, service_port=excluded.service_port, fingerprints=excluded.fingerprints, failures = 0
        RETURNING id`,
     )
     .bind(
@@ -91,6 +93,8 @@ export async function upsert(db: Db, r: Registration): Promise<string> {
       r.now,
       r.now,
       r.now,
+      s.servicePort ?? null,
+      s.fingerprints ? JSON.stringify(s.fingerprints) : null,
     )
     .first<{ id: string }>();
   if (!row) throw Error("The server was not saved.");
@@ -119,6 +123,8 @@ export async function listVisible(db: Db, now: number): Promise<ListedServer[]> 
     id: row.id,
     address: `${row.ip}:${row.port}`,
     country: row.country,
+    ...(row.service_port ? { servicePort: row.service_port } : {}),
+    ...(row.fingerprints ? { fingerprints: JSON.parse(row.fingerprints) as string[] } : {}),
     name: row.name,
     map: row.map,
     players: row.players,

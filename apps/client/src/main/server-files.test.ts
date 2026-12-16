@@ -46,6 +46,44 @@ function server(files: Record<string, string>, opts: { list?: unknown; corrupt?:
 }
 
 describe("a server's own files", () => {
+  it.each([true, false])("syncs a manual address with a shared listener available = %s", async (shared) => {
+    const seen: string[] = [];
+    const modern = "http://203.0.113.24:27023/servers/27015";
+    const legacy = "http://203.0.113.24:27015";
+    const fixture = server({ "sound/hello.wav": "hello" });
+    const result = await syncServerFiles({
+      address,
+      servicePort: "discover",
+      folder: folder(),
+      fetch: async (url) => {
+        seen.push(url);
+        if (!shared && url.startsWith(modern)) throw Error("Connection refused");
+        return fixture.fetch(url.replace(modern, legacy));
+      },
+    });
+    expect(result.kind).toBe("synced");
+    expect(seen).toEqual([
+      modern + "/frag16/files",
+      ...(shared ? [] : [legacy + "/frag16/files"]),
+      (shared ? modern : legacy) + "/sound/hello.wav",
+    ]);
+  });
+
+  it("uses the listed services port and game prefix on both the list and the file", async () => {
+    const seen: string[] = [];
+    const origin = "http://203.0.113.24:28000/servers/27015";
+    const fixture = server({ "sound/hello.wav": "hello" });
+    await syncServerFiles({
+      address,
+      servicePort: 28000,
+      folder: folder(),
+      fetch: async (url) => {
+        seen.push(url);
+        return fixture.fetch(url.replace(origin, "http://example.test"));
+      },
+    });
+    expect(seen).toEqual([origin + "/frag16/files", origin + "/sound/hello.wav"]);
+  });
   it("are fetched before a join, checked, and kept in the server's folder", async () => {
     const files = { "sound/misc/ultimate sound.wav": "headshot", "maps/zm_own.bsp": "a map", "zm_own.wad": "wad" };
     const { fetch } = server(files);

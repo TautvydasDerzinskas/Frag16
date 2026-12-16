@@ -1,8 +1,8 @@
-// Runs the Docker image the way a host would and checks it end to end. It exposes the game ports on UDP and TCP, and
+// Runs the Docker image the way a host would and checks it end to end. It exposes the game ports on UDP and shared services on UDP and TCP, and
 // SteamCMD runs. With no game data, the list and the first server's page offer the download and the server would be
 // listed. With game data in the volume (and unlisted, for a check), a second server can be added beside the first on
 // a port of its own, and none on a port taken; the first, started from its page's API, answers queries with AMX Mod X
-// loaded, its play page lists the map's files, serves the map pictures and its bridge reaches the server, the server
+// loaded, its play page lists the map's files, serves the map pictures and WebTransport reaches the server, the server
 // stops cleanly, and the container stops on SIGTERM. CI runs it on the image it built.
 //   node tests/docker-smoke.ts <image> <folder holding valve and cstrike>
 import assert from 'node:assert/strict'
@@ -12,6 +12,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
+import { chromium } from 'playwright-core'
+import { build } from 'esbuild'
 import { parseInfo, query } from '../src/main/query.ts'
 import { PUBLISHED_PORTS } from '../src/shared/ports.ts'
 import type { Fleet, Snapshot } from '../src/shared/types.ts'
@@ -47,25 +49,61 @@ async function call<T>(name: string, arg?: unknown, base = '/servers/1/'): Promi
   return result as T
 }
 
-/** The server's answer to a query sent through the play page's bridge, as the browser game's packets go. */
-async function queryThroughBridge(): Promise<Buffer> {
-  const socket = new WebSocket(`ws://127.0.0.1:${WEB}/servers/1/play/socket`)
-  socket.binaryType = 'arraybuffer'
+// Exercise the actual browser transport, including the page's referrer policy and the published UDP port.
+async function queryThroughWebTransport(play: string) {
+  const { outputFiles } = await build({
+    absWorkingDir: path.resolve(import.meta.dirname, '..'),
+    entryPoints: ['../web/lib/game/transport/open.ts'],
+    alias: { '@frag16/protocol': '../../packages/protocol/src/webPlay.ts' },
+    nodePaths: [path.resolve(import.meta.dirname, '../node_modules')],
+    bundle: true,
+    write: false,
+    globalName: 'probe',
+    platform: 'browser'
+  })
+  const browser = await chromium.launch({ channel: 'chrome' })
   try {
-    return await new Promise<Buffer>((resolve, reject) => {
-      socket.addEventListener('open', () =>
-        socket.send(Buffer.from('\xff\xff\xff\xffTSource Engine Query\0', 'latin1'))
-      )
-      socket.addEventListener('message', event => resolve(Buffer.from(event.data as ArrayBuffer)))
-      socket.addEventListener('error', () => reject(Error("The play page's bridge didn't open.")))
-      setTimeout(() => reject(Error("No answer through the play page's bridge.")), 5000)
-    })
+    const page = await browser.newPage()
+    const sockets: string[] = []
+    page.on('websocket', socket => sockets.push(socket.url()))
+    await page.goto(play)
+    await page.addScriptTag({ content: outputFiles[0]!.text })
+    const bytes = await page.evaluate(
+      async request => {
+        type Link = import('../../web/lib/game/transport/types.ts').Transport
+        const { probe } = window as Window &
+          typeof globalThis & { probe: { openTransport(target: { kind: 'host'; url: string }): Link } }
+        const link = probe.openTransport({ kind: 'host', url: new URL('connect', location.href).href })
+        try {
+          await link.ready
+          return await new Promise<number[]>((resolve, reject) => {
+            const send = () => link.send(Uint8Array.from(request))
+            const retry = setInterval(send, 500)
+            const deadline = setTimeout(() => {
+              clearInterval(retry)
+              reject(Error('No WebTransport query response'))
+            }, 10000)
+            link.onDatagram(data => {
+              clearInterval(retry)
+              clearTimeout(deadline)
+              resolve(Array.from(new Uint8Array(data)))
+            })
+            send()
+          })
+        } finally {
+          link.close()
+        }
+      },
+      Array.from(Buffer.from('\xff\xff\xff\xffTSource Engine Query\0', 'latin1'))
+    )
+    assert.deepEqual(sockets, [])
+    return parseInfo(Buffer.from(bytes))
   } finally {
-    socket.close()
+    await browser.close()
   }
 }
 
-/** The play page, its content for the map being played, and its bridge to the server. */
+/** The play page, its content for the map being played, and its connection to the server. */
 async function checkPlay(map: string): Promise<void> {
   const play = `http://127.0.0.1:${WEB}/servers/1/play/`
   assert.match(await (await fetch(play)).text(), /play\.js/, 'the play page is in the image')
@@ -83,14 +121,17 @@ async function checkPlay(map: string): Promise<void> {
     manifest.files.some(file => file.path === `cstrike/maps/${map}.bsp`),
     'the manifest lists the map'
   )
+  const direct = await fetch(`http://127.0.0.1:27023/servers/${PORT}/frag16/status?nonce=abcdefghijklmnop`)
+  assert.equal(((await direct.json()) as { map: string }).map, map)
   const picture = await fetch(play + 'maps/de_dust2.backdrop.jpg')
   assert.equal(picture.headers.get('content-type'), 'image/jpeg', 'the map pictures are in the image')
   assert.ok((await picture.arrayBuffer()).byteLength > 0)
   const engine = await fetch(play + 'content/engine/xash.wasm')
   assert.equal((await engine.arrayBuffer()).byteLength, manifest.engine.xash?.size, 'the engine downloads')
-  const info = await until('an answer through the bridge', 15, async () => parseInfo(await queryThroughBridge()))
+  const info = await queryThroughWebTransport(play)
+  assert.ok(info)
   assert.equal(info.map, map)
-  console.log(`The play page lists ${manifest.files.length} files for ${map}, and its bridge reaches the server.`)
+  console.log(`The play page lists ${manifest.files.length} files for ${map}, and WebTransport reaches the server.`)
 }
 
 /** A data volume the container's user (uid 1000) can write, with the game data in it or not. */
@@ -113,6 +154,10 @@ async function container(name: string, data: string, env: string[], checks: () =
     `127.0.0.1:${WEB}:8080`,
     '-p',
     `127.0.0.1:${PORT}:${PORT}/udp`,
+    '-p',
+    '127.0.0.1:27023:27023/tcp',
+    '-p',
+    '127.0.0.1:27023:27023/udp',
     '-v',
     `${data}:/data`,
     // A test container never goes on frag16.com's list.
@@ -131,12 +176,22 @@ async function container(name: string, data: string, env: string[], checks: () =
 }
 
 async function main(): Promise<void> {
-  // Players reach the game on UDP; frag16.com checks a listed server on TCP, on the same port number.
+  // Browser play and status share one port for the whole fleet.
   const exposed = JSON.parse(await docker('inspect', '-f', '{{json .Config.ExposedPorts}}', image!)) as object
   // One port for each server the container may run.
-  for (let port = PUBLISHED_PORTS.first; port <= PUBLISHED_PORTS.last; port++)
-    for (const protocol of ['udp', 'tcp'])
-      assert.ok(`${port}/${protocol}` in exposed, `the image exposes ${port}/${protocol}`)
+  for (let port = PUBLISHED_PORTS.first; port <= PUBLISHED_PORTS.last; port++) assert.ok(`${port}/udp` in exposed)
+  for (const protocol of ['udp', 'tcp']) assert.ok(`27023/${protocol}` in exposed)
+  await docker(
+    'run',
+    '--rm',
+    '--entrypoint',
+    'node',
+    '-w',
+    '/opt/frag16-server',
+    image!,
+    '-e',
+    `import('@fails-components/webtransport-transport-http3-quiche')`
+  )
   assert.ok('8080/tcp' in exposed, 'the image exposes the page')
 
   // SteamCMD is a 32-bit program: it runs only if the image has its libraries. The image build already updated it, but

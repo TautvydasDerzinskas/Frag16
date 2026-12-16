@@ -78,7 +78,7 @@ describe("the engine's downloads, answered from this computer", () => {
     expect(read(await answer(failing, "sound/x.wav")).status).toBe("HTTP/1.1 404 Not Found");
   });
 
-  it("plays the WebSocket the engine's TCP socket opens: one request in, one response out", async () => {
+  it("answers the engine's emulated TCP request in memory", async () => {
     const Socket = downloadSocket(files({ "valve/sound/weapons/sshell1.wav": "shell" }));
     const socket = new Socket("ws://101.101.215.0:27017/");
     const seen: string[] = [];

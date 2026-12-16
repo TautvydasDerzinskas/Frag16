@@ -8,7 +8,7 @@ import "@/app/globals.scss";
 import { GameScreen } from "@/components/game/GameScreen";
 import { memoryStorage, openProfileBook } from "@/lib/game/setup/profileBook";
 import { touchesProfiles } from "@/lib/game/setup/profileStore";
-import { contentReader, downloadSocket } from "../downloads";
+import { contentReader, installDownloads } from "@/lib/game/engine/downloads";
 import { inviteLink, leaveNote, passLink, readTicket } from "../join";
 import { PICTURES } from "../pictures";
 import { localStore } from "../store";
@@ -33,9 +33,7 @@ else {
   document.title = `${server.name} · Frag16`;
   // The engine's own downloads come from this computer (downloads.ts). Its class stands in for the browser's: SOCKFS
   // asks only for what DownloadSocket has.
-  window.WebSocket = downloadSocket(
-    contentReader(window.fetch.bind(window), contentBase),
-  ) as unknown as typeof WebSocket;
+  installDownloads(contentReader(window.fetch.bind(window), contentBase));
   const book = openProfileBook({
     local: storage("localStorage") ?? memoryStorage(),
     session: session ?? memoryStorage(),

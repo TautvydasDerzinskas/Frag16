@@ -5,6 +5,7 @@
 // sensitivity (design/picture-settings.html, option A), then a graphics preset and the settings under it. A profile that asks for its admin password at each Play asks here. Nothing
 // downloads or connects until Play. PlayStart holds what's chosen. With `onCancel` it is a profile's settings outside
 // a join instead (Frag16's game client, whose profiles hold their setup): Done keeps them, Cancel or Esc doesn't.
+import type { LogoSource } from "@/lib/game/setup/join";
 import Link from "next/link";
 import { type Dispatch, type SetStateAction, useId, useRef, useState } from "react";
 import { BOB, type Hands, showBob } from "@/lib/game/setup/hands";
@@ -35,7 +36,7 @@ type Props = {
   onPicture: (picture: string | null) => void;
   /** Another profile has the name. */
   nameTaken: boolean;
-  contentBase: string;
+  contentBase: LogoSource;
   /** Where Back goes, on the play page. */
   exitHref?: string;
   onEdit: () => void;

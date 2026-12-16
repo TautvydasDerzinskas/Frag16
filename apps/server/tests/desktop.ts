@@ -7,6 +7,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { _electron, type ElectronApplication } from 'playwright-core'
+import { identity } from '../src/main/certificate.ts'
+import { desktopPlay } from '../src/main/desktop-play.ts'
 import { query } from '../src/main/query.ts'
 import type * as Tray from '../src/main/tray.ts'
 
@@ -43,7 +45,28 @@ async function checkWindow(app: ElectronApplication, visible: boolean): Promise<
   assert.fail('Expected visibility ' + visible + ', got ' + JSON.stringify(actual))
 }
 
+// Exercise the actual bundled Node executable and QUIC module even in runs without a game engine.
+async function checkListener() {
+  const dir = path.resolve(import.meta.dirname, '../dist/direct')
+  const listener = await desktopPlay(
+    0,
+    '127.0.0.1',
+    'https://frag16.com',
+    27015,
+    { dir, game: dir, server: dir, running: () => null },
+    await identity(Date.now())
+  )
+  try {
+    assert.ok(listener.alive)
+    assert.equal(listener.active, 0)
+  } finally {
+    await listener.close()
+  }
+  assert.equal(listener.alive, false)
+}
+
 async function test(): Promise<void> {
+  await checkListener()
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-'))
   const amxx = !!process.env.AMXX
   if (process.env.LIVE && process.env.ENGINE) {

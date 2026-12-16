@@ -1,5 +1,5 @@
 // The play page's server side, which Frag16 Server's Docker image mounts at /play/ (apps/server/src/web/play.ts): the
-// page, the server it joins (server.json), the game's content (packages/content) and the bridge to the server.
+// page, the server it joins (server.json), the game's content (packages/content).
 import { readFileSync } from "node:fs";
 import type { OutgoingHttpHeaders, ServerResponse } from "node:http";
 import { join, resolve, sep } from "node:path";
@@ -13,7 +13,6 @@ import {
 } from "@frag16/content/node";
 import { catalog } from "../../../server/src/main/amxx.ts";
 import type { PlayContext, PlayHost } from "../../../server/src/web/play.ts";
-import { createBridge } from "./bridge";
 
 /** The play folder's layout, as scripts/build.ts writes it. */
 export const LAYOUT = {
@@ -69,7 +68,6 @@ export function createPlayHost(context: PlayContext): PlayHost {
     base: parseFileList(readFileSync(join(dir, LAYOUT.baseList), "utf8")),
     precache: () => pluginPrecache(context.server, catalog),
   });
-  const bridge = createBridge(() => context.running()?.port);
 
   return {
     request(_req, res, pathname, query) {
@@ -101,6 +99,5 @@ export function createPlayHost(context: PlayContext): PlayHost {
       if (!body || !type) return send(res, 404, "text/plain; charset=utf-8", "Not found");
       send(res, 200, type, body);
     },
-    upgrade: bridge.upgrade,
   };
 }
