@@ -28,9 +28,9 @@ function link(ws: WebSocket, port: number, done: () => void): void {
   const packets = tokenBucket(200, 400);
   const bytes = tokenBucket(65536, 262144);
   let alive = true;
-  let last = Date.now();
+  // The client can spend minutes downloading files before its first game datagram.
   const ping = setInterval(() => {
-    if (!alive || Date.now() - last > 120_000) return ws.terminate();
+    if (!alive) return ws.terminate();
     alive = false;
     ws.ping();
   }, 25_000);
@@ -47,7 +47,6 @@ function link(ws: WebSocket, port: number, done: () => void): void {
   };
   udp.on("message", (message, from) => {
     if (from.address !== LOCAL || from.port !== port) return;
-    last = Date.now();
     if (ws.readyState === ws.OPEN && ws.bufferedAmount < MAX_BUFFERED) ws.send(message);
   });
   udp.on("error", () => ws.close(1011, "The link to the game server failed."));
@@ -55,7 +54,6 @@ function link(ws: WebSocket, port: number, done: () => void): void {
     if (!binary || closed) return;
     const message = datagram(data);
     if (!packets.take() || !bytes.take(message.length)) return;
-    last = Date.now();
     udp.send(message, port, LOCAL);
   });
   ws.on("close", close);

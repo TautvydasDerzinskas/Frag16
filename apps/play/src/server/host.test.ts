@@ -1,10 +1,12 @@
 import { createSocket, type Socket } from "node:dgram";
+import { once } from "node:events";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { WebSocket as Peer } from "ws";
 import type { PlayServer } from "../../../server/src/web/play.ts";
 import { createPlayHost, LAYOUT, pageFile } from "./host";
 
@@ -120,6 +122,35 @@ describe("the play page's server side", () => {
     expect(await engine.text()).toBe("xash.wasm");
     expect(await (await fetch(`http://${base}content/files/cstrike/liblist.gam?h=1`)).text()).toBe("game");
     expect((await fetch(`http://${base}content/manifest.json?map=de_none`)).status).toBe(404);
+  });
+
+  it("keeps a responsive socket through a long download and terminates it after a missed pong", async () => {
+    const base = await serve();
+    running = { name: "My server", map: "de_dust2", players: 0, slots: 12, amxx: false, port: 27015 };
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    const ping = vi.spyOn(Peer.prototype, "ping");
+    const client = new Peer(`ws://${base}socket`, { autoPong: false });
+    try {
+      await once(client, "open");
+      for (let i = 1; i <= 6; i++) {
+        vi.advanceTimersByTime(25000);
+        expect(ping).toHaveBeenCalledTimes(i);
+        const server = ping.mock.contexts[0];
+        if (!(server instanceof Peer)) throw Error("Expected the bridge to ping the browser");
+        const pong = once(server, "pong");
+        client.pong();
+        await pong;
+      }
+      expect(client.readyState).toBe(Peer.OPEN);
+      const closed = once(client, "close");
+      vi.advanceTimersByTime(50000);
+      await closed;
+      expect(client.readyState).toBe(Peer.CLOSED);
+    } finally {
+      client.terminate();
+      ping.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it("links the game to the server over a WebSocket, passing only the server's datagrams back", async () => {
