@@ -1,6 +1,7 @@
 // Game screen, design C (design/game-screen.html): full-window canvas, loading view with the map name in
 // Courier New Bold and a bottom strip, and a window when joining fails. The Esc menu has its own (GameMenu.module.scss).
 @use "@frag16/theme/scss" as theme;
+@use "illustrated";
 
 .game {
   position: fixed;

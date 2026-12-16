@@ -81,7 +81,7 @@ const CROWD: PlayerInfo[] = Array.from({ length: 32 }, (_, i) => i + 1)
   });
 /** The game's player list in a moment. */
 export const previewPlayers = (moment: Moment): PlayerInfo[] =>
-  moment === "war3Scoreboard"
+  moment === "war3Scoreboard" || moment === "zombieScoreboard"
     ? [...PREVIEW_PLAYERS, ...CROWD.slice(0, 4), ...CROWD.slice(-2)]
     : moment === "fullTeams" || moment === "scoreboard"
       ? [...PREVIEW_PLAYERS, ...CROWD]
@@ -103,6 +103,7 @@ export const MOMENTS = {
   fullTeams: "Full teams: 16 a side, some down",
   scoreboard: "TAB scoreboard",
   war3Scoreboard: "War3FT: Frozen Keep scoreboard",
+  zombieScoreboard: "Zombie Plague · Field Monitor scoreboard",
   noticeMoney: "Notice: not enough money",
   noticeBuyTime: "Notice: buy time is over",
   noticeFire: "Notice: burst fire",
@@ -399,18 +400,28 @@ function script(moment: Moment): [Message[], Message[]] {
         [...base, human],
         [{ name: "DeathMsg", data: { killer: 8, victim: 3, headshot: true, weapon: "m4a1" } }, down(3)],
       ];
+    case "zombieScoreboard":
     case "war3Scoreboard":
       return [
         [
           ...base,
           human,
           slot(BADGE_SLOT, 1 << 2),
-          { name: "StatusText", data: { line: 0, text: "Orc Level: 7   XP: 2460/3200 " } },
+          ...(moment === "zombieScoreboard"
+            ? [
+                ...zp({ role: 5, health: 1200, max: 1800, zombies: 4, humans: 4 }),
+                slot(SLOTS.mode, 6),
+                // Ghost (3) is a nemesis and Rook (5) is a survivor.
+                slot(SLOTS.special, (2 << 4) | (3 << 8)),
+              ]
+            : [{ name: "StatusText" as const, data: { line: 0, text: "Orc Level: 7   XP: 2460/3200 " } }]),
           ...previewPlayers(moment).flatMap(({ index }, i): Message[] => {
             const side = i === 0 || (i >= 4 && i < 8) ? "T" : "CT";
             return [
               team(index, side),
-              slot(WAR3_SCORE_BASE + index, [0x1a, 0x37, 0x46, 0x69, 0x25, 0x57, 0x73, 0x84, 0x90, 0][i]!),
+              ...(moment === "war3Scoreboard"
+                ? [slot(WAR3_SCORE_BASE + index, [0x1a, 0x37, 0x46, 0x69, 0x25, 0x57, 0x73, 0x84, 0x90, 0][i]!)]
+                : []),
               {
                 name: "ScoreInfo",
                 data: { player: index, frags: 23 - i * 2, deaths: 8 + i, teamId: side === "T" ? 1 : 2 },

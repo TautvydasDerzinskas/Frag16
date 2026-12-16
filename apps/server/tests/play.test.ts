@@ -128,9 +128,11 @@ test('the play page joins the server only while it is online, by what the server
       settings,
       state: { status: 'Online', name: 'Renamed', map: 'cs_office', players: 3, slots: 16, amxxLoaded: true }
     }),
-    { name: 'Renamed', map: 'cs_office', players: 3, slots: 16, amxx: true, port: 27016 }
+    { mode: 'classic', name: 'Renamed', map: 'cs_office', players: 3, slots: 16, amxx: true, port: 27016 }
   )
+  assert.equal(playServer({ settings: defaults('war3'), state: { status: 'Online' } })?.mode, 'war3')
   assert.deepEqual(playServer({ settings, state: { status: 'Online' } }), {
+    mode: 'classic',
     name: 'My server',
     map: 'de_dust2',
     players: 0,

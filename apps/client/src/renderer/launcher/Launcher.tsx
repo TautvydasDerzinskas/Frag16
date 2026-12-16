@@ -7,7 +7,7 @@ import { openProfileBook } from "@/lib/game/setup/profileBook";
 import { touchesProfiles } from "@/lib/game/setup/profileStore";
 import type { PlayerProfile } from "@/lib/game/setup/profiles";
 import type { ClientApi, GameFilesStatus } from "../../shared/api";
-import { prepareJoin, takeNote, takePassedLink } from "../join";
+import { type JoinRequest, prepareJoin, takeNote, takePassedLink } from "../join";
 import { Backdrop } from "./Backdrop";
 import { FilesScreen } from "./FilesScreen";
 import { JoinCard, type JoinPhase } from "./JoinCard";
@@ -19,7 +19,7 @@ import { UpdatesDrawer, useUpdates, VersionButton } from "./Updates";
 import { type LinkTarget, WhoScreen } from "./WhoScreen";
 
 /** A server to join, with what the list says about it when it's listed. */
-type JoinTarget = { address: string; name: string; listed?: { name: string; country: string | null } };
+type JoinTarget = { address: string; name: string; listed?: JoinRequest["listed"] };
 
 type Props = { api: ClientApi; local: Storage; session: Storage };
 
@@ -128,7 +128,7 @@ export function Launcher({ api, local, session }: Props) {
     join({
       address: row.address,
       name: row.name,
-      listed: row.listed ? { name: row.name, country: row.country } : undefined,
+      listed: row.listed ? { name: row.name, country: row.country, mode: row.mode } : undefined,
     });
   /** Next, as `id` (the profile picked, unless a key or a double-click on another said). */
   const next = (id: string | undefined = profile?.id) => {

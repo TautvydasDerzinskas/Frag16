@@ -163,7 +163,7 @@ test('two game routes share a live QUIC listener, rotate together and detach ind
         file: () => undefined,
         status: () => ({ ...state, version: 'dev', bots: 0, mode: 'classic', ...host.registration(gamePort) })
       },
-      { dir: import.meta.dirname, game: '', server: '', running: () => state },
+      { dir: import.meta.dirname, game: '', server: '', running: () => ({ ...state, mode: 'classic' }) },
       changed,
       true
     )

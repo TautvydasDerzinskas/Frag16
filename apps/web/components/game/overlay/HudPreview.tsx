@@ -287,7 +287,7 @@ export function HudPreview({
                   chatBox={chat ? { ...chat, team: "CT", onText: (text) => setChat({ ...chat, text }) } : null}
                 />
                 <PreviewShop key={moment} store={store} moment={moment} pictures={pictures} />
-                {(moment === "scoreboard" || moment === "war3Scoreboard") && (
+                {(moment === "scoreboard" || moment === "war3Scoreboard" || moment === "zombieScoreboard") && (
                   <Scoreboard
                     key={moment}
                     store={store}

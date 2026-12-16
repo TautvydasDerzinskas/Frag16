@@ -5,6 +5,7 @@
 // full screen too where the browser lets the page keep Esc; where it doesn't, leaving full screen opens the menu
 // (lib/game/fullscreen). The desktop app keeps the game full screen itself, so there it offers no way in or out. A full
 // server offers Keep trying, which waits for a slot in the engine already running (design/join-full-server.html, A).
+import type { ListedMode } from "@frag16/protocol";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -57,6 +58,7 @@ export type GameServerInfo = {
   slots: number;
   region: string | null;
   amxx: boolean;
+  mode?: ListedMode;
 };
 
 /** Where leaving goes, and the end screen's name for it. */

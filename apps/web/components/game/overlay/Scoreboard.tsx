@@ -11,12 +11,14 @@ import { useMatch } from "@/lib/game/match/useMatch";
 import { RACES } from "@/lib/game/match/war3";
 import { WAR3_FRAME } from "@/lib/game/match/war3Art";
 import { scoreboardHeroes, type Hero, type War3Roster } from "@/lib/game/match/war3Scores";
+import type { Zombie } from "@/lib/game/match/zombie";
+import { zombieBadge, zombieSummary } from "@/lib/game/match/zombieScores";
 import { RaceFace } from "./War3Hud";
 import { AdminShieldIcon, BombIcon, HiddenFlagIcon, RobotIcon, SkullIcon } from "./icons";
 import css from "./Overlay.module.scss";
 import flags from "./Flags.module.scss";
 
-function PlayerName({ row, showBomb }: { row: Row; showBomb?: boolean }) {
+function PlayerName({ row, showBomb, badge }: { row: Row; showBomb?: boolean; badge?: string }) {
   const country = row.country && COUNTRIES.get(row.country);
   return (
     <span className={css.identity}>
@@ -43,6 +45,7 @@ function PlayerName({ row, showBomb }: { row: Row; showBomb?: boolean }) {
         </span>
       )}
       <bdi className={css.playerName}>{row.name}</bdi>
+      {badge && <small className={css.roleBadge}>{badge}</small>}
       {row.admin && (
         <span className={css.adminShield} role="img" aria-label="Admin">
           <AdminShieldIcon />
@@ -83,16 +86,21 @@ function TeamTable({
   team,
   showBomb,
   heroes,
+  zombie,
   portraits,
 }: {
   rows: Row[];
   team: "T" | "CT";
   showBomb: boolean;
   heroes: War3Roster | null;
+  zombie: Zombie | null;
   portraits?: string;
 }) {
   return (
-    <table className={css.table} aria-label={team === "T" ? "Terrorists" : "Counter-Terrorists"}>
+    <table
+      className={css.table}
+      aria-label={zombie ? (team === "T" ? "Zombies" : "Humans") : team === "T" ? "Terrorists" : "Counter-Terrorists"}
+    >
       <thead>
         <tr>
           <th>Name</th>
@@ -108,7 +116,7 @@ function TeamTable({
               {heroes ? (
                 <HeroName row={r} showBomb={showBomb} hero={heroes[r.index]} portraits={portraits} />
               ) : (
-                <PlayerName row={r} showBomb={showBomb} />
+                <PlayerName row={r} showBomb={showBomb} badge={zombie ? zombieBadge(zombie, r) : undefined} />
               )}
             </td>
             <td className={css.num}>
@@ -154,27 +162,77 @@ export function Scoreboard({
     const tick = setInterval(() => setInfo(players.read({ flags: true })), 1000);
     return () => clearInterval(tick);
   }, [players]);
-  const rows = scoreRows(info, state, badges);
-  const heroes = scoreboardHeroes(roster, own, info.find((p) => p.me)?.index);
+  const zombie = useMatch(store, (s) => s.zombie);
+  const summary = zombie && zombieSummary(zombie);
+  const rows = scoreRows(info, state, badges, summary?.beforeInfection);
+  const heroes = zombie ? null : scoreboardHeroes(roster, own, info.find((p) => p.me)?.index);
   // Only the bomb carrier's own team may know who carries it.
   const myTeam = rows.T.some((r) => r.me) ? "T" : rows.CT.some((r) => r.me) ? "CT" : null;
   const board = (
     <>
+      {zombie && <div className={css.monitorTitle}>☣ Zombie Plague</div>}
       <div className={css.score}>
-        <span className={css.t}>Terrorists</span>
+        <span className={css.t}>
+          {zombie ? (
+            <>
+              Zombies
+              <small>
+                {zombie.zombies} of {Math.max(rows.T.length, zombie.zombies)} alive
+              </small>
+            </>
+          ) : (
+            "Terrorists"
+          )}
+        </span>
         <b>
           <span className={css.t}>{teams.T}</span>{" "}
-          {heroes ? <i className={css.scoreGem} aria-hidden="true" /> : <span style={{ opacity: 0.4 }}>:</span>}{" "}
+          {zombie ? (
+            <svg className={css.pulse} aria-hidden="true" viewBox="0 0 80 28">
+              <path d="M0 15h18l6-6 7 11 8-18 6 24 6-14 6 3h23" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          ) : heroes ? (
+            <i className={css.scoreGem} aria-hidden="true" />
+          ) : (
+            <span style={{ opacity: 0.4 }}>:</span>
+          )}{" "}
           <span className={css.ct}>{teams.CT}</span>
         </b>
-        <span className={css.ct}>Counter-Terrorists</span>
+        <span className={css.ct}>
+          {zombie ? (
+            <>
+              Humans
+              <small>
+                {zombie.humans} of {Math.max(rows.CT.length, zombie.humans)} alive
+              </small>
+            </>
+          ) : (
+            "Counter-Terrorists"
+          )}
+        </span>
       </div>
       <p className={css.sub}>
-        {serverName} · {map} · {info.length} players
+        {serverName} · {map} · {summary && `${summary.round} · `}
+        {info.length} players
       </p>
+      {summary && (
+        <div className={css.balance} aria-hidden="true">
+          {summary.percent !== null && (
+            <div>
+              <i style={{ width: summary.percent + "%" }} />
+            </div>
+          )}
+        </div>
+      )}
       <div className={css.teams}>
-        <TeamTable rows={rows.T} team="T" showBomb={myTeam === "T"} heroes={heroes} portraits={portraits} />
-        <TeamTable rows={rows.CT} team="CT" showBomb={false} heroes={heroes} portraits={portraits} />
+        <TeamTable
+          rows={rows.T}
+          team="T"
+          zombie={zombie}
+          showBomb={!zombie && myTeam === "T"}
+          heroes={heroes}
+          portraits={portraits}
+        />
+        <TeamTable rows={rows.CT} team="CT" zombie={zombie} showBomb={false} heroes={heroes} portraits={portraits} />
       </div>
       <div className={css.spectators}>
         {rows.spectators.length > 0 && (
@@ -196,6 +254,13 @@ export function Scoreboard({
       </div>
     </>
   );
+  if (zombie) {
+    return (
+      <section className={`${css.scoreboard} ${css.monitor}`} aria-label="Zombie Plague scoreboard">
+        {board}
+      </section>
+    );
+  }
   if (!heroes) {
     return (
       <section className={`${css.glass} ${css.centered} ${css.scoreboard}`} aria-label="Scoreboard">

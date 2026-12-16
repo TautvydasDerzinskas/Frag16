@@ -1,5 +1,5 @@
 // Invite links name a game address only. The site's own registry supplies the connection destination.
-import { servicePath, REGISTRY_PATH, ServerList } from "@frag16/protocol";
+import { type ListedMode, servicePath, REGISTRY_PATH, ServerList } from "@frag16/protocol";
 import type { GameServerInfo } from "@/components/game/GameScreen";
 import type { SlotCount } from "../../../web/lib/game/slotWait";
 import { formatServerAddress, parseServerAddress, PlayServer } from "../contract";
@@ -8,6 +8,7 @@ export type JoinPlace = {
   address: string;
   port: number;
   country: string | null;
+  mode: ListedMode;
   base: string;
   fingerprints: string[];
 };
@@ -23,7 +24,14 @@ export async function joinPlace(search: string, get: Get, local = false): Promis
   if (!entry?.servicePort || !entry.fingerprints?.length || target.port === entry.servicePort) return undefined;
   if (target.host.startsWith("127.") && !(local && target.host === "127.0.0.1")) return undefined;
   const base = `https://${target.host}:${entry.servicePort}${servicePath(target.port)}`;
-  return { address, port: target.port, country: entry.country, base, fingerprints: entry.fingerprints };
+  return {
+    address,
+    port: target.port,
+    country: entry.country,
+    mode: entry.mode,
+    base,
+    fingerprints: entry.fingerprints,
+  };
 }
 
 export type ServerLoad = { kind: "ready"; server: GameServerInfo } | { kind: "offline"; message: string };
@@ -50,8 +58,11 @@ export async function loadServer(get: Get, place: JoinPlace, signal?: AbortSigna
   const parsed = PlayServer.safeParse(body);
   if (!parsed.success || parsed.data.port !== place.port)
     return { kind: "offline", message: "The game server sent an unexpected reply." };
-  const { name, map, players, slots, amxx } = parsed.data;
-  return { kind: "ready", server: { id: place.address, name, map, players, slots, region: place.country, amxx } };
+  const { name, map, players, slots, amxx, mode } = parsed.data;
+  return {
+    kind: "ready",
+    server: { id: place.address, name, map, players, slots, region: place.country, amxx, mode: mode ?? place.mode },
+  };
 }
 
 /** The server's players and map now, for waiting out a full server; null when web play can't say. */

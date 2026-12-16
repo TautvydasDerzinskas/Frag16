@@ -1,0 +1,107 @@
+// Field Monitor. The pulse separates the round scores, the bar tracks the living players.
+@use "kit" as *;
+
+@layer game-overlay {
+  .scoreboard.monitor {
+    --team-t: #ff9475;
+    --team-ct: #8be5cd;
+    position: absolute;
+    pointer-events: auto;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    transform: translate(-50%, -50%);
+    inline-size: min(96cqw, hud(980));
+    max-block-size: 96cqh;
+    padding: hud(18) hud(22);
+    background: linear-gradient(110deg, #5b241928, transparent 50%, #144a3c30), #080f0eeb;
+    border: hud(1) solid #849d89;
+    border-radius: hud(4);
+    box-shadow:
+      inset 0 0 0 hud(5) #070e0c,
+      inset 0 0 0 hud(6) #415747,
+      0 hud(12) hud(24) #0006;
+
+    .score {
+      margin-block-start: hud(6);
+      font-family: var(--mono);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      small {
+        display: block;
+        font-size: 0.73em;
+        font-weight: normal;
+      }
+      b {
+        align-items: center;
+        font-family: var(--mono);
+      }
+    }
+
+    .table {
+      border: 0;
+      th {
+        background: #1c2422;
+        color: #d7e3de;
+        text-transform: uppercase;
+      }
+      tr:nth-child(even):not(.me) {
+        background: #ffffff06;
+      }
+    }
+  }
+
+  .monitorTitle {
+    color: #c2e6d8;
+    font: bold hud(14) var(--mono);
+    text-transform: uppercase;
+    text-align: center;
+    letter-spacing: 0.19em;
+  }
+  .pulse {
+    inline-size: min(10cqw, hud(80));
+    color: var(--team-ct);
+  }
+  .balance {
+    background: #415747;
+    margin-block-end: hud(10);
+    block-size: hud(4);
+    div {
+      block-size: 100%;
+      background: var(--team-ct);
+    }
+    i {
+      display: block;
+      block-size: 100%;
+      background: var(--team-t);
+    }
+  }
+  .roleBadge {
+    flex: none;
+    padding: 0 hud(4);
+    border: hud(1) solid #ffd4904a;
+    border-radius: hud(2);
+    font-size: hud(10);
+    color: #ffcc78;
+  }
+
+  @container (max-width: 800px) or (max-height: 630px) {
+    .scoreboard.monitor {
+      padding: hud(10);
+      .score {
+        margin-block-start: hud(2);
+      }
+      .balance {
+        margin-block-end: hud(4);
+      }
+      .monitorTitle {
+        font-size: hud(11);
+      }
+      .identity:has(.roleBadge) {
+        flex-wrap: wrap;
+      }
+      .roleBadge {
+        order: 2;
+      }
+    }
+  }
+}

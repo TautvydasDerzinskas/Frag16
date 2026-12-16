@@ -37,7 +37,10 @@ it("resolves invites only through the site list and loads the live state from th
   const get = vi.fn(async () => Response.json(server));
   expect(await loadServer(get, place!)).toMatchObject({
     kind: "ready",
-    server: { id: address, region: "LT", amxx: true },
+    server: { id: address, region: "LT", amxx: true, mode: "zombie" },
+  });
+  expect(await loadServer(async () => Response.json({ ...server, mode: "war3" }), place!)).toMatchObject({
+    server: { mode: "war3" },
   });
   expect(get).toHaveBeenCalledWith(
     place!.base + "server.json",

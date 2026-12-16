@@ -11,7 +11,12 @@ export const pingText = ({ ping, bot }: Pick<PlayerInfo, "ping" | "bot">): strin
   bot && ping <= 5 ? "–" : String(ping);
 
 /** Players of each team, best first (score, then fewer deaths), and the rest as spectators. Pure. */
-export function scoreRows(info: readonly PlayerInfo[], players: Readonly<Record<number, Player>>, adminBadges = 0) {
+export function scoreRows(
+  info: readonly PlayerInfo[],
+  players: Readonly<Record<number, Player>>,
+  adminBadges = 0,
+  beforeInfection = false,
+) {
   const rows = info.map((i): Row => ({
     ...i,
     admin: !i.bot && (adminBadges & (1 << (i.index - 1))) !== 0,
@@ -19,8 +24,8 @@ export function scoreRows(info: readonly PlayerInfo[], players: Readonly<Record<
   }));
   const byScore = (a: Row, b: Row) => b.frags - a.frags || a.deaths - b.deaths || a.index - b.index;
   return {
-    T: rows.filter((r) => r.team === "T").sort(byScore),
-    CT: rows.filter((r) => r.team === "CT").sort(byScore),
+    T: rows.filter((r) => !beforeInfection && r.team === "T").sort(byScore),
+    CT: rows.filter((r) => r.team === "CT" || (beforeInfection && r.team === "T")).sort(byScore),
     spectators: rows.filter((r) => r.team !== "T" && r.team !== "CT"),
   };
 }

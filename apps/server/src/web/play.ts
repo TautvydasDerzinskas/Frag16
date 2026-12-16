@@ -6,10 +6,19 @@ import type http from 'node:http'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import type { LocalPlay } from '../../../../packages/protocol/src/webPlay.ts'
+import { modeOf, type GameMode } from '../shared/modes.ts'
 import type { Snapshot } from '../shared/types.ts'
 
 /** The server the play page joins, as it shows it. */
-export type PlayServer = { name: string; map: string; players: number; slots: number; amxx: boolean; port: number }
+export type PlayServer = {
+  mode: GameMode
+  name: string
+  map: string
+  players: number
+  slots: number
+  amxx: boolean
+  port: number
+}
 
 /** What Frag16 Server gives the play page's server side. */
 export type PlayContext = {
@@ -48,6 +57,7 @@ export function loadPlay(context: PlayContext): PlayHost | undefined {
 export function playServer({ state, settings }: Pick<Snapshot, 'state' | 'settings'>): PlayServer | null {
   if (state.status !== 'Online') return null
   return {
+    mode: modeOf(settings),
     name: state.name || settings.name,
     map: state.map || settings.map,
     players: state.players ?? 0,

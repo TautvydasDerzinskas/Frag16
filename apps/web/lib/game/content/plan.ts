@@ -109,6 +109,13 @@ export function missingFiles(items: readonly Item[], written: ReadonlyMap<string
 /** Width of each stage on the segmented bar (design C: engine 1, game files 3, map 1, connect 1). */
 export const stageWeights: Record<Stage, number> = { engine: 1, files: 3, map: 1, connect: 1 };
 
+/** The loading screen's stages can run in parallel, so count the actual filled segments. */
+export function progressPercent(progress: Record<Stage, number>): number {
+  const total = stages.reduce((n, s) => n + stageWeights[s], 0);
+  const loaded = stages.reduce((n, s) => n + stageWeights[s] * progress[s], 0);
+  return Math.floor((100 * loaded) / total);
+}
+
 /** Overall progress from 0 to 1, given the current stage and how far along it is. */
 export function overall(stage: Stage, fraction: number): number {
   const total = stages.reduce((n, s) => n + stageWeights[s], 0);
