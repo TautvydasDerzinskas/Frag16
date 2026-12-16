@@ -18,6 +18,7 @@ type Props = {
   /** The profile edited, or undefined for a new one. */
   editing: PlayerProfile | undefined;
   initial: ProfileDraft;
+  avatarOnly?: boolean;
   profiles: readonly PlayerProfile[];
   /** For a new profile: whose spray, crosshair and graphics it can copy. */
   copyFrom: PlayerProfile | undefined;
@@ -31,15 +32,26 @@ type Props = {
 
 const AVATAR_KEYS = ["initials", ...FRAG16_SPRAYS.map((a) => a.id)];
 
-export function ProfileEditor({ editing, initial, profiles, copyFrom, inClear, onCancel, onSave, onDelete }: Props) {
+export function ProfileEditor({
+  editing,
+  avatarOnly,
+  initial,
+  profiles,
+  copyFrom,
+  inClear,
+  onCancel,
+  onSave,
+  onDelete,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const nameField = useRef<HTMLInputElement>(null);
+  const avatarButton = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState(initial);
   const [show, setShow] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [failed, setFailed] = useState<string | undefined>(undefined);
   const id = useId();
-  useModal(dialog, nameField);
+  useModal(dialog, avatarOnly ? avatarButton : nameField);
 
   const check = checkDraft(draft, profiles, editing?.id);
   // A new profile's empty name isn't wrong yet, only not ready: Add profile stays off without a red hint.
@@ -56,7 +68,7 @@ export function ProfileEditor({ editing, initial, profiles, copyFrom, inClear, o
   const chooseColour = (colour: (typeof AVATAR_COLOURS)[number]["id"]) =>
     change({ avatar: { ...draft.avatar, colour } });
   const only = profiles.length <= 1;
-  const title = editing ? `Edit ${editing.setup.name}` : "New profile";
+  const title = avatarOnly ? "Edit avatar" : editing ? `Edit ${editing.setup.name}` : "New profile";
   const shownName = draft.name.trim() || "this name";
 
   return (
@@ -74,7 +86,7 @@ export function ProfileEditor({ editing, initial, profiles, copyFrom, inClear, o
         className={`win raised ${css.window}`}
         onSubmit={(e) => {
           e.preventDefault();
-          if (!check.ok) return;
+          if (!avatarOnly && !check.ok) return;
           setFailed(onSave(draft));
         }}
       >
@@ -107,6 +119,7 @@ export function ProfileEditor({ editing, initial, profiles, copyFrom, inClear, o
                     return (
                       <button
                         key={key}
+                        ref={avatarKey === key ? avatarButton : undefined}
                         type="button"
                         role="radio"
                         className={pcss.avatarChoice}
@@ -150,103 +163,107 @@ export function ProfileEditor({ editing, initial, profiles, copyFrom, inClear, o
               </div>
             </div>
           </section>
-          <section className={css.section} aria-labelledby={`${id}-name`}>
-            <h2 className={css.heading} id={`${id}-name`}>
-              Name
-            </h2>
-            <label className={css.name}>
-              <input
-                ref={nameField}
-                value={draft.name}
-                onChange={(e) => change({ name: e.target.value })}
-                maxLength={24}
-                aria-label="Name"
-                aria-invalid={nameWrong}
-                aria-describedby={`${id}-name-hint`}
-                autoComplete="off"
-                spellCheck={false}
-              />
-              <small aria-hidden="true">{draft.name.length}/24</small>
-            </label>
-            <p id={`${id}-name-hint`} className={nameWrong ? `${css.hint} ${css.problem}` : css.hint}>
-              {nameWrong
-                ? (check.name ?? "Another profile has this name: the server would rename one of you.")
-                : "Everyone on the server sees this."}
-            </p>
-          </section>
-          {!editing && copyFrom && (
-            <section className={css.section} aria-labelledby={`${id}-start`}>
-              <h2 className={css.heading} id={`${id}-start`}>
-                Settings <small>Spray, crosshair and graphics; change them in the window after</small>
-              </h2>
-              <div
-                className={css.pick}
-                role="radiogroup"
-                tabIndex={-1}
-                aria-labelledby={`${id}-start`}
-                onKeyDown={radioKeys([false, true], draft.copy, (copy) => change({ copy }))}
-              >
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={!draft.copy}
-                  tabIndex={draft.copy ? -1 : 0}
-                  onClick={() => change({ copy: false })}
-                >
-                  Start from the defaults
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={draft.copy}
-                  tabIndex={draft.copy ? 0 : -1}
-                  onClick={() => change({ copy: true })}
-                >
-                  Copy {copyFrom.setup.name}&apos;s
-                </button>
-              </div>
-            </section>
-          )}
-          <section className={css.section} aria-labelledby={`${id}-password`}>
-            <h2 className={css.heading} id={`${id}-password`}>
-              Admin password <small>Optional</small>
-            </h2>
-            {draft.ask ? (
-              <p className={css.hint}>Typed in the window at each Play, and never kept in this browser.</p>
-            ) : (
-              <>
+          {!avatarOnly && (
+            <>
+              <section className={css.section} aria-labelledby={`${id}-name`}>
+                <h2 className={css.heading} id={`${id}-name`}>
+                  Name
+                </h2>
                 <label className={css.name}>
                   <input
-                    type={show ? "text" : "password"}
-                    value={draft.password}
-                    onChange={(e) => change({ password: e.target.value })}
-                    maxLength={32}
-                    aria-label="Admin password"
-                    aria-invalid={check.password !== undefined}
-                    placeholder="None"
-                    autoComplete="new-password"
+                    ref={nameField}
+                    value={draft.name}
+                    onChange={(e) => change({ name: e.target.value })}
+                    maxLength={24}
+                    aria-label="Name"
+                    aria-invalid={nameWrong}
+                    aria-describedby={`${id}-name-hint`}
+                    autoComplete="off"
                     spellCheck={false}
                   />
-                  <button type="button" className={pcss.reveal} onClick={() => setShow((s) => !s)}>
-                    {show ? "Hide" : "Show"}
-                  </button>
+                  <small aria-hidden="true">{draft.name.length}/24</small>
                 </label>
-                {check.password && <p className={`${css.hint} ${css.problem}`}>{check.password}</p>}
-              </>
-            )}
-            <label className="chk">
-              <input type="checkbox" checked={draft.ask} onChange={(e) => change({ ask: e.target.checked })} />
-              Ask each time I play instead of keeping it
-            </label>
-            <p className={css.hint}>
-              Only for servers where the host added <b>{shownName}</b> as an admin by name and password (Frag16 Server ›
-              Settings › Admins). Sent when you join; other players never see it.
-              {!draft.ask && " Kept in this browser: anyone using it could read it."}
-            </p>
-            {inClear && (
-              <p className={pcss.warn}>This page is http://, so the password crosses your network unencrypted.</p>
-            )}
-          </section>
+                <p id={`${id}-name-hint`} className={nameWrong ? `${css.hint} ${css.problem}` : css.hint}>
+                  {nameWrong
+                    ? (check.name ?? "Another profile has this name: the server would rename one of you.")
+                    : "Everyone on the server sees this."}
+                </p>
+              </section>
+              {!editing && copyFrom && (
+                <section className={css.section} aria-labelledby={`${id}-start`}>
+                  <h2 className={css.heading} id={`${id}-start`}>
+                    Settings <small>Spray, crosshair and graphics; change them in the window after</small>
+                  </h2>
+                  <div
+                    className={css.pick}
+                    role="radiogroup"
+                    tabIndex={-1}
+                    aria-labelledby={`${id}-start`}
+                    onKeyDown={radioKeys([false, true], draft.copy, (copy) => change({ copy }))}
+                  >
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={!draft.copy}
+                      tabIndex={draft.copy ? -1 : 0}
+                      onClick={() => change({ copy: false })}
+                    >
+                      Start from the defaults
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={draft.copy}
+                      tabIndex={draft.copy ? 0 : -1}
+                      onClick={() => change({ copy: true })}
+                    >
+                      Copy {copyFrom.setup.name}&apos;s
+                    </button>
+                  </div>
+                </section>
+              )}
+              <section className={css.section} aria-labelledby={`${id}-password`}>
+                <h2 className={css.heading} id={`${id}-password`}>
+                  Admin password <small>Optional</small>
+                </h2>
+                {draft.ask ? (
+                  <p className={css.hint}>Typed in the window at each Play, and never kept in this browser.</p>
+                ) : (
+                  <>
+                    <label className={css.name}>
+                      <input
+                        type={show ? "text" : "password"}
+                        value={draft.password}
+                        onChange={(e) => change({ password: e.target.value })}
+                        maxLength={32}
+                        aria-label="Admin password"
+                        aria-invalid={check.password !== undefined}
+                        placeholder="None"
+                        autoComplete="new-password"
+                        spellCheck={false}
+                      />
+                      <button type="button" className={pcss.reveal} onClick={() => setShow((s) => !s)}>
+                        {show ? "Hide" : "Show"}
+                      </button>
+                    </label>
+                    {check.password && <p className={`${css.hint} ${css.problem}`}>{check.password}</p>}
+                  </>
+                )}
+                <label className="chk">
+                  <input type="checkbox" checked={draft.ask} onChange={(e) => change({ ask: e.target.checked })} />
+                  Ask each time I play instead of keeping it
+                </label>
+                <p className={css.hint}>
+                  Only for servers where the host added <b>{shownName}</b> as an admin by name and password (Frag16
+                  Server › Settings › Admins). Sent when you join; other players never see it.
+                  {!draft.ask && " Kept in this browser: anyone using it could read it."}
+                </p>
+                {inClear && (
+                  <p className={pcss.warn}>This page is http://, so the password crosses your network unencrypted.</p>
+                )}
+              </section>
+            </>
+          )}
         </div>
         <div className={css.footer}>
           {confirm ? (
@@ -264,7 +281,7 @@ export function ProfileEditor({ editing, initial, profiles, copyFrom, inClear, o
             </div>
           ) : (
             <>
-              {editing && (
+              {editing && !avatarOnly && (
                 <button
                   type="button"
                   className={`btn ${pcss.danger}`}
@@ -284,7 +301,7 @@ export function ProfileEditor({ editing, initial, profiles, copyFrom, inClear, o
               <button type="button" className="btn" onClick={onCancel}>
                 Cancel
               </button>
-              <button type="submit" className="btn primary lg" disabled={!check.ok}>
+              <button type="submit" className="btn primary lg" disabled={!avatarOnly && !check.ok}>
                 {editing ? "Save" : "Add profile"}
               </button>
             </>

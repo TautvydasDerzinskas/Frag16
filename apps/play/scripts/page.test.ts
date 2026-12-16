@@ -25,6 +25,12 @@ describe("the play page's script", () => {
     expect(script).toContain("No country flag");
     const css = outputFiles.find((file) => file.path.endsWith("play.css"))?.text ?? "";
     expect(css).toContain("data-country=LT");
+    // The setup previews share a single scene, served beside the page in the standalone build.
+    const scenes = outputFiles.filter(
+      (file) => file.path.endsWith(".webp") && file.path.includes("classic-bomb-planted"),
+    );
+    expect(scenes).toHaveLength(1);
+    expect(css).toContain("classic-bomb-planted");
     expect(outputFiles.some((file) => /lt-[\w-]+\.svg$/.test(file.path))).toBe(true);
     expect(script.match(/\bReact\.createElement\(.{0,40}/g)).toBeNull();
   }, 60_000);

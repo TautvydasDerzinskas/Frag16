@@ -58,18 +58,20 @@ the site.
 
 ### Play setup (`lib/game/setup`, `components/game/setup`)
 
-Before joining, the play page opens a window over the map's name (design/play-setup.html, option A): the player
-profile's avatar and name, the spray, the crosshair, mouse sensitivity, the weapon in their hands, a graphics preset and
-the settings under it, the frame rate and brightness (design/picture-settings.html, option A), the FPS counter and the
-radar's luck roulette.
+Before joining, the play page opens **Before you play** over the map (design/before-you-play.html, option A).
+The profile switcher sits above six sections in the sidebar. On phones the sections sit above the active panel.
+**Profile** has the name, scoreboard flag, optional admin password and shortcuts to **Spray** and **Crosshair**.
+**Controls** includes mouse sensitivity, hand settings, the FPS counter and luck roulette. **Display** holds the
+graphics presets, resolution, filtering, anti-aliasing, frame rate and brightness. **Effects** shows the current
+preset and its individual effects. The server and **Play** stay visible while the active panel scrolls.
 Nothing downloads or connects until **Play**, which starts the join with what was chosen. The browser keeps the choices
 in the player profile, read back with Zod part by part.
 
 - **Player profiles** (design/play-profiles.html, option B with password P2): several people on one browser, each
   with a nickname, an avatar (a Frag16 spray or their initials on a colour, shown in this browser only), their own
   setup and an optional admin password (`setup/profiles.ts`). With two or more profiles, a tab that hasn't chosen
-  yet opens on **Who's playing?** (`ProfilePicker.tsx`); **Switch** beside the name goes back to it, and the avatar's
-  pencil opens the editor (`ProfileEditor.tsx`). `PlayStart.tsx` runs the flow over `setup/profileBook.ts`.
+  yet opens on **Who's playing?** (`ProfilePicker.tsx`). **Switch profile** goes back to it. **Edit avatar** only
+  changes the avatar. The pencil in the picker opens the full editor (`ProfileEditor.tsx`). `PlayStart.tsx` runs the flow over `setup/profileBook.ts`.
 - **Keeping them:** each profile has its own keys (`frag16.play.profile.<id>`, with its picture spray and admin
   secrets under `frag16.play.profile.<id>.`), and a save changes only the parts it names, read afresh, so tabs
   playing as different profiles never overwrite each other; a tab hears another's changes through `storage` events.
@@ -79,9 +81,10 @@ in the player profile, read back with Zod part by part.
   (`apps/play/src/page/profiles.ts`); where the browser keeps nothing, the profile lives in memory for that visit.
 - **Admin:** each profile has its own `_oa` secret (`adminKey.ts`), and the first profile takes over the browser's,
   so the owner stays the server's admin. A profile's password goes with its name as `setinfo _pw`, for the admin
-  plugin's name and password admins (Frag16 Server › Settings › Admins). It's kept in the browser in plain text, or,
-  with "Ask each time I play", typed in the window at each Play and never kept. A profile isn't an account:
-  anyone at the browser can play as any profile.
+  plugin's name and password admins (Frag16 Server › Settings › Admins). The join field defaults to one use.
+  **Remember on this device** saves the password in plain text for every server joined with this profile.
+  Clearing the field or unchecking the box removes the saved password on Play or Switch profile.
+  Anyone using this browser can play as any profile.
 - **Presets:** Recommended, where a new profile starts (Performance's effects off at 1080p, 16× texture filtering, every
   player in their own model), Performance (720p, no anti-aliasing or texture filtering, every effect that grows with a
   fight off) and Best graphics (native resolution, every effect on, no anti-aliasing: see Frame rate). Changing any

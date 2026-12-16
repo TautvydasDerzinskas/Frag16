@@ -1,23 +1,15 @@
 // Small controls of the play setup window: a setting's row, a row of buttons with one chosen (a radio group: arrow
 // keys move the choice), an on/off switch, and a slider.
 import type { KeyboardEvent, ReactNode } from "react";
+import { choiceIndex } from "./choiceKeys";
 import css from "./PlaySetup.module.scss";
 
 /** Moves a radio group's choice with the arrow keys, Home and End, as a radio group does, and focuses it. */
 export function radioKeys<T>(values: readonly T[], value: T, choose: (next: T) => void) {
   return (e: KeyboardEvent<HTMLElement>) => {
-    const at = values.indexOf(value);
-    const to = {
-      ArrowRight: at + 1,
-      ArrowDown: at + 1,
-      ArrowLeft: at - 1,
-      ArrowUp: at - 1,
-      Home: 0,
-      End: values.length - 1,
-    }[e.key];
-    if (to === undefined) return;
+    const next = choiceIndex(e.key, values.indexOf(value), values.length);
+    if (next === undefined) return;
     e.preventDefault();
-    const next = (to + values.length) % values.length;
     choose(values[next]!);
     // `values` are the group's enabled choices, in the order they show.
     const buttons = e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]:not(:disabled)');

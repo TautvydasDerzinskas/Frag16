@@ -22,6 +22,7 @@
 !tools/*/package.json
 # The stock maps' pictures (tools/map-pictures' renders), which the play page's loading screen shows.
 !apps/site/public/maps
+!apps/site/src/assets/shots/game/classic-bomb-planted.webp
 apps/play/dist
 **/node_modules
 **/.DS_Store

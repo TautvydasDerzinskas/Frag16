@@ -1,0 +1,491 @@
+@use "@frag16/theme/scss" as theme;
+
+.dialog[open] {
+  width: min(804px, calc(100% - 16px));
+  height: min(562px, calc(100% - 32px));
+  max-height: none;
+  font-size: 13px;
+}
+
+.window {
+  height: 100%;
+  min-height: 0;
+  :global(.win-title) {
+    height: 34px;
+    gap: 9px;
+    > svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+  }
+}
+
+.middle {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.rail,
+.pane {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hi) var(--lo);
+}
+.rail {
+  width: 208px;
+  flex: none;
+  padding: 14px 11px;
+  background: var(--bg);
+  border-inline-end: 1px solid var(--lo);
+
+  nav {
+    display: grid;
+    gap: 3px;
+  }
+  button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    text-align: start;
+    gap: 12px;
+    cursor: pointer;
+    color: var(--text-2);
+    &:hover {
+      background: var(--row-hover);
+      color: var(--bright);
+    }
+  }
+  nav button {
+    min-height: 42px;
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+    padding: 0 12px;
+    background: transparent;
+    border: 0;
+    border-inline-start: 3px solid transparent;
+    &[aria-pressed="true"] {
+      background: color-mix(in srgb, var(--accent) 25%, var(--bg));
+      border-color: var(--accent);
+      color: var(--bright);
+      font-weight: bold;
+      svg {
+        color: var(--accent-text);
+      }
+      &::after {
+        content: "›";
+        margin-inline-start: auto;
+        color: var(--accent-text);
+        font-size: 18px;
+      }
+    }
+  }
+}
+
+.person {
+  padding: 8px;
+  margin-bottom: 14px;
+  background: var(--panel);
+  @include theme.raised;
+  > span:nth-child(2) {
+    min-width: 0;
+    flex: 1;
+  }
+  b {
+    display: block;
+    font-size: 14px;
+    color: var(--bright);
+    @include theme.ellipsis;
+  }
+  small {
+    display: block;
+    margin-top: 3px;
+    font-size: 11.5px;
+  }
+  > svg {
+    flex: none;
+  }
+}
+
+.pane {
+  flex: 1;
+  min-width: 0;
+  padding: 20px 24px;
+  &:focus-visible {
+    outline: 1px dotted var(--accent-text);
+    outline-offset: -3px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 16px;
+    > small {
+      font-size: 12px;
+      color: var(--text-2);
+    }
+  }
+  h2 {
+    margin: 0;
+    color: var(--bright);
+    font: bold 19px/1.25 var(--title);
+  }
+  :global(.btn) {
+    height: 32px;
+    gap: 8px;
+  }
+  > p,
+  .admin p {
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--text-2);
+    margin: 5px 0 0;
+  }
+  .problem,
+  .admin .problem {
+    color: var(--warn);
+  }
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+  column-gap: 14px;
+  row-gap: 6px;
+}
+.nickname {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
+.nickname,
+.admin > label {
+  font-weight: bold;
+  color: var(--bright);
+}
+.nickname > span,
+.admin > div > div {
+  height: 36px;
+}
+.nickname small,
+.admin small {
+  font-weight: normal;
+  color: var(--text-2);
+}
+.admin {
+  margin-top: 14px;
+  > div {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 6px;
+  }
+  > div > div {
+    flex: 1;
+    min-width: 0;
+  }
+  :global(.chk) {
+    font-size: 12px;
+  }
+  input::placeholder {
+    font-size: 12px;
+    font-weight: normal;
+    color: var(--text-2);
+  }
+  button {
+    background: none;
+    border: 0;
+    padding: 0 4px;
+    height: 100%;
+    color: var(--accent-text);
+    cursor: pointer;
+    font-size: 12px;
+  }
+}
+.group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 8px;
+  font: bold 11px var(--title);
+  color: var(--accent-text);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  &::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--lo);
+    box-shadow: 0 1px var(--inner-hi);
+  }
+}
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  button {
+    display: block;
+    padding: 5px;
+    background: var(--panel-2);
+    color: var(--bright);
+    cursor: pointer;
+    text-align: start;
+    @include theme.raised;
+    &:hover {
+      background: var(--row-hover);
+    }
+    > div {
+      height: 94px;
+    }
+    > span {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      padding: 8px 7px 4px;
+    }
+    > span::after {
+      content: "›";
+      grid-area: 1/2/3/3;
+      color: var(--text-2);
+      font-size: 18px;
+    }
+  }
+  small {
+    font-size: 12px;
+    color: var(--text-2);
+  }
+}
+
+.footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 65px;
+  padding: 12px 16px;
+  background: var(--panel-2);
+  border-top: 1px solid var(--lo);
+  box-shadow: inset 0 1px var(--inner-hi);
+  :global(.btn) {
+    height: 37px;
+    min-width: 74px;
+  }
+  .play {
+    min-width: 132px;
+    gap: 8px;
+    font: bold 15px var(--title);
+    &:not(:disabled) {
+      background: var(--accent);
+      color: var(--on-accent);
+      border-color: color-mix(in srgb, var(--accent), white 50%) var(--lo) var(--lo)
+        color-mix(in srgb, var(--accent), white 50%);
+      &:hover {
+        background: color-mix(in srgb, var(--accent), white 12%);
+      }
+    }
+    kbd {
+      padding: 1px 4px;
+      border: 1px solid currentColor;
+      font: 11px var(--ui);
+      opacity: 0.75;
+    }
+  }
+}
+.issue,
+.problem {
+  font-size: 12px;
+  color: var(--warn);
+}
+.issue {
+  background: none;
+  border: 0;
+  padding: 6px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.server {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+  color: var(--text-2);
+  font-size: 12px;
+  span,
+  b {
+    display: block;
+    @include theme.ellipsis;
+  }
+  b {
+    color: var(--bright);
+    font: bold 14px var(--mono);
+  }
+  img {
+    width: 60px;
+    height: 38px;
+    object-fit: cover;
+    border: 1px solid var(--lo);
+  }
+}
+
+@media (max-width: 730px) {
+  .dialog[open] {
+    height: min(720px, calc(100% - 16px));
+  }
+  .window :global(.win-title) {
+    height: 40px;
+    :is(button, a) {
+      width: 32px;
+      height: 32px;
+    }
+  }
+  .middle {
+    flex-direction: column;
+  }
+  .rail {
+    width: 100%;
+    padding: 8px;
+    max-height: 42%;
+    border: 0;
+    border-bottom: 1px solid var(--lo);
+    nav {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    nav button {
+      min-height: 40px;
+      padding: 0 2px;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      &[aria-pressed="true"]::after {
+        display: none;
+      }
+    }
+  }
+  .person {
+    padding: 4px 9px 4px 4px;
+    margin-bottom: 8px;
+    > span:first-child {
+      width: 34px;
+      height: 34px;
+      font-size: 14px;
+    }
+    > span:nth-child(2) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    small {
+      margin-top: 0;
+      white-space: nowrap;
+    }
+  }
+  .pane {
+    padding: 16px 13px;
+    h2 {
+      font-size: 17px;
+    }
+    :global(.btn) {
+      height: 38px;
+      padding-inline: 8px;
+    }
+  }
+  .fields {
+    column-gap: 8px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .nickname small {
+    display: none;
+  }
+  .admin > div {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .admin > div > div {
+    flex: none;
+  }
+  .admin :global(.chk) {
+    min-height: 32px;
+  }
+  .shortcuts {
+    gap: 7px;
+    button {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      > div {
+        width: 44px;
+        height: 44px;
+        flex: none;
+      }
+      > span {
+        display: block;
+        min-width: 0;
+        padding: 0;
+      }
+      > span::after {
+        display: none;
+      }
+    }
+    small {
+      display: block;
+      font-size: 11px;
+      @include theme.ellipsis;
+    }
+  }
+  .footer {
+    min-height: 0;
+    gap: 7px;
+    padding: 9px;
+    :global(.btn) {
+      height: 42px;
+      min-width: 60px;
+    }
+    .play {
+      min-width: 95px;
+    }
+    kbd,
+    img {
+      display: none;
+    }
+  }
+}
+@media (max-width: 365px) {
+  .rail nav svg,
+  .pane header small {
+    display: none;
+  }
+  .pane h2 {
+    font-size: 15px;
+  }
+  .shortcuts button > div {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (max-height: 510px) {
+  .rail {
+    padding: 4px;
+  }
+  .person {
+    margin-bottom: 4px;
+  }
+  .rail nav button {
+    min-height: 32px;
+  }
+  .footer {
+    padding: 4px 8px;
+    min-height: 0;
+  }
+}
