@@ -136,6 +136,54 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("keyboard defaults at join", () => {
+  it("binds the game controls on public web play before applying the player's settings", async () => {
+    fake.answers = () => IN;
+    const opts = options({ name: "Viper", commands: ["bind w +back"] });
+    const { engine, ...game } = ContentManifest.parse(manifest(opts.map));
+    opts.builds = { base: "https://frag16.com/play/build/", engine, files: [] };
+    opts.transport.fetchContent = async () => Response.json(game);
+    await joinServer(opts);
+    expect(fake.downloaded).not.toContain("cstrike/config.cfg");
+    const override = fake.commands.indexOf("bind w +back");
+    expect(override).toBeGreaterThan(0);
+    const before = fake.commands.slice(0, override);
+    expect(before).toEqual(
+      expect.arrayContaining([
+        "bind w +forward",
+        "bind a +moveleft",
+        "bind s +back",
+        "bind d +moveright",
+        "bind r +reload",
+        "bind e +use",
+        "bind q lastinv",
+        "bind 1 slot1",
+        "bind 0 slot10",
+        "bind MWHEELUP invprev",
+        "bind MWHEELDOWN invnext",
+        "bind CTRL +duck",
+        "bind z radio1",
+        "bind x radio2",
+        "bind c +duck",
+        "bind v radio3",
+      ]),
+    );
+    expect(override).toBeLessThan(fake.commands.indexOf(connects()[0]!));
+  });
+
+  it("keeps local bindings when the game already has a config", async () => {
+    fake.answers = () => IN;
+    const opts = options();
+    const local = manifest(opts.map);
+    local.files.push({ path: "cstrike/config.cfg", size: 4, sha256: hash("d") });
+    vi.stubGlobal("fetch", async () => Response.json(local));
+    await joinServer(opts);
+    expect(fake.downloaded).toContain("cstrike/config.cfg");
+    expect(fake.commands).not.toContain("bind w +forward");
+    expect(fake.commands).toContain("bind c +duck");
+  });
+});
+
 describe("joining a full server", () => {
   it("leaves the engine up, and Keep trying joins in it once a slot frees", async () => {
     fake.answers = (n) => (n === 1 ? [REFUSED, REFUSED] : IN);

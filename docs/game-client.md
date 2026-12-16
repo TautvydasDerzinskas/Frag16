@@ -432,7 +432,9 @@ any server, because they read what the server already sends every client:
   (`match/grenades.ts`): the game's fast switch shows its weapon list when slot 4 holds more than one grenade, so
   4 brings out the first grenade carried and each further press the next. Y and U open our chat box (below), and
   never reach the game. Shift+F and F8 turn the FPS counter on or off. The game's console never opens: its key (`, ~) never reaches the game. Every join also binds C to crouch and V to the report radio
-  menu (`engine/startup.ts`): crouching forward on the game's own Ctrl is Ctrl+W, which closes the tab.
+  menu (`engine/startup.ts`). Ctrl+W would close the tab. When the game files omit `cstrike/config.cfg`, as on
+  frag16.com, the client sets movement, action, number and scroll wheel bindings before applying player settings.
+  The public host keeps its local configuration files private.
 - **Esc in full screen** (`lib/game/fullscreen.ts`): a browser leaves full screen on Esc before the page hears it, so
   Esc closing the admin bar or a menu, or opening the Esc menu, dropped the player out of full screen. Entering full
   screen from the corner's Full screen chip, Alt+Enter or the Esc menu now keeps Esc for the page with the Keyboard Lock API

@@ -24,6 +24,40 @@ export const KEY_BINDS: readonly { key: string; command: string }[] = [
   { key: "v", command: "radio3" },
 ];
 
+// Public hosts omit local configuration files. The bare engine has arrow keys but lacks
+// the game's letter and slot bindings. Supply those here without downloading executable configs.
+const DEFAULT_CONTROLS = [
+  "bind w +forward",
+  "bind a +moveleft",
+  "bind s +back",
+  "bind d +moveright",
+  "bind CTRL +duck",
+  "bind SHIFT +speed",
+  "bind SPACE +jump",
+  "bind e +use",
+  "bind r +reload",
+  "bind g drop",
+  "bind q lastinv",
+  "bind MWHEELUP invprev",
+  "bind MWHEELDOWN invnext",
+  "bind [ invprev",
+  "bind ] invnext",
+  ...Array.from({ length: 10 }, (_, i) => `bind ${(i + 1) % 10} slot${i + 1}`),
+  "bind b buy",
+  "bind o buyequip",
+  "bind , buyammo1",
+  "bind . buyammo2",
+  "bind m chooseteam",
+  "bind h +commandmenu",
+  "bind i showbriefing",
+  "bind n nightvision",
+  'bind f "impulse 100"',
+  'bind t "impulse 201"',
+  "bind z radio1",
+  "bind x radio2",
+  "bind k +voicerecord",
+];
+
 /** The most bytes a second the client asks the server for; the server caps it at its own sv_maxrate. */
 export const RATE = 100_000;
 
@@ -42,6 +76,8 @@ export type JoinCommandOptions = {
   adminKey?: string;
   /** The player profile's password, for the admin plugin's name and password admins (lib/game/setup/profiles). */
   adminPassword?: string;
+  /** Whether the loader installed the game configuration that normally supplies controls. */
+  hasGameConfig?: boolean;
   /** The player's own settings (lib/game/setup), run after ours so they win. */
   settings?: readonly string[];
 };
@@ -54,6 +90,7 @@ export function joinCommands({
   hudSize = 1,
   adminKey,
   adminPassword,
+  hasGameConfig,
   settings = [],
 }: JoinCommandOptions): string[] {
   return [
@@ -78,6 +115,7 @@ export function joinCommands({
     // The radio menus (Z, X, V) as the text menus they are. With this on, cs16-client swaps them for touch-screen
     // buttons, which a desktop never shows, so the radio keys opened nothing.
     "_extended_menus 0",
+    ...(hasGameConfig ? [] : DEFAULT_CONTROLS),
     ...KEY_BINDS.map(({ key, command }) => `bind ${key} ${command}`),
     // The game's own HUD at the size of ours (set every time: the engine saves it between visits).
     `hud_scale ${hudScale(pixelRatio, hudSize)}`,
