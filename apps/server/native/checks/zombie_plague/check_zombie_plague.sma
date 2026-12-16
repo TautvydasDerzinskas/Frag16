@@ -14,9 +14,10 @@
 
 new g_Bots[2]
 new g_Zombie
-// The bridge's StatusValue slots (32 to 61) each player was last sent.
+// The bridge's StatusValue slots each player was last sent.
 #define FIRST_SLOT 32
-#define LAST_SLOT 61
+#define SPECIAL_SLOT 100
+#define LAST_SLOT 103
 new g_Slots[33][LAST_SLOT - FIRST_SLOT + 1]
 // The watched player's slots, from 57: the player, their role, health, full health and armour.
 #define WATCHED_SLOT 57
@@ -37,6 +38,7 @@ public plugin_init()
 	check_expect("zombie plague bridge counts")
 	check_expect("zombie plague bridge mode")
 	check_expect("zombie plague bridge picked")
+	check_expect("zombie plague scoreboard badge")
 	check_expect("zombie plague bridge watched")
 	check_expect("zombie plague web hud flag")
 	check_expect("zombie plague flare color")
@@ -200,6 +202,10 @@ public zombie_class()
 	new other = g_Bots[0] == g_Zombie ? g_Bots[1] : g_Bots[0]
 	new expected = mode == 1 || mode == 4 ? g_Zombie : mode == 5 ? other : 0
 	check_int("zombie plague bridge picked", g_Slots[g_Zombie][9], expected)
+	// The other player must see the zombie's public role too, even before spectating.
+	new group = (g_Zombie - 1) / 8, shift = ((g_Zombie - 1) % 8) * 2
+	new badge = (g_Slots[other][SPECIAL_SLOT - FIRST_SLOT + group] >>> shift) & 3
+	check_int("zombie plague scoreboard badge", badge, role - 2)
 	// The other player dies and watches the zombie, as the game's camera would have them.
 	if (!is_user_alive(g_Zombie) || !is_user_alive(other)) {
 		check_fail("zombie plague bridge watched", "both players should be alive")

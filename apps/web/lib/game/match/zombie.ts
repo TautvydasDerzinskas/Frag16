@@ -25,10 +25,13 @@ export const SLOTS = {
   watchedHealth: 59,
   watchedMaxHealth: 60,
   watchedArmor: 61,
+  special: 100,
 } as const;
 
 export const isZombieSlot = (index: number): boolean =>
-  (index >= SLOTS.role && index <= SLOTS.picked) || (index >= SLOTS.watched && index <= SLOTS.watchedArmor);
+  (index >= SLOTS.role && index <= SLOTS.picked) ||
+  (index >= SLOTS.watched && index <= SLOTS.watchedArmor) ||
+  (index >= SLOTS.special && index < SLOTS.special + 4);
 
 export type ZombieRole = "none" | "human" | "zombie" | "first" | "nemesis" | "survivor";
 export type ZombieMode = "infection" | "multi" | "swarm" | "nemesis" | "survivor" | "plague" | "armageddon" | "other";
@@ -65,6 +68,8 @@ export type Zombie = {
   /** The first zombie, the nemesis or the survivor: the player index a one-player mode picked. */
   picked: number | null;
   watched: ZombieWatched;
+  /** Two bits per player, eight per short. Older servers only announce the round's pick. */
+  special: readonly number[] | null;
 };
 
 export const initialZombie = (): Zombie => ({
@@ -80,6 +85,7 @@ export const initialZombie = (): Zombie => ({
   winnerAt: null,
   ammoPacks: 0,
   picked: null,
+  special: null,
   watched: { player: 0, role: "none", health: 0, maxHealth: 0, armor: 0 },
 });
 
@@ -135,6 +141,14 @@ export function applySlot(zombie: Zombie | null, index: number, value: number, n
       change = { picked: n === 0 ? null : n };
       break;
     default: {
+      const group = index - SLOTS.special;
+      if (group >= 0 && group < 4) {
+        if (before.special?.[group] === n) return before;
+        const special = [...(before.special ?? [0, 0, 0, 0])];
+        special[group] = n;
+        change = { special };
+        break;
+      }
       const key = WATCHED_KEYS[index];
       if (key === undefined) return before;
       const field = key === "role" ? (ROLES[n] ?? "none") : n;

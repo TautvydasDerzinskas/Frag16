@@ -36,7 +36,9 @@ enum
 	SLOT_WATCHED_HEALTH,
 	SLOT_WATCHED_MAX_HEALTH,
 	SLOT_WATCHED_ARMOR,
-	SLOT_END
+	// Four packed groups of eight players. Slots 62 to 99 are reserved for other plugins.
+	SLOT_SPECIAL = 100,
+	SLOT_END = SLOT_SPECIAL + 4
 }
 const SLOTS = SLOT_END - SLOT_ROLE
 
@@ -123,10 +125,15 @@ public update()
 	if (countdown < 0) countdown = 0
 	// ZP turns the picked player just after the mode starts. They stay the round's pick if they die.
 	if (!g_Picked) g_Picked = picked()
+	// Only public scoreboard badges. Rebuild from zero so deaths and disconnects clear their bits.
+	new special[4]
 	// Everyone's numbers first, so a player watched has theirs before they're sent to whoever watches them.
 	for (new id = 1; id <= MAXPLAYERS; id++) {
 		if (!is_user_connected(id)) continue
 		new role = role_of(id)
+		// 0 ordinary, 1 first zombie, 2 nemesis, 3 survivor. No health or private stats.
+		if (role >= ROLE_FIRST_ZOMBIE)
+			special[(id - 1) / 8] |= (role - ROLE_FIRST_ZOMBIE + 1) << (((id - 1) % 8) * 2)
 		new health = is_user_alive(id) ? get_user_health(id) : 0
 		// The full amount is the most health seen since the player last changed role.
 		if (role != g_LastRole[id]) g_MaxHealth[id] = health
@@ -146,6 +153,8 @@ public update()
 		send(id, SLOT_WINNER, g_Winner)
 		send(id, SLOT_AMMO_PACKS, zp_ammopacks_get(id))
 		send(id, SLOT_PICKED, g_Picked)
+		for (new group = 0; group < sizeof special; group++)
+			send(id, SLOT_SPECIAL + group, special[group])
 		// The player first, so the client takes the numbers after it as theirs.
 		new watched = watched_by(id)
 		send(id, SLOT_WATCHED, watched)
