@@ -1,8 +1,8 @@
-import type { Transport } from "../../../web/lib/game/transport/types";
-import { assembler, fragments } from "../../../../packages/protocol/src/webPackets";
-import { fileReader, fileRequest, LANES, MISSING, transferTimer } from "../../../../packages/protocol/src/webFiles";
+import type { Transport } from "./types";
+import { assembler, fragments } from "../../../../../packages/protocol/src/webPackets";
+import { fileReader, fileRequest, LANES, MISSING, transferTimer } from "../../../../../packages/protocol/src/webFiles";
 
-type Endpoint = { base: string; fingerprints: readonly string[] };
+type Endpoint = { base: string; fingerprints: readonly string[]; ticket?: string };
 type Lane = { read: ReturnType<typeof fileReader>; index: number; sequence: number };
 
 // A lane can be reused only at a frame boundary. On cancellation, discard the rest of that
@@ -63,11 +63,11 @@ function fileBody(
   });
 }
 
-/** The site pins the host's short-lived certificate. The game and files share this session. */
-export function connect({ base, fingerprints }: Endpoint, onIdle?: () => void) {
+/** Pin the host certificate. Local pages already serve files and only need datagrams. */
+export function connect({ base, fingerprints, ticket }: Endpoint, onIdle?: () => void) {
   if (!fingerprints.length || fingerprints.some((pin) => !/^[a-f0-9]{64}$/.test(pin)))
     throw Error("Invalid server certificate fingerprint");
-  const session = new WebTransport(base + "play", {
+  const session = new WebTransport(base + "play" + (ticket ? "/" + ticket : ""), {
     requireUnreliable: true,
     serverCertificateHashes: fingerprints.map((pin) => ({
       algorithm: "sha-256",
@@ -112,6 +112,7 @@ export function connect({ base, fingerprints }: Endpoint, onIdle?: () => void) {
         : datagrams.writable;
     writer = output.getWriter();
     void pump().then(failed, failed);
+    if (ticket) return;
     const streams = session.incomingUnidirectionalStreams.getReader();
     async function lane() {
       const next = await streams.read();
@@ -186,7 +187,7 @@ export function connect({ base, fingerprints }: Endpoint, onIdle?: () => void) {
   }
   const link: Transport = {
     ready,
-    fetchContent: get,
+    fetchContent: ticket ? undefined : get,
     send(packet) {
       if (!writer || closed) return;
       for (const part of fragments(packet, ++stats.sent)) void writer.write(part).catch(failed);

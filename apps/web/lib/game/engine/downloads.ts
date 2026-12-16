@@ -1,13 +1,6 @@
-// The engine's own downloads, answered from this computer. A server names an HTTP address for the files a player lacks
-// (sv_downloadurl), and the engine fetches each one there as it joins. In WebAssembly the engine's TCP socket is a
-// WebSocket (Emscripten's SOCKFS), which no HTTP server answers: every file a plugin precaches beyond the client's
-// file list (Valve's own sounds and models, mostly) waited out a timeout, then the server's slow transfer stalled the
-// join at "Checking the server's files". So the game page plays that HTTP server itself. Each GET is read from the
-// content this computer serves the game (src/main/content.ts): the server's own files first, then Counter-Strike's,
-// then Half-Life's, as the engine looks for them. A file this computer lacks is a 404, and the engine asks the server.
-//
-// The page has no WebSocket of its own (the game's datagrams go over IPC, transport.ts), so its WebSocket is replaced
-// by one that speaks only this HTTP.
+// Emscripten's SOCKFS tries to use the browser's WebSocket constructor for the engine's TCP
+// downloads. Intercept those calls in memory and answer them from the game's content reader.
+// No network socket opens here. The page chooses HTTP, WebTransport streams or local files.
 import { GamePath } from "@frag16/protocol";
 
 /** Reads a file of the game's content by its game path (cstrike/… or valve/…): its bytes, or undefined without it. */
@@ -91,7 +84,7 @@ export type DownloadSocket = {
 };
 
 /**
- * A WebSocket class that answers the engine's HTTP downloads from `read`. It opens at once, reads one request, sends
+ * An in-memory SOCKFS adapter that answers the engine's HTTP downloads from `read`. It opens at once, reads one request, sends
  * one response and waits for the engine to close it.
  */
 export function downloadSocket(read: ReadGameFile) {
@@ -153,4 +146,8 @@ export function contentReader(fetch: (url: string) => Promise<Response>, content
     const response = await fetch(`${base}files/${path.split("/").map(encodeURIComponent).join("/")}`);
     return response.ok ? new Uint8Array(await response.arrayBuffer()) : undefined;
   };
+}
+
+export function installDownloads(read: ReadGameFile) {
+  window.WebSocket = downloadSocket(read) as unknown as typeof WebSocket;
 }

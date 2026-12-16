@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { LANES, lengthPrefix, MISSING } from "../../../../packages/protocol/src/webFiles";
-import { hostConnection } from "./transport";
+import { LANES, lengthPrefix, MISSING } from "../../../../../packages/protocol/src/webFiles";
+import { hostConnection } from "./webTransport";
 
 const base = "https://example.test/servers/27015/";
 

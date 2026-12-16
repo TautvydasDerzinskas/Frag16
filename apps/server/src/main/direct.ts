@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { createSocket } from 'node:dgram'
 import { open } from 'node:fs/promises'
 import type { WebTransportSession } from '@fails-components/webtransport'
+import type { localAccess } from './local-play.ts'
 import type { Content } from './web-content.ts'
 import type { Identity } from './certificate.ts'
 import { createLinkLimits, tokenBucket } from '../../../play/src/server/limits.ts'
@@ -110,8 +111,9 @@ async function downloads(session: WebTransportSession, reply: Content, transfer:
   }
 }
 
-async function play(session: WebTransportSession, port: number, reply: Content, transfer: Transfer) {
-  const download = await downloads(session, reply, transfer)
+async function play(session: WebTransportSession, port: number, reply: Content | undefined, transfer: Transfer) {
+  // A local page already serves its content. Only public site sessions need file streams.
+  const download = reply && (await downloads(session, reply, transfer))
   const udp = createSocket('udp4')
   let sent = 0
   const unpack = assembler()
@@ -141,7 +143,7 @@ async function play(session: WebTransportSession, port: number, reply: Content, 
       const next = await reader.read()
       if (next.done) break
       if (next.value[3] === 0) {
-        if (requests.take()) download(next.value)
+        if (download && requests.take()) download(next.value)
         continue
       }
       if (!limit.take()) continue
@@ -155,7 +157,23 @@ async function play(session: WebTransportSession, port: number, reply: Content, 
   }
 }
 
-export type Game = { content: Content; sessions: Set<WebTransportSession> }
+export type Game = {
+  content?: Content
+  local?: ReturnType<typeof localAccess>
+  sessions: Set<WebTransportSession>
+}
+
+export function playRoute(header: Record<string, string>, origin: string, games: Map<number, Game>) {
+  const match = /^\/servers\/([1-9]\d{3,4})\/play(?:\/([^/]+))?$/.exec(header[':path'] ?? '')
+  if (!match || !header.origin) return
+  const port = Number(match[1])
+  const game = games.get(port)
+  if (!game || game.sessions.size >= 40) return
+  const ticket = match[2]
+  if (ticket) {
+    if (game.local?.accepts(header.origin, ticket)) return { game, port, content: undefined }
+  } else if (header.origin === origin && game.content) return { game, port, content: game.content }
+}
 
 export async function listenForPlay(
   port: number,
@@ -177,11 +195,7 @@ export async function listenForPlay(
   })
   const transfer = transferQueue(8)
   const limits = createLinkLimits({ total: 320, perAddress: 40 })
-  function route(header: Record<string, string>) {
-    const port = Number(/^\/servers\/([1-9]\d{3,4})\/play$/.exec(header[':path'] ?? '')?.[1])
-    const game = games.get(port)
-    return header.origin === origin && game && game.sessions.size < 40 ? { game, port } : undefined
-  }
+  const route = (header: Record<string, string>) => playRoute(header, origin, games)
   server.setRequestCallback(async ({ header }: { header: Record<string, string> }) => ({
     status: route(header) ? 200 : 403,
     path: '/play'
@@ -221,7 +235,7 @@ export async function listenForPlay(
       const { game, port } = target
       game.sessions.add(session)
       changed?.(limits.size)
-      void Promise.race([session.closed, play(session, port, game.content, transfer)])
+      void Promise.race([session.closed, play(session, port, target.content, transfer)])
         .catch(() => {})
         .finally(() => {
           game.sessions.delete(session)

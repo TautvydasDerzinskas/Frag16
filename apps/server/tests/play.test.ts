@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import type { AddressInfo } from 'node:net'
-import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -14,18 +13,16 @@ import { loadPlay, type PlayContext, type PlayHost, playServer } from '../src/we
 /** A play host that records what reaches it. */
 function fakeHost() {
   const seen: { pathname: string; query: string }[] = []
-  let upgrades = 0
   const host: PlayHost = {
     request(_req, res, pathname, query) {
       seen.push({ pathname, query: query.toString() })
       res.end('play')
     },
-    upgrade(_req, socket) {
-      upgrades++
-      socket.end('HTTP/1.1 101 Switching Protocols\r\n\r\n')
+    connect() {
+      return { gamePort: 27016, servicePort: 27023, fingerprints: ['a'.repeat(64)], ticket: 'test' }
     }
   }
-  return { host, seen, upgrades: () => upgrades }
+  return { host, seen }
 }
 
 async function serve(play?: PlayHost, admin?: AdminLock) {
@@ -48,27 +45,8 @@ async function serve(play?: PlayHost, admin?: AdminLock) {
   return { base: `http://127.0.0.1:${port}`, port, server, close }
 }
 
-/** Sends a WebSocket upgrade request and returns the status line of the answer. */
-function upgrade(port: number, pathname: string, headers: Record<string, string> = {}): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const socket = net.connect(port, '127.0.0.1', () => {
-      const lines = [
-        `GET ${pathname} HTTP/1.1`,
-        `Host: 127.0.0.1:${port}`,
-        'Upgrade: websocket',
-        'Connection: Upgrade',
-        'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==',
-        'Sec-WebSocket-Version: 13',
-        ...Object.entries(headers).map(([name, value]) => `${name}: ${value}`)
-      ]
-      socket.write(lines.join('\r\n') + '\r\n\r\n')
-    })
-    let text = ''
-    socket.on('data', chunk => (text += chunk.toString()))
-    socket.on('close', () => resolve(text.split('\r\n')[0] ?? ''))
-    socket.on('error', reject)
-  })
-}
+const connect = (base: string, headers: Record<string, string>) =>
+  fetch(base + '/servers/1/play/connect', { method: 'POST', headers })
 
 test("the web server hands requests under a server's play/ to its play page, with their query", async () => {
   const { host, seen } = fakeHost()
@@ -103,42 +81,40 @@ test("an old link to /play/ opens the first server's play page", async () => {
   }
 })
 
-test('without a play page, play/ is not found and no WebSocket opens', async () => {
-  const { base, port, close } = await serve()
+test('without a play page, play/ is not found', async () => {
+  const { base, server, close } = await serve()
   try {
     assert.equal((await fetch(base + '/servers/1/play/')).status, 404)
     assert.equal((await fetch(base + '/play/')).status, 404)
-    assert.match(await upgrade(port, '/servers/1/play/socket'), /403/)
+    assert.equal(server.listenerCount('upgrade'), 0)
   } finally {
     close()
   }
 })
 
-test("only this server's own page may open the game's WebSocket", async () => {
-  const fake = fakeHost()
-  const { port, close } = await serve(fake.host)
-  try {
-    const socket = '/servers/1/play/socket'
-    assert.match(await upgrade(port, socket, { Origin: 'https://evil.example' }), /403/)
-    assert.match(await upgrade(port, socket, { 'Sec-Fetch-Site': 'cross-site' }), /403/)
-    assert.match(await upgrade(port, '/servers/1/api/events', { Origin: `http://127.0.0.1:${port}` }), /403/)
-    assert.match(await upgrade(port, '/servers/2/play/socket', { Origin: `http://127.0.0.1:${port}` }), /403/)
-    assert.equal(fake.upgrades(), 0)
-    assert.match(await upgrade(port, socket, { Origin: `http://127.0.0.1:${port}` }), /101/)
-    assert.equal(fake.upgrades(), 1)
-  } finally {
-    close()
-  }
+test('only a same-origin play page can request a ticket, including through an HTTPS proxy', async t => {
+  const { host } = fakeHost()
+  const { base, server, close } = await serve(host)
+  t.after(close)
+  assert.equal(server.listenerCount('upgrade'), 0)
+  assert.equal((await fetch(base + '/servers/1/play/connect')).status, 405)
+  assert.equal((await connect(base, {})).status, 403)
+  assert.equal((await connect(base, { origin: 'https://evil.example' })).status, 403)
+  assert.equal((await connect(base, { origin: base, 'Sec-Fetch-Site': 'cross-site' })).status, 403)
+  assert.equal((await connect(base, { origin: 'http://game.lan', 'X-Forwarded-Host': 'game.lan' })).status, 403)
+  const ticket = await connect(base, { origin: 'https://game.lan:444', 'X-Forwarded-Host': 'game.lan:444' })
+  assert.equal(ticket.status, 200)
+  assert.match(ticket.headers.get('cache-control') ?? '', /no-store/)
+  assert.deepEqual(await ticket.json(), host.connect?.('https://game.lan:444'))
+  host.connect = () => undefined
+  assert.equal((await connect(base, { origin: base })).status, 503)
 })
 
 test("the play page is loaded from the image's play folder, when it has one", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-play-'))
   const context: PlayContext = { dir, game: '/data/game', server: '/data/engine-v1/cstrike', running: () => null }
   assert.equal(loadPlay(context), undefined)
-  fs.writeFileSync(
-    path.join(dir, 'host.cjs'),
-    'exports.createPlayHost = context => ({ context, request() {}, upgrade() {} })'
-  )
+  fs.writeFileSync(path.join(dir, 'host.cjs'), 'exports.createPlayHost = context => ({ context, request() {} })')
   const host = loadPlay(context) as PlayHost & { context: PlayContext }
   assert.equal(host.context, context)
 })
@@ -164,13 +140,13 @@ test('the play page joins the server only while it is online, by what the server
   })
 })
 
-test('locking admin keeps direct and legacy play links and game sockets public', async t => {
+test('locking admin keeps direct and legacy play links and play tickets public', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-play-lock-'))
   const admin = createAdminLock(dir)
   const code = fs.readFileSync(path.join(dir, 'admin-setup-code'), 'utf8').trim()
   await admin.handle({ action: 'setup', code, next: 'container password' }, '', 'host')
   const { host } = fakeHost()
-  const { base, port, close } = await serve(host, admin)
+  const { base, close } = await serve(host, admin)
   t.after(() => {
     close()
     fs.rmSync(dir, { recursive: true, force: true })
@@ -178,5 +154,5 @@ test('locking admin keeps direct and legacy play links and game sockets public',
   assert.equal((await fetch(base + '/servers/1/api/events')).status, 401)
   assert.equal(await (await fetch(base + '/play/')).text(), 'play')
   assert.equal(await (await fetch(base + '/servers/1/play/content/file')).text(), 'play')
-  assert.match(await upgrade(port, '/servers/1/play/socket'), /101 Switching/)
+  assert.equal((await connect(base, { origin: base })).status, 200)
 })

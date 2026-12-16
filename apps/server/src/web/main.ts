@@ -43,6 +43,7 @@ const attach = (id: number, controller: Controller) => {
   for (const { message } of controller.server.logs) line(message)
   controller.server.on('log', ({ message }: { message: string }) => line(message))
 }
+const services = createServices(servicesPort(), registryUrl(process.env.FRAG16_REGISTRY))
 const fleet = createFleet({
   data,
   game,
@@ -56,7 +57,7 @@ const fleet = createFleet({
     // In a container the game data is in the volume, and the servers listen on every interface: Docker's port mapping
     // decides who reaches them. They are listed on the master servers unless the host says not to.
     fixed: { folder: game, lan: true, listed: process.env.FRAG16_LISTED !== '0' },
-    services: createServices(servicesPort(), registryUrl(process.env.FRAG16_REGISTRY)),
+    services,
     directDir: path.join(__dirname, 'direct'),
     registry: registryUrl(process.env.FRAG16_REGISTRY),
     version: process.env.FRAG16_VERSION ?? 'dev',
@@ -86,6 +87,11 @@ function play(id: number): PlayHost | undefined {
     ...(folder ? { pack: path.join(folder, PACK_FILES) } : {}),
     running: () => playServer(controller.snapshot())
   })
+  if (host)
+    host.connect = origin => {
+      const { state, run } = controller.server
+      return state.status === 'Online' && run ? services.localPlay(run.settings.port, origin) : undefined
+    }
   plays.set(id, { folder, host })
   return host
 }

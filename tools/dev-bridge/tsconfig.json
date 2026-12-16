@@ -2,6 +2,8 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     // The dev server imports Frag16 Server's TypeScript sources (apps/server/src/main) directly.
+    "customConditions": ["node"],
+    "lib": ["dom", "dom.iterable", "ES2024"],
     "allowImportingTsExtensions": true
   },
   "include": ["src"]

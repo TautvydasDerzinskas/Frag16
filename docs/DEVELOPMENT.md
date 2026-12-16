@@ -12,13 +12,13 @@ to do to fit in is tracked in `index-todo.html`. Rules for changing the code are
 | `apps/server` | Frag16 Self-hosted Server: the Electron desktop app that runs CS 1.6 dedicated servers with AMX Mod X, and the Docker image with its web page. Own `package.json` and lockfile; not an npm workspace yet. See [apps/server/README.md](../apps/server/README.md). |
 | `apps/client` | Frag16's game client: an Electron app that plays on frag16.com's servers with the web client's game screen, over UDP from its main process, and opens `frag16://` links. Own `package.json` and lockfile. See [apps/client/README.md](../apps/client/README.md). |
 | `apps/web` | The browser game client (`components/game`, `lib/game`), which the play page builds, and its development pages on Next.js 16. |
-| `apps/play` | The play page the Docker image serves at `/play/`: the web client's game screen joining the image's server, and its server side (content and the WebSocket bridge). |
+| `apps/play` | The play page the Docker image serves at `/play/`: the web client's game screen joining the image's server, and its server side (content and WebTransport access). |
 | `apps/browser-client` | The site’s `/play/` page and engine build. The browser connects directly to the selected game host. |
 | `apps/registry` | frag16.com's server list: a Cloudflare Worker with D1 that listed servers register with, and that checks them every few minutes. It serves the site too. |
 | `apps/site` | frag16.com's pages: an Astro site built to static files (Home, Servers, Host a server, Docs). |
 | `packages/protocol` | Zod schemas and constants shared by everything: the registry's routes and payloads, the content manifest, player names. |
 | `packages/theme` | The Retro Panel theme in SCSS (tokens, mixins, primitives, the app shell), and the festive logo (`src/festive`): the days, their drawings and the card, shared by Frag16 Server and the site. |
-| `tools/dev-content`, `tools/dev-bridge` | Development-only file server, game server launcher and WebSocket-to-UDP bridge for the web client. |
+| `tools/dev-content`, `tools/dev-bridge` | Development-only file server, game server launcher and WebTransport-to-UDP bridge for the web client. |
 | `tools/map-pictures` | Renders the maps' pictures for the server list, the loading screen and the radar from a game folder (below). |
 | `tools/readme-art` | Makes the README's slideshows, thumbnails and cards from the site's screenshots (below). |
 | `scripts/setup.ts` | `npm run setup`: everything a fresh clone needs. |
@@ -57,7 +57,7 @@ image (the same server with a web page, published to GHCR by CI).
 ```sh
 npm run dev:content           # http://127.0.0.1:4100  engine, client and the local game folder
 npm run dev:server            # a real CS 1.6 server on 127.0.0.1:27115 (a headless server app, AMX Mod X included)
-npm run dev:bridge            # ws://127.0.0.1:4101  WebSocket to UDP, stands in for the host bridge
+npm run dev:bridge            # http://127.0.0.1:4101  local tickets and WebTransport on UDP 4101
 npm run dev:web               # http://localhost:3000  the web client's development pages
 ```
 

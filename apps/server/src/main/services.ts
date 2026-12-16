@@ -1,3 +1,5 @@
+import { localAccess } from './local-play.ts'
+import type { LocalPlay } from '../../../../packages/protocol/src/webPlay.ts'
 import { desktopPlay } from './desktop-play.ts'
 import { certificates, rotationDue } from './certificate.ts'
 import { directContent } from './web-content.ts'
@@ -52,24 +54,41 @@ export function createServices(port: number, registry?: string, desktop = !!proc
     }
     if (previous !== udp) for (const notify of changes.values()) notify()
   }
+  function available(gamePort: number) {
+    return !!udp?.alive && games.has(gamePort)
+  }
   function registration(gamePort: number) {
-    return { servicePort: port, fingerprints: udp?.alive && games.has(gamePort) ? keys?.fingerprints : undefined }
+    return {
+      servicePort: port,
+      fingerprints: udp?.alive && games.get(gamePort)?.content ? keys?.fingerprints : undefined
+    }
+  }
+  function localPlay(gamePort: number, origin: string): LocalPlay | undefined {
+    const game = games.get(gamePort)
+    if (!udp?.alive || !keys || !game?.local) return
+    const ticket = game.local.issue(origin)
+    if (ticket) return { gamePort, servicePort: port, fingerprints: keys.fingerprints, ticket }
   }
   function attach(
     gamePort: number,
     host: string,
     handlers: GamePortHandlers,
     context: PlayContext | undefined,
-    changed: () => void
+    changed: () => void,
+    dockerPlay = false
   ) {
     return schedule(async () => {
       if (routes.has(gamePort)) throw Error('Game port already in use')
       tcp ??= await listenOnGamePort(port, routes, host)
       routes.set(gamePort, handlers)
-      if (context) {
+      if (context || dockerPlay) {
         try {
-          if (desktop) single = { gamePort, context }
-          games.set(gamePort, { content: directContent(context), sessions: new Set() })
+          if (desktop && context) single = { gamePort, context }
+          games.set(gamePort, {
+            content: context && directContent(context),
+            local: dockerPlay ? localAccess() : undefined,
+            sessions: new Set()
+          })
           // Existing games need fresh pins. This game registers once attach returns.
           await refresh(host)
           changes.set(gamePort, changed)
@@ -88,7 +107,7 @@ export function createServices(port: number, registry?: string, desktop = !!proc
       games.delete(gamePort)
       if (single?.gamePort === gamePort) single = undefined
       if (game) for (const session of game.sessions) session.close()
-      await game?.content.close()
+      await game?.content?.close()
       if (!games.size) {
         clearInterval(timer)
         timer = undefined
@@ -103,5 +122,5 @@ export function createServices(port: number, registry?: string, desktop = !!proc
       }
     })
   }
-  return { port, attach, detach, registration, finished: () => pending }
+  return { port, attach, detach, available, registration, localPlay, finished: () => pending }
 }

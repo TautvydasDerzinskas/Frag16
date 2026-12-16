@@ -2,9 +2,9 @@
 import { joinServer } from "../../../apps/web/lib/game/session";
 import type { Builds } from "../../../apps/web/lib/game/content/plan";
 import type { FrameCounter } from "../../../apps/web/lib/game/engine/frames";
-import { contentReader, downloadSocket } from "../../../apps/client/src/renderer/downloads";
+import { contentReader, installDownloads } from "../../../apps/web/lib/game/engine/downloads";
 import { PlayServer } from "../../../apps/browser-client/src/contract";
-import { connect } from "../../../apps/browser-client/src/page/transport";
+import { connect } from "../../../apps/web/lib/game/transport/webTransport";
 
 declare const FRAG16_BUILDS: Omit<Builds, "base">;
 const nativeFetch = window.fetch.bind(window);
@@ -44,7 +44,7 @@ async function run() {
   window.addEventListener("pagehide", () => link.close(), { once: true });
   const server = PlayServer.parse(await (await get(base + "server.json")).json());
   report("map " + server.map);
-  window.WebSocket = downloadSocket(contentReader(get, base + "content/")) as unknown as typeof WebSocket;
+  installDownloads(contentReader(get, base + "content/"));
   const abort = new AbortController();
   let frames: FrameCounter | undefined;
   let previous = "";

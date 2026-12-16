@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { adminKeyName } from "../../../web/lib/game/adminKey";
 import { defaultSetup, writeSetup } from "../../../web/lib/game/setup/setup";
-import { countPlayers, loadServer, loadSetup, playerName, renameLegacyKeys, socketUrl } from "./server";
+import { countPlayers, loadServer, loadSetup, playerName, renameLegacyKeys, playSupport } from "./server";
 
 const server = { name: "My server", map: "de_dust2", players: 3, slots: 12, amxx: true, port: 27015 };
 const answer = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status });
@@ -50,9 +50,16 @@ describe("the play page's start", () => {
     expect(await countPlayers(answer(503, { error: "The server isn't running." }), stop.signal)).toBeNull();
   });
 
-  it("finds the bridge beside the page, over TLS when the page is", () => {
-    expect(socketUrl("http://10.0.0.5:8080/play/")).toBe("ws://10.0.0.5:8080/play/socket");
-    expect(socketUrl("https://cs.example/frag16/play/?map=x#top")).toBe("wss://cs.example/frag16/play/socket");
+  it("explains how to open the game in a secure context with WebTransport", () => {
+    expect(playSupport(false, false)).toMatchObject({
+      kind: "offline",
+      message: expect.stringMatching(/HTTPS.*localhost/),
+    });
+    expect(playSupport(true, false)).toMatchObject({
+      kind: "offline",
+      message: expect.stringContaining("WebTransport"),
+    });
+    expect(playSupport(true, true)).toBeUndefined();
   });
 
   it("keeps the player's guest name in the browser", () => {

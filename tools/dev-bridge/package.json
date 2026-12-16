@@ -7,11 +7,5 @@
     "start": "tsx src/index.ts",
     "server": "tsx src/server.ts",
     "typecheck": "tsc -p tsconfig.json"
-  },
-  "dependencies": {
-    "ws": "8.23.1"
-  },
-  "devDependencies": {
-    "@types/ws": "8.18.2"
   }
 }

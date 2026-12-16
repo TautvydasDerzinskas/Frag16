@@ -186,8 +186,9 @@ const sections = [
             characters, then sign out and test the two-symbol check. Direct play links stay public.
           </p>
           <p>
-            For remote access, use HTTPS on a reverse proxy (nginx, Caddy, Traefik), proxy to port 8080 and pass WebSocket upgrades through, since
-            browser play uses a WebSocket at each server's <code>/servers/&lt;number&gt;/play/socket</code>.
+            For browser play, open <code>http://localhost:8080/</code> on the Docker host or use trusted HTTPS
+            through a reverse proxy to port 8080. Forward the original host. Players must also be able to reach
+            UDP 27023 on that hostname, even for an unlisted game. An HTTP proxy or SSH tunnel alone only carries the page.
           </p>
         </div>
       </section>

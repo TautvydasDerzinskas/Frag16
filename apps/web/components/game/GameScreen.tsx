@@ -35,6 +35,7 @@ import { keepFps, type ProfileBook } from "@/lib/game/setup/profileBook";
 import { joinPassword } from "@/lib/game/setup/profiles";
 import type { PlaySetup } from "@/lib/game/setup/setup";
 import type { SlotCount, WaitStatus } from "@/lib/game/slotWait";
+import { contentReader, installDownloads } from "@/lib/game/engine/downloads";
 import { openTransport, type BridgeTarget } from "@/lib/game/transport/open";
 import { titleUntilSeen, waitTitle } from "@/lib/game/waitView";
 import { LogoIcon } from "../Icons";
@@ -240,6 +241,7 @@ export function GameScreen({
     if (started || !canvas.current || !ready) return;
     started = true;
     const abort = new AbortController();
+    if (bridge.kind === "host") installDownloads(contentReader(window.fetch.bind(window), contentBase));
     const link = openTransport(bridge);
     closeJoin.current = () => {
       abort.abort();

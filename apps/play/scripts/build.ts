@@ -35,8 +35,6 @@ await Promise.all([
     target: "node24",
     sourcemap: true,
     legalComments: "linked",
-    // ws's optional native helpers; it works without them.
-    external: ["bufferutil", "utf-8-validate"],
     logLevel: "warning",
   }),
 ]);

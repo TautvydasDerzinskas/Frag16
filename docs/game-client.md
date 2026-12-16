@@ -11,7 +11,7 @@ side panel) from `design/game-screen.html`.
 | --- | --- | --- |
 | Site pages, engine and client WebAssembly (about 2 MB compressed) | Web, behind a CDN | Our own GPL build; needed before any server is chosen |
 | Fingerprint list for the standard game files | Web | Lets the browser check what a host sends |
-| Standard game files (core packs, map packs) | The Frag16 Server host you join, over its WebRTC bridge | Every host already has them; the web stores no Valve content |
+| Standard game files (core packs, map packs) | The Frag16 Server host you join, over WebTransport streams | Every host already has them; the web stores no Valve content |
 | Server custom content (AMXX models, sounds, custom maps) | The same host, same channel | Only that server has them |
 | Shop items (skins) | Web | Our own files |
 
@@ -28,11 +28,12 @@ a browser, without the site. **Play** in the image's page header opens it while 
 - **Content:** the same protocol as the dev content server (`manifest.json`, `engine/`, `files/`, `custom/`), from
   `@frag16/content/node`'s content host, which `tools/dev-content` uses too: game files from the image's game data,
   custom files from the server's own `cstrike` folder, and the engine and client builds that ship in the image.
-- **Bridge:** a bridge target of kind `server`, a WebSocket at `/play/socket` with one message per datagram, as the
-  dev bridge. Only the page's own origin may open it. Each browser gets a UDP socket on the container's loopback that
-  passes back only the server's datagrams.
-- **Plain HTTP:** a page on another address than `localhost` without HTTPS has no Web Crypto and no Cache Storage. The
-  SHA-256 check falls back to `@noble/hashes`, and the files stay in memory, so they download again on each join.
+- **Gameplay** uses WebTransport datagrams on the shared services port (UDP 27023 by default). After the files load,
+  the browser posts to `/servers/<number>/play/connect` for certificate pins and a 60-second ticket bound to its
+  origin and the running game. The ticket expires independently of the session. The page hostname must route
+  that UDP port to the container. Each session has a separate loopback UDP socket to the selected game.
+- **Browser requirements** include WebTransport and a secure context. Use HTTPS or localhost. The control panel
+  remains available on plain HTTP over the LAN.
 - **Map pictures:** the build copies the stock maps' pictures from `apps/site/public/maps` into the page's `maps/`
   folder (`scripts/pictures.ts`, every file the manifest lists, or the build fails), and the page passes that folder to
   the game screen as `pictures`. They ship in the image, so the loading screen needs no internet.
@@ -79,8 +80,7 @@ in the player profile, read back with Zod part by part.
 - **Admin:** each profile has its own `_oa` secret (`adminKey.ts`), and the first profile takes over the browser's,
   so the owner stays the server's admin. A profile's password goes with its name as `setinfo _pw`, for the admin
   plugin's name and password admins (Frag16 Server › Settings › Admins). It's kept in the browser in plain text, or,
-  with "Ask each time I play", typed in the window at each Play and never kept. The editor warns when the page is on
-  `http://` away from this computer, where the password crosses the network unencrypted. A profile isn't an account:
+  with "Ask each time I play", typed in the window at each Play and never kept. A profile isn't an account:
   anyone at the browser can play as any profile.
 - **Presets:** Recommended, where a new profile starts (Performance's effects off at 1080p, 16× texture filtering, every
   player in their own model), Performance (720p, no anti-aliasing or texture filtering, every effect that grows with a
@@ -244,21 +244,17 @@ settings, no host-specific paths.
   original name or assembles one from all loaded maps.
 - **Fingerprint list.** `{ version, packs: [{ id, kind, sha256, size, files }], maps: { de_dust2: packId } }`.
 
-## Bridge file channel (Frag16 Server, see `index-todo.html` D7–D9)
+## Game file transfers
 
-- A reliable, ordered data channel `files` next to the unreliable game channel, on the same WebRTC
-  connection the player opens to play. No certificate and no extra port.
-- Request: `{ id, sha256, offset }`. Response: the bytes in chunks, tagged with the request id.
-  The offset makes interrupted downloads resume.
-- The bridge serves only files in its pack list and the server's custom content list.
-- File traffic is capped (default: half the measured upload speed, shared by all downloading
-  players) and pauses while the game channel is backed up, so a newcomer can't lag the match.
+The public site requests files over WebTransport streams on the same session as the game datagrams.
+Docker and development pages fetch files over HTTP from their content servers and use WebTransport
+for datagrams alone. The engine's emulated HTTP downloader reads from the same content source.
 
 ## Client loader (`apps/web/lib/game`, built)
 
 The content protocol is `ContentManifest` in `packages/protocol` (`content.ts`): per-file SHA-256 rather than
 packs, so a file shared by many maps and servers is stored once. `tools/dev-content` serves it for the dev
-server; Frag16 Server will serve the same over the bridge (index-todo D7, D9).
+server. Frag16 Server serves the same manifest for both browser clients.
 
 1. `session.ts` fetches `manifest.json?map=…`: engine modules, the map's game files (texture WADs trimmed to
    what the map uses, by `@frag16/content`) and the server's own files (`custom`).
@@ -271,7 +267,7 @@ server; Frag16 Server will serve the same over the bridge (index-todo D7, D9).
    dependencies to reach none, since the engine keeps loading its libraries after `init()` resolves: `main()` run
    before then corrupts its memory ("memory access out of bounds", then "table index is out of bounds"). With every
    file already on the device, `main()` follows the boot at once.
-5. `connect` goes through the transport (`transport/`, WebTransport on frag16.com, WebSocket on Docker's local play page).
+5. `connect` goes through the transport (`transport/`, WebTransport on both frag16.com and Docker).
    `engine/console.ts` reads the engine's log for the loading screen: `BUILD … SERVER` (connected),
    `Setting up renderer` (map loading), `client connected at` (in the match), and files it fetched itself. It also
    reads a server turning the join down (`Server was reject the connection: …`, Xash3D FWGS's wording) as `full`,

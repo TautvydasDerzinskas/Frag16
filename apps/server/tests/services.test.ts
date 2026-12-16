@@ -7,7 +7,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { certificates, rotationDue } from '../src/main/certificate.ts'
 import { createServices, servicesPort } from '../src/main/services.ts'
-import { sendFile, transferQueue } from '../src/main/direct.ts'
+import { localAccess } from '../src/main/local-play.ts'
+import { type Game, playRoute, sendFile, transferQueue } from '../src/main/direct.ts'
 import { downloadUrl } from '../src/main/downloads.ts'
 test('a pinned certificate can rotate repeatedly, with an overlap for the server list', async () => {
   const day = 86400000
@@ -96,6 +97,52 @@ test('queued transfers release capacity after errors', async () => {
   assert.equal(active, 0)
 })
 
+test('local tickets expire and only grant datagrams to the matching game and origin', () => {
+  const local = localAccess()
+  const other = localAccess()
+  const games = new Map<number, Game>([
+    [27015, { local, sessions: new Set() }],
+    [27016, { local: other, sessions: new Set() }]
+  ])
+  const origin = 'https://game.lan'
+  const site = 'https://frag16.com'
+  const now = Date.now()
+  const ticket = local.issue(origin, now)!
+  assert.ok(ticket)
+  assert.equal(local.issue('http://game.lan'), undefined)
+  assert.equal(local.issue('null'), undefined)
+  assert.ok(local.accepts(origin, ticket, now + 59999))
+  assert.ok(!local.accepts(origin, ticket, now + 60000))
+  const route = (port: number, from: string, path: string) =>
+    playRoute({ origin: from, ':path': `/servers/${port}/play${path}` }, site, games)
+  assert.deepEqual(route(27015, origin, '/' + ticket), { game: games.get(27015), port: 27015, content: undefined })
+  assert.equal(route(27016, origin, '/' + ticket), undefined)
+  assert.equal(route(27015, site, '/' + ticket), undefined)
+  assert.equal(route(27015, origin, '/' + ticket + '0'), undefined)
+  assert.equal(route(27015, site, ''), undefined)
+  assert.equal(route(27015, origin, ''), undefined)
+})
+
+test('an unlisted Docker game can use WebTransport without advertising public web play', async t => {
+  const temp = net.createServer()
+  await new Promise<void>(resolve => temp.listen(0, '127.0.0.1', resolve))
+  const port = (temp.address() as AddressInfo).port
+  await new Promise(resolve => temp.close(resolve))
+  const host = createServices(port)
+  t.after(() => host.detach(27015))
+  const origin = 'http://localhost:3210'
+  await host.attach(27015, '127.0.0.1', { file: () => undefined, status: () => undefined }, undefined, () => {}, true)
+  const endpoint = host.localPlay(27015, origin)
+  assert.ok(host.available(27015))
+  assert.equal(endpoint?.gamePort, 27015)
+  assert.equal(endpoint?.servicePort, port)
+  assert.equal(endpoint?.fingerprints.length, 2)
+  assert.equal(host.registration(27015).fingerprints, undefined)
+  assert.equal(host.localPlay(27016, origin), undefined)
+  await host.detach(27015)
+  assert.equal(host.localPlay(27015, origin), undefined)
+})
+
 test('two game routes share a live QUIC listener, rotate together and detach independently', async t => {
   const temp = net.createServer()
   await new Promise<void>(resolve => temp.listen(0, '127.0.0.1', resolve))
@@ -117,12 +164,15 @@ test('two game routes share a live QUIC listener, rotate together and detach ind
         status: () => ({ ...state, version: 'dev', bots: 0, mode: 'classic', ...host.registration(gamePort) })
       },
       { dir: import.meta.dirname, game: '', server: '', running: () => state },
-      changed
+      changed,
+      true
     )
   }
   try {
     await Promise.all([attach(27015), attach(27016)])
+    const localPins = () => host.localPlay(27015, 'https://game.lan')?.fingerprints
     const before = host.registration(27015)
+    assert.deepEqual(localPins(), before.fingerprints)
     assert.equal(before.fingerprints?.length, 2)
     assert.deepEqual(host.registration(27016), before)
     assert.equal(changed.mock.callCount(), 0)
@@ -136,9 +186,11 @@ test('two game routes share a live QUIC listener, rotate together and detach ind
     assert.equal(changed.mock.callCount(), 2)
     // A new game can trigger the next rotation before the periodic timer runs.
     const rotated = host.registration(27015)
+    assert.deepEqual(localPins(), rotated.fingerprints)
     t.mock.method(Date, 'now', () => start + 21 * 86400000)
     await attach(27017)
     assert.equal(host.registration(27017).fingerprints?.[0], rotated.fingerprints?.[1])
+    assert.deepEqual(localPins(), host.registration(27017).fingerprints)
     assert.equal(changed.mock.callCount(), 4)
     t.mock.timers.tick(60000)
     await host.finished()

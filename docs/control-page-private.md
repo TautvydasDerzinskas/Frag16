@@ -36,10 +36,11 @@ volume and start the container again. The controls are now open. Set a new passw
 
 ## Behind a reverse proxy
 
-Use HTTPS on a dedicated host and keep port 8080 private. Forward the original host and scheme and pass WebSocket
-upgrades through, since browser
-play uses a WebSocket at each server's `/servers/<number>/play/socket`. HTTPS on the proxy also lets the browser keep
-the game files between joins. The server limits sign-in attempts by the connecting address and across the
+Use HTTPS on a dedicated host and keep port 8080 private. Forward the original host and scheme.
+The browser downloads the game files through this proxy. Gameplay goes directly to UDP 27023 on the same
+hostname, including for unlisted games. If the proxy runs on another machine, route that UDP port to the
+container. A TCP-only SSH tunnel is enough for the controls alone. For local play on the Docker host you
+can also open `http://localhost:8080/` (substitute your published control port). The server limits sign-in attempts by the connecting address and across the
 container. Browsers behind one proxy share its limit of six attempts per minute. The symbol check adds friction
 but cannot stop every bot. See [OWASP’s authentication guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html).
 

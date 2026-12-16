@@ -11,7 +11,8 @@ Invite links carry only the game address. The page looks up the matching IPv4 ad
    deploy job does this. Older hosts retain native play and legacy TCP status checks until upgraded.
 2. Update the server and allow each game's UDP port plus the shared services port (default 27023) on TCP and UDP.
    If changing `FRAG16_SERVICES_PORT`, publish the same number inside and outside the container.
-   The admin port stays separate. Docker's own control page still uses its same-origin WebSocket for local play.
+   The admin port stays separate. Docker's own play page uses the same UDP listener even when unlisted.
+   Open it via HTTPS or localhost. It gets a short-lived ticket and certificate pins from its own origin.
 3. Check **Play on web** from another network before retiring any running relay. The registry verifies that the
    TCP status reply matches the registration at the observed IP. It cannot verify UDP reachability.
    A browser or network without WebTransport needs the desktop client.

@@ -329,6 +329,8 @@ jobs:
           tags: frag16-server:ci
           cache-from: type=gha,scope=frag16-server
           cache-to: type=gha,mode=max,scope=frag16-server
+      - name: Install browser test dependencies
+        run: npm ci --prefix apps/server --ignore-scripts --no-audit --no-fund
       - name: Image checks
         run: node apps/server/tests/docker-smoke.ts frag16-server:ci "$GITHUB_WORKSPACE/.cache/game-data"
 

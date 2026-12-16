@@ -4,8 +4,8 @@ import "@/app/globals.scss";
 import { GameScreen } from "@/components/game/GameScreen";
 import { memoryStorage, openProfileBook } from "@/lib/game/setup/profileBook";
 import { touchesProfiles } from "@/lib/game/setup/profileStore";
-import { hostConnection } from "./transport";
-import { contentReader, downloadSocket } from "../../../client/src/renderer/downloads";
+import { hostConnection } from "@/lib/game/transport/webTransport";
+import { contentReader, installDownloads } from "@/lib/game/engine/downloads";
 import { leaveNote } from "../../../play/src/page/back";
 import { Offline } from "../../../play/src/page/Offline";
 import { countPlayers, DOWNLOADS, inviteLink, joinPlace, loadServer } from "./join";
@@ -46,7 +46,7 @@ else {
   window.addEventListener("pagehide", () => host.close());
   const contentBase = `${place.base}content/`;
   // Answer the WebAssembly engine's emulated HTTP downloads over this same session.
-  window.WebSocket = downloadSocket(contentReader(host.get, contentBase)) as unknown as typeof WebSocket;
+  installDownloads(contentReader(host.get, contentBase));
   const load = await loadServer(host.get, place);
   if (load.kind === "offline") root.render(<Offline message={load.message} exit={exit} />);
   else {

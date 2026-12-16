@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import type http from 'node:http'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import type { Duplex } from 'node:stream'
+import type { LocalPlay } from '../../../../packages/protocol/src/webPlay.ts'
 import type { Snapshot } from '../shared/types.ts'
 
 /** The server the play page joins, as it shows it. */
@@ -29,8 +29,8 @@ export type PlayContext = {
 export type PlayHost = {
   /** Answers a GET or HEAD request for `pathname` under /play/ (still URL-encoded, without the /play/). */
   request(req: http.IncomingMessage, res: http.ServerResponse, pathname: string, query: URLSearchParams): void
-  /** Takes over a WebSocket upgrade to /play/socket from this server's own page: the game's link to the server. */
-  upgrade(req: http.IncomingMessage, socket: Duplex, head: Buffer): void
+  /** The page requests a fresh WebTransport ticket at join time. */
+  connect?(origin: string): LocalPlay | undefined
 }
 
 /** What host.cjs exports. */

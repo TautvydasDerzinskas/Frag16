@@ -170,7 +170,7 @@ export function createController(host: Host) {
         : undefined
     const bind = lan ? '0.0.0.0' : '127.0.0.1'
     const open = shared
-      ? await shared.attach(port, bind, routes, context, registry.refresh).then(
+      ? await shared.attach(port, bind, routes, context, registry.refresh, host.install === 'docker').then(
           () => true,
           () => false
         )
@@ -182,7 +182,7 @@ export function createController(host: Host) {
       if (listed) await registry.blocked(tcp)
       return
     }
-    if (context && shared && !shared.registration(port).fingerprints)
+    if ((context || host.install === 'docker') && shared && !shared.available(port))
       server.log(`Web play is unavailable. Check UDP port ${shared.port} and the server installation.`, 'error')
     updateDownloads()
     if (listed) await registry.online(port, registration)

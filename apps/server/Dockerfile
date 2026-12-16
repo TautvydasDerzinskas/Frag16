@@ -56,7 +56,7 @@ COPY apps/server/package.json apps/server/package-lock.json ./
 RUN ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --no-audit --no-fund
 COPY apps/server/scripts scripts
 COPY apps/server/src src
-# Direct play uses the shared content protocol and local UDP bridge.
+# Direct play uses the shared content protocol and WebTransport session limits.
 COPY packages/protocol /repo/packages/protocol
 COPY packages/content /repo/packages/content
 COPY apps/play/src/server /repo/apps/play/src/server

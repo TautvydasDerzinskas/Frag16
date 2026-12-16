@@ -72,10 +72,7 @@ export function draftPassword(draft: ProfileDraft): Password {
   return draft.password === "" ? NO_PASSWORD : { kind: "saved", value: draft.password };
 }
 
-/**
- * Whether a password sent from the page at `url` crosses a network unencrypted: a plain http:// page, whose
- * WebSocket to Frag16 Server is ws://, other than on this computer.
- */
+/** Whether the page was loaded over insecure HTTP on another host. */
 export function sentInClear(url: string): boolean {
   try {
     const { protocol, hostname } = new URL(url);

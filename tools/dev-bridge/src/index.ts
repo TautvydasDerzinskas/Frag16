@@ -1,44 +1,33 @@
-// Development-only stand-in for the per-host WebRTC bridge. It carries the browser engine's UDP
-// packets to one local game server over a WebSocket: one WebSocket message is one UDP datagram.
-// Production uses WebRTC data channels on each Frag16 Server host instead (see docs/game-client.md).
-import { createSocket } from "node:dgram";
-import { WebSocketServer, type RawData } from "ws";
+// Local Next.js pages request a ticket over HTTP, then play over the same QUIC server as Docker.
+import { createServer } from "node:http";
+import type { LocalPlay } from "../../../packages/protocol/src/webPlay.ts";
+import { identity } from "../../../apps/server/src/main/certificate.ts";
+import { listenForPlay } from "../../../apps/server/src/main/direct.ts";
+import { localAccess } from "../../../apps/server/src/main/local-play.ts";
 
-const PORT = Number(process.env.BRIDGE_PORT ?? 4101);
-const [host = "127.0.0.1", portText = "27115"] = (process.env.TARGET ?? "127.0.0.1:27115").split(":");
-const targetPort = Number(portText);
-if (host !== "127.0.0.1" || !Number.isInteger(targetPort)) throw new Error("TARGET must be 127.0.0.1:<port>");
-
-const localOrigin = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
-const wss = new WebSocketServer({
-  host: "127.0.0.1",
-  port: PORT,
-  maxPayload: 65536,
-  verifyClient: ({ origin }: { origin?: string }) => !origin || localOrigin.test(origin),
-});
-
-wss.on("connection", (ws) => {
-  const udp = createSocket("udp4");
-  let up = 0;
-  let down = 0;
-  udp.on("message", (msg) => {
-    down++;
-    if (ws.readyState === ws.OPEN) ws.send(msg);
+const servicePort = Number(process.env.BRIDGE_PORT ?? 4101);
+const target = /^127\.0\.0\.1:(\d+)$/.exec(process.env.TARGET ?? "127.0.0.1:27115");
+const gamePort = Number(target?.[1]);
+if (
+  ![servicePort, gamePort].every((port) => Number.isInteger(port) && port >= 1024 && port <= 65535) ||
+  servicePort === gamePort
+)
+  throw Error("Set TARGET to 127.0.0.1:<port> and BRIDGE_PORT to a different port.");
+const host = "127.0.0.1";
+const local = localAccess();
+const key = await identity(Date.now());
+await listenForPlay(servicePort, host, "", new Map([[gamePort, { local, sessions: new Set() }]]), key);
+createServer((req, res) => {
+  const origin = req.headers.origin ?? "";
+  const ticket = local.issue(origin);
+  if (req.method !== "POST" || req.url !== "/" || !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) || !ticket)
+    return res.writeHead(403).end();
+  res.writeHead(200, {
+    "Access-Control-Allow-Origin": origin,
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
   });
-  udp.on("error", (e) => {
-    console.error("udp error:", e.message);
-    ws.close(1011);
-  });
-  ws.on("message", (data: RawData, isBinary) => {
-    if (!isBinary) return;
-    up++;
-    udp.send(Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data as ArrayBuffer), targetPort, host);
-  });
-  ws.on("close", () => {
-    udp.close();
-    console.log(`browser left: ${up} packets up, ${down} down`);
-  });
-  console.log("browser connected");
-});
-
-console.log(`dev bridge: ws://127.0.0.1:${PORT} -> udp ${host}:${targetPort}`);
+  res.end(JSON.stringify({ gamePort, servicePort, ticket, fingerprints: [key.fingerprint] } satisfies LocalPlay));
+}).listen(servicePort, host, () =>
+  console.log(`dev bridge: http://${host}:${servicePort} and WebTransport -> UDP ${host}:${gamePort}`),
+);

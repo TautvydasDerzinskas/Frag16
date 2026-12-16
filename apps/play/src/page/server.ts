@@ -1,5 +1,5 @@
 // What the play page needs before it opens the game: the server it joins (server.json, from Frag16 Server), the
-// address of the bridge to it, and what the page kept in the browser before player profiles (profiles.ts makes the
+// browser support for web play, and what the page kept in the browser before player profiles (profiles.ts makes the
 // first profile from it). Kept free of the DOM so it is unit tested.
 import { guestNick } from "@frag16/protocol";
 import { z } from "zod";
@@ -56,13 +56,17 @@ export async function countPlayers(
   return { players, slots, map };
 }
 
-/** The bridge's WebSocket address, beside the page: ws:// or wss:// as the page was loaded. */
-export function socketUrl(page: string): string {
-  const url = new URL("socket", page);
-  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-  url.search = "";
-  url.hash = "";
-  return url.href;
+export function playSupport(secure: boolean, supported: boolean): ServerLoad | undefined {
+  if (!secure)
+    return {
+      kind: "offline",
+      message: "Web play needs HTTPS. On the computer running Docker, you can also open this page through localhost.",
+    };
+  if (!supported)
+    return {
+      kind: "offline",
+      message: "Web play needs a browser with WebTransport support. Update your browser or use the downloaded client.",
+    };
 }
 
 export const NAME_KEY = "frag16.play.name";

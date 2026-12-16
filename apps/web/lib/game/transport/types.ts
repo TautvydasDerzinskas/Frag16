@@ -1,10 +1,10 @@
 /**
- * Carries the engine's UDP datagrams via native UDP, WebTransport or the local WebSocket bridge.
+ * Carries the engine's UDP datagrams via native UDP or WebTransport.
  */
 export type Transport = {
   /** Resolves when packets can flow; rejects if the connection can't be made. */
   ready: Promise<void>;
-  /** Hosts using WebTransport deliver game files over the same connection. */
+  /** Public site sessions deliver game files over the same connection. */
   fetchContent?: (url: string, init: RequestInit) => Promise<Response>;
   send(datagram: Uint8Array): void;
   onDatagram(listener: (datagram: ArrayBuffer) => void): void;

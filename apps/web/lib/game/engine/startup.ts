@@ -60,9 +60,8 @@ export function joinCommands({
     // The loader put the manifest's files on disk; the engine's own downloader fills any gap (a stock file a plugin
     // precaches, say). Turned off, a gap sends its resource check into a loop that runs out of memory.
     "cl_allowdownload 1",
-    // A server may name an HTTP address for those downloads (sv_downloadurl), but this engine's HTTP goes out as a
-    // WebSocket, which no HTTP server answers: each file waited out the 45-second timeout before the engine asked the
-    // server itself, and a join with a few such files looked stuck. Now it asks the server after two seconds.
+    // The in-memory download adapter answers the engine's HTTP requests from game content. If a file stalls,
+    // ask the game server for it after two seconds instead of blocking the join for the default 45 seconds.
     `http_timeout ${HTTP_TIMEOUT}`,
     // The engine runs in developer mode so its log names what it's doing (see console.ts), and that mode prints its
     // warnings over the game as notify lines. This hides them; the log still gets them. (Its debug lines at the top
