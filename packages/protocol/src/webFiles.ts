@@ -11,26 +11,31 @@ export function lengthPrefix(size: number) {
 export function fileReader(stream: ReadableStream<Uint8Array>) {
   const reader = stream.getReader();
   let pending: Uint8Array = new Uint8Array();
+  // Return available bytes immediately, leaving any part of the next response in the reader.
+  async function chunk(limit: number) {
+    while (!pending.length) {
+      const part = await reader.read();
+      if (part.done) throw Error("Incomplete file stream");
+      pending = part.value;
+    }
+    const result = pending.subarray(0, limit);
+    pending = pending.subarray(result.length);
+    return result;
+  }
   async function bytes(length: number) {
     const data = new Uint8Array(length);
     let at = 0;
     while (at < length) {
-      if (!pending.length) {
-        const part = await reader.read();
-        if (part.done) throw Error("Incomplete file stream");
-        pending = part.value;
-      }
-      const n = Math.min(length - at, pending.length);
-      data.set(pending.subarray(0, n), at);
-      at += n;
-      pending = pending.subarray(n);
+      const part = await chunk(length - at);
+      data.set(part, at);
+      at += part.length;
     }
     return data;
   }
   async function size() {
     return new DataView((await bytes(4)).buffer).getUint32(0);
   }
-  return { bytes, size };
+  return { bytes, chunk, size };
 }
 
 // A zero fragment count distinguishes a file request from a game datagram.

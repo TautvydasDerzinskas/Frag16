@@ -5,8 +5,64 @@ import { fileReader, fileRequest, LANES, MISSING } from "../../../../packages/pr
 type Endpoint = { base: string; fingerprints: readonly string[] };
 type Lane = { read: ReturnType<typeof fileReader>; index: number; sequence: number };
 
+// A lane can be reused only at a frame boundary. On cancellation, discard the rest of that
+// response before handing the lane back. A truncated frame makes the connection unusable.
+function fileBody(
+  read: Lane["read"],
+  remaining: number,
+  signal: AbortSignal | null | undefined,
+  finish: () => void,
+  fail: () => void,
+) {
+  let cancelled = false;
+  let reading: Promise<void> | undefined;
+  async function next() {
+    const bytes = await read.chunk(Math.min(remaining, 64 * 1024));
+    remaining -= bytes.length;
+    return bytes;
+  }
+  async function drain() {
+    try {
+      while (remaining) await next();
+      finish();
+    } catch {
+      fail();
+    }
+  }
+  async function pull(controller: ReadableStreamDefaultController<Uint8Array>) {
+    try {
+      const chunk = await next();
+      if (cancelled) return;
+      if (signal?.aborted) {
+        controller.error(signal.reason);
+        await drain();
+        return;
+      }
+      controller.enqueue(chunk);
+      if (!remaining) {
+        controller.close();
+        finish();
+      }
+    } catch (error) {
+      fail();
+      throw error;
+    }
+  }
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      reading = pull(controller);
+      return reading;
+    },
+    async cancel() {
+      cancelled = true;
+      await reading;
+      await drain();
+    },
+  });
+}
+
 /** The site pins the host's short-lived certificate. The game and files share this session. */
-export function connect({ base, fingerprints }: Endpoint) {
+export function connect({ base, fingerprints }: Endpoint, onIdle?: () => void) {
   if (!fingerprints.length || fingerprints.some((pin) => !/^[a-f0-9]{64}$/.test(pin)))
     throw Error("Invalid server certificate fingerprint");
   const session = new WebTransport(base + "play", {
@@ -69,43 +125,61 @@ export function connect({ base, fingerprints }: Endpoint) {
   const timer = setTimeout(failed, 15000);
   const ready = start().finally(() => clearTimeout(timer));
   void ready.catch(failed);
+  let outstanding = 0;
   async function get(url: string, init?: RequestInit) {
-    if (!url.startsWith(base)) throw Error("Invalid game download");
-    const path = url.slice(base.length);
-    const signal = init?.signal;
-    signal?.throwIfAborted();
-    await ready;
-    if (closed) throw Error("Web play disconnected");
-    const free = pool.shift() ?? (await new Promise<Lane>((resolve, reject) => waiting.push({ resolve, reject })));
-    const { read, index } = free;
+    outstanding++;
+    let lane: Lane | undefined;
+    let deadline: ReturnType<typeof setTimeout> | undefined;
     let resend: ReturnType<typeof setInterval> | undefined;
-    const deadline = setTimeout(failed, 90000);
+    let finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      clearTimeout(deadline);
+      clearInterval(resend);
+      if (lane && !closed) {
+        const next = waiting.shift();
+        if (next) next.resolve(lane);
+        else pool.push(lane);
+      }
+      if (--outstanding === 0 && !closed) onIdle?.();
+    }
+    function fail() {
+      failed();
+      finish();
+    }
     try {
-      const request = fileRequest(index, free.sequence++, path);
+      if (!url.startsWith(base)) throw Error("Invalid game download");
+      const path = url.slice(base.length);
+      const signal = init?.signal;
+      signal?.throwIfAborted();
+      await ready;
+      if (closed) throw Error("Web play disconnected");
+      lane = pool.shift() ?? (await new Promise<Lane>((resolve, reject) => waiting.push({ resolve, reject })));
+      signal?.throwIfAborted();
+      const request = fileRequest(lane.index, lane.sequence, path);
+      lane.sequence++;
+      deadline = setTimeout(fail, 90000);
       stats.requests++;
       await writer.write(request);
       resend = setInterval(() => {
         stats.retries++;
-        void writer.write(request).catch(failed);
+        void writer.write(request).catch(fail);
       }, 500);
-      const n = await read.size();
+      const n = await lane.read.size();
       clearInterval(resend);
-      if (n === MISSING) return new Response(null, { status: 404 });
+      if (n === MISSING || n === 0) {
+        finish();
+        return n === MISSING ? new Response(null, { status: 404 }) : new Response(new Uint8Array());
+      }
       const cap =
         path === "server.json" ? 16384 : path.startsWith("content/manifest.json") ? 8 * 1024 * 1024 : 512 * 1024 * 1024;
       if (n > cap) throw Error("Invalid file length");
-      const data = await read.bytes(n);
-      signal?.throwIfAborted();
-      return new Response(data);
+      return new Response(fileBody(lane.read, n, signal, finish, fail));
     } catch (error) {
-      if (!signal?.aborted) failed();
+      if (deadline !== undefined) fail();
+      else finish();
       throw error;
-    } finally {
-      clearInterval(resend);
-      clearTimeout(deadline);
-      const next = waiting.shift();
-      if (next) next.resolve(free);
-      else pool.push(free);
     }
   }
   const link: Transport = {
@@ -144,13 +218,13 @@ export function hostConnection(place: Endpoint) {
     if (!playing) idle = setTimeout(() => current?.link.close(), 15000);
   }
   function connection() {
-    if (!current || current.closed) current = connect(place);
+    if (!current || current.closed) current = connect(place, scheduleClose);
     return current;
   }
   return {
     get: async (url: string, init?: RequestInit) => {
       clearTimeout(idle);
-      return connection().get(url, init).finally(scheduleClose);
+      return connection().get(url, init);
     },
     open() {
       playing = true;
