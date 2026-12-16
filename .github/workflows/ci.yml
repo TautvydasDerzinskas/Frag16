@@ -180,6 +180,7 @@ jobs:
           curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C "$RUNNER_TEMP/steamcmd"
           # SteamCMD often needs more than one pass for app 90.
           for attempt in 1 2 3 4 5; do
+            echo "SteamCMD game data download, attempt $attempt of 5"
             "$RUNNER_TEMP/steamcmd/steamcmd.sh" +force_install_dir "$RUNNER_TEMP/hlds" +login anonymous \
               +app_set_config 90 mod cstrike +app_update 90 validate +quit || true
             if [ -f "$RUNNER_TEMP/hlds/cstrike/maps/de_dust2.bsp" ] && [ -f "$RUNNER_TEMP/hlds/valve/gfx.wad" ]; then break; fi

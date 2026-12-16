@@ -5,6 +5,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
+import { checkCachedEngine, releaseKey } from '../scripts/engine-release.ts'
+import { engineDigest } from '../scripts/install-engine.ts'
+import { STAMP } from '../src/web/seed.ts'
 import {
   botLibrary,
   botPath,
@@ -178,8 +181,42 @@ test("CI's token goes with FWGS's release listings, never with the downloads", {
   assert.deepEqual(await releaseDigests('ci-token'), [digest(files[engine]!), digest(files[client]!)])
   assert.ok(requests.length === 2 && requests.every(request => request.authorization === 'Bearer ci-token'))
 
+  const key = createHash('sha256')
+    .update([digest(files[engine]!), digest(files[client]!)].join('\n'))
+    .digest('hex')
+    .slice(0, 16)
+  assert.equal(await releaseKey('ci-token'), key)
+
   // The app passes no token, and sends none.
   requests.length = 0
   await install(path.join(folder, 'anonymous'), () => {})
   assert.ok(requests.length > 0 && requests.every(request => request.authorization === null))
+})
+
+test('CI can use a cached build while FWGS is publishing the platform archives', { skip: !build }, async t => {
+  const calls = serve(t, { 'unrelated.flatpak': Buffer.from('other platform') })
+  assert.equal(await releaseKey(), 'unavailable')
+  assert.ok(calls.every(request => request.url.includes('/releases/tags/')))
+})
+
+test('CI propagates release API errors', { skip: !build }, async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 403 }))
+  await assert.rejects(releaseKey(), /HTTP 403/)
+})
+
+test('CI requires a complete cached engine with its original stamp', { skip: !build }, t => {
+  assert.ok(build && botPath)
+  const root = temp(t)
+  assert.throws(() => checkCachedEngine(root), /No complete cached engine/)
+  const [, , binary, library] = build
+  fs.mkdirSync(path.join(root, 'cstrike', 'dlls'), { recursive: true })
+  fs.writeFileSync(path.join(root, binary), 'engine')
+  fs.writeFileSync(path.join(root, 'cstrike', 'dlls', library), 'game')
+  fs.writeFileSync(path.join(root, STAMP), engineDigest(root))
+  assert.throws(() => checkCachedEngine(root), /No complete cached engine/)
+  fs.writeFileSync(path.join(root, 'cstrike', botPath), 'bots')
+  fs.writeFileSync(path.join(root, STAMP), engineDigest(root) + '\n')
+  checkCachedEngine(root)
+  fs.writeFileSync(path.join(root, binary), 'changed')
+  assert.throws(() => checkCachedEngine(root), /installation stamp/)
 })
