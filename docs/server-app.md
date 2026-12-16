@@ -10,8 +10,8 @@ hosting from the menu bar or the system tray. It's free and needs no account.
   <a href="https://github.com/TautvydasDerzinskas/Frag16/releases/latest/download/frag16-server-linux-x64.AppImage"><img src="assets/readme/download-linux.png" width="196" alt="Download Frag16 Server for Linux (x64 AppImage)"></a>
 </p>
 
-The app runs one server. To run several (up to 8), host for friends in their browsers, or keep a server up on a home
-server or a VPS, [host with Docker](../README.md#host-with-docker) instead.
+The desktop app runs one server and accepts browser players. To run several servers (up to 8) or keep a server
+running on a home server or VPS, [host with Docker](../README.md#host-with-docker).
 
 <table>
   <tr>
