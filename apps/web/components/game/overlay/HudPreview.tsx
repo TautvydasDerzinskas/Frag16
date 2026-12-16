@@ -287,8 +287,15 @@ export function HudPreview({
                   chatBox={chat ? { ...chat, team: "CT", onText: (text) => setChat({ ...chat, text }) } : null}
                 />
                 <PreviewShop key={moment} store={store} moment={moment} pictures={pictures} />
-                {moment === "scoreboard" && (
-                  <Scoreboard store={store} players={players} serverName={PREVIEW_SERVER} map={previewMap(moment)} />
+                {(moment === "scoreboard" || moment === "war3Scoreboard") && (
+                  <Scoreboard
+                    key={moment}
+                    store={store}
+                    portraits={DEV_MAPS}
+                    players={players}
+                    serverName={PREVIEW_SERVER}
+                    map={previewMap(moment)}
+                  />
                 )}
                 <PreviewCsdm store={store} moment={moment} pictures={pictures} />
                 {bar.open && <AdminBar store={store} players={players} bar={bar} onStep={(step) => setBar(step.bar)} />}

@@ -33,7 +33,15 @@ diff --git a/war3ft.sma b/war3ft.sma
  
  //Include Version file first
  #include "war3ft/version.inl"
-@@ -165,22 +156,15 @@
+@@ -105,6 +96,7 @@
+ #include "war3ft/motd.inl"
+ #include "war3ft/language.inl"
+ #include "war3ft/admin.inl"
++#include "frag16_war3_scores.inc"
+ #include "war3ft/ultimates.inl"
+ #include "war3ft/util.inl"
+ #include "war3ft/skill_manager.inl"
+@@ -165,22 +157,15 @@
  	register_clcmd( "drop"				, "on_Drop"			, -1 );
  	register_clcmd( "jointeam"			, "cmd_Jointeam"	, -1 );
  
@@ -75,7 +83,7 @@ diff --git a/war3ft.sma b/war3ft.sma
  
  	// Game Specific Initialization
  	if ( g_MOD == GAME_CSTRIKE || g_MOD == GAME_CZERO )
-@@ -252,47 +233,7 @@
+@@ -252,47 +234,8 @@
  	// Plugin initialization procedures
  	WC3_Init();
  
@@ -120,6 +128,7 @@ diff --git a/war3ft.sma b/war3ft.sma
 -		
 -		WC3_Log( true, " %s ", szName );
 -	}
++	frag16_scores_init();
 +	server_print("[Frag16] War3FT ready");
  }
  
@@ -1366,12 +1375,13 @@ diff --git a/war3ft.sma b/war3ft.sma
  }
  
  public plugin_precache()
-@@ -259,6 +269,9 @@
+@@ -259,6 +269,10 @@
  		return;
  	}
  
 +	// Get the user's ID!
 +	DB_FetchUniqueID( id );
++	frag16_scores_join(id);
 +
  	p_data_b[id][PB_ISCONNECTED] = true;
  }

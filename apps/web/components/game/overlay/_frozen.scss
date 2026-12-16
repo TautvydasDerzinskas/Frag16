@@ -1,0 +1,262 @@
+// Frozen Keep, design/war3-scoreboard.html. The short rails stretch independently of the title.
+// Frame measurements follow the artwork's proportions. Text and portraits follow the HUD scale.
+@use "kit" as *;
+
+@layer game-overlay {
+  .scoreboard.frozen {
+    --unit: min(0.975cqw, #{hud(10.4)});
+    --top: calc(10 * var(--unit));
+    --foot: calc(4 * var(--unit));
+    --ice: #abe4ff;
+    --face-size: #{hud(34)};
+    position: absolute;
+    pointer-events: auto;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    transform: translate(-50%, -50%);
+    inline-size: calc(100 * var(--unit));
+    max-block-size: 98cqh;
+    padding: var(--top) calc(4.4 * var(--unit)) var(--foot);
+    overflow: visible;
+    text-shadow: $shadow;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      border: solid transparent;
+      border-width: calc(1.3 * var(--top)) calc(8 * var(--unit)) calc(2 * var(--foot));
+      border-image: var(--ice-frame, none) 375 185 220 stretch;
+    }
+
+    &::before {
+      border-inline-width: calc(26 * var(--unit));
+      border-image-slice: 375 305 220;
+      clip-path: inset(0 16% calc(100% - 1.5 * var(--top)));
+    }
+
+    &::after {
+      clip-path: polygon(
+        0 0,
+        16% 0,
+        16% calc(1.5 * var(--top)),
+        84% calc(1.5 * var(--top)),
+        84% 0,
+        100% 0,
+        100% 100%,
+        0 100%
+      );
+    }
+
+    .score {
+      font:
+        bold #{hud(21)}/1.15 Georgia,
+        serif;
+      font-variant: small-caps;
+      letter-spacing: 0.025em;
+      b {
+        font:
+          bold #{hud(42)}/1 Georgia,
+          serif;
+        align-items: center;
+        gap: hud(16);
+      }
+    }
+
+    .teams {
+      min-block-size: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--ice) transparent;
+    }
+
+    .table {
+      align-self: start;
+      th {
+        text-transform: uppercase;
+        font: bold #{hud(10)} var(--ui);
+        background: linear-gradient(#ffffff0c, transparent);
+        padding-inline: hud(3);
+      }
+      td {
+        block-size: clamp(#{hud(34)}, 5.9cqh, #{hud(44)});
+        padding-inline: hud(4);
+      }
+      .identity {
+        font-weight: bold;
+      }
+      .mark:empty {
+        display: none;
+      }
+    }
+
+    .me {
+      background: linear-gradient(90deg, #90d9ff38, #2579bf29);
+      box-shadow: inset hud(3) 0 var(--ice);
+    }
+
+    .spectators {
+      max-block-size: 15cqh;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      padding-inline: calc(5 * var(--unit));
+      padding-block-end: hud(6);
+      border-color: #749dbe61;
+    }
+  }
+
+  .frozenPanel {
+    display: flex;
+    flex-direction: column;
+    max-block-size: calc(98cqh - var(--top) - var(--foot));
+    padding: calc(0.4 * var(--top)) calc(2 * var(--unit)) hud(6);
+    background: radial-gradient(ellipse at 50% 0, #23689645, transparent 70%), #091422f5;
+    box-shadow:
+      0 hud(10) hud(30) #0008,
+      inset 0 0 hud(36) #0007;
+    border: hud(1) solid #749dbe61;
+  }
+
+  .scoreGem {
+    inline-size: hud(8);
+    aspect-ratio: 1;
+    transform: rotate(45deg);
+    background: var(--ice);
+    box-shadow:
+      0 0 0 hud(2) #091422,
+      0 0 0 hud(3) #749dbe61;
+  }
+
+  .heroName {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: hud(8);
+    line-height: 1.25;
+  }
+
+  .heroPortrait {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    position: relative;
+    overflow: hidden;
+    inline-size: var(--face-size);
+    aspect-ratio: 1;
+    border: hud(1) solid var(--race);
+    border-radius: 18%;
+    background: #0c1118;
+    color: var(--race);
+
+    svg {
+      inline-size: 85%;
+      block-size: 85%;
+    }
+  }
+
+  .heroRace {
+    font-size: hud(12);
+    font-weight: normal;
+    color: color-mix(in srgb, var(--race) 76%, white);
+    b {
+      margin-inline-start: 0.7em;
+      color: var(--ice);
+    }
+  }
+
+  // Put the race on the name line to fit all 32 players at 720p.
+  @container (min-width: 930px) {
+    .scoreboard.frozen:has(tbody tr:nth-child(9)) {
+      --face-size: #{hud(30)};
+      .table td {
+        block-size: hud(35);
+      }
+    }
+
+    .scoreboard.frozen:has(tbody tr:nth-child(11)) {
+      --top: calc(8.7 * var(--unit));
+      --face-size: #{hud(21)};
+      .score b {
+        font-size: hud(32);
+      }
+      .sub {
+        margin-block-end: hud(6);
+      }
+      .table td {
+        block-size: hud(24);
+      }
+      .heroName {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+      }
+      .heroPortrait {
+        grid-row: auto;
+      }
+    }
+  }
+
+  @container (max-width: 930px) or (max-height: 630px) {
+    .scoreboard.frozen {
+      --face-size: #{hud(26)};
+      .score {
+        font-size: clamp(#{hud(12)}, 3.2cqw, #{hud(17)});
+        b {
+          font-size: hud(25);
+          gap: hud(9);
+        }
+      }
+      .heroName {
+        column-gap: hud(5);
+      }
+      .heroRace {
+        font-size: hud(11);
+      }
+      .spectators {
+        padding-block: hud(3);
+      }
+    }
+  }
+
+  @container (max-width: 700px) {
+    .scoreboard.frozen {
+      .table td {
+        block-size: auto;
+        padding: 0;
+      }
+      .heroName {
+        white-space: normal;
+      }
+      .heroRace b {
+        white-space: nowrap;
+        margin-inline-start: 0.35em;
+      }
+      .score {
+        font-size: hud(12);
+        letter-spacing: 0;
+      }
+    }
+  }
+
+  @container (max-height: 480px) {
+    .scoreboard.frozen {
+      --top: min(8cqw, 16cqh);
+      --foot: min(4cqw, 7cqh);
+      --face-size: #{hud(23)};
+      .table td {
+        block-size: auto;
+      }
+      .score b {
+        font-size: hud(21);
+      }
+      .table th {
+        font-size: hud(9);
+        text-transform: none;
+      }
+      .spectators {
+        margin-block-start: hud(2);
+      }
+    }
+  }
+}

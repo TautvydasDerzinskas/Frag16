@@ -15,6 +15,7 @@
 #define SECRET_KEY "3cf2c3a15b544093c73a6bdef7281b74af721328d3d0c9476c766e0be35ae16e"
 
 new Handle:g_Tuple
+new g_Web, g_Other, g_Updates[33]
 
 public plugin_init()
 {
@@ -24,6 +25,8 @@ public plugin_init()
 	check_expect("war3ft knows a web player by their browser")
 	check_expect("war3ft knows another player by name")
 	check_expect("sqlite answers threaded queries")
+	check_expect("war3ft sends both unselected races once")
+	register_message(get_user_msgid("StatusValue"), "score_update")
 	check_bots_init()
 }
 
@@ -38,10 +41,13 @@ public plugin_cfg()
 
 public join()
 {
-	new web = check_add_bot("Frag16 Server web")
+	g_Web = check_add_bot("Frag16 Server web")
 	// In the same frame, so the userinfo change that makes AMX Mod X count the client carries it.
-	if (web) set_user_info(web, "_oa", SECRET)
-	check_add_bot("Frag16 Server Other")
+	if (g_Web) {
+		set_user_info(g_Web, "_oa", SECRET)
+		set_user_info(g_Web, "_hud", "web")
+	}
+	g_Other = check_add_bot("Frag16 Server Other")
 	set_task(2.0, "read")
 	SQL_ThreadQuery(g_Tuple, "threaded", "SELECT 6 * 7")
 }
@@ -52,8 +58,18 @@ public threaded(failstate, Handle:query, error[], errnum, data[], size, Float:qu
 	else check_int("sqlite answers threaded queries", SQL_ReadResult(query, 0), 42)
 }
 
+public score_update(msg, dest, id)
+{
+	new player = get_msg_arg_int(1) - 64
+	if (id == g_Web && player >= 1 && player <= 32 && get_msg_arg_int(2) == 0)
+		g_Updates[player]++
+}
+
 public read()
 {
+	if (g_Updates[g_Web] == 1 && g_Updates[g_Other] == 1)
+		check_pass("war3ft sends both unselected races once")
+	else check_fail("war3ft sends both unselected races once", "self %d, other %d", g_Updates[g_Web], g_Updates[g_Other])
 	new error[128], code
 	new Handle:db = SQL_Connect(g_Tuple, code, error, charsmax(error))
 	if (db == Empty_Handle) {

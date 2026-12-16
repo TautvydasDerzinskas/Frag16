@@ -4,6 +4,7 @@
 @use "sass:list";
 @use "sass:math";
 @use "kit" as *;
+@use "frozen";
 
 // The announcer's heavy condensed letters (Ultimate Sounds' announcements).
 $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", sans-serif-condensed, sans-serif;

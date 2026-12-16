@@ -573,7 +573,9 @@ export function GameOverlay({
         />
       )}
       {quick && csdm?.spawnAt != null && <QuickBar guns={guns} at={csdm.spawnAt} />}
-      {scores && <Scoreboard store={store} players={link.players} serverName={serverName} map={map} />}
+      {scores && (
+        <Scoreboard store={store} portraits={portraits} players={link.players} serverName={serverName} map={map} />
+      )}
       {bar.open && <AdminBar store={store} players={link.players} bar={bar} onStep={step} />}
     </div>
   );
