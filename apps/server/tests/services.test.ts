@@ -37,6 +37,34 @@ test('the host can set a shared port and FastDL selects its own game', () => {
     'http://example.test:28000/servers/27016/'
   )
 })
+test('a slow file holds its slot while writes keep completing past 90 seconds', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'frag16-slow-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const file = join(dir, 'map.bsp')
+  await writeFile(file, Buffer.alloc(192 * 1024))
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const transfer = transferQueue(1)
+  const next = t.mock.fn(async () => {})
+  let elapsed = 0
+  const slow = transfer(progress =>
+    sendFile(
+      file,
+      {
+        async write() {
+          t.mock.timers.tick(50000)
+          elapsed += 50000
+          assert.equal(next.mock.callCount(), 0)
+        }
+      },
+      progress
+    )
+  )
+  const waiting = transfer(next)
+  await Promise.all([slow, waiting])
+  assert.ok(elapsed > 90000)
+  assert.equal(next.mock.callCount(), 1)
+})
+
 test('a stalled web download releases its slot for the next player', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const transfer = transferQueue(1)
@@ -133,12 +161,16 @@ test('web file replies stay framed across replacement, growth, truncation and em
   async function reply(text: string, change: () => Promise<void>) {
     await writeFile(file, text)
     const parts: Buffer[] = []
-    await sendFile(file, {
-      async write(data) {
-        parts.push(Buffer.from(data!))
-        if (parts.length === 1) await change()
-      }
-    })
+    await sendFile(
+      file,
+      {
+        async write(data) {
+          parts.push(Buffer.from(data!))
+          if (parts.length === 1) await change()
+        }
+      },
+      () => {}
+    )
     assert.equal(parts[0]?.readUInt32BE(), text.length)
     assert.equal(Buffer.concat(parts.slice(1)).toString(), text)
   }

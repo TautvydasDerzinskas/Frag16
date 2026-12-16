@@ -1,6 +1,6 @@
 import type { Transport } from "../../../web/lib/game/transport/types";
 import { assembler, fragments } from "../../../../packages/protocol/src/webPackets";
-import { fileReader, fileRequest, LANES, MISSING } from "../../../../packages/protocol/src/webFiles";
+import { fileReader, fileRequest, LANES, MISSING, transferTimer } from "../../../../packages/protocol/src/webFiles";
 
 type Endpoint = { base: string; fingerprints: readonly string[] };
 type Lane = { read: ReturnType<typeof fileReader>; index: number; sequence: number };
@@ -11,6 +11,7 @@ function fileBody(
   read: Lane["read"],
   remaining: number,
   signal: AbortSignal | null | undefined,
+  progress: () => void,
   finish: () => void,
   fail: () => void,
 ) {
@@ -18,6 +19,7 @@ function fileBody(
   let reading: Promise<void> | undefined;
   async function next() {
     const bytes = await read.chunk(Math.min(remaining, 64 * 1024));
+    progress();
     remaining -= bytes.length;
     return bytes;
   }
@@ -129,13 +131,13 @@ export function connect({ base, fingerprints }: Endpoint, onIdle?: () => void) {
   async function get(url: string, init?: RequestInit) {
     outstanding++;
     let lane: Lane | undefined;
-    let deadline: ReturnType<typeof setTimeout> | undefined;
+    let idle: ReturnType<typeof transferTimer> | undefined;
     let resend: ReturnType<typeof setInterval> | undefined;
     let finished = false;
     function finish() {
       if (finished) return;
       finished = true;
-      clearTimeout(deadline);
+      idle?.stop();
       clearInterval(resend);
       if (lane && !closed) {
         const next = waiting.shift();
@@ -159,14 +161,14 @@ export function connect({ base, fingerprints }: Endpoint, onIdle?: () => void) {
       signal?.throwIfAborted();
       const request = fileRequest(lane.index, lane.sequence, path);
       lane.sequence++;
-      deadline = setTimeout(fail, 90000);
+      idle = transferTimer(fail);
       stats.requests++;
       await writer.write(request);
       resend = setInterval(() => {
         stats.retries++;
         void writer.write(request).catch(fail);
       }, 500);
-      const n = await lane.read.size();
+      const n = await lane.read.size(idle.progress);
       clearInterval(resend);
       if (n === MISSING || n === 0) {
         finish();
@@ -175,9 +177,9 @@ export function connect({ base, fingerprints }: Endpoint, onIdle?: () => void) {
       const cap =
         path === "server.json" ? 16384 : path.startsWith("content/manifest.json") ? 8 * 1024 * 1024 : 512 * 1024 * 1024;
       if (n > cap) throw Error("Invalid file length");
-      return new Response(fileBody(lane.read, n, signal, finish, fail));
+      return new Response(fileBody(lane.read, n, signal, idle.progress, finish, fail));
     } catch (error) {
-      if (deadline !== undefined) fail();
+      if (idle) fail();
       else finish();
       throw error;
     }

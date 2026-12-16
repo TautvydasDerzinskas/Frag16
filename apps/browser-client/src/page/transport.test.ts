@@ -71,6 +71,40 @@ it("keeps a slow setup download alive after a parallel request and a failed requ
   expect(close).toHaveBeenCalledOnce();
 });
 
+it("allows a download to take several minutes while response bytes keep arriving", async () => {
+  const { get, lanes, close } = setup();
+  const response = get();
+  const lane = lanes[0]!;
+  const prefix = lengthPrefix(3);
+  await vi.advanceTimersByTimeAsync(50000);
+  lane.enqueue(prefix.slice(0, 2));
+  await vi.advanceTimersByTimeAsync(50000);
+  expect(close).not.toHaveBeenCalled();
+  lane.enqueue(prefix.slice(2));
+  const reader = (await response).body!.getReader();
+  for (const byte of [1, 2, 3]) {
+    await vi.advanceTimersByTimeAsync(50000);
+    expect(close).not.toHaveBeenCalled();
+    lane.enqueue(Uint8Array.of(byte));
+    expect((await reader.read()).value).toEqual(Uint8Array.of(byte));
+  }
+  expect((await reader.read()).done).toBe(true);
+});
+
+it("times out 90 seconds after the last byte even when the file is incomplete", async () => {
+  const { get, lanes, close } = setup();
+  const response = get();
+  lanes[0]!.enqueue(lengthPrefix(2));
+  const reader = (await response).body!.getReader();
+  await vi.advanceTimersByTimeAsync(60000);
+  lanes[0]!.enqueue(Uint8Array.of(1));
+  await reader.read();
+  await vi.advanceTimersByTimeAsync(89999);
+  expect(close).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(close).toHaveBeenCalledOnce();
+});
+
 it("reserves a lane until a cancelled response is drained and preserves the next prefix", async () => {
   const { get, lanes, sent } = setup();
   const requests = Array.from({ length: LANES }, get);

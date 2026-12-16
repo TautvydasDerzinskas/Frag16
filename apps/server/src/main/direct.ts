@@ -6,24 +6,27 @@ import type { Content } from './web-content.ts'
 import type { Identity } from './certificate.ts'
 import { createLinkLimits, tokenBucket } from '../../../play/src/server/limits.ts'
 import { assembler, fragments } from '../../../../packages/protocol/src/webPackets.ts'
-import { requestReceiver, LANES, lengthPrefix, MISSING } from '../../../../packages/protocol/src/webFiles.ts'
+import {
+  requestReceiver,
+  LANES,
+  lengthPrefix,
+  MISSING,
+  transferTimer
+} from '../../../../packages/protocol/src/webFiles.ts'
 
 /** Bound disk reads and pending writes across the whole fleet. */
-// Match the browser's file deadline. A peer that stops reading must not keep every slot.
-export function transferQueue(max: number, timeoutMs = 90000) {
+export function transferQueue(max: number, timeoutMs?: number) {
   const queue: (() => void)[] = []
   let available = max
-  return async (work: () => Promise<void>) => {
+  return async (work: (progress: () => void) => Promise<void>) => {
     if (available) available--
     else await new Promise<void>(resolve => queue.push(resolve))
-    let timer: ReturnType<typeof setTimeout> | undefined
+    const stalled = Promise.withResolvers<never>()
+    const idle = transferTimer(() => stalled.reject(Error('Web play download timed out')), timeoutMs)
     try {
-      const deadline = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(Error('Web play download timed out')), timeoutMs)
-      })
-      await Promise.race([work(), deadline])
+      await Promise.race([work(idle.progress), stalled.promise])
     } finally {
-      clearTimeout(timer)
+      idle.stop()
       const next = queue.shift()
       if (next) next()
       else available++
@@ -32,17 +35,23 @@ export function transferQueue(max: number, timeoutMs = 90000) {
 }
 type Transfer = ReturnType<typeof transferQueue>
 // Keep the prefix and body on the same open file, even if a map pack replaces the path.
-export async function sendFile(file: string, writer: Pick<WritableStreamDefaultWriter<Uint8Array>, 'write'>) {
+export async function sendFile(
+  file: string,
+  writer: Pick<WritableStreamDefaultWriter<Uint8Array>, 'write'>,
+  progress: () => void
+) {
   const handle = await open(file, 'r')
   try {
     const { size } = await handle.stat()
     if (size >= MISSING) throw Error('File too large for web play')
     await writer.write(lengthPrefix(size))
+    progress()
     if (!size) return
     let remaining = size
     for await (const chunk of handle.createReadStream({ end: size - 1, autoClose: false })) {
       remaining -= chunk.length
       await writer.write(chunk)
+      progress()
     }
     if (remaining) throw Error('File truncated during download')
   } finally {
@@ -50,16 +59,22 @@ export async function sendFile(file: string, writer: Pick<WritableStreamDefaultW
   }
 }
 
-async function serve(reply: Content, writer: WritableStreamDefaultWriter<Uint8Array>, path: string) {
+async function serve(
+  reply: Content,
+  writer: WritableStreamDefaultWriter<Uint8Array>,
+  path: string,
+  progress: () => void
+) {
   const url = new URL('/' + path, 'http://local')
   const result = await reply(url.pathname.slice(1), url.search)
   if (result.kind === 'missing') {
     await writer.write(lengthPrefix(MISSING))
   } else if (result.kind === 'file') {
-    await sendFile(result.file, writer)
+    await sendFile(result.file, writer, progress)
   } else {
     const body = result.kind === 'json' ? Buffer.from(JSON.stringify(result.body)) : result.data
     await writer.write(lengthPrefix(body.length))
+    progress()
     if (body.length) await writer.write(body)
   }
 }
@@ -82,9 +97,9 @@ async function downloads(session: WebTransportSession, reply: Content, transfer:
     if (++lane.queued > 2) throw Error('Too many pending requests')
     lane.pending = lane.pending
       .then(() =>
-        transfer(async () => {
+        transfer(async progress => {
           if (session.state === 'connected') {
-            await Promise.race([session.closed, serve(reply, lane.writer, request.path)])
+            await Promise.race([session.closed, serve(reply, lane.writer, request.path, progress)])
           }
         })
       )

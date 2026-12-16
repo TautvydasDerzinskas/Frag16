@@ -2,6 +2,23 @@
 // A four-byte network-order length prefixes responses, including empty files.
 export const LANES = 8;
 export const MISSING = 0xffffffff;
+/** Only actual transfer progress extends the timeout. Retries must not keep a stalled peer alive. */
+export function transferTimer(expired: () => void, idleMs = 90_000) {
+  let timer = setTimeout(expired, idleMs);
+  let stopped = false;
+  return {
+    progress() {
+      if (stopped) return;
+      clearTimeout(timer);
+      timer = setTimeout(expired, idleMs);
+    },
+    stop() {
+      stopped = true;
+      clearTimeout(timer);
+    },
+  };
+}
+
 export function lengthPrefix(size: number) {
   const view = new DataView(new ArrayBuffer(4));
   view.setUint32(0, size);
@@ -22,18 +39,19 @@ export function fileReader(stream: ReadableStream<Uint8Array>) {
     pending = pending.subarray(result.length);
     return result;
   }
-  async function bytes(length: number) {
+  async function bytes(length: number, progress?: () => void) {
     const data = new Uint8Array(length);
     let at = 0;
     while (at < length) {
       const part = await chunk(length - at);
+      progress?.();
       data.set(part, at);
       at += part.length;
     }
     return data;
   }
-  async function size() {
-    return new DataView((await bytes(4)).buffer).getUint32(0);
+  async function size(progress?: () => void) {
+    return new DataView((await bytes(4, progress)).buffer).getUint32(0);
   }
   return { bytes, chunk, size };
 }
