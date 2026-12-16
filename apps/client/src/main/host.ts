@@ -121,15 +121,16 @@ export function createClientHost(options: ClientHostOptions) {
       const [files, answer] = await Promise.all([
         list
           .get()
-          .then(({ servers }) =>
-            sync({
+          .then(({ servers }) => {
+            const listed = servers.find((entry) => entry.address === formatAddress(server));
+            return sync({
               address: server,
-              servicePort: servers.find((entry) => entry.address === formatAddress(server))?.servicePort,
+              servicePort: listed ? listed.servicePort : "discover",
               folder,
               fetch,
               onProgress,
-            }),
-          )
+            });
+          })
           .then(
             (result) => ({ kind: result.kind }),
             (error: unknown) => ({ kind: "failed" as const, message: (error as Error).message }),

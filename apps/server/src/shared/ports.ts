@@ -1,5 +1,6 @@
 // The game ports are UDP only. The admin page and shared services reserve their own ports.
-export const DEFAULT_SERVICES_PORT = 27023
+import { DEFAULT_SERVICES_PORT } from '../../../../packages/protocol/src/webPlay.ts'
+export { DEFAULT_SERVICES_PORT }
 export const PORT_MIN = 1024
 export const PORT_MAX = 65535
 /** Counter-Strike's usual port, where the first server sits and the search for a free one starts. */

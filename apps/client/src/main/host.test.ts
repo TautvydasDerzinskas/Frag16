@@ -88,6 +88,7 @@ describe("the client host", () => {
       probe: answer,
       files: { kind: "synced" },
     });
+    expect(synced[0]?.servicePort).toBe("discover");
     expect(synced.map((s) => [s.address, s.folder])).toEqual([
       [{ host: "198.51.100.7", port: 27016 }, at("userData", "servers", "198.51.100.7_27016")],
     ]);

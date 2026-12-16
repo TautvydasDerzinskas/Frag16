@@ -7,7 +7,7 @@
 import { createHash } from "node:crypto";
 import { createReadStream, promises as fs } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
-import { servicePath, SERVER_FILES_PATH, type ServerFile, ServerFiles } from "@frag16/protocol";
+import { DEFAULT_SERVICES_PORT, servicePath, SERVER_FILES_PATH, type ServerFile, ServerFiles } from "@frag16/protocol";
 import { inTurns } from "./a2s";
 import { formatAddress, type ServerAddress } from "./link";
 
@@ -30,7 +30,8 @@ type Fetch = (url: string, init: { signal: AbortSignal }) => Promise<Response>;
 
 export type SyncOptions = {
   address: ServerAddress;
-  servicePort?: number;
+  /** Manual addresses have no service metadata. Try the default shared listener, then the legacy game port. */
+  servicePort?: number | "discover";
   /** The server's folder, laid out as cstrike/. */
   folder: string;
   fetch: Fetch;
@@ -55,15 +56,15 @@ async function holds(folder: string, file: ServerFile): Promise<boolean> {
   return !!stat?.isFile() && stat.size === file.size && (await hashFile(at).catch(() => "")) === file.sha256;
 }
 
-function downloadBase({ address, servicePort }: SyncOptions) {
+function downloadBase(address: ServerAddress, servicePort?: number) {
   return servicePort
     ? `http://${address.host}:${servicePort}${servicePath(address.port).slice(0, -1)}`
     : `http://${formatAddress(address)}`;
 }
-async function listFiles(opts: SyncOptions): Promise<ServerFiles | undefined> {
+async function listFiles(opts: SyncOptions, base: string): Promise<ServerFiles | undefined> {
   const signal = AbortSignal.any([AbortSignal.timeout(LIST_TIMEOUT_MS), ...(opts.signal ? [opts.signal] : [])]);
   try {
-    const response = await opts.fetch(`${downloadBase(opts)}${SERVER_FILES_PATH}`, { signal });
+    const response = await opts.fetch(`${base}${SERVER_FILES_PATH}`, { signal });
     if (!response.ok) return undefined;
     const parsed = ServerFiles.safeParse(await response.json());
     return parsed.success ? parsed.data : undefined;
@@ -74,8 +75,13 @@ async function listFiles(opts: SyncOptions): Promise<ServerFiles | undefined> {
 }
 
 /** Fetches one file into place: whole and as listed, or not at all. */
-async function fetchFile(opts: SyncOptions, file: ServerFile, onBytes: (n: number) => void): Promise<void> {
-  const url = `${downloadBase(opts)}/${file.path.split("/").map(encodeURIComponent).join("/")}`;
+async function fetchFile(
+  opts: SyncOptions,
+  base: string,
+  file: ServerFile,
+  onBytes: (n: number) => void,
+): Promise<void> {
+  const url = `${base}/${file.path.split("/").map(encodeURIComponent).join("/")}`;
   const idle = new AbortController();
   let timer = setTimeout(() => idle.abort(), FILE_TIMEOUT_MS);
   const signal = AbortSignal.any([idle.signal, ...(opts.signal ? [opts.signal] : [])]);
@@ -115,7 +121,14 @@ async function filesIn(folder: string): Promise<string[]> {
 
 /** Brings the server's folder in line with its list. Throws when a listed file can't be fetched. */
 export async function syncServerFiles(opts: SyncOptions): Promise<SyncResult> {
-  const list = await listFiles(opts);
+  const { servicePort } = opts;
+  const discover = servicePort === "discover";
+  let base = downloadBase(opts.address, discover ? DEFAULT_SERVICES_PORT : servicePort);
+  let list = await listFiles(opts, base);
+  if (!list && discover) {
+    base = downloadBase(opts.address);
+    list = await listFiles(opts, base);
+  }
   if (!list) return { kind: "unlisted" };
   const listed = list.files;
   const total = listed.reduce((n, f) => n + f.size, 0);
@@ -138,7 +151,7 @@ export async function syncServerFiles(opts: SyncOptions): Promise<SyncResult> {
   };
   opts.onProgress?.({ ...progress });
   await inTurns(missing, AT_ONCE, async (file) => {
-    await fetchFile(opts, file, (n) => {
+    await fetchFile(opts, base, file, (n) => {
       progress.done += n;
       opts.onProgress?.({ ...progress });
     });
