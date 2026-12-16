@@ -23,6 +23,7 @@ import {
   withRoundEnd,
   withXpGain,
 } from "./state";
+import { WAR3_SCORE_BASE } from "./war3Scores";
 import { parseWar3Spec, type War3Award } from "./war3";
 import { itemPrice, SHOP_ITEMS } from "./war3Shop";
 import { VOTE_KICK_SLOTS } from "./voteKick";
@@ -80,7 +81,11 @@ const CROWD: PlayerInfo[] = Array.from({ length: 32 }, (_, i) => i + 1)
   });
 /** The game's player list in a moment. */
 export const previewPlayers = (moment: Moment): PlayerInfo[] =>
-  moment === "fullTeams" || moment === "scoreboard" ? [...PREVIEW_PLAYERS, ...CROWD] : PREVIEW_PLAYERS;
+  moment === "war3Scoreboard"
+    ? [...PREVIEW_PLAYERS, ...CROWD.slice(0, 4), ...CROWD.slice(-2)]
+    : moment === "fullTeams" || moment === "scoreboard"
+      ? [...PREVIEW_PLAYERS, ...CROWD]
+      : PREVIEW_PLAYERS;
 
 /** The map the preview's radar shows. */
 export const PREVIEW_MAP = "de_dust2";
@@ -97,6 +102,7 @@ export const MOMENTS = {
   killFeed: "Kill feed: a team kill, your headshot, a fall",
   fullTeams: "Full teams: 16 a side, some down",
   scoreboard: "TAB scoreboard",
+  war3Scoreboard: "War3FT: Frozen Keep scoreboard",
   noticeMoney: "Notice: not enough money",
   noticeBuyTime: "Notice: buy time is over",
   noticeFire: "Notice: burst fire",
@@ -392,6 +398,29 @@ function script(moment: Moment): [Message[], Message[]] {
       return [
         [...base, human],
         [{ name: "DeathMsg", data: { killer: 8, victim: 3, headshot: true, weapon: "m4a1" } }, down(3)],
+      ];
+    case "war3Scoreboard":
+      return [
+        [
+          ...base,
+          human,
+          slot(BADGE_SLOT, 1 << 2),
+          { name: "StatusText", data: { line: 0, text: "Orc Level: 7   XP: 2460/3200 " } },
+          ...previewPlayers(moment).flatMap(({ index }, i): Message[] => {
+            const side = i === 0 || (i >= 4 && i < 8) ? "T" : "CT";
+            return [
+              team(index, side),
+              slot(WAR3_SCORE_BASE + index, [0x1a, 0x37, 0x46, 0x69, 0x25, 0x57, 0x73, 0x84, 0x90, 0][i]!),
+              {
+                name: "ScoreInfo",
+                data: { player: index, frags: 23 - i * 2, deaths: 8 + i, teamId: side === "T" ? 1 : 2 },
+              },
+            ];
+          }),
+          down(7),
+          down(CROWD[3]!.index),
+        ],
+        [],
       ];
     case "scoreboard":
     case "fullTeams":

@@ -34,6 +34,9 @@ export const PORTRAITS: Readonly<Record<number, Portrait>> = {
   9: portrait("chameleon", 0.44, 0.19, 0.4),
 };
 
+/** Frozen Keep uses the same public pictures folder as the race picker. */
+export const WAR3_FRAME = "war3-scoreboard.webp";
+
 /** Every portrait's file, for the builds that copy the pictures folder (apps/play scripts/pictures.ts). */
 export const PORTRAIT_FILES: readonly string[] = Object.values(PORTRAITS).map((p) => p.file);
 

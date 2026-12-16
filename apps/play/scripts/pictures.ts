@@ -5,7 +5,7 @@ import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { MAP_PICTURES, type MapPictureManifest } from "@frag16/protocol/maps";
 import { RADAR_PLACEMENTS, type RadarManifest, radarFiles } from "@frag16/protocol/radar";
-import { PORTRAIT_FILES } from "../../web/lib/game/match/war3Art";
+import { PORTRAIT_FILES, WAR3_FRAME } from "../../web/lib/game/match/war3Art";
 
 /**
  * Copies every file the manifests name from `from` into `to`, and returns how many. Throws if one is missing. A map's
@@ -16,12 +16,12 @@ export function copyMapPictures(
   to: string,
   pictures: MapPictureManifest = MAP_PICTURES,
   radars: RadarManifest = RADAR_PLACEMENTS,
-  portraits: readonly string[] = PORTRAIT_FILES,
+  war3: readonly string[] = [...PORTRAIT_FILES, WAR3_FRAME],
 ): number {
   const files = [
     ...Object.values(pictures).flatMap((sizes) => Object.values(sizes)),
     ...Object.keys(radars).flatMap((map) => Object.values(radarFiles(map))),
-    ...portraits,
+    ...war3,
   ];
   const missing = files.filter((file) => !existsSync(join(from, file)));
   if (missing.length) throw new Error(`Map pictures missing from ${from}: ${missing.join(", ")}`);

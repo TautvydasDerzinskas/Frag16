@@ -373,6 +373,11 @@ any server, because they read what the server already sends every client:
   neutral striped placeholder. A manually chosen country also skips lookup. Only the two-letter code goes into userinfo.
   The admin plugin sends
   shields for admins and owners as two 16-bit masks in StatusValue slots 62 and 63. Slot 44 remains the local role.
+- **War3FT scoreboard** (Frozen Keep in `design/war3-scoreboard.html`, preview at
+  `/dev/hud?moment=war3Scoreboard`). TAB adds each player's portrait, race and level to the team tables.
+  Frag16 Server sends only the public race and level in StatusValue slots 65–96, indexed by player number.
+  Older servers supply the local player's status line. Other rows show a dash because a spectator note may
+  describe a previous occupant of the slot.
 - **The game's HUD steps aside**: the parts ours replaces (health, armour, the clock, money and the scenario icon
   beside the clock) are switched off by their Draws (`engine/hudElements.ts`, as the spectator screen is).
   cs16-client hides all of them with one HideWeapon bit, the health one, which also hides its radar, and that stays

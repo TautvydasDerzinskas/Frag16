@@ -7,6 +7,7 @@ import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
 import { type Decoded, type MessageName, type TeamName } from "./messages";
 import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type RadioMenu, radioMenu, type TextMenu } from "./menu";
 import { parseWar3, ULTIMATE_ICONS, type War3Award, type War3Status, type War3Xp } from "./war3";
+import { applyWar3Score, isWar3Score, type War3Roster } from "./war3Scores";
 import { applyVoteKickSlot, isVoteKickSlot, type VoteKick } from "./voteKick";
 import type { Kill } from "./killFeed";
 import type { Notice } from "./notices";
@@ -72,6 +73,8 @@ export type MatchState = {
    * the same line, and pointing at someone mustn't hide the race.
    */
   war3: War3Status | null;
+  /** Public War3FT roster for TAB, null until this server sends it. */
+  war3Roster: War3Roster | null;
   /** XP War3FT just gave or took, and a level gained, for the pop-up beside its panel (withXpGain); null before any. */
   xpGain: XpGain | null;
   /** Zombie Plague, from Frag16 Server's bridge (see zombie.ts); null on servers without it. */
@@ -162,6 +165,7 @@ export const initialState = (): MatchState => ({
   pendingMenu: "",
   status: { lines: {}, values: {} },
   war3: null,
+  war3Roster: null,
   xpGain: null,
   zombie: null,
   voteKick: null,
@@ -416,6 +420,10 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       if (isVoteKickSlot(index)) {
         const voteKick = applyVoteKickSlot(state.voteKick, index, value, now);
         return voteKick === state.voteKick ? state : { ...state, voteKick };
+      }
+      if (isWar3Score(index)) {
+        const war3Roster = applyWar3Score(state.war3Roster, index, value);
+        return war3Roster === state.war3Roster ? state : { ...state, war3Roster };
       }
       if (isBadgeSlot(index)) {
         const adminBadges = applyBadgeSlot(state.adminBadges, index, value);
