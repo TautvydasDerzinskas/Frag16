@@ -26,7 +26,7 @@ import { gameWords, type Lexicon } from "./lexicon";
 import { decode, MessageReader, type MessageName, type ShowMenu } from "./messages";
 import { withMenuWords } from "./menu";
 import { MatchStore } from "./store";
-import { parseAnnouncement } from "./announce";
+import { parseAnnouncement, roundStreak } from "./announce";
 import { parseRoundStats, roundResult } from "./roundEnd";
 import {
   watchedWar3,
@@ -139,7 +139,13 @@ export function chatListeners(
   };
   return {
     SayText: (bytes) => take(sayTextLine(readSayText(bytes), context)),
-    TextMsg: (bytes) => take(textMsgLine(readTextMsg(bytes), context)),
+    TextMsg: (bytes) => {
+      const message = readTextMsg(bytes);
+      const streak = message.dest === PRINT.talk && roundStreak(printedText(message));
+      if (!streak) return take(textMsgLine(message, context));
+      store.update((s) => withAnnouncement(s, streak, now()));
+      return false;
+    },
   };
 }
 

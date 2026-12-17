@@ -2349,6 +2349,36 @@ $feed-inset: 14;
     min-block-size: hud(62);
   }
 
+  .roundStreak {
+    display: flex;
+    align-items: center;
+    gap: hud(5);
+    padding: hud(4) hud(16);
+    color: #ffe4ad;
+    background: linear-gradient(90deg, transparent, $hud-bg 15% 85%, transparent);
+    font:
+      bold hud(9) Verdana,
+      sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+
+    b,
+    svg {
+      color: #ffc562;
+    }
+
+    b {
+      font:
+        italic 900 #{hud(22)}/1 Arial,
+        sans-serif;
+    }
+
+    svg {
+      inline-size: hud(18);
+      block-size: hud(18);
+    }
+  }
+
   // Centred on its stack, which is at least 62px tall. Blood fades out towards the clock rather than stopping on a
   // ruled line: clear at the strip's lower edge (31px above the middle, in the announcement's pixels, plus the band's
   // 6px gap, in the HUD's), solid 18px lower.

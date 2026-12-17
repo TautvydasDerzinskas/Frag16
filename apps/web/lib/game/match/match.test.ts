@@ -949,6 +949,19 @@ describe("chat", () => {
     teamOf: () => "CT" as const,
   };
 
+  it("moves only the plugin's round-start kill count from chat to the announcement band", () => {
+    const store = new MatchStore();
+    const hooks = chatListeners(store, context, () => 5000);
+    const line = "You're on a streak of 14!";
+    expect(hooks.TextMsg(strings(PRINT.talk, "%s", line + "\n"))).toBe(false);
+    expect(store.get().announcement).toMatchObject({ at: 5000, shout: { kind: "roundStreak", kills: 14 } });
+    expect(store.get().chat).toEqual([]);
+    hooks.SayText(strings(7, "#Cstrike_Chat_All", "", line));
+    hooks.TextMsg(strings(PRINT.talk, "3 deaths in a row. Time for a comeback!"));
+    expect(store.get().chat).toHaveLength(2);
+    expect(store.get().announcement?.id).toBe(1);
+  });
+
   it("takes players' chat and radio calls from the game, which then draws no chat of its own", () => {
     const store = new MatchStore();
     const hooks = chatListeners(store, context, () => 5000);
