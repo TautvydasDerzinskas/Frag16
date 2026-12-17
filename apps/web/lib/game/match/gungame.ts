@@ -79,7 +79,9 @@ export type GunGame = {
 
 export const initialGunGame = (): GunGame => ({
   level: 0,
-  levels: 0,
+  // Older plugins send the ladder length only once, often before team selection. Use Frag16's
+  // standard ladder until the server supplies its own count. Level zero still hides the card.
+  levels: 23,
   kills: 0,
   need: 0,
   weapon: 0,
@@ -113,7 +115,7 @@ export function applyGunGameSlot(gunGame: GunGame | null, index: number, value: 
             : { level: n };
       break;
     case GUNGAME_SLOTS.levels:
-      change = { levels: n };
+      change = n > 0 ? { levels: n } : {};
       break;
     case GUNGAME_SLOTS.kills:
       change = { kills: n };

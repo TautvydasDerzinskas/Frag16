@@ -11,7 +11,14 @@ it("uses the mode's art in both bundled and hosted picture folders", () => {
     image: "/maps/outbreak-squad.webp",
     frame: "/maps/quarantine.webp",
   });
-  for (const mode of ["unknown", "csdm", "classic", "gungame", undefined] as const)
+  expect(loadingArt("gungame", "maps/")).toEqual({
+    mode: "gungame",
+    name: "GunGame",
+    image: "maps/switchback.webp",
+    frame: null,
+  });
+  expect(loadingArt("gungame", undefined)).toBeUndefined();
+  for (const mode of ["unknown", "csdm", "classic", undefined] as const)
     expect(loadingArt(mode, "maps")).toBeUndefined();
   expect(loadingArt("war3", undefined)).toBeUndefined();
 });

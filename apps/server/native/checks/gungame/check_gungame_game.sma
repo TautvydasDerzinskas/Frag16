@@ -27,6 +27,7 @@ enum
 
 new g_Web
 new g_Killer
+new g_Scores[33]
 // The web player's slots, from SLOT_LEVEL, as last sent.
 new g_Slots[SLOT_END - SLOT_LEVEL]
 
@@ -38,8 +39,11 @@ public plugin_init()
 	check_expect("gungame starts on the first level")
 	check_expect("gungame tells the web hud the level")
 	check_expect("gungame brings players back")
+	check_expect("gungame restores the level card on respawn")
 	check_expect("gungame moves a player up after two kills")
 	check_expect("gungame tells the web hud the leader")
+	check_expect("gungame ranks both players on TAB")
+	check_expect("gungame drops spectators from TAB and the lead")
 	check_expect("gungame knife kill steals a level")
 	check_expect("gungame refuses buys")
 	check_bots_init()
@@ -66,6 +70,8 @@ public join()
 
 public teams()
 {
+	// Simulate joining without the pre-spawn update. The first spawn must include the ladder length.
+	arrayset(g_Slots, -1, sizeof g_Slots)
 	check_join(g_Web, "1")
 	check_join(g_Killer, "2")
 	set_task(3.0, "start")
@@ -74,6 +80,7 @@ public teams()
 public status_value(msg_id, msg_dest, id)
 {
 	new slot = get_msg_arg_int(1)
+	if (id == g_Web && slot > 104 && slot <= 136) g_Scores[slot - 104] = get_msg_arg_int(2)
 	if (id == g_Web && slot >= SLOT_LEVEL && slot < SLOT_END) g_Slots[slot - SLOT_LEVEL] = get_msg_arg_int(2)
 }
 
@@ -94,16 +101,23 @@ public start()
 	set_task(0.5, "first_kill")
 }
 
-public first_kill()
+check_card(const name[])
 {
 	// Level 1 of 23, no kills of the 2 it needs, on the Glock with the USP next.
 	new level = g_Slots[SLOT_LEVEL - SLOT_LEVEL], levels = g_Slots[SLOT_LEVELS - SLOT_LEVEL]
 	new kills = g_Slots[SLOT_KILLS - SLOT_LEVEL], need = g_Slots[SLOT_NEED - SLOT_LEVEL]
 	new weapon = g_Slots[SLOT_WEAPON - SLOT_LEVEL], next = g_Slots[SLOT_NEXT - SLOT_LEVEL]
 	if (level == 1 && levels == 23 && kills == 0 && need == 2 && weapon == CSW_GLOCK18 && next == CSW_USP)
-		check_pass("gungame tells the web hud the level")
-	else check_fail("gungame tells the web hud the level", "level %d of %d, %d of %d kills, weapon %d, next %d", level, levels, kills, need, weapon, next)
+		check_pass(name)
+	else check_fail(name, "level %d of %d, %d of %d kills, weapon %d, next %d", level, levels, kills, need, weapon, next)
+}
 
+public first_kill()
+{
+	check_card("gungame tells the web hud the level")
+
+	// Forget the whole card. This player stays on level one, so deltas alone can't restore it.
+	arrayset(g_Slots, -1, sizeof g_Slots)
 	if (!check_kill(g_Web, g_Killer)) {
 		check_fail("gungame moves a player up after two kills", "the first kill did not take")
 		return
@@ -114,6 +128,7 @@ public first_kill()
 
 public second_kill()
 {
+	check_card("gungame restores the level card on respawn")
 	if (is_user_alive(g_Web)) check_pass("gungame brings players back")
 	else {
 		check_fail("gungame brings players back", "the player is still dead")
@@ -134,6 +149,9 @@ public knife_kill()
 {
 	// The web HUD hears of the new leader within a quarter of a second.
 	check_int("gungame tells the web hud the leader", g_Slots[SLOT_LEADER - SLOT_LEVEL] * 100 + g_Slots[SLOT_LEADER_LEVEL - SLOT_LEVEL], g_Killer * 100 + 2)
+	if (g_Scores[g_Killer] == ((2 << 10) | (CSW_USP << 5)) && g_Scores[g_Web] == ((1 << 10) | (CSW_GLOCK18 << 5) | 1))
+		check_pass("gungame ranks both players on TAB")
+	else check_fail("gungame ranks both players on TAB", "got %d and %d", g_Scores[g_Killer], g_Scores[g_Web])
 	check_spawn(g_Web)
 	if (!check_kill(g_Web, g_Killer)) {
 		check_fail("gungame knife kill steals a level", "the knife kill did not take")
@@ -160,6 +178,16 @@ public buy()
 	new money = cs_get_user_money(g_Killer)
 	if (!user_has_weapon(g_Killer, CSW_M4A1) && money == 16000) check_pass("gungame refuses buys")
 	else check_fail("gungame refuses buys", "m4a1 %d, money %d", user_has_weapon(g_Killer, CSW_M4A1), money)
+	cs_set_user_team(g_Killer, CS_TEAM_SPECTATOR)
+	set_task(0.75, "check_spectator")
+}
+
+public check_spectator()
+{
+	new leader = g_Slots[SLOT_LEADER - SLOT_LEVEL]
+	if (leader == g_Web && !g_Scores[g_Killer] && g_Scores[g_Web] == ((1 << 10) | (CSW_GLOCK18 << 5)))
+		check_pass("gungame drops spectators from TAB and the lead")
+	else check_fail("gungame drops spectators from TAB and the lead", "leader %d, scores %d and %d", leader, g_Scores[g_Killer], g_Scores[g_Web])
 }
 
 // The player has the knife and this weapon, and not that one.

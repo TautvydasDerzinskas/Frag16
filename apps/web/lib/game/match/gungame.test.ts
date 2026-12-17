@@ -66,7 +66,7 @@ describe("GunGame's slots", () => {
   });
 
   it("names every weapon on the plugin's ladder, with the kill feed's name for its picture", () => {
-    expect(ladder).toHaveLength(23);
+    expect(ladder).toHaveLength(initialGunGame().levels);
     const feeds = new Map<string, string>();
     for (let id = 1; id <= 30; id++) {
       const weapon = ladderWeapon(id);
@@ -154,6 +154,19 @@ describe("GunGame's level card", () => {
   it("shows nothing before the first spawn", () => {
     expect(levelCard(null)).toBeNull();
     expect(levelCard(initialGunGame())).toBeNull();
+  });
+
+  it("recovers from missing the pre-spawn ladder length on a server that sends only changes", () => {
+    const store = new MatchStore();
+    const slot = (index: number, value: number) => store.dispatch({ name: "StatusValue", data: { index, value } });
+    slot(GUNGAME_SLOTS.level, 1);
+    slot(GUNGAME_SLOTS.need, 2);
+    slot(GUNGAME_SLOTS.weapon, 17);
+    slot(GUNGAME_SLOTS.next, 16);
+    expect(levelCard(store.get().gunGame)).toEqual(levelCard(on(1)));
+    slot(GUNGAME_SLOTS.levels, 25);
+    slot(GUNGAME_SLOTS.levels, 0);
+    expect(levelCard(store.get().gunGame)?.levels).toBe(25);
   });
 
   it("shows the level, its weapon, the kills and what the next one does", () => {

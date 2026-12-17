@@ -28,6 +28,7 @@ import { parseWar3Spec, type War3Award } from "./war3";
 import { itemPrice, SHOP_ITEMS } from "./war3Shop";
 import { VOTE_KICK_SLOTS } from "./voteKick";
 import { SLOTS } from "./zombie";
+import { GG_SCORE_BASE } from "./gungameScores";
 import { GUNGAME_SLOTS } from "./gungame";
 import { CSDM_SLOTS, type Loadout, type LoadoutScreen } from "./csdm";
 
@@ -81,7 +82,7 @@ const CROWD: PlayerInfo[] = Array.from({ length: 32 }, (_, i) => i + 1)
   });
 /** The game's player list in a moment. */
 export const previewPlayers = (moment: Moment): PlayerInfo[] =>
-  moment === "war3Scoreboard" || moment === "zombieScoreboard"
+  moment === "war3Scoreboard" || moment === "zombieScoreboard" || moment === "gunGameScoreboard"
     ? [...PREVIEW_PLAYERS, ...CROWD.slice(0, 4), ...CROWD.slice(-2)]
     : moment === "fullTeams" || moment === "scoreboard"
       ? [...PREVIEW_PLAYERS, ...CROWD]
@@ -164,6 +165,7 @@ export const MOMENTS = {
   adminBan: "Admin: how long a ban",
   adminDead: "Admin: dead, F2 in the spectator bar",
   adminCode: "Admin: an invite code",
+  gunGameScoreboard: "GunGame · Grid scoreboard",
   gunGame: "GunGame: level card, Moss leads",
   gunGameUp: "GunGame: a level gained",
   gunGameKnife: "GunGame: Moss is on the knife",
@@ -498,6 +500,29 @@ function script(moment: Moment): [Message[], Message[]] {
           { name: "SpecHealth", data: { health: 64 } },
           ...voteKick([1, 0]),
         ],
+      ];
+    case "gunGameScoreboard":
+      return [
+        [
+          ...base,
+          human,
+          slot(BADGE_SLOT, 1 << 2),
+          ...gunGame({ level: 16, kills: 1, leaderLevel: 23 }),
+          ...previewPlayers(moment).flatMap(({ index }, i): Message[] => {
+            const rank = [1, 3, 0, 2, 4, 5, 6, 7, 8, 9][i]!;
+            const level = [23, 21, 19, 16, 15, 14, 12, 10, 9, 7][rank]!;
+            return [
+              team(index, i % 2 ? "CT" : "T"),
+              slot(GG_SCORE_BASE + index, (level << 10) | (LADDER[level - 1]! << 5) | rank),
+              {
+                name: "ScoreInfo",
+                data: { player: index, frags: level * 2 - 1, deaths: 11 + i, teamId: i % 2 ? 2 : 1 },
+              },
+            ];
+          }),
+          down(8),
+        ],
+        [],
       ];
     case "gunGame":
       return [[...base, human, ...ADMIN_SCORES, ...gunGame({ level: 16, kills: 1 })], []];

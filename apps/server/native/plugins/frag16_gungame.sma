@@ -36,6 +36,11 @@ enum
 }
 const SLOTS = SLOT_END - SLOT_LEVEL
 
+// TAB slots 105–136, one per player. Zero clears a slot. The positive short holds three five-bit
+// fields: level, its weapon id and zero-based place. Only web HUDs receive these updates.
+#define GG_SCORE_BASE 104
+new g_SentScores[MAXPLAYERS + 1][MAXPLAYERS + 1]
+
 new g_Level[MAXPLAYERS + 1]
 new g_Kills[MAXPLAYERS + 1]
 new Float:g_Reached[MAXPLAYERS + 1]
@@ -102,7 +107,6 @@ public client_disconnected(id)
 {
 	reset(id)
 	remove_task(TASK_GRENADE + id)
-	if (id == g_Leader) lead()
 }
 
 reset(id)
@@ -111,19 +115,22 @@ reset(id)
 	g_Kills[id] = 0
 	g_Reached[id] = 0.0
 	g_ShownKey[id] = -1
-	for (new slot = 0; slot < SLOTS; slot++)
-		g_Sent[id][slot] = -1
+	arrayset(g_SentScores[id], 0, sizeof g_SentScores[])
+	arrayset(g_Sent[id], -1, SLOTS)
 }
 
 public spawned(id)
 {
 	if (!is_user_alive(id)) return
+	// A client still joining can miss the first update, including the unchanging ladder length.
+	// Give each life a complete HUD on the next tick, then send only changes as usual.
+	arrayset(g_Sent[id], -1, SLOTS)
 	spawn_apart(id)
 	// A player's first spawn starts the climb.
 	if (g_Level[id] < 1) {
+		arrayset(g_SentScores[id], -1, sizeof g_SentScores[])
 		g_Level[id] = 1
 		g_Reached[id] = get_gametime()
-		if (!g_Leader) lead()
 	}
 	arm(id)
 }
@@ -150,7 +157,6 @@ public death()
 		case GG_LEVEL_UP, GG_STEAL: {
 			g_Reached[killer] = get_gametime()
 			if (is_user_alive(killer)) arm(killer)
-			lead()
 		}
 		case GG_WIN: win(killer)
 	}
@@ -172,14 +178,6 @@ public regrenade(task)
 	}
 }
 
-lead()
-{
-	new levels[MAXPLAYERS + 1]
-	for (new id = 1; id <= MaxClients; id++)
-		levels[id] = is_user_connected(id) ? g_Level[id] : 0
-	g_Leader = gg_leader(levels, g_Reached, MaxClients + 1)
-}
-
 win(id)
 {
 	g_Winner = id
@@ -197,7 +195,6 @@ public restart()
 		g_Reached[id] = get_gametime()
 	}
 	g_Winner = 0
-	lead()
 	// Everyone respawns, and their spawn gives them the first level's weapon. The race starts at once, even if the
 	// Settings tab has since sent a freeze time.
 	set_cvar_string("mp_freezetime", "0")
@@ -214,9 +211,30 @@ public no_drop(id)
 	return PLUGIN_HANDLED
 }
 
+// Build the standings once per tick. Players keep their level while waiting to respawn.
+standings(scores[])
+{
+	new levels[MAXPLAYERS + 1]
+	for (new id = 1; id <= MaxClients; id++) {
+		if (!is_user_connected(id) || !g_Level[id]) continue
+		new team = get_user_team(id)
+		if (team == 1 || team == 2) levels[id] = g_Level[id]
+	}
+	g_Leader = gg_leader(levels, g_Reached, MaxClients + 1)
+	for (new id = 1; id <= MaxClients; id++) {
+		if (!levels[id]) continue
+		new ahead = 0
+		for (new p = 1; p <= MaxClients; p++)
+			if (gg_ahead(p, id, levels, g_Reached)) ahead++
+		scores[id] = (levels[id] << 10) | (get_weaponid(GG_LADDER[levels[id] - 1]) << 5) | ahead
+	}
+}
+
 // Sends each player what changed, and shows players without the web HUD their level as text.
 public update()
 {
+	new scores[MAXPLAYERS + 1]
+	standings(scores)
 	new leaderLevel = g_Leader ? g_Level[g_Leader] : 0
 	new guns = get_pcvar_num(g_GunKills)
 	for (new id = 1; id <= MaxClients; id++) {
@@ -237,6 +255,11 @@ public update()
 				if (g_Sent[id][slot] == values[slot]) continue
 				g_Sent[id][slot] = values[slot]
 				frag16_send_slot(id, g_MsgStatusValue, SLOT_LEVEL + slot, values[slot])
+			}
+			for (new p = 1; p <= MaxClients; p++) {
+				if (g_SentScores[id][p] == scores[p]) continue
+				g_SentScores[id][p] = scores[p]
+				frag16_send_slot(id, g_MsgStatusValue, GG_SCORE_BASE + p, scores[p])
 			}
 		} else if (level >= 1 && !is_user_bot(id)) {
 			show_text(id, level, leaderLevel, guns)

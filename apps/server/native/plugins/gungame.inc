@@ -64,13 +64,21 @@ stock gg_kill(&level, &kills, &victimLevel, const weapon[], guns = GG_GUN_KILLS)
 	return GG_LEVEL_UP
 }
 
+// The strip and TAB break ties the same way, including simultaneous spawns.
+stock bool:gg_ahead(a, b, const levels[], const Float:reached[])
+{
+	if (levels[a] != levels[b]) return levels[a] > levels[b]
+	if (reached[a] != reached[b]) return reached[a] < reached[b]
+	return a < b
+}
+
 // The leader: the highest level, and of those the first to reach it (`reached`, game time). 0 with no one on a level.
 stock gg_leader(const levels[], const Float:reached[], count)
 {
 	new leader = 0
 	for (new id = 1; id < count; id++) {
 		if (levels[id] < 1) continue
-		if (!leader || levels[id] > levels[leader] || (levels[id] == levels[leader] && reached[id] < reached[leader]))
+		if (!leader || gg_ahead(id, leader, levels, reached))
 			leader = id
 	}
 	return leader

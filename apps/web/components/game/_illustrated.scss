@@ -240,3 +240,32 @@
     }
   }
 }
+
+.illustrated[data-mode="gungame"] {
+  --ink: #11161c;
+  --glow: #ffbf63;
+  --fill: repeating-linear-gradient(-63deg, #0002 0 0.22em, transparent 0.22em 0.55em), var(--glow);
+
+  .scene {
+    background-position: center;
+  }
+  .switchback {
+    position: absolute;
+    inset: 6% auto auto 50%;
+    transform: translateX(-50%);
+    font-size: min(1.24vw, 2.5vh);
+    small {
+      inline-size: 83%;
+      margin-inline: auto;
+      padding: 0.32em 0.45em;
+      transform: skew(-17deg);
+      background: var(--glow);
+      color: #141313;
+    }
+  }
+  @media (max-aspect-ratio: 5/4) {
+    .switchback {
+      font-size: min(3.2vw, 1.8vh);
+    }
+  }
+}

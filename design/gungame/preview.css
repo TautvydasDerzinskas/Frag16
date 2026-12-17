@@ -1,0 +1,478 @@
+#choices a .thumb {
+  background-size: cover;
+  background-position: center;
+}
+
+#preview {
+  --deep: #11161c;
+  --base: #21262c;
+  --light: #ffbf63;
+  --bright: #ff7b26;
+  --muted: #bec7d0;
+}
+
+#preview[data-look=B] {
+  --deep: #0e0d11;
+  --base: #28151a;
+  --light: #ff7869;
+  --bright: #f22b24;
+  --muted: #ddd1c7;
+}
+
+#preview[data-look=C] {
+  --deep: #100d25;
+  --base: #151130;
+  --light: #65f8ff;
+  --bright: #fe63dc;
+  --muted: #c5c3ec;
+}
+
+.wordmark {
+  text-transform: uppercase;
+  text-align: center;
+  width: fit-content;
+  line-height: 1;
+  text-shadow: 0 0.05em 0.22em rgba(0, 0, 0, 0.6666666667);
+}
+.wordmark b {
+  display: block;
+  font: italic 1000 4em/0.98 var(--title);
+  letter-spacing: -0.045em;
+  -webkit-text-stroke: 0.016em;
+}
+.wordmark span {
+  color: var(--light);
+}
+.wordmark small {
+  display: block;
+  margin-top: 0.55em;
+  font: bold 0.88em/1.1 var(--mono);
+  letter-spacing: 0.16em;
+}
+
+.load .wordmark {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 1.24em;
+}
+
+[data-look=A] .wordmark b {
+  background: #101419;
+  padding: 0.08em 0.38em 0.13em;
+  clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+}
+[data-look=A] .load .wordmark small {
+  background: var(--light);
+  color: #141313;
+  text-shadow: none;
+  width: 83%;
+  margin: 0 auto;
+  padding: 0.32em 0.45em;
+  transform: skew(-17deg);
+}
+[data-look=A] .track b, [data-look=A] #recap strong {
+  background: repeating-linear-gradient(-63deg, rgba(0, 0, 0, 0.1333333333) 0 0.22em, transparent 0.22em 0.55em), var(--light);
+}
+
+[data-look=B] .wordmark b {
+  font-family: Georgia, serif;
+  font-weight: 900;
+  color: #fff3da;
+  letter-spacing: -0.07em;
+}
+[data-look=B] .wordmark span {
+  color: #ff4337;
+}
+[data-look=B] .wordmark small {
+  color: #ffecd2;
+  letter-spacing: 0.24em;
+}
+[data-look=B] .load .wordmark {
+  left: 44%;
+  top: 7%;
+  transform: rotate(-6deg);
+}
+[data-look=B] .track b {
+  background: linear-gradient(90deg, #c40a1c, #ff4036);
+}
+
+[data-look=C] .wordmark b {
+  font: 900 3.65em/0.98 var(--mono);
+  letter-spacing: -0.06em;
+  color: #fffac1;
+  text-shadow: 0 0.055em #ee4aad, 0.07em 0.12em #28194e, 0 0 0.55em rgba(71, 217, 254, 0.4666666667);
+}
+[data-look=C] .wordmark small {
+  color: white;
+}
+[data-look=C] .track b {
+  background: repeating-linear-gradient(to right, #71fcff 0 0.67em, #20204a 0.67em 0.84em);
+}
+[data-look=C] .load .wordmark {
+  background: rgba(20, 16, 66, 0.8588235294);
+  border: 2px solid #65f8ff;
+  box-shadow: 0.36em 0.36em var(--bright);
+  padding: 0.6em 1.2em;
+}
+
+#arena {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(rgba(11, 16, 20, 0.2784313725), rgba(9, 10, 22, 0.4666666667)), var(--map) center/cover;
+}
+#arena section {
+  width: 73%;
+  max-height: 93cqh;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--deep) 95%, transparent);
+  box-shadow: 0 1.5em 5em rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.231372549);
+  font-size: 1.12em;
+  overflow: hidden;
+}
+#arena .wordmark {
+  font-size: 0.79em;
+}
+#arena .mast {
+  padding: 1.25em 2em;
+  background: linear-gradient(90deg, rgba(13, 16, 23, 0.6588235294), transparent 42%, rgba(13, 16, 23, 0.9176470588) 97%), var(--painting) 50% 32%/cover;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 0.23em solid var(--bright);
+}
+#arena .legend {
+  display: flex;
+  font-size: 0.82em;
+  padding: 0.85em 1.55em;
+  color: var(--muted);
+  gap: 0.6em;
+}
+
+#leader {
+  display: grid;
+  text-align: end;
+  gap: 0.22em;
+}
+#leader b {
+  font: bold 1.62em/1.1 Verdana, sans-serif;
+}
+#leader small {
+  font: bold 0.84em var(--mono);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+#leader em {
+  font: bold 0.78em var(--mono);
+  margin-left: 0.35em;
+  color: var(--light);
+}
+
+#recap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1em;
+  padding: 0.62em;
+  background: rgba(255, 255, 255, 0.0392156863);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1411764706);
+  font-size: 1.02em;
+}
+#recap b, #recap i {
+  color: var(--light);
+}
+#recap strong {
+  padding: 0.14em 0.62em;
+  transform: skew(-13deg);
+  color: #131619;
+  text-shadow: none;
+}
+
+#roster {
+  min-height: 0;
+  overflow-y: auto;
+  padding-inline: 1.1em;
+  scrollbar-color: var(--light) var(--deep);
+}
+#roster:focus-visible {
+  outline-offset: -2px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 2.8em 1.15fr 1.35fr 1fr 3em 3em 3.9em;
+  padding: 0.58em 0.76em;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.0823529412);
+  font-variant-numeric: tabular-nums;
+}
+.line > :nth-last-child(-n+3) {
+  text-align: end;
+}
+.line:last-child {
+  border-bottom: none;
+}
+.line .rank {
+  font: italic bold 1.08em var(--mono);
+  color: var(--muted);
+}
+.line .nick {
+  display: flex;
+  align-items: center;
+  gap: 0.56em;
+  font-weight: bold;
+}
+.line .nick small {
+  width: 1.9em;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+.line bdi {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.line em {
+  font: bold 0.78em var(--mono);
+  color: var(--light);
+}
+.line .level {
+  display: flex;
+  gap: 0.66em;
+  align-items: center;
+}
+.line .level strong {
+  min-width: 1.42em;
+  font: bold 1.07em var(--mono);
+}
+.line .level i {
+  width: 75%;
+  height: 0.6em;
+  margin-right: 1.4em;
+  transform: skewX(-17deg);
+  background: linear-gradient(90deg, var(--light) var(--pct), rgba(255, 255, 255, 0.1098039216) var(--pct));
+  mask-image: repeating-linear-gradient(90deg, black 0 3.65%, transparent 3.65% 4.347826087%);
+}
+.line .gun {
+  color: var(--muted);
+}
+.line.self {
+  background: color-mix(in srgb, var(--light) 15%, transparent);
+  box-shadow: inset 0.24em 0 var(--light);
+}
+.line.self .nick, .line.self .rank {
+  color: var(--light);
+}
+.line.out {
+  color: var(--muted);
+}
+
+.labelsRow {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--deep);
+  color: var(--muted);
+  font-weight: bold;
+}
+.labelsRow span {
+  text-transform: uppercase;
+  font-size: 0.78em;
+  letter-spacing: 0.09em;
+}
+
+[data-look=A] .line:nth-child(2) {
+  color: var(--light);
+}
+[data-look=A] .line:nth-child(2) .rank, [data-look=A] .line:nth-child(2) .gun {
+  color: inherit;
+}
+
+[data-look=B] #arena section {
+  width: 80%;
+  border: 1px solid #ca473e;
+  border-block-width: 0.27em;
+}
+[data-look=B] #arena .mast {
+  background-position: 50% 54%;
+  padding-block: 1.8em;
+}
+[data-look=B] #arena #roster {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2em;
+}
+[data-look=B] #arena .group {
+  --side: #ff8379;
+}
+[data-look=B] #arena .group + .group {
+  --side: #9dc9ff;
+}
+[data-look=B] #arena .line {
+  grid-template-columns: 1fr 2.9em 2.9em 3.6em;
+  padding-block: 0.85em;
+}
+[data-look=B] #arena .labelsRow {
+  border-bottom: 2px solid var(--side);
+}
+[data-look=B] #arena .labelsRow span:first-child {
+  color: var(--side);
+}
+[data-look=B] #arena .self {
+  --light: var(--side);
+}
+[data-look=B] #arena #recap {
+  background: linear-gradient(110deg, rgba(91, 17, 23, 0.1019607843), rgba(167, 34, 34, 0.231372549) 50%, rgba(91, 17, 23, 0.1019607843));
+}
+
+[data-look=C] #arena section {
+  width: 67%;
+  border: 2px solid var(--light);
+  box-shadow: 0.33em 0.33em #c447ac, 0 1.5em 5em rgba(0, 0, 0, 0.7333333333);
+}
+[data-look=C] #arena .mast {
+  background-position: 50% 49%;
+  border-width: 2px;
+}
+[data-look=C] #arena #leader b {
+  font: bold 1.55em var(--mono);
+  color: #fffac1;
+  text-transform: uppercase;
+}
+[data-look=C] #arena #recap {
+  gap: 0.5em;
+  padding: 0.72em 1em;
+  font-family: var(--mono);
+  background: linear-gradient(#2c1741, #141230);
+}
+[data-look=C] #arena #recap > div {
+  flex: 1;
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45em;
+  border: 1px solid currentColor;
+  color: #ffe081;
+}
+[data-look=C] #arena #recap > div:nth-child(2) {
+  color: var(--light);
+}
+[data-look=C] #arena #recap > div:nth-child(3) {
+  color: #ff92e5;
+}
+[data-look=C] #arena #recap em {
+  font: bold 1.4em var(--mono);
+}
+[data-look=C] #arena #recap b {
+  color: white;
+}
+[data-look=C] #arena .line {
+  grid-template-columns: 3em 1.3fr 0.62fr 1fr 3em 3em 4em;
+  font-family: var(--mono);
+}
+[data-look=C] #arena .line:nth-child(even):not(.self) {
+  background: rgba(189, 144, 255, 0.0392156863);
+}
+[data-look=C] #arena .rank, [data-look=C] #arena .level {
+  color: var(--light);
+}
+
+#arena[data-size="16"] .line {
+  padding-block: 0.23em;
+}
+
+#arena[data-size="32"] .line {
+  padding-block: 0.17em;
+}
+
+@container (aspect-ratio < 1.28) {
+  #preview .load .wordmark {
+    top: 5%;
+    left: 50%;
+    font-size: min(2.4cqw, 1.52cqh);
+  }
+  #preview .load .scene {
+    background-position: center;
+  }
+  #preview #arena section {
+    width: 96%;
+    font-size: clamp(11px, 3cqw, 16px);
+  }
+  #preview #arena .mast {
+    padding: 1.4em 1em;
+  }
+  #preview #arena .wordmark {
+    font-size: 0.58em;
+  }
+  #preview #arena .wordmark small {
+    font-size: 1.1em;
+  }
+  #preview #arena #leader {
+    font-size: 0.84em;
+  }
+  #preview #arena #leader em {
+    display: block;
+  }
+  #preview #arena #recap {
+    gap: 0.62em;
+    font-size: 0.91em;
+    flex-wrap: wrap;
+  }
+  #preview #arena #recap > div {
+    flex-direction: column;
+    gap: 0.24em;
+  }
+  #preview #arena #roster {
+    padding-inline: 0.5em;
+  }
+  #preview #arena .line {
+    grid-template-columns: 2em 1fr 3.2em 2.1em 2.1em 3.3em;
+    padding-inline: 0.3em;
+  }
+  #preview #arena .nick {
+    gap: 0.3em;
+  }
+  #preview #arena .level i, #preview #arena .gun {
+    display: none;
+  }
+  #preview #arena .legend {
+    padding-inline: 0.8em;
+    flex-wrap: wrap;
+  }
+  #preview[data-look=B] #arena #roster {
+    display: block;
+  }
+  #preview[data-look=B] #arena .line {
+    grid-template-columns: 1fr 2.6em 2.6em 3.5em;
+  }
+}
+@container (aspect-ratio >= 1.28) and (width < 950px) {
+  #preview #arena section {
+    width: 92%;
+    font-size: max(10px, 1.33cqw);
+  }
+  #preview #arena .mast {
+    padding-block: 0.62em;
+  }
+  #preview #arena .line {
+    padding-block: 0.32em;
+  }
+  #preview .load {
+    font-size: max(9px, 1.12cqw);
+  }
+}
+@media (max-height: 550px) {
+  #choices a small {
+    display: none;
+  }
+}
+.robot {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: middle;
+  color: #d1d9e3;
+}

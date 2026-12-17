@@ -3,7 +3,6 @@
 // Scoreboard, style B (glass): a centred card with the big team score and the two teams side by side. Shown while
 // Tab is held. Names and pings come from the game's player list, refreshed once a second while it is open.
 import { type CSSProperties, useEffect, useState } from "react";
-import { COUNTRIES } from "@/lib/game/country";
 import type { PlayerInfo, PlayerSource } from "@/lib/game/engine/players";
 import { pingText, type Row, scoreRows } from "@/lib/game/match/scoreboard";
 import type { MatchStore } from "@/lib/game/match/store";
@@ -14,46 +13,9 @@ import { scoreboardHeroes, type Hero, type War3Roster } from "@/lib/game/match/w
 import type { Zombie } from "@/lib/game/match/zombie";
 import { zombieBadge, zombieSummary } from "@/lib/game/match/zombieScores";
 import { RaceFace } from "./War3Hud";
-import { AdminShieldIcon, BombIcon, HiddenFlagIcon, RobotIcon, SkullIcon } from "./icons";
+import { PlayerName, ScoreboardFooter } from "./ScoreboardPlayers";
+import { GunGameBoard } from "./GunGameBoard";
 import css from "./Overlay.module.scss";
-import flags from "./Flags.module.scss";
-
-function PlayerName({ row, showBomb, badge }: { row: Row; showBomb?: boolean; badge?: string }) {
-  const country = row.country && COUNTRIES.get(row.country);
-  return (
-    <span className={css.identity}>
-      {showBomb !== undefined && (
-        <span className={css.mark}>
-          {row.dead ? (
-            <SkullIcon />
-          ) : showBomb && row.bomb ? (
-            <span className={css.bomb}>
-              <BombIcon />
-            </span>
-          ) : null}
-        </span>
-      )}
-      {row.bot ? (
-        <span className={css.botIcon} role="img" aria-label="Bot">
-          <RobotIcon />
-        </span>
-      ) : country ? (
-        <span className={flags.flag} data-country={row.country} role="img" aria-label={country} title={country} />
-      ) : (
-        <span className={css.hiddenFlag} role="img" aria-label="No country flag" title="No country flag">
-          <HiddenFlagIcon />
-        </span>
-      )}
-      <bdi className={css.playerName}>{row.name}</bdi>
-      {badge && <small className={css.roleBadge}>{badge}</small>}
-      {row.admin && (
-        <span className={css.adminShield} role="img" aria-label="Admin">
-          <AdminShieldIcon />
-        </span>
-      )}
-    </span>
-  );
-}
 
 function HeroName({
   row,
@@ -163,8 +125,14 @@ export function Scoreboard({
     return () => clearInterval(tick);
   }, [players]);
   const zombie = useMatch(store, (s) => s.zombie);
+  const gunGame = useMatch(store, (s) => s.gunGame);
   const summary = zombie && zombieSummary(zombie);
   const rows = scoreRows(info, state, badges, summary?.beforeInfection);
+  if (gunGame && !zombie) {
+    return (
+      <GunGameBoard store={store} game={gunGame} rows={rows} serverName={serverName} map={map} pictures={portraits} />
+    );
+  }
   const heroes = zombie ? null : scoreboardHeroes(roster, own, info.find((p) => p.me)?.index);
   // Only the bomb carrier's own team may know who carries it.
   const myTeam = rows.T.some((r) => r.me) ? "T" : rows.CT.some((r) => r.me) ? "CT" : null;
@@ -234,24 +202,7 @@ export function Scoreboard({
         />
         <TeamTable rows={rows.CT} team="CT" zombie={zombie} showBomb={false} heroes={heroes} portraits={portraits} />
       </div>
-      <div className={css.spectators}>
-        {rows.spectators.length > 0 && (
-          <>
-            Spectating{" "}
-            {rows.spectators.map((row) => (
-              <PlayerName key={row.index} row={row} />
-            ))}
-          </>
-        )}
-        <span className={css.legend}>
-          <span className={css.adminShield}>
-            <AdminShieldIcon /> Admin
-          </span>
-          <span className={css.botIcon}>
-            <RobotIcon /> Bot
-          </span>
-        </span>
-      </div>
+      <ScoreboardFooter spectators={rows.spectators} />
     </>
   );
   if (zombie) {
