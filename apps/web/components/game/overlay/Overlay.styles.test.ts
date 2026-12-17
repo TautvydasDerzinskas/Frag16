@@ -39,6 +39,14 @@ describe("in-game overlay styles", () => {
     expect(rule(".table td:first-child")).toMatch(/grid-column: 1\s*\/\s*-1/);
   });
 
+  it("leaves the game visible between War3FT skill rows and fades each row independently", () => {
+    const war3 = atSizeOne(compiled("War3.module.scss"));
+    const picker = war3.match(/\.skillPicker\s*\{([^}]*)\}/)?.[1];
+    expect(picker).toContain("gap: 3px");
+    expect(picker).not.toMatch(/^\s*(?:background|border)[\w-]*:/m);
+    expect(war3).toMatch(/\.skillPicker > button\s*\{[^}]*background-image: linear-gradient\([^;]*transparent\)/);
+  });
+
   it("keeps the money above the game's own ammunition counter", () => {
     // The stock counter keeps the bottom-right corner (hiding it would also stop weapon switching), so ours sits
     // at least its height above the bottom edge.

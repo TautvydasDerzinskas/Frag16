@@ -3,11 +3,15 @@
 // strip (option 3C, RacePicker.tsx). Colours come from the panel's race classes (--race, Overlay.module.scss); every
 // length is the HUD's own pixel (hud() in _kit.scss).
 @use "kit" as *;
+@use "skills";
 
 // How long the cut-in runs: the panel shows a gain this long (XP_SHOW_MS in state.ts).
 $cut-run: 3.2s;
 
 @layer game-overlay {
+  .skillPicker {
+    @include skills.picker;
+  }
   // ---- The panel's face: the portrait, moved so the face sits in the ring's middle (war3Art.ts faceCrop) ----
   .face {
     position: absolute;

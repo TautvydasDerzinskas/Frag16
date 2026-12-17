@@ -134,6 +134,7 @@ export const MOMENTS = {
   levelUp: "War3FT: a level gained",
   xpLost: "War3FT: XP lost for a team kill",
   war3Ultimate: "War3FT: Orc at level 6, ultimate ready",
+  war3Skills: "War3FT: choose a skill mid-round",
   war3Hunter: "War3FT: Shadow Hunter, Serpent Ward on H",
   war3Shop: "War3FT: shop 1 in the buy screen (B 9)",
   war3Shop2: "War3FT: shop 2 on its own (=)",
@@ -659,6 +660,22 @@ function script(moment: Moment): [Message[], Message[]] {
           human,
           { name: "StatusIcon", data: { status: 1, icon: "buyzone" } },
           { name: "StatusText", data: { line: 0, text: "Undead Level: 3   XP: 420/600 Claw and Ring[2]" } },
+        ],
+        [],
+      ];
+    case "war3Skills":
+      return [
+        [
+          ...base,
+          human,
+          { name: "StatusText", data: { line: 0, text: "Human Level: 6   XP: 1840/2250 " } },
+          { name: "Health", data: { health: 64 } },
+          { name: "CurWeapon", data: { active: true, weapon: 28, clip: 23 } },
+          { name: "WeaponList", data: { name: "weapon_ak47", weapon: 28, ammo: 2, slot: 0 } },
+          { name: "AmmoX", data: { ammo: 2, count: 90 } },
+          showMenu(
+            "\\ySelect Skill:\\w\n\n1. Invisibility Level 3\\w\n2. Devotion Aura Level 2\\w\n3. Bash Level 3\\w\n4. Ultimate: Teleport\\w\n\n0. Cancel",
+          ),
         ],
         [],
       ];
