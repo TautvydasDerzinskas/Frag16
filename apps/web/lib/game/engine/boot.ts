@@ -3,10 +3,13 @@
 import type { EngineModuleName } from "@frag16/protocol";
 import type { Net, Xash3D } from "xash3d-fwgs";
 import { disableMicrophone } from "./audio";
+import { backgroundLoop } from "./background";
 import { type Display, forceContext, overridePixelRatio, renewTemporaryIndexStorage, watchDraws } from "./display";
 import { captureRuntime, type EngineRuntime } from "./runtime";
 import { catchPointerLockRefusals } from "./pointerLock";
 import { frameCounter, type FrameCounter } from "./frames";
+import { keepGlState } from "./glState";
+import { loopPace, messagePoster, unclampLoop } from "./loop";
 
 export type Engine = Xash3D;
 export type EngineFS = NonNullable<Xash3D["em"]>["FS"];
@@ -72,12 +75,26 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal, displa
     ]),
   ) as Record<EngineModuleName, string>;
   let runtime: EngineRuntime | undefined;
+  let stopWatching: (() => void) | undefined;
+  const fatal = (message: string) => {
+    stopWatching?.();
+    onFatal(message);
+  };
   const loading = runDependencies();
   const frames = frameCounter();
+  let post: ReturnType<typeof messagePoster> | undefined;
+  const pace = loopPace(
+    (task) => (post ??= messagePoster())(task),
+    (task, ms) => window.setTimeout(task, ms),
+  );
   catchPointerLockRefusals(canvas);
   forceContext(canvas, display?.antialias);
+  keepGlState(canvas);
   renewTemporaryIndexStorage(canvas);
-  watchDraws(canvas, frames.drew);
+  watchDraws(canvas, () => {
+    frames.drew();
+    pace.drew();
+  });
   const engine = new Xash3D({
     canvas,
     arguments: ["-windowed", "-game", "cstrike", "-dev", "1"],
@@ -102,11 +119,14 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal, displa
     module: {
       print: onLine,
       printErr: onLine,
-      onAbort: (what: unknown) => onFatal(`The game engine stopped: ${describe(what)}`),
-      onExit: (code: number) => onFatal(`The game engine exited (code ${code}).`),
+      onAbort: (what: unknown) => fatal(`The game engine stopped: ${describe(what)}`),
+      onExit: (code: number) => fatal(`The game engine exited (code ${code}).`),
       monitorRunDependencies: loading.monitor,
       // Called after each tick of the engine's main loop; the FPS counter counts the ticks it drew in.
-      postMainLoop: () => frames.tick(performance.now()),
+      postMainLoop: () => {
+        frames.tick(performance.now());
+        pace.ticked();
+      },
       // Emscripten lets the page instantiate the engine itself. We do, from the bytes we hold, to keep its memory,
       // function table and exports for the in-game screens.
       instantiateWasm: (
@@ -114,10 +134,15 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal, displa
         done: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void,
       ) => {
         disableMicrophone(imports);
+        // Wrap the foreground timing first so restoring the tab also restores Unlimited's scheduler.
+        unclampLoop(imports, pace.schedule);
+        let sdl: WebAssembly.Exports | undefined;
+        stopWatching = backgroundLoop(imports, canvas.ownerDocument, () => sdl);
         if (display?.pixelRatio && !overridePixelRatio(imports, display.pixelRatio))
           console.warn("[game] The engine draws at the screen's resolution: its pixel ratio import wasn't found.");
         WebAssembly.instantiate(modules.xash as Uint8Array<ArrayBuffer>, imports).then(
           ({ instance, module }) => {
+            sdl = instance.exports;
             try {
               runtime = captureRuntime(instance, imports);
             } catch (error) {

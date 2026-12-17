@@ -18,7 +18,7 @@ export const SENSITIVITY: Range = { min: 0.5, max: 10, step: 0.1, start: 3 };
 
 /**
  * "screen" draws a frame at each refresh of the screen (`gl_vsync 1`: Emscripten's main loop runs on
- * `requestAnimationFrame`). "unlimited" draws as fast as the computer can (`gl_vsync 0`, the loop on `setTimeout`),
+ * `requestAnimationFrame`). "unlimited" draws as fast as the computer can (`gl_vsync 0`, see engine/loop.ts),
  * up to the engine's 200 a second for online play: newer frames reach the screen, but they come unevenly and the
  * computer runs hotter.
  */

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { mapCommands, VBO_MAPS } from "./mapSettings";
 
 describe("what a map needs from the engine's settings", () => {
-  it("draws de_dust2_extra's world from vertex buffers", () => {
-    expect(mapCommands("de_dust2_extra")).toEqual(["gl_vbo 1"]);
+  it.each(["de_dust2_extra", "csgo_mirage", "de_aztec_go", "de_overpass"])("draws %s from vertex buffers", (map) => {
+    expect(mapCommands(map)).toEqual(["gl_vbo 1"]);
   });
 
   it("turns them back off for any other map, so the one before doesn't carry over", () => {

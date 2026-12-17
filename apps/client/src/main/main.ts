@@ -11,12 +11,15 @@ import {
   type IpcMainInvokeEvent,
   ipcMain,
   net,
+  powerSaveBlocker,
   protocol,
   shell,
 } from "electron";
 import { GITHUB_RELEASES } from "@frag16/protocol/githubReleases";
 import { hasGameData } from "../../../server/src/main/game-folder.ts";
 import { type Answer, EVENTS, INVOKE, SEND } from "../shared/api";
+import { screenAwake } from "./awake";
+import { CHROMIUM_SWITCHES } from "./chromium";
 import { createGameFiles, type GameFilesStatus, steamGameFolders } from "./game-files";
 import { createClientHost } from "./host";
 import { formatAddress, linkInArgs, parseAddress, parseLink, SCHEME } from "./link";
@@ -34,10 +37,7 @@ protocol.registerSchemesAsPrivileged([
     privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true },
   },
 ]);
-// The game keeps its pace while the window is behind another one: Chromium would slow its timers and frames.
-app.commandLine.appendSwitch("disable-renderer-backgrounding");
-app.commandLine.appendSwitch("disable-background-timer-throttling");
-app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
+for (const name of CHROMIUM_SWITCHES) app.commandLine.appendSwitch(name);
 
 const dist = import.meta.dirname;
 const paths = clientPaths(app.getPath("userData"));
@@ -70,6 +70,7 @@ const host = createClientHost({
   list: createServerList({ fetch: (url, init) => net.fetch(url, init) }),
   fetch: fetchOut,
 });
+const awake = screenAwake(powerSaveBlocker);
 const links = createLinks({
   datagram: (id, datagram) => send(EVENTS.datagram, id, datagram),
   closed: (id, reason) => send(EVENTS.closed, id, reason),
@@ -224,11 +225,15 @@ async function openWindow(): Promise<void> {
   contents.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
     if (isMainFrame && !isSameDocument) links.closeAll();
   });
-  contents.on("render-process-gone", () => links.closeAll());
+  contents.on("render-process-gone", () => {
+    links.closeAll();
+    awake.release();
+  });
   // The game page plays full screen, and stays so: the player leaves it through the game's menu, back to the launcher,
   // which has its window back. The window is full screen rather than the page, so Esc is always the game's (it opens
   // the game's menu) and holding it leaves nothing.
   contents.on("did-navigate", (_event, url) => {
+    awake.showing(url);
     win?.setFullScreen(isGamePage(url));
     // Back in the launcher: a version check that came due during the match runs now.
     if (!isGamePage(url)) updates.whenDue();
@@ -244,6 +249,7 @@ async function openWindow(): Promise<void> {
   );
   win.on("closed", () => {
     links.closeAll();
+    awake.release();
     win = undefined;
   });
   await win.loadURL(`${APP_ORIGIN}/index.html`);

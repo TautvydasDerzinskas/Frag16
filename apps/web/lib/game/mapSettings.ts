@@ -5,14 +5,13 @@
 /**
  * Maps whose world the engine draws from vertex buffers (`gl_vbo 1`): one draw per texture and lightmap page in view,
  * where the browser's renderer otherwise makes two draws for every surface (docs/game-client.md, Frame rate). That
- * pays off only on a map whose visibility data leaves thousands of surfaces in view at once, such as one built inside a
- * single big sky box: de_dust2_extra keeps about 7,500 in view (de_dust2 590), and ran at 44 frames a second without
- * and 156 with. Elsewhere it costs: de_dust2 ran 10–20% slower with it, and with it the renderer leaves out bullet
- * holes on walls (it draws them straight from the engine's memory, which its WebGL build skips).
+ * pays off on maps with expensive views. On de_overpass the intro camera barely gained, but turning at spawn went
+ * from 80–99 to 146 frames a second. On de_dust2 it ran 10–20% slower. The WebGL build also skips bullet holes
+ * on walls when drawing from vertex buffers.
  *
  * To add a map, write its name here in lower case, once its frame rate with and without shows it gains.
  */
-export const VBO_MAPS: readonly string[] = ["de_dust2_extra"];
+export const VBO_MAPS: readonly string[] = ["csgo_mirage", "de_aztec_go", "de_dust2_extra", "de_overpass"];
 
 /** The console commands that set the engine up for `map`. Each map sets them all, so it undoes the map before. */
 export function mapCommands(map: string): string[] {
