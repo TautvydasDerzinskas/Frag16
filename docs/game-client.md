@@ -151,6 +151,9 @@ has how it's built and run.
   preload and the main process as a copy of its own bytes: the engine's is a view into its whole memory, and the
   context bridge and Electron's IPC copy a view's entire buffer. Sending the view held a match to 4 to 6 frames a second
   on an M1 MacBook Air; the copy, 145 to 159 (2026-12-14).
+- **GPU and screen.** The desktop client asks Chromium to prefer the faster GPU on machines with two
+  (`force_high_performance_gpu`, `src/main/chromium.ts`). Electron's `powerSaveBlocker` keeps the display awake
+  while the game page is open (`src/main/awake.ts`), including when the player is watching a round.
 - **Content:** the same protocol as the play page, answered by the main process under `app://frag16/content/<server>/`
   from this computer: Valve's game data, then Frag16's map pack, then the server's own files above both, as that
   server's engine reads them (`src/main/content.ts`). Two more paths make it the join's store: `hashes.json` and
@@ -589,12 +592,23 @@ any server, because they read what the server already sends every client:
 
 What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl`) and the browser:
 
-- **The main loop follows the screen, unless the player picks Unlimited** (`setup/picture.ts`). With the screen,
+- **The frame rate follows the player's setting** (`setup/picture.ts`). With Screen,
   every join sets `gl_vsync 1`, so SDL runs Emscripten's main loop on `requestAnimationFrame` and the engine ignores
   `fps_max` (`Host_CalcFPS`): every tick draws, and a rate under the screen's means frames take longer than a refresh.
-  Unlimited sets `gl_vsync 0`: the loop runs on `setTimeout`, out of step with the screen, up to the engine's 200
-  frames a second online (`fps_max 0`). Its `sleeptime 0` makes a tick that comes too soon draw nothing at once: with
-  the default 1, the engine sleeps in it, and Emscripten's `nanosleep` spins on the page's thread.
+  Unlimited, the default, sets `gl_vsync 0` and `fps_max 0` for up to 200 frames a second online. Chained browser
+  timers add about 4 ms between ticks, so `engine/loop.ts` uses Emscripten's immediate mode with a MessageChannel.
+  A tick that drew posts the next one immediately. If it was too early to draw, `sleeptime 0` lets the engine
+  return and the page waits 1 ms before trying again, keeping the main thread free.
+- **Hidden tabs** (`engine/background.ts`). [SDL's web driver](https://github.com/libsdl-org/SDL/blob/SDL2/src/video/emscripten/SDL_emscriptenevents.c)
+  sends HIDDEN when switching tabs. Xash skips rendering on MINIMIZED. Send that event and run the same loop
+  at up to ten ticks per second so the client can exchange packets without drawing. On return, send RESTORED
+  and restore the requested frame rate. A browser can still suspend the page entirely and the server can time out.
+- **WebGL state cache** (`engine/glState.ts`). The renderer cycles through 4,096 vertex array objects. The page
+  tracks each one's attributes and index buffer, skips repeated attribute setup and delays binding until a call
+  needs it. It also reuses storage for small vertex uploads when at least four frames have passed since the last
+  upload. Reusing it sooner can make Metal wait for the GPU. In three alternating timedemo runs on an M1 MacBook
+  Air at 1080p (desktop client, 2026-12-14), Zombie Plague on zm_dust2 went from 139 to 162 frames per second
+  (156 without storage reuse). With `gl_vbo 0`, de_dust2_extra was GPU-bound and went from 34.6 to 35.3.
 - **No pass over the finished frame.** Colours (richer, filmic) and sharpness would need one: the engine has no
   setting for either. Drawing each frame through a small shader of ours (copy the canvas into a texture, draw it back
   with colours and sharpening) took the fight below at native resolution on a Retina screen with Best from 98–104 to
@@ -630,7 +644,7 @@ What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl
   screen, multisampling took a fight from 116 to 80 frames a second (its slowest 1% from 20 to 29 ms), so Best leaves
   it off; the effects switches cost 3% or less. `gl_vbo 1` cut the calls to about a seventh but was slower: see the
   next point.
-- **Vertex buffers only for maps that leave thousands of surfaces in view** (`mapSettings.ts`, measured 2026-12-14 on
+- **Vertex buffers on selected maps** (`mapSettings.ts`, measured 2026-12-14 on
   an M1 MacBook Air, Chrome, at 1280 × 800). de_dust2_extra is built inside one big sky box, so its visibility data
   leaves about 7,500 of its 11,081 world surfaces in view from the average place (de_dust2 590 of 5,130; the pack's
   other maps 400–1,200, csgo_mirage the most at 2,100). The renderer draws each surface twice, its texture and then
@@ -643,9 +657,21 @@ What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl
   it before connecting, and `engine/mapLoads.ts` sees the engine open each map's BSP as it loads it, so a map change
   sets it for the next map (the engine also opens every map it holds to list them, which the session ignores in the
   match). Changed in the console, it takes effect at the next frame with the same brightness (`gl_overbright` is 0
-  here), so to add a map: compare its frame rate with `gl_vbo 0` and `gl_vbo 1`, and add its name if it gains.
+  here). Compare both settings from the player's view as well as the intro cameras.
+- **More map tests** (2026-12-17–18, Chrome on Apple M1, Recommended, Unlimited). Two samples per setting,
+  alternating off, on, on, off with time for the buffers to build. With the original timer and 1280 × 800
+  intro cameras, csgo_mirage went from 107–109 to 151–154 FPS and de_aztec_go from 54–69 to 137–150.
+  On de_overpass the intro results overlapped. Turning at CT spawn at 1920 × 1080 went from 80–99 to 146 FPS,
+  and the 99th percentile frame time fell from 24–25 to 11 ms. With vertex buffers and the new timer scheduling,
+  that turn reached 167–168 FPS and 7.5–7.6 ms. These are short local samples without bots.
+- **Spawn turns with the WebGL cache and new timer together** (1080p, same off/on sequence, four seconds per
+  turn). On de_overpass, vertex buffers raised the frame rate from 75–79 to 169 FPS and cut the 99th percentile
+  frame time from 29.6–30.2 to 7.5 ms. On csgo_mirage the change was 99–103 to 142–145 FPS. On de_aztec_go
+  the ranges overlapped (160–168 and 165–166 FPS), so the benefit there depends on the view. The last two
+  maps shared the machine with a type check.
 - **Developer mode stays on** (`-dev 1`): the loading screen waits for lines only that mode prints
-  (`client connected at`, `SKY:`), at every map change too.
+  (`client connected at`, `SKY:`), at every map change too. `scr_drawversion 0` hides the build printed in the
+  bottom corner on focus and restore.
 
 ## Learned the hard way (2026-12-12)
 
@@ -719,6 +745,23 @@ de_dust2, rendered it, and reached the team menu, 2.7 s after connecting.
 - Give each Zombie Plague zombie class, the nemesis and the survivor its own original player model,
   so they look distinct in play and in the shop and banner portraits. Today every zombie and the
   nemesis wear `zombie_source`, and the survivor wears stock `sas`/`leet`.
+
+## Browser engine options (2026-12-18)
+
+The browser already runs the WebAssembly port from `webxash3d-fwgs`. Emscripten compiles the engine to
+WebAssembly and supplies browser APIs at runtime. The [restored source mirror](https://github.com/x8BitRain/webxash3d-fwgs)
+has tags for [our engine](https://github.com/x8BitRain/webxash3d-fwgs/tree/xash3d-fwgs%401.2.1)
+and [our client](https://github.com/x8BitRain/webxash3d-fwgs/tree/cs16-client%400.1.2).
+The [newer engine recipe](https://github.com/x8BitRain/webxash3d-fwgs/blob/d05890150456f14e09eb41db06e52b117b8ee267/packages/xash3d-fwgs/Dockerfile)
+uses Emscripten 6.0.0 on ARM64. Its [CS client recipe](https://github.com/x8BitRain/webxash3d-fwgs/blob/d05890150456f14e09eb41db06e52b117b8ee267/packages/cs16-client/Dockerfile)
+still uses 4.0.17. The engine still contains [the GL2 shim](https://github.com/x8BitRain/xash3d-fwgs/tree/592e3e60d/ref/gl/gl2_shim).
+Changing compilers alone has no demonstrated effect on the cost of drawing the world.
+
+Keep the pinned build while evaluating a reproducible build of the engine, renderer, menu and CS libraries
+with one SDK. Check deferred startup, library filenames, the SDL microphone hook, the loop imports, HUD
+symbols and WebTransport on a real join and map change. Then compare the same camera turns and recorded
+fights on the same hardware, including the slowest 1% of frames and wall decals. If the renderer is still
+the bottleneck, profile its WebGL uploads and draw calls before considering a new rendering backend.
 
 ## Risks
 
