@@ -30,7 +30,7 @@
 
   .banner {
     --title-width: 55%;
-    --subtitle-size: max(0.88em, 9px);
+    --subtitle-size: max(0.88em, #{hud(9)});
     display: flex;
     align-items: center;
     justify-content: space-between;
