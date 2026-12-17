@@ -25,8 +25,11 @@ describe("round end", () => {
       expect(roundResult(other), other).toBeNull();
   });
 
-  it("reads StatsX's round-end block: the awards, the teams and the totals", () => {
-    expect(parseRoundStats(BLOCK)).toEqual({
+  it.each([
+    ["StatsX", BLOCK],
+    ["the engine's HUD text", BLOCK.replaceAll("%", ".")],
+  ])("reads both awards, team numbers and totals from %s", (_, block) => {
+    expect(parseRoundStats(block)).toEqual({
       best: { name: "Big Ghost", kills: 3, headshots: 2 },
       damage: { name: "Moss", hits: 5, damage: 312 },
       teams: {

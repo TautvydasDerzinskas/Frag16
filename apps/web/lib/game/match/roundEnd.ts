@@ -50,10 +50,12 @@ export type RoundStats = {
   total: { kills: number; headshots: number; hits: number; shots: number } | null;
 };
 
-const PERCENT = "([\\d.]+)% eff\\. \\/ ([\\d.]+)% acc\\.";
-const BEST = new RegExp(`^Best score: (.+)\\n(\\d+) kill\\(s\\) \\/ (\\d+) hs -- ${PERCENT}$`, "m");
-const DAMAGE = new RegExp(`^Most damage done by: (.+)\\n(\\d+) hit\\(s\\) \\/ (\\d+) dmg -- ${PERCENT}$`, "m");
-const TEAMS = new RegExp(`^TERRORIST (\\d+) \\/ ${PERCENT}\\nCT (\\d+) \\/ ${PERCENT}$`, "m");
+// Xash can replace each percent sign in HUD text with a dot ("62.00. eff."). Keep the suffix out of the number.
+const PERCENT = "(\\d+(?:\\.\\d+)?)[%.]";
+const RATES = `${PERCENT} eff\\. / ${PERCENT} acc\\.`;
+const BEST = new RegExp(`^Best score: (.+)\\n(\\d+) kill\\(s\\) / (\\d+) hs -- ${RATES}$`, "m");
+const DAMAGE = new RegExp(`^Most damage done by: (.+)\\n(\\d+) hit\\(s\\) / (\\d+) dmg -- ${RATES}$`, "m");
+const TEAMS = new RegExp(`^TERRORIST (\\d+) / ${RATES}\\nCT (\\d+) / ${RATES}$`, "m");
 const TOTAL = /^Total: (\d+) kill\(s\) \/ (\d+) hs -- (\d+) Hits \/ (\d+) shot\(s\)$/m;
 
 const team = (score: string, efficiency: string, accuracy: string): TeamNumbers => ({
