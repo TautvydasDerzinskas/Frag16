@@ -269,3 +269,63 @@
     }
   }
 }
+
+// Dead Heat. Centre the mark in the space between the two profiles.
+.illustrated[data-mode="csdm"] {
+  --ink: #151518;
+  --glow: #ffe2af;
+  --fill: #ff5339;
+
+  .scene {
+    background:
+      linear-gradient(0deg, var(--ink) 4%, #111115c9 20%, transparent 42%),
+      radial-gradient(ellipse 32% 22% at 50% 74%, #0b0908a6, transparent),
+      var(--scene) center 32% / cover;
+  }
+  .deadHeat {
+    position: absolute;
+    inset: 34% auto auto 50%;
+    transform: translate(-50%, -50%);
+    font-size: min(1vw, 1.8vh);
+    padding-inline: 0.6em;
+  }
+  .destination {
+    justify-content: center;
+    text-align: center;
+  }
+  .description strong::before {
+    content: none;
+  }
+  .description b {
+    font-family: Verdana, sans-serif;
+    font-weight: 900;
+  }
+  .segs :global(.bar) i {
+    box-shadow: none;
+  }
+
+  @media (max-aspect-ratio: 5/4) {
+    &::before {
+      content: none;
+    }
+    .scene {
+      inset: 34% 0 auto;
+      height: min(63vw, 60vh);
+      transform: translateY(-43%);
+      background: var(--scene) center / cover;
+    }
+    .deadHeat {
+      top: 30%;
+      font-size: 1.14vw;
+    }
+  }
+  @media (max-height: 480px) and (min-aspect-ratio: 5/4) {
+    gap: 3vh;
+    .deadHeat {
+      top: 28%;
+    }
+    .description b {
+      font-size: 6vh;
+    }
+  }
+}

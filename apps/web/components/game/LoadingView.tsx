@@ -9,6 +9,7 @@ import { loadingArt } from "@/lib/game/loadingArt";
 import { megabytes, progressPercent, type Stage, stages, stageWeights } from "@/lib/game/content/plan";
 import type { JoinStatus } from "@/lib/game/session";
 import type { GameServerInfo } from "./GameScreen";
+import { CsdmTitle } from "./CsdmTitle";
 import { GunGameTitle } from "./GunGameTitle";
 import css from "./GameScreen.module.scss";
 import { backdropOf, markShown, wasShown } from "./mapArt";
@@ -113,11 +114,15 @@ export function LoadingView({ server, status, name, map, leave, pictures }: Prop
             <div className={css.switchback}>
               <GunGameTitle>Race to the knife</GunGameTitle>
             </div>
+          ) : art.mode === "csdm" ? (
+            <div className={css.deadHeat}>
+              <CsdmTitle />
+            </div>
           ) : (
             <div className={css.crest} role="img" aria-label={art.name} />
           )}
           <div className={css.destination}>
-            {map && backdropOf(map, pictures) && (
+            {art.mode !== "csdm" && map && backdropOf(map, pictures) && (
               <div className={css.tile}>
                 <MapArt key={map} map={map} pictures={pictures} />
               </div>
