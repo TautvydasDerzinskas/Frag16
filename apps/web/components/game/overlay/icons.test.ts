@@ -33,3 +33,16 @@ it("shows the field pouch while the player has a defusal kit", () => {
   expect(show("defuser", 1)).toContain(css.defuserIcon);
   expect(show("defuser", 0)).not.toContain(css.defuserIcon);
 });
+
+it("shows the live inventory above the ammo counter only while playing", () => {
+  const store = new MatchStore();
+  const draw = () => renderToStaticMarkup(createElement(Hud, { store, me: 1, players: undefined, command: () => {} }));
+  store.update((s) => ({ ...s, weaponBits: (1 << 29) | (1 << 17) }));
+  expect(draw()).not.toContain('aria-label="Inventory"');
+  store.dispatch({ name: "TeamInfo", data: { player: 1, team: "T" } });
+  store.dispatch({ name: "CurWeapon", data: { active: true, weapon: 29, clip: -1 } });
+  expect(draw()).toContain('aria-label="3 · Knife" aria-current="true"');
+  expect(draw()).toContain('data-icon="glock18"');
+  store.dispatch({ name: "Health", data: { health: 0 } });
+  expect(draw()).not.toContain('aria-label="Inventory"');
+});

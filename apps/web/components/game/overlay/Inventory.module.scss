@@ -1,0 +1,125 @@
+@use "kit" as *;
+
+@layer game-overlay {
+  .inventory {
+    position: absolute;
+    inset-inline-end: hud(22);
+    inset-block-end: calc($wallet-end + hud(34));
+    display: grid;
+    justify-items: end;
+    gap: min(hud(8), 1.1cqh);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: white;
+    text-shadow: none;
+    filter: drop-shadow(0 hud(1) hud(1) rgb(0 0 0 / 90%));
+
+    &[data-level-card] {
+      inset-block-end: calc($wallet-end + hud(157));
+    }
+  }
+
+  .slot {
+    display: grid;
+    grid-template-columns: auto hud(10);
+    column-gap: hud(8);
+    align-items: end;
+    font:
+      bold hud(13) / 1 Verdana,
+      sans-serif;
+    opacity: 0.5;
+
+    &[aria-current] {
+      opacity: 1;
+    }
+
+    &[data-icon="grenade"] .item {
+      color: #ff755a;
+    }
+
+    &[data-icon="smokegrenade"] .item {
+      color: #b4e56a;
+    }
+
+    b {
+      grid-column: 2;
+      grid-row: 1;
+      text-align: end;
+    }
+  }
+
+  .item,
+  .outgoing {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: hud(7);
+
+    > svg {
+      inline-size: auto;
+      block-size: min(hud(29), 4.3cqh);
+
+      // Keep the outline close to a pixel even in a short landscape window.
+      @container (max-height: 480px) {
+        stroke-width: 2.25;
+      }
+    }
+  }
+
+  .reserve {
+    display: flex;
+    align-items: center;
+    gap: hud(2);
+    font-size: hud(10);
+    font-variant-numeric: tabular-nums;
+    opacity: 0.84;
+
+    svg {
+      inline-size: hud(9);
+      block-size: hud(10);
+    }
+  }
+
+  .outgoing {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .slot {
+      animation: pickup 220ms ease-out;
+      transition: opacity 140ms ease-out;
+    }
+
+    .outgoing {
+      display: flex;
+      animation: holster 130ms ease-in forwards;
+
+      + .item {
+        animation: draw 190ms 75ms ease-out backwards;
+      }
+    }
+
+    @keyframes pickup {
+      from {
+        opacity: 0;
+        transform: translateX(hud(12));
+      }
+    }
+
+    @keyframes holster {
+      to {
+        opacity: 0;
+        transform: translateY(hud(7));
+      }
+    }
+
+    @keyframes draw {
+      from {
+        opacity: 0;
+        transform: translateY(hud(-7));
+      }
+    }
+  }
+}

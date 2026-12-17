@@ -107,13 +107,17 @@ export function hookUserMessages(
     originals.set(entry.name, original);
     const listener = listeners[entry.name];
     if (!listener) continue;
+    // The client shares one no-op handler between ItemStatus, Spectator and several other messages.
+    // Only shared slots need the extra name check.
+    const shared = entries.some((other) => other !== entry && other.func === entry.func);
     rt.table.set(
       entry.func,
       asWasmHandler((name, size, data) => {
         let pass = true;
         try {
           // A view, not a copy: a listener may change the bytes before the game reads them.
-          pass = listener(new Uint8Array(rt.memory.buffer, data, size)) !== false;
+          if (!shared || readCString(heap(rt), name, NAME_SIZE) === entry.name)
+            pass = listener(new Uint8Array(rt.memory.buffer, data, size)) !== false;
         } catch (error) {
           onError(error);
         }
