@@ -104,6 +104,8 @@ export function joinCommands({
     // warnings over the game as notify lines. This hides them; the log still gets them. (Its debug lines at the top
     // right, such as "delta frame is too old", aren't notify lines and still show in developer mode.)
     "con_notifytime 0",
+    // Xash briefly draws its build in the bottom corner on focus and restore, even with notify lines off.
+    "scr_drawversion 0",
     // Xash starts sliding its loading console away just as we uncover the game. Give it enough speed to clear
     // the whole screen in one frame, even at high refresh rates. Zero leaves the console open.
     "scr_conspeed 10000000",

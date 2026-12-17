@@ -30,6 +30,10 @@ describe("join commands", () => {
     expect(commands.slice(0, -1)).toContain("scr_conspeed 10000000");
   });
 
+  it("hides the engine build in the bottom corner on join and focus changes", () => {
+    expect(joinCommands(at).slice(0, -1)).toContain("scr_drawversion 0");
+  });
+
   it("gives up on a server's HTTP downloads within seconds, so the server sends a missing file itself", () => {
     const commands = joinCommands(at);
     const timeout = commands.indexOf(`http_timeout ${HTTP_TIMEOUT}`);
