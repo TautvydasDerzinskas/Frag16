@@ -77,6 +77,14 @@ The plugin keeps three files in `data/`: `frag16_admins.ini` (admins, invite cod
 
 Frag16 Server's own plugin (`plugins/ping_kicker.sma`). It does the job of [High Ping Kicker + ColorChat](https://amxx.pl/topic/46067-high-ping-kicker-colorchat/) on amxx.pl, a change to the long-standing High Ping Kicker that adds coloured chat. That plugin sets its limits at compile time (95 ms, a check every 6 seconds, 3 checks) and needs a separate `colorchat.inc`. This one reads its limits from cvars (`frag16_maxping`, `frag16_ping_checks`, `frag16_ping_interval`), colours its chat with the core's `client_print_color`, and kicks with the limit as the reason. Like the updated High Ping Kicker on AlliedModders ("HighPingKicker OLO Based/Updated"), it can limit packet loss too, with `frag16_maxloss`, which is 0 (no limit) unless the host sets it. Messages say "percent" rather than `%`, so no client can take it for a format code. Pings and packet loss come from `get_user_ping`; the time since joining comes from `get_user_time(id, 1)`, which starts again at each map change. `ping_kicker.inc` holds the rules as pure functions, with the defaults the cvars start at. Frag16 Server sets `frag16_maxping` in `amxx.cfg` from the plugin's **Ping limit** setting. `check_ping_kicker` tests them, along with the plugin's load and its cvars. The plugin is optional, so the runtime checks choose it.
 
+## GunGame
+
+`plugins/frag16_gungame.sma` sends the player's level card, leader and winner to web clients in
+`StatusValue` slots 45–53. Each spawn refreshes the whole card in case the client missed the first
+update during team selection. Slot 104 plus the player number carries the public standings for TAB.
+Its three five-bit fields are level, weapon ID and zero-based place, from high to low. Zero clears
+the entry. The HUD and TAB both exclude spectators and break ties by who reached the level first.
+
 ## Zombie Plague 5.0.8
 
 Zombie Plague by MeRcyLeZZ and the ZP Dev Team ([plugin thread](https://forums.alliedmods.net/showthread.php?p=636755)). Every script keeps its GPL notice. The build downloads the 5.0.8 release and its media pack from the [AMXX.pl mirror](https://amxx.pl/topic/91656-zombie-mod-plague-50/). The mirror has no publisher signature, so `zombie.py` pins both archives by SHA-256. The build compiles all 76 scripts from source after applying `zp508.patch`; the release's compiled plugins are never used. The bundle's `zombie_plague` folder holds the plugins, the ammo packs edition's plugin list (as `plugins-zombie_plague.ini`, which Frag16 Server installs without the game modes its **Modes** setting leaves out), the configuration files, the CSDM spawn points, both language files and the media pack: one player model, five weapon models, 39 sounds and a sprite. Everything else ZP precaches is stock Half-Life or Counter-Strike data. The patched scripts are in `source/native-sources.tar.gz`.

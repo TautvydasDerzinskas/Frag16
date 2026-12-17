@@ -15,6 +15,7 @@ import { EMPTY_RADAR, type Radar, withBlast, withBomb, withMark, withoutMark } f
 import { FREEZE_MAX_MS } from "./radarTv";
 import { applySlot, isInfection, isZombieSlot, type Zombie } from "./zombie";
 import { applyGunGameSlot, type GunGame, isGunGameSlot } from "./gungame";
+import { applyGunGameScore, isGunGameScore, type GunGameRoster } from "./gungameScores";
 import { applyCsdmSlot, type Csdm, isCsdmSlot } from "./csdm";
 import { type ProgressBar, withBarTime } from "./keypad";
 
@@ -87,6 +88,8 @@ export type MatchState = {
   adminBadges: number;
   /** Our level, the leader and the winner, from Frag16 Server's GunGame (see gungame.ts); null on other servers. */
   gunGame: GunGame | null;
+  /** Public standings, separate so a rival changing level doesn't redraw our card. */
+  gunGameRoster: GunGameRoster;
   /** Our spawns, protection and the wait to come back, from Frag16 Server's CSDM (see csdm.ts); null on other servers. */
   csdm: Csdm | null;
   /** The latest deaths and infections, oldest first, for the kill feed. */
@@ -172,6 +175,7 @@ export const initialState = (): MatchState => ({
   admin: null,
   adminBadges: 0,
   gunGame: null,
+  gunGameRoster: {},
   csdm: null,
   kills: [],
   spectator: { mode: 0, target: 0, health: {}, war3: {} },
@@ -432,6 +436,10 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       if (isAdminSlot(index)) {
         const admin = applyAdminSlot(state.admin, value);
         return admin === state.admin ? state : { ...state, admin };
+      }
+      if (isGunGameScore(index)) {
+        const gunGameRoster = applyGunGameScore(state.gunGameRoster, index, value);
+        return gunGameRoster === state.gunGameRoster ? state : { ...state, gunGameRoster };
       }
       if (isGunGameSlot(index)) {
         const gunGame = applyGunGameSlot(state.gunGame, index, value, now);

@@ -45,6 +45,7 @@ import { isVoteKickSlot } from "./voteKick";
 import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
 import { isZombieSlot } from "./zombie";
 import { keepModeSettings } from "./modeSettings";
+import { isGunGameScore } from "./gungameScores";
 import { isGunGameSlot } from "./gungame";
 import { isCsdmSlot } from "./csdm";
 
@@ -107,6 +108,7 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
       isVoteKickSlot(index) ||
       isAdminSlot(index) ||
       isGunGameSlot(index) ||
+      isGunGameScore(index) ||
       isCsdmSlot(index) ||
       isWar3Score(index)
     );
