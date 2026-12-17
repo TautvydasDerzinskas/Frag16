@@ -82,9 +82,12 @@ const CROWD: PlayerInfo[] = Array.from({ length: 32 }, (_, i) => i + 1)
   });
 /** The game's player list in a moment. */
 export const previewPlayers = (moment: Moment): PlayerInfo[] =>
-  moment === "war3Scoreboard" || moment === "zombieScoreboard" || moment === "gunGameScoreboard"
+  moment === "war3Scoreboard" ||
+  moment === "zombieScoreboard" ||
+  moment === "gunGameScoreboard" ||
+  moment === "csdmScoreboard"
     ? [...PREVIEW_PLAYERS, ...CROWD.slice(0, 4), ...CROWD.slice(-2)]
-    : moment === "fullTeams" || moment === "scoreboard"
+    : moment === "fullTeams" || moment === "scoreboard" || moment === "csdmFreeForAll"
       ? [...PREVIEW_PLAYERS, ...CROWD]
       : PREVIEW_PLAYERS;
 
@@ -170,6 +173,8 @@ export const MOMENTS = {
   gunGameUp: "GunGame: a level gained",
   gunGameKnife: "GunGame: Moss is on the knife",
   gunGameWin: "GunGame: Moss wins the race",
+  csdmScoreboard: "CSDM · Dead Heat scoreboard",
+  csdmFreeForAll: "CSDM · Dead Heat free for all",
   csdm: "CSDM: just spawned, the quick bar",
   csdmLoadout: "CSDM: the loadout screen (B)",
   csdmDead: "CSDM: dead, back in a second",
@@ -537,6 +542,28 @@ function script(moment: Moment): [Message[], Message[]] {
       return [
         [...base, human, ...ADMIN_SCORES, ...gunGame({ level: 16, kills: 1, leaderLevel: LADDER.length })],
         [slot(GUNGAME_SLOTS.winner, 7)],
+      ];
+    case "csdmScoreboard":
+    case "csdmFreeForAll":
+      return [
+        [
+          ...base,
+          slot(CSDM_SLOTS.freeForAll, moment === "csdmFreeForAll" ? 1 : 0),
+          slot(BADGE_SLOT, 1 << 2),
+          ...previewPlayers(moment).flatMap(({ index }, i): Message[] => [
+            team(index, i % 2 ? "CT" : "T"),
+            {
+              name: "ScoreInfo",
+              data: {
+                player: index,
+                frags: [45, 38, 48, 41][i] ?? 40 - i,
+                deaths: 15 + (i % 17),
+                teamId: i % 2 ? 2 : 1,
+              },
+            },
+          ]),
+        ],
+        [],
       ];
     case "csdm":
     case "csdmLoadout":

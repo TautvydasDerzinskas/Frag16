@@ -4,6 +4,7 @@
 // Tab is held. Names and pings come from the game's player list, refreshed once a second while it is open.
 import { type CSSProperties, useEffect, useState } from "react";
 import type { PlayerInfo, PlayerSource } from "@/lib/game/engine/players";
+import { teamKills } from "@/lib/game/match/csdm";
 import { pingText, type Row, scoreRows } from "@/lib/game/match/scoreboard";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
@@ -15,6 +16,7 @@ import { zombieBadge, zombieSummary } from "@/lib/game/match/zombieScores";
 import { RaceFace } from "./War3Hud";
 import { PlayerName, ScoreboardFooter } from "./ScoreboardPlayers";
 import { GunGameBoard } from "./GunGameBoard";
+import { CsdmBoard } from "./CsdmBoard";
 import css from "./Overlay.module.scss";
 
 function HeroName({
@@ -126,11 +128,24 @@ export function Scoreboard({
   }, [players]);
   const zombie = useMatch(store, (s) => s.zombie);
   const gunGame = useMatch(store, (s) => s.gunGame);
+  const csdm = useMatch(store, (s) => s.csdm);
   const summary = zombie && zombieSummary(zombie);
   const rows = scoreRows(info, state, badges, summary?.beforeInfection);
   if (gunGame && !zombie) {
     return (
       <GunGameBoard store={store} game={gunGame} rows={rows} serverName={serverName} map={map} pictures={portraits} />
+    );
+  }
+  if (csdm && !zombie) {
+    return (
+      <CsdmBoard
+        rows={rows}
+        freeForAll={csdm.freeForAll}
+        kills={teamKills(state)}
+        serverName={serverName}
+        map={map}
+        pictures={portraits}
+      />
     );
   }
   const heroes = zombie ? null : scoreboardHeroes(roster, own, info.find((p) => p.me)?.index);

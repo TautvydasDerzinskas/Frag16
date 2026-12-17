@@ -1,0 +1,30 @@
+.title {
+  display: grid;
+  justify-items: center;
+  inline-size: 22em;
+  gap: 0.65em;
+  transform: rotate(-4deg);
+  color: #201b1a;
+  text-shadow: none;
+
+  svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    fill: currentColor;
+  }
+  .loop {
+    inline-size: 25%;
+  }
+  strong {
+    padding: 0.34em 0.6em 0.29em 0.94em;
+    font:
+      bold 1.24em/1 "Courier New",
+      monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.34em;
+    color: #fff1d2;
+    background: #c92f1d;
+    clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
+  }
+}

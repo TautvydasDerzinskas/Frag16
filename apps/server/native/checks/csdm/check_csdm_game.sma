@@ -16,11 +16,13 @@
 #define SLOT_SPAWN 54
 #define SLOT_PROTECT 55
 #define SLOT_RESPAWN 56
+#define SLOT_FREE_FOR_ALL 137
 
 new g_Web
 new g_Other
 // The web player's slots, from SLOT_SPAWN, as last sent.
 new g_Slots[3]
+new g_FreeForAll
 new g_SpawnsBefore
 // After the death: the protection came on, and then went off.
 new bool:g_Dead
@@ -33,6 +35,7 @@ public plugin_init()
 	check_expect("csdm plugins run")
 	check_expect("csdm turns on the game's deathmatch")
 	check_expect("csdm is free for all")
+	check_expect("csdm reports free for all to the scoreboard")
 	check_expect("csdm gives the chosen guns at once")
 	check_expect("csdm tells the web hud the wait to come back")
 	check_expect("csdm brings players back with the same guns")
@@ -73,6 +76,7 @@ public teams()
 public status_value(msg_id, msg_dest, id)
 {
 	new slot = get_msg_arg_int(1)
+	if (id == g_Web && slot == SLOT_FREE_FOR_ALL) g_FreeForAll = get_msg_arg_int(2)
 	if (id != g_Web || slot < SLOT_SPAWN || slot > SLOT_RESPAWN) return
 	new value = get_msg_arg_int(2)
 	g_Slots[slot - SLOT_SPAWN] = value
@@ -92,6 +96,7 @@ public choose()
 	if (infinite == 1 && respawn == 1 && freeze == 0.0 && buy == 0.0) check_pass("csdm turns on the game's deathmatch")
 	else check_fail("csdm turns on the game's deathmatch", "mp_round_infinite %d, mp_forcerespawn %d, mp_freezetime %f, mp_buytime %f", infinite, respawn, freeze, buy)
 	check_int("csdm is free for all", get_cvar_num("mp_freeforall"), 1)
+	check_int("csdm reports free for all to the scoreboard", g_FreeForAll, 1)
 
 	// As the web HUD sends it. engclient_cmd would pass plugins by.
 	amxclient_cmd(g_Web, "csdm_guns", "ak47", "deagle")

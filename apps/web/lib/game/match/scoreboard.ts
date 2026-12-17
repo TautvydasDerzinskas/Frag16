@@ -4,6 +4,8 @@ import type { Player } from "./state";
 
 export type Row = PlayerInfo & Player & { admin: boolean };
 
+export const byScore = (a: Row, b: Row) => b.frags - a.frags || a.deaths - b.deaths || a.index - b.index;
+
 /**
  * The robot marks every bot. Keep its simulated ping when the server supplies one.
  */
@@ -22,7 +24,6 @@ export function scoreRows(
     admin: !i.bot && (adminBadges & (1 << (i.index - 1))) !== 0,
     ...(players[i.index] ?? { team: "UNASSIGNED", frags: 0, deaths: 0, dead: false, bomb: false, vip: false }),
   }));
-  const byScore = (a: Row, b: Row) => b.frags - a.frags || a.deaths - b.deaths || a.index - b.index;
   return {
     T: rows.filter((r) => !beforeInfection && r.team === "T").sort(byScore),
     CT: rows.filter((r) => r.team === "CT" || (beforeInfection && r.team === "T")).sort(byScore),

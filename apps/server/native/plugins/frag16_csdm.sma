@@ -5,7 +5,7 @@
 //
 // The web HUD (apps/web/lib/game/match/csdm.ts) picks the guns on its own screen and sends them with
 // "csdm_guns <primary> <pistol>" (csdm.inc's names, "-" for none); it gets each spawn, the protection and the wait to
-// come back as StatusValue slots 54 to 56, which CS clients ignore. Players on the regular game pick from menus at
+// come back as StatusValue slots 54 to 56 and the scoreboard mode in 137. Players on the regular game pick from menus at
 // spawn instead, and "/guns" opens them again.
 #include <amxmodx>
 #include <cstrike>
@@ -18,6 +18,9 @@
 
 #define MAXPLAYERS 32
 #define TASK_PROTECT 4200
+#define TASK_MODE 4300
+// Immediately after GunGame's 32 scoreboard slots.
+#define SLOT_FREE_FOR_ALL 137
 // Seconds of protection after a spawn, the wait to come back, and how long after a spawn new guns replace the old.
 #define PROTECT_SECONDS 2.0
 #define RESPAWN_SECONDS 1
@@ -86,10 +89,19 @@ public client_putinserver(id)
 	g_Ask[id] = true
 	g_Protected[id] = false
 	g_Spawns[id] = 0
+	// Spectators may never spawn. Wait until the client has finished joining.
+	set_task(1.0, "send_mode", TASK_MODE + id)
+}
+
+public send_mode(task)
+{
+	new id = task - TASK_MODE
+	if (is_user_connected(id) && frag16_web_hud(id)) send(id, SLOT_FREE_FOR_ALL, get_cvar_num("mp_freeforall"))
 }
 
 public client_disconnected(id)
 {
+	remove_task(TASK_MODE + id)
 	remove_task(TASK_PROTECT + id)
 }
 
@@ -109,6 +121,7 @@ public spawned(id)
 	}
 	arm(id)
 	if (frag16_web_hud(id)) {
+		send(id, SLOT_FREE_FOR_ALL, get_cvar_num("mp_freeforall"))
 		send(id, SLOT_RESPAWN, 0)
 		send(id, SLOT_PROTECT, 1)
 		send(id, SLOT_SPAWN, g_Spawns[id])

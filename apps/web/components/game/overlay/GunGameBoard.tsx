@@ -1,6 +1,7 @@
 "use client";
 
-import { type CSSProperties, useEffect, useRef } from "react";
+import type { CSSProperties } from "react";
+import { useScoreboardScroll } from "./useScoreboardScroll";
 import { loadingArt } from "@/lib/game/loadingArt";
 import { type GunGame, levelCard } from "@/lib/game/match/gungame";
 import { raceRows } from "@/lib/game/match/gungameScores";
@@ -30,31 +31,7 @@ export function GunGameBoard({ store, game, rows, serverName, map, pictures }: P
   const card = me && levelCard(game);
   const leader = racers.find((r) => r.place === 1);
   const art = loadingArt("gungame", pictures);
-  const list = useRef<HTMLDivElement>(null);
-
-  // With pointer lock the canvas receives the wheel even over a long list.
-  useEffect(() => {
-    const scroll = (e: WheelEvent) => {
-      const el = list.current;
-      if (!el || !document.pointerLockElement || el.scrollHeight <= el.clientHeight || !e.deltaY || e.ctrlKey) return;
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      el.scrollTop += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1);
-    };
-    const page = (e: KeyboardEvent) => {
-      const el = list.current;
-      if (!el || el.scrollHeight <= el.clientHeight || (e.code !== "PageDown" && e.code !== "PageUp")) return;
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      el.scrollTop += el.clientHeight * (e.code === "PageDown" ? 0.85 : -0.85);
-    };
-    window.addEventListener("wheel", scroll, { capture: true, passive: false });
-    window.addEventListener("keydown", page, true);
-    return () => {
-      window.removeEventListener("wheel", scroll, true);
-      window.removeEventListener("keydown", page, true);
-    };
-  }, []);
+  const list = useScoreboardScroll();
 
   return (
     <section className={css.grid} aria-label={`GunGame scoreboard · ${serverName}`} data-dense={racers.length > 10}>
