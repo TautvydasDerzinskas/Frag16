@@ -124,6 +124,7 @@ export const MOMENTS = {
   radarGrid: "Radar: a map without a picture",
   bombZone: "Radar: the bomb on a bomb site",
   dead: "Dead, watching a teammate",
+  deadBomb: "Dead, watching the C4 carrier",
   deadWait: "Dead: vote kick waits",
   deadWar3: "War3FT: dead, watching a teammate",
   voteKick: "Vote kick: your team votes",
@@ -608,6 +609,15 @@ function script(moment: Moment): [Message[], Message[]] {
           slot(CSDM_SLOTS.respawn, 1),
         ],
       ];
+    case "deadBomb":
+      return [
+        [...base, team(PREVIEW_ME, "T"), team(7, "T"), down(PREVIEW_ME)],
+        [
+          { name: "ScoreAttrib", data: { player: 7, dead: false, bomb: true, vip: false } },
+          { name: "SpecHealth2", data: { health: 64, player: 7 } },
+          { name: "StatusIcon", data: { status: 1, icon: "c4" } },
+        ],
+      ];
     case "dead":
     case "deadWait":
     case "deadWar3":
@@ -908,6 +918,7 @@ export function previewState(moment: Moment, now: number): MatchState {
   // The camera is read from the client, not sent: the dead watch Moss in first person; War3FT notes his race.
   const dead =
     moment === "dead" ||
+    moment === "deadBomb" ||
     moment === "deadWait" ||
     moment === "deadWar3" ||
     moment === "adminDead" ||

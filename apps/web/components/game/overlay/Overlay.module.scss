@@ -621,6 +621,10 @@ $feed-inset: 14;
     inset-inline-start: 50%;
     transform: translateX(-50%);
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    inline-size: max-content;
+    max-inline-size: calc(100cqw - hud(20));
     align-items: center;
     gap: hud(10);
     padding: hud(6) hud(14);
@@ -644,8 +648,36 @@ $feed-inset: 14;
 
   .watchLabel {
     display: inline-flex;
+    min-inline-size: 0;
     align-items: center;
     gap: hud(10);
+  }
+
+  // Keep the health and C4 visible even when the watched player has a long name.
+  .watchName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @container (max-width: 390px) {
+    // Let the name use the space of “Watching”, keeping the prefix for screen readers.
+    .watchLabel:has(.watchBomb) > small {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+
+  .watchBomb {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: hud(4);
+    font-size: hud(12);
+
+    .bombIcon {
+      inline-size: hud(23);
+      block-size: hud(23);
+    }
   }
 
   .watchHealth {

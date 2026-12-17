@@ -1,12 +1,18 @@
 // What the label at the bottom shows a dead player or a spectator (design/hud-bomb-death.html, option A), in place of
-// the game's spectator bars: whom the camera follows and their health, or that it flies free. Pure, so it is tested.
+// the game's spectator bars: whom the camera follows, their health and C4, or that it flies free.
 import { SPEC } from "../engine/spectator";
 import type { TeamName } from "./messages";
-import type { MatchState } from "./state";
+import type { Hud, MatchState } from "./state";
 import type { ZombieWatched } from "./zombie";
 
 export type Watching =
-  | { kind: "player"; name: string; team: TeamName | undefined; health: number | null }
+  | {
+      kind: "player";
+      name: string;
+      team: TeamName | undefined;
+      health: number | null;
+      bomb: "carrying" | "in-zone" | null;
+    }
   | { kind: "free" };
 
 /** Zombie Plague's news of the player watched, where the server has its bridge. */
@@ -17,7 +23,7 @@ const FOLLOWS: ReadonlySet<number> = new Set([SPEC.chaseLocked, SPEC.chaseFree, 
 
 /** The label for the camera now, or null when there is none to show (playing, or picking a team). */
 export function watching(
-  state: Pick<MatchState, "spectator" | "players"> & ZombieNews,
+  state: Pick<MatchState, "spectator" | "players"> & ZombieNews & { hud: Pick<Hud, "bomb"> },
   me: number | null,
   nameOf: (index: number) => string | undefined,
 ): Watching | null {
@@ -28,6 +34,12 @@ export function watching(
   if (team === undefined || team === "UNASSIGNED") return null;
   if (!FOLLOWS.has(mode) || target === 0) return { kind: "free" };
   const player = state.players[target];
+  // ScoreAttrib identifies the carrier even in chase mode. The first-person icon alone has no player
+  // index and can still belong to the previous target. Never reveal an enemy from the roster alone.
+  const icon = mode === SPEC.inEye ? state.hud.bomb : "none";
+  const visible = team !== "CT" || icon === "carrying" || icon === "in-zone";
+  const carrier =
+    visible && !state.zombie && player?.team === "T" && !player.dead && player.bomb && state.hud.bomb !== "planted";
   // The game's own health message stops at 255; Zombie Plague's bridge sends the real one.
   const real = watchedZombie(state)?.health;
   return {
@@ -35,6 +47,7 @@ export function watching(
     name: nameOf(target) ?? "",
     team: player?.team,
     health: player?.dead ? 0 : (real ?? health[target] ?? null),
+    bomb: carrier ? (icon === "in-zone" ? "in-zone" : "carrying") : null,
   };
 }
 

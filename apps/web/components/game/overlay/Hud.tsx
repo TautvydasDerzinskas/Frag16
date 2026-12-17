@@ -327,13 +327,14 @@ type WatchProps = {
   onAdmin: (() => void) | undefined;
 };
 
-/** Whom a dead player or a spectator watches, and their health, where the game's spectator bars were. */
+/** The watched player's name, health and C4, where the game's spectator bars were. */
 function WatchLabel({ store, me, players, command, onAdmin }: WatchProps) {
   const spectator = useMatch(store, (s) => s.spectator);
   const roster = useMatch(store, (s) => s.players);
+  const bomb = useMatch(store, (s) => s.hud.bomb);
   const zombieWatched = useMatch(store, (s) => s.zombie?.watched);
   const label = watching(
-    { spectator, players: roster, zombie: zombieWatched && { watched: zombieWatched } },
+    { spectator, players: roster, hud: { bomb }, zombie: zombieWatched && { watched: zombieWatched } },
     me,
     (index) => players?.read().find((p) => p.index === index)?.name,
   );
@@ -344,7 +345,13 @@ function WatchLabel({ store, me, players, command, onAdmin }: WatchProps) {
         {label.kind === "player" ? (
           <>
             <small>Watching</small>
-            <span className={teamClass(label.team)}>{label.name}</span>
+            <span className={`${css.watchName} ${teamClass(label.team) ?? ""}`}>{label.name}</span>
+            {label.bomb && (
+              <span className={`${css.watchBomb} ${label.bomb === "in-zone" ? css.bombZone : css.bomb}`}>
+                <BombIcon />
+                C4
+              </span>
+            )}
             {label.health !== null && (
               <span className={css.watchHealth}>{label.health.toLocaleString("en-US")} HP</span>
             )}
