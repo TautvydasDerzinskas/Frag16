@@ -33,7 +33,8 @@ them for every release of Frag16 Server, under the same version (`.github/workfl
   through `app://frag16/content/<server>/`, so nothing downloads while it loads. What the engine still asks the server
   for as it joins (Valve's own sounds and models a plugin precaches, mostly) the game page answers from this computer
   too (`apps/web/lib/game/engine/downloads.ts`). The game opens in full screen, Esc kept for the game; leaving it brings the
-  launcher back in its window.
+  launcher back in its window. The client keeps the display awake during a match (`src/main/awake.ts`) and asks
+  Chromium to use the faster GPU on machines with two (`src/main/chromium.ts`).
 - **frag16:// links.** frag16.com's **Play with client** opens `frag16://<address>:<port>`. The link opens the app on
   that server; the player still presses Join.
 - **Profiles.** The player profiles the play page has, kept in the app: each holds its name, spray, crosshair, mouse,
