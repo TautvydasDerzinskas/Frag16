@@ -22,6 +22,9 @@ import { type ProgressBar, withBarTime } from "./keypad";
 
 export type Player = { team: TeamName; frags: number; deaths: number; dead: boolean; bomb: boolean; vip: boolean };
 
+// frag16_warmup.sma sends seconds left, then -1 at the first live freeze time.
+export const WARMUP_SLOT = 138;
+
 export type Hud = {
   health: number;
   armor: number;
@@ -34,6 +37,7 @@ export type Hud = {
   reserve: number;
   /** When the round clock reaches zero (ms, Date.now() based); null before the first round. */
   roundEndsAt: number | null;
+  warmupSeconds: number | null;
   bomb: "none" | "carrying" | "in-zone" | "planted";
   /** When the bomb was planted (ms), while it is. */
   plantedAt: number | null;
@@ -161,6 +165,7 @@ export const initialState = (): MatchState => ({
     clip: -1,
     reserve: 0,
     roundEndsAt: null,
+    warmupSeconds: null,
     bomb: "none",
     plantedAt: null,
     bombEndsAt: null,
@@ -438,6 +443,7 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
     }
     case "StatusValue": {
       const { index, value } = message.data;
+      if (index === WARMUP_SLOT) return withHud(state, { warmupSeconds: value < 0 ? null : value });
       if (isZombieSlot(index)) {
         const zombie = applySlot(state.zombie, index, value, now);
         return zombie === state.zombie ? state : { ...state, zombie };

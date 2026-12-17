@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SPEC } from "./engine/spectator";
 import { leftBy, matchLine, menuFocus, menuItems, menuNote } from "./gameMenu";
-import type { MatchState } from "./match/state";
+import { initialState } from "./match/state";
 
 describe("the Esc menu's items", () => {
   const plain = { fullscreen: false, admin: false, invite: false, quit: false };
@@ -86,12 +86,16 @@ describe("focus in the Esc menu", () => {
 
 describe("the Esc menu's live line", () => {
   const now = 1_000_000;
+  const match = initialState();
   const state = {
-    hud: { roundEndsAt: now + 142_000, bomb: "none", bombEndsAt: null, health: 100 },
+    ...match,
+    hud: { ...match.hud, roundEndsAt: now + 142_000 },
     teams: { T: 3, CT: 5 },
-    spectator: { mode: SPEC.none },
-    zombie: null,
-  } as unknown as Pick<MatchState, "hud" | "teams" | "spectator" | "zombie">;
+  };
+
+  it("uses the same warmup countdown as the HUD", () => {
+    expect(matchLine({ ...state, hud: { ...state.hud, warmupSeconds: 81 } }, now).clock).toBe("WARMUP 1:21");
+  });
 
   it("has the round clock, the score and our health while we play", () => {
     expect(matchLine(state, now)).toEqual({

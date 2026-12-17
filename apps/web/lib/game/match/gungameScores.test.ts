@@ -17,7 +17,8 @@ describe("GunGame Grid", () => {
     expect(source).toContain(`#define GG_SCORE_BASE ${GG_SCORE_BASE}`);
     const store = new MatchStore();
     expect(isGunGameScore(137)).toBe(false); // CSDM's mode follows the last player.
-    for (const index of [104, 105, 136, 138]) {
+    expect(isGunGameScore(138)).toBe(false); // Classic warmup clock.
+    for (const index of [104, 105, 136, 139]) {
       expect(replacedByUs(store, "StatusValue", Uint8Array.of(index, 0, 0))).toBe(index === 105 || index === 136);
     }
     const send = (slot: number, value: number) =>

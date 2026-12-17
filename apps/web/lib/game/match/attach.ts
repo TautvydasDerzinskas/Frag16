@@ -30,6 +30,7 @@ import { MatchStore } from "./store";
 import { parseAnnouncement, roundStreak } from "./announce";
 import { parseRoundStats, roundResult } from "./roundEnd";
 import {
+  WARMUP_SLOT,
   watchedWar3,
   withAdminLists,
   withAnnouncement,
@@ -120,6 +121,7 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
   if (name === "StatusValue") {
     const { index } = decode.StatusValue(new MessageReader(bytes));
     return (
+      index === WARMUP_SLOT ||
       isZombieSlot(index) ||
       isVoteKickSlot(index) ||
       isAdminSlot(index) ||

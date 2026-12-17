@@ -78,8 +78,12 @@ evaluate_rotation(roundLength)
 {
 	if (!g_Next[0] || g_Notice == ROT_CHANGE)
 		return
+	// A deadline during practice belongs to the first live round. Empty servers still rotate.
+	new bool:occupied = has_players()
+	if (occupied && get_cvar_num("frag16_warming_up"))
+		return
 	new now = get_systime()
-	new action = rotation_action(g_Deadline - now, roundLength, g_Round, g_Continuous, has_players(), g_Notice, now - g_WarnedAt)
+	new action = rotation_action(g_Deadline - now, roundLength, g_Round, g_Continuous, occupied, g_Notice, now - g_WarnedAt)
 	if (action == ROT_WAIT)
 		return
 	g_Notice = action

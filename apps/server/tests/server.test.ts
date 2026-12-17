@@ -25,6 +25,7 @@ import {
   sounds,
   supported,
   validateAmxx,
+  warmupPlugin,
   war3Config
 } from '../src/main/amxx.ts'
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
@@ -65,6 +66,7 @@ function fakeBundle(t: TestContext): string {
     library('amxmodx'),
     rulesPlugin,
     mapChangePlugin,
+    warmupPlugin,
     bloodPlugin,
     botsPlugin,
     ...catalog.map(p => p.id + '.amxx'),
@@ -425,7 +427,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   prepare(second, bundle, { ...settings, plugins: ['zombie_plague'] })
   assert.equal(
     list(first),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwelcome.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_warmup.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwelcome.amxx'
   )
   assert.equal(
     list(second),
@@ -441,6 +443,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
     'plugins/nadedrop.amxx',
     'plugins/frag16_admin.amxx',
     'plugins/frag16_bots.amxx',
+    'plugins/' + warmupPlugin,
     'plugins/' + mapChangePlugin,
     'modules/' + moduleFile('hamsandwich'),
     ...gamedata.map(file => 'data/' + file)
@@ -474,6 +477,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
     'nadedrop.amxx',
     'frag16_admin.amxx',
     'frag16_bots.amxx',
+    warmupPlugin,
     moduleFile('hamsandwich'),
     ...gamedata
   ]) {
@@ -483,7 +487,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   }
   assert.equal(
     list(first),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_warmup.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   )
   assert.deepEqual(fs.readdirSync(path.join(first, 'cstrike/sound/frag16')).sort(), [...sounds].sort())
   assert.ok(fs.existsSync(path.join(first, 'cstrike/addons/amxmodx/data/lang/ultimate_sounds.txt')))
@@ -541,10 +545,11 @@ test('every AMX Mod X server runs the final-round map-change plugin', t => {
   const amx = path.join(root, 'cstrike/addons/amxmodx')
   prepare(root, bundle, { enabled: true, plugins: [] })
   assert.ok(fs.existsSync(path.join(amx, 'plugins', mapChangePlugin)))
-  assert.deepEqual(fs.readFileSync(path.join(amx, 'configs/plugins.ini'), 'utf8').trim().split('\n').slice(0, 4), [
+  assert.deepEqual(fs.readFileSync(path.join(amx, 'configs/plugins.ini'), 'utf8').trim().split('\n').slice(0, 5), [
     rulesPlugin,
     bloodPlugin,
     botsPlugin,
+    warmupPlugin,
     mapChangePlugin
   ])
   fs.unlinkSync(path.join(bundle, mapChangePlugin))

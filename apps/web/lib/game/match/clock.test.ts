@@ -11,7 +11,7 @@ describe("the round clock", () => {
 
   it("says the round's time, BOMB with the fuse where the server sends it, and nothing before the first round", () => {
     const now = 1_000_000;
-    const hud = { roundEndsAt: now + 90_000, bomb: "none", bombEndsAt: null } as const;
+    const hud = { warmupSeconds: null, roundEndsAt: now + 90_000, bomb: "none", bombEndsAt: null } as const;
     expect(clockText(hud, now)).toBe("1:30");
     expect(clockText({ ...hud, bomb: "planted" }, now)).toBe("BOMB");
     expect(clockText({ ...hud, bomb: "planted", bombEndsAt: now + 35_000 }, now)).toBe("BOMB 0:35");

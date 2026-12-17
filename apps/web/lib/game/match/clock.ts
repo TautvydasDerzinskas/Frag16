@@ -9,8 +9,14 @@ export function formatClock(msLeft: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** What the clock says at `now`; null before the first round, when the game has sent no clock yet. */
-export function clockText(hud: Pick<Hud, "roundEndsAt" | "bomb" | "bombEndsAt">, now: number): string | null {
+export const warmupText = (seconds: number) => `WARMUP ${formatClock(seconds * 1000)}`;
+
+/** The clock at `now`, or null before the first clock message. */
+export function clockText(
+  hud: Pick<Hud, "roundEndsAt" | "warmupSeconds" | "bomb" | "bombEndsAt">,
+  now: number,
+): string | null {
+  if (hud.warmupSeconds !== null) return warmupText(hud.warmupSeconds);
   if (hud.bomb === "planted") return hud.bombEndsAt === null ? "BOMB" : `BOMB ${formatClock(hud.bombEndsAt - now)}`;
   return hud.roundEndsAt === null ? null : formatClock(hud.roundEndsAt - now);
 }

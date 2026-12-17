@@ -391,6 +391,9 @@ export const required = catalog.filter(plugin => plugin.required).map(plugin => 
 export const rulesPlugin = 'frag16_rules.amxx'
 /** Frag16 Server's plugin that warns about the final round and waits for it to end before the map changes. */
 export const mapChangePlugin = 'frag16_mapchange.amxx'
+// Classic only. Other modes own their round rules, respawns or progression.
+export const warmupPlugin = 'frag16_warmup.amxx'
+const classic = (plugins: readonly string[]) => !plugins.some(id => modes.includes(id))
 // Frag16 Server's own plugin that sends blood only to the players who want it (native/plugins/frag16_blood.sma), so a
 // player who turns blood off draws none. Every AMX Mod X server runs it too, outside the catalog, with Fakemeta.
 export const bloodPlugin = 'frag16_blood.amxx'
@@ -466,6 +469,7 @@ export function available(bundle: string | null, plugins: readonly string[] = []
       library('amxmodx'),
       rulesPlugin,
       mapChangePlugin,
+      ...(classic(plugins) ? [warmupPlugin] : []),
       bloodPlugin,
       botsPlugin,
       moduleFile('cstrike'),
@@ -568,6 +572,7 @@ export function prepare(
   copy(library('amxmodx'), 'amxmodx/dlls')
   for (const name of coreModules) copy(moduleFile(name), 'amxmodx/modules')
   copy(rulesPlugin, 'amxmodx/plugins')
+  if (classic(plugins)) copy(warmupPlugin, 'amxmodx/plugins')
   copy(mapChangePlugin, 'amxmodx/plugins')
   copy(bloodPlugin, 'amxmodx/plugins')
   copy(botsPlugin, 'amxmodx/plugins')
@@ -624,7 +629,10 @@ export function prepare(
   writeAmxxConfig(root, rules, amxx)
   const files = plugins.filter(id => !packs.has(id)).map(id => id + '.amxx')
   for (const file of files) copy(file, 'amxmodx/plugins')
-  write('amxmodx/configs/plugins.ini', [rulesPlugin, bloodPlugin, botsPlugin, mapChangePlugin, ...files].join('\n'))
+  // Warmup releases the first live round before map rotation sees its HLTV event.
+  const core = [rulesPlugin, bloodPlugin, botsPlugin]
+  if (classic(plugins)) core.push(warmupPlugin)
+  write('amxmodx/configs/plugins.ini', [...core, mapChangePlugin, ...files].join('\n'))
   write(
     'amxmodx/data/' + mapList,
     ['; Written by Frag16 Server: the maps admins can change to and vote on.', ...maps].join('\n')

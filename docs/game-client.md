@@ -334,6 +334,12 @@ opening its console over the game. The player sees ours instead, and goes back t
 - **Admins** are never kicked for idling: the game's idle kick (`mp_autokick`, the same switch as kicking team
   killers) passes over anyone with a role, as Frag16 Server's admin plugin keeps their last movement current.
 
+### Classic warmup
+
+On Classic servers with AMX Mod X, `frag16_warmup` sends the remaining seconds in `StatusValue` slot 138.
+The HUD and Esc menu use that countdown even if the game sends a different round time at respawn. A value of
+-1 restores the regular clock at the first live freeze time. A map deadline during warmup waits for that round.
+
 ### When the server changes map
 
 On automatic rotation, the server's `frag16_mapchange` plugin sends console `TextMsg` notices to every client,
