@@ -6,7 +6,7 @@ import { ROUND_END_JOIN_MS, type RoundResult, type RoundStats } from "./roundEnd
 import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
 import { type Decoded, type MessageName, type TeamName } from "./messages";
 import { type GameMenu, gameMenu, nativeMenu, parseTextMenu, type RadioMenu, radioMenu, type TextMenu } from "./menu";
-import { parseWar3, ULTIMATE_ICONS, type War3Award, type War3Status, type War3Xp } from "./war3";
+import { parseWar3, ULTIMATE_ICONS, type War3Alert, type War3Award, type War3Status, type War3Xp } from "./war3";
 import { applyWar3Score, isWar3Score, type War3Roster } from "./war3Scores";
 import { applyVoteKickSlot, isVoteKickSlot, type VoteKick } from "./voteKick";
 import type { Kill } from "./killFeed";
@@ -81,6 +81,8 @@ export type MatchState = {
   war3Roster: War3Roster | null;
   /** XP War3FT just gave or took, and a level gained, for the pop-up beside its panel (withXpGain); null before any. */
   xpGain: XpGain | null;
+  /** A TV cut-in on our portrait. Keep it separate so simultaneous XP still adds up. */
+  war3Alert: { at: number; alert: War3Alert } | null;
   /** Zombie Plague, from Frag16 Server's bridge (see zombie.ts); null on servers without it. */
   zombie: Zombie | null;
   /** Whether we may start a vote kick, from Frag16 Server's vote kick plugin (see voteKick.ts); null on servers without it. */
@@ -175,6 +177,7 @@ export const initialState = (): MatchState => ({
   war3: null,
   war3Roster: null,
   xpGain: null,
+  war3Alert: null,
   zombie: null,
   voteKick: null,
   admin: null,

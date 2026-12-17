@@ -40,7 +40,16 @@ import {
   withXpGain,
 } from "./state";
 import { centreNotice, saidByKeypad } from "./notices";
-import { isWar3LevelUp, isWar3RaceInfo, parseWar3Award, parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
+import {
+  isWar3LevelUp,
+  isWar3RaceInfo,
+  parseWar3Award,
+  parseWar3Spec,
+  parseWar3Xp,
+  ULTIMATE_ICONS,
+  war3ChatAlert,
+  type War3Alert,
+} from "./war3";
 import { isWar3Score } from "./war3Scores";
 import { isVoteKickSlot } from "./voteKick";
 import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
@@ -156,6 +165,7 @@ export function chatListeners(
  * level, and the skills menu the skills. False when it took the text.
  */
 export function takeHudText(store: MatchStore, text: string, watched: number, now: number = Date.now()): boolean {
+  if (text.trim() === "Ultimate is ready.") return takeWar3Alert(store, { kind: "ready" }, now);
   const shout = parseAnnouncement(text);
   if (shout) {
     store.update((s) => withAnnouncement(s, shout, now));
@@ -209,6 +219,14 @@ export function takeCentreText(store: MatchStore, message: TextMsg, now: number 
   return false;
 }
 
+function takeWar3Alert(store: MatchStore, alert: War3Alert, at: number): boolean {
+  const { war3, hud } = store.get();
+  // Phoenix can announce the revive before the server restores Health. Only our own panel reads this alert.
+  if (!war3?.race || (hud.health <= 0 && alert.kind !== "revive")) return true;
+  store.update((state) => ({ ...state, war3Alert: { at, alert } }));
+  return false;
+}
+
 /**
  * War3FT's chat lines about XP the player got or lost go to the pop-up beside the HUD's War3FT panel (withXpGain)
  * instead of the chat. While dead the panel shows the player watched, so the line stays in the chat then. False when it
@@ -216,7 +234,10 @@ export function takeCentreText(store: MatchStore, message: TextMsg, now: number 
  */
 export function takeWar3Award(store: MatchStore, message: TextMsg, now: number = Date.now()): boolean {
   if (message.dest !== PRINT.talk) return true;
-  const award = parseWar3Award(printedText(message));
+  const text = printedText(message);
+  const alert = war3ChatAlert(text);
+  if (alert) return takeWar3Alert(store, alert, now);
+  const award = parseWar3Award(text);
   if (!award || store.get().hud.health <= 0) return true;
   store.update((s) => withXpGain(s, award, now));
   return false;

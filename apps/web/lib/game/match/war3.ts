@@ -206,12 +206,26 @@ const AWARD_REASONS: Readonly<Record<string, string>> = {
   "winning the round": "Round won",
 };
 
+const chatBody = (text: string) => text.trim().match(/^\* \[(?:WAR3FT|WC3)\] (.+)$/)?.[1];
+
+export type War3Alert = { kind: "revive"; by: string } | { kind: "health"; hp: number } | { kind: "ready" };
+
+/** Phoenix and bonus health are chat messages. The ultimate comes as a separate HUD message. */
+export function war3ChatAlert(text: string): War3Alert | null {
+  const body = chatBody(text);
+  if (!body) return null;
+  const revive = body.match(/^(.+) has revived you[.!]?$/);
+  if (revive) return { kind: "revive", by: revive[1]! };
+  const bonus = body.match(/^You (?:will be|have been) given (?:an additional )?(\d+) health(?: points?)?[.!]?$/);
+  return bonus ? { kind: "health", hp: Number(bonus[1]) } : null;
+}
+
 /**
  * War3FT's chat line about XP the player got or lost: "* [WAR3FT] You have been awarded 25 XP for killing the enemy"
  * (or "* [WC3]" with fewer races), the round's win, a tome, an admin's gift. Null for any other line.
  */
 export function parseWar3Award(text: string): War3Award | null {
-  const body = text.trim().match(/^\* \[(?:WAR3FT|WC3)\] (.+)$/)?.[1];
+  const body = chatBody(text);
   if (!body) return null;
   const earned = body.match(/^You (?:have been awarded|have gained|have lost|recieved|received) (\d+) XP for (.+?)!?$/);
   if (earned) {

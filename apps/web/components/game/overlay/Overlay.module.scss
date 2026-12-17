@@ -286,6 +286,12 @@ $feed-inset: 14;
       0 0 hud(6) rgb(0 0 0 / 60%);
   }
 
+  @container (max-width:400px) {
+    .war3 {
+      --hud-px: min(var(--hud-base), 0.23cqw);
+    }
+  }
+
   .ring {
     position: relative;
     flex: none;
@@ -363,6 +369,24 @@ $feed-inset: 14;
     display: grid;
     gap: hud(4);
     justify-items: start;
+  }
+
+  .war3Alert {
+    display: grid;
+    gap: hud(3);
+    padding: hud(5) hud(9);
+    border-inline-start: hud(2) solid var(--race);
+    background: $hud-bg;
+    max-inline-size: min(hud(245), 44cqw);
+    overflow-wrap: anywhere;
+    font:
+      bold hud(11) Verdana,
+      sans-serif;
+
+    b {
+      color: var(--race);
+      font-size: hud(13);
+    }
   }
 
   .raceName {

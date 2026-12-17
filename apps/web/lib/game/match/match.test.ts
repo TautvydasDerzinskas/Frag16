@@ -886,6 +886,33 @@ describe("plugin HUD text", () => {
     expect(s.xpGain).toMatchObject({ xp: 25, reasons: ["Kill"], levelUp: true });
   });
 
+  it("keeps a Phoenix revive until our panel returns and routes health and readiness without changing game stats", () => {
+    const store = new MatchStore();
+    const chat = (line: string) => ({ dest: PRINT.talk, text: "%s", args: [`* [WAR3FT] ${line}\n`] });
+    const revive = chat("[LEGEND] S L 1 M has revived you");
+    const bonus = chat("You will be given an additional 15 health");
+    expect(takeWar3Award(store, revive)).toBe(true);
+    expect(takeHudText(store, "Ultimate is ready.", 0)).toBe(true);
+    store.dispatch({ name: "StatusText", data: { line: 0, text: "Human Level: 6   XP: 1840/2250 " } });
+    store.dispatch({ name: "Health", data: { health: 0 } });
+    expect(takeWar3Award(store, bonus)).toBe(true);
+    expect(takeWar3Award(store, revive, 1000)).toBe(false);
+    store.dispatch({ name: "Health", data: { health: 100 } });
+    expect(store.get().war3Alert).toEqual({ at: 1000, alert: { kind: "revive", by: "[LEGEND] S L 1 M" } });
+    expect(takeHudText(store, "You gained a Level", 0, 5000)).toBe(false);
+    expect(takeWar3Award(store, bonus, 5050)).toBe(false);
+    expect(store.get().war3Alert).toEqual({ at: 5050, alert: { kind: "health", hp: 15 } });
+    expect(store.get().xpGain?.levelUp).toBe(true);
+    expect(takeWar3Award(store, chat("You have been given 20 health points"), 6000)).toBe(false);
+    expect(store.get().war3Alert?.alert).toEqual({ kind: "health", hp: 20 });
+    expect(takeWar3Award(store, chat("You have been given 3 charges"))).toBe(true);
+    expect(takeWar3Award(store, { ...bonus, args: ["Moss has revived you"] })).toBe(true);
+    expect(takeHudText(store, "Ultimate not ready.\n(4 seconds remaining)", 0)).toBe(true);
+    expect(takeHudText(store, "Ultimate is ready.\n", 0, 10000)).toBe(false);
+    expect(store.get().war3Alert).toEqual({ at: 10000, alert: { kind: "ready" } });
+    expect(store.get().hud).toMatchObject({ health: 100, ultimate: false });
+  });
+
   it("shows War3FT's XP and level-up beside its panel while alive, and leaves them to the chat and the game while dead", () => {
     const store = new MatchStore();
     // As AMX Mod X sends a plugin's chat line in CS: the argument of "%s".

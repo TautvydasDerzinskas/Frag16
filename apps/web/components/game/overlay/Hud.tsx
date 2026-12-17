@@ -9,13 +9,13 @@
 // under the crosshair (Keypad). On Zombie Plague servers the strip, health and money give way to ZombieHud's parts; on
 // GunGame and CSDM servers the strip and money to ModeHud's.
 import type { RadarPicture } from "@frag16/protocol/radar";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { FrameCounter } from "@/lib/game/engine/frames";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { ViewSource } from "@/lib/game/engine/view";
 import type { Pictures } from "@/lib/game/model/pictures";
 import { aliveCount, pips, type Side } from "@/lib/game/match/alive";
-import { playing, XP_SHOW_MS, type XpGain } from "@/lib/game/match/state";
+import { playing, XP_SHOW_MS, type MatchState, type XpGain } from "@/lib/game/match/state";
 import { formatStatus } from "@/lib/game/match/statusBar";
 import { RACES, type War3Status, xpNote, xpScenes } from "@/lib/game/match/war3";
 import type { MatchStore } from "@/lib/game/match/store";
@@ -24,7 +24,7 @@ import { VOTE_KICK_COMMAND, voteKickButton } from "@/lib/game/match/voteKick";
 import { watching } from "@/lib/game/match/watching";
 import { BombIcon, CartIcon, DefuserIcon, KickIcon, ShieldIcon } from "./icons";
 import { ItemIcon } from "./war3Icons";
-import { ActionSlots, RaceFace, XpCut } from "./War3Hud";
+import { ActionSlots, alertContent, RaceFace, XpCut } from "./War3Hud";
 import { AnnounceFlash, Announcer } from "./Announcer";
 import { Chat, type ChatBoxProps } from "./Chat";
 import { Clock } from "./Clock";
@@ -180,6 +180,7 @@ function War3Panel({
   ultimate,
   portraits,
   gain = null,
+  alert = null,
 }: {
   war3: War3Status | null;
   /** Our own panel: War3FT says the ultimate is ready (true) or not (false). Null for the player watched. */
@@ -187,6 +188,7 @@ function War3Panel({
   /** The page's pictures folder, where the race portraits are. */
   portraits: string | undefined;
   gain?: XpGain | null;
+  alert?: MatchState["war3Alert"];
 }) {
   const shownXp = useCountUp(war3?.xp ?? 0);
   if (!war3) return null;
@@ -201,6 +203,7 @@ function War3Panel({
   const note = gain && war3.race > 0 ? xpNote(gain, war3.level) : null;
   const scenes = gain && war3.race > 0 ? xpScenes(gain, war3.level) : null;
   const level = note?.tone === "level";
+  const event = alert && war3.race > 0 ? alertContent(alert.alert, war3.race, level ? war3.level : null) : null;
   return (
     <div className={`${css.war3} ${css[`race${war3.race}`] ?? ""}`}>
       <span className={css.ring}>
@@ -224,7 +227,11 @@ function War3Panel({
         </svg>
         <span className={css.emblem}>
           <RaceFace race={war3.race} portraits={portraits} />
-          {scenes && <XpCut key={gain!.id} scenes={scenes} />}
+          {event ? (
+            <Fragment key={alert!.at}>{event.cut}</Fragment>
+          ) : (
+            scenes && <XpCut key={gain!.id} scenes={scenes} />
+          )}
         </span>
         {war3.race > 0 && (
           <span
@@ -237,8 +244,17 @@ function War3Panel({
         )}
       </span>
       <span className={css.war3Info}>
-        <b className={css.raceName}>{race.name}</b>
-        <span className={css.xpText}>{xp}</span>
+        {event ? (
+          <span key={alert!.at} className={css.war3Alert} role="status">
+            <b>{event.title}</b>
+            <span>{event.detail}</span>
+          </span>
+        ) : (
+          <>
+            <b className={css.raceName}>{race.name}</b>
+            <span className={css.xpText}>{xp}</span>
+          </>
+        )}
         {note && (
           <span key={gain!.id} className={css.srOnly} role="status">
             {note.parts.join(", ")}
@@ -266,8 +282,18 @@ function MyWar3({ store, portraits }: { store: MatchStore; portraits: string | u
   const war3 = useMatch(store, (s) => s.war3);
   const ultimate = useMatch(store, (s) => s.hud.ultimate);
   const gain = useMatch(store, (s) => s.xpGain);
+  const alert = useMatch(store, (s) => s.war3Alert);
+  const active = useShowing(alert?.at ?? null, XP_SHOW_MS);
   const showing = useShowing(gain?.at ?? null, XP_SHOW_MS);
-  return <War3Panel war3={war3} ultimate={ultimate} portraits={portraits} gain={showing ? gain : null} />;
+  return (
+    <War3Panel
+      war3={war3}
+      ultimate={ultimate}
+      portraits={portraits}
+      gain={showing ? gain : null}
+      alert={active ? alert : null}
+    />
+  );
 }
 
 /** The player watched, from War3FT's note on them; their ultimate isn't in it, and their keys aren't ours. */
