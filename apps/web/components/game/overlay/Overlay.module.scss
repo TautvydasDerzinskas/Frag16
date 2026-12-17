@@ -806,7 +806,7 @@ $feed-inset: 14;
     }
   }
 
-  // Above the game's own ammunition counter, which keeps the bottom-right corner.
+  // Above the bottom-right ammunition stripe.
   .wallet {
     position: absolute;
     inset-inline-end: hud(22);

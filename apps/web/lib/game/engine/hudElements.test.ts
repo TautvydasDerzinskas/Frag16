@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STOCK_ELEMENTS } from "../match/attach";
-import { HUD_DRAWS, hideHudElements } from "./hudElements";
+import { HUD_DRAWS, hideAmmoCounter, hideHudElements, wasmDraw } from "./hudElements";
 import { readCString, type EngineRuntime } from "./runtime";
 
 /** (func (param i32 f32) (result i32) i32.const N), with the signature of a HUD element's Draw. */
@@ -132,5 +132,63 @@ describe("switching off the game's HUD elements", () => {
     expect(draw(2)).toBe(7);
     const table = new WebAssembly.Table({ initial: 8, element: "anyfunc" });
     expect(hideHudElements(fakeRuntime({}, table), ["health"])).toBe(false);
+  });
+});
+
+describe("replacing ammunition while retaining the crosshair and selection", () => {
+  const symbols = { gHUD: 512, _ZN8CHudAmmo4DrawEf: 1, _ZN8CHudAmmo9DrawWListEf: 2 };
+  it("limits the mask to the crosshair draw and respects server overrides", () => {
+    const table = new WebAssembly.Table({ initial: 3, element: "anyfunc" });
+    const rt = fakeRuntime(symbols, table);
+    const bytes = new Uint8Array(rt.memory.buffer);
+    const at = symbols.gHUD + 48;
+    const seen: number[] = [];
+    table.set(
+      1,
+      wasmDraw(() => {
+        seen.push(bytes[at]!);
+        return 7;
+      }),
+    );
+    table.set(
+      2,
+      wasmDraw(() => {
+        seen.push(bytes[at]!);
+        return 1;
+      }),
+    );
+    const draw = hudCaller(table);
+    expect(hideAmmoCounter(rt)).toBe(true);
+    for (const flags of [8, 1, 4]) {
+      bytes[at] = flags;
+      expect(draw(1)).toBe(7);
+      expect(bytes[at]).toBe(flags);
+    }
+    expect(seen).toEqual([12, 8, 1, 4]);
+  });
+
+  it("restores flags even if memory grows and drawing fails", () => {
+    const table = new WebAssembly.Table({ initial: 3, element: "anyfunc" });
+    const rt = fakeRuntime(symbols, table);
+    table.set(
+      1,
+      wasmDraw(() => {
+        rt.memory.grow(1);
+        throw new Error("draw");
+      }),
+    );
+    table.set(2, drawReturning(1));
+    expect(hideAmmoCounter(rt)).toBe(true);
+    expect(() => hudCaller(table)(1)).toThrow("draw");
+    expect(new Uint8Array(rt.memory.buffer)[symbols.gHUD + 48]).toBe(0);
+  });
+
+  it("keeps the native counter on clients without the required symbols", () => {
+    const table = new WebAssembly.Table({ initial: 3, element: "anyfunc" });
+    table.set(1, drawReturning(7));
+    expect(hideAmmoCounter(fakeRuntime(symbols, table))).toBe(false);
+    table.set(2, drawReturning(1));
+    expect(hideAmmoCounter(fakeRuntime({ ...symbols, gHUD: 0 }, table))).toBe(false);
+    expect(hudCaller(table)(1)).toBe(7);
   });
 });

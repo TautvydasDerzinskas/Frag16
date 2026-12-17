@@ -29,3 +29,39 @@ export const WEAPONS = {
 } as const;
 
 export type WeaponId = keyof typeof WEAPONS;
+
+/** Standard magazine sizes (ReGameDLL's weapontype.h), also the scale of the ammunition stripe. */
+const MAGAZINES = {
+  1: 13,
+  3: 10,
+  5: 7,
+  7: 30,
+  8: 30,
+  10: 30,
+  11: 20,
+  12: 25,
+  13: 30,
+  14: 35,
+  15: 25,
+  16: 12,
+  17: 20,
+  18: 10,
+  19: 30,
+  20: 100,
+  21: 8,
+  22: 30,
+  23: 30,
+  24: 20,
+  26: 7,
+  27: 30,
+  28: 30,
+  30: 50,
+} satisfies Record<Exclude<WeaponId, 4 | 29>, number>;
+
+export function magazine(weapon: number, clip: number) {
+  if (clip < 0 || !Object.hasOwn(MAGAZINES, weapon)) return null;
+  const id = weapon as keyof typeof MAGAZINES;
+  const capacity = MAGAZINES[id];
+  // One stripe per round, or per group of ten for the M249.
+  return { name: WEAPONS[id].name, capacity, stripes: capacity === 100 ? 10 : capacity };
+}

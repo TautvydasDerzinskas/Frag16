@@ -286,11 +286,15 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
       });
     case "NVGToggle":
       return state.hud.nightVision === "none" ? state : withHud(state, { nightVision: message.data.on ? "on" : "off" });
-    case "WeaponList":
-      return {
+    case "WeaponList": {
+      const next = {
         ...state,
         ammo: { ...state.ammo, byWeapon: { ...state.ammo.byWeapon, [message.data.weapon]: message.data.ammo } },
       };
+      return message.data.weapon === state.hud.weapon
+        ? withHud(next, { reserve: reserveOf(next, state.hud.weapon) })
+        : next;
+    }
     case "AmmoX": {
       const next = {
         ...state,

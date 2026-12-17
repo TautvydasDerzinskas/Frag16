@@ -4,7 +4,7 @@
 import type { Booted } from "../engine/boot";
 import { playerSource, type PlayerSource } from "../engine/players";
 import { hudTextReader } from "../engine/hudText";
-import { hideHudElements, type HudElement } from "../engine/hudElements";
+import { hideAmmoCounter, hideHudElements, type HudElement } from "../engine/hudElements";
 import { spectatorSource, type SpectatorSource } from "../engine/spectator";
 import type { FrameCounter } from "../engine/frames";
 import { weaponReader } from "../engine/weapons";
@@ -95,6 +95,8 @@ export type MatchLink = Pictures & {
   frames: FrameCounter;
   /** Runs a console command, as if typed in the game's console. */
   command(text: string): void;
+  /** False when the native counter has to stay. */
+  customAmmo?: boolean;
   hooked: string[];
 };
 
@@ -274,7 +276,7 @@ export function attachMatch(booted: Booted): MatchLink {
 
   const players = playerSource(runtime);
   const weapons = weaponReader(runtime);
-  // Retire only the temporary pickup list. The client still handles pickups, switching and the ammo counter.
+  // The persistent inventory replaces the temporary pickup list even if the native counter stays.
   if (weapons) engine.Cmd_ExecuteString("hud_drawhistory_time 0");
 
   // The game's words for chat, radio and the radio menus, read from its files the first time something needs them.
@@ -347,6 +349,8 @@ export function attachMatch(booted: Booted): MatchLink {
     view,
     frames: booted.frames,
     command: (text) => engine.Cmd_ExecuteString(text),
+    customAmmo:
+      ["CurWeapon", "AmmoX", "WeaponList"].every((name) => hooks.hooked.includes(name)) && hideAmmoCounter(runtime),
     hooked: hooks.hooked,
     image: pictures.image,
     model: pictures.model,

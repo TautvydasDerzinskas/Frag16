@@ -47,12 +47,14 @@ describe("in-game overlay styles", () => {
     expect(war3).toMatch(/\.skillPicker > button\s*\{[^}]*background-image: linear-gradient\([^;]*transparent\)/);
   });
 
-  it("keeps the money above the game's own ammunition counter", () => {
-    // The stock counter keeps the bottom-right corner (hiding it would also stop weapon switching), so ours sits
-    // at least its height above the bottom edge.
+  it("keeps the money clear of the 60-unit ammunition stripe and its bottom inset", () => {
+    const vitals = atSizeOne(compiled("Vitals.module.scss"));
+    expect(vitals).toContain("inset-block-end: 16px");
+    expect(vitals).toContain("block-size: 60px");
+    expect(vitals).toMatch(/rgb[a]?\(8[, ]+14[, ]+18[, /]+(?:0.3|30%)\)/);
     const bottom = rule(".wallet").match(/inset-block-end:\s*(?:clamp\()?(\d+)px/);
     expect(bottom, ".wallet inset-block-end").not.toBeNull();
-    expect(Number(bottom![1])).toBeGreaterThanOrEqual(48);
+    expect(Number(bottom![1])).toBeGreaterThanOrEqual(16 + 60);
     // GunGame's level card takes the money's place.
     const card = atSizeOne(compiled("ModeHud.module.scss")).match(/\.levelCard\s*\{[^}]*inset-block-end:\s*([^;]+);/);
     expect(card?.[1], ".levelCard inset-block-end").toBe(rule(".wallet").match(/inset-block-end:\s*([^;]+);/)?.[1]);
@@ -380,6 +382,7 @@ describe("in-game overlay styles", () => {
       "AdminBar.module.scss",
       "ModeHud.module.scss",
       "Inventory.module.scss",
+      "Vitals.module.scss",
       "GunGameBoard.module.scss",
       "CsdmBoard.module.scss",
       "RadarTv.module.scss",

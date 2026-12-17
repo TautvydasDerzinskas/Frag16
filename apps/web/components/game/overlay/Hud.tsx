@@ -2,9 +2,9 @@
 
 // The HUD, style C (broadcast): health and armour bottom left, the bomb and buy-zone flags above them, War3FT's
 // panel (its race's face, and its ultimate and race key beside ours: War3Hud), the server's status line (target ID, a plugin's text) and the chat above those, scores and the round clock in a strip
-// at the top, with a planted bomb's fuse burning along the top edge, money bottom right. Ammunition stays the game's
-// own: the flag that hides it also turns off weapon switching. Each part re-renders only when its own numbers change;
-// the clock ticks once a second on its own. The kill feed is ours on every server (KillFeed), and so are the game's
+// at the top, with a planted bomb's fuse burning along the top edge, money and ammunition bottom right.
+// Each part re-renders only when its own numbers change.
+// The clock ticks once a second on its own. The kill feed is ours on every server (KillFeed), and so are the game's
 // centre notices, beside what each is about (Notices), and the game's planting and defusing bar, as the bomb's keypad
 // under the crosshair (Keypad). On Zombie Plague servers the strip, health and money give way to ZombieHud's parts; on
 // GunGame and CSDM servers the strip and money to ModeHud's.
@@ -31,6 +31,7 @@ import { Clock } from "./Clock";
 import { FpsNote, FpsTag, type FpsToggle } from "./FpsCounter";
 import { FuseEdge } from "./FuseEdge";
 import { Keypad } from "./Keypad";
+import { Vitals, Ammunition } from "./Vitals";
 import { Inventory } from "./Inventory";
 import { Radar } from "./Radar";
 import { RadarTv, type TvSetup, useRadarTv } from "./RadarTv";
@@ -87,23 +88,6 @@ function Strip({ store, players }: { store: MatchStore; players: PlayerSource | 
       <Clock store={store} />
       <span className={css.ct}>{teams.CT}</span>
       <TeamPips team="CT" side={CT} />
-    </div>
-  );
-}
-
-function Vitals({ store }: { store: MatchStore }) {
-  const health = useMatch(store, (s) => s.hud.health);
-  const armor = useMatch(store, (s) => s.hud.armor);
-  return (
-    <div className={css.vitals}>
-      <span className={`${css.big} ${health <= 25 ? css.low : ""}`}>
-        {health}
-        <small> HP</small>
-      </span>
-      <span className={css.big} style={{ opacity: 0.85 }}>
-        {armor}
-        <small> AR</small>
-      </span>
     </div>
   );
 }
@@ -439,6 +423,7 @@ function RadarCorner({
 }
 
 type HudProps = {
+  customAmmo?: boolean;
   store: MatchStore;
   me: number | null;
   players: PlayerSource | undefined;
@@ -467,6 +452,7 @@ type HudProps = {
 
 /** Health, money and the rest while we're alive on a team; for spectators and the dead, whom they watch. */
 export function Hud({
+  customAmmo = true,
   store,
   me,
   players,
@@ -540,6 +526,7 @@ export function Hud({
         ) : csdm ? null : (
           <Wallet store={store} />
         ))}
+      {alive && customAmmo && <Ammunition store={store} />}
       {alive && <Inventory store={store} />}
       <Keypad store={store} me={me} alive={alive} />
       <Notice store={store} />
