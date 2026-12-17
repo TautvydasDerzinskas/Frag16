@@ -14,6 +14,7 @@ import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
 import {
   type ChatContext,
   type ChatDraft,
+  consoleText,
   PRINT,
   printedText,
   readSayText,
@@ -52,11 +53,12 @@ import {
 } from "./war3";
 import { isWar3Score } from "./war3Scores";
 import { isVoteKickSlot } from "./voteKick";
-import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
+import { isAdminSlot, type ListDraft, readListLine } from "./admin";
 import { isZombieSlot } from "./zombie";
 import { keepModeSettings } from "./modeSettings";
 import { isGunGameScore } from "./gungameScores";
 import { isGunGameSlot } from "./gungame";
+import { takeRotation } from "./rotation";
 import { isCsdmSlot } from "./csdm";
 
 /**
@@ -264,7 +266,7 @@ export function adminListListener(store: MatchStore): (message: TextMsg) => bool
   };
 }
 
-export function attachMatch(booted: Booted): MatchLink {
+export function attachMatch(booted: Booted, rotate: (map: string) => void): MatchLink {
   const { runtime, engine } = booted;
   if (!runtime) throw new Error("The engine started without its runtime.");
   const store = new MatchStore();
@@ -324,7 +326,11 @@ export function attachMatch(booted: Booted): MatchLink {
   listeners.TextMsg = (bytes) => {
     const message = readTextMsg(bytes);
     return (
-      adminLists(message) && takeCentreText(store, message) && takeWar3Award(store, message) && chat.TextMsg(bytes)
+      takeRotation(store, message, rotate) &&
+      adminLists(message) &&
+      takeCentreText(store, message) &&
+      takeWar3Award(store, message) &&
+      chat.TextMsg(bytes)
     );
   };
 

@@ -1,6 +1,7 @@
 // The match as the in-game screens show it, built from the server's HUD messages by a pure reducer. Each part of
 // the state is replaced only when it changes, so a screen re-renders only for its own part.
 import { type Admin, type AdminLists, applyAdminSlot, applyBadgeSlot, isAdminSlot, isBadgeSlot } from "./admin";
+import type { RotationNotice } from "./rotation";
 import type { Announcement } from "./announce";
 import { ROUND_END_JOIN_MS, type RoundResult, type RoundStats } from "./roundEnd";
 import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
@@ -87,6 +88,7 @@ export type MatchState = {
   zombie: Zombie | null;
   /** Whether we may start a vote kick, from Frag16 Server's vote kick plugin (see voteKick.ts); null on servers without it. */
   voteKick: VoteKick | null;
+  rotation: RotationNotice | null;
   /** Our role and the admin command bar's lists, from Frag16 Server's admin plugin (see admin.ts); null on servers without it. */
   admin: Admin | null;
   /** One public shield bit per player slot, starting at slot 1. */
@@ -180,6 +182,7 @@ export const initialState = (): MatchState => ({
   war3Alert: null,
   zombie: null,
   voteKick: null,
+  rotation: null,
   admin: null,
   adminBadges: 0,
   gunGame: null,

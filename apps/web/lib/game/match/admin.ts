@@ -3,7 +3,6 @@
 // answer comes back as console lines starting "[oa] ", read here and kept out of the console. The rules mirror
 // frag16_admin.inc, so the bar offers only what the plugin allows; the plugin still decides. Pure, so it is unit
 // tested.
-import { PRINT, printedText, type TextMsg } from "./chat";
 
 /** After the vote kick's 42 and 43. CS clients ignore slots from 8 up. */
 export const ADMIN_SLOT = 44;
@@ -47,11 +46,6 @@ export function applyAdminSlot(admin: Admin | null, value: number): Admin {
   const role = roleOf(value & 0xffff);
   if (admin && admin.role === role) return admin;
   return { role, lists: role === "none" ? null : (admin?.lists ?? null) };
-}
-
-/** The text of a line a plugin printed to our console (client_print with print_console); null for other messages. */
-export function consoleText(message: TextMsg): string | null {
-  return message.dest === PRINT.console ? printedText(message).trimEnd() : null;
 }
 
 /** The lists as read so far, between "[oa] begin" and "[oa] end". */

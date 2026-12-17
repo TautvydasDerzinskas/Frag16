@@ -451,6 +451,118 @@ describe("a match ending", () => {
     expect(onEnd).not.toHaveBeenCalled();
   });
 
+  describe("a scheduled rotation", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      fake.answers = () => IN;
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    async function rotating(overrides: Partial<JoinOptions> = {}) {
+      const onEnd = vi.fn();
+      const onMapChange = vi.fn();
+      let rotate!: (map: string) => void;
+      await joinServer({
+        ...options(),
+        onStarted: (_, change) => {
+          rotate = change;
+        },
+        onMapChange,
+        onEnd,
+        ...overrides,
+      });
+      fake.downloaded.length = 0;
+      rotate("de_nuke");
+      return { rotate, onEnd, onMapChange };
+    }
+
+    it("disconnects once, waits seven seconds and waits out stale server replies", async () => {
+      const look = vi
+        .fn()
+        .mockResolvedValueOnce(count(2))
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue(count(1, "de_nuke"));
+      const { rotate, onEnd, onMapChange } = await rotating({ look });
+      rotate("de_nuke");
+      expect(fake.commands.at(-1)).toBe("disconnect");
+      leave();
+      fake.onLine("Disconnected");
+      await vi.advanceTimersByTimeAsync(6999);
+      expect(look).not.toHaveBeenCalled();
+      expect(fake.downloaded).toEqual(["cstrike/maps/de_nuke.bsp"]);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(connects()).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(connects()).toEqual(["connect 10.0.0.1:27015", "connect 10.0.0.1:27015"]);
+      expect(fake.commands.filter((cmd) => cmd === "disconnect")).toHaveLength(1);
+      expect(onMapChange.mock.calls).toEqual([["started", "de_nuke"], ["connected"], ["loaded"]]);
+      expect(onEnd).not.toHaveBeenCalled();
+      leave();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(onEnd).toHaveBeenCalledOnce();
+    });
+
+    it("waits for the host's files and replaces a shared texture archive on every visit", async () => {
+      const opts = options();
+      let ready!: () => void;
+      const slow = new Promise<void>((resolve) => {
+        ready = resolve;
+      });
+      const wad = "valve/halflife.wad";
+      opts.transport.fetchContent = async (url) => {
+        const name = new URL(url, "http://play/").searchParams.get("map")!;
+        if (name === "de_nuke") await slow;
+        const data = manifest(name);
+        data.files.push({ path: wad, size: 4, sha256: hash(name === "de_nuke" ? "f" : "d") });
+        return Response.json(data);
+      };
+      const { rotate, onEnd } = await rotating({ transport: opts.transport });
+      await vi.advanceTimersByTimeAsync(9000);
+      expect(connects()).toHaveLength(1);
+      ready();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(connects()).toHaveLength(2);
+      expect(fake.downloaded).toContain(wad);
+      fake.downloaded.length = 0;
+      rotate("de_dust2");
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(fake.downloaded).toEqual([wad]);
+      expect(connects()).toHaveLength(3);
+      expect(onEnd).not.toHaveBeenCalled();
+    });
+
+    it("stops polling when the server never switches", async () => {
+      const look = vi.fn(async () => count(1));
+      const { onEnd } = await rotating({ look });
+      await vi.advanceTimersByTimeAsync(100_000);
+      expect(onEnd.mock.calls).toEqual([[CHANGE_STALLED]]);
+      const calls = look.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(look).toHaveBeenCalledTimes(calls);
+      expect(connects()).toHaveLength(1);
+    });
+
+    it("cancels the delayed reconnect on Leave", async () => {
+      const stop = new AbortController();
+      const { onEnd } = await rotating({ signal: stop.signal });
+      stop.abort();
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(connects()).toHaveLength(1);
+      expect(onEnd).not.toHaveBeenCalled();
+    });
+
+    it("does not reconnect with the wrong map's textures", async () => {
+      const opts = options();
+      opts.transport.fetchContent = async () => Response.json(manifest(opts.map));
+      const { onEnd } = await rotating({ transport: opts.transport });
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(onEnd).toHaveBeenCalledWith(expect.stringContaining("file list"));
+      expect(connects()).toHaveLength(1);
+    });
+  });
+
   describe("a map change", () => {
     /** In the match, then the map changes. `first` runs just before, as the clocks a test fakes must. */
     async function changing(first = () => {}) {

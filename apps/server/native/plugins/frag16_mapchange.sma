@@ -1,0 +1,115 @@
+// The host owns the pool and its clock. This plugin sees the exact round boundaries and sends
+// reliable TextMsg lines to Frag16 clients, including those playing over plain UDP.
+#include <amxmodx>
+#include "mapchange.inc"
+
+new g_Next[32], g_Deadline, g_Notice, g_WarnedAt
+new bool:g_Continuous, bool:g_Round
+
+public plugin_init()
+{
+	register_plugin("Frag16 Map Change", "1.0", "Frag16 Server")
+	register_srvcmd("frag16_rotation", "configure")
+	register_event("HLTV", "new_round", "a", "1=0", "2=0")
+	register_logevent("round_start", 2, "1=Round_Start")
+	register_logevent("round_end", 2, "1=Round_End")
+	set_task(1.0, "tick", 0, _, _, "b")
+	server_print("[Frag16] Map change plugin ready")
+}
+
+public configure()
+{
+	// Once players have left, finish the announced move even if the host edits the pool.
+	if (g_Notice == ROT_CHANGE)
+		return
+	if (g_Notice != ROT_WAIT)
+		client_print(0, print_console, "[frag16-map] clear")
+	g_Notice = ROT_WAIT
+	g_Next[0] = 0
+	if (read_argc() != 4)
+		return
+
+	new map[32], deadline[16], continuous[2]
+	read_argv(1, map, charsmax(map))
+	read_argv(2, deadline, charsmax(deadline))
+	read_argv(3, continuous, charsmax(continuous))
+	if (!is_map_valid(map)) {
+		server_print("[Frag16] Invalid rotation map %s", map)
+		return
+	}
+	copy(g_Next, charsmax(g_Next), map)
+	g_Deadline = str_to_num(deadline)
+	g_Continuous = str_to_num(continuous) != 0
+}
+
+// HLTV arrives at the start of freeze time, Round_Start at its end.
+public new_round()
+{
+	g_Round = true
+	evaluate_rotation(get_cvar_num("mp_freezetime") + floatround(get_cvar_float("mp_roundtime") * 60.0))
+}
+
+public round_start()
+{
+	g_Round = true
+}
+
+public round_end()
+{
+	g_Round = false
+	evaluate_rotation(0)
+}
+
+public tick()
+{
+	evaluate_rotation(0)
+}
+
+bool:has_players()
+{
+	for (new id = 1; id <= MaxClients; id++) {
+		if (is_user_connected(id) && !is_user_bot(id) && !is_user_hltv(id))
+			return true
+	}
+	return false
+}
+
+evaluate_rotation(roundLength)
+{
+	if (!g_Next[0] || g_Notice == ROT_CHANGE)
+		return
+	new now = get_systime()
+	new action = rotation_action(g_Deadline - now, roundLength, g_Round, g_Continuous, has_players(), g_Notice, now - g_WarnedAt)
+	if (action == ROT_WAIT)
+		return
+	g_Notice = action
+	g_WarnedAt = now
+	notice(0)
+	// Allow reliable messages to reach players before changelevel replaces the connection.
+	if (action == ROT_CHANGE)
+		set_task(1.0, "change_level")
+}
+
+notice(id)
+{
+	if (g_Notice == ROT_CHANGE) {
+		client_print(id, print_console, "[frag16-map] change %s", g_Next)
+		return
+	}
+	if (g_Notice == ROT_LAST)
+		client_print(id, print_chat, "[Frag16] Last round. Next map: %s.", g_Next)
+	else
+		client_print(id, print_chat, "[Frag16] Map changing soon. Next map: %s.", g_Next)
+	client_print(id, print_console, "[frag16-map] %s %s", g_Notice == ROT_LAST ? "last" : "soon", g_Next)
+}
+
+public client_putinserver(id)
+{
+	if (g_Notice != ROT_WAIT && !is_user_bot(id) && !is_user_hltv(id))
+		notice(id)
+}
+
+public change_level()
+{
+	server_cmd("changelevel %s", g_Next)
+}

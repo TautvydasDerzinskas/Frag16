@@ -49,9 +49,12 @@ export type Run = {
   root?: string
   /** Where players' games download files from, as last set (sv_downloadurl). */
   downloadUrl?: string
+  /** The command already sent for this map, or null while the plugin is unavailable. */
+  rotation?: string | null
 }
 
 const pluginReady = new Map([
+  ['[Frag16] Map change plugin ready', 'frag16_mapchange'],
   ['[Frag16] Ultimate Sounds 1.7 ready', 'ultimate_sounds'],
   ['[Frag16] StatsX ready', 'statsx'],
   ['[Frag16] War3FT ready', 'war3ft'],
@@ -130,6 +133,7 @@ export class Server extends EventEmitter {
         if (text.startsWith('[Frag16] AMX Mod X core loaded')) run.amxxLoaded = true
         if (text.includes('-------- Mapchange to ')) run.readyPlugins.clear()
         const plugin = pluginReady.get(text)
+        if (plugin === 'frag16_mapchange') run.rotation = undefined
         if (plugin) run.readyPlugins.add(plugin)
         if (text.trim()) this.log(text, 'output')
       }
@@ -191,8 +195,14 @@ export class Server extends EventEmitter {
       ...(run.bots ? botCvars(bots) : [])
     ]
     for (const line of changes(cvars(run.settings), cvars(settings))) run.link?.send(line)
-    if (JSON.stringify(run.settings.pool) !== JSON.stringify(settings.pool) || run.settings.rotate !== settings.rotate)
+    if (
+      JSON.stringify(run.settings.pool) !== JSON.stringify(settings.pool) ||
+      run.settings.rotate !== settings.rotate
+    ) {
+      if (run.rotation) run.link?.send('frag16_rotation')
+      run.rotation = undefined
       run.mapSince = Date.now()
+    }
     run.settings = settings
   }
 
@@ -268,6 +278,7 @@ export class Server extends EventEmitter {
           if (run.amxxLoaded) run.link?.send('amxx plugins')
           else this.log('AMX Mod X did not confirm startup. Check the console output.', 'error')
         }
+        run.rotation = undefined
         run.map = info.map
         run.mapSince = Date.now()
       }
@@ -284,13 +295,28 @@ export class Server extends EventEmitter {
         ...rotation,
         ...(admin ? { adminsChanged: changedAt(admin) } : {})
       })
-      if (rotation.next && rotation.until && Date.now() >= rotation.until) {
-        try {
-          this.changeMap(rotation.next)
-        } catch (e) {
-          this.log(e instanceof Error ? e.message : String(e), 'error')
-          run.mapSince = Date.now()
+      const { next, until } = rotation
+      if (!next || !until || !run.link) return
+      const mode = modeOf(run.settings)
+      const continuous = mode === 'csdm' || mode === 'gungame'
+      const command = `frag16_rotation ${next} ${Math.ceil(until / 1000)} ${continuous ? 1 : 0}`
+      if (run.rotation === command) return
+      try {
+        if (run.readyPlugins.has('frag16_mapchange')) {
+          checkData(run.settings.folder, next, this.pack())
+          run.link.send(command)
+          run.rotation = command
+        } else if (Date.now() >= until) {
+          // A missing plugin must never turn a live rotation into an unannounced changelevel.
+          if (!info.players) this.changeMap(next)
+          else if (run.rotation === undefined) {
+            this.log('Rotation paused while players are online. The map change plugin did not start.', 'error')
+            run.rotation = null
+          }
         }
+      } catch (e) {
+        this.log(e instanceof Error ? e.message : String(e), 'error')
+        run.mapSince = Date.now()
       }
     } else if (Date.now() > (run.deadline ?? 0) && this.state.status !== 'No response') {
       this.log('No reply from Xash3D. Check server output and UDP port forwarding.', 'error')
