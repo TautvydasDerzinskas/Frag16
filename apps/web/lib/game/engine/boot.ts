@@ -8,6 +8,7 @@ import { type Display, forceContext, overridePixelRatio, renewTemporaryIndexStor
 import { captureRuntime, type EngineRuntime } from "./runtime";
 import { catchPointerLockRefusals } from "./pointerLock";
 import { frameCounter, type FrameCounter } from "./frames";
+import { keepGlState } from "./glState";
 import { loopPace, messagePoster, unclampLoop } from "./loop";
 
 export type Engine = Xash3D;
@@ -88,6 +89,7 @@ export async function bootEngine({ canvas, modules, net, onLine, onFatal, displa
   );
   catchPointerLockRefusals(canvas);
   forceContext(canvas, display?.antialias);
+  keepGlState(canvas);
   renewTemporaryIndexStorage(canvas);
   watchDraws(canvas, () => {
     frames.drew();
