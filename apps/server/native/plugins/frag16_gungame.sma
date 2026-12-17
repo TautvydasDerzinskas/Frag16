@@ -111,13 +111,15 @@ reset(id)
 	g_Kills[id] = 0
 	g_Reached[id] = 0.0
 	g_ShownKey[id] = -1
-	for (new slot = 0; slot < SLOTS; slot++)
-		g_Sent[id][slot] = -1
+	arrayset(g_Sent[id], -1, SLOTS)
 }
 
 public spawned(id)
 {
 	if (!is_user_alive(id)) return
+	// A client still joining can miss the first update, including the unchanging ladder length.
+	// Give each life a complete HUD on the next tick, then send only changes as usual.
+	arrayset(g_Sent[id], -1, SLOTS)
 	spawn_apart(id)
 	// A player's first spawn starts the climb.
 	if (g_Level[id] < 1) {

@@ -38,6 +38,7 @@ public plugin_init()
 	check_expect("gungame starts on the first level")
 	check_expect("gungame tells the web hud the level")
 	check_expect("gungame brings players back")
+	check_expect("gungame restores the level card on respawn")
 	check_expect("gungame moves a player up after two kills")
 	check_expect("gungame tells the web hud the leader")
 	check_expect("gungame knife kill steals a level")
@@ -66,6 +67,8 @@ public join()
 
 public teams()
 {
+	// Simulate joining without the pre-spawn update. The first spawn must include the ladder length.
+	arrayset(g_Slots, -1, sizeof g_Slots)
 	check_join(g_Web, "1")
 	check_join(g_Killer, "2")
 	set_task(3.0, "start")
@@ -94,16 +97,23 @@ public start()
 	set_task(0.5, "first_kill")
 }
 
-public first_kill()
+check_card(const name[])
 {
 	// Level 1 of 23, no kills of the 2 it needs, on the Glock with the USP next.
 	new level = g_Slots[SLOT_LEVEL - SLOT_LEVEL], levels = g_Slots[SLOT_LEVELS - SLOT_LEVEL]
 	new kills = g_Slots[SLOT_KILLS - SLOT_LEVEL], need = g_Slots[SLOT_NEED - SLOT_LEVEL]
 	new weapon = g_Slots[SLOT_WEAPON - SLOT_LEVEL], next = g_Slots[SLOT_NEXT - SLOT_LEVEL]
 	if (level == 1 && levels == 23 && kills == 0 && need == 2 && weapon == CSW_GLOCK18 && next == CSW_USP)
-		check_pass("gungame tells the web hud the level")
-	else check_fail("gungame tells the web hud the level", "level %d of %d, %d of %d kills, weapon %d, next %d", level, levels, kills, need, weapon, next)
+		check_pass(name)
+	else check_fail(name, "level %d of %d, %d of %d kills, weapon %d, next %d", level, levels, kills, need, weapon, next)
+}
 
+public first_kill()
+{
+	check_card("gungame tells the web hud the level")
+
+	// Forget the whole card. This player stays on level one, so deltas alone can't restore it.
+	arrayset(g_Slots, -1, sizeof g_Slots)
 	if (!check_kill(g_Web, g_Killer)) {
 		check_fail("gungame moves a player up after two kills", "the first kill did not take")
 		return
@@ -114,6 +124,7 @@ public first_kill()
 
 public second_kill()
 {
+	check_card("gungame restores the level card on respawn")
 	if (is_user_alive(g_Web)) check_pass("gungame brings players back")
 	else {
 		check_fail("gungame brings players back", "the player is still dead")
