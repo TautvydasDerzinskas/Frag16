@@ -1,0 +1,212 @@
+// Stripes, design/hud-vitals.html C
+@use "kit" as *;
+
+@layer game-overlay {
+  .vitals {
+    display: flex;
+    gap: hud(1);
+  }
+  .health {
+    --tone: #ff4946;
+  }
+  .armor {
+    --tone: #8ed6ff;
+  }
+  .meter {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: hud(7);
+    min-inline-size: hud(151);
+    block-size: hud(60);
+    box-sizing: border-box;
+    padding: hud(6) hud(21) hud(19);
+    text-shadow: 0 hud(2) hud(3) #000b;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: skewX(-13deg);
+      background: rgb(8 14 18 / 30%);
+      z-index: -1;
+      border-block-start: hud(2) solid #ffffff3b;
+    }
+    svg {
+      inline-size: hud(28);
+      block-size: hud(28);
+      color: var(--tone);
+      filter: drop-shadow(0 hud(1) hud(2) #0008);
+    }
+    &[data-low] b {
+      color: #ff6961;
+    }
+  }
+  .ammo {
+    --tone: #ffe19a;
+    position: absolute;
+    inset-inline-end: hud(22);
+    inset-block-end: hud(16);
+    min-inline-size: hud(215);
+  }
+  .value {
+    display: flex;
+    align-items: baseline;
+    white-space: nowrap;
+    gap: hud(6);
+    font:
+      bold hud(18) / 1 Verdana,
+      sans-serif;
+    b {
+      font:
+        italic 900 hud(36) / 0.95 Arial,
+        sans-serif;
+      letter-spacing: -0.06em;
+      font-variant-numeric: tabular-nums;
+    }
+    span {
+      color: var(--tone);
+    }
+    small {
+      font-size: hud(10);
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #ffffffda;
+    }
+  }
+
+  .rail,
+  .blood {
+    position: absolute;
+    inset-block-end: hud(8);
+    inset-inline: hud(10) hud(18);
+  }
+  .rail {
+    --step: calc(100% / var(--stripes));
+    block-size: hud(8);
+    transform: skewX(-13deg);
+    background: #ffffff55;
+    mask: repeating-linear-gradient(
+      90deg,
+      black 0 calc(var(--step) - min(#{hud(2)}, var(--step) * 0.33)),
+      transparent 0 var(--step)
+    );
+    i {
+      display: block;
+      inline-size: var(--fill);
+      block-size: 100%;
+      background: var(--tone);
+    }
+  }
+  .blood i {
+    position: absolute;
+    inset-inline-start: 8%;
+    inset-block-start: hud(-2);
+    inline-size: hud(3);
+    block-size: hud(12);
+    border-radius: 0 0 50% 50%;
+    color: #ed2529;
+    background: currentColor;
+    box-shadow: 0 hud(2) hud(1) #57050788;
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: hud(-3);
+      inline-size: hud(9);
+      block-size: hud(5);
+      background: currentColor;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto hud(-1) hud(-2);
+      block-size: hud(6);
+      background: currentColor;
+      border-radius: 60% 60% 48% 48%;
+    }
+    &:nth-child(2) {
+      inset-inline-start: 15%;
+      block-size: hud(4);
+      inline-size: hud(2);
+      --delay: 0.15s;
+    }
+    &:nth-child(3) {
+      inset-inline-start: max(5%, var(--fill) - 5%);
+      block-size: hud(8);
+      --delay: 0.08s;
+    }
+    &:nth-child(4) {
+      inset-inline-start: 38%;
+      --delay: 0.25s;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .vitals .rail i {
+      transition: inline-size 0.25s ease-out;
+    }
+    .blood[data-hit] i {
+      animation: drip 0.95s var(--delay, 0s) ease-in both;
+      transform-origin: top;
+      &::after {
+        animation: fall 1.15s var(--delay, 0s) ease-in backwards;
+      }
+    }
+    @keyframes fall {
+      0%,
+      50% {
+        opacity: 1;
+        transform: none;
+      }
+      90%,
+      100% {
+        opacity: 0;
+        transform: translateY(hud(15)) scale(0.7);
+      }
+    }
+    @keyframes drip {
+      0% {
+        transform: scaleY(0.1) translateY(hud(-4));
+      }
+      72% {
+        transform: scaleY(1.35);
+      }
+      100% {
+        transform: none;
+      }
+    }
+  }
+  @container (max-width:680px) {
+    .meter {
+      --hud-px: min(var(--hud-base), 0.14cqw);
+    }
+    .ammo {
+      inset-inline-end: hud-base(22);
+      inset-block-end: hud-base(16);
+    }
+  }
+  @container (max-width:490px) {
+    .meter {
+      --hud-px: min(var(--hud-base), 0.21cqw);
+      min-inline-size: 0;
+      padding-inline: hud(12);
+      gap: hud(4);
+    }
+    .value {
+      gap: hud(3);
+      small {
+        display: none;
+      }
+    }
+    .rail,
+    .blood {
+      inset-inline: hud(7) hud(10);
+    }
+  }
+  @container (max-width:365px) {
+    .meter {
+      --hud-px: 0.19cqw;
+    }
+  }
+}

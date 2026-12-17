@@ -18,6 +18,8 @@ export const STREAKS = [
 ] as const;
 
 export type Announcement =
+  /** Ultimate Sounds reminds the player of their current run on spawn. */
+  | { kind: "roundStreak"; kills: number }
   /** `tier` 1–10, as STREAKS. */
   | { kind: "streak"; tier: number; who: string }
   /** Only the shooter is told. */
@@ -48,6 +50,12 @@ export const SHINE_TIER = 9;
 
 /** How long an announcement shows: the plugin keeps its text six seconds, ours goes sooner, out of the way of play. */
 export const ANNOUNCE_MS = 3000;
+
+/** KILL_STREAK comes through print_chat, separately from the named HUD announcements. */
+export function roundStreak(text: string): Announcement | null {
+  const match = text.trim().match(/^You're on a streak of ([1-9]\d*)!$/);
+  return match ? { kind: "roundStreak", kills: Number(match[1]) } : null;
+}
 
 /**
  * The splatter under a streak: bigger, with more flecks and, from Rampage up, drips, the longer the streak. Its box

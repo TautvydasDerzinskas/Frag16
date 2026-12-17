@@ -2,20 +2,20 @@
 
 // The HUD, style C (broadcast): health and armour bottom left, the bomb and buy-zone flags above them, War3FT's
 // panel (its race's face, and its ultimate and race key beside ours: War3Hud), the server's status line (target ID, a plugin's text) and the chat above those, scores and the round clock in a strip
-// at the top, with a planted bomb's fuse burning along the top edge, money bottom right. Ammunition stays the game's
-// own: the flag that hides it also turns off weapon switching. Each part re-renders only when its own numbers change;
-// the clock ticks once a second on its own. The kill feed is ours on every server (KillFeed), and so are the game's
+// at the top, with a planted bomb's fuse burning along the top edge, money and ammunition bottom right.
+// Each part re-renders only when its own numbers change.
+// The clock ticks once a second on its own. The kill feed is ours on every server (KillFeed), and so are the game's
 // centre notices, beside what each is about (Notices), and the game's planting and defusing bar, as the bomb's keypad
 // under the crosshair (Keypad). On Zombie Plague servers the strip, health and money give way to ZombieHud's parts; on
 // GunGame and CSDM servers the strip and money to ModeHud's.
 import type { RadarPicture } from "@frag16/protocol/radar";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { FrameCounter } from "@/lib/game/engine/frames";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { ViewSource } from "@/lib/game/engine/view";
 import type { Pictures } from "@/lib/game/model/pictures";
 import { aliveCount, pips, type Side } from "@/lib/game/match/alive";
-import { playing, XP_SHOW_MS, type XpGain } from "@/lib/game/match/state";
+import { playing, XP_SHOW_MS, type MatchState, type XpGain } from "@/lib/game/match/state";
 import { formatStatus } from "@/lib/game/match/statusBar";
 import { RACES, type War3Status, xpNote, xpScenes } from "@/lib/game/match/war3";
 import type { MatchStore } from "@/lib/game/match/store";
@@ -24,13 +24,14 @@ import { VOTE_KICK_COMMAND, voteKickButton } from "@/lib/game/match/voteKick";
 import { watching } from "@/lib/game/match/watching";
 import { BombIcon, CartIcon, DefuserIcon, KickIcon, ShieldIcon } from "./icons";
 import { ItemIcon } from "./war3Icons";
-import { ActionSlots, RaceFace, XpCut } from "./War3Hud";
+import { ActionSlots, alertContent, RaceFace, XpCut } from "./War3Hud";
 import { AnnounceFlash, Announcer } from "./Announcer";
 import { Chat, type ChatBoxProps } from "./Chat";
 import { Clock } from "./Clock";
 import { FpsNote, FpsTag, type FpsToggle } from "./FpsCounter";
 import { FuseEdge } from "./FuseEdge";
 import { Keypad } from "./Keypad";
+import { Vitals, Ammunition } from "./Vitals";
 import { Inventory } from "./Inventory";
 import { Radar } from "./Radar";
 import { RadarTv, type TvSetup, useRadarTv } from "./RadarTv";
@@ -87,23 +88,6 @@ function Strip({ store, players }: { store: MatchStore; players: PlayerSource | 
       <Clock store={store} />
       <span className={css.ct}>{teams.CT}</span>
       <TeamPips team="CT" side={CT} />
-    </div>
-  );
-}
-
-function Vitals({ store }: { store: MatchStore }) {
-  const health = useMatch(store, (s) => s.hud.health);
-  const armor = useMatch(store, (s) => s.hud.armor);
-  return (
-    <div className={css.vitals}>
-      <span className={`${css.big} ${health <= 25 ? css.low : ""}`}>
-        {health}
-        <small> HP</small>
-      </span>
-      <span className={css.big} style={{ opacity: 0.85 }}>
-        {armor}
-        <small> AR</small>
-      </span>
     </div>
   );
 }
@@ -180,6 +164,7 @@ function War3Panel({
   ultimate,
   portraits,
   gain = null,
+  alert = null,
 }: {
   war3: War3Status | null;
   /** Our own panel: War3FT says the ultimate is ready (true) or not (false). Null for the player watched. */
@@ -187,6 +172,7 @@ function War3Panel({
   /** The page's pictures folder, where the race portraits are. */
   portraits: string | undefined;
   gain?: XpGain | null;
+  alert?: MatchState["war3Alert"];
 }) {
   const shownXp = useCountUp(war3?.xp ?? 0);
   if (!war3) return null;
@@ -201,6 +187,7 @@ function War3Panel({
   const note = gain && war3.race > 0 ? xpNote(gain, war3.level) : null;
   const scenes = gain && war3.race > 0 ? xpScenes(gain, war3.level) : null;
   const level = note?.tone === "level";
+  const event = alert && war3.race > 0 ? alertContent(alert.alert, war3.race, level ? war3.level : null) : null;
   return (
     <div className={`${css.war3} ${css[`race${war3.race}`] ?? ""}`}>
       <span className={css.ring}>
@@ -224,7 +211,11 @@ function War3Panel({
         </svg>
         <span className={css.emblem}>
           <RaceFace race={war3.race} portraits={portraits} />
-          {scenes && <XpCut key={gain!.id} scenes={scenes} />}
+          {event ? (
+            <Fragment key={alert!.at}>{event.cut}</Fragment>
+          ) : (
+            scenes && <XpCut key={gain!.id} scenes={scenes} />
+          )}
         </span>
         {war3.race > 0 && (
           <span
@@ -237,8 +228,17 @@ function War3Panel({
         )}
       </span>
       <span className={css.war3Info}>
-        <b className={css.raceName}>{race.name}</b>
-        <span className={css.xpText}>{xp}</span>
+        {event ? (
+          <span key={alert!.at} className={css.war3Alert} role="status">
+            <b>{event.title}</b>
+            <span>{event.detail}</span>
+          </span>
+        ) : (
+          <>
+            <b className={css.raceName}>{race.name}</b>
+            <span className={css.xpText}>{xp}</span>
+          </>
+        )}
         {note && (
           <span key={gain!.id} className={css.srOnly} role="status">
             {note.parts.join(", ")}
@@ -266,8 +266,18 @@ function MyWar3({ store, portraits }: { store: MatchStore; portraits: string | u
   const war3 = useMatch(store, (s) => s.war3);
   const ultimate = useMatch(store, (s) => s.hud.ultimate);
   const gain = useMatch(store, (s) => s.xpGain);
+  const alert = useMatch(store, (s) => s.war3Alert);
+  const active = useShowing(alert?.at ?? null, XP_SHOW_MS);
   const showing = useShowing(gain?.at ?? null, XP_SHOW_MS);
-  return <War3Panel war3={war3} ultimate={ultimate} portraits={portraits} gain={showing ? gain : null} />;
+  return (
+    <War3Panel
+      war3={war3}
+      ultimate={ultimate}
+      portraits={portraits}
+      gain={showing ? gain : null}
+      alert={active ? alert : null}
+    />
+  );
 }
 
 /** The player watched, from War3FT's note on them; their ultimate isn't in it, and their keys aren't ours. */
@@ -327,13 +337,14 @@ type WatchProps = {
   onAdmin: (() => void) | undefined;
 };
 
-/** Whom a dead player or a spectator watches, and their health, where the game's spectator bars were. */
+/** The watched player's name, health and C4, where the game's spectator bars were. */
 function WatchLabel({ store, me, players, command, onAdmin }: WatchProps) {
   const spectator = useMatch(store, (s) => s.spectator);
   const roster = useMatch(store, (s) => s.players);
+  const bomb = useMatch(store, (s) => s.hud.bomb);
   const zombieWatched = useMatch(store, (s) => s.zombie?.watched);
   const label = watching(
-    { spectator, players: roster, zombie: zombieWatched && { watched: zombieWatched } },
+    { spectator, players: roster, hud: { bomb }, zombie: zombieWatched && { watched: zombieWatched } },
     me,
     (index) => players?.read().find((p) => p.index === index)?.name,
   );
@@ -344,7 +355,13 @@ function WatchLabel({ store, me, players, command, onAdmin }: WatchProps) {
         {label.kind === "player" ? (
           <>
             <small>Watching</small>
-            <span className={teamClass(label.team)}>{label.name}</span>
+            <span className={`${css.watchName} ${teamClass(label.team) ?? ""}`}>{label.name}</span>
+            {label.bomb && (
+              <span className={`${css.watchBomb} ${label.bomb === "in-zone" ? css.bombZone : css.bomb}`}>
+                <BombIcon />
+                C4
+              </span>
+            )}
             {label.health !== null && (
               <span className={css.watchHealth}>{label.health.toLocaleString("en-US")} HP</span>
             )}
@@ -406,6 +423,7 @@ function RadarCorner({
 }
 
 type HudProps = {
+  customAmmo?: boolean;
   store: MatchStore;
   me: number | null;
   players: PlayerSource | undefined;
@@ -434,6 +452,7 @@ type HudProps = {
 
 /** Health, money and the rest while we're alive on a team; for spectators and the dead, whom they watch. */
 export function Hud({
+  customAmmo = true,
   store,
   me,
   players,
@@ -507,6 +526,7 @@ export function Hud({
         ) : csdm ? null : (
           <Wallet store={store} />
         ))}
+      {alive && customAmmo && <Ammunition store={store} />}
       {alive && <Inventory store={store} />}
       <Keypad store={store} me={me} alive={alive} />
       <Notice store={store} />

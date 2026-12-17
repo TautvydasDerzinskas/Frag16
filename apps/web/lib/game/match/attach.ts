@@ -4,7 +4,7 @@
 import type { Booted } from "../engine/boot";
 import { playerSource, type PlayerSource } from "../engine/players";
 import { hudTextReader } from "../engine/hudText";
-import { hideHudElements, type HudElement } from "../engine/hudElements";
+import { hideAmmoCounter, hideHudElements, type HudElement } from "../engine/hudElements";
 import { spectatorSource, type SpectatorSource } from "../engine/spectator";
 import type { FrameCounter } from "../engine/frames";
 import { weaponReader } from "../engine/weapons";
@@ -26,7 +26,7 @@ import { gameWords, type Lexicon } from "./lexicon";
 import { decode, MessageReader, type MessageName, type ShowMenu } from "./messages";
 import { withMenuWords } from "./menu";
 import { MatchStore } from "./store";
-import { parseAnnouncement } from "./announce";
+import { parseAnnouncement, roundStreak } from "./announce";
 import { parseRoundStats, roundResult } from "./roundEnd";
 import {
   watchedWar3,
@@ -40,7 +40,16 @@ import {
   withXpGain,
 } from "./state";
 import { centreNotice, saidByKeypad } from "./notices";
-import { isWar3LevelUp, isWar3RaceInfo, parseWar3Award, parseWar3Spec, parseWar3Xp, ULTIMATE_ICONS } from "./war3";
+import {
+  isWar3LevelUp,
+  isWar3RaceInfo,
+  parseWar3Award,
+  parseWar3Spec,
+  parseWar3Xp,
+  ULTIMATE_ICONS,
+  war3ChatAlert,
+  type War3Alert,
+} from "./war3";
 import { isWar3Score } from "./war3Scores";
 import { isVoteKickSlot } from "./voteKick";
 import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
@@ -86,6 +95,8 @@ export type MatchLink = Pictures & {
   frames: FrameCounter;
   /** Runs a console command, as if typed in the game's console. */
   command(text: string): void;
+  /** False when the native counter has to stay. */
+  customAmmo?: boolean;
   hooked: string[];
 };
 
@@ -139,7 +150,13 @@ export function chatListeners(
   };
   return {
     SayText: (bytes) => take(sayTextLine(readSayText(bytes), context)),
-    TextMsg: (bytes) => take(textMsgLine(readTextMsg(bytes), context)),
+    TextMsg: (bytes) => {
+      const message = readTextMsg(bytes);
+      const streak = message.dest === PRINT.talk && roundStreak(printedText(message));
+      if (!streak) return take(textMsgLine(message, context));
+      store.update((s) => withAnnouncement(s, streak, now()));
+      return false;
+    },
   };
 }
 
@@ -150,6 +167,7 @@ export function chatListeners(
  * level, and the skills menu the skills. False when it took the text.
  */
 export function takeHudText(store: MatchStore, text: string, watched: number, now: number = Date.now()): boolean {
+  if (text.trim() === "Ultimate is ready.") return takeWar3Alert(store, { kind: "ready" }, now);
   const shout = parseAnnouncement(text);
   if (shout) {
     store.update((s) => withAnnouncement(s, shout, now));
@@ -203,6 +221,14 @@ export function takeCentreText(store: MatchStore, message: TextMsg, now: number 
   return false;
 }
 
+function takeWar3Alert(store: MatchStore, alert: War3Alert, at: number): boolean {
+  const { war3, hud } = store.get();
+  // Phoenix can announce the revive before the server restores Health. Only our own panel reads this alert.
+  if (!war3?.race || (hud.health <= 0 && alert.kind !== "revive")) return true;
+  store.update((state) => ({ ...state, war3Alert: { at, alert } }));
+  return false;
+}
+
 /**
  * War3FT's chat lines about XP the player got or lost go to the pop-up beside the HUD's War3FT panel (withXpGain)
  * instead of the chat. While dead the panel shows the player watched, so the line stays in the chat then. False when it
@@ -210,7 +236,10 @@ export function takeCentreText(store: MatchStore, message: TextMsg, now: number 
  */
 export function takeWar3Award(store: MatchStore, message: TextMsg, now: number = Date.now()): boolean {
   if (message.dest !== PRINT.talk) return true;
-  const award = parseWar3Award(printedText(message));
+  const text = printedText(message);
+  const alert = war3ChatAlert(text);
+  if (alert) return takeWar3Alert(store, alert, now);
+  const award = parseWar3Award(text);
   if (!award || store.get().hud.health <= 0) return true;
   store.update((s) => withXpGain(s, award, now));
   return false;
@@ -247,7 +276,7 @@ export function attachMatch(booted: Booted): MatchLink {
 
   const players = playerSource(runtime);
   const weapons = weaponReader(runtime);
-  // Retire only the temporary pickup list. The client still handles pickups, switching and the ammo counter.
+  // The persistent inventory replaces the temporary pickup list even if the native counter stays.
   if (weapons) engine.Cmd_ExecuteString("hud_drawhistory_time 0");
 
   // The game's words for chat, radio and the radio menus, read from its files the first time something needs them.
@@ -320,6 +349,8 @@ export function attachMatch(booted: Booted): MatchLink {
     view,
     frames: booted.frames,
     command: (text) => engine.Cmd_ExecuteString(text),
+    customAmmo:
+      ["CurWeapon", "AmmoX", "WeaponList"].every((name) => hooks.hooked.includes(name)) && hideAmmoCounter(runtime),
     hooked: hooks.hooked,
     image: pictures.image,
     model: pictures.model,

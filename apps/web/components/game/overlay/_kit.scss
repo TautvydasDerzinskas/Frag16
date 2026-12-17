@@ -18,9 +18,9 @@
   @return calc($n * var(--hud-base, 1px));
 }
 
-// Where the money sits, just above the game's own ammunition counter; the notices about buying go above it, and
+// Where the money sits, just above the ammunition stripe; the notices about buying go above it, and
 // GunGame's level card takes its place.
-$wallet-end: clamp(hud(52), 8.5cqh, hud(72));
+$wallet-end: hud(82);
 
 $glass-bg: rgb(14 16 12 / 74%);
 // The HUD's glass over the game while it's played: darker, with no blur behind. The browser works a blur out again

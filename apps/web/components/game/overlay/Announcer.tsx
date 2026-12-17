@@ -42,6 +42,18 @@ function Line({ text, names, teamOf }: { text: string; names: string[]; teamOf: 
 
 function Shout({ shout, teamOf }: { shout: Announcement; teamOf: TeamOf }): ReactNode {
   switch (shout.kind) {
+    case "roundStreak":
+      return (
+        <span className={css.roundStreak}>
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M15 0q1 7-6 13l-2-5C-3 24 11 31 14 31q-6-6 4-14-1 4 3 7l2-3q1 6-3 10 14-4 7-21l-3 6C24 10 20 4 15 0Z"
+            />
+          </svg>
+          <b>{shout.kills}</b> Kill streak
+        </span>
+      );
     case "streak": {
       const { tier, who } = shout;
       return (

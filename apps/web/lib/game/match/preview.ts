@@ -124,6 +124,7 @@ export const MOMENTS = {
   radarGrid: "Radar: a map without a picture",
   bombZone: "Radar: the bomb on a bomb site",
   dead: "Dead, watching a teammate",
+  deadBomb: "Dead, watching the C4 carrier",
   deadWait: "Dead: vote kick waits",
   deadWar3: "War3FT: dead, watching a teammate",
   voteKick: "Vote kick: your team votes",
@@ -133,6 +134,7 @@ export const MOMENTS = {
   levelUp: "War3FT: a level gained",
   xpLost: "War3FT: XP lost for a team kill",
   war3Ultimate: "War3FT: Orc at level 6, ultimate ready",
+  war3Skills: "War3FT: choose a skill mid-round",
   war3Hunter: "War3FT: Shadow Hunter, Serpent Ward on H",
   war3Shop: "War3FT: shop 1 in the buy screen (B 9)",
   war3Shop2: "War3FT: shop 2 on its own (=)",
@@ -608,6 +610,15 @@ function script(moment: Moment): [Message[], Message[]] {
           slot(CSDM_SLOTS.respawn, 1),
         ],
       ];
+    case "deadBomb":
+      return [
+        [...base, team(PREVIEW_ME, "T"), team(7, "T"), down(PREVIEW_ME)],
+        [
+          { name: "ScoreAttrib", data: { player: 7, dead: false, bomb: true, vip: false } },
+          { name: "SpecHealth2", data: { health: 64, player: 7 } },
+          { name: "StatusIcon", data: { status: 1, icon: "c4" } },
+        ],
+      ];
     case "dead":
     case "deadWait":
     case "deadWar3":
@@ -649,6 +660,22 @@ function script(moment: Moment): [Message[], Message[]] {
           human,
           { name: "StatusIcon", data: { status: 1, icon: "buyzone" } },
           { name: "StatusText", data: { line: 0, text: "Undead Level: 3   XP: 420/600 Claw and Ring[2]" } },
+        ],
+        [],
+      ];
+    case "war3Skills":
+      return [
+        [
+          ...base,
+          human,
+          { name: "StatusText", data: { line: 0, text: "Human Level: 6   XP: 1840/2250 " } },
+          { name: "Health", data: { health: 64 } },
+          { name: "CurWeapon", data: { active: true, weapon: 28, clip: 23 } },
+          { name: "WeaponList", data: { name: "weapon_ak47", weapon: 28, ammo: 2, slot: 0 } },
+          { name: "AmmoX", data: { ammo: 2, count: 90 } },
+          showMenu(
+            "\\ySelect Skill:\\w\n\n1. Invisibility Level 3\\w\n2. Devotion Aura Level 2\\w\n3. Bash Level 3\\w\n4. Ultimate: Teleport\\w\n\n0. Cancel",
+          ),
         ],
         [],
       ];
@@ -908,6 +935,7 @@ export function previewState(moment: Moment, now: number): MatchState {
   // The camera is read from the client, not sent: the dead watch Moss in first person; War3FT notes his race.
   const dead =
     moment === "dead" ||
+    moment === "deadBomb" ||
     moment === "deadWait" ||
     moment === "deadWar3" ||
     moment === "adminDead" ||

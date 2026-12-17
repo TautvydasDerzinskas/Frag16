@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SPEC } from "../engine/spectator";
 import { decode, MessageReader } from "./messages";
+import { PREVIEW_ME, previewState } from "./preview";
 import { apply, initialState, type MatchState, watch } from "./state";
 import { watchedZombie, watching } from "./watching";
 import { SLOTS } from "./zombie";
@@ -31,14 +32,50 @@ describe("the label a dead player or spectator sees", () => {
     let s = watch(match(), { mode: SPEC.inEye, target: 7 });
     // The camera moves to Moss (SpecHealth2), who then takes damage (SpecHealth, for whoever is watched).
     s = apply(s, { name: "SpecHealth2", data: { health: 100, player: 7 } }, 0);
-    expect(watching(s, ME, nameOf)).toEqual({ kind: "player", name: "Moss", team: "T", health: 100 });
+    expect(watching(s, ME, nameOf)).toEqual({ kind: "player", name: "Moss", team: "T", health: 100, bomb: null });
     s = apply(s, { name: "SpecHealth", data: { health: 64 } }, 0);
-    expect(watching(s, ME, nameOf)).toEqual({ kind: "player", name: "Moss", team: "T", health: 64 });
+    expect(watching(s, ME, nameOf)).toEqual({ kind: "player", name: "Moss", team: "T", health: 64, bomb: null });
     // On to Viper, whose health hasn't come yet; then Viper falls.
     s = watch(s, { mode: SPEC.chaseFree, target: 8 });
-    expect(watching(s, ME, nameOf)).toEqual({ kind: "player", name: "Viper", team: "CT", health: null });
+    expect(watching(s, ME, nameOf)).toEqual({ kind: "player", name: "Viper", team: "CT", health: null, bomb: null });
     s = apply(s, { name: "DeathMsg", data: { killer: 7, victim: 8, headshot: false, weapon: "ak47" } }, 0);
     expect(watching(s, ME, nameOf)).toMatchObject({ name: "Viper", health: 0 });
+  });
+
+  it("follows the C4 carrier across cameras, drops and pickups without transferring a stale icon", () => {
+    const carrier = (bomb: boolean) => ({
+      name: "ScoreAttrib" as const,
+      data: { player: 7, dead: false, bomb, vip: false },
+    });
+    let s = watch(match(), { mode: SPEC.inEye, target: 7 });
+    s = apply(s, carrier(true), 0);
+    expect(watching(s, ME, nameOf)).toMatchObject({ name: "Moss", bomb: "carrying" });
+    s = apply(s, { name: "StatusIcon", data: { icon: "c4", status: 2 } }, 0);
+    expect(watching(s, ME, nameOf)).toMatchObject({ bomb: "in-zone" });
+    for (const mode of [SPEC.chaseFree, SPEC.chaseLocked, SPEC.mapChase]) {
+      expect(watching(watch(s, { mode, target: 7 }), ME, nameOf)).toMatchObject({ bomb: "carrying" });
+    }
+    const other = apply(s, { name: "TeamInfo", data: { player: 8, team: "T" } }, 0);
+    expect(watching(watch(other, { mode: SPEC.inEye, target: 8 }), ME, nameOf)).toMatchObject({ bomb: null });
+    expect(watching(watch(s, { mode: SPEC.roaming, target: 7 }), ME, nameOf)).toEqual({ kind: "free" });
+    // Dead players receive the carrier flag clearing even when the drop coordinates go only to living teammates.
+    s = apply(s, carrier(false), 0);
+    expect(watching(s, ME, nameOf)).toMatchObject({ bomb: null });
+    s = apply(s, carrier(true), 0);
+    expect(watching(s, ME, nameOf)).toMatchObject({ bomb: "in-zone" });
+    const death = apply(s, { name: "DeathMsg", data: { killer: 8, victim: 7, headshot: false, weapon: "usp" } }, 0);
+    expect(watching(death, ME, nameOf)).toMatchObject({ health: 0, bomb: null });
+    const plant = apply(s, { name: "BombDrop", data: { x: 10, y: 20, z: 0, planted: true } }, 0);
+    expect(watching(plant, ME, nameOf)).toMatchObject({ bomb: null });
+  });
+
+  it("shows C4 in the spectator preview and keeps the enemy scoreboard flag private", () => {
+    const s = previewState("deadBomb", 100_000);
+    expect(watching(s, PREVIEW_ME, nameOf)).toMatchObject({ name: "Moss", bomb: "carrying" });
+    const chase = watch(s, { mode: SPEC.chaseLocked, target: 7 });
+    expect(watching(chase, 8, nameOf)).toMatchObject({ bomb: null });
+    const spectator = apply(chase, { name: "TeamInfo", data: { player: 8, team: "SPECTATOR" } }, 0);
+    expect(watching(spectator, 8, nameOf)).toMatchObject({ bomb: "carrying" });
   });
 
   it("on Zombie Plague, gives the player watched's role and real health once the bridge has sent them", () => {

@@ -40,3 +40,54 @@ export function hideHudElements(rt: EngineRuntime, elements: readonly HudElement
   for (const slot of slots) rt.table.set(slot, nothing);
   return true;
 }
+
+// (module (import "e" "f" (func (param i32 f32) (result i32))) (export "f" (func 0)))
+// As in userMessages.ts, the table needs a Wasm function, here with Draw's signature.
+export function wasmDraw(f: (self: number, time: number) => number) {
+  const wasm = new WebAssembly.Module(
+    new Uint8Array([
+      0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x07, 0x01, 0x60, 0x02, 0x7f, 0x7d, 0x01, 0x7f, 0x02, 0x07,
+      0x01, 0x01, 0x65, 0x01, 0x66, 0x00, 0x00, 0x07, 0x05, 0x01, 0x01, 0x66, 0x00, 0x00,
+    ]),
+  );
+  return new WebAssembly.Instance(wasm, { e: { f } }).exports.f!;
+}
+
+/**
+ * cs16-client 0.1.2 draws the crosshair (including scopes) before CHudAmmo::Draw tests HIDEHUD_ALL.
+ * Set that bit only during this draw, then draw the weapon selection list as usual. The client's Think
+ * and input handlers must see the real flags for weapon switching. Inventory replaces pickup history.
+ */
+export function hideAmmoCounter(rt: EngineRuntime): boolean {
+  const hud = symbol(rt, "gHUD");
+  const flags = hud + 48;
+  const slot = symbol(rt, "_ZN8CHudAmmo4DrawEf");
+  const list = symbol(rt, "_ZN8CHudAmmo9DrawWListEf");
+  if (!hud || flags >= rt.memory.buffer.byteLength || !slot || !list || Math.max(slot, list) >= rt.table.length)
+    return false;
+  const draw = rt.table.get(slot);
+  const drawList = rt.table.get(list);
+  if (!draw || !drawList) return false;
+  const hideAll = 4;
+  const hideWeapons = 1;
+  let bytes = new Uint8Array(rt.memory.buffer);
+  rt.table.set(
+    slot,
+    wasmDraw((self, time) => {
+      if (bytes.buffer !== rt.memory.buffer) bytes = new Uint8Array(rt.memory.buffer);
+      const saved = bytes[flags]!;
+      if (saved & (hideAll | hideWeapons)) return draw(self, time);
+      let result: number;
+      try {
+        bytes[flags] = saved | hideAll;
+        result = draw(self, time);
+      } finally {
+        if (bytes.buffer !== rt.memory.buffer) bytes = new Uint8Array(rt.memory.buffer);
+        bytes[flags] = saved;
+      }
+      drawList(self, time);
+      return result;
+    }),
+  );
+  return true;
+}

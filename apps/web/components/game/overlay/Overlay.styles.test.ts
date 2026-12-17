@@ -39,12 +39,22 @@ describe("in-game overlay styles", () => {
     expect(rule(".table td:first-child")).toMatch(/grid-column: 1\s*\/\s*-1/);
   });
 
-  it("keeps the money above the game's own ammunition counter", () => {
-    // The stock counter keeps the bottom-right corner (hiding it would also stop weapon switching), so ours sits
-    // at least its height above the bottom edge.
+  it("leaves the game visible between War3FT skill rows and fades each row independently", () => {
+    const war3 = atSizeOne(compiled("War3.module.scss"));
+    const picker = war3.match(/\.skillPicker\s*\{([^}]*)\}/)?.[1];
+    expect(picker).toContain("gap: 3px");
+    expect(picker).not.toMatch(/^\s*(?:background|border)[\w-]*:/m);
+    expect(war3).toMatch(/\.skillPicker > button\s*\{[^}]*background-image: linear-gradient\([^;]*transparent\)/);
+  });
+
+  it("keeps the money clear of the 60-unit ammunition stripe and its bottom inset", () => {
+    const vitals = atSizeOne(compiled("Vitals.module.scss"));
+    expect(vitals).toContain("inset-block-end: 16px");
+    expect(vitals).toContain("block-size: 60px");
+    expect(vitals).toMatch(/rgb[a]?\(8[, ]+14[, ]+18[, /]+(?:0.3|30%)\)/);
     const bottom = rule(".wallet").match(/inset-block-end:\s*(?:clamp\()?(\d+)px/);
     expect(bottom, ".wallet inset-block-end").not.toBeNull();
-    expect(Number(bottom![1])).toBeGreaterThanOrEqual(48);
+    expect(Number(bottom![1])).toBeGreaterThanOrEqual(16 + 60);
     // GunGame's level card takes the money's place.
     const card = atSizeOne(compiled("ModeHud.module.scss")).match(/\.levelCard\s*\{[^}]*inset-block-end:\s*([^;]+);/);
     expect(card?.[1], ".levelCard inset-block-end").toBe(rule(".wallet").match(/inset-block-end:\s*([^;]+);/)?.[1]);
@@ -344,11 +354,22 @@ describe("in-game overlay styles", () => {
     // A phone's picture: smaller, down to the HUD's own size, and still on the screen.
     expect(pixel(844, 1)).toBe(1);
     expect(widest).toBeLessThanOrEqual(844 - 2 * 12);
-    // Cut names keep the feed's rows to that width.
-    for (const name of [".plate", ".feedName"]) {
-      expect(rule(name), name).toMatch(/max-inline-size:\s*110px/);
-      expect(rule(name), name).toMatch(/text-overflow:\s*ellipsis/);
-    }
+    expect(rule(".plate")).toMatch(/max-inline-size:\s*110px/);
+    expect(rule(".plate")).toContain("text-overflow: ellipsis");
+    const inset = Number(rule(".feed").match(/inset-inline-end:\s*(\d+)px/)?.[1]);
+    expect(rule(".band:has(.announce) ~ .feed li")).toContain(
+      `min(${clear / 2 - inset}px, 50cqw - ${widest / 2 + inset}px)`,
+    );
+  });
+
+  it("shares the kill row between both names, including a clan tag like [LEGEND] S L 1 M", () => {
+    const row = rule(".feed li");
+    expect(row).toContain("grid-auto-flow: column");
+    expect(rule(".feedName")).not.toContain("max-inline-size");
+    expect(rule(".feedName")).toContain("text-overflow: ellipsis");
+    // Two 150px names, a rifle, a headshot, three gaps and the row's padding.
+    const limit = Number(row.match(/max-inline-size:\s*min\((\d+)px, 100cqw - \d+px\)/)?.[1]);
+    expect(limit).toBeGreaterThanOrEqual(2 * 150 + 64 + 18 + 3 * 8 + 20);
   });
 
   it("sizes everything in the HUD's own pixels, so it all grows with the game picture", () => {
@@ -361,6 +382,7 @@ describe("in-game overlay styles", () => {
       "AdminBar.module.scss",
       "ModeHud.module.scss",
       "Inventory.module.scss",
+      "Vitals.module.scss",
       "GunGameBoard.module.scss",
       "CsdmBoard.module.scss",
       "RadarTv.module.scss",

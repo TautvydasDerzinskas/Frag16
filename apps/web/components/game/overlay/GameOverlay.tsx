@@ -506,6 +506,7 @@ export function GameOverlay({
         store={store}
         me={me}
         players={link.players}
+        customAmmo={link.customAmmo}
         pictures={link}
         portraits={portraits}
         command={(text) => run([text])}

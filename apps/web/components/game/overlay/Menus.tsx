@@ -9,6 +9,7 @@ import { keyAllowed, keyLabel, type TextMenu as Parsed } from "@/lib/game/match/
 import type { Pictures } from "@/lib/game/model/pictures";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
+import { war3SkillMenu } from "@/lib/game/match/war3Skills";
 import type { War3Status } from "@/lib/game/match/war3";
 import { SHOP_ITEMS, SHOP_KEYS, type ShopPage, type War3Shop } from "@/lib/game/match/war3Shop";
 import { GameImage } from "./GamePictures";
@@ -249,6 +250,26 @@ export function BuyScreen({
 }
 
 export function TextMenu({ menu, keys, pick }: { menu: Parsed; keys: number; pick: (key: number) => void }) {
+  const skills = war3SkillMenu(menu, keys);
+  if (skills)
+    return (
+      <section className={war3Css.skillPicker} aria-label="Choose a skill">
+        <header>
+          Choose a skill
+          <button type="button" disabled={!keyAllowed(keys, 10)} onClick={() => pick(10)}>
+            <kbd>0</kbd> Later
+          </button>
+        </header>
+        {skills.map(({ key, name, effect, rank, disabled }) => (
+          <button type="button" key={key} disabled={disabled} onClick={() => pick(key)}>
+            <kbd>{key}</kbd>
+            <b>{name}</b>
+            <em>{disabled ? "Locked" : rank}</em>
+            <small>{effect}</small>
+          </button>
+        ))}
+      </section>
+    );
   return (
     <section className={`${css.glass} ${css.menu}`} aria-label={menu.title || "Menu"}>
       {menu.title && <b>{menu.title}</b>}

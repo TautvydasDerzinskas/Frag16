@@ -12,11 +12,11 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
 
 // The game's own HUD orange (its ammunition counter), for a weapon's fire mode.
 $game-orange: rgb(255 160 0);
-// The announcements keep this many of the HUD's pixels clear on each side of the band, for the kill feed's widest
-// row (its names cut at 110, a rifle and a headshot). The widest of them, a 1 vs 1 between two cut names, is at most
-// this wide at one pixel (the widest word, Ludacriss-Kill, is 234).
+// The centred announcement and the kill feed share the top of the screen. A duel takes up to 290 HUD pixels
+// before scaling. Reserve the sides for the radar and the feed while an announcement is showing.
 $announce-clear: 350;
 $announce-widest: 290;
+$feed-inset: 14;
 
 // A Zombie Plague picture at its size in the HUD.
 @mixin zp-icon($size) {
@@ -286,6 +286,12 @@ $announce-widest: 290;
       0 0 hud(6) rgb(0 0 0 / 60%);
   }
 
+  @container (max-width:400px) {
+    .war3 {
+      --hud-px: min(var(--hud-base), 0.23cqw);
+    }
+  }
+
   .ring {
     position: relative;
     flex: none;
@@ -363,6 +369,24 @@ $announce-widest: 290;
     display: grid;
     gap: hud(4);
     justify-items: start;
+  }
+
+  .war3Alert {
+    display: grid;
+    gap: hud(3);
+    padding: hud(5) hud(9);
+    border-inline-start: hud(2) solid var(--race);
+    background: $hud-bg;
+    max-inline-size: min(hud(245), 44cqw);
+    overflow-wrap: anywhere;
+    font:
+      bold hud(11) Verdana,
+      sans-serif;
+
+    b {
+      color: var(--race);
+      font-size: hud(13);
+    }
   }
 
   .raceName {
@@ -621,6 +645,10 @@ $announce-widest: 290;
     inset-inline-start: 50%;
     transform: translateX(-50%);
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    inline-size: max-content;
+    max-inline-size: calc(100cqw - hud(20));
     align-items: center;
     gap: hud(10);
     padding: hud(6) hud(14);
@@ -644,8 +672,36 @@ $announce-widest: 290;
 
   .watchLabel {
     display: inline-flex;
+    min-inline-size: 0;
     align-items: center;
     gap: hud(10);
+  }
+
+  // Keep the health and C4 visible even when the watched player has a long name.
+  .watchName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @container (max-width: 390px) {
+    // Let the name use the space of “Watching”, keeping the prefix for screen readers.
+    .watchLabel:has(.watchBomb) > small {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+
+  .watchBomb {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: hud(4);
+    font-size: hud(12);
+
+    .bombIcon {
+      inline-size: hud(23);
+      block-size: hud(23);
+    }
   }
 
   .watchHealth {
@@ -750,7 +806,7 @@ $announce-widest: 290;
     }
   }
 
-  // Above the game's own ammunition counter, which keeps the bottom-right corner.
+  // Above the bottom-right ammunition stripe.
   .wallet {
     position: absolute;
     inset-inline-end: hud(22);
@@ -1662,7 +1718,7 @@ $announce-widest: 290;
     position: absolute;
     // Under the corner's Menu and Full screen chips while they show (--corner-taken, GameScreen.module.scss).
     inset-block-start: max(hud(12), var(--corner-taken, #{hud(12)}));
-    inset-inline-end: hud(14);
+    inset-inline-end: hud($feed-inset);
     display: grid;
     gap: hud(4);
     justify-items: end;
@@ -1671,7 +1727,11 @@ $announce-widest: 290;
     list-style: none;
 
     li {
-      display: inline-flex;
+      // Automatic columns leave a short name at its natural width and share the remaining space.
+      display: inline-grid;
+      grid-auto-flow: column;
+      box-sizing: border-box;
+      max-inline-size: min(hud(460), 100cqw - hud(2 * $feed-inset));
       gap: hud(8);
       align-items: center;
       block-size: hud(26);
@@ -1699,9 +1759,41 @@ $announce-widest: 290;
     }
   }
 
-  // Names are cut short, so the feed stays clear of the announcements in the middle ($announce-clear).
+  // Keep the wider rows below the clock on smaller landscape screens.
+  @container (760px < width < 1260px) {
+    .feed {
+      inset-block-start: max(hud(58), var(--corner-taken, #{hud(58)}));
+    }
+  }
+
+  // On narrow screens the feed already sits below the band.
+  @container (width > 760px) {
+    .meter ~ .feed {
+      inset-block-start: max(hud(58), var(--corner-taken, #{hud(58)}));
+    }
+
+    .banner ~ .feed {
+      inset-block-start: hud(150);
+    }
+
+    .band:has(.announce) ~ .feed li {
+      max-inline-size: min(
+        hud($announce-clear - $feed-inset),
+        50cqw - hud(math.div($announce-widest, 2) + $feed-inset)
+      );
+      gap: hud(5);
+      padding-inline: hud(7);
+      font-size: hud(12);
+
+      .feedPicture {
+        max-inline-size: hud(48);
+        object-fit: contain;
+      }
+    }
+  }
+
   .feedName {
-    max-inline-size: hud(110);
+    min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1738,6 +1830,10 @@ $announce-widest: 290;
   }
 
   .feedWeapon {
+    max-inline-size: hud(76);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--text-2);
     font-size: hud(11);
 
@@ -2275,6 +2371,36 @@ $announce-widest: 290;
     align-content: center;
     justify-items: center;
     min-block-size: hud(62);
+  }
+
+  .roundStreak {
+    display: flex;
+    align-items: center;
+    gap: hud(5);
+    padding: hud(4) hud(16);
+    color: #ffe4ad;
+    background: linear-gradient(90deg, transparent, $hud-bg 15% 85%, transparent);
+    font:
+      bold hud(9) Verdana,
+      sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+
+    b,
+    svg {
+      color: #ffc562;
+    }
+
+    b {
+      font:
+        italic 900 #{hud(22)}/1 Arial,
+        sans-serif;
+    }
+
+    svg {
+      inline-size: hud(18);
+      block-size: hud(18);
+    }
   }
 
   // Centred on its stack, which is at least 62px tall. Blood fades out towards the clock rather than stopping on a
