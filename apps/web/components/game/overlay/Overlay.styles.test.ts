@@ -352,6 +352,7 @@ describe("in-game overlay styles", () => {
       "AdminBar.module.scss",
       "ModeHud.module.scss",
       "GunGameBoard.module.scss",
+      "CsdmBoard.module.scss",
       "RadarTv.module.scss",
       "Keypad.module.scss",
       "War3.module.scss",

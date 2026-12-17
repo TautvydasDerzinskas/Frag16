@@ -56,6 +56,14 @@ export function GunGameStrip({
 /** CSDM's strip: each team's kills either side of the mode. */
 export function CsdmStrip({ store }: { store: MatchStore }) {
   const roster = useMatch(store, (s) => s.players);
+  const freeForAll = useMatch(store, (s) => s.csdm?.freeForAll);
+  if (freeForAll) {
+    return (
+      <div className={css.strip}>
+        <span className={mode.modeName}>Free for all</span>
+      </div>
+    );
+  }
   const { T, CT } = teamKills(roster);
   return (
     <div className={css.strip} aria-label={`Deathmatch: Terrorists ${T} kills, Counter-Terrorists ${CT} kills`}>

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { replacedByUs } from "./attach";
-import { GG_SCORE_BASE, raceRows } from "./gungameScores";
+import { GG_SCORE_BASE, isGunGameScore, raceRows } from "./gungameScores";
 import { decode, MessageReader } from "./messages";
 import { previewPlayers, previewState } from "./preview";
 import { scoreRows } from "./scoreboard";
@@ -16,7 +16,8 @@ describe("GunGame Grid", () => {
     );
     expect(source).toContain(`#define GG_SCORE_BASE ${GG_SCORE_BASE}`);
     const store = new MatchStore();
-    for (const index of [104, 105, 136, 137]) {
+    expect(isGunGameScore(137)).toBe(false); // CSDM's mode follows the last player.
+    for (const index of [104, 105, 136, 138]) {
       expect(replacedByUs(store, "StatusValue", Uint8Array.of(index, 0, 0))).toBe(index === 105 || index === 136);
     }
     const send = (slot: number, value: number) =>

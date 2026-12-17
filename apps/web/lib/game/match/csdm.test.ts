@@ -47,7 +47,8 @@ const send = (csdm: Csdm | null, slots: [number, number][], now = 0) =>
 describe("CSDM's slots", () => {
   it("are numbered as the plugin numbers them, and kept from the game", () => {
     expect(plugin).toMatch(/SLOT_SPAWN = 54,[^\n]*\n\tSLOT_PROTECT,[^\n]*\n\tSLOT_RESPAWN\b/);
-    expect(CSDM_SLOTS).toEqual({ spawn: 54, protect: 55, respawn: 56 });
+    expect(plugin).toContain(`#define SLOT_FREE_FOR_ALL ${CSDM_SLOTS.freeForAll}`);
+    expect(CSDM_SLOTS).toEqual({ spawn: 54, protect: 55, respawn: 56, freeForAll: 137 });
     const store = new MatchStore();
     for (const index of Object.values(CSDM_SLOTS)) {
       expect(isCsdmSlot(index)).toBe(true);
@@ -66,7 +67,7 @@ describe("CSDM's slots", () => {
       ],
       1000,
     );
-    expect(alive).toEqual({ spawns: 1, spawnAt: 1000, protected: true, backAt: null });
+    expect(alive).toEqual({ freeForAll: false, spawns: 1, spawnAt: 1000, protected: true, backAt: null });
     expect(send(alive, [[CSDM_SLOTS.protect, 0]], 3000).protected).toBe(false);
     const dead = send(alive, [[CSDM_SLOTS.respawn, 1]], 5000);
     expect(dead.backAt).toBe(6000);
@@ -74,6 +75,15 @@ describe("CSDM's slots", () => {
     expect(send(alive, [[CSDM_SLOTS.spawn, 1]], 9000)).toBe(alive);
     const back = send(dead, [[CSDM_SLOTS.spawn, 2]], 6100);
     expect(back).toMatchObject({ spawns: 2, spawnAt: 6100, backAt: null });
+  });
+
+  it("can tell spectators the mode before their first spawn and keeps it across spawns", () => {
+    const spectator = send(null, [[CSDM_SLOTS.freeForAll, 1]]);
+    expect(spectator).toEqual({ ...initialCsdm(), freeForAll: true });
+    expect(send(spectator, [[CSDM_SLOTS.freeForAll, 1]])).toBe(spectator);
+    const playing = send(spectator, [[CSDM_SLOTS.spawn, 1]]);
+    expect(playing.freeForAll).toBe(true);
+    expect(send(playing, [[CSDM_SLOTS.freeForAll, 0]]).freeForAll).toBe(false);
   });
 
   it("come into the match state", () => {

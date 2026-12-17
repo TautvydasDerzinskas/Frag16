@@ -290,6 +290,8 @@ export function HudPreview({
                 {(moment === "scoreboard" ||
                   moment === "war3Scoreboard" ||
                   moment === "zombieScoreboard" ||
+                  moment === "csdmScoreboard" ||
+                  moment === "csdmFreeForAll" ||
                   moment === "gunGameScoreboard") && (
                   <Scoreboard
                     key={moment}

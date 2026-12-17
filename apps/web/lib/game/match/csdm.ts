@@ -1,17 +1,20 @@
 // CSDM (deathmatch), as Frag16 Server's plugin (apps/server/native/plugins/frag16_csdm.sma) runs it: no rounds, back a
 // second after dying, protected for two seconds or until firing, with free guns of the player's choice. The plugin
-// sends each spawn, the protection and the wait to come back as StatusValue slots 54 to 56, which CS clients ignore,
+// sends each spawn, protection and wait as StatusValue slots 54 to 56 and the scoreboard mode in slot 137,
 // and takes the guns as "csdm_guns <primary> <pistol>", which it keeps for the rest of the visit. The HUD shows the
 // guns in a quick bar at each spawn and a loadout screen on B (design/hud-game-modes.html, option B). Pure, so it is
 // unit tested.
 import { imagePath } from "./buy";
 
 /** The plugin's slots, as frag16_csdm.sma numbers them. */
-export const CSDM_SLOTS = { spawn: 54, protect: 55, respawn: 56 } as const;
+export const CSDM_SLOTS = { spawn: 54, protect: 55, respawn: 56, freeForAll: 137 } as const;
 
-export const isCsdmSlot = (index: number): boolean => index >= CSDM_SLOTS.spawn && index <= CSDM_SLOTS.respawn;
+export const isCsdmSlot = (index: number): boolean =>
+  (index >= CSDM_SLOTS.spawn && index <= CSDM_SLOTS.respawn) || index === CSDM_SLOTS.freeForAll;
 
 export type Csdm = {
+  /** Older servers don't send the mode. Keep their two team lists. */
+  freeForAll: boolean;
   /** The plugin's count of our spawns; each new one is a spawn. */
   spawns: number;
   /** When we last spawned (ms, the reducer's clock); null before the first. */
@@ -22,7 +25,13 @@ export type Csdm = {
   backAt: number | null;
 };
 
-export const initialCsdm = (): Csdm => ({ spawns: 0, spawnAt: null, protected: false, backAt: null });
+export const initialCsdm = (): Csdm => ({
+  freeForAll: false,
+  spawns: 0,
+  spawnAt: null,
+  protected: false,
+  backAt: null,
+});
 
 /** One plugin slot into the state; the same object when nothing changed. */
 export function applyCsdmSlot(csdm: Csdm | null, index: number, value: number, now: number): Csdm {
@@ -30,6 +39,9 @@ export function applyCsdmSlot(csdm: Csdm | null, index: number, value: number, n
   const n = value & 0xffff;
   let change: Partial<Csdm>;
   switch (index) {
+    case CSDM_SLOTS.freeForAll:
+      change = { freeForAll: n !== 0 };
+      break;
     case CSDM_SLOTS.spawn:
       change = n === before.spawns ? {} : { spawns: n, spawnAt: now, backAt: null };
       break;
