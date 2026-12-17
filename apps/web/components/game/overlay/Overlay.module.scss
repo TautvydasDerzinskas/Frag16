@@ -12,11 +12,11 @@ $shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Heavy", 
 
 // The game's own HUD orange (its ammunition counter), for a weapon's fire mode.
 $game-orange: rgb(255 160 0);
-// The announcements keep this many of the HUD's pixels clear on each side of the band, for the kill feed's widest
-// row (its names cut at 110, a rifle and a headshot). The widest of them, a 1 vs 1 between two cut names, is at most
-// this wide at one pixel (the widest word, Ludacriss-Kill, is 234).
+// The centred announcement and the kill feed share the top of the screen. A duel takes up to 290 HUD pixels
+// before scaling. Reserve the sides for the radar and the feed while an announcement is showing.
 $announce-clear: 350;
 $announce-widest: 290;
+$feed-inset: 14;
 
 // A Zombie Plague picture at its size in the HUD.
 @mixin zp-icon($size) {
@@ -1662,7 +1662,7 @@ $announce-widest: 290;
     position: absolute;
     // Under the corner's Menu and Full screen chips while they show (--corner-taken, GameScreen.module.scss).
     inset-block-start: max(hud(12), var(--corner-taken, #{hud(12)}));
-    inset-inline-end: hud(14);
+    inset-inline-end: hud($feed-inset);
     display: grid;
     gap: hud(4);
     justify-items: end;
@@ -1671,7 +1671,11 @@ $announce-widest: 290;
     list-style: none;
 
     li {
-      display: inline-flex;
+      // Automatic columns leave a short name at its natural width and share the remaining space.
+      display: inline-grid;
+      grid-auto-flow: column;
+      box-sizing: border-box;
+      max-inline-size: min(hud(460), 100cqw - hud(2 * $feed-inset));
       gap: hud(8);
       align-items: center;
       block-size: hud(26);
@@ -1699,9 +1703,41 @@ $announce-widest: 290;
     }
   }
 
-  // Names are cut short, so the feed stays clear of the announcements in the middle ($announce-clear).
+  // Keep the wider rows below the clock on smaller landscape screens.
+  @container (760px < width < 1260px) {
+    .feed {
+      inset-block-start: max(hud(58), var(--corner-taken, #{hud(58)}));
+    }
+  }
+
+  // On narrow screens the feed already sits below the band.
+  @container (width > 760px) {
+    .meter ~ .feed {
+      inset-block-start: max(hud(58), var(--corner-taken, #{hud(58)}));
+    }
+
+    .banner ~ .feed {
+      inset-block-start: hud(150);
+    }
+
+    .band:has(.announce) ~ .feed li {
+      max-inline-size: min(
+        hud($announce-clear - $feed-inset),
+        50cqw - hud(math.div($announce-widest, 2) + $feed-inset)
+      );
+      gap: hud(5);
+      padding-inline: hud(7);
+      font-size: hud(12);
+
+      .feedPicture {
+        max-inline-size: hud(48);
+        object-fit: contain;
+      }
+    }
+  }
+
   .feedName {
-    max-inline-size: hud(110);
+    min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1738,6 +1774,10 @@ $announce-widest: 290;
   }
 
   .feedWeapon {
+    max-inline-size: hud(76);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--text-2);
     font-size: hud(11);
 

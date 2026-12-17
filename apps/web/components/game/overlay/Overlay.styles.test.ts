@@ -344,11 +344,22 @@ describe("in-game overlay styles", () => {
     // A phone's picture: smaller, down to the HUD's own size, and still on the screen.
     expect(pixel(844, 1)).toBe(1);
     expect(widest).toBeLessThanOrEqual(844 - 2 * 12);
-    // Cut names keep the feed's rows to that width.
-    for (const name of [".plate", ".feedName"]) {
-      expect(rule(name), name).toMatch(/max-inline-size:\s*110px/);
-      expect(rule(name), name).toMatch(/text-overflow:\s*ellipsis/);
-    }
+    expect(rule(".plate")).toMatch(/max-inline-size:\s*110px/);
+    expect(rule(".plate")).toContain("text-overflow: ellipsis");
+    const inset = Number(rule(".feed").match(/inset-inline-end:\s*(\d+)px/)?.[1]);
+    expect(rule(".band:has(.announce) ~ .feed li")).toContain(
+      `min(${clear / 2 - inset}px, 50cqw - ${widest / 2 + inset}px)`,
+    );
+  });
+
+  it("shares the kill row between both names, including a clan tag like [LEGEND] S L 1 M", () => {
+    const row = rule(".feed li");
+    expect(row).toContain("grid-auto-flow: column");
+    expect(rule(".feedName")).not.toContain("max-inline-size");
+    expect(rule(".feedName")).toContain("text-overflow: ellipsis");
+    // Two 150px names, a rifle, a headshot, three gaps and the row's padding.
+    const limit = Number(row.match(/max-inline-size:\s*min\((\d+)px, 100cqw - \d+px\)/)?.[1]);
+    expect(limit).toBeGreaterThanOrEqual(2 * 150 + 64 + 18 + 3 * 8 + 20);
   });
 
   it("sizes everything in the HUD's own pixels, so it all grows with the game picture", () => {
