@@ -205,6 +205,7 @@ test('AMX Mod X runtime checks pass in a headless server', { skip, timeout: TIME
   })
   if (process.env.CHECK_LOG) fs.writeFileSync(process.env.CHECK_LOG, run.log)
   assertChecks(run)
+  assert.match(run.log, /\[Frag16\] Map change plugin ready/)
 })
 
 /** A game mode's run: its plugin errors in the log, and whether it reported ready. */

@@ -2346,6 +2346,81 @@ $feed-inset: 14;
     inset-block-start: hud(64);
   }
 
+  .nextMap {
+    display: flex;
+    align-items: center;
+    max-inline-size: 92cqw;
+    overflow: hidden;
+    background: $hud-bg;
+    border-radius: hud(5);
+    font:
+      #{hud(12)}/1.4 Verdana,
+      sans-serif;
+    text-shadow: none;
+
+    > span {
+      flex: none;
+      inline-size: hud(86);
+      block-size: hud(56);
+      background: center / cover no-repeat;
+      border-inline-end: hud(2) solid $gold;
+    }
+
+    > div {
+      padding: hud(5) hud(10);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    strong {
+      margin-inline-end: hud(8);
+      color: $gold;
+      text-transform: uppercase;
+      font-size: hud(11);
+      letter-spacing: 0.09em;
+    }
+
+    &[data-expanded="true"] strong {
+      display: block;
+      margin-block-end: hud(4);
+    }
+  }
+
+  // Leave the infection countdown its place, and the radar its corner on a narrow phone.
+  .bandLow:has(.nextMap):has(~ .banner) {
+    inset-block-start: hud(134);
+  }
+
+  @container (max-width: 580px) {
+    .band:has(.nextMap) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .band:has(~ .topLeft > :first-child) .nextMap {
+      margin-inline-start: calc(min(#{hud(140)}, 30cqh) + #{hud(16)});
+      max-inline-size: calc(100% - min(#{hud(140)}, 30cqh) - #{hud(20)});
+    }
+
+    .nextMap {
+      max-inline-size: 100%;
+
+      > span {
+        inline-size: min(16cqw, #{hud(70)});
+      }
+
+      > div {
+        padding-inline: hud(5);
+        font-size: hud(11);
+      }
+
+      strong {
+        font-size: hud(10);
+        letter-spacing: normal;
+      }
+    }
+  }
+
   // ---- Ultimate Sounds' announcements (design/hud-radio-streaks.html, option C) ----
   // Announcer.tsx drops each after three seconds. Slanted and clipped-colour words keep room at their ends: an italic
   // "!" leans past its box, and colour clipped to the text stops at the box.

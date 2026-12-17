@@ -1,7 +1,7 @@
 // A map change mid-match, as the game screen shows it: our loading view over the game while the next map loads, with
-// that map's name and picture once the page can tell which it is. The engine never prints the next map's name, so it
-// comes from the server's state (the play page's server.json, read as for a full server's wait).
-import type { SlotCount } from "./slotWait";
+// that map's name and picture once the page can tell which it is. The rotation plugin names the target map. Other
+// changes use the server's state, read as for a full server's wait.
+import { sleepFor, type SlotCount } from "./slotWait";
 
 /** How often the server's state is read while the next map isn't known. */
 export const LOOK_EVERY_MS = 1000;
@@ -22,6 +22,25 @@ export function nextMap(count: SlotCount | null, previous: string, connectedAt: 
   if (!map) return null;
   if (map !== previous) return map;
   return connectedAt !== null && now - connectedAt >= STALE_MS ? map : null;
+}
+
+/** Let the server switch maps while the client installs the next map's files. The session's
+ * stall watch aborts this wait if the server never reports the announced map. */
+export async function waitForRotation(
+  map: string,
+  files: Promise<void>,
+  look: ((signal: AbortSignal) => Promise<SlotCount | null>) | undefined,
+  signal: AbortSignal,
+): Promise<void> {
+  await Promise.all([sleepFor(7000, signal), files]);
+  signal.throwIfAborted();
+  if (!look) return;
+  for (;;) {
+    const state = await look(signal).catch(() => null);
+    signal.throwIfAborted();
+    if (state?.map?.toLowerCase() === map.toLowerCase()) return;
+    await sleepFor(LOOK_EVERY_MS, signal);
+  }
 }
 
 export type MapWatch = {

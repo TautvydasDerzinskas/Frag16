@@ -9,7 +9,6 @@ import {
   applyAdminSlot,
   BAN_LENGTHS,
   banLengths,
-  consoleText,
   isAdminSlot,
   LIST_COMMAND,
   type ListDraft,
@@ -22,7 +21,7 @@ import {
   VOTE_MAPS,
 } from "./admin";
 import { adminListListener, replacedByUs } from "./attach";
-import { PRINT, type TextMsg } from "./chat";
+import { consoleText, PRINT, type TextMsg } from "./chat";
 import { apply, initialState } from "./state";
 import { MatchStore } from "./store";
 

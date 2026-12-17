@@ -17,6 +17,7 @@ import {
   gameLibrary,
   gameRevision,
   gunLevels,
+  mapChangePlugin,
   mapList,
   optionCvars,
   prepare,
@@ -24,6 +25,7 @@ import {
   sounds,
   supported,
   validateAmxx,
+  warmupPlugin,
   war3Config
 } from '../src/main/amxx.ts'
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
@@ -63,6 +65,8 @@ function fakeBundle(t: TestContext): string {
     library('metamod'),
     library('amxmodx'),
     rulesPlugin,
+    mapChangePlugin,
+    warmupPlugin,
     bloodPlugin,
     botsPlugin,
     ...catalog.map(p => p.id + '.amxx'),
@@ -235,6 +239,77 @@ test('UDP challenge, player details, negative scores and bot times', async t => 
   ])
 })
 
+test('rotation sends one schedule, cancels it on edits and uses timed warnings for continuous modes', async t => {
+  const socket = dgram.createSocket('udp4')
+  t.after(() => socket.close())
+  socket.bind(0, '127.0.0.1')
+  await once(socket, 'listening')
+  const info = Buffer.concat([
+    Buffer.from('ffffffff4931', 'hex'),
+    Buffer.from('Server\0de_dust2\0cstrike\0Counter-Strike\0'),
+    Buffer.from([0, 0, 0, 16, 0])
+  ])
+  const players = Buffer.from('ffffffff4400', 'hex')
+  socket.on('message', (message, peer) => socket.send(message[4] === 0x55 ? players : info, peer.port, peer.address))
+  const port = socket.address().port
+  const settings = defaults()
+  settings.rotate = true
+  settings.amxx.enabled = true
+  const first = settings.pool[0]
+  assert.ok(first)
+  first.minutes = 1
+  const due = Date.now() - 1000
+  const folder = temp(t)
+  for (const file of ['valve/gfx.wad', 'cstrike/liblist.gam', 'cstrike/maps/de_inferno.bsp']) {
+    fs.mkdirSync(path.join(folder, path.dirname(file)), { recursive: true })
+    fs.writeFileSync(path.join(folder, file), '')
+  }
+  settings.folder = folder
+
+  const makeRun = (ready: boolean, sent: string[]): Run => ({
+    settings,
+    readyPlugins: new Set(ready ? ['frag16_mapchange'] : []),
+    child: {} as NonNullable<Run['child']>,
+    map: 'de_dust2',
+    mapSince: due - 60_000,
+    link: { send: command => sent.push(command), close: () => {} }
+  })
+
+  const sent: string[] = []
+  const server = new Server(() => ({ file: '', args: [], options: { cwd: os.tmpdir(), env: process.env } }))
+  const run = makeRun(true, sent)
+  server.run = run
+  server.update('Online')
+  await server.poll(run, port)
+  await server.poll(run, port)
+  assert.deepEqual(sent, [`frag16_rotation de_inferno ${Math.ceil(due / 1000)} 0`])
+  server.configure({ ...settings, rotate: false })
+  await server.poll(run, port)
+  assert.equal(sent.at(-1), 'frag16_rotation')
+  assert.equal(sent.length, 2)
+
+  for (const mode of ['csdm', 'gungame'] as const) {
+    server.configure({ ...settings, amxx: defaults(mode).amxx })
+    await server.poll(run, port)
+    assert.match(sent.at(-1)!, /^frag16_rotation de_inferno [0-9]+ 1$/)
+    server.configure({ ...settings, rotate: false })
+  }
+  assert.ok(!sent.some(command => command.startsWith('changelevel ')))
+
+  // The host may not hear the ready line until after the first poll. Never rotate
+  // under connected players while the plugin is missing, even past the deadline.
+  info[info.length - 3] = 1
+  const waiting: string[] = []
+  const pending = makeRun(false, waiting)
+  server.run = pending
+  await server.poll(pending, port)
+  assert.deepEqual(waiting, [])
+  assert.match(server.logs.at(-1)?.message ?? '', /Rotation paused/)
+  pending.readyPlugins.add('frag16_mapchange')
+  await server.poll(pending, port)
+  assert.deepEqual(waiting, [`frag16_rotation de_inferno ${Math.ceil(due / 1000)} 0`])
+})
+
 test('server rejects arbitrary commands and duplicate starts, and cleans up on stop', async t => {
   const server = new Server(() => ({
     file: process.execPath,
@@ -352,11 +427,11 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   prepare(second, bundle, { ...settings, plugins: ['zombie_plague'] })
   assert.equal(
     list(first),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwelcome.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_warmup.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwelcome.amxx'
   )
   assert.equal(
     list(second),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   )
   const amx = path.join(first, 'cstrike/addons/amxmodx')
   for (const file of [
@@ -368,6 +443,8 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
     'plugins/nadedrop.amxx',
     'plugins/frag16_admin.amxx',
     'plugins/frag16_bots.amxx',
+    'plugins/' + warmupPlugin,
+    'plugins/' + mapChangePlugin,
     'modules/' + moduleFile('hamsandwich'),
     ...gamedata.map(file => 'data/' + file)
   ]) {
@@ -400,6 +477,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
     'nadedrop.amxx',
     'frag16_admin.amxx',
     'frag16_bots.amxx',
+    warmupPlugin,
     moduleFile('hamsandwich'),
     ...gamedata
   ]) {
@@ -409,7 +487,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   }
   assert.equal(
     list(first),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_warmup.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   )
   assert.deepEqual(fs.readdirSync(path.join(first, 'cstrike/sound/frag16')).sort(), [...sounds].sort())
   assert.ok(fs.existsSync(path.join(first, 'cstrike/addons/amxmodx/data/lang/ultimate_sounds.txt')))
@@ -418,7 +496,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   fs.writeFileSync(path.join(bundle, 'source/sounds/prepare.wav'), 'test')
   assert.equal(
     list(second),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   )
   const external = temp(t)
   fs.mkdirSync(path.join(external, 'cstrike/addons'), { recursive: true })
@@ -458,6 +536,24 @@ test("every AMX Mod X server runs Frag16 Server's bot marker plugin", t => {
   ])
   fs.unlinkSync(path.join(bundle, botsPlugin))
   assert.throws(() => prepare(root, bundle, none), /missing/)
+})
+
+test('every AMX Mod X server runs the final-round map-change plugin', t => {
+  const bundle = fakeBundle(t)
+  const root = temp(t)
+  fakeGame(root)
+  const amx = path.join(root, 'cstrike/addons/amxmodx')
+  prepare(root, bundle, { enabled: true, plugins: [] })
+  assert.ok(fs.existsSync(path.join(amx, 'plugins', mapChangePlugin)))
+  assert.deepEqual(fs.readFileSync(path.join(amx, 'configs/plugins.ini'), 'utf8').trim().split('\n').slice(0, 5), [
+    rulesPlugin,
+    bloodPlugin,
+    botsPlugin,
+    warmupPlugin,
+    mapChangePlugin
+  ])
+  fs.unlinkSync(path.join(bundle, mapChangePlugin))
+  assert.throws(() => prepare(root, bundle, { enabled: true, plugins: [] }), /missing/)
 })
 
 test("every AMX Mod X server runs Frag16 Server's rules plugin, which reads the shield rule from amxx.cfg", t => {
@@ -564,7 +660,7 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nengine\nfun')
   assert.equal(
     read('configs/plugins.ini'),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwar3ft.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwar3ft.amxx'
   )
   for (const file of [
     'modules/' + moduleFile('engine'),
@@ -765,7 +861,7 @@ test('CSDM and GunGame are game modes of our own that load the modules they use,
   const amx = path.join(root, 'cstrike/addons/amxmodx')
   const read = (file: string) => fs.readFileSync(path.join(amx, file), 'utf8').trim()
   const required =
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   for (const id of ['frag16_csdm', 'frag16_gungame']) {
     for (const name of ['fun', 'fakemeta', 'hamsandwich']) {
       const file = path.join(bundle, moduleFile(name))
@@ -919,7 +1015,7 @@ test('Zombie Plague installs its own plugin list, modules, configs and media', t
   // AMX Mod X loads the release's own list after plugins.ini.
   assert.equal(
     read('configs/plugins.ini'),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   )
   assert.equal(fs.readFileSync(path.join(amx, 'configs/plugins-zombie_plague.ini'), 'utf8'), ZOMBIE_LIST)
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nfun')

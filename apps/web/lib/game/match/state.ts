@@ -1,6 +1,7 @@
 // The match as the in-game screens show it, built from the server's HUD messages by a pure reducer. Each part of
 // the state is replaced only when it changes, so a screen re-renders only for its own part.
 import { type Admin, type AdminLists, applyAdminSlot, applyBadgeSlot, isAdminSlot, isBadgeSlot } from "./admin";
+import type { RotationNotice } from "./rotation";
 import type { Announcement } from "./announce";
 import { ROUND_END_JOIN_MS, type RoundResult, type RoundStats } from "./roundEnd";
 import { CHAT_KEPT, type ChatDraft, type ChatLine } from "./chat";
@@ -21,6 +22,9 @@ import { type ProgressBar, withBarTime } from "./keypad";
 
 export type Player = { team: TeamName; frags: number; deaths: number; dead: boolean; bomb: boolean; vip: boolean };
 
+// frag16_warmup.sma sends seconds left, then -1 at the first live freeze time.
+export const WARMUP_SLOT = 138;
+
 export type Hud = {
   health: number;
   armor: number;
@@ -33,6 +37,7 @@ export type Hud = {
   reserve: number;
   /** When the round clock reaches zero (ms, Date.now() based); null before the first round. */
   roundEndsAt: number | null;
+  warmupSeconds: number | null;
   bomb: "none" | "carrying" | "in-zone" | "planted";
   /** When the bomb was planted (ms), while it is. */
   plantedAt: number | null;
@@ -87,6 +92,7 @@ export type MatchState = {
   zombie: Zombie | null;
   /** Whether we may start a vote kick, from Frag16 Server's vote kick plugin (see voteKick.ts); null on servers without it. */
   voteKick: VoteKick | null;
+  rotation: RotationNotice | null;
   /** Our role and the admin command bar's lists, from Frag16 Server's admin plugin (see admin.ts); null on servers without it. */
   admin: Admin | null;
   /** One public shield bit per player slot, starting at slot 1. */
@@ -159,6 +165,7 @@ export const initialState = (): MatchState => ({
     clip: -1,
     reserve: 0,
     roundEndsAt: null,
+    warmupSeconds: null,
     bomb: "none",
     plantedAt: null,
     bombEndsAt: null,
@@ -180,6 +187,7 @@ export const initialState = (): MatchState => ({
   war3Alert: null,
   zombie: null,
   voteKick: null,
+  rotation: null,
   admin: null,
   adminBadges: 0,
   gunGame: null,
@@ -435,6 +443,7 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
     }
     case "StatusValue": {
       const { index, value } = message.data;
+      if (index === WARMUP_SLOT) return withHud(state, { warmupSeconds: value < 0 ? null : value });
       if (isZombieSlot(index)) {
         const zombie = applySlot(state.zombie, index, value, now);
         return zombie === state.zombie ? state : { ...state, zombie };

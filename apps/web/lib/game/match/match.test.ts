@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { clockText } from "./clock";
 import { buyMenu, DEFAULT_RULES, findItem, SCREEN_IMAGES } from "./buy";
 import { screenImages } from "@frag16/protocol";
 import { grenadeCommand, grenadesCarried } from "./grenades";
@@ -149,6 +150,20 @@ describe("match state", () => {
     expect(s1.hud.money).toBe(800);
     expect(s1.players).toBe(s0.players);
     expect(step(s1, "Money", msg(["l", 800], ["b", 0]))).toBe(s1);
+  });
+
+  it("shows the shared warmup clock through late joins and respawns, then the live freeze time", () => {
+    const clock = (value: number) => msg(["b", 138], ["s", value]);
+    expect(replacedByUs(new MatchStore(), "StatusValue", clock(134))).toBe(true);
+    let s = step(initialState(), "StatusValue", clock(134));
+    s = step(s, "RoundTime", msg(["s", 41]), 0);
+    expect(clockText(s.hud, 0)).toBe("WARMUP 2:14");
+    s = step(s, "StatusValue", clock(0));
+    expect(clockText(s.hud, 0)).toBe("WARMUP 0:00");
+    s = step(s, "StatusValue", clock(-1));
+    s = step(s, "RoundTime", msg(["s", 3]), 1000);
+    expect(clockText(s.hud, 1000)).toBe("0:03");
+    expect(s.status.values).toEqual({});
   });
 
   it("tracks the bomb from carrier to bomb zone to planted, and clears it with the next round", () => {

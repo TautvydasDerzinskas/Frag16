@@ -334,12 +334,27 @@ opening its console over the game. The player sees ours instead, and goes back t
 - **Admins** are never kicked for idling: the game's idle kick (`mp_autokick`, the same switch as kicking team
   killers) passes over anyone with a role, as Frag16 Server's admin plugin keeps their last movement current.
 
+### Classic warmup
+
+On Classic servers with AMX Mod X, `frag16_warmup` sends the remaining seconds in `StatusValue` slot 138.
+The HUD and Esc menu use that countdown even if the game sends a different round time at respawn. A value of
+-1 restores the regular clock at the first live freeze time. A map deadline during warmup waits for that round.
+
 ### When the server changes map
 
-The engine reconnects for a map change, and loads the next map with the console open, as it joined the first. Our
-loading view covers it instead, and the match carries on.
+On automatic rotation, the server's `frag16_mapchange` plugin sends console `TextMsg` notices to every client,
+including late arrivals. The HUD shows the next map under the clock for five seconds, then keeps a single line.
+A round that could reach the time limit gets a preview at freeze time. Only the round still running at the deadline
+gets the last-round announcement. CSDM and GunGame get a timed warning because their rounds never end.
 
-- **Steps** (`session.ts`, `onMapChange`): `started` on the engine's `reconnecting...` line, `connected` on the next
+At round end the plugin sends the target map and gives the clients one second to disconnect before `changelevel`.
+The session keeps the transport and engine open. It waits at least seven seconds, installs the target manifest's
+files and checks the live server map where a probe is available. The file check compares each path and hash even
+on a return visit because maps can share a WAD name while using different sets of textures. Leave cancels the wait.
+
+For a manual change or an older server the engine handles the reconnect. Both paths show the loading view.
+
+- **Steps** (`session.ts`, `onMapChange`): `started` on a scheduled disconnect or the engine's `reconnecting...` line, `connected` on the next
   map's `BUILD … SERVER` line, `loaded` on its `client connected at` line. The next map's load is reported as a
   join's, from the connect stage on. A change that makes no progress for 30 s (90 s while the engine downloads files
   from the server; `engine/joinWatch.ts`), is turned down, even for a full server, or drops ends the match as above.
@@ -347,7 +362,7 @@ loading view covers it instead, and the match carries on.
   Cancel. Our in-game screens go while it shows, and come back fresh on the next map. Key presses reach neither the
   engine, where Esc would open its own menu and ~ its console, nor us; key ups still reach the engine, so a key held
   as the map changed is let go (`lib/game/mapChange.ts`, `holdKey`).
-- **The next map's name and picture**: the engine never prints the map's name, so the page reads it from the
+- **The next map's name and picture** on a manual change come from the server. The engine never prints the map's name, so the page reads it from the
   server's state every second, as for a full server's wait (the play page's `server.json`, which Frag16 Server
   refreshes every 2 s). It takes a map other than the last at once, and the same map (a restart) from 2.5 s after the
   engine reached the server, when the state can no longer be the old one (`nextMap`). Until then the view shows

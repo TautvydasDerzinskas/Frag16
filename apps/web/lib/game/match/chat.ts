@@ -50,6 +50,11 @@ export function readSayText(bytes: Uint8Array): SayText {
  */
 export const printedText = (message: TextMsg): string => fill(NO_WORDS, message.text, message.args);
 
+/** The text of a line a plugin printed to our console (client_print with print_console); null for other messages. */
+export function consoleText(message: TextMsg): string | null {
+  return message.dest === PRINT.console ? printedText(message).trimEnd() : null;
+}
+
 export function readTextMsg(bytes: Uint8Array): TextMsg {
   const r = new MessageReader(bytes);
   return { dest: r.byte(), text: r.string(), args: rest(r) };

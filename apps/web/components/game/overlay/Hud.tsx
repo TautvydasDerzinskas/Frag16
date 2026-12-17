@@ -8,6 +8,7 @@
 // centre notices, beside what each is about (Notices), and the game's planting and defusing bar, as the bomb's keypad
 // under the crosshair (Keypad). On Zombie Plague servers the strip, health and money give way to ZombieHud's parts; on
 // GunGame and CSDM servers the strip and money to ModeHud's.
+import { mapPicture } from "@frag16/protocol/maps";
 import type { RadarPicture } from "@frag16/protocol/radar";
 import { Fragment, useEffect, useState } from "react";
 import type { FrameCounter } from "@/lib/game/engine/frames";
@@ -19,6 +20,7 @@ import { playing, XP_SHOW_MS, type MatchState, type XpGain } from "@/lib/game/ma
 import { formatStatus } from "@/lib/game/match/statusBar";
 import { RACES, type War3Status, xpNote, xpScenes } from "@/lib/game/match/war3";
 import type { MatchStore } from "@/lib/game/match/store";
+import { MAP_TILE_MS } from "@/lib/game/match/rotation";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { VOTE_KICK_COMMAND, voteKickButton } from "@/lib/game/match/voteKick";
 import { watching } from "@/lib/game/match/watching";
@@ -42,6 +44,7 @@ import { KillFeed } from "./KillFeed";
 import { Notice, useNotice } from "./Notices";
 import { AmmoPacks, WatchedZombieVitals, ZombieBanner, ZombieMeter, ZombieVignette, ZombieVitals } from "./ZombieHud";
 import { BackIn, CsdmStrip, GunGamePop, GunGameStrip, LevelCard, ProtectedTag } from "./ModeHud";
+import { slideAnnouncements } from "./slideAnnouncements";
 import { teamClass } from "./teams";
 import css from "./Overlay.module.scss";
 
@@ -422,6 +425,23 @@ function RadarCorner({
   return alive ? <Radar store={store} me={me} view={view} picture={picture} map={tv?.map} /> : null;
 }
 
+/** The next map under the clock (design/last-round.html, A), then one line until the change. */
+function NextMap({ store, base }: { store: MatchStore; base?: string }) {
+  const notice = useMatch(store, (s) => s.rotation);
+  const expanded = useShowing(notice?.at ?? null, MAP_TILE_MS);
+  if (!notice) return null;
+  const picture = expanded && base !== undefined && mapPicture(notice.map, "thumb", base);
+  return (
+    <div className={css.nextMap} data-expanded={expanded} role="status">
+      {picture && <span style={{ backgroundImage: `url("${picture.src}")` }} />}
+      <div>
+        <strong>{notice.lastRound ? "Last round" : "Changing soon"}</strong>
+        {expanded ? "Next map" : "Next"} <b>{notice.map}</b>
+      </div>
+    </div>
+  );
+}
+
 type HudProps = {
   customAmmo?: boolean;
   store: MatchStore;
@@ -487,7 +507,8 @@ export function Hud({
       <FuseEdge store={store} />
       <AnnounceFlash store={store} />
       {/* Under the clock (under Zombie Plague's taller meter): an announcement, then the round's end. */}
-      <div className={`${css.band} ${zombie ? css.bandLow : ""}`}>
+      <div ref={slideAnnouncements} className={`${css.band} ${zombie ? css.bandLow : ""}`}>
+        <NextMap store={store} base={portraits} />
         <FpsNote toggle={fpsToggle ?? null} />
         {gunGame && <GunGamePop store={store} me={me} players={players} />}
         <Announcer store={store} players={players} />

@@ -24,6 +24,7 @@ import { hudScale, joinCommands } from "./engine/startup";
 import { hudSize } from "./hudSize";
 import { mapCommands } from "./mapSettings";
 import { GameNet } from "./engine/net";
+import { waitForRotation } from "./mapChange";
 import { type SlotCount, waitForSlot, type WaitStatus } from "./slotWait";
 import type { Transport } from "./transport/types";
 
@@ -71,10 +72,12 @@ export type JoinOptions = {
    * The server changed map mid-match (MapChangeStep). The next map's load is reported through onStatus as a join's,
    * from the connect stage on. A change that stalls, is turned down or drops ends the match (onEnd).
    */
-  onMapChange?: (step: MapChangeStep) => void;
+  onMapChange?: (step: MapChangeStep, target?: string) => void;
+  /** A live probe of this server, to confirm a scheduled change before reconnecting. */
+  look?: (signal: AbortSignal) => Promise<SlotCount | null>;
   onLine?: (line: string) => void;
   /** The engine started and hasn't connected yet: the moment to hook its HUD messages (see lib/game/match). */
-  onStarted?: (booted: Booted) => void;
+  onStarted?: (booted: Booted, rotate: (map: string) => void) => void;
 };
 
 export type JoinSetup = {
@@ -202,12 +205,15 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   let playing = false;
   // A map change under way, and its check for a stall.
   let changing = false;
+  // Only a scheduled rotation deliberately disconnects. Its preparation ends on Leave or a failed session.
+  let preparing: AbortController | undefined;
   let changeWatch: ReturnType<typeof setInterval> | undefined;
   // A match ends once, for the first reason heard: a kick's line comes before the engine sends its disconnect.
   let ended = false;
   const end = (reason: string) => {
     if (ended || signal.aborted) return;
     ended = true;
+    preparing?.abort();
     clearInterval(changeWatch);
     opts.onEnd(reason);
   };
@@ -238,14 +244,14 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
   };
 
   // A map change: the engine reconnects, and loads the next map as it joined the first, with the same lines.
-  const startChange = () => {
+  const startChange = (target?: string) => {
     if (!playing || changing || ended) return;
     changing = true;
     join = new JoinWatch(Date.now());
     status.progress.connect = 0;
     status.detail = "Changing map";
     emit();
-    opts.onMapChange?.("started");
+    opts.onMapChange?.("started", target);
     changeWatch = setInterval(() => {
       if (join.stalled(Date.now())) end(CHANGE_STALLED);
     }, 1000);
@@ -276,6 +282,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     opts.onLine?.(line);
     const event = classify(line);
     if (!event) return;
+    if (preparing && event.kind !== "error") return;
     if (event.kind === "error") fail(event.message);
     // The engine drops a refused connection without a word of its own. Xash3D FWGS sends the refusal twice: only the
     // try still waiting for its answer takes it. Full or busy passes, so the engine waits (ServerFull); else it ends.
@@ -313,7 +320,7 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     sendto: ({ data }) => {
       const packet = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
       opts.transport.send(packet);
-      if (playing) leaving.sent(packet);
+      if (playing && !preparing) leaving.sent(packet);
     },
   });
   opts.transport.onDatagram((d) => net.deliver(d, SERVER));
@@ -401,9 +408,58 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     });
   });
   signal.addEventListener("abort", stopWatchingMaps, { once: true });
+  const address = `${SERVER.ip.join(".")}:${SERVER.port}`;
+  let loadedMap = opts.map;
+  /** Puts the files of `map` the engine doesn't hold yet in place: trimmed WADs often share paths. */
+  const loadMap = async (map: string, abort: AbortSignal) => {
+    const manifest = await manifestFor(map, abort);
+    if (manifest.map.toLowerCase() !== map.toLowerCase())
+      throw new Error("The server returned another map's file list.");
+    const next = planJoin(manifest, await store.hashes(), opts.builds);
+    const fs = engine.em!.FS;
+    await download(missingFiles(next.items, written), {
+      base,
+      fetchContent: opts.transport.fetchContent,
+      store,
+      signal: abort,
+      onBytes: () => {
+        if (preparing) join.progress("downloaded", Date.now());
+      },
+      onItem: (item, data) => {
+        if (item.target.kind !== "file") return;
+        abort.throwIfAborted();
+        writeGameFile(fs, item.target.path, data);
+        written.set(item.target.path, item.sha256);
+      },
+    });
+    loadedMap = map;
+  };
+
+  // The server gives the disconnect a second to arrive before changelevel. Use the rest of the
+  // pause for the new manifest and verified files, without overwriting the running map's textures.
+  const rotate = (map: string) => {
+    if (!playing || changing || ended || signal.aborted) return;
+    preparing = new AbortController();
+    const abort = AbortSignal.any([signal, preparing.signal]);
+    startChange(map);
+    const reconnect = async () => {
+      engine.Cmd_ExecuteString("disconnect");
+      status.detail = `Preparing ${map}`;
+      emit();
+      await waitForRotation(map, loadMap(map, abort), opts.look, abort);
+      preparing = undefined;
+      progressed("connect", 0.1, "Reconnecting to the server");
+      for (const command of mapCommands(map)) engine.Cmd_ExecuteString(command);
+      engine.Cmd_ExecuteString(`connect ${address}`);
+    };
+    void reconnect().catch((error: unknown) => {
+      if (!abort.aborted) fail(describe(error));
+    });
+  };
+
   engine.main();
   try {
-    opts.onStarted?.(booted);
+    opts.onStarted?.(booted, rotate);
   } catch (error) {
     // The in-game screens are extras: without them the engine's own HUD still works.
     console.warn("[game] in-game screens are off:", error);
@@ -475,7 +531,6 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
     return engine;
   };
 
-  const address = `${SERVER.ip.join(".")}:${SERVER.port}`;
   let first: Attempt | Refusal;
   try {
     first = await knock(
@@ -499,25 +554,6 @@ export async function joinServer(opts: JoinOptions): Promise<Engine> {
 
   // Turned down for now. The engine stays up, not connected, until the player keeps trying.
   let tries = 1;
-  let loadedMap = opts.map;
-  /** Puts the files of `map` the engine doesn't hold yet in place: the server changed map during the wait. */
-  const loadMap = async (map: string, abort: AbortSignal) => {
-    const next = planJoin(await manifestFor(map, abort), await store.hashes(), opts.builds);
-    const fs = engine.em!.FS;
-    await download(missingFiles(next.items, written), {
-      base,
-      fetchContent: opts.transport.fetchContent,
-      store,
-      signal: abort,
-      onBytes: () => {},
-      onItem: (item, data) => {
-        if (item.target.kind !== "file") return;
-        writeGameFile(fs, item.target.path, data);
-        written.set(item.target.path, item.sha256);
-      },
-    });
-    loadedMap = map;
-  };
   throw new ServerFull(first, async ({ look, signal: stop, onWait, onJoining }) => {
     // Ends the wait on Stop waiting, and on any failure, so no try follows it.
     const quit = new AbortController();

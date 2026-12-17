@@ -1,0 +1,84 @@
+$maps: "../apps/site/public/maps";
+$gold: #e9d58a;
+
+body {
+  margin: 4vh auto;
+  padding: 0 3vw;
+  max-width: 1150px;
+  background: #171a16;
+  color: #eef0e7;
+  font: 15px Verdana, sans-serif;
+}
+header span, strong {
+  color: $gold;
+  font: bold 11px Verdana, sans-serif;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+h1 { margin: .4em 0; }
+p { color: #bbc1b3; }
+h2 { font-size: 15px; margin: 2em 0 .75em; }
+section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px),1fr));
+  gap: 12px;
+}
+article {
+  height: 245px;
+  position: relative;
+  background: url("#{$maps}/de_dust2.backdrop.jpg") center/cover;
+  overflow: hidden;
+  border-radius: 6px;
+  &::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: min(17%, 92px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: url("#{$maps}/de_dust2.radar.jpg") center/cover;
+    box-shadow: 0 0 0 2px #1119;
+  }
+  &::after {
+    content: "08     1:55     06";
+    white-space: pre;
+    font: bold 15px Verdana, sans-serif;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 22px;
+    border-top: 2px solid $gold;
+    background: #11150fe6;
+  }
+  > div {
+    position: absolute;
+    top: 36px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0e100ce6;
+    border-radius: 5px;
+    font-size: 12px;
+    padding: 6px 10px;
+    white-space: nowrap;
+    strong { margin-right: 8px; }
+  }
+}
+.tile {
+  display: flex;
+  padding: 0 12px 0 0;
+  align-items: center;
+  overflow: hidden;
+  gap: 12px;
+  &::before {
+    content: "";
+    width: 85px;
+    height: 56px;
+    background: url("#{$maps}/de_nuke.thumb.jpg") center/cover;
+    border-right: 2px solid $gold;
+  }
+  strong { display: block; margin-bottom: 4px; }
+}
+.left article > div { left: 10px; top: 110px; transform: none; }
+@media (width < 450px) { article > div { top: 85px; } }

@@ -18,6 +18,7 @@ import { type Engine, stopEngine } from "@/lib/game/engine/boot";
 import { freeMouse } from "@/lib/game/engine/pointerLock";
 import { pageFullscreen, toggleFullscreen } from "@/lib/game/fullscreen";
 import { type LeftBy, leftBy, menuNote } from "@/lib/game/gameMenu";
+import { initialState } from "@/lib/game/match/state";
 import { pauseEsc } from "@/lib/game/match/keys";
 import { attachMatch, type MatchLink } from "@/lib/game/match/attach";
 import { type Chime, prepareChime } from "@/lib/game/chime";
@@ -194,7 +195,7 @@ export function GameScreen({
   useEffect(() => () => mapWatch.current?.stop(), []);
 
   /** The steps of a map change: our loading view covers the game, its in-game screens go, and the keys wait. */
-  const onMapChange = useCallback((step: MapChangeStep) => {
+  const onMapChange = useCallback((step: MapChangeStep, target?: string) => {
     if (step === "connected") return mapWatch.current?.connected();
     if (step === "loaded") {
       setPhase({ kind: "playing" });
@@ -202,8 +203,13 @@ export function GameScreen({
       return;
     }
     setPaused(false);
-    setPhase({ kind: "changing", map: null });
+    setPhase({ kind: "changing", map: target ?? null });
     mapWatch.current?.stop();
+    if (target) {
+      mapNow.current = target;
+      setMap(target);
+      return;
+    }
     const count = look.current;
     if (!count) return;
     mapWatch.current = watchNextMap({
@@ -249,6 +255,7 @@ export function GameScreen({
       abort.abort();
       link.close();
     };
+    let linked: MatchLink | undefined;
     joinServer({
       canvas: canvas.current,
       contentBase,
@@ -267,10 +274,14 @@ export function GameScreen({
         exitTo.current.onEnded?.(message);
         window.location.assign(exitTo.current.href);
       },
-      onMapChange,
+      look: look.current,
+      onMapChange: (step, target) => {
+        if (step === "started") linked?.store.update(initialState);
+        onMapChange(step, target);
+      },
       onLine: process.env.NODE_ENV === "development" ? (line) => console.debug("[engine]", line) : undefined,
-      onStarted: (booted) => {
-        const linked = attachMatch(booted);
+      onStarted: (booted, rotate) => {
+        linked = attachMatch(booted, rotate);
         if (process.env.NODE_ENV === "development") {
           console.debug("[match] hooked", linked.hooked.join(" "));
           (window as unknown as { __frag16Match?: MatchLink }).__frag16Match = linked;

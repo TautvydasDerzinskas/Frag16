@@ -14,6 +14,7 @@ import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
 import {
   type ChatContext,
   type ChatDraft,
+  consoleText,
   PRINT,
   printedText,
   readSayText,
@@ -29,6 +30,7 @@ import { MatchStore } from "./store";
 import { parseAnnouncement, roundStreak } from "./announce";
 import { parseRoundStats, roundResult } from "./roundEnd";
 import {
+  WARMUP_SLOT,
   watchedWar3,
   withAdminLists,
   withAnnouncement,
@@ -52,11 +54,12 @@ import {
 } from "./war3";
 import { isWar3Score } from "./war3Scores";
 import { isVoteKickSlot } from "./voteKick";
-import { consoleText, isAdminSlot, type ListDraft, readListLine } from "./admin";
+import { isAdminSlot, type ListDraft, readListLine } from "./admin";
 import { isZombieSlot } from "./zombie";
 import { keepModeSettings } from "./modeSettings";
 import { isGunGameScore } from "./gungameScores";
 import { isGunGameSlot } from "./gungame";
+import { takeRotation } from "./rotation";
 import { isCsdmSlot } from "./csdm";
 
 /**
@@ -118,6 +121,7 @@ export function replacedByUs(store: MatchStore, name: MessageName, bytes: Uint8A
   if (name === "StatusValue") {
     const { index } = decode.StatusValue(new MessageReader(bytes));
     return (
+      index === WARMUP_SLOT ||
       isZombieSlot(index) ||
       isVoteKickSlot(index) ||
       isAdminSlot(index) ||
@@ -264,7 +268,7 @@ export function adminListListener(store: MatchStore): (message: TextMsg) => bool
   };
 }
 
-export function attachMatch(booted: Booted): MatchLink {
+export function attachMatch(booted: Booted, rotate: (map: string) => void): MatchLink {
   const { runtime, engine } = booted;
   if (!runtime) throw new Error("The engine started without its runtime.");
   const store = new MatchStore();
@@ -324,7 +328,11 @@ export function attachMatch(booted: Booted): MatchLink {
   listeners.TextMsg = (bytes) => {
     const message = readTextMsg(bytes);
     return (
-      adminLists(message) && takeCentreText(store, message) && takeWar3Award(store, message) && chat.TextMsg(bytes)
+      takeRotation(store, message, rotate) &&
+      adminLists(message) &&
+      takeCentreText(store, message) &&
+      takeWar3Award(store, message) &&
+      chat.TextMsg(bytes)
     );
   };
 
