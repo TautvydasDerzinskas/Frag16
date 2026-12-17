@@ -9,6 +9,7 @@ import { loadingArt } from "@/lib/game/loadingArt";
 import { megabytes, progressPercent, type Stage, stages, stageWeights } from "@/lib/game/content/plan";
 import type { JoinStatus } from "@/lib/game/session";
 import type { GameServerInfo } from "./GameScreen";
+import { GunGameTitle } from "./GunGameTitle";
 import css from "./GameScreen.module.scss";
 import { backdropOf, markShown, wasShown } from "./mapArt";
 
@@ -94,7 +95,12 @@ export function LoadingView({ server, status, name, map, leave, pictures }: Prop
       className={art ? `${css.loading} ${css.illustrated}` : css.loading}
       data-mode={art?.mode}
       style={
-        art ? ({ "--scene": `url("${art.image}")`, "--crest": `url("${art.frame}")` } as CSSProperties) : undefined
+        art
+          ? ({
+              "--scene": `url("${art.image}")`,
+              "--crest": art.frame ? `url("${art.frame}")` : undefined,
+            } as CSSProperties)
+          : undefined
       }
       role="status"
       aria-live="polite"
@@ -103,7 +109,13 @@ export function LoadingView({ server, status, name, map, leave, pictures }: Prop
       {art ? (
         <>
           <div className={css.scene} />
-          <div className={css.crest} role="img" aria-label={art.name} />
+          {art.mode === "gungame" ? (
+            <div className={css.switchback}>
+              <GunGameTitle>Race to the knife</GunGameTitle>
+            </div>
+          ) : (
+            <div className={css.crest} role="img" aria-label={art.name} />
+          )}
           <div className={css.destination}>
             {map && backdropOf(map, pictures) && (
               <div className={css.tile}>
