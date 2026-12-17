@@ -1,0 +1,450 @@
+:root {
+  --bg: #3e4637;
+  --panel: #4c5844;
+  --panel-2: #56624e;
+  --row: #46503f;
+  --row-hover: #52604a;
+  --hi: #8c9a80;
+  --lo: #292e24;
+  --inner-hi: #6b7a60;
+  --text: #e2e8db;
+  --bright: #fff;
+  --text-2: #cbd3c1;
+  --muted: #a3ad99;
+  --dim: #7f8877;
+  --accent: #c4b550;
+  --accent-text: #d2c35c;
+  --on-accent: #1e2119;
+  --sel: #958831;
+  --sel-text: #f6f0cc;
+  --good: #a9c76c;
+  --good-bg: #46553a;
+  --good-text: #e6f3cf;
+  --warn: #dca44c;
+  --bad: #d4623f;
+  --bad-bg: #5a3a2c;
+  --bad-text: #ffd9cc;
+  --team-t: #e0a35f;
+  --team-ct: #8fb6e0;
+  --zombie: #8edb5a;
+  --human: #8fb6e0;
+  --nemesis: #ef5b43;
+  --survivor: #e8c35a;
+  --war3: #b79cf0;
+  --console: #20251c;
+  --console-text: #c9d2bf;
+  --engine-bg: #000;
+  --ui: Tahoma, Verdana, "DejaVu Sans", "Segoe UI", sans-serif;
+  --title: Verdana, Tahoma, sans-serif;
+  --mono: "Courier New", var(--font-courier-prime, Courier), monospace;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3ad99' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --bar: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 8px);
+  --bar-full: repeating-linear-gradient(90deg, var(--warn) 0 6px, transparent 6px 8px);
+  --drop: 3px 3px 0 rgb(0 0 0 / 30%);
+  --drop-soft: 3px 3px 0 rgb(0 0 0 / 25%);
+  color-scheme: dark;
+}
+
+:root {
+  color-scheme: dark;
+  --page: #1b201a;
+  --ink: #f3f5eb;
+  --edge: #535d4d;
+  --soft: #bcc6b5;
+  --gold: #e6d677;
+  --stage: radial-gradient(ellipse at 50% 70%, #414b3c, #292f26 72%);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --page: #edf0e7;
+    --ink: #20271c;
+    --edge: #abb3a1;
+    --soft: #4a5441;
+    --gold: #6a5400;
+    --stage: radial-gradient(ellipse at 50% 70%, #fcfff8, #dce1d4 72%);
+  }
+}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.4 Tahoma, sans-serif;
+}
+
+main {
+  width: min(1120px, 94%);
+  margin: 24px auto 36px;
+  --scale: 1;
+}
+
+main:has(#hd:checked) {
+  --scale: 1.5;
+}
+
+main:has(#qhd:checked) {
+  --scale: 2;
+}
+
+h1, h2, h3, p {
+  margin: 0;
+}
+
+header, .brand, .heading, .controls, .current, .flag, h3, fieldset {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+header, .heading {
+  justify-content: space-between;
+}
+
+header, .controls {
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.brand, legend, .current {
+  color: var(--soft);
+  font: bold 11px/1.3 Tahoma, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.brand {
+  color: var(--gold);
+}
+
+h1 {
+  margin-top: 6px;
+  font: bold clamp(26px, 4vw, 36px)/1.15 Verdana, sans-serif;
+  letter-spacing: -0.05em;
+}
+
+p {
+  color: var(--soft);
+  margin-top: 8px;
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  gap: 0;
+}
+
+legend {
+  padding: 0 0 6px;
+}
+
+label {
+  position: relative;
+  padding: 8px 12px;
+  font-weight: bold;
+  border: 1px solid var(--edge);
+  cursor: pointer;
+}
+label + label {
+  margin-left: -1px;
+}
+label:hover {
+  color: var(--gold);
+}
+label:has(:checked) {
+  background: var(--accent-text);
+  color: var(--on-accent);
+}
+label input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+label:has(:focus-visible), a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  z-index: 1;
+}
+
+.heading {
+  margin: 16px 0 10px;
+}
+
+h2 {
+  font: bold 19px Verdana, sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.heading::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--edge);
+}
+
+.current {
+  order: 1;
+}
+
+.current .flag {
+  background: #141712;
+  padding: 4px 12px;
+  min-height: 38px;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+article {
+  background: var(--stage);
+  border: 1px solid var(--edge);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.0666666667);
+}
+
+a {
+  display: block;
+  padding: 12px;
+  color: inherit;
+  text-decoration: none;
+  cursor: zoom-in;
+}
+a img {
+  display: block;
+  margin: 5px auto;
+  width: 90%;
+  height: clamp(120px, 17vh, 185px);
+  object-fit: contain;
+  filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.3333333333));
+}
+a:hover {
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+h3 {
+  font: bold 14px Verdana, sans-serif;
+}
+h3 span {
+  font: bold 16px/24px monospace;
+  background: var(--accent-text);
+  color: var(--on-accent);
+  width: 24px;
+  text-align: center;
+}
+
+.sample {
+  display: grid;
+  place-items: center;
+  min-height: max(56px, var(--scale) * 38px);
+  border-top: 1px solid var(--edge);
+  background: linear-gradient(rgba(16, 19, 11, 0.768627451), rgba(16, 19, 11, 0.5019607843)), url("../../apps/site/src/assets/shots/game/classic-bomb-planted.webp") 12% 65%/270% auto;
+}
+
+main:has(#dark:checked) .sample {
+  background: #141712;
+}
+
+.bomb {
+  --side: 30px;
+  --font: 13px;
+  --tone: var(--warn);
+}
+
+.kit {
+  --side: 20px;
+  --font: 12px;
+  --tone: var(--team-ct);
+}
+
+.flag {
+  gap: calc(8px * var(--scale));
+  color: var(--tone);
+  font: bold calc(var(--font) * var(--scale)) Verdana, sans-serif;
+  letter-spacing: normal;
+  text-shadow: 0 calc(1px * var(--scale)) #000;
+}
+.flag img, .flag svg {
+  width: calc(var(--side) * var(--scale));
+  height: calc(var(--side) * var(--scale));
+  object-fit: contain;
+  filter: drop-shadow(0 calc(1px * var(--scale)) 0 #000);
+}
+
+@media (max-width: 820px) {
+  header {
+    align-items: start;
+    flex-direction: column;
+  }
+  label {
+    padding: 9px 7px;
+    font-size: 12px;
+  }
+  .controls {
+    gap: 10px;
+  }
+  .options {
+    gap: 6px;
+  }
+  a {
+    padding: 6px;
+  }
+  a img {
+    height: 20vw;
+  }
+  h3 {
+    font-size: 11px;
+    gap: 4px;
+    flex-direction: column;
+    text-align: center;
+  }
+  .sample {
+    min-height: 60px;
+  }
+  main:has(#hd:checked, #qhd:checked) .sample {
+    min-height: 114px;
+  }
+  .sample .flag {
+    flex-direction: column;
+    gap: 4px;
+  }
+  h2 {
+    font-size: 16px;
+  }
+  .current {
+    font-size: 10px;
+    gap: 6px;
+  }
+  .current .flag {
+    padding: 4px;
+    gap: 3px;
+  }
+}
+.selected::after {
+  content: "Selected";
+  position: absolute;
+  top: 16px;
+  right: 12px;
+  font: bold 11px Tahoma, sans-serif;
+  color: var(--gold);
+}
+
+.selected {
+  position: relative;
+}
+
+article:has(.selected) {
+  border-color: var(--gold);
+}
+
+.pack-a {
+  --x: 62.9%;
+  --y: 25.8%;
+  --lens: 9.7%;
+}
+
+.pack-b {
+  --x: 73.35%;
+  --y: 15.34%;
+  --lens: 10.8%;
+}
+
+.pack-c {
+  --x: 64.16%;
+  --y: 22.16%;
+  --lens: 9.7%;
+}
+
+.pack {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+}
+.pack img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+a .pack {
+  width: min(94%, clamp(120px, 17vh, 185px));
+  margin: 5px auto;
+}
+
+.flag .pack {
+  flex: none;
+  width: calc(var(--side) * var(--scale));
+}
+
+.zone {
+  display: none;
+}
+
+main:has(#plant:checked) .bomb .sample {
+  --tone: var(--bad);
+}
+main:has(#plant:checked) .bomb .sample .zone {
+  display: inline;
+}
+main:has(#plant:checked) .bomb .sample .carrying {
+  display: none;
+}
+
+main:has(#plant:checked) .pack::after {
+  content: "";
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: -50% -50%;
+  width: var(--lens);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(#fffbe2 10%, #ffad68 36%, #ff3420 65%, #fa1400);
+  box-shadow: 0 0 5px 2px #ff321f, 0 0 12px 4px rgba(255, 17, 0, 0.6509803922);
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:has(#plant:checked) .pack::after {
+    animation: blink 0.8s ease-in-out infinite;
+  }
+}
+
+@keyframes blink {
+  0%, 35%, 100% {
+    opacity: 1;
+  }
+  55%, 85% {
+    opacity: 0;
+  }
+}
+@media (max-width: 820px) {
+  .selected::after {
+    display: none;
+  }
+  a .pack {
+    width: 20vw;
+  }
+  .flag .zone {
+    white-space: normal;
+    text-align: center;
+    letter-spacing: -0.04em;
+  }
+  .options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  h3 {
+    min-height: 57px;
+  }
+  .heading {
+    flex-wrap: wrap;
+  }
+}

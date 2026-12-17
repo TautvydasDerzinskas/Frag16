@@ -452,7 +452,8 @@ $announce-widest: 290;
       bold hud(13) Verdana,
       sans-serif;
 
-    svg {
+    svg,
+    .bombIcon {
       inline-size: hud(30);
       block-size: hud(30);
       filter: drop-shadow($shadow);
@@ -463,8 +464,32 @@ $announce-widest: 290;
     color: var(--warn);
   }
 
+  .bombIcon {
+    position: relative;
+    display: block;
+    inline-size: hud(16);
+    block-size: hud(16);
+    background: url("./field-pack.webp") center / contain no-repeat;
+  }
+
   .bombZone {
     color: var(--bad);
+  }
+
+  // The lens in field-pack.webp, measured in the square picture so it stays aligned at every HUD scale.
+  .bombZone .bombIcon::after {
+    content: "";
+    position: absolute;
+    left: 62.9%;
+    top: 25.8%;
+    translate: -50% -50%;
+    width: 9.7%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(#fffbe2 10%, #ffad68 36%, #ff3420 65%, #fa1400);
+    box-shadow:
+      0 0 hud(5) hud(2) #ff321f,
+      0 0 hud(12) hud(4) #ff1100a6;
   }
 
   .buyFlag {
@@ -480,11 +505,13 @@ $announce-widest: 290;
   .defuseFlag {
     color: var(--team-ct);
     font-size: hud(12);
+  }
 
-    svg {
-      inline-size: hud(20);
-      block-size: hud(20);
-    }
+  .defuserIcon {
+    inline-size: hud(20);
+    block-size: hud(20);
+    background: url("./defusal-kit.webp") center / contain no-repeat;
+    filter: drop-shadow($shadow);
   }
 
   .strip {
@@ -1419,7 +1446,9 @@ $announce-widest: 290;
       sans-serif;
     text-shadow: none;
 
-    svg {
+    svg,
+    .bombIcon,
+    .defuserIcon {
       flex: none;
       inline-size: hud(17);
       block-size: hud(17);
@@ -1813,7 +1842,24 @@ $announce-widest: 290;
       transition: opacity 0.3s ease-out;
     }
 
-    // In a bomb zone with the bomb: the rim and its tag pulse with the PLANT HERE flag's beat (.pulse).
+    // The radar pulses once for every two blinks of the field pack's lamp.
+    .bombZone .bombIcon::after {
+      animation: plant-lamp 0.8s ease-in-out infinite;
+    }
+
+    @keyframes plant-lamp {
+      0%,
+      35%,
+      100% {
+        opacity: 1;
+      }
+
+      55%,
+      85% {
+        opacity: 0;
+      }
+    }
+
     .radar[data-zone]::after {
       animation: radar-zone 1.6s ease-in-out infinite;
     }
@@ -2387,10 +2433,9 @@ $announce-widest: 290;
 
   .bombPlantedIcon {
     display: grid;
-    color: #ff4b3b;
     filter: drop-shadow(0 0 hud(6) rgb(255 60 40 / 70%)) drop-shadow(0 hud(1) 0 #000);
 
-    svg {
+    .bombIcon {
       inline-size: hud(26);
       block-size: hud(26);
     }

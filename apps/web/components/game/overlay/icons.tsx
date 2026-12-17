@@ -1,20 +1,10 @@
-// Icons for the in-game screens. The bomb is a bundle of dynamite with a clock face and a fuse: the first drawing (a
-// brick with a keypad) read as a radio, the second (sticks with a timer on top) as a tank.
+// Icons for the in-game screens.
+import css from "./Overlay.module.scss";
+
 const svg = { viewBox: "0 0 24 24", "aria-hidden": true, focusable: false } as const;
 
-export const BombIcon = () => (
-  <svg {...svg}>
-    <rect x="3" y="5" width="5.5" height="17" rx="2.75" fill="currentColor" />
-    <rect x="9.25" y="4" width="5.5" height="18" rx="2.75" fill="currentColor" />
-    <rect x="15.5" y="5" width="5.5" height="17" rx="2.75" fill="currentColor" />
-    <rect x="2.5" y="8" width="19" height="1.6" fill="#1e2119" />
-    <rect x="2.5" y="18" width="19" height="1.6" fill="#1e2119" />
-    <circle cx="12" cy="13.5" r="4.4" fill="#1e2119" />
-    <circle cx="12" cy="13.5" r="3.2" fill="currentColor" />
-    <path d="M12 11.4v2.3l1.6 1" stroke="#1e2119" strokeWidth="1.1" fill="none" strokeLinecap="round" />
-    <path d="M12 4C12 2 14 1.5 15.5 2.5" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" />
-  </svg>
-);
+/** The C4 field pack (design/hud-equipment.html, bomb A). Only the carrier's plant-zone flag lights the lamp. */
+export const BombIcon = () => <span className={css.bombIcon} aria-hidden="true" />;
 
 export const CartIcon = () => (
   <svg {...svg}>
@@ -24,12 +14,8 @@ export const CartIcon = () => (
   </svg>
 );
 
-export const DefuserIcon = () => (
-  <svg {...svg}>
-    <path d="M4 20 14 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    <path d="M13 5h6v6l-3 3-6-6z" fill="currentColor" />
-  </svg>
-);
+/** The field pouch with cutters (design/hud-equipment.html, kit B). */
+export const DefuserIcon = () => <span className={css.defuserIcon} aria-hidden="true" />;
 
 export const RobotIcon = () => (
   <svg {...svg} fill="currentColor">

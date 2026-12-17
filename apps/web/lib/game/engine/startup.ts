@@ -104,6 +104,9 @@ export function joinCommands({
     // warnings over the game as notify lines. This hides them; the log still gets them. (Its debug lines at the top
     // right, such as "delta frame is too old", aren't notify lines and still show in developer mode.)
     "con_notifytime 0",
+    // Xash starts sliding its loading console away just as we uncover the game. Give it enough speed to clear
+    // the whole screen in one frame, even at high refresh rates. Zero leaves the console open.
+    "scr_conspeed 10000000",
     // The renderer asks the GPU for errors around each pass of every frame it draws (ten times a frame). In a browser
     // each ask waits for the GPU to finish all it was given, and a fight gives it more, so frames slowed most in fights.
     "gl_check_errors 0",

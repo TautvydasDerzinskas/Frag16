@@ -9,15 +9,7 @@ export function PlayerName({ row, showBomb, badge }: { row: Row; showBomb?: bool
   return (
     <span className={css.identity}>
       {showBomb !== undefined && (
-        <span className={css.mark}>
-          {row.dead ? (
-            <SkullIcon />
-          ) : showBomb && row.bomb ? (
-            <span className={css.bomb}>
-              <BombIcon />
-            </span>
-          ) : null}
-        </span>
+        <span className={css.mark}>{row.dead ? <SkullIcon /> : showBomb && row.bomb ? <BombIcon /> : null}</span>
       )}
       {row.bot ? (
         <span className={css.botIcon} role="img" aria-label="Bot">

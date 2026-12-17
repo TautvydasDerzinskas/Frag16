@@ -25,6 +25,11 @@ describe("join commands", () => {
     expect(before).toContain(`rate ${RATE}`);
   });
 
+  it("closes the native loading console in the first game frame", () => {
+    const commands = joinCommands(at);
+    expect(commands.slice(0, -1)).toContain("scr_conspeed 10000000");
+  });
+
   it("gives up on a server's HTTP downloads within seconds, so the server sends a missing file itself", () => {
     const commands = joinCommands(at);
     const timeout = commands.indexOf(`http_timeout ${HTTP_TIMEOUT}`);

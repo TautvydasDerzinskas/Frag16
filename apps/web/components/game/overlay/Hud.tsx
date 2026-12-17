@@ -127,7 +127,7 @@ function Flags({ store }: { store: MatchStore }) {
         </span>
       )}
       {(bomb === "carrying" || bomb === "in-zone") && (
-        <span className={`${css.flag} ${bomb === "in-zone" ? css.bombZone : css.bomb} ${css.pulse}`}>
+        <span className={`${css.flag} ${bomb === "in-zone" ? css.bombZone : css.bomb}`}>
           <BombIcon />
           {bomb === "in-zone" ? "PLANT HERE" : "BOMB"}
         </span>
