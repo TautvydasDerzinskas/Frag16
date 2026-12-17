@@ -252,6 +252,15 @@ describe("in-game overlay styles", () => {
     expect(rule(".glass")).toMatch(/backdrop-filter:\s*blur/);
   });
 
+  it("keeps the plant-zone lamp lit and only blinks it when motion is allowed", () => {
+    const lamp = ".bombZone .bombIcon::after";
+    expect(rule(lamp)).toContain("radial-gradient");
+    expect(rule(lamp)).not.toContain("animation");
+    const motion = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n  \}\n/)?.[1] ?? "";
+    expect(motion).toMatch(/\.bombZone \.bombIcon::after\s*\{\s*animation:\s*plant-lamp/);
+    expect(css.match(/animation:\s*plant-lamp/g)).toHaveLength(1);
+  });
+
   it("beats the bomb clock only for players who allow motion", () => {
     const motion = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{([\s\S]*?)\n  \}\n/)?.[1] ?? "";
     expect(motion).toMatch(/\.beat\s*\{\s*animation:\s*beat/);
@@ -391,6 +400,6 @@ describe("in-game overlay styles", () => {
       expect(rule(part), part).not.toMatch(/animation/);
     // The award icons' SVGs are sized here: the theme's svg rule would shrink them to the text's size.
     expect(rule(".awardGlyph")).toMatch(/inline-size:\s*22px/);
-    expect(rule(".bombPlantedIcon svg")).toMatch(/inline-size:\s*26px/);
+    expect(rule(".bombPlantedIcon .bombIcon")).toMatch(/inline-size:\s*26px/);
   });
 });
