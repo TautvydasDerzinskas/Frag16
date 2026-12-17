@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frag16 · HUD equipment</title>
+  <link rel="icon" href="../apps/site/public/favicon.svg">
+  <link rel="stylesheet" href="hud-equipment/preview.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <div class="brand"><img src="../apps/site/public/favicon.svg" width="22" height="22" alt=""> Frag16 / Custom HUD</div>
+        <h1>Equipment icons</h1>
+      </div>
+      <div class="controls">
+        <fieldset>
+          <legend>Bomb state</legend>
+          <label><input type="radio" name="state">Carrying</label>
+          <label><input type="radio" name="state" id="plant" checked>Plant zone</label>
+        </fieldset>
+        <fieldset>
+          <legend>HUD scale</legend>
+          <label><input type="radio" name="size" checked>720p</label>
+          <label><input type="radio" name="size" id="hd">1080p</label>
+          <label><input type="radio" name="size" id="qhd">1440p</label>
+        </fieldset>
+        <fieldset>
+          <legend>Background</legend>
+          <label><input type="radio" name="scene" checked>Dust II</label>
+          <label><input type="radio" name="scene" id="dark">Dark</label>
+        </fieldset>
+      </div>
+    </header>
+    <p>Switch bomb states to test the lamp. The strip under each render shows its in-game size.</p>
+    <section class="bomb" aria-label="Bomb">
+      <div class="heading">
+        <h2>Bomb</h2>
+        <span class="current">Selected <span class="flag"><img src="hud-equipment/pack-a.webp" alt=""> BOMB</span></span>
+      </div>
+      <div class="options">
+        <article class="pack-a">
+          <a class="selected" href="hud-equipment/pack-a.webp" aria-label="Enlarge Field pack">
+            <h3><span>A</span> Field pack</h3>
+            <span class="pack"><img src="hud-equipment/pack-a.webp" alt="Olive double pack with ivory keys and a lamp beside the display"></span>
+          </a>
+          <div class="sample">
+            <span class="flag"><span class="pack"><img src="hud-equipment/pack-a.webp" alt=""></span>
+              <span class="carrying">BOMB</span><span class="zone">PLANT HERE</span>
+            </span>
+          </div>
+        </article>
+        <article class="pack-b">
+          <a href="hud-equipment/pack-b.webp" aria-label="Enlarge Amber shell">
+            <h3><span>B</span> Amber shell</h3>
+            <span class="pack"><img src="hud-equipment/pack-b.webp" alt="Amber square pack with a dark keypad and a lamp above the display"></span>
+          </a>
+          <div class="sample">
+            <span class="flag"><span class="pack"><img src="hud-equipment/pack-b.webp" alt=""></span>
+              <span class="carrying">BOMB</span><span class="zone">PLANT HERE</span>
+            </span>
+          </div>
+        </article>
+        <article class="pack-c">
+          <a href="hud-equipment/pack-c.webp" aria-label="Enlarge Side panel">
+            <h3><span>C</span> Side panel</h3>
+            <span class="pack"><img src="hud-equipment/pack-c.webp" alt="Olive pack with a yellow keypad bezel and a lamp on the right"></span>
+          </a>
+          <div class="sample">
+            <span class="flag"><span class="pack"><img src="hud-equipment/pack-c.webp" alt=""></span>
+              <span class="carrying">BOMB</span><span class="zone">PLANT HERE</span>
+            </span>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section class="kit" aria-label="Defusal kit">
+      <div class="heading">
+        <h2>Defusal kit</h2>
+        <span class="current">Selected <span class="flag"><img src="hud-equipment/kit-b.webp" alt=""> KIT</span></span>
+      </div>
+      <div class="options">
+        <article>
+          <a href="hud-equipment/kit-a.webp" aria-label="Enlarge Defusal kit A · Steel cutters">
+            <h3><span>A</span> Steel cutters</h3>
+            <img src="hud-equipment/kit-a.webp" alt="Silver wire cutters with blue grips and yellow collars">
+          </a>
+          <div class="sample"><span class="flag"><img src="hud-equipment/kit-a.webp" alt=""> KIT</span></div>
+        </article>
+        <article>
+          <a class="selected" href="hud-equipment/kit-b.webp" aria-label="Enlarge Defusal kit B · Field pouch">
+            <h3><span>B</span> Field pouch</h3>
+            <img src="hud-equipment/kit-b.webp" alt="Blue cutters in a navy canvas pouch with a yellow pull tab">
+          </a>
+          <div class="sample"><span class="flag"><img src="hud-equipment/kit-b.webp" alt=""> KIT</span></div>
+        </article>
+        <article>
+          <a href="hud-equipment/kit-c.webp" aria-label="Enlarge Defusal kit C · Hard case">
+            <h3><span>C</span> Hard case</h3>
+            <img src="hud-equipment/kit-c.webp" alt="Open teal tool case with yellow-handled cutters">
+          </a>
+          <div class="sample"><span class="flag"><img src="hud-equipment/kit-c.webp" alt=""> KIT</span></div>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
