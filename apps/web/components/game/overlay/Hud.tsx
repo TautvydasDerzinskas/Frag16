@@ -44,6 +44,7 @@ import { KillFeed } from "./KillFeed";
 import { Notice, useNotice } from "./Notices";
 import { AmmoPacks, WatchedZombieVitals, ZombieBanner, ZombieMeter, ZombieVignette, ZombieVitals } from "./ZombieHud";
 import { BackIn, CsdmStrip, GunGamePop, GunGameStrip, LevelCard, ProtectedTag } from "./ModeHud";
+import { slideAnnouncements } from "./slideAnnouncements";
 import { teamClass } from "./teams";
 import css from "./Overlay.module.scss";
 
@@ -506,7 +507,7 @@ export function Hud({
       <FuseEdge store={store} />
       <AnnounceFlash store={store} />
       {/* Under the clock (under Zombie Plague's taller meter): an announcement, then the round's end. */}
-      <div className={`${css.band} ${zombie ? css.bandLow : ""}`}>
+      <div ref={slideAnnouncements} className={`${css.band} ${zombie ? css.bandLow : ""}`}>
         <NextMap store={store} base={portraits} />
         <FpsNote toggle={fpsToggle ?? null} />
         {gunGame && <GunGamePop store={store} me={me} players={players} />}
