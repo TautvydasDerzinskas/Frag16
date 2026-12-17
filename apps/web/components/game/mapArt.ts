@@ -15,10 +15,7 @@ export function radarOf(map: string, pictures: string | undefined): RadarPicture
 
 const shown = new Set<string>();
 
-/**
- * Whether this page has shown the picture already. The setup window's backdrop and the loading screen are separate
- * views; the second shows a picture the first loaded at once, rather than fading it in again.
- */
+/** Show a previously loaded map picture immediately when it appears again, without repeating the fade. */
 export const wasShown = (src: string): boolean => shown.has(src);
 
 export function markShown(src: string): void {
