@@ -360,6 +360,7 @@ describe("in-game overlay styles", () => {
       "Overlay.module.scss",
       "AdminBar.module.scss",
       "ModeHud.module.scss",
+      "Inventory.module.scss",
       "GunGameBoard.module.scss",
       "CsdmBoard.module.scss",
       "RadarTv.module.scss",

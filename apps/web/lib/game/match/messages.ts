@@ -74,6 +74,8 @@ export const decode = {
     const clip = r.byte();
     return { active, weapon, clip: clip === 255 ? -1 : clip };
   },
+  ItemStatus: (r: MessageReader) => ({ nightVision: (r.byte() & 1) !== 0 }),
+  NVGToggle: (r: MessageReader) => ({ on: r.byte() !== 0 }),
   AmmoX: (r: MessageReader) => ({ ammo: r.byte(), count: r.byte() }),
   WeaponList: (r: MessageReader) => {
     const name = r.string();

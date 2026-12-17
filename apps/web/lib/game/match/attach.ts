@@ -7,6 +7,7 @@ import { hudTextReader } from "../engine/hudText";
 import { hideHudElements, type HudElement } from "../engine/hudElements";
 import { spectatorSource, type SpectatorSource } from "../engine/spectator";
 import type { FrameCounter } from "../engine/frames";
+import { weaponReader } from "../engine/weapons";
 import { viewSource, type ViewSource } from "../engine/view";
 import { hookUserMessages, type MessageHooks, type MessageListener } from "../engine/userMessages";
 import { blobUrl, type Pictures, picturesFrom } from "../model/pictures";
@@ -72,6 +73,8 @@ const OUR_ICONS = new Set(["c4", "buyzone", "defuser"]);
 export type MatchLink = Pictures & {
   store: MatchStore;
   players: PlayerSource | undefined;
+  /** The weapons we have, one bit per weapon id. */
+  weapons: (() => number) | undefined;
   /** The spectator camera, as the client has it (see useCamera). */
   spectator: SpectatorSource | undefined;
   /**
@@ -242,8 +245,12 @@ export function attachMatch(booted: Booted): MatchLink {
   const stockBits = stockHudBits(drawsOff);
   const hideStock = () => stockBits && hooks?.inject("HideWeapon", Uint8Array.of(stockBits));
 
-  // The game's words for chat, radio and the radio menus, read from its files the first time something needs them.
   const players = playerSource(runtime);
+  const weapons = weaponReader(runtime);
+  // Retire only the temporary pickup list. The client still handles pickups, switching and the ammo counter.
+  if (weapons) engine.Cmd_ExecuteString("hud_drawhistory_time 0");
+
+  // The game's words for chat, radio and the radio menus, read from its files the first time something needs them.
   const readGameFile = (path: string) => engine.em!.FS.readFile(`/rodir/${path}`) as Uint8Array;
   let lexicon: Lexicon | undefined;
   const words: Lexicon = { word: (token) => (lexicon ??= gameWords(readGameFile)).word(token) };
@@ -308,6 +315,7 @@ export function attachMatch(booted: Booted): MatchLink {
   return {
     store,
     players,
+    weapons,
     spectator,
     view,
     frames: booted.frames,

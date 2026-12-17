@@ -103,6 +103,8 @@ export const PREVIEW_VIEW: View = { x: -400, y: 1100, z: 0, yaw: 90 };
 
 export const MOMENTS = {
   classic: "Classic round",
+  inventory: "Inventory · full kit",
+  swap: "Inventory · swap guns",
   killFeed: "Kill feed: a team kill, your headshot, a fall",
   fullTeams: "Full teams: 16 a side, some down",
   scoreboard: "TAB scoreboard",
@@ -381,6 +383,30 @@ function script(moment: Moment): [Message[], Message[]] {
   const human = team(PREVIEW_ME, "CT");
   const zombie = team(PREVIEW_ME, "T");
   switch (moment) {
+    case "inventory":
+    case "swap": {
+      const swap = moment === "swap";
+      const weapons = [
+        [swap ? 22 : 19, swap ? 4 : 10, swap ? 90 : 60],
+        [swap ? 26 : 16, swap ? 8 : 6, swap ? 35 : 24],
+        [4, 12, 1],
+        [25, 11, 2],
+        [9, 13, 1],
+      ] as const;
+      const kit: Message[] = weapons.flatMap(([weapon, ammo, count], i): Message[] => [
+        { name: "WeaponList", data: { weapon, ammo, name: "", slot: i < 2 ? i : 3 } },
+        { name: "AmmoX", data: { ammo, count } },
+      ]);
+      return [
+        [
+          ...base,
+          human,
+          ...kit,
+          { name: "CurWeapon", data: { weapon: weapons[swap ? 1 : 0][0], active: true, clip: swap ? 7 : 30 } },
+        ],
+        [],
+      ];
+    }
     case "classic":
     case "chatBox":
     case "radarGrid":
@@ -897,6 +923,11 @@ export function previewState(moment: Moment, now: number): MatchState {
       ? withAdminLists(noted, { ...PREVIEW_LISTS, role: ADMIN_MOMENTS[moment]! })
       : noted;
   const played = recent.reduce((s, m) => apply(s, m, now), listed);
+  if (moment === "inventory" || moment === "swap") {
+    // These two scripts list only the weapons carried, plus the knife which needs no ammo.
+    const ids = Object.keys(played.ammo.byWeapon).map(Number);
+    return { ...played, weaponBits: ids.reduce((bits, id) => bits | (1 << id), 1 << 29) };
+  }
   const shout = SHOUTS[moment] && parseAnnouncement(SHOUTS[moment]);
   const shouted = shout
     ? withAnnouncement(played, shout, now)

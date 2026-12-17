@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { readPlayerInfo } from "./players";
 import { captureRuntime, readCString } from "./runtime";
-import { asWasmHandler, findUserMessages } from "./userMessages";
+import { asWasmHandler, findUserMessages, hookUserMessages } from "./userMessages";
+import { weaponReader } from "./weapons";
 
 /** A made-up engine memory holding the client's message table: { char name[32]; int number, size, func }. */
 function memoryWithTable(at: number, names: string[]): Uint8Array {
@@ -39,6 +40,33 @@ describe("finding the client's HUD message handlers", () => {
     expect(findUserMessages(memoryWithTable(1024, ["Health", "ScoreInfo"]), 0, 4096, 100)).toEqual([]);
   });
 
+  it("doesn't mistake a spectator update for an ItemStatus in the same handler slot", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    const table = new WebAssembly.Table({ initial: 504, element: "anyfunc" });
+    const at = 1024;
+    new Uint8Array(memory.buffer).set(memoryWithTable(at, ["ScoreInfo", "ItemStatus", "Spectator"]));
+    new DataView(memory.buffer).setInt32(at + 2 * 44 + 40, 501, true);
+    table.set(
+      501,
+      asWasmHandler(() => 7),
+    );
+    const rt = {
+      memory,
+      table,
+      staticData: { from: 0, to: 4096 },
+      exports: { malloc: () => 0, free: () => {}, dlsym: () => 0 },
+    };
+    const item = vi.fn(() => false);
+    hookUserMessages(rt, { ItemStatus: item }, (error) => {
+      throw error;
+    });
+    const send = table.get(501) as (name: number, size: number, data: number) => number;
+    expect(send(at + 88, 2, 2048)).toBe(7);
+    expect(item).not.toHaveBeenCalled();
+    expect(send(at + 44, 1, 2048)).toBe(1);
+    expect(item).toHaveBeenCalledOnce();
+  });
+
   it("turns a JavaScript function into one the engine's function table accepts", () => {
     const table = new WebAssembly.Table({ initial: 1, element: "anyfunc" });
     const seen = vi.fn((name: number, size: number, data: number) => name + size + data);
@@ -49,6 +77,27 @@ describe("finding the client's HUD message handlers", () => {
 });
 
 describe("engine runtime", () => {
+  it("tracks the client's weapon bits across memory growth and tolerates a missing HUD", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    const table = new WebAssembly.Table({ initial: 1, element: "anyfunc" });
+    const dlsym = vi.fn(() => 0);
+    const rt = {
+      memory,
+      table,
+      staticData: { from: 0, to: 0 },
+      exports: { malloc: () => 1024, free: () => {}, dlsym },
+    };
+    expect(weaponReader(rt)).toBeUndefined();
+    dlsym.mockReturnValue(2000);
+    const read = weaponReader(rt)!;
+    expect(readCString(new Uint8Array(memory.buffer), 1024)).toBe("gHUD");
+    new DataView(memory.buffer).setUint32(12_000, 0xa0010000, true);
+    expect(read()).toBe(0xa0010000);
+    memory.grow(1);
+    new DataView(memory.buffer).setUint32(12_000, 0xa0010010, true);
+    expect(read()).toBe(0xa0010010);
+  });
+
   it("takes the memory, table and static data range from the engine's imports", () => {
     const memory = new WebAssembly.Memory({ initial: 1 });
     const table = new WebAssembly.Table({ initial: 1, element: "anyfunc" });

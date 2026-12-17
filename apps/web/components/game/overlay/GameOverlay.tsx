@@ -117,6 +117,18 @@ export function GameOverlay({
   const me = useMe(link);
   const tv: TvSetup = { server: serverName, map, roulette };
   useCamera(link, me);
+  // A dropped weapon can leave the inventory without a HUD message.
+  useEffect(() => {
+    const read = link.weapons;
+    if (!read) return;
+    const sync = () => {
+      const weaponBits = read();
+      if (weaponBits !== store.get().weaponBits) store.update((s) => ({ ...s, weaponBits }));
+    };
+    sync();
+    const timer = setInterval(sync, 50);
+    return () => clearInterval(timer);
+  }, [link, store]);
   // Everything here grows with the game picture, as the game's own HUD does.
   const overlay = useRef<HTMLDivElement>(null);
   useHudSize(overlay);

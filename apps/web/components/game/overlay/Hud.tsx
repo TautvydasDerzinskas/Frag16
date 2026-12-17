@@ -31,6 +31,7 @@ import { Clock } from "./Clock";
 import { FpsNote, FpsTag, type FpsToggle } from "./FpsCounter";
 import { FuseEdge } from "./FuseEdge";
 import { Keypad } from "./Keypad";
+import { Inventory } from "./Inventory";
 import { Radar } from "./Radar";
 import { RadarTv, type TvSetup, useRadarTv } from "./RadarTv";
 import { RoundEnd } from "./RoundEnd";
@@ -506,6 +507,7 @@ export function Hud({
         ) : csdm ? null : (
           <Wallet store={store} />
         ))}
+      {alive && <Inventory store={store} />}
       <Keypad store={store} me={me} alive={alive} />
       <Notice store={store} />
       {!alive && <WatchLabel store={store} me={me} players={players} command={command} onAdmin={onAdmin} />}

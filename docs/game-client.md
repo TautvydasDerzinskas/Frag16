@@ -384,6 +384,12 @@ any server, because they read what the server already sends every client:
   when ours can't run (below); its own bits for the clock and money do nothing. A client without those Draws gets the
   health bit instead, on every HideWeapon the server sends and after each spawn, and no radar. A death's Health 0
   never reaches the game: cs16-client 0.1.2 opens its scoreboard whenever its health is 0, with no setting to stop it.
+- **Inventory** (`overlay/Inventory.tsx`, `match/inventory.ts`) shows what the player carries above the money.
+  The client supplies the weapon bits through `engine/weapons.ts`, so dropping a gun removes it even when its ammo
+  stays. WeaponList and AmmoX supply the reserves and grenade counts, CurWeapon lights the selected slot, and
+  ItemStatus and NVGToggle control the night vision icon. When the client exposes the weapon bits, the HUD turns off
+  the fading pickup history with `hud_drawhistory_time 0`. The game's ammunition counter stays in place. Switch
+  between `inventory` and `swap` at `/dev/hud` to preview a change of guns.
 - **Radar** (`match/radar.ts`, `overlay/Radar.tsx`; `design/hud-radar-map.html`, B for size, look and marks): ours in
   place of the game's, whose Draw is switched off. A square in the top left, 140 HUD pixels (never more than 30% of the
   picture's height, for phones), turns with the camera, which it reads each frame from the client's exported `v_origin`

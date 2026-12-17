@@ -27,6 +27,7 @@ export type Hud = {
   helmet: boolean;
   money: number;
   weapon: number;
+  nightVision: "none" | "off" | "on";
   /** -1 for weapons without a clip. */
   clip: number;
   reserve: number;
@@ -63,6 +64,8 @@ export type MatchState = {
   players: Readonly<Record<number, Player>>;
   teams: Readonly<Record<"T" | "CT", number>>;
   menu: Menu | null;
+  /** The client's current inventory, indexed by CSW id. */
+  weaponBits: number;
   /** Weapon id to ammo type, and ammo type to rounds carried (for the reserve count). */
   ammo: { byWeapon: Readonly<Record<number, number>>; count: Readonly<Record<number, number>> };
   /** Text of a menu that arrives in parts (ShowMenu with "more"). */
@@ -150,6 +153,7 @@ export const initialState = (): MatchState => ({
     helmet: false,
     money: 0,
     weapon: 0,
+    nightVision: "none",
     clip: -1,
     reserve: 0,
     roundEndsAt: null,
@@ -164,6 +168,7 @@ export const initialState = (): MatchState => ({
   players: {},
   teams: { T: 0, CT: 0 },
   menu: null,
+  weaponBits: 0,
   ammo: { byWeapon: {}, count: {} },
   pendingMenu: "",
   status: { lines: {}, values: {} },
@@ -272,6 +277,12 @@ export function apply(state: MatchState, message: Message, now: number): MatchSt
         clip: message.data.clip,
         reserve: reserveOf(state, message.data.weapon),
       });
+    case "ItemStatus":
+      return withHud(state, {
+        nightVision: message.data.nightVision ? (state.hud.nightVision === "on" ? "on" : "off") : "none",
+      });
+    case "NVGToggle":
+      return state.hud.nightVision === "none" ? state : withHud(state, { nightVision: message.data.on ? "on" : "off" });
     case "WeaponList":
       return {
         ...state,
