@@ -507,11 +507,10 @@ export function GameScreen({
           portraits={pictures}
         />
       )}
-      {phase.kind === "loading" && !ready && <MapBackdrop map={server.map} pictures={pictures} />}
-      {(phase.kind === "loading" || phase.kind === "full" || phase.kind === "waiting") && ready && (
+      {(phase.kind === "loading" || phase.kind === "full" || phase.kind === "waiting") && (
         <LoadingView
           server={server}
-          status={status}
+          status={ready ? status : null}
           name={player}
           map={map}
           leave={{ kind: "cancel", href: exit.href }}

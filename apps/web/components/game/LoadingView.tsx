@@ -23,7 +23,8 @@ const tips = [
 
 type Props = {
   server: GameServerInfo;
-  status: JoinStatus;
+  /** Until Play, show only the backdrop behind the setup window. */
+  status: JoinStatus | null;
   name: string;
   /** The map loading; null while a map change hasn't said which map is next. */
   map: string | null;
@@ -69,7 +70,7 @@ function MapKind({ map }: { map: string }) {
   return label ? <small className={css.kind}>{label}</small> : null;
 }
 
-/** The loading screen's field and map name alone: what shows behind the play setup window, before anything loads. */
+/** The plain map backdrop behind the end window. */
 export function MapBackdrop({ map, pictures }: { map: string; pictures?: string }) {
   return (
     <div className={css.loading} aria-hidden="true">
@@ -86,11 +87,7 @@ export function LoadingView({ server, status, name, map, leave, pictures }: Prop
   const art = loadingArt(server.mode, pictures);
   const changing = leave.kind === "leave";
   const tip = changing ? "Changing map" : tips[(map ?? server.map).length % tips.length];
-  const current = status.stage === "playing" ? "connect" : status.stage;
-  const detail =
-    status.toDownload > 0 && status.downloaded < status.toDownload
-      ? `${status.detail}: ${megabytes(status.downloaded)} of ${megabytes(status.toDownload)} MB`
-      : status.detail;
+  const label = changing ? `Changing map on ${server.name}` : `Joining ${server.name}`;
   return (
     <div
       className={art ? `${css.loading} ${css.illustrated}` : css.loading}
@@ -103,9 +100,7 @@ export function LoadingView({ server, status, name, map, leave, pictures }: Prop
             } as CSSProperties)
           : undefined
       }
-      role="status"
-      aria-live="polite"
-      aria-label={changing ? `Changing map on ${server.name}` : `Joining ${server.name}`}
+      {...(status ? { role: "status", "aria-live": "polite", "aria-label": label } : { "aria-hidden": true })}
     >
       {art ? (
         <>
@@ -121,26 +116,28 @@ export function LoadingView({ server, status, name, map, leave, pictures }: Prop
           ) : (
             <div className={css.crest} role="img" aria-label={art.name} />
           )}
-          <div className={css.destination}>
-            {art.mode !== "csdm" && map && backdropOf(map, pictures) && (
-              <div className={css.tile}>
-                <MapArt key={map} map={map} pictures={pictures} />
+          {status && (
+            <div className={css.destination}>
+              {art.mode !== "csdm" && map && backdropOf(map, pictures) && (
+                <div className={css.tile}>
+                  <MapArt key={map} map={map} pictures={pictures} />
+                </div>
+              )}
+              <div className={css.description}>
+                <strong>{changing ? "Changing map" : "Joining server"}</strong>
+                <b>{map || server.name}</b>
+                <span>
+                  {[
+                    map && server.name,
+                    server.region,
+                    server.slots ? `${server.players} of ${server.slots} players` : null,
+                  ]
+                    .filter(Boolean)
+                    .join("  /  ")}
+                </span>
               </div>
-            )}
-            <div className={css.description}>
-              <strong>{changing ? "Changing map" : "Joining server"}</strong>
-              <b>{map || server.name}</b>
-              <span>
-                {[
-                  map && server.name,
-                  server.region,
-                  server.slots ? `${server.players} of ${server.slots} players` : null,
-                ]
-                  .filter(Boolean)
-                  .join("  /  ")}
-              </span>
             </div>
-          </div>
+          )}
         </>
       ) : (
         <>
@@ -149,70 +146,81 @@ export function LoadingView({ server, status, name, map, leave, pictures }: Prop
             {/* Until a map change says which map is next, an empty line keeps the place of its name. */}
             <b>{map ?? "\u00a0"}</b>
             {map && <MapKind map={map} />}
-            <span>{tip}</span>
+            {status && <span>{tip}</span>}
           </div>
         </>
       )}
-      <div className={css.strip}>
-        {!art && (
-          <div className={css.srv}>
-            <b>{server.name}</b>
-            <small>
-              {[
-                server.region,
-                server.slots ? `${server.players}/${server.slots} players` : null,
-                server.amxx ? "AMX Mod X" : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </small>
+      {status && <LoadingStrip server={server} status={status} name={name} leave={leave} illustrated={!!art} />}
+    </div>
+  );
+}
+
+type StripProps = Pick<Props, "server" | "name" | "leave"> & { status: JoinStatus; illustrated: boolean };
+
+function LoadingStrip({ server, status, name, leave, illustrated }: StripProps) {
+  const changing = leave.kind === "leave";
+  const current = status.stage === "playing" ? "connect" : status.stage;
+  const detail =
+    status.toDownload > 0 && status.downloaded < status.toDownload
+      ? `${status.detail}: ${megabytes(status.downloaded)} of ${megabytes(status.toDownload)} MB`
+      : status.detail;
+  return (
+    <div className={css.strip}>
+      {!illustrated && (
+        <div className={css.srv}>
+          <b>{server.name}</b>
+          <small>
+            {[
+              server.region,
+              server.slots ? `${server.players}/${server.slots} players` : null,
+              server.amxx ? "AMX Mod X" : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
+        </div>
+      )}
+      <div className={css.progress}>
+        {illustrated && (
+          <div className={css.transfer}>
+            <span>{detail}</span>
+            <b>{progressPercent(status.progress)}%</b>
           </div>
         )}
-        <div className={css.progress}>
-          {art && (
-            <div className={css.transfer}>
-              <span>{detail}</span>
-              <b>{progressPercent(status.progress)}%</b>
-            </div>
-          )}
-          <div
-            className={css.segs}
-            style={{ gridTemplateColumns: stages.map((s) => `${stageWeights[s]}fr`).join(" ") }}
-          >
-            {stages.map((s) => (
-              <span key={s} className={`bar${status.progress[s] >= 1 ? " " + css.done : ""}`}>
-                <i style={{ width: `${Math.round(status.progress[s] * 100)}%` }} />
-              </span>
-            ))}
-          </div>
-          <div
-            className={css.seglab}
-            style={{ gridTemplateColumns: stages.map((s) => `${stageWeights[s]}fr`).join(" ") }}
-          >
-            {stages.map((s) => (
-              <span key={s} className={s === current ? css.on : undefined}>
-                {labels[s]}
-                {s === current && status.progress[s] > 0 && status.progress[s] < 1
-                  ? ` ${Math.floor(status.progress[s] * 100)}%`
-                  : ""}
-              </span>
-            ))}
-          </div>
-          {!art && <div className={css.detail}>{detail}</div>}
+        <div className={css.segs} style={{ gridTemplateColumns: stages.map((s) => `${stageWeights[s]}fr`).join(" ") }}>
+          {stages.map((s) => (
+            <span key={s} className={`bar${status.progress[s] >= 1 ? " " + css.done : ""}`}>
+              <i style={{ width: `${Math.round(status.progress[s] * 100)}%` }} />
+            </span>
+          ))}
         </div>
-        <div className={css.who}>
-          <small>{changing ? "Playing as" : art ? "Joining as" : "You join as"}</small>
-          <b>{name}</b>
-          {leave.kind === "leave" ? (
-            <button type="button" className="btn" onClick={leave.onLeave}>
-              Leave server
-            </button>
-          ) : (
-            <Link className="btn" href={leave.href}>
-              Cancel
-            </Link>
-          )}
+        <div
+          className={css.seglab}
+          style={{ gridTemplateColumns: stages.map((s) => `${stageWeights[s]}fr`).join(" ") }}
+        >
+          {stages.map((s) => (
+            <span key={s} className={s === current ? css.on : undefined}>
+              {labels[s]}
+              {s === current && status.progress[s] > 0 && status.progress[s] < 1
+                ? ` ${Math.floor(status.progress[s] * 100)}%`
+                : ""}
+            </span>
+          ))}
         </div>
+        {!illustrated && <div className={css.detail}>{detail}</div>}
+      </div>
+      <div className={css.who}>
+        <small>{changing ? "Playing as" : illustrated ? "Joining as" : "You join as"}</small>
+        <b>{name}</b>
+        {leave.kind === "leave" ? (
+          <button type="button" className="btn" onClick={leave.onLeave}>
+            Leave server
+          </button>
+        ) : (
+          <Link className="btn" href={leave.href}>
+            Cancel
+          </Link>
+        )}
       </div>
     </div>
   );
