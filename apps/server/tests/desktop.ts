@@ -89,7 +89,12 @@ async function test(): Promise<void> {
     const tray = await page.evaluate(async () => (await window.frag16.snapshot()).hasTray)
     assert.equal(tray, true)
     if (tray) {
-      await page.click('#hide')
+      // On Xvfb the first pointer click can stall waiting for two stable animation frames.
+      // Exercise the real button with the keyboard and verify the native window on both sides.
+      await checkWindow(app, true)
+      const hide = page.locator('#hide')
+      await hide.waitFor({ state: 'visible' })
+      await hide.press('Enter')
       await checkWindow(app, false)
       await trayClick(app, 'show')
       await checkWindow(app, true)
