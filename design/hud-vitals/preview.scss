@@ -1,0 +1,324 @@
+// node_modules/.bin/sass --no-source-map --style=compressed design/hud-vitals/preview.{scss,css}
+@use "../../apps/web/components/game/overlay/kit" as kit;
+@use "../../apps/web/components/game/overlay/skills";
+
+:root {
+  color-scheme: dark;
+  --page:#161a16; --panel:#222922; --edge:#414c40; --ink:#f4f4e9;
+  --soft:#b5c0b0; --accent:#f0d47a; --selected:#f0d47a; --opacity:30%;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme:light;
+    --page:#e8ebe2; --panel:#f8faf2; --edge:#b4bdac; --ink:#1e241d;
+    --soft:#485445; --accent:#775708; --selected:#efd07a;
+  }
+}
+* {box-sizing:border-box}
+body {margin:0; background:var(--page); color:var(--ink); font:14px/1.4 Tahoma,Arial,sans-serif}
+.symbols,.sr {position:absolute;width:0;height:0;overflow:hidden}
+main {width:min(1280px,95%);margin:24px auto}
+h1,h2,p {margin:0}
+header,footer,.group,nav,.brand,label,.open {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer {justify-content:space-between}
+.brand,.group strong,.value small,.streak span,.title small {
+  text-transform:uppercase; font:bold 11px/1.3 Tahoma,sans-serif;letter-spacing:.13em;
+}
+.brand,.open b,a {color:var(--accent)}
+.brand i {color:var(--soft)}
+h1 {font:bold clamp(28px,3vw,39px)/1.2 Verdana,sans-serif;letter-spacing:-.055em;margin-top:3px}
+footer {margin:14px 0;color:var(--soft);font-size:13px}
+button,input {font:inherit;cursor:pointer;accent-color:var(--selected)}
+button {
+  background:var(--panel);color:var(--ink);border:1px solid var(--edge);
+  padding:8px 13px;font-weight:bold;border-radius:4px;
+  &:hover {border-color:var(--accent);color:var(--accent)}
+  &[aria-pressed=true] {background:var(--selected);color:#242214;border-color:var(--selected)}
+}
+:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+nav {gap:4px}
+.controls {display:grid;gap:8px;margin:16px 0}
+.group {
+  gap:6px;
+  strong {width:75px;color:var(--soft)}
+  button {font-size:13px;padding:7px 12px}
+  label {font-size:13px;margin-left:10px;cursor:pointer}
+  input[type=range] {width:115px}
+  input[type=checkbox] {width:16px;height:16px}
+  output {width:4ch;font-variant-numeric:tabular-nums}
+}
+#views {display:grid;gap:12px}
+article:not([hidden]) {
+  display:grid;border:1px solid var(--edge);background:var(--panel);
+  border-radius:6px;overflow:hidden;
+}
+.compare article:not([hidden]) {grid-template-columns:185px minmax(0,1fr)}
+.caption {padding:12px 16px;display:flex;align-items:center;gap:14px}
+.compare .caption {flex-direction:column;justify-content:center;align-items:start;gap:8px}
+.open {
+  font:bold 18px Verdana,sans-serif;padding:0;border:0;letter-spacing:-.04em;
+  b {border:1px solid var(--edge);border-radius:3px;font: bold 15px/28px monospace;width:30px}
+}
+.caption p {color:var(--soft);font-size:13px}
+.screen {
+  --glass:rgb(8 14 18 / var(--opacity)); --shadow:0 2px 3px #000b;
+  --red:#ff4946; --ice:#8ed6ff; --gold:#ffe19a;
+  container-type:size;position:relative;isolation:isolate;overflow:hidden;
+  background:linear-gradient(transparent 62%,#120c0522),url(tunnel.jpg) center/cover;
+  color:white;aspect-ratio:16/9;min-height:500px;text-shadow:var(--shadow);
+  font:bold 13px/1.2 Verdana,sans-serif;
+  svg {width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+}
+.compare .screen {aspect-ratio:auto;min-height:182px;background-position:50% 91%}
+body.compare:not(.picking) .match,.classic .war {display:none}
+.clock,.kill,.cross,.radar,.streak,.left,.right {position:absolute}
+.clock,.kill {
+  top:12px;display:flex;align-items:center;gap:10px;padding:5px 11px;
+  border-radius:5px;background:#0b100de0;color:#ff947d;
+}
+.clock {left:50%;translate:-50%;font-size:17px;color:white;b:first-child{color:#ff947d}}
+.clock b:last-child,.kill span {color:#8acaff}
+.kill {right:14px;font-size:12.5px;border:1px solid #e8ca76b0;svg{height:16px;width:50px;color:#fff}}
+.radar {
+  inset:18px auto auto 18px;width:min(17cqw,170px);aspect-ratio:1;border-radius:50%;
+  border:3px solid #bac8a7aa;background:#0b120c url("../../apps/site/public/maps/de_dust2.radar.jpg") center/145%;box-shadow:0 2px 12px #0008;
+  i {position:absolute;inset:43% 46%;background:#c9fc76;clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%)}
+}
+.cross {
+  top:50%;left:50%;translate:-50% -50%;width:23px;height:23px;
+  background:linear-gradient(#8efd38 0 0) center/100% 2px no-repeat, linear-gradient(#8efd38 0 0) center/2px 100% no-repeat;
+  mask:radial-gradient(circle,transparent 4px,#000 4px);
+}
+.left,.right {bottom:20px;display:grid;gap:12px}
+.left {left:22px;justify-items:start}
+.right {right:22px;justify-items:end;gap:6px}
+.money {font-size:19px;color:#beffbd}
+.loadout {
+  display:grid;gap:4px;
+  div {display:flex;gap:10px;align-items:center;justify-content:end;filter:drop-shadow(0 1px 2px #000)}
+  svg {width:auto;height:24px;stroke-width:1.65}
+  .primary svg {width:67px}
+  .secondary svg {width:38px}
+}
+body:not(.sidearm) .secondary,.sidearm .primary {opacity:.55}
+.vitals {display:flex;gap:6px}
+.hp {--tone:var(--red)}
+.armor {--tone:var(--ice)}
+.ammo {--tone:var(--gold)}
+.meter {
+  position:relative;display:flex;align-items:center;gap:10px;background:var(--glass);
+  box-shadow:inset 0 1px #ffffff38,0 3px 8px #0002;
+}
+.dial {
+  color:var(--tone);display:grid;place-items:center;
+  span {display:grid;place-items:center}
+  svg {height:28px;width:28px;filter:drop-shadow(0 1px 2px #0008)}
+}
+.value {
+  display:flex;align-items:baseline;gap:6px;
+  b {font:bold 30px/1 Verdana,sans-serif;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+  small {font-size:10px;letter-spacing:.09em;color:#ffffffda}
+  em {font: bold 18px/1 Verdana,sans-serif;color:var(--gold)}
+}
+.critical .hp .value b {color:#ff6961}
+.rail {
+  position:absolute;bottom:8px;left:12px;right:12px;height:6px;
+  background:#ffffff55;box-shadow:0 1px 3px #0006;
+  i {display:block;width:var(--fill);height:100%;background:var(--tone)}
+}
+.blood {
+  display:none;position:absolute;bottom:8px;left:12px;right:12px;color:#ed2529;
+  i {position:absolute;left:8%;top:-2px;width:3px;height:12px;border-radius:0 0 50% 50%;background:currentColor;box-shadow:0 2px 1px #57050788;
+    &::before {content:"";position:absolute;left:-3px;top:0;width:9px;height:5px;background:currentColor;clip-path:polygon(0 0,100% 0,50% 100%)}
+    &::after {content:"";position:absolute;inset:auto -1px -2px;height:6px;background:currentColor;border-radius:60% 60% 48% 48%}
+    &:nth-child(2) {left:15%;height:4px;width:2px;animation-delay:.15s}
+    &:nth-child(3) {left:max(5%,var(--fill) - 5%);height:8px;animation-delay:.08s}
+    &:nth-child(4) {left:38%;height:12px;animation-delay:.25s;display:none}
+  }
+}
+.wounded .blood {display:block}
+.critical .blood i:nth-child(4) {display:block}
+:where(body:not(.picking)) [data-id=A] {
+  .meter {padding:8px 13px 20px;border-radius:7px;min-width:139px}
+  .ammo {min-width:197px}
+  .rail {border-radius:3px;overflow:hidden;i {box-shadow:0 0 8px var(--tone)}}
+}
+:where(body:not(.picking)) [data-id=B] {
+  .meter {border-radius:36px 8px 8px 36px;padding:5px 16px 5px 5px;gap:9px}
+  .value {display:grid;grid-template-columns:auto auto;gap:2px 6px;small{grid-column:1/-1}}
+  .dial {
+    width:52px;aspect-ratio:1;border-radius:50%;
+    background:conic-gradient(currentColor var(--fill), #ffffff50 0);
+    span {width:42px;height:42px;border-radius:50%;background:#151919}
+    svg {width:24px;height:24px}
+  }
+  .rail {display:none}
+  .blood {left:15px;width:36px;bottom:7px;transform:rotate(7deg);i:nth-child(2){left:28%}}
+  .ammo {flex-direction:row-reverse;border-radius:8px 36px 36px 8px;padding:5px 5px 5px 16px}
+}
+:is([data-id=C],:where(.picking article)) {
+  .vitals {gap:1px}
+  .meter {
+    background:none;box-shadow:none;padding:6px 21px 19px;min-width:151px;gap:7px;
+    &::before {content:"";position:absolute;inset:0;transform:skewX(-13deg);background:var(--glass);z-index:-1;border-top:2px solid #ffffff3b}
+  }
+  .value b {font:italic 900 36px/.95 Arial,sans-serif}
+  .rail,.blood {left:10px;right:18px}
+  .rail {height:8px;transform:skewX(-13deg);mask:repeating-linear-gradient(90deg,black 0 calc(10% - 2px),transparent 0 10%)}
+  .ammo {min-width:215px;
+    .rail {mask:repeating-linear-gradient(90deg,black 0 calc(100% / 30 - 2px),transparent 0 calc(100% / 30))}
+  }
+}
+.sidearm :is([data-id=C],:where(.picking article)) .ammo .rail {mask:repeating-linear-gradient(90deg,black 0 calc(100% / 7 - 2px),transparent 0 calc(100% / 7))}
+
+// War3FT keeps its XP ring and ultimate slot across the three layouts.
+.war {display:flex;align-items:center;gap:12px;position:relative;--signal:#89ffbe}
+.face {
+  width:62px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--ice) 74%,#ffffff50 0);
+  display:grid;place-items:center;position:relative;box-shadow:0 2px 6px #000a;
+  > span {position:absolute;bottom:-3px;right:-3px;background:#10293d;border:1px solid var(--ice);width:22px;border-radius:50%;text-align:center;line-height:20px}
+}
+.portrait {
+  position:relative;width:54px;height:54px;border-radius:50%;overflow:hidden;
+  background:black url("../../apps/site/public/maps/war3-race.human.webp") 43.75% 15% / 500% auto;
+}
+.info,.message {display:grid;gap:4px;
+  b {color:var(--ice);font-size:15px}
+  small {font-size:11px}
+}
+.ultimate {
+  display:grid;justify-items:center;gap:2px;color:var(--ice);
+  svg {width:39px;height:39px;padding:7px;border-radius:6px;border:1px solid #ffffff50;background:var(--glass)}
+  small {font-size:9px}
+}
+.charged .ultimate {color:var(--gold);svg {box-shadow:0 0 10px #f4cd6780;border-color:currentColor}}
+.tv,.message,.streak {display:none}
+.tv {
+  position:absolute;inset:0;place-content:center;justify-items:center;
+  text-shadow:0 0 6px currentColor; background:radial-gradient(#172b29,#040b10);
+  color:var(--signal);font:bold 9px/1 kit.$tv-font;text-transform:uppercase;
+  b {font-size:19px}
+  small {font-size:9px}
+  svg {display:none}
+  &::before,&::after {content:"";position:absolute;inset:0}
+  &::before {background:repeating-linear-gradient(#0000 0 2px,#0004 2px 3px)}
+  &::after {background:kit.$tv-noise;opacity:0}
+}
+body[data-event=ready],body[data-event=learn] { .war {--signal:var(--gold)} }
+body[data-event=revive] .tv svg {display:block;width:34px}
+body[data-event=ready] .tv b::before {content:"ϟ";font:900 28px/.95 Georgia}
+body.playing:not([data-event=streak]) {
+  .info {display:none}
+  .tv,.message {display:grid}
+  .message {order:1;padding:8px 11px;background:#091619cc;border-left:2px solid var(--signal);b{color:var(--signal)}}
+  .ultimate {order:2}
+  .face {box-shadow:0 0 12px color-mix(in srgb,var(--signal) 60%,transparent)}
+}
+.streak {
+  top:62px;left:50%;translate:-50%;align-items:center;gap:9px;
+  padding:8px 25px;background:linear-gradient(90deg,transparent,#160e09ec 15% 85%,transparent);color:#ffc562;
+  svg {width:31px;height:38px}
+  b {font:italic 900 36px/1 Arial}
+  span {display:grid;gap:3px;color:#ffe4ad}
+}
+body[data-event=streak] .streak {display:flex}
+.compare .streak {top:18px}
+
+// Rows shares the live picker. Compact and Focus retain their single panel for comparison.
+.picker {
+  @include skills.picker;
+}
+body:not(.picking) .picker {display:none}
+.picking {
+  .screen {height:clamp(580px,52vw,720px);aspect-ratio:auto;background-position:center}
+  .radar {width:min(17cqw,140px)}
+}
+:is([data-id=A],[data-id=C]) .picker {
+  display:block;padding:4px;background:rgb(5 15 24 / 58%);
+  border-inline-start:2px solid #a6dcffad;border-radius:3px;
+  > * {background-image:none}
+  header {padding-inline-end:0}
+  > button {border-block-start:1px solid #ffffff20}
+}
+[data-id=C] .picker {
+  background:#050d1c85;
+  border:none;
+  > button {padding-block:3px}
+  small {display:none}
+  kbd {grid-row:auto}
+  > button:is(:hover,:focus-visible), &:not(:has(> button:is(:hover,:focus-visible))) > button:first-of-type {
+    small {display:block}
+    kbd {grid-row:1/3}
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .rail i {transition:width .25s ease-out}
+  .hit .hp .blood i {animation:drip .95s ease-in both;transform-origin:top}
+  .hit .hp .blood i::after {animation:fall 1.15s ease-in backwards;animation-delay:inherit}
+  @keyframes fall {
+    0%,50% {opacity:1;transform:none}
+    90%,100% {opacity:0;transform:translateY(15px) scale(.7)}
+  }
+  .hit .hp .rail {animation:impact .48s}
+  .fired .ammo .dial {animation:flash .22s}
+  .playing {
+    .tv::after {animation:static 3.6s steps(4)}
+    .tv {animation:broadcast 3.6s both}
+    .tv svg {stroke-dasharray:100;animation:pulse 1.15s linear 3}
+    .message,.streak {animation:enter .24s ease-out,exit .25s 3.35s both}
+  }
+  @keyframes drip {0%{transform:scaleY(.1) translateY(-4px)} 72%{transform:scaleY(1.35)} 100%{transform:none}}
+  @keyframes impact {from {box-shadow:0 0 15px #f12219;background:#fff9}}
+  @keyframes flash {from{transform:scale(1.18);color:white}}
+  @keyframes static {0%,93%{opacity:1;background-position:0 0} 10%,87%,100%{opacity:0;background-position:32px 48px}}
+  @keyframes broadcast {0%,95%{opacity:1}100%{opacity:0}}
+  @keyframes pulse {0%{stroke-dashoffset:100}85%,100%{stroke-dashoffset:0}}
+  @keyframes enter {from{transform:translateY(-9px);opacity:0}}
+  @keyframes exit {to{opacity:0}}
+}
+@media(max-width:890px) {
+  .compare article:not([hidden]) {grid-template-columns:1fr}
+  .compare .caption,.caption {flex-direction:row;align-items:center;justify-content:start;padding:9px 12px}
+  .group strong {width:100%}
+  .group label {margin-left:0}
+}
+@media(max-width:560px) {
+  main {margin:14px auto}
+  .caption p {font-size:12px}
+  .caption,.compare .caption {flex-wrap:wrap;gap:6px 12px}
+  nav button {padding:8px 10px;font-size:13px}
+  @media(max-width:395px) {nav span {display:none} nav button {min-width:42px}}
+  .group button {padding:8px;font-size:12px}
+}
+@container (max-width:760px) {
+  .kill {top:110px}
+  .radar {width:76px}
+  .left {left:12px}
+  .right {right:12px}
+  .compare .streak {top:4px}
+}
+@container (max-width:650px) {
+  .left {bottom:18px}
+  .right {bottom:18px}
+  .vitals,.rounds {zoom:.77}
+  .war {zoom:.84}
+  .compare .streak {top:5px;zoom:.82}
+  body[data-event=streak].compare .war {visibility:hidden}
+  .picking :is(.radar,.kill) {display:none}
+}
+@container (max-width:480px) {
+  .vitals,.rounds {zoom:.65}
+  .war {zoom:.76}
+  .money {font-size:15px}
+  .loadout {zoom:.76}
+}
+@container (max-width:390px) {
+  .vitals {gap:2px}
+  .vitals,.rounds {zoom:.61}
+  .value small {display:none}
+  .value {gap:3px}
+  [data-id] .meter {min-width:0;gap:5px;padding-inline:11px}
+  [data-id=B] .meter {padding-inline:6px}
+  .war {zoom:.68}
+  .kill {font-size:11px;gap:6px;right:5px}
+}

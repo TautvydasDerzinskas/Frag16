@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frag16 · Combat HUD</title>
+  <link rel="icon" href="../apps/site/public/favicon.svg">
+  <link rel="stylesheet" href="hud-vitals/preview.css">
+  <script defer src="hud-vitals/preview.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <!-- The two inventory profiles from weaponIcons.tsx. -->
+    <symbol id="rifle" viewBox="0 0 106 38">
+      <path d="M2 14h10V8h3l3 5h9l5-4h15l3-3h4v3h15l5 4 25-2 5 2v13h-6L76 18h-6l4 12-6 2-6-12H50q-1 9-9 16l-7-4q7-6 8-14H26v-2H2zM27 13h20v5m1-5h21M53 20q4 8 10 1m-6-1 1 3M41 19h8"/>
+    </symbol>
+    <symbol id="pistol" viewBox="0 0 60 38">
+      <path d="M3 8h6V5h3v3h8l4-3h24l3 4-3 5-6 2 12 15-2 2H35l-7-12H16l-3-5H3zM4 12h44M14 16h18l-4 5m-7-5 2 3M26 8h11m5-1-2 4m5-4-2 4m-9 19h18"/>
+    </symbol>
+    <symbol id="hp" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M11 2h10v9h9v10h-9v9H11v-9H2V11h9z"/></symbol>
+    <symbol id="armor" viewBox="0 0 32 32"><path fill="currentColor" fill-rule="evenodd" stroke="none" d="M16 1l13 5v8q0 11-13 17Q3 25 3 14V6zm0 4L7 9v5q0 8 9 13z"/></symbol>
+    <symbol id="ammo" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M3 25V10l3-6 3 6v15zm10 0V8l3-6 3 6v17zm10 0V10l3-6 3 6v15zM3 27h6v3H3zm10 0h6v3h-6zm10 0h6v3h-6z"/></symbol>
+    <symbol id="portal" viewBox="0 0 32 32"><ellipse cx="17" cy="16" rx="9" ry="14" transform="rotate(23 17 16)"/><path d="M1 16h18m-6-6 6 6-6 6M2 12h4m-4 8h4m21 5v6m-3-3h6"/></symbol>
+    <symbol id="pulse" viewBox="0 0 36 32"><path d="M0 17h8l4-9 5 19 5-24 5 14h9"/></symbol>
+    <symbol id="flame" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M15 0q1 7-6 13l-2-5C-3 24 11 31 14 31q-6-6 4-14-1 4 3 7l2-3q1 6-3 10 14-4 7-21l-3 6C24 10 20 4 15 0Z"/></symbol>
+  </svg>
+  <main>
+    <header>
+      <div><div class="brand"><img src="../apps/site/public/favicon.svg" width="21" height="21" alt=""> Frag16 <i>/</i> Design room</div>
+      <h1>Combat HUD</h1></div>
+      <nav aria-label="View">
+        <button data-view="all" aria-pressed="true">Compare</button>
+        <button data-view="A">A <span>Glass</span></button>
+        <button data-view="B">B <span>Gauges</span></button>
+        <button data-view="C">C <span>Stripes</span></button>
+      </nav>
+    </header>
+    <div class="controls">
+      <div class="group"><strong>Vitals</strong>
+        <button id="hit">Take damage</button><button id="heal">Full HP</button>
+        <button id="swap">Switch weapon</button><button id="fire">Fire</button>
+        <label>Opacity <input id="alpha" type="range" min="0" max="95" value="30"><output for="alpha">30%</output></label>
+      </div>
+      <div class="group"><strong>Events</strong>
+        <button data-event="revive">Revive</button><button data-event="bonus">Level up &amp; HP</button>
+        <button data-event="ready">Ultimate ready</button><button data-event="streak">Round streak</button>
+        <button id="choose" aria-pressed="false">Choose skill</button>
+        <label><input id="war" type="checkbox" checked> War3FT</label>
+      </div>
+    </div>
+    <section id="views" aria-label="Combat HUD designs"></section>
+    <footer><span>Open A, B or C to see the full HUD. Click any event to replay it.</span>
+      <a href="https://war3ft.net/">War3FT race guide ↗</a></footer>
+    <p role="status" class="sr"></p>
+  </main>
+  <template id="scene">
+    <article>
+      <div class="caption"><button class="open"><b></b><span></span></button><p></p></div>
+      <div class="screen">
+        <div class="match">
+          <div class="radar"><i></i></div>
+          <div class="clock"><b>08</b> 1:24 <b>05</b></div>
+          <div class="kill">[LEGEND] S L 1 M <svg><use href="#rifle"/></svg> <span>Nightshift</span></div>
+          <div class="cross"></div>
+        </div>
+        <div class="streak"><svg><use href="#flame"/></svg><b>5</b><span>Kill streak</span></div>
+        <div class="left">
+          <div class="war">
+            <div class="face">
+              <div class="portrait"><div class="tv"><svg><use href="#pulse"/></svg><b></b><small></small></div></div>
+              <span>6</span>
+            </div>
+            <div class="info"><b>Human Alliance</b><small>1,840 / 2,250 XP</small></div>
+            <div class="ultimate"><svg><use href="#portal"/></svg><small>MMB</small></div>
+            <div class="message"><b></b><small></small></div>
+          </div>
+          <div class="vitals"></div>
+        </div>
+        <div class="right">
+          <div class="loadout">
+            <div class="primary"><svg><use href="#rifle"/></svg>1</div>
+            <div class="secondary"><svg><use href="#pistol"/></svg>2</div>
+          </div>
+          <div class="money">$4,650</div>
+          <div class="rounds"></div>
+        </div>
+        <section class="picker" aria-label="Choose a skill">
+          <header>Choose a skill<button class="later"><kbd>0</kbd> Later</button></header>
+        </section>
+      </div>
+    </article>
+  </template>
+</body>
+</html>
