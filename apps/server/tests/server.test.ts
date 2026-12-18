@@ -22,6 +22,8 @@ import {
   optionCvars,
   prepare,
   rulesPlugin,
+  smokePlugin,
+  smokeSprite,
   sounds,
   supported,
   validateAmxx,
@@ -69,6 +71,8 @@ function fakeBundle(t: TestContext): string {
     warmupPlugin,
     bloodPlugin,
     botsPlugin,
+    smokePlugin,
+    smokeSprite,
     ...catalog.map(p => p.id + '.amxx'),
     moduleFile('csx'),
     'csstats.amxx',
@@ -427,11 +431,11 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   prepare(second, bundle, { ...settings, plugins: ['zombie_plague'] })
   assert.equal(
     list(first),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_warmup.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwelcome.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_warmup.amxx\nfrag16_mapchange.amxx\nfrag16_smoke.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwelcome.amxx'
   )
   assert.equal(
     list(second),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nfrag16_smoke.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   )
   const amx = path.join(first, 'cstrike/addons/amxmodx')
   for (const file of [
@@ -443,6 +447,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
     'plugins/nadedrop.amxx',
     'plugins/frag16_admin.amxx',
     'plugins/frag16_bots.amxx',
+    'plugins/' + smokePlugin,
     'plugins/' + warmupPlugin,
     'plugins/' + mapChangePlugin,
     'modules/' + moduleFile('hamsandwich'),
@@ -450,6 +455,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   ]) {
     assert.ok(fs.existsSync(path.join(amx, file)), file)
   }
+  assert.ok(fs.existsSync(path.join(first, 'cstrike', smokeSprite)))
   // The whole gamedata folder is installed, and a file the bundle no longer has is removed.
   const rules = 'gamedata/common.games/gamerules.games/master.games.txt'
   fs.mkdirSync(path.dirname(path.join(bundle, rules)), { recursive: true })
@@ -477,6 +483,8 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
     'nadedrop.amxx',
     'frag16_admin.amxx',
     'frag16_bots.amxx',
+    smokePlugin,
+    smokeSprite,
     warmupPlugin,
     moduleFile('hamsandwich'),
     ...gamedata
@@ -487,7 +495,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   }
   assert.equal(
     list(first),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_warmup.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_warmup.amxx\nfrag16_mapchange.amxx\nfrag16_smoke.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   )
   assert.deepEqual(fs.readdirSync(path.join(first, 'cstrike/sound/frag16')).sort(), [...sounds].sort())
   assert.ok(fs.existsSync(path.join(first, 'cstrike/addons/amxmodx/data/lang/ultimate_sounds.txt')))
@@ -496,7 +504,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   fs.writeFileSync(path.join(bundle, 'source/sounds/prepare.wav'), 'test')
   assert.equal(
     list(second),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nfrag16_smoke.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   )
   const external = temp(t)
   fs.mkdirSync(path.join(external, 'cstrike/addons'), { recursive: true })
@@ -660,7 +668,7 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nengine\nfun')
   assert.equal(
     read('configs/plugins.ini'),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwar3ft.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nfrag16_smoke.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwar3ft.amxx'
   )
   for (const file of [
     'modules/' + moduleFile('engine'),
@@ -795,7 +803,7 @@ test("War3FT's XP is quick until the host chooses saved XP, which loads the SQLi
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nengine\nfun')
   // Another mode with saved XP chosen for War3FT loads no SQLite.
   prepare(root, bundle, { enabled: true, plugins: ['frag16_csdm'], options: { war3ft: { xp: 'saved' } } })
-  assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nfun')
+  assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nfun\nhamsandwich')
 })
 
 test("a plugin's settings read the host's choice, else the default, and change one at a time", () => {
@@ -861,16 +869,26 @@ test('CSDM and GunGame are game modes of our own that load the modules they use,
   const amx = path.join(root, 'cstrike/addons/amxmodx')
   const read = (file: string) => fs.readFileSync(path.join(amx, file), 'utf8').trim()
   const required =
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nfrag16_smoke.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   for (const id of ['frag16_csdm', 'frag16_gungame']) {
     for (const name of ['fun', 'fakemeta', 'hamsandwich']) {
       const file = path.join(bundle, moduleFile(name))
       if (!fs.existsSync(file)) fs.writeFileSync(file, 'test')
     }
     assert.equal(available(bundle, [id]), true)
-    prepare(root, bundle, { enabled: true, plugins: [id] })
-    assert.equal(read('configs/plugins.ini'), `${required}\n${id}.amxx`)
-    assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nfun')
+    // Profiles created before CSDM excluded grenade drops still name the plugin explicitly.
+    const profile = validateAmxx({ enabled: true, plugins: ['nadedrop', id] })
+    const csdm = id === 'frag16_csdm'
+    assert.equal(profile.plugins.includes('nadedrop'), !csdm)
+    const classic = validateAmxx({ ...profile, plugins: profile.plugins.filter(p => p !== id) })
+    assert.ok(classic.plugins.includes('nadedrop'))
+    prepare(root, bundle, profile)
+    const locked = csdm ? required.replace('nadedrop.amxx\n', '') : required
+    assert.equal(read('configs/plugins.ini'), `${locked}\n${id}.amxx`)
+    assert.equal(
+      read('configs/modules.ini'),
+      csdm ? 'csx\ncstrike\nfakemeta\nfun\nhamsandwich' : 'csx\ncstrike\nfakemeta\nhamsandwich\nfun'
+    )
     assert.ok(fs.existsSync(path.join(amx, 'modules', moduleFile('fun'))))
   }
   for (const pair of [
@@ -1015,7 +1033,7 @@ test('Zombie Plague installs its own plugin list, modules, configs and media', t
   // AMX Mod X loads the release's own list after plugins.ini.
   assert.equal(
     read('configs/plugins.ini'),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nfrag16_smoke.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx'
   )
   assert.equal(fs.readFileSync(path.join(amx, 'configs/plugins-zombie_plague.ini'), 'utf8'), ZOMBIE_LIST)
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nfun')

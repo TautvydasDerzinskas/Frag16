@@ -1,6 +1,6 @@
-// The guns a player comes back with on CSDM servers (match/csdm.ts), kept in the browser so that the first spawn on any
-// CSDM server gives them at once. With player profiles (setup/profiles.ts) each profile keeps its own, beside its
-// other keys, so deleting the profile deletes them. Storage that refuses never throws: the guns just aren't kept.
+// Each profile keeps its CSDM guns alongside its other settings. A saved pistol alone preselects the sidearm
+// in the picker. A saved primary equips the loadout on join (match/csdm.ts). If storage is unavailable, the
+// player can still choose guns for the current match.
 import { type Loadout, parseLoadout, serializeLoadout } from "./match/csdm";
 import { profileKey } from "./setup/profileStore";
 

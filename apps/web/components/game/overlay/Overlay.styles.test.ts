@@ -381,6 +381,7 @@ describe("in-game overlay styles", () => {
       "Overlay.module.scss",
       "AdminBar.module.scss",
       "ModeHud.module.scss",
+      "Loadout.module.scss",
       "Inventory.module.scss",
       "Vitals.module.scss",
       "GunGameBoard.module.scss",

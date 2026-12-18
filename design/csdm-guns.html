@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frag16 · CSDM gun picker</title>
+  <link rel="icon" href="../apps/site/public/favicon.svg">
+  <link rel="stylesheet" href="csdm-guns/preview.css">
+  <script defer src="csdm-guns/preview.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" width="0" height="0" class="icons">
+    <!-- The CSDM respawn emblem and inventory profiles from CsdmTitle.tsx and weaponIcons.tsx. -->
+    <symbol id="letters" viewBox="0 0 264 80" fill="currentColor">
+      <path d="M58 31H37V18H22V62H37V49H58V70L48 80H10L0 70V10L10 0H48L58 10Z"/>
+      <path d="M122 25H101V17H86V31H112L122 41V70L112 80H75L65 70V55H86V63H101V48H75L65 38V10L75 0H112L122 10Z"/>
+      <path fill="currentColor" fill-rule="evenodd" d="M129 0H176L188 12V68L176 80H129ZM151 18V62H166V18ZM195 80V0H219L229 32 239 0H264V80H244V36L234 66H224L215 36V80Z"/>
+    </symbol>
+    <symbol id="loop" viewBox="0 0 64 64" fill="currentColor">
+      <path d="M5 32A27 27 0 0 1 54 16M59 32A27 27 0 0 1 10 48" stroke="currentColor" stroke-width="5" fill="none"/>
+      <path d="M43 18 58 22 59 6ZM21 46 6 42 5 58Z"/>
+      <path fill-rule="evenodd" d="M16 24 24 16H40L48 24V37L41 40V48H36V42H34V48H30V42H28V48H23V40L16 37ZM21 26V33L25 35 30 33V30ZM43 26 34 30V33L39 35 43 33ZM32 35 29 40H35Z"/>
+    </symbol>
+<symbol id="glock18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 61 38"><path d="M3 6h5V5h42V4h1v1h2l.5 6-3.5 1.5v4l5 8 2.5 6-1 1h-2l1 2.5h-9l-.5-2h-3v-3L38.5 19l-3 1H26l1-2v-3l-2-1.5H10L8 12V9H3zM27 14h8l3 5M33 14q2 2 0 4"></path><path d="M8 6v3.5h44M28 5v2.5h8V5M42 6v3m3-3v3m3-3v3M40 13h7l1 4 6 9 1 4H45zM45 32h10" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="usp" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 55 38"><path d="M3 6h4l1-2h2v1h30l1-1h4V3h1l3 6 1 1v3l-4 1.5-1 2.5q4 6 7 16l-14 2 1-3-4-12-3-1-5 1-5-1-2.5-6H7V9H3zM20 13h13l2 4-3 2M28 13l1.5 3.5L28 18"></path><path d="M7 6v3.5h42M23 5v2.5h7V5M8 11h13m19-5 1 3m2-3 1 3m2-3 1 3M35 13h7l2 5q4 7 5 13l-10 1" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="p228" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 50 38"><path d="M3 5l1-1h34l1-1 3 3h1l-1 2 4 5q-5 1-4.5 4.5Q47 25 47 33l-2 2h-8l-3-1v-3l-3.5-10H24l-7-1.5-1.5-6-4-1.5H3zM16 13.5h12l2 4.5-2 2.5M23 14l3.5 3.5-1 2"></path><path d="M3 7h22l1-2m-19 2v5M6 9h35M31 5l1 3m2-3 1 3m2-3 1 3M34 32l12 1M41 12h-5q-6 4-2 8l4 10M28 9l2 4" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="deagle" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 62 38"><path d="M3 6h2l2-2 1 2h18V5h16l1-1h5V3h2l4 6v2l2 1-1 1 4 1.5Q50 14 51 20l4 8 .5 6H42l.5-2-3-11H31v-5l-4-2H6l-3-4zM31 16l1-1.5h7l.5 6.5M35 15q2 2 0 4"></path><path d="M3 10h32V5M10 6v1h11V6M6 12.5h48M37 8l2 4m1-4 2 4m1-4 2 4M45 6h5l-1 2-4 1zM41 16h8v4l4 9v3h-9" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="fiveseven" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 53 38"><path d="M3 5l1-2 2 1.5h12L20 4l1 1h8l1-1h12l2-1 2 1.5 3.5 7.5q-1 2-4 2.5-2 1 0 4Q49 24 50 34H35.5l1-2Q34 25 34 21l-1-1h-8q-5 0-4-7l-4-1H7l-1-2H3zM21 13h10q4 2 1.5 7M28.5 13q1 3-1.5 5"></path><path d="M6 10h11l1 2M20 8v2h11l2 2m-12-7v1.5h8V5M35 5v4l2 2h10M35 16q9 1 10 8l2 9M36 21l4 12" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="elite" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 93 38"><path d="M43 13H31q-4 1-4 6l-3 1h-6q-3 4-5 10l1 3-10-2q-2-1-1-5l6-10q1-2-5-3.5L7 10l-1-.5 6-4.5 2 1h8v1h18V6h3zM28 14h-9l-2 5 1 1m4-6q-1 3 1 4"></path><path d="M7 10h36M13 7h8m1 3 2 2h5m-18 0h7L12 30l-8-1m6-17v-2m3 2v-2m3 2v-2" stroke-width="1.2" opacity="0.8"></path><g transform="translate(93 0) scale(-1 1)"><path d="M43 13H31q-4 1-4 6l-3 1h-6q-3 4-5 10l1 3-10-2q-2-1-1-5l6-10q1-2-5-3.5L7 10l-1-.5 6-4.5 2 1h8v1h18V6h3zM28 14h-9l-2 5 1 1m4-6q-1 3 1 4"></path><path d="M7 10h36M13 7h8m1 3 2 2h5m-18 0h7L12 30l-8-1m6-17v-2m3 2v-2m3 2v-2" stroke-width="1.2" opacity="0.8"></path></g></symbol>
+<symbol id="m3" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 117 38"><path d="M3 10h4l1-2h3v2h39l2-1h10l1-3 4 1v2h6l7 3.5 34 3-1 17-31-13-1 2 4 9-9 2 2-3-5-9h-6l-4-4H42l-2 1H28l-4 3H7v-3h11v-2H5v-2.5h13V12H3zM63 17h10v4m-3-4 1 2"></path><path d="M18 12v6M20 12h30v5m-23-4v4m4-4v4m4-4v4m4-4v3M53 12h13M75 10l-2 7m38-1-1 15" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="xm1014" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 117 38"><path d="M3 10h2l1-2h3l1 2h45V8.5h20l2-2h2l1 3 4 1 1-1 20 2v3l-3 3 7 2v-8h4.5v15l-5-1 .5-4-17-4 .5 2H90l-2 2 4 8-9 2 1-2-4-8h-7l-4-4H30v-1H12l-1-1.5 1-1.5h18v-1H3zM69 17h10l1 4m-4-4q2 2 1 3M85 11l4 3 13 3"></path><path d="M30 13h25v4m-15-3v2m4-2v2m4-2v2M55 10v3m2-1h17M84 10l-4 7m29 2v2" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="mac10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 63 38"><path d="M3 12h10V6l4 2h4V6h3v2h15V7l12-1 4-3 3 2v12l2 5h-5v-4h-9l-4 4 2 8v5H34V23l-2 2h-6l-2-2v-5H13v-4H3zM24 18h10v5m-5-5q2 2 .5 4M39 8h16l-1-3m1 3v10"></path><path d="M13 14h30l6-6M33 10h8v3h-8zM34 18h8v4M35 30h8m-6 0v5M13 18q-3 9-1 15 3-4 1-15" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="tmp" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 100 38"><path d="M3 8l1-1h40l3 1h5l2-3h34l2-1h6l1 10-13 2q-1 3 1 9v8H75v-7l-2-6h-6l-4-3-3-1-1 3q2 5-1.5 14l-5.5-1 1-9 3-5-1-3h-5l1-3h-4l-3 1H4l-1-1zM63 17l2-2.5h9l-1 5.5m-4-5q2 2.5 0 4"></path><path d="M44 7v6m3-5v4m5-4-1 4M55 15l5 1M74 15l10 1M75 7h10v3H75zM76 22h5m-5 3h6m-6 3h6M53 27l5 1m-5 2 5 1" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="mp5navy" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 82 38"><path d="M3 9h7V7H8V4h1v2h39l1-2h3l1 1.5h5l3 3V10h13l1-4 2 1v6l2 7h-2l-3.5-8H61l-3 3h-5l-1.5 3L57 26l-6 3.5L47.5 21 46 22.5h-5L39 18h-3q-1 8-9 17l-2-2Q32 24 32 13h-2L3 10.5zM39 18h7l1.5 3M44 18v2.5"></path><path d="M10 7h20v6m2 0h4v5m-4-3 4 2M31 9h23v6m-17-3h23M45 15h5m-4 3h5m10-8v2" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="ump45" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 73 38"><path d="M3 9h3V6h1l1-3h1l1 3h13V5h16V3.5h3l2 2 6 3h20V19h-3L47 12h-5l-2.5 2v2l4 6.5-5 2.5-3-8-1 1.5H29l-1-2H25L20.5 35l-4-1 4.5-21-3-1H12v12H9.5V12H7l-1-2H3zM28 16.5V15h7l.5 2m-2.5-2v2M51 10h5v3.5h-1l-4-1.5zM57 10h10v7l-9-3z"></path><path d="M6 10h14m-11-2h7M22 8h6v2h-6zM39 6h5v6M25 16l-4 14m.5-11h2m-3 4h2m-3 4h2M10 14h2" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="p90" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 87 38"><path d="M3 18h8v-6l2-7 2 2 4-4h8l2 2 5 1 4 8h20l2-1h24v18.5H60L51 35h-6l-7-2.5-3-2.5-5-1.5.5 6H24l-5-2-3-7h-4v3h-2v-8H3zM16 17h3v-3h14l-2-4-7 2h-8zM23 23l6-1 2 3-1 2-4 2h-3q-3-3 0-6zM42 22h8q3 3 0 6l-4 1.5-5-2.5q-2-3 1-5z"></path><path d="M12 20h23v-3H19m14-3v3m5-3v3h20v-3M15 8h13l3 2M60 14v17M50 22h33m-49 5 3-2" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="galil" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 117 38"><path d="M3 12h22V5h2v4h29l1-2v2h19l1-3 3 2v1l5 3 28.5 1-1.5 13-3-1-10-8-18-.5v3L84 28l-4 1.5L78 22l-3-3-1 1.5h-7L65.5 34 58 32l1-16H26l-4 1v-3h3v-1H3zM67 20.5V16h8v3m-5-3v2.5M87 16.5v-2h23v9l-11-7z"></path><path d="M27 10v2h8v4M39 12h11m-4 4v-2h10M53 9v7M66 11h10l2 2M62 18l-1 13m4-13-1 13M87 13v3" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="famas" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 108 38"><path d="M3 15h18l1-1V5l2-2h44l1.5 3v6h20l3-2h11l1 15-2 2h-5l-15-5-7 4h-3l-2-5-5-2-5 2q4 5 5 12l-4 2-5-10-2 .5h-5L48 21H23l-1-4H3zM26 12h39V7l-2-1H28l-2 2zM48 21h13m-4 0 1 4M54 21l.5 2.5"></path><path d="M22 15.5h32l5-3 5 2h6v-2M28 20v-1m5 1v-1m5 1v-1m5 1v-1M53 16v4m19-4 6 3h7m-13 1h8M100 11v15" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="ak47" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 113 38"><path d="M3 9h2V4l3 5h7l5-2 1-1.5h9l1-1h13l1-1h3l2 1.5h1V3h1l1 2h26l2.5 2.5V9l9 1 2-1 17 2-1.5 10-26.5-8-2 3 4 8-6 2-1-4-3-5H64v-4h-1q-1 13-12.5 21.5l-4-6Q56 21 55 13h-5l-2 1-5-2H31l-1-2H3zM15 10h15M64 13h10v4m-4-4 1 2.5"></path><path d="M30 6v4m1-3h13l1-3M50 5v8m2-4h28m-19-2h18m2 2v4M59 14q-1 10-10 17m25-17h6" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="m4a1" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 118 38"><path d="M3 10.5h22v.5h15V5h2l4 5h19l3-1V6l2-1h12l1 2 2-3 3 5 3 1 4 1h20l-.5 10-10-3H100v-3h-5l-1-2H90l-2 4v4l6 9-7 1-5-8-6-1-3 11.5-7-2 2.5-8V17l-2-2H46v-2H25v1H3zM46 10v1h-6M68 9h20M76 22v-4h7l-1 5m-2-5q2 2 0 3"></path><path d="M25 11v2m24-3v4m4-4v4m4-4v4m4-4v4M69 12h9m-11 3h21M69 21l7 1m-4 1-2 9M95 11v4m6-1h13" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="sg552" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 113 38"><path d="M3 13.5h16.5V8H22v3h33l-3-7 6 1h6V3h2v2h6l1 1h4v3h-7v2h6l3 2 2-1h19l2 1.5h8l-1 9 1 9-22-12H74l-1 3 5 9-6 2.5-4-9H61L59 20q0 7-4 15l-8-2q3-8 3-13l-6-1.5-22-1-1-2H3zM55 10h15M59 20h9v5m-3-5v3M93 18h10v-2h2v9z"></path><path d="M22 11v6M25 12h8m12 0v6m4-4h14l1-3m-17 5h28m-25 3h8m-4 3-3 11M80 13l4 6M58 6v3m12-3v3" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="aug" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 101 38"><path d="M3 11h33l8-5V4h15l1-1h8v3H56l-4 5h46l-2 18.5h-8l-2-6-10-4-2.5 15-8-2L69 19l-1-2-8-1-2 3 4.5 11h-9L42 16h-6l-1 4 1 7h-4l1-11 2-2h-5v-1H3zM36 11h16m-8-5h12M42 16h18m-13 0-1 3M51 16v3h3l3.5 9.5H53"></path><path d="M10 11v2m20-2v2m7 1h60M69 19l7 .5m-8 5 7 .5m-8 4 7 1" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="scout" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 120 38"><path d="M3 14.5h23l2-1h30V12l-3-1h-6V8h6l3 1.5h13l1-1h7v3h-9v2h9l8 5.5 5-1 3-2 19-1 2 15h-7l-2-4H96l-7 2-6-6-4 2.5H62l-3-4.5-35-1 2-3H3zM58 12h12m-12 1.5h12M73 20h7l1 3m-4-3 1 2-1 2m-4-4 2 4M98 18h10v1l-9 2z"></path><path d="M52 16H34q-3 2 0 2h18zM55 19l-2-5m12 2h10m-3 4H59M87 19l4 7m18-10 2 13" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="awp" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 120 38"><path d="M3 15.5h4V13l2 2.5h48l2-1.5v-2l-5 2h-7V8h7l5 2h6V8h3v2h7l1-1h9v4h-9l-2-1v2.5h7l3 3.5h9l2-2h15v2h5.5l1 12h-11l-2-4h-5l-10 4.5H85l-3-5h-6l-1.5 2-8.5-1V23l-9-2H39v2h12v1H34l1-5h3v-1.5H3zM59 12h15m-15 2h15M75 26v-4h6l1 3.5m-3-3.5v2M85 20l5 6 4-2-2-4z"></path><path d="M38 17h20l2-1h14M75 15l4 3m-4 4H65m-5-12v2m8-2v2m42 6 1 11M35 21h4" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="g3sg1" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 120 38"><path d="M3 15h17v-2H19l1-3h1v3h47v-3l-6-1-2 1h-7V5h7l3 1h3V4h3v2h11l2-1h6v4H78v2l2-1h3l2 3h3l5 3h23.5v13L93 20H82l-2 2 6 8.5-5 2.5-4-8-2 1.5h-5l-2-4H66l-.5 11-8-1 1-14-38-1V16H3zM68 10h10m-10 3h10v-2M68 22h8l1 3m-3-3v2.5"></path><path d="M50 13v5m8-5v5h26m-26-2h26m-22 5-1 11M84 13v6M72 20h3" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="sg550" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 120 38"><path d="M3 14.5h27V12l2-1h23V6h6l6 1h13l3-1h9v4H81v1.5h12l4 2 1-1.5 14-.5 1 2h1V10h3v14h-3v2h-7l-2.5-6-6-1.5H90l-1 2L92 30l-2 2h-3l-2-2v-7h-6l-2-4q0 6-3 12.5l-7-2L70 19l-5-1H38l-8-1v-.5H3zM55 11l14 1v-2h12M38 18v2h25v-2M77 19h8v4m-3-4 1 2"></path><path d="M33 12v5m3-4h17m13-1v5m3-3h12l1-2m-15 4h22m-19 2h7m-4 3-3 9M90 12v6m7-5 2 5m15-5v11" stroke-width="1.2" opacity="0.8"></path></symbol>
+<symbol id="m249" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 98 38"><path d="M3 11h12V4h2l3 7h29V6l1-1h11v2H50v3h21l1-2 3-1.5L79 8l1 2h6v7h9v1.5h-9V21h-9l-1 3 6 8.5-7 2.5-4-9H62v-5l-1-1v10H51V19l-2 1H33l-1-2h-4v-2H12v-1h3v-2H3zM62 21h9v5m-4-5q2 2 0 3.5"></path><path d="M15 11h5v5m0-4h21l4 4h5V10m2 2h8m-8 3h8m-9 3h10V10m-6 1v6m5 1h3l1 2m4-3h18" stroke-width="1.2" opacity="0.8"></path></symbol>
+  </svg>
+  <header>
+    <div class="brand"><img width="34" height="34" src="../apps/site/public/favicon.svg" alt="Frag16"><div><small>CSDM • Deathmatch</small><h1>Gun picker</h1></div></div>
+    <nav aria-label="Layout">
+      <button data-layout="A">A <span>Grid</span></button>
+      <button data-layout="B">B <span>List</span></button>
+      <button data-layout="C">C <span>Strip</span></button>
+      <button data-layout="all">Compare</button>
+    </nav>
+  </header>
+  <main>
+    <div class="tools">
+      <label>Spawn
+        <select id="spawn">
+          <option value="fresh">First visit</option>
+          <option value="pistol">Saved pistol only</option>
+          <option value="saved">Saved pair</option>
+          <option value="late">Mid-life change</option>
+        </select>
+      </label>
+      <div><button id="restart">Reset</button> <button id="respawn">Respawn</button></div>
+    </div>
+    <div id="views"></div>
+    <p class="hint">Try <kbd>4</kbd> Rifles <span>→</span> <kbd>3</kbd> AK-47 <span>→</span> <kbd>4</kbd> Desert Eagle. Press <kbd>B</kbd> to change guns.</p>
+    <div role="status" class="sr"></div>
+  </main>
+</body>
+</html>

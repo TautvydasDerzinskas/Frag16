@@ -329,7 +329,15 @@ export function createController(host: Host) {
       if (next.port === shared?.port) throw Error('This port is reserved for web play and downloads.')
       if (clash) throw Error(clash)
       const data = input as Partial<Settings>
-      if (amxx.supported && (!data.amxx?.enabled || amxx.required.some(id => !data.amxx?.plugins.includes(id)))) {
+      if (
+        amxx.supported &&
+        (!data.amxx?.enabled ||
+          amxx.required.some(
+            id =>
+              // A mode change may remove a locked plugin or restore one absent from the previous form.
+              settings.amxx.plugins.includes(id) && next.amxx.plugins.includes(id) && !data.amxx?.plugins.includes(id)
+          ))
+      ) {
         throw Error('AMX Mod X and all locked plugins are required on this server.')
       }
       if (

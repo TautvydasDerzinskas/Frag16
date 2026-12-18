@@ -8,7 +8,7 @@
 import { type CSSProperties, useEffect, useState } from "react";
 import type { PlayerSource } from "@/lib/game/engine/players";
 import type { Pictures } from "@/lib/game/model/pictures";
-import { type Loadout, loadoutName, QUICK_MS, secondsBack, teamKills } from "@/lib/game/match/csdm";
+import { secondsBack, teamKills } from "@/lib/game/match/csdm";
 import { levelCard, POP_MS, popText } from "@/lib/game/match/gungame";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
@@ -172,27 +172,5 @@ export function BackIn({ store }: { store: MatchStore }) {
       <small>Back in</small>
       {seconds}
     </span>
-  );
-}
-
-/**
- * At each spawn on CSDM, low in the middle: the guns we came back with, a ring running out over QUICK_MS, Enter to put
- * it away and B to change them (Loadout.tsx).
- */
-export function QuickBar({ guns, at }: { guns: Loadout | null; at: number }) {
-  return (
-    <section key={at} className={mode.quick} role="status" style={{ "--quick": `${QUICK_MS}ms` } as CSSProperties}>
-      <span className={mode.quickRing} aria-hidden="true" />
-      <span className={mode.quickWhat}>
-        <small>{guns ? "Your guns" : "No guns chosen"}</small>
-        <b>{guns ? loadoutName(guns) : "Your team's pistol"}</b>
-      </span>
-      <span className={mode.quickKey}>
-        <kbd>Enter</kbd>OK
-      </span>
-      <span className={mode.quickKey}>
-        <kbd>B</kbd>Change
-      </span>
-    </section>
   );
 }

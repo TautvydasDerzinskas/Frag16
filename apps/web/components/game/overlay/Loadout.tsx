@@ -1,93 +1,123 @@
 "use client";
 
-// CSDM's loadout screen (design/hud-game-modes.html, option B), the buy screen without prices: the categories on the
-// left, the chosen one's guns on the right, and the guns picked so far in its head. A primary weapon moves on to the
-// pistols, and a pistol takes the guns; Enter takes them as they are. Keys work as listed (lib/game/match/csdm.ts
-// loadoutKey); a click does the same when the mouse is free. The guns are free, and come back with us every time.
+// CSDM's compact list (design/csdm-guns.html, B). Clicks and number keys share the same steps.
+import type { CSSProperties } from "react";
+import { loadingArt } from "@/lib/game/loadingArt";
+import {
+  findGun,
+  GUN_GROUPS,
+  type Loadout,
+  loadoutKey,
+  type LoadoutKey,
+  loadoutName,
+  type LoadoutScreen as Screen,
+} from "@/lib/game/match/csdm";
 import type { Pictures } from "@/lib/game/model/pictures";
-import { GUN_GROUPS, type LoadoutScreen as Screen, loadoutName } from "@/lib/game/match/csdm";
+import { CsdmEmblem, CsdmTitle } from "../CsdmTitle";
 import { GameImage } from "./GamePictures";
-import css from "./Overlay.module.scss";
-import mode from "./ModeHud.module.scss";
+import { WeaponIcon } from "./weaponIcons";
+import css from "./Loadout.module.scss";
 
 export function LoadoutScreen({
   pictures,
+  portraits,
   screen,
-  choose,
-  pick,
-  take,
+  immediate,
+  step,
 }: {
   pictures: Pictures;
+  portraits?: string;
   screen: Screen;
-  /** Opens a category, or goes back to the list with null. */
-  choose: (group: number | null) => void;
-  /** Picks the gun at `index` (from 1) in the open category. */
-  pick: (index: number) => void;
-  /** Takes the guns picked so far. */
-  take: () => void;
+  immediate: boolean;
+  step: (result: LoadoutKey) => void;
 }) {
-  const chosen = GUN_GROUPS.find((g) => g.key === screen.group);
+  const art = loadingArt("csdm", portraits);
+  const group = GUN_GROUPS.find((g) => g.key === screen.group);
   const { draft } = screen;
-  const any = draft.primary !== null || draft.pistol !== null;
+  const active = group?.slot ?? "primary";
+  const press = (code: string, digit: number | null = null) => step(loadoutKey(screen, code, digit));
+  const select = (digit: number) => press(`Digit${digit}`, digit);
+
   return (
-    <div className={css.buy}>
-      <section className={`${css.glass} ${css.buyCats}`} aria-label="Your guns">
-        <div className={css.head}>
-          Your guns<span className={css.hint}>free, every time</span>
-        </div>
-        {GUN_GROUPS.map((g) => (
+    <section className={css.picker} aria-label="Your guns" data-step={active}>
+      <div className={css.banner} style={art ? ({ "--scene": `url("${art.image}")` } as CSSProperties) : undefined}>
+        <CsdmTitle compact />
+        <button type="button" aria-label="Close picker" onClick={() => press("Escape")}>
+          ×
+        </button>
+      </div>
+      <div className={css.slots}>
+        {(["primary", "pistol"] as const).map((slot) => (
           <button
-            key={g.key}
             type="button"
-            className={`${css.cat} ${g.key === screen.group ? css.on : ""}`}
-            aria-pressed={g.key === screen.group}
-            onClick={() => choose(g.key === screen.group ? null : g.key)}
+            key={slot}
+            aria-pressed={slot === active}
+            onClick={() => step({ screen: { ...screen, group: slot === "pistol" ? 1 : null } })}
           >
-            <kbd>{g.key}</kbd>
-            <span className={css.catPic}>
-              <GameImage pictures={pictures} path={g.guns[0]!.image} alt="" />
-            </span>
-            <span>{g.title}</span>
+            <small>{slot}</small>
+            <strong>
+              {findGun(draft[slot], slot)?.name ?? (slot === "primary" ? "Select weapon" : "Team default")}
+            </strong>
           </button>
         ))}
-        <button type="button" className={`${mode.takeGuns}`} disabled={!any} onClick={take}>
-          <kbd>Enter</kbd>
-          <span>{any ? loadoutName(draft) : "Pick a gun"}</span>
-        </button>
-        <p className={css.foot}>Esc closes · new guns come now if you just spawned, else next time</p>
-      </section>
-      {chosen && (
-        <section className={`${css.glass} ${css.buyItems}`} aria-label={chosen.title}>
-          <div className={css.head}>
-            {chosen.key} · {chosen.title}
-            <span className={css.hint}>press 1–{chosen.guns.length}</span>
-          </div>
-          <div className={css.bigTiles}>
-            {chosen.guns.map((gun, i) => {
-              const on = (chosen.slot === "pistol" ? draft.pistol : draft.primary) === gun.id;
-              return (
-                <button
-                  key={gun.id}
-                  type="button"
-                  className={`${css.bigTile} ${on ? mode.chosen : ""}`}
-                  aria-pressed={on}
-                  onClick={() => pick(i + 1)}
-                >
-                  <span className={css.bigPic}>
-                    <GameImage pictures={pictures} path={gun.image} alt="" />
-                  </span>
-                  <span className={css.name}>
-                    <kbd>{i + 1}</kbd>
-                    {gun.name}
-                  </span>
-                  <span className={css.price}>{on ? "Chosen" : chosen.slot === "pistol" ? "Pistol" : "Primary"}</span>
-                </button>
-              );
-            })}
-          </div>
-          <p className={css.foot}>Backspace: categories</p>
-        </section>
-      )}
-    </div>
+      </div>
+      <h2 className={css.top} aria-live="polite">
+        <CsdmEmblem />
+        {active === "pistol" ? "Choose a pistol" : (group?.title ?? "Choose a category")}
+      </h2>
+      <div className={css.choices}>
+        {group
+          ? group.guns.map((gun, i) => (
+              <button
+                type="button"
+                key={gun.id}
+                aria-pressed={draft[group.slot] === gun.id}
+                onClick={() => select(i + 1)}
+              >
+                <kbd>{i + 1}</kbd>
+                {gun.name}
+                <GameImage pictures={pictures} path={gun.image} alt="" fallback={<WeaponIcon icon={gun.id} />} />
+              </button>
+            ))
+          : GUN_GROUPS.map((g) => (
+              <button type="button" key={g.key} onClick={() => select(g.key)}>
+                <kbd>{g.key}</kbd>
+                {g.title}
+                <small>{g.guns.length}</small>
+                <WeaponIcon icon={g.icon} />
+              </button>
+            ))}
+      </div>
+      <footer>
+        <span>{immediate ? "Equip now" : "Applies next spawn"}</span>
+        {group && (
+          <button type="button" onClick={() => press("Backspace")}>
+            ← Back
+          </button>
+        )}
+        {draft.primary ? (
+          <button type="button" className={css.confirm} onClick={() => press("Enter")}>
+            Enter · Equip
+          </button>
+        ) : (
+          <button type="button" onClick={() => press("Escape")}>
+            Esc · Close
+          </button>
+        )}
+      </footer>
+    </section>
+  );
+}
+
+export function QuickBar({ guns, change }: { guns: Loadout | null; change: () => void }) {
+  return (
+    <button className={css.quick} type="button" onClick={change}>
+      <CsdmEmblem />
+      <span>
+        <small>{guns ? "Your guns" : "No guns chosen"}</small>
+        {guns ? loadoutName(guns) : "Your team's pistol"}
+      </span>
+      <kbd>B</kbd> Change
+    </button>
   );
 }

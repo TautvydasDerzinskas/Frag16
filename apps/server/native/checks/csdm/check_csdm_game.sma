@@ -33,6 +33,8 @@ public plugin_init()
 {
 	register_plugin("Check: CSDM game", "1.0", "Frag16 Server")
 	check_expect("csdm plugins run")
+	check_expect("csdm skips grenade drop plugin")
+	check_expect("csdm disables grenade drops on death")
 	check_expect("csdm turns on the game's deathmatch")
 	check_expect("csdm is free for all")
 	check_expect("csdm reports free for all to the scoreboard")
@@ -55,6 +57,8 @@ public plugin_cfg()
 
 public join()
 {
+	check_int("csdm skips grenade drop plugin", is_plugin_loaded("nadedrop.amxx", true), -1)
+	check_int("csdm disables grenade drops on death", get_cvar_num("mp_nadedrops"), 0)
 	g_Web = check_add_bot("Frag16 Server web")
 	g_Other = check_add_bot("Frag16 Server other")
 	if (!g_Web || !g_Other) {

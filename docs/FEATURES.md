@@ -69,7 +69,7 @@ One switch each, and one at a time: turning one on turns the others off. A liste
   screen (B, then 9 or 0) or on `-` and `=`, and a race picker of portraits. **Quick** XP (level 10 in about 120 kills, kept until you leave) or **Saved** XP (kept between maps
   and visits for 31 days), a **Double** XP rate, and a start level of 0, 3 or 5.
 - **CSDM**: deathmatch with no rounds and no bomb; back a second after dying, briefly protected, with the guns you
-  chose (`/guns`). Free for all or teams.
+  chose. Press **B** in Frag16 or use `/guns` in the regular game to change weapons. Free for all or teams.
 - **GunGame**: climb a ladder of 23 weapons, 1, 2 or 3 kills a gun; a knife kill steals a level, and one on the last
   level wins. Free for all or teams.
 
@@ -83,7 +83,7 @@ mode starts on them.
 | Ultimate Sounds | On | Announces round starts, kill streaks and last-player moments |
 | StatsX | On | Round totals, team scores, best score and most damage; `/rank`, `/top15`, `/me` and more |
 | Vote kick | On | A dead player with 5 kills asks their team to vote a teammate off for 5 minutes |
-| Grenade drops | On | <kbd>G</kbd> drops the grenade in hand for someone else; the dead drop all of theirs |
+| Grenade drops | On except in CSDM | <kbd>G</kbd> drops the grenade in hand for someone else; the dead drop all of theirs |
 | Admins | On | Owners, admins and moderators with a menu in the game ([below](#admins-without-steam)) |
 | Welcome message | Off | Greets people in chat when they join |
 | High ping kicker | Off | Warns players above a ping limit (150, 200 or 300 ms), and kicks them after 30 seconds |

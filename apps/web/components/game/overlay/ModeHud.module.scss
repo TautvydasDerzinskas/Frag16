@@ -226,108 +226,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  // Low in the middle at each spawn, clear of the crosshair and of the spectator bar's place.
-  .quick {
-    position: absolute;
-    inset-block-end: clamp(hud(72), 12cqh, hud(96));
-    inset-inline-start: 50%;
-    display: flex;
-    align-items: center;
-    gap: hud(14);
-    padding: hud(8) hud(10) hud(8) hud(14);
-    border-radius: hud(6);
-    background: $hud-bg;
-    white-space: nowrap;
-    text-shadow: none;
-    transform: translateX(-50%);
-  }
-
-  .quickWhat {
-    display: grid;
-
-    small {
-      font:
-        bold hud(9.5) Verdana,
-        sans-serif;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: rgb(255 255 255 / 55%);
-    }
-
-    b {
-      font:
-        bold hud(14) Verdana,
-        sans-serif;
-    }
-  }
-
-  .quickKey {
-    display: inline-flex;
-    align-items: center;
-    gap: hud(6);
-    font: bold hud(12) var(--ui);
-    color: rgb(255 255 255 / 80%);
-  }
-
-  // The time left to take the guns: a ring that empties.
-  .quickRing {
-    position: relative;
-    inline-size: hud(20);
-    block-size: hud(20);
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 hud(3) rgb(255 255 255 / 14%);
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      box-shadow: inset 0 0 0 hud(3) var(--accent);
-    }
-  }
-
-  // ---- CSDM's loadout screen (Loadout.tsx), on the buy screen's parts ----
-  // A gun picked so far.
-  .chosen,
-  .chosen:hover {
-    background: color-mix(in srgb, var(--accent) 24%, transparent);
-    box-shadow: inset 0 0 0 hud(1) var(--accent);
-  }
-
-  // Enter: takes the guns picked so far.
-  .takeGuns {
-    display: flex;
-    align-items: center;
-    gap: hud(8);
-    margin-block-start: hud(6);
-    padding: hud(6) hud(10);
-    border: 0;
-    border-radius: hud(6);
-    background: var(--accent);
-    font:
-      bold hud(12) Verdana,
-      sans-serif;
-    color: var(--on-accent);
-    text-align: start;
-    cursor: pointer;
-
-    kbd {
-      background: rgb(0 0 0 / 18%);
-      color: var(--on-accent);
-    }
-
-    &:focus-visible {
-      outline: hud(2) solid #fff;
-      outline-offset: hud(1);
-    }
-
-    &:disabled {
-      background: rgb(255 255 255 / 10%);
-      color: rgb(255 255 255 / 55%);
-      cursor: default;
-    }
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     .levelCard {
       animation: mode-in 0.3s ease-out both;
@@ -335,14 +233,6 @@
 
     .pop {
       animation: mode-drop 0.3s ease-out both;
-    }
-
-    .quick {
-      animation: quick-in 0.25s ease-out both;
-    }
-
-    .quickRing::after {
-      animation: quick-out var(--quick) linear both;
     }
 
     @keyframes mode-in {
@@ -356,20 +246,6 @@
       from {
         opacity: 0;
         transform: translateY(hud(-8));
-      }
-    }
-
-    @keyframes quick-in {
-      from {
-        opacity: 0;
-        transform: translate(-50%, hud(10));
-      }
-    }
-
-    @keyframes quick-out {
-      to {
-        opacity: 0;
-        transform: scale(0.4);
       }
     }
   }

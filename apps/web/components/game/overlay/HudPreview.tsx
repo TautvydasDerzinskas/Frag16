@@ -43,8 +43,7 @@ import { AdminBar } from "./AdminBar";
 import { Hud } from "./Hud";
 import { Scoreboard } from "./Scoreboard";
 import { radarOf } from "../mapArt";
-import { LoadoutScreen } from "./Loadout";
-import { QuickBar } from "./ModeHud";
+import { LoadoutScreen, QuickBar } from "./Loadout";
 import { BuyScreen, TextMenu } from "./Menus";
 import { RacePicker } from "./RacePicker";
 import { War3ShopAlone } from "./War3Shop";
@@ -135,8 +134,8 @@ function PreviewCsdm({
   const spawnAt = useMatch(store, (s) => s.csdm?.spawnAt ?? null);
   const screen = previewLoadout(moment);
   if (screen)
-    return <LoadoutScreen pictures={pictures} screen={screen} choose={() => {}} pick={() => {}} take={() => {}} />;
-  return moment === "csdm" && spawnAt !== null ? <QuickBar guns={PREVIEW_GUNS} at={spawnAt} /> : null;
+    return <LoadoutScreen pictures={pictures} screen={screen} portraits={DEV_MAPS} immediate step={() => {}} />;
+  return moment === "csdm" && spawnAt !== null ? <QuickBar guns={PREVIEW_GUNS} change={() => {}} /> : null;
 }
 
 /** How much smaller than its picture the game shows, to fit the stage's width; 1 for the page's own stand-in. */

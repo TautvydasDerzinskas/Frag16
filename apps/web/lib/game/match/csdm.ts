@@ -2,9 +2,10 @@
 // second after dying, protected for two seconds or until firing, with free guns of the player's choice. The plugin
 // sends each spawn, protection and wait as StatusValue slots 54 to 56 and the scoreboard mode in slot 137,
 // and takes the guns as "csdm_guns <primary> <pistol>", which it keeps for the rest of the visit. The HUD shows the
-// guns in a quick bar at each spawn and a loadout screen on B (design/hud-game-modes.html, option B). Pure, so it is
+// guns in a quick bar at each spawn and a loadout screen on B (design/csdm-guns.html, option B). Pure, so it is
 // unit tested.
 import { imagePath } from "./buy";
+import type { InventoryIcon } from "./inventory";
 
 /** The plugin's slots, as frag16_csdm.sma numbers them. */
 export const CSDM_SLOTS = { spawn: 54, protect: 55, respawn: 56, freeForAll: 137 } as const;
@@ -77,17 +78,18 @@ export function secondsBack(csdm: Csdm | null, now: number): number | null {
 // ---- Guns ----
 
 /** A gun by the plugin's name for it (csdm.inc: a classname without "weapon_"), with the buy screen's picture. */
-export type Gun = { id: string; name: string; image: string };
+export type Gun = { id: InventoryIcon; name: string; image: string };
 export type GunSlot = "primary" | "pistol";
-export type GunGroup = { key: number; title: string; slot: GunSlot; guns: readonly Gun[] };
+export type GunGroup = { key: number; title: string; icon: InventoryIcon; slot: GunSlot; guns: readonly Gun[] };
 
-const gun = (id: string, name: string, image: string): Gun => ({ id, name, image: imagePath(image) });
+const gun = (id: InventoryIcon, name: string, image: string): Gun => ({ id, name, image: imagePath(image) });
 
 /** The loadout screen's categories, numbered as the buy screen's are where they match. */
 export const GUN_GROUPS: readonly GunGroup[] = [
   {
     key: 1,
     title: "Pistols",
+    icon: "deagle",
     slot: "pistol",
     guns: [
       gun("glock18", "Glock 18", "glock18"),
@@ -98,10 +100,17 @@ export const GUN_GROUPS: readonly GunGroup[] = [
       gun("elite", "Dual Elites", "elites"),
     ],
   },
-  { key: 2, title: "Shotguns", slot: "primary", guns: [gun("m3", "M3", "m3"), gun("xm1014", "XM1014", "xm1014")] },
+  {
+    key: 2,
+    title: "Shotguns",
+    icon: "m3",
+    slot: "primary",
+    guns: [gun("m3", "M3", "m3"), gun("xm1014", "XM1014", "xm1014")],
+  },
   {
     key: 3,
     title: "SMGs",
+    icon: "mp5navy",
     slot: "primary",
     guns: [
       gun("mac10", "MAC-10", "mac10"),
@@ -114,6 +123,7 @@ export const GUN_GROUPS: readonly GunGroup[] = [
   {
     key: 4,
     title: "Rifles",
+    icon: "ak47",
     slot: "primary",
     guns: [
       gun("galil", "Galil", "galil"),
@@ -127,6 +137,7 @@ export const GUN_GROUPS: readonly GunGroup[] = [
   {
     key: 5,
     title: "Snipers",
+    icon: "awp",
     slot: "primary",
     guns: [
       gun("scout", "Scout", "scout"),
@@ -135,7 +146,7 @@ export const GUN_GROUPS: readonly GunGroup[] = [
       gun("sg550", "SG 550", "sg550"),
     ],
   },
-  { key: 6, title: "Machine gun", slot: "primary", guns: [gun("m249", "M249", "m249")] },
+  { key: 6, title: "Machine gun", icon: "m249", slot: "primary", guns: [gun("m249", "M249", "m249")] },
 ];
 
 const ALL = GUN_GROUPS.flatMap((g) => g.guns.map((x) => ({ ...x, slot: g.slot })));
@@ -170,6 +181,9 @@ export function loadoutName(loadout: Loadout): string {
 
 // ---- The quick bar and the loadout screen ----
 
+/** The plugin equips changes immediately for this long after spawning. */
+export const CHANGE_MS = 10_000;
+
 /** How long the quick bar shows after a spawn. */
 export const QUICK_MS = 3000;
 
@@ -178,19 +192,19 @@ export const quickBarShows = (csdm: Csdm | null, now: number): boolean =>
 
 /**
  * What a spawn does. The plugin keeps our guns for the visit once told, so a kept loadout goes to it on the first
- * spawn only; it arms us with them at once. With none kept, the loadout screen opens to choose. Later spawns show the
- * quick bar with the guns we come back with.
+ * spawn only; it arms us with them at once. Without a primary, the picker opens, keeping any saved pistol as a draft.
+ * Later spawns show the quick bar with the guns we come back with.
  */
 export function onSpawn(told: boolean, kept: Loadout | null): { command?: string; open?: true; quick?: true } {
   if (told) return { quick: true };
-  return kept ? { command: gunsCommand(kept), quick: true } : { open: true };
+  return kept?.primary ? { command: gunsCommand(kept), quick: true } : { open: true };
 }
 
 /** The loadout screen: the chosen category, and the guns picked so far. */
 export type LoadoutScreen = { group: number | null; draft: Loadout };
 
 export const openLoadout = (kept: Loadout | null): LoadoutScreen => ({
-  group: kept?.primary ? null : 1,
+  group: null,
   draft: kept ?? { primary: null, pistol: null },
 });
 
@@ -203,12 +217,14 @@ export type LoadoutKey = {
 
 /**
  * A key in the open loadout screen, with the digit it types (keys.ts digitOf). A digit picks a category, then a gun in
- * it; a primary weapon moves on to the pistols, and a pistol takes the guns. Enter takes them as they are, Backspace
+ * it. A primary moves on to pistols. A pistol confirms the pair, or returns to categories if picked first.
+ * Enter accepts a primary with the current pistol (the team default if unset). Backspace
  * goes back to the categories, and Esc or B closes without a change. Every other key stays with the screen.
  */
 export function loadoutKey(screen: LoadoutScreen, code: string, digit: number | null): LoadoutKey {
   if (code === "Escape" || code === "KeyB") return { screen: null };
-  if (code === "Enter" || code === "NumpadEnter") return takeOrStay(screen, screen.draft);
+  if (code === "Enter" || code === "NumpadEnter")
+    return screen.draft.primary ? { screen: null, take: screen.draft } : { screen };
   if (code === "Backspace") return { screen: { ...screen, group: null } };
   if (digit === null) return { screen };
   if (screen.group === null) {
@@ -222,13 +238,9 @@ export function pickGun(screen: LoadoutScreen, group: number, index: number): Lo
   const chosen = GUN_GROUPS.find((g) => g.key === group);
   const picked = chosen?.guns[index - 1];
   if (!chosen || !picked) return { screen };
-  if (chosen.slot === "pistol") return takeOrStay(screen, { ...screen.draft, pistol: picked.id });
+  if (chosen.slot === "pistol") {
+    const draft = { ...screen.draft, pistol: picked.id };
+    return draft.primary ? { screen: null, take: draft } : { screen: { group: null, draft } };
+  }
   return { screen: { group: 1, draft: { ...screen.draft, primary: picked.id } } };
-}
-
-/** Takes the guns, unless there are none to take. */
-function takeOrStay(screen: LoadoutScreen, draft: Loadout): LoadoutKey {
-  return draft.primary === null && draft.pistol === null
-    ? { screen: { ...screen, draft } }
-    : { screen: null, take: draft };
 }

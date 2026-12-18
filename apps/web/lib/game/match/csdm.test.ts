@@ -5,6 +5,7 @@ import { replacedByUs } from "./attach";
 import { DEFAULT_RULES, SCREEN_IMAGES } from "./buy";
 import {
   applyCsdmSlot,
+  CHANGE_MS,
   type Csdm,
   CSDM_SLOTS,
   findGun,
@@ -127,6 +128,12 @@ describe("CSDM's guns", () => {
     expect(GUN_GROUPS.map((g) => g.key)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
+  it("represents each category with one of its guns and gives every choice its own picture", () => {
+    for (const { icon, guns } of GUN_GROUPS) expect(guns.some((gun) => gun.id === icon)).toBe(true);
+    const images = GUN_GROUPS.flatMap((group) => group.guns.map((gun) => gun.image));
+    expect(new Set(images).size).toBe(images.length);
+  });
+
   it("go to the plugin as a command, with - for none", () => {
     expect(gunsCommand({ primary: "ak47", pistol: "deagle" })).toBe("csdm_guns ak47 deagle");
     expect(gunsCommand({ primary: null, pistol: "usp" })).toBe("csdm_guns - usp");
@@ -156,6 +163,8 @@ describe("CSDM's spawns", () => {
     expect(onSpawn(false, kept)).toEqual({ command: "csdm_guns ak47 deagle", quick: true });
     expect(onSpawn(true, kept)).toEqual({ quick: true });
     expect(onSpawn(false, null)).toEqual({ open: true });
+    expect(onSpawn(false, { primary: null, pistol: "usp" })).toEqual({ open: true });
+    expect(onSpawn(false, { primary: "m4a1", pistol: null })).toEqual({ command: "csdm_guns m4a1 -", quick: true });
     expect(onSpawn(true, null)).toEqual({ quick: true });
   });
 
@@ -174,19 +183,24 @@ describe("CSDM's loadout screen", () => {
   const fresh = openLoadout(null);
   const rifles = (screen: LoadoutScreen) => loadoutKey(screen, "Digit4", 4).screen!;
 
-  it("starts on the categories with a primary kept, and on the pistols otherwise", () => {
-    expect(fresh).toEqual({ group: 1, draft: { primary: null, pistol: null } });
+  it("always starts with categories and keeps a saved pistol in the draft", () => {
+    expect(fresh).toEqual({ group: null, draft: { primary: null, pistol: null } });
     expect(openLoadout({ primary: "ak47", pistol: null })).toEqual({
       group: null,
       draft: { primary: "ak47", pistol: null },
     });
-    expect(openLoadout({ primary: null, pistol: "usp" }).group).toBe(1);
+    const saved = { primary: null, pistol: "usp" };
+    const screen = openLoadout(saved);
+    expect(screen).toEqual({ group: null, draft: saved });
+    expect(loadoutKey(screen, "Enter", null)).toEqual({ screen });
+    const withRifle = pickGun(screen, 4, 3).screen!;
+    expect(loadoutKey(withRifle, "Enter", null).take).toEqual({ primary: "ak47", pistol: "usp" });
+    expect(saved.primary).toBeNull();
   });
 
   it("picks a category, then a primary, then a pistol, which takes the guns", () => {
-    const categories = loadoutKey(fresh, "Backspace", null).screen!;
-    expect(categories.group).toBeNull();
-    const inRifles = rifles(categories);
+    const inRifles = rifles(fresh);
+    expect(loadoutKey(inRifles, "Backspace", null).screen).toEqual(fresh);
     expect(inRifles.group).toBe(4);
     const primary = loadoutKey(inRifles, "Digit3", 3);
     expect(primary).toEqual({ screen: { group: 1, draft: { primary: "ak47", pistol: null } } });
@@ -238,11 +252,18 @@ describe("CSDM's keys", () => {
 
   it("go to the open screen, and taking guns sends and keeps them", () => {
     const screen = openLoadout(null);
-    expect(routeKey("Digit2", true, ctx({ screen, quick: false, kept: null }))).toEqual({
+    const key = (screen: LoadoutScreen, code: string) =>
+      routeKey(code, true, ctx({ screen, quick: false, kept: null }));
+    const pistols = key(screen, "Digit1").loadout!;
+    const sidearm = key(pistols, "Digit2");
+    expect(sidearm).toEqual({ take: true, loadout: { group: null, draft: { primary: null, pistol: "usp" } } });
+    const rifles = key(sidearm.loadout!, "Digit4").loadout!;
+    const primary = key(rifles, "Digit3").loadout!;
+    expect(key(primary, "Digit2")).toEqual({
       take: true,
       loadout: null,
-      guns: { primary: null, pistol: "usp" },
-      commands: ["csdm_guns - usp"],
+      guns: { primary: "ak47", pistol: "usp" },
+      commands: ["csdm_guns ak47 usp"],
     });
     expect(routeKey("Escape", true, ctx({ screen, quick: false, kept: null }))).toEqual({ take: true, loadout: null });
     // Digits stay with the screen as they come up; moving keeps working.
@@ -255,4 +276,8 @@ describe("CSDM's keys", () => {
     expect(routeKey("Enter", true, ctx({ screen: null, quick: false, kept }))).toEqual({ take: false });
     expect(routeKey("Enter", true, ctx(null))).toEqual({ take: false });
   });
+});
+
+it("shows immediate equip for the server's change window", () => {
+  expect(Number(/#define CHANGE_SECONDS ([\d.]+)/.exec(plugin)?.[1]) * 1000).toBe(CHANGE_MS);
 });
