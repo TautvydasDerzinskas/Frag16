@@ -32,8 +32,9 @@
 // Reads a spot line. False for anything else: a section, a setting, or numbers that can't be placed.
 stock bool:ad_parse_spot(const line[], Float:spot[AD_FIELDS])
 {
-	new word[AD_FIELDS][24]
-	if (parse(line, word[0], 23, word[1], 23, word[2], 23, word[3], 23, word[4], 23, word[5], 23, word[6], 23, word[7], 23) != AD_FIELDS)
+	// A ninth word is read too, so a line with more than the eight numbers is refused, not cut short.
+	new word[AD_FIELDS + 1][24]
+	if (parse(line, word[0], 23, word[1], 23, word[2], 23, word[3], 23, word[4], 23, word[5], 23, word[6], 23, word[7], 23, word[8], 23) != AD_FIELDS)
 		return false
 	for (new i = 0; i < AD_FIELDS; i++) {
 		// Only plain numbers: str_to_float reads a word that starts with a letter as 0.
