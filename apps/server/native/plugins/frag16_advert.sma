@@ -80,6 +80,9 @@ remove_ads()
 
 public place_ads()
 {
+	// With the placement editor on, it owns the pictures: it shows the spots as an admin changes them.
+	if (get_cvar_pointer("frag16_advert_editor"))
+		return
 	if (!g_Sprite[0] || !g_Count || count_ads() == g_Count)
 		return
 	remove_ads()
@@ -87,22 +90,7 @@ public place_ads()
 	if (engfunc(EngFunc_NumberOfEntities) + g_Count + 64 > global_get(glb_maxEntities))
 		return
 	for (new i = 0; i < g_Count; i++) {
-		new ent = engfunc(EngFunc_CreateNamedEntity, g_Target)
-		if (!ent)
+		if (!ad_spawn(g_Target, g_Spots[i], g_Sprite, g_Width, g_Height))
 			break
-		new Float:origin[3], Float:angles[3]
-		ad_origin(g_Spots[i], origin)
-		angles[0] = g_Spots[i][AD_PITCH]
-		angles[1] = g_Spots[i][AD_YAW]
-		angles[2] = g_Spots[i][AD_ROLL]
-		set_pev(ent, pev_classname, CLASS)
-		engfunc(EngFunc_SetModel, ent, g_Sprite)
-		engfunc(EngFunc_SetOrigin, ent, origin)
-		set_pev(ent, pev_angles, angles)
-		set_pev(ent, pev_movetype, MOVETYPE_NONE)
-		set_pev(ent, pev_solid, SOLID_NOT)
-		set_pev(ent, pev_rendermode, kRenderNormal)
-		set_pev(ent, pev_scale, ad_scale(g_Spots[i][AD_WIDTH], g_Spots[i][AD_HEIGHT], g_Width, g_Height))
-		set_pev(ent, pev_frame, 0.0)
 	}
 }

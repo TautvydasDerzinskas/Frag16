@@ -1,5 +1,5 @@
-// The advertisement plugin's rules (frag16_advert.sma), as pure functions its runtime check (checks/check_advert.sma)
-// tests too. They read the lines of configs/frag16_advert.ini, which Frag16 Server writes (src/main/advert.ts):
+// The advertisement plugin's rules (frag16_advert.sma) and the placement editor's (frag16_advert_editor.sma), as pure
+// functions their runtime checks (checks/check_advert.sma, checks/check_advert_editor.sma) test too. They read the lines of configs/frag16_advert.ini, which Frag16 Server writes (src/main/advert.ts):
 //
 //   sprite sprites/frag16_ad_1a2b3c4d.spr
 //   size 256 128
@@ -25,6 +25,10 @@
 
 // How far in front of the wall a picture hangs, in game units: enough that it never flickers with the wall.
 #define AD_OFFSET 1.0
+// The smallest frame the editor makes, and the size of a new one, in game units (2:1, like the placeholder).
+#define AD_MIN_SIZE 16.0
+#define AD_NEW_WIDTH 256.0
+#define AD_NEW_HEIGHT 128.0
 // The most spots one map has, and the largest frame and sprite a spot can have, in game units and pixels.
 #define AD_MAX_SPOTS 128
 #define AD_MAX_SIZE 4096
@@ -97,4 +101,164 @@ stock ad_origin(const Float:spot[AD_FIELDS], Float:origin[3])
 	ad_facing(spot, facing)
 	for (new i = 0; i < 3; i++)
 		origin[i] = spot[i] + facing[i] * AD_OFFSET
+}
+
+// ---- Placement editor ----
+
+// The picture's right and up along the wall, as a viewer in front of it sees them (roll is not used: the editor makes
+// spots with none). Facing east a viewer looks west, and their right is north.
+stock ad_axes(const Float:spot[AD_FIELDS], Float:right[3], Float:up[3])
+{
+	new Float:facing[3]
+	ad_facing(spot, facing)
+	right[0] = -floatsin(spot[AD_YAW], degrees)
+	right[1] = floatcos(spot[AD_YAW], degrees)
+	right[2] = 0.0
+	up[0] = facing[1] * right[2] - facing[2] * right[1]
+	up[1] = facing[2] * right[0] - facing[0] * right[2]
+	up[2] = facing[0] * right[1] - facing[1] * right[0]
+}
+
+// The pitch and yaw that make a picture face out along a surface's unit normal (the reverse of ad_facing).
+stock ad_face(const Float:normal[3], &Float:pitch, &Float:yaw)
+{
+	new Float:z = normal[2]
+	if (z > 1.0) z = 1.0
+	if (z < -1.0) z = -1.0
+	pitch = -floatasin(z, degrees)
+	new Float:flat = floatsqroot(normal[0] * normal[0] + normal[1] * normal[1])
+	if (flat < 0.0001) {
+		// Straight up or down: any yaw is right.
+		yaw = 0.0
+		return
+	}
+	new Float:cosine = normal[0] / flat
+	if (cosine > 1.0) cosine = 1.0
+	if (cosine < -1.0) cosine = -1.0
+	yaw = floatacos(cosine, degrees)
+	if (normal[1] < 0.0)
+		yaw = -yaw
+}
+
+// Sets a new spot: its frame centred on a wall point, facing out along the wall's normal, 2:1 and unrolled.
+stock ad_new_spot(const Float:point[3], const Float:normal[3], Float:spot[AD_FIELDS])
+{
+	for (new i = 0; i < 3; i++)
+		spot[i] = point[i]
+	ad_face(normal, spot[AD_PITCH], spot[AD_YAW])
+	spot[AD_ROLL] = 0.0
+	spot[AD_WIDTH] = AD_NEW_WIDTH
+	spot[AD_HEIGHT] = AD_NEW_HEIGHT
+}
+
+// Moves a spot along its wall, `right` and `up` game units as a viewer in front of it sees them.
+stock ad_nudge(Float:spot[AD_FIELDS], Float:right, Float:up)
+{
+	new Float:r[3], Float:u[3]
+	ad_axes(spot, r, u)
+	for (new i = 0; i < 3; i++)
+		spot[i] += r[i] * right + u[i] * up
+}
+
+stock Float:ad_clamp_size(Float:size)
+{
+	if (size < AD_MIN_SIZE) return AD_MIN_SIZE
+	if (size > float(AD_MAX_SIZE)) return float(AD_MAX_SIZE)
+	return size
+}
+
+// Grows or shrinks a frame about its centre, within the sizes a spot can have.
+stock ad_resize(Float:spot[AD_FIELDS], Float:wider, Float:taller)
+{
+	spot[AD_WIDTH] = ad_clamp_size(spot[AD_WIDTH] + wider)
+	spot[AD_HEIGHT] = ad_clamp_size(spot[AD_HEIGHT] + taller)
+}
+
+// Gives a frame the shape `across`:`down` (2:1) at its current width.
+stock ad_shape(Float:spot[AD_FIELDS], across, down)
+{
+	if (across < 1 || down < 1)
+		return
+	spot[AD_HEIGHT] = ad_clamp_size(spot[AD_WIDTH] * float(down) / float(across))
+}
+
+// How far along a ray (from `eye` along the unit vector `dir`) it meets a spot's frame from the front: -1.0 when it
+// doesn't, which is also the case for a frame seen from behind.
+stock Float:ad_hit(const Float:spot[AD_FIELDS], const Float:eye[3], const Float:dir[3])
+{
+	new Float:facing[3], Float:right[3], Float:up[3], Float:toward, Float:away, Float:reach, Float:across, Float:down
+	ad_facing(spot, facing)
+	ad_axes(spot, right, up)
+	for (new i = 0; i < 3; i++) {
+		toward += dir[i] * facing[i]
+		away += (spot[i] - eye[i]) * facing[i]
+	}
+	if (toward > -0.0001)
+		return -1.0
+	reach = away / toward
+	if (reach < 0.0)
+		return -1.0
+	for (new i = 0; i < 3; i++) {
+		new Float:offset = eye[i] + dir[i] * reach - spot[i]
+		across += offset * right[i]
+		down += offset * up[i]
+	}
+	if (floatabs(across) > spot[AD_WIDTH] / 2.0 || floatabs(down) > spot[AD_HEIGHT] / 2.0)
+		return -1.0
+	return reach
+}
+
+// The nearest spot a ray meets, or -1.
+stock ad_aimed(const Float:spots[][AD_FIELDS], count, const Float:eye[3], const Float:dir[3])
+{
+	new found = -1, Float:best = 100000.0
+	for (new i = 0; i < count; i++) {
+		new Float:reach = ad_hit(spots[i], eye, dir)
+		if (reach >= 0.0 && reach < best) {
+			best = reach
+			found = i
+		}
+	}
+	return found
+}
+
+// Who may use the editor: admins and owners (Frag16's admin plugin gives them the ban flag), not moderators.
+stock bool:ad_may_edit(flags)
+{
+	return (flags & ADMIN_BAN) != 0
+}
+
+// A spot as its line in the files, two decimals.
+stock ad_spot_text(const Float:spot[AD_FIELDS], line[], len)
+{
+	formatex(line, len, "%.2f %.2f %.2f  %.2f %.2f %.2f  %.2f %.2f", spot[AD_X], spot[AD_Y], spot[AD_Z], spot[AD_PITCH], spot[AD_YAW], spot[AD_ROLL], spot[AD_WIDTH], spot[AD_HEIGHT])
+}
+
+stock ad_copy(const Float:from[AD_FIELDS], Float:to[AD_FIELDS])
+{
+	for (new i = 0; i < AD_FIELDS; i++)
+		to[i] = from[i]
+}
+
+// Makes a spot's entity: the sprite at the wall point (AD_OFFSET in front of it), facing out, drawn to fit the frame.
+stock ad_spawn(target, const Float:spot[AD_FIELDS], const sprite[], pixelWidth, pixelHeight)
+{
+	new ent = engfunc(EngFunc_CreateNamedEntity, target)
+	if (!ent)
+		return 0
+	new Float:origin[3], Float:angles[3]
+	ad_origin(spot, origin)
+	angles[0] = spot[AD_PITCH]
+	angles[1] = spot[AD_YAW]
+	angles[2] = spot[AD_ROLL]
+	set_pev(ent, pev_classname, "frag16_advert")
+	engfunc(EngFunc_SetModel, ent, sprite)
+	engfunc(EngFunc_SetOrigin, ent, origin)
+	set_pev(ent, pev_angles, angles)
+	set_pev(ent, pev_movetype, MOVETYPE_NONE)
+	set_pev(ent, pev_solid, SOLID_NOT)
+	set_pev(ent, pev_rendermode, kRenderNormal)
+	set_pev(ent, pev_scale, ad_scale(spot[AD_WIDTH], spot[AD_HEIGHT], pixelWidth, pixelHeight))
+	set_pev(ent, pev_frame, 0.0)
+	return ent
 }
