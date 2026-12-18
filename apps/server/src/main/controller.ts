@@ -3,6 +3,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {
+  type AdvertImage,
+  type AdvertPictureInfo,
   type channels,
   type Install,
   type Progress,
@@ -12,6 +14,10 @@ import {
 } from '../shared/types.ts'
 import { mapsFor } from '../shared/maps.ts'
 import { modeOf } from '../shared/modes.ts'
+import { type AdvertStore, createAdvertStore } from './advert-store.ts'
+import { bundleSpots, advertSprite } from './advert.ts'
+import { checkImage, imageToSprite, AdvertImageError } from '../shared/advert-image.ts'
+import { describeSprite, fromBase64, pictureOf } from '../shared/advert-picture.ts'
 import * as admins from './admins.ts'
 import * as amxx from './amxx.ts'
 import { defaults, lanAddress, saveSettings, validate } from './config.ts'
@@ -72,6 +78,8 @@ export type Host = {
   gameData?: SharedGameData
   /** Why another server keeps this one from taking `port`, when one does. */
   portProblem?: (port: number) => string | undefined
+  /** The advertisement pictures hosts uploaded, which servers of one host share. Without it, a folder beside the settings. */
+  adverts?: AdvertStore
   /** The address players reach this host at, an IP address or a name, where the host knows it better than Frag16. */
   address?: string
 }
@@ -108,8 +116,11 @@ export function createController(host: Host) {
   let mounted: string | null | undefined
   const pack = (): string | null => (mounted === undefined ? packs.current() : mounted)
   renameLegacyFiles(root)
-  const server = new Server(next => plan(next, root, bundle, pack()), pack)
   let settings: Settings = defaults()
+  const pictures =
+    host.adverts ??
+    createAdvertStore(path.join(path.dirname(file), 'adverts'), () => [pictureOf(settings.amxx.options)])
+  const server = new Server(next => plan(next, root, bundle, pack(), pictures), pack)
   let installation: Promise<void> | null = null
   let abort: AbortController | undefined
   let selectedFolder: string | undefined
@@ -224,6 +235,18 @@ export function createController(host: Host) {
     }
   })
   const address = () => ((settings.lan && lanAddress()) || '127.0.0.1') + ':' + settings.port
+  let spotMaps: number | undefined
+  /** How many maps the bundle has advertisement spots for, read once: the bundle doesn't change while running. */
+  const advertMaps = (): number | undefined => {
+    if (spotMaps === undefined && bundle) {
+      try {
+        spotMaps = [...bundleSpots(bundle)].filter(([, list]) => list.length).length
+      } catch {
+        return undefined
+      }
+    }
+    return spotMaps
+  }
   const snapshot = (): Snapshot => ({
     servicePort: shared?.port,
     settings,
@@ -244,7 +267,8 @@ export function createController(host: Host) {
       downloading: host.gameData?.downloading() ?? gameDownload
     },
     listing: registry.listing(),
-    updates: updates.view()
+    updates: updates.view(),
+    advertMaps: advertMaps()
   })
   // Downloads report their progress as the server's `progress` event, which the hosts pass on with its others.
   const progress = (value: Progress | null) => {
@@ -313,6 +337,32 @@ export function createController(host: Host) {
     }
   }
 
+  /** Turns a picture the page fitted into a sprite, stores it and returns what it looks like. */
+  function storePicture(input: unknown): AdvertPictureInfo {
+    const data = input as Partial<AdvertImage> | null
+    if (typeof data?.data !== 'string') throw new AdvertImageError('The picture needs raw RGBA bytes.')
+    let bytes: Uint8Array
+    try {
+      bytes = fromBase64(data.data)
+    } catch {
+      throw new AdvertImageError('The picture is not valid.')
+    }
+    const image = checkImage({ width: data.width, height: data.height, data: bytes })
+    const sprite = imageToSprite(image, { dither: data.dither === true })
+    return describeSprite(sprite.bytes, pictures.save(sprite.bytes))
+  }
+
+  /** A stored picture, or the built-in one for ''. */
+  function previewPicture(hash: unknown): AdvertPictureInfo {
+    if (hash === '' || hash === undefined) {
+      if (!bundle) throw Error('The built-in picture is unavailable in this build.')
+      return describeSprite(new Uint8Array(fs.readFileSync(path.join(bundle, advertSprite))))
+    }
+    const bytes = typeof hash === 'string' ? pictures.read(hash) : undefined
+    if (!bytes) throw Error('That picture is no longer stored. Upload it again.')
+    return describeSprite(bytes, String(hash))
+  }
+
   const handlers: Record<Channel, (arg: unknown) => unknown> = {
     snapshot,
     browse: async () => {
@@ -347,6 +397,8 @@ export function createController(host: Host) {
       ) {
         throw Error('Stop the server to change startup settings.')
       }
+      const picture = pictureOf(next.amxx.options)
+      if (picture && !pictures.has(picture)) throw Error('That picture is no longer stored. Upload it again.')
       const plugins = pluginProblem(bundle, next)
       if (plugins) throw Error(plugins)
       if (next.folder !== settings.folder && next.folder !== selectedFolder)
@@ -354,6 +406,7 @@ export function createController(host: Host) {
       if (next.folder) checkMaps(next, pack())
       if (next.bots.enabled && !botsInstalled(root)) throw Error('Download YaPB to add bots.')
       settings = saveAndRefresh(file, root, next, !!server.run, pack())
+      pictures.clean()
       if (server.run) server.configure(settings)
       else server.update('Offline')
       server.log('Server settings saved.', 'success')
@@ -413,6 +466,8 @@ export function createController(host: Host) {
       return { ...admins.view(admins.readEntries(root)), ...(code ? { code } : {}) }
     },
     command: text => server.command(text),
+    advertPicture: input => storePicture(input),
+    advertPreview: hash => previewPicture(hash),
     checkUpdates: () => updates.check(),
     seenUpdates: () => updates.seen(),
     clear: () => {

@@ -4,6 +4,8 @@ import { defaultRules } from '../shared/game.ts'
 import { choiceCvars, chosen, pluginSettings } from '../shared/plugins.ts'
 import type { AmxxSettings, Plugin, PluginOption, PluginOptions, Rules } from '../shared/types.ts'
 import { managedAddons } from './addons.ts'
+import type { AdvertStore } from './advert-store.ts'
+import { ADVERT_PICTURE_SETTING, pictureOf, pictureValue } from '../shared/advert-picture.ts'
 import { advertEditor, advertEditorPlugin, advertFiles, advertId, installAdvert } from './advert.ts'
 import { library, metamodPlatform, moduleFile } from './libraries.ts'
 import { build } from './runtime.ts'
@@ -316,7 +318,17 @@ export const catalog: Plugin[] = [
     name: 'Advertisement',
     description:
       'Hangs the frag16.com picture on walls at spots chosen for each map, for every player to see. Turn it off to remove the pictures.',
-    modules: ['fakemeta']
+    modules: ['fakemeta'],
+    options: [
+      {
+        id: ADVERT_PICTURE_SETTING,
+        kind: 'picture',
+        name: 'Picture',
+        description: 'The picture the ads show: the frag16.com placeholder, or one you upload.',
+        default: '',
+        choices: []
+      }
+    ]
   }
 ]
 
@@ -381,7 +393,10 @@ function normalizeOptions(input: unknown): PluginOptions {
     const values = given[plugin.id]
     const chosen = typeof values === 'object' && values !== null ? (values as Record<string, unknown>) : {}
     options[plugin.id] = Object.fromEntries(
-      (plugin.options ?? []).map(setting => [setting.id, choose(setting, chosen[setting.id])])
+      (plugin.options ?? []).map(setting => [
+        setting.id,
+        setting.kind === 'picture' ? pictureValue(chosen[setting.id]) : choose(setting, chosen[setting.id])
+      ])
     )
   }
   return options
@@ -562,7 +577,8 @@ export function prepare(
   settings: unknown,
   rules: Rules = defaultRules(),
   maps: readonly string[] = [],
-  editor = advertEditor()
+  editor = advertEditor(),
+  advertPictures: AdvertStore | null = null
 ): string[] {
   const amxx = validateAmxx(settings)
   const { enabled, plugins, options } = amxx
@@ -598,7 +614,15 @@ export function prepare(
   copy(smokePlugin, 'amxmodx/plugins')
   fs.mkdirSync(path.join(root, 'cstrike', 'sprites'), { recursive: true })
   fs.copyFileSync(path.join(bundle, smokeSprite), path.join(root, 'cstrike', smokeSprite))
-  installAdvert(root, addons, bundle, plugins.includes(advertId), maps, editor)
+  installAdvert(
+    root,
+    addons,
+    bundle,
+    plugins.includes(advertId),
+    maps,
+    editor,
+    advertPictures?.read(pictureOf(options))
+  )
   copy('csstats.amxx', 'amxmodx/data')
   copy('statsx.txt', 'amxmodx/data/lang')
   // Replace the folder, so files a newer bundle no longer ships do not linger. Offsets measured for another game
