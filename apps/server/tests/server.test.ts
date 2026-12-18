@@ -23,6 +23,7 @@ import {
   prepare,
   rulesPlugin,
   smokePlugin,
+  smokeSprite,
   sounds,
   supported,
   validateAmxx,
@@ -71,6 +72,7 @@ function fakeBundle(t: TestContext): string {
     bloodPlugin,
     botsPlugin,
     smokePlugin,
+    smokeSprite,
     ...catalog.map(p => p.id + '.amxx'),
     moduleFile('csx'),
     'csstats.amxx',
@@ -453,6 +455,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
   ]) {
     assert.ok(fs.existsSync(path.join(amx, file)), file)
   }
+  assert.ok(fs.existsSync(path.join(first, 'cstrike', smokeSprite)))
   // The whole gamedata folder is installed, and a file the bundle no longer has is removed.
   const rules = 'gamedata/common.games/gamerules.games/master.games.txt'
   fs.mkdirSync(path.dirname(path.join(bundle, rules)), { recursive: true })
@@ -481,6 +484,7 @@ test('isolated plugin lists always include Ultimate Sounds, StatsX, the vote kic
     'frag16_admin.amxx',
     'frag16_bots.amxx',
     smokePlugin,
+    smokeSprite,
     warmupPlugin,
     moduleFile('hamsandwich'),
     ...gamedata

@@ -1,12 +1,12 @@
-// Add a dense centre to the game's drifting smoke. Every client already has this sprite and
-// ReGameDLL checks its exact contents. Leave the stock event, sounds and bot logic intact.
+// Add a dense centre to the game's drifting smoke without changing its event, sounds or bot logic.
 #include <amxmodx>
 #include <fakemeta>
 
 #define PUFF "frag16_smoke"
-#define SPRITE "sprites/gas_puff_01.spr"
+#define SPRITE "sprites/frag16_smoke.spr"
 #define UPDATE 71
 #define PUFFS 13
+#define FRAMES 4
 #define LIMIT (8 * PUFFS)
 #define GROW 0.8
 #define FADE 3.0
@@ -61,7 +61,7 @@ cloud(const Float:origin[3])
 		set_pev(ent, pev_rendercolor, Float:{180.0, 180.0, 180.0})
 		set_pev(ent, pev_renderamt, 1.0)
 		set_pev(ent, pev_scale, 0.5)
-		set_pev(ent, pev_frame, float(i % 2))
+		set_pev(ent, pev_frame, float(i % FRAMES))
 		set_pev(ent, pev_fuser1, now)
 		g_Count++
 	}

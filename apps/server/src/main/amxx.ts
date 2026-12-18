@@ -399,8 +399,9 @@ const classic = (plugins: readonly string[]) => !plugins.some(id => modes.includ
 export const bloodPlugin = 'frag16_blood.amxx'
 // Xash and ReGameDLL know which clients are bots, but don't publish that in userinfo for the web scoreboard.
 export const botsPlugin = 'frag16_bots.amxx'
-// Reinforce smoke grenades without replacing the client event or the game's sprite.
+// Reinforce smoke grenades without replacing the client event.
 export const smokePlugin = 'frag16_smoke.amxx'
+export const smokeSprite = 'sprites/frag16_smoke.spr'
 const coreModules = ['csx', 'cstrike', 'fakemeta']
 /** The admin plugin's list of the server's maps, under amxmodx/data. */
 export const mapList = 'frag16_maplist.ini'
@@ -478,6 +479,7 @@ export function available(bundle: string | null, plugins: readonly string[] = []
       bloodPlugin,
       botsPlugin,
       smokePlugin,
+      smokeSprite,
       moduleFile('cstrike'),
       moduleFile('fakemeta'),
       ...checked.map(p => p.id + '.amxx'),
@@ -583,6 +585,8 @@ export function prepare(
   copy(bloodPlugin, 'amxmodx/plugins')
   copy(botsPlugin, 'amxmodx/plugins')
   copy(smokePlugin, 'amxmodx/plugins')
+  fs.mkdirSync(path.join(root, 'cstrike', 'sprites'), { recursive: true })
+  fs.copyFileSync(path.join(bundle, smokeSprite), path.join(root, 'cstrike', smokeSprite))
   copy('csstats.amxx', 'amxmodx/data')
   copy('statsx.txt', 'amxmodx/data/lang')
   // Replace the folder, so files a newer bundle no longer ships do not linger. Offsets measured for another game

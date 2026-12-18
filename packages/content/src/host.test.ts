@@ -88,16 +88,22 @@ describe("content host", () => {
     put("server/cstrike/addons/amxmodx/configs/plugins.ini", "admin.amxx");
     put("server/cstrike/dlls/cs.so", "library");
     put("server/cstrike/models/player/zombie/zombie.mdl", "model");
+    put("server/cstrike/sprites/frag16_smoke.spr", "sprite");
     put("server/cstrike/gfx/env/zombie.xyz", "plugin file");
     const host = createContentHost(sources(["gfx/env/zombie.xyz"]));
     expect(host.serverFile("cstrike/sound/zombie/infect.wav")).toBe(at("server/cstrike/sound/zombie/infect.wav"));
+    expect(host.serverFile("cstrike/sprites/frag16_smoke.spr")).toBe(at("server/cstrike/sprites/frag16_smoke.spr"));
     expect(host.serverFile("cstrike/gfx/env/zombie.xyz")).toBe(at("server/cstrike/gfx/env/zombie.xyz"));
     expect(host.serverFile("cstrike/addons/amxmodx/configs/plugins.ini")).toBeUndefined();
     expect(host.serverFile("cstrike/dlls/cs.so")).toBeUndefined();
     expect(host.serverFile("cstrike/sound/../dlls/cs.so")).toBeUndefined();
     const custom = host.manifest("de_test")!.custom.map((f) => f.path);
     expect(custom).toEqual(
-      expect.arrayContaining(["cstrike/sound/zombie/infect.wav", "cstrike/models/player/zombie/zombie.mdl"]),
+      expect.arrayContaining([
+        "cstrike/sound/zombie/infect.wav",
+        "cstrike/models/player/zombie/zombie.mdl",
+        "cstrike/sprites/frag16_smoke.spr",
+      ]),
     );
     expect(custom).not.toContain("cstrike/dlls/cs.so");
   });
