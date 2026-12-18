@@ -3,6 +3,7 @@
 // on and two spots saved under [de_dust2], the map the checks run on. The client stands where the Terrorists spawn,
 // looks at the first wall it finds, and runs the editor's commands.
 #include <amxmodx>
+#include <amxmisc>
 #include <fakemeta>
 #include "check.inc"
 #include "frag16_advert.inc"
