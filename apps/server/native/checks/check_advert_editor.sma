@@ -12,6 +12,7 @@
 
 new g_Bot
 new Float:g_Eye[3], Float:g_End[3], Float:g_Normal[3]
+new g_Why[64]
 
 public plugin_init()
 {
@@ -188,20 +189,35 @@ read_spots(Float:spots[][AD_FIELDS], max)
 	return count
 }
 
-// Stands the client where the Terrorists spawn and looks along the first direction with a wall within reach.
+// Finds a spawn point to stand on: the Terrorists', then the Counter-Terrorists' and the deathmatch ones.
+find_spawn()
+{
+	new const names[][] = {"info_player_terrorist", "info_player_start", "info_player_deathmatch"}
+	for (new i = 0; i < sizeof names; i++) {
+		new spawn = engfunc(EngFunc_FindEntityByString, 0, "classname", names[i])
+		if (spawn)
+			return spawn
+	}
+	return 0
+}
+
+// Stands the client at a spawn point and looks along the first direction with a wall within reach.
 bool:stand()
 {
-	new spawn = engfunc(EngFunc_FindEntityByString, 0, "classname", "info_player_terrorist")
-	if (!spawn)
+	new spawn = find_spawn()
+	if (!spawn) {
+		copy(g_Why, charsmax(g_Why), "no spawn point on the map")
 		return false
+	}
 	new Float:origin[3], Float:offset[3] = {0.0, 0.0, 17.0}, Float:angles[3], Float:end[3], Float:fraction
 	pev(spawn, pev_origin, origin)
 	engfunc(EngFunc_SetOrigin, g_Bot, origin)
 	set_pev(g_Bot, pev_view_ofs, offset)
 	for (new i = 0; i < 3; i++)
 		g_Eye[i] = origin[i] + offset[i]
-	for (new turn = 0; turn < 8; turn++) {
-		new Float:yaw = float(turn) * 45.0
+	copy(g_Why, charsmax(g_Why), "no wall within reach of the spawn")
+	for (new turn = 0; turn < 16; turn++) {
+		new Float:yaw = float(turn) * 22.5
 		end[0] = g_Eye[0] + floatcos(yaw, degrees) * 1500.0
 		end[1] = g_Eye[1] + floatsin(yaw, degrees) * 1500.0
 		end[2] = g_Eye[2]
@@ -210,7 +226,7 @@ bool:stand()
 		get_tr2(0, TR_vecPlaneNormal, g_Normal)
 		get_tr2(0, TR_vecEndPos, g_End)
 		// A wall: a flat enough surface, far enough away to hang a frame on.
-		if (fraction < 1.0 && floatabs(g_Normal[2]) < 0.1 && fraction * 1500.0 > 64.0) {
+		if (fraction < 1.0 && floatabs(g_Normal[2]) < 0.3 && fraction * 1500.0 > 32.0) {
 			angles[1] = yaw
 			set_pev(g_Bot, pev_v_angle, angles)
 			set_pev(g_Bot, pev_angles, angles)
@@ -223,7 +239,7 @@ bool:stand()
 public joined()
 {
 	if (!stand()) {
-		fail_all("no wall within reach of the Terrorist spawn")
+		fail_all(g_Why)
 		return
 	}
 	new Float:saved[AD_MAX_SPOTS][AD_FIELDS]
