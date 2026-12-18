@@ -230,6 +230,8 @@ def main():
         (OUTPUT / 'sprites').mkdir(parents=True, exist_ok=True)
         shutil.copy2(HERE / 'sprites/frag16_smoke.spr', OUTPUT / 'sprites/frag16_smoke.spr')
         shutil.copy2(HERE / 'sprites/frag16_advert.spr', OUTPUT / 'sprites/frag16_advert.spr')
+        (OUTPUT / 'adverts').mkdir(parents=True, exist_ok=True)
+        shutil.copy2(HERE / 'adverts/spots.ini', OUTPUT / 'adverts/spots.ini')
         shutil.copy('amxx/plugins/lang/statsx.txt', OUTPUT)
         shutil.copy('war3ft/data/lang/war3FT.txt', OUTPUT)
         shutil.copy('war3ft/wc3.css', OUTPUT)

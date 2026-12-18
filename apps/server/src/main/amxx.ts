@@ -4,6 +4,7 @@ import { defaultRules } from '../shared/game.ts'
 import { choiceCvars, chosen, pluginSettings } from '../shared/plugins.ts'
 import type { AmxxSettings, Plugin, PluginOption, PluginOptions, Rules } from '../shared/types.ts'
 import { managedAddons } from './addons.ts'
+import { advertFiles, advertId, installAdvert } from './advert.ts'
 import { library, metamodPlatform, moduleFile } from './libraries.ts'
 import { build } from './runtime.ts'
 import { climbs, killXp, quickXp, savedXp, startLevels, xpRates } from './war3.ts'
@@ -309,6 +310,13 @@ export const catalog: Plugin[] = [
         }))
       }
     ]
+  },
+  {
+    id: advertId,
+    name: 'Advertisement',
+    description:
+      'Hangs the frag16.com picture on walls at spots chosen for each map, for every player to see. Turn it off to remove the pictures.',
+    modules: ['fakemeta']
   }
 ]
 
@@ -490,6 +498,7 @@ export function available(bundle: string | null, plugins: readonly string[] = []
       'statsx.txt',
       ...gamedata,
       'regamedll.txt',
+      ...(plugins.includes(advertId) ? advertFiles : []),
       ...(war3 ? ['war3FT.txt', 'wc3.css', ...war3Configs.map(file => 'war3ft/' + file)] : []),
       'source/ultimate_sounds.txt',
       ...sounds.map(file => 'source/sounds/' + file)
@@ -587,6 +596,7 @@ export function prepare(
   copy(smokePlugin, 'amxmodx/plugins')
   fs.mkdirSync(path.join(root, 'cstrike', 'sprites'), { recursive: true })
   fs.copyFileSync(path.join(bundle, smokeSprite), path.join(root, 'cstrike', smokeSprite))
+  installAdvert(root, addons, bundle, plugins.includes(advertId), maps)
   copy('csstats.amxx', 'amxmodx/data')
   copy('statsx.txt', 'amxmodx/data/lang')
   // Replace the folder, so files a newer bundle no longer ships do not linger. Offsets measured for another game

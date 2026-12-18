@@ -194,7 +194,22 @@ const skip = missing.length ? `needs ${missing.join(', ')}` : false
 test('AMX Mod X runtime checks pass in a headless server', { skip, timeout: TIMEOUT + 15_000 }, async () => {
   // Every module in the bundle is loaded, so checks can use them. The required plugins run, and the optional ones the
   // checks test.
-  const run = await runChecks(['ping_kicker'], CHECKS, addons => {
+  const run = await runChecks(['ping_kicker', 'frag16_advert'], CHECKS, addons => {
+    // The advertisement plugin hangs a picture at the spots under the map's name (checks/check_advert.sma tests both).
+    const config = path.join(addons, 'configs', 'frag16_advert.ini')
+    const lines = fs.readFileSync(config, 'utf8').split('\n')
+    const head = (
+      lines.some(line => line.startsWith('['))
+        ? lines.slice(
+            0,
+            lines.findIndex(line => line.startsWith('['))
+          )
+        : lines
+    ).filter(Boolean)
+    fs.writeFileSync(
+      config,
+      [...head, '[de_dust2]', '100 200 300 0 90 0 256 128', '-50 20 64.5 0 180 0 128 128', ''].join('\n')
+    )
     const suffix = libraryNames()?.moduleSuffix ?? '_amxx.dylib'
     const modules = fs.readdirSync(BUNDLE).filter(file => file.endsWith(suffix))
     for (const file of modules) fs.copyFileSync(path.join(BUNDLE, file), path.join(addons, 'modules', file))
