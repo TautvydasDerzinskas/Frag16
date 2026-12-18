@@ -1309,3 +1309,39 @@ test('the advertisement is unavailable without its plugin, sprite or spots', t =
     fs.writeFileSync(path.join(bundle, file), kept)
   }
 })
+
+test('the advertisement editor is installed only with its flag, and brings the advertisement plugin along', t => {
+  const bundle = fakeBundle(t)
+  const addons = (root: string) => path.join(root, 'cstrike/addons/amxmodx')
+  const list = (root: string) => fs.readFileSync(path.join(addons(root), 'configs/plugins.ini'), 'utf8')
+  const settings = { enabled: true, plugins: [] }
+
+  // Without the flag it is not in the list, and not in the catalog.
+  const root = temp(t)
+  fakeGame(root)
+  prepare(root, bundle, settings, defaultRules(), [], false)
+  assert.doesNotMatch(list(root), /frag16_advert/)
+  assert.ok(!catalog.some(plugin => plugin.id.includes('editor')))
+  assert.ok(!fs.existsSync(path.join(addons(root), 'data/frag16_advert_spots.ini')))
+
+  // With it, the bundle must have the editor, and then both plugins load, the sprite is installed and the saved file is
+  // filled in from the bundle's spots.
+  assert.ok(!available(bundle, [], true))
+  assert.throws(() => prepare(temp(t), bundle, settings, defaultRules(), [], true), /AMX Mod X files are missing/)
+  fs.writeFileSync(path.join(bundle, 'frag16_advert_editor.amxx'), 'test')
+  assert.ok(available(bundle, [], true))
+  prepare(root, bundle, settings, defaultRules(), [], true)
+  assert.match(list(root), /frag16_advert\.amxx\nfrag16_advert_editor\.amxx/)
+  assert.ok(fs.existsSync(path.join(addons(root), 'plugins/frag16_advert_editor.amxx')))
+  assert.match(
+    fs.readFileSync(path.join(addons(root), 'data/frag16_advert_spots.ini'), 'utf8'),
+    /\[cs_office\]\n1 2 3 0 0 0 64 32\n\n\[de_dust2\]\n-1024 512 128.5 0 90 0 256 128\n/
+  )
+
+  // Chosen too, the advertisement plugin is listed once. Turned off again, the editor goes with the flag.
+  prepare(root, bundle, { enabled: true, plugins: ['frag16_advert'] }, defaultRules(), [], true)
+  assert.equal(list(root).match(/frag16_advert\.amxx/g)?.length, 1)
+  prepare(root, bundle, settings, defaultRules(), [], false)
+  assert.doesNotMatch(list(root), /frag16_advert/)
+  assert.ok(fs.existsSync(path.join(addons(root), 'data/frag16_advert_spots.ini')), 'saved spots are never removed')
+})

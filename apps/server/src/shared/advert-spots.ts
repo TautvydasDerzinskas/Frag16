@@ -114,10 +114,13 @@ export function sortSpots(spots: readonly Spot[]): Spot[] {
   )
 }
 
-/** The file for these spots: maps in name order, spots in position order, no map without spots. */
-export function writeSpots(maps: ReadonlyMap<string, readonly Spot[]>, header = ''): string {
+/**
+ * The file for these spots: maps in name order, spots in position order. A map without spots is left out, or with
+ * `keepEmpty` written as an empty section, which says its spots were deleted.
+ */
+export function writeSpots(maps: ReadonlyMap<string, readonly Spot[]>, header = '', keepEmpty = false): string {
   const sections = [...maps]
-    .filter(([, spots]) => spots.length)
+    .filter(([, spots]) => keepEmpty || spots.length)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([map, spots]) => {
       if (!isMapName(map)) throw new SpotsError(`"${map}" is not a map name`)
