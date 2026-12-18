@@ -64,7 +64,10 @@ export function writeSprite(input: SpriteInput): Uint8Array {
   const firstFrame = PALETTE_OFFSET + PALETTE_SIZE * 3
   const bytes = new Uint8Array(firstFrame + frames.length * frameSize)
   const view = new DataView(bytes.buffer)
-  bytes.set([...'IDSP'].map(character => character.charCodeAt(0)), 0)
+  bytes.set(
+    [...'IDSP'].map(character => character.charCodeAt(0)),
+    0
+  )
   view.setInt32(4, 2, true)
   view.setInt32(8, input.type ?? spriteTypes.parallel, true)
   view.setInt32(12, spriteFormats[input.format ?? 'indexalpha'], true)
