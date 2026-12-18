@@ -214,7 +214,12 @@ export function render({ settings, catalog, amxxAvailable: available, state }: A
     const label = input.closest('.plugin-row')
     label?.classList.toggle('unconfirmed', missing)
     const always = label?.querySelector<HTMLElement>('.required')
-    if (always) always.hidden = !available || missing
+    if (always) {
+      always.hidden = !available || missing
+      if (input.value === 'nadedrop') {
+        always.replaceChildren(icon('i-lock'), plugins.includes('frag16_csdm') ? 'Off in CSDM' : 'Always on')
+      }
+    }
   }
   for (const plugin of catalog) {
     const found = cogs.get(plugin.id)

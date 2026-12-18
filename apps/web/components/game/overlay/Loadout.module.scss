@@ -1,0 +1,292 @@
+@use "kit" as *;
+
+@layer game-overlay {
+  .picker,
+  .quick {
+    --red: #ff806b;
+    --blue: #90bfff;
+    --paper: #ffe2af;
+    --duel: linear-gradient(104deg, #77190f, #201a1b 47%, #161621 53%, #153876);
+
+    position: absolute;
+    pointer-events: auto;
+    border: hud(1) solid #ffffff36;
+    box-shadow: 0 hud(12) hud(36) #0009;
+    color: #fff;
+    font:
+      bold hud(12)/1.25 Verdana,
+      sans-serif;
+  }
+
+  .picker button,
+  .quick {
+    cursor: pointer;
+    border-radius: 0;
+
+    &:focus-visible {
+      outline: hud(2) solid var(--paper);
+      outline-offset: hud(-2);
+    }
+  }
+
+  .picker {
+    --side: var(--red);
+    --edge: #{hud(10)};
+
+    inset-inline-start: 3%;
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    inline-size: min(hud(345), 94cqw);
+    max-block-size: 98cqh;
+    overflow-y: auto;
+    background: rgb(21 21 24 / 96%);
+
+    &[data-step="pistol"] {
+      --side: var(--blue);
+    }
+
+    button {
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      border: 0;
+    }
+
+    footer {
+      display: flex;
+      align-items: center;
+      padding: hud(8) var(--edge);
+      gap: hud(5);
+      font-size: hud(11);
+      color: #ddd7d0;
+      background: #ffffff08;
+
+      span {
+        color: var(--paper);
+        margin-inline-end: auto;
+      }
+
+      button {
+        border: hud(1) solid #ffffff24;
+        padding: hud(6);
+        white-space: nowrap;
+        background: #ffffff08;
+      }
+
+      .confirm {
+        color: #211b19;
+        background: var(--paper);
+      }
+
+      button:hover,
+      button:focus-visible {
+        color: var(--paper);
+        background: #151518;
+        border-color: var(--paper);
+      }
+    }
+  }
+
+  .banner {
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: #ffe5bb var(--scene, none) 50% 33% / cover;
+    font-size: hud(4.7);
+    padding-block: 1.55em;
+
+    button {
+      position: absolute;
+      inset: hud(7) hud(7) auto auto;
+      inline-size: hud(27);
+      block-size: hud(27);
+      padding: 0;
+      font:
+        hud(20)/1 Arial,
+        sans-serif;
+      background: #151518ba;
+
+      &:hover {
+        color: #151518;
+        background: var(--paper);
+      }
+    }
+  }
+
+  .slots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background: var(--duel);
+
+    button {
+      --slot: var(--red);
+      display: grid;
+      gap: hud(3);
+      padding: hud(7);
+      border-block-end: hud(2) solid transparent;
+      text-shadow: 0 hud(1) #000;
+
+      &:last-child {
+        --slot: var(--blue);
+      }
+      &[aria-pressed="true"] {
+        border-color: var(--slot);
+      }
+      &:hover {
+        background: #ffffff0f;
+      }
+    }
+
+    small {
+      font:
+        bold hud(11) "Courier New",
+        monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--slot);
+    }
+
+    strong {
+      font-size: hud(13);
+    }
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: hud(8) var(--edge);
+    gap: hud(7);
+    font-size: hud(15);
+
+    svg {
+      inline-size: hud(22);
+      block-size: hud(22);
+      color: var(--side);
+    }
+  }
+
+  .choices {
+    padding-inline: var(--edge);
+
+    button {
+      display: flex;
+      align-items: center;
+      gap: hud(10);
+      inline-size: 100%;
+      padding: hud(5) hud(8);
+      border-block-end: hud(1) solid #ffffff16;
+
+      &:nth-child(odd) {
+        background-color: #ffffff07;
+      }
+      &:has(img) {
+        background-image: radial-gradient(ellipse 36% 105% at 80% 50%, #fff8f155, transparent);
+      }
+
+      &:hover,
+      &:focus-visible,
+      &[aria-pressed="true"] {
+        background-color: #ffe2af22;
+        box-shadow: inset hud(3) 0 var(--paper);
+      }
+    }
+
+    small {
+      font: hud(12) monospace;
+      color: #ddd7d0;
+    }
+
+    button kbd {
+      background: transparent;
+      color: var(--side);
+      font-size: hud(11);
+    }
+
+    img,
+    svg {
+      margin-inline-start: auto;
+      inline-size: 37%;
+      block-size: hud(32);
+      object-fit: contain;
+    }
+
+    svg {
+      inline-size: hud(80);
+      block-size: hud(28);
+      color: var(--paper);
+    }
+  }
+
+  .quick {
+    inset-block-end: clamp(hud(72), 12cqh, hud(96));
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: hud(10);
+    inline-size: max-content;
+    max-inline-size: 94cqw;
+    padding: hud(10) hud(14);
+    background: var(--duel);
+
+    &:hover {
+      border-color: var(--paper);
+    }
+    svg {
+      flex: none;
+      inline-size: hud(30);
+      block-size: hud(30);
+      color: var(--red);
+    }
+    span {
+      text-align: start;
+    }
+    small {
+      display: block;
+      font:
+        bold hud(11) "Courier New",
+        monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--paper);
+    }
+    kbd {
+      color: var(--blue);
+    }
+  }
+
+  @container (width < 700px) {
+    .picker {
+      inset-inline-start: 50%;
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  @container (height < 500px) {
+    .picker {
+      --edge: #{hud(8)};
+    }
+    .banner {
+      font-size: hud(3.5);
+    }
+    .slots button {
+      padding: hud(3);
+      gap: 0;
+    }
+    .slots strong {
+      font-size: hud(12);
+    }
+    .top,
+    .picker footer {
+      padding-block: hud(3);
+    }
+    .choices button {
+      padding-block: hud(3);
+    }
+    .choices img,
+    .choices svg {
+      block-size: clamp(hud(20), 6cqh, hud(30));
+    }
+  }
+}

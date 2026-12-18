@@ -399,6 +399,8 @@ const classic = (plugins: readonly string[]) => !plugins.some(id => modes.includ
 export const bloodPlugin = 'frag16_blood.amxx'
 // Xash and ReGameDLL know which clients are bots, but don't publish that in userinfo for the web scoreboard.
 export const botsPlugin = 'frag16_bots.amxx'
+// Reinforce smoke grenades without replacing the client event or the game's sprite.
+export const smokePlugin = 'frag16_smoke.amxx'
 const coreModules = ['csx', 'cstrike', 'fakemeta']
 /** The admin plugin's list of the server's maps, under amxmodx/data. */
 export const mapList = 'frag16_maplist.ini'
@@ -430,7 +432,7 @@ export const sounds = [
 ].map(name => name + '.wav')
 
 /**
- * Checks AMX Mod X settings from disk or IPC and normalises them: required plugins are always on, and every plugin
+ * Checks AMX Mod X settings from disk or IPC and normalises them: required plugins are on where applicable, and every plugin
  * setting has a value.
  */
 export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): AmxxSettings {
@@ -453,7 +455,10 @@ export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): 
   // Normalize old profiles, IPC submissions and launch plans identically.
   // Required entries cannot be removed by editing the JSON or disabling the core.
   const enabled = supported || value.enabled
-  const plugins = catalog.filter(p => (enabled && p.required) || chosen.includes(p.id)).map(p => p.id)
+  const deathmatch = chosen.includes('frag16_csdm')
+  const plugins = catalog
+    .filter(p => !(deathmatch && p.id === 'nadedrop') && ((enabled && p.required) || chosen.includes(p.id)))
+    .map(p => p.id)
   return { enabled, plugins, options: normalizeOptions(value.options) }
 }
 
@@ -472,6 +477,7 @@ export function available(bundle: string | null, plugins: readonly string[] = []
       ...(classic(plugins) ? [warmupPlugin] : []),
       bloodPlugin,
       botsPlugin,
+      smokePlugin,
       moduleFile('cstrike'),
       moduleFile('fakemeta'),
       ...checked.map(p => p.id + '.amxx'),
@@ -576,6 +582,7 @@ export function prepare(
   copy(mapChangePlugin, 'amxmodx/plugins')
   copy(bloodPlugin, 'amxmodx/plugins')
   copy(botsPlugin, 'amxmodx/plugins')
+  copy(smokePlugin, 'amxmodx/plugins')
   copy('csstats.amxx', 'amxmodx/data')
   copy('statsx.txt', 'amxmodx/data/lang')
   // Replace the folder, so files a newer bundle no longer ships do not linger. Offsets measured for another game
@@ -632,7 +639,7 @@ export function prepare(
   // Warmup releases the first live round before map rotation sees its HLTV event.
   const core = [rulesPlugin, bloodPlugin, botsPlugin]
   if (classic(plugins)) core.push(warmupPlugin)
-  write('amxmodx/configs/plugins.ini', [...core, mapChangePlugin, ...files].join('\n'))
+  write('amxmodx/configs/plugins.ini', [...core, mapChangePlugin, smokePlugin, ...files].join('\n'))
   write(
     'amxmodx/data/' + mapList,
     ['; Written by Frag16 Server: the maps admins can change to and vote on.', ...maps].join('\n')

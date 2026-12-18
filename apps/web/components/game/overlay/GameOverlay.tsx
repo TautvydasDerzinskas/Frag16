@@ -17,12 +17,11 @@ import { type ChatAudience, chatBoxKey, sayCommand } from "@/lib/game/match/chat
 import {
   gunsCommand,
   type Loadout,
-  loadoutKey,
+  CHANGE_MS,
   type LoadoutKey,
   type LoadoutScreen as Screen,
   onSpawn,
   openLoadout,
-  pickGun,
   QUICK_MS,
 } from "@/lib/game/match/csdm";
 import { grenadeCommand } from "@/lib/game/match/grenades";
@@ -37,8 +36,7 @@ import { zombieShop } from "@/lib/game/match/zombieShop";
 import { AdminBar } from "./AdminBar";
 import type { FpsToggle } from "./FpsCounter";
 import { Hud } from "./Hud";
-import { LoadoutScreen } from "./Loadout";
-import { QuickBar } from "./ModeHud";
+import { LoadoutScreen, QuickBar } from "./Loadout";
 import { BuyScreen, SkinPicker, TeamPicker, TextMenu } from "./Menus";
 import { RacePicker } from "./RacePicker";
 import { RadioCard } from "./RadioCard";
@@ -175,6 +173,7 @@ export function GameOverlay({
   const [loadout, setLoadout] = useState<Screen | null>(null);
   const [putAway, setPutAway] = useState<number | null>(null);
   const told = useRef(false);
+  const immediate = useShowing(csdm?.spawnAt ?? null, CHANGE_MS) && alive;
   const quick = useShowing(csdm?.spawnAt ?? null, QUICK_MS) && alive && loadout === null && putAway !== csdm?.spawns;
   const csdmKeys = csdm ? { screen: loadout, quick, kept: guns } : null;
 
@@ -580,12 +579,20 @@ export function GameOverlay({
         <LoadoutScreen
           pictures={link}
           screen={loadout}
-          choose={(group) => setLoadout({ ...loadout, group })}
-          pick={(index) => loadout.group !== null && loadoutStep(pickGun(loadout, loadout.group, index))}
-          take={() => loadoutStep(loadoutKey(loadout, "Enter", null))}
+          portraits={portraits}
+          immediate={immediate}
+          step={loadoutStep}
         />
       )}
-      {quick && csdm?.spawnAt != null && <QuickBar guns={guns} at={csdm.spawnAt} />}
+      {quick && csdm && (
+        <QuickBar
+          guns={guns}
+          change={() => {
+            setPutAway(csdm.spawns);
+            setLoadout(openLoadout(guns));
+          }}
+        />
+      )}
       {scores && (
         <Scoreboard store={store} portraits={portraits} players={link.players} serverName={serverName} map={map} />
       )}
