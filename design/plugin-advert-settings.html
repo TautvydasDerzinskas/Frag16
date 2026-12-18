@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frag16 Server: advertisement picture setting and the frag16.com placeholder ad</title>
+<meta name="claude:search" content="Options for the Advertisement plugin in Frag16 Self-hosted Server: three layouts for the picture upload control (drop zone, preview with actions, compact row) at desktop and phone width, light and dark, empty, loaded, error and locked states; and three horizontal one-frame frag16.com placeholder ads showing all game modes (arcade marquee, billboard strip, server list), drawn at real sprite resolution (256x128 or 512x256) and scaled on a mock wall.">
+<style>
+/* VOICE a product decision for the owner: pick one upload layout and one placeholder ad
+   IDEA the Advertisement plugin's cog settings get a picture setting; the placeholder is a single wide frame listing every mode
+   PICTURE upload control mockups per state, then each ad drawn pixel by pixel at sprite size and shown on a wall at three distances
+   COLOUR Retro Panel tokens; the mock windows switch to a light set
+   TYPE Verdana bold titles, Tahoma UI, Courier New numbers; the ads use a 5x7 pixel font
+   LAYOUT decision first, upload layouts (desktop and phone side by side), then the ad bands */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel-2:#56624e;--row:#46503f;--row-hover:#52604a;--hi:#8c9a80;--lo:#292e24;--inner-hi:#6b7a60;--text:#e2e8db;--bright:#fff;--text-2:#cbd3c1;--muted:#a3ad99;--dim:#7f8877;--accent:#c4b550;--accent-text:#d2c35c;--on-accent:#1e2119;--sel:#958831;--sel-text:#f6f0cc;--good:#a9c76c;--warn:#dca44c;--bad:#d4623f;--bad-text:#ffd9cc;--console:#20251c;--war3:#b79cf0;--team-ct:#8fb6e0;--team-t:#e0a35f;--zombie:#8edb5a;--ui:Tahoma,Verdana,"DejaVu Sans","Segoe UI",sans-serif;--title:Verdana,Tahoma,sans-serif;--mono:"Courier New",Courier,monospace;--bar:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px);--drop:3px 3px 0 rgb(0 0 0 / 30%)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--ui);overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:bold clamp(28px,4vw,42px)/1.05 var(--title);letter-spacing:-.02em;color:#fff;margin:0 0 10px}
+h2{font:bold 22px/1.15 var(--title);color:#fff;margin:0 0 6px}
+p{margin:0}
+.lead{max-width:80ch;color:var(--text-2)}
+.lead+.lead{margin-top:8px}
+code{font:12.5px var(--mono);color:var(--text)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+.controls>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.controls label{font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);background:var(--bg)}
+.seg button{font:13px var(--ui);color:var(--text-2);background:none;border:0;padding:8px 13px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--sel);color:#fff;font-weight:bold}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+.opt{border-top:1px solid var(--lo);box-shadow:inset 0 1px 0 var(--inner-hi)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:12px 32px;align-items:start;margin-bottom:16px}
+@media(max-width:800px){.head{grid-template-columns:1fr}}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;background:var(--accent);color:var(--on-accent);font:bold 17px var(--title);vertical-align:3px}
+.pitch{color:var(--text-2);margin-top:8px;max-width:64ch}
+.pitch b{color:var(--text)}
+.verdict{display:grid;gap:4px;font-size:13.5px;padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi)}
+.verdict b{color:var(--accent-text)}
+.verdict .no b{color:var(--warn)}
+.sub{margin:22px 0 8px;font:bold 14px var(--title);color:#fff}
+.sub small{font:13px var(--ui);color:var(--muted);margin-left:6px}
+.pair{display:grid;grid-template-columns:minmax(0,560px) 340px;gap:20px;align-items:start}
+@media(max-width:960px){.pair{grid-template-columns:1fr}}
+.cap{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+
+/* mock Frag16 Server window, dark and light */
+.win{--w-bg:#3e4637;--w-panel:#4c5844;--w-row:#46503f;--w-hi:#8c9a80;--w-lo:#292e24;--w-text:#e2e8db;--w-mut:#a3ad99;--w-acc:#c4b550;--w-on:#1e2119;--w-bad:#d4623f;--w-badtx:#ffd9cc;--w-good:#a9c76c;--w-drop:#343b2e;
+ background:var(--w-bg);color:var(--w-text);border:1px solid;border-color:var(--w-hi) var(--w-lo) var(--w-lo) var(--w-hi);box-shadow:var(--drop);container-type:inline-size;font:13px/1.45 var(--ui)}
+.win[data-theme=light]{--w-bg:#e9ecdf;--w-panel:#d9dfcb;--w-row:#f3f5ec;--w-hi:#fff;--w-lo:#8b957b;--w-text:#232819;--w-mut:#5d6650;--w-acc:#8a7d1c;--w-on:#fff;--w-bad:#b3411f;--w-badtx:#7a2a12;--w-good:#4f7a1f;--w-drop:#f7f8f1}
+.win .tb{background:var(--w-panel);padding:6px 10px;font:bold 13px var(--title);border-bottom:1px solid var(--w-lo)}
+.win .bd{padding:12px 14px;display:grid;gap:10px}
+.win .lbl{font:bold 13px var(--title)}
+.win .hint{color:var(--w-mut);font-size:12.5px}
+.win .btn{font:13px var(--ui);color:var(--w-text);background:var(--w-panel);border:1px solid;border-color:var(--w-hi) var(--w-lo) var(--w-lo) var(--w-hi);padding:7px 12px;min-height:34px;cursor:pointer}
+.win .btn.pri{background:var(--w-acc);color:var(--w-on);font-weight:bold}
+.win .btn:disabled{opacity:.45;cursor:not-allowed}
+.win .btn:focus-visible{outline:2px solid var(--w-acc);outline-offset:2px}
+.win img.pv{display:block;width:100%;height:auto;image-rendering:auto;background:#000}
+.win .err{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;color:var(--w-badtx);background:color-mix(in srgb,var(--w-bad) 22%,transparent);border-left:3px solid var(--w-bad);font-size:12.5px}
+.win .lock{color:var(--w-mut);font-size:12.5px;display:flex;gap:6px;align-items:center}
+.win .badge{display:inline-block;font:bold 11px var(--ui);padding:1px 7px;background:var(--w-acc);color:var(--w-on)}
+.win .badge.alt{background:var(--w-lo);color:#fff}
+.win .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.win .meta{font:12px var(--mono);color:var(--w-mut)}
+/* U1 drop zone */
+.u1 .zone{display:grid;gap:8px;justify-items:center;text-align:center;padding:14px;background:var(--w-drop);border:2px dashed var(--w-hi)}
+.u1 .zone.err{border-color:var(--w-bad)}
+.u1 .zone .pvw{width:min(100%,320px)}
+/* U2 preview + actions */
+.u2 .grid{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:14px;align-items:start}
+@container (max-width:460px){.u2 .grid{grid-template-columns:1fr}}
+.u2 .pvbox{padding:6px;background:repeating-conic-gradient(var(--w-drop) 0 25%,var(--w-row) 0 50%) 0 0/16px 16px;border:1px solid var(--w-lo)}
+.u2 .acts{display:grid;gap:8px;align-content:start}
+.u2 .acts ul{margin:0;padding-left:16px;color:var(--w-mut);font-size:12.5px}
+/* U3 compact row */
+.u3 .line{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;background:var(--w-row);border:1px solid var(--w-lo)}
+.u3 .line img{width:96px;height:48px;object-fit:cover;background:#000}
+.u3 .name{font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (max-width:460px){.u3 .line{grid-template-columns:auto 1fr}.u3 .line .row{grid-column:1/-1}}
+.u3 details{background:var(--w-row);border:1px solid var(--w-lo);padding:6px 8px}
+.u3 summary{cursor:pointer;color:var(--w-mut);font-size:12.5px}
+.phone{width:340px;max-width:100%}
+/* ads */
+.wall{position:relative;overflow:hidden;padding:26px;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);
+ background:linear-gradient(rgb(0 0 0 / 18%),rgb(0 0 0 / 30%)),
+ repeating-linear-gradient(0deg,transparent 0 21px,rgb(0 0 0 / 35%) 21px 24px),
+ repeating-linear-gradient(90deg,transparent 0 46px,rgb(0 0 0 / 28%) 46px 48px),#8a6a50}
+.wall .ph{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-end}
+.wall figure{margin:0;display:grid;gap:6px;justify-items:start}
+.wall figcaption{font-size:12px;color:#fff;text-shadow:0 1px 2px #000}
+.wall img{display:block;box-shadow:0 0 0 2px #1a1c16,0 6px 14px rgb(0 0 0 / 55%);max-width:100%;height:auto}
+.near{image-rendering:pixelated}
+.real{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px;font-size:12.5px;color:var(--muted)}
+.real img{image-rendering:pixelated;display:block;border:1px solid var(--lo)}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:16px}
+.note{padding:10px 12px;background:var(--panel);border:1px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);font-size:13.5px;color:var(--text-2)}
+.note b{color:var(--text)}
+@media(prefers-reduced-motion:no-preference){.seg button{transition:background .12s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Advertisement: picture setting and placeholder ad</h1>
+<p class="lead"><b>Two decisions for you.</b> First, how the host sets the advertisement picture in the plugin's cog settings (three layouts below). Second, which frag16.com placeholder ad the plugin shows until a host uploads their own (three versions further down). Reply with a layout letter (<b>U1</b>, <b>U2</b>, <b>U3</b>) and an ad letter (<b>A</b>, <b>B</b>, <b>C</b>).</p>
+<p class="lead">The picture is a GoldSrc sprite shown on map walls. The upload control converts any PNG, JPG, WebP or GIF (first frame) to a 256-colour sprite, so the preview shows the result after conversion.</p>
+<div class="controls">
+<div><label>Theme</label><span class="seg" id="sTheme"><button data-v="dark" aria-pressed="true">Dark</button><button data-v="light" aria-pressed="false">Light</button></span></div>
+<div><label>State</label><span class="seg" id="sState"><button data-v="empty" aria-pressed="true">Empty</button><button data-v="loaded" aria-pressed="false">Loaded</button><button data-v="error" aria-pressed="false">Error</button></span></div>
+<div><label>Server</label><span class="seg" id="sLock"><button data-v="off" aria-pressed="true">Stopped</button><button data-v="on" aria-pressed="false">Running (locked)</button></span></div>
+<div><label>Placeholder in preview</label><span class="seg" id="sAd"><button data-v="A" aria-pressed="true">A</button><button data-v="B" aria-pressed="false">B</button><button data-v="C" aria-pressed="false">C</button></span></div>
+<div><label>Sprite size</label><span class="seg" id="sSize"><button data-v="256" aria-pressed="true">256×128</button><button data-v="512" aria-pressed="false">512×256</button></span></div>
+</div>
+</div></header>
+
+<section class="band opt"><div class="wrap">
+<h2>Upload control</h2>
+<p class="lead">Each layout is shown at desktop width (left) and phone width (right). The theme, state and lock switches above apply to all of them. The preview always shows what will appear on the wall; with no picture it shows the chosen placeholder.</p>
+<div id="uploads"></div>
+</div></section>
+
+<section class="band opt"><div class="wrap">
+<h2>frag16.com placeholder ad</h2>
+<p class="lead">One horizontal frame, 2:1, listing every game mode at once (Classic, CSDM, GunGame, Zombie Plague, War3FT) with the Reticle 16 mark and <b>FRAG16.COM</b>. Each is drawn pixel by pixel at the real sprite size. The wall shows it large (as when you stand close), at its real size, and at half size (far across a map). Switch the sprite size above: 256×128 drops the tagline to a short form; 512×256 has room for the full line "Free CS 1.6 servers · play in your browser".</p>
+<div id="ads"></div>
+<div class="cmp">
+<div class="note"><b>Engine note.</b> 512×256 needs a test in our Xash3D build first (classic GoldSrc caps sprites at 256). Part 3 tests it; if it fails the 256×128 version ships.</div>
+<div class="note"><b>Mode list.</b> The plugin will build the list from the plugin catalogue's game modes plus Classic, so a mode added later appears automatically. These mockups show today's five.</div>
+</div>
+</div></section>
+
+<script>
+const $=s=>document.querySelector(s);
+const S={theme:'dark',state:'empty',lock:'off',size:'256',ad:'A'};
+/* 5x7 pixel font */
+const F={A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,25,21,19,17,17,17],O:[14,17,17,17,17,17,14],P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,27,17],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],Z:[31,1,2,4,8,16,31],
+'0':[14,17,19,21,25,17,14],'1':[4,12,4,4,4,4,14],'2':[14,17,1,2,4,8,31],'3':[30,1,1,14,1,1,30],'4':[2,6,10,18,31,2,2],'5':[31,16,30,1,1,17,14],'6':[6,8,16,30,17,17,14],'7':[31,1,2,4,8,8,8],'8':[14,17,17,14,17,17,14],'9':[14,17,17,15,1,2,12],
+'.':[0,0,0,0,0,0,4],'·':[0,0,0,4,0,0,0],':':[0,4,0,0,0,4,0],'-':[0,0,0,31,0,0,0],'/':[1,1,2,4,8,16,16],'>':[16,8,4,2,4,8,16],' ':[0,0,0,0,0,0,0]};
+const ICON={
+ cross:['...#...','...#...','.......','##.#.##','.......','...#...','...#...'],
+ respawn:['.#####.','#.....#','#...###','#....#.','#.....#','#.....#','.#####.'],
+ ladder:['#.....#','#.....#','#######','#.....#','#######','#.....#','#.....#'],
+ skull:['.#####.','#######','##.#.##','#######','.#####.','.#.#.#.','.#####.'],
+ crown:['#..#..#','##.#.##','#######','#######','#######','.#####.','.......']};
+const MODES=[['CLASSIC','cross','#8fb6e0'],['CSDM','respawn','#e0a35f'],['GUNGAME','ladder','#c4b550'],['ZOMBIE PLAGUE','skull','#8edb5a'],['WAR3FT','crown','#b79cf0']];
+const TAG_FULL='FREE CS 1.6 SERVERS · PLAY IN YOUR BROWSER',TAG_SHORT='FREE CS 1.6 SERVERS';
+const P={bg:'#3e4637',deep:'#2c3226',panel:'#4c5844',acc:'#c4b550',txt:'#e2e8db',mut:'#a3ad99',good:'#7fae45',lo:'#20251c'};
+function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingEnabled=false;return [c,x]}
+function rect(x,X,Y,W,H,col){x.fillStyle=col;x.fillRect(Math.round(X),Math.round(Y),Math.round(W),Math.round(H))}
+function textW(t,g){return t.length*6*g-g}
+function text(x,t,X,Y,g,col){for(const ch of t){const gl=F[ch]||F[' '];for(let r=0;r<7;r++)for(let c=0;c<5;c++)if(gl[r]>>(4-c)&1)rect(x,X+c*g,Y+r*g,g,g,col);X+=6*g}}
+function icon(x,n,X,Y,g,col){ICON[n].forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='#')rect(x,X+c*g,Y+r*g,g,g,col)}))}
+function mark(x,cx,cy,r,g,col){for(let py=-r;py<=r;py++)for(let px=-r;px<=r;px++){const d=Math.hypot(px,py);const ring=Math.abs(d-r)<.75;const tick=(Math.abs(px)<=.5&&d>r*.35&&d<r*1.25)||(Math.abs(py)<=.5&&d>r*.35&&d<r*1.25);if(ring||tick)rect(x,cx+px*g,cy+py*g,g,g,col)}rect(x,cx,cy,g,g,col)}
+function frame(x,W,H,col,t){rect(x,0,0,W,t,col);rect(x,0,H-t,W,t,col);rect(x,0,0,t,H,col);rect(x,W-t,0,t,H,col)}
+function wrap2(n){const i=n.indexOf(' ');return i<0?[n]:[n.slice(0,i),n.slice(i+1)]}
+const draw={
+A(W,H,s){const [c,x]=mk(W,H);rect(x,0,0,W,H,P.deep);frame(x,W,H,P.acc,s*2);
+ for(let i=6*s;i<W-6*s;i+=8*s){rect(x,i,s*3,s,s,'#fff6b0');rect(x,i,H-s*4,s,s,'#fff6b0')}
+ mark(x,22*s,24*s,9,s,P.acc);
+ text(x,'FRAG16',9*s,40*s,3*s,P.acc);text(x,'.COM',9*s,64*s,2*s,P.txt);
+ const tg=s>1?['FREE CS 1.6 SERVERS','PLAY IN YOUR BROWSER']:['FREE SERVERS'];
+ tg.forEach((l,i)=>text(x,l,9*s,(s>1?88:90)*s+i*10*s*(s>1?.8:1),s>1?s/2*1:s,P.mut));
+ rect(x,124*s,14*s,s,H-28*s,P.panel);
+ MODES.forEach(([n,ic,col],i)=>{const y=(13+i*20.5)*s;rect(x,130*s,y,118*s,17*s,P.panel);rect(x,130*s,y,3*s,17*s,col);icon(x,ic,137*s,y+5*s,s,col);text(x,n,150*s,y+5*s,s,P.txt)});
+ return c},
+B(W,H,s){const [c,x]=mk(W,H);rect(x,0,0,W,H,P.deep);rect(x,0,0,W,40*s,P.acc);
+ mark(x,24*s,20*s,11,s,'#1e2119');text(x,'FRAG16.COM',44*s,10*s,3*s,'#1e2119');
+ const tw=106*s;
+ MODES.forEach(([n,ic,col],i)=>{const w=W/5,x0=i*w;rect(x,x0+s,44*s,w-2*s,66*s,P.panel);rect(x,x0+s,44*s,w-2*s,3*s,col);
+  icon(x,ic,x0+w/2-10.5*s,52*s,3*s,col);
+  wrap2(n).forEach((l,j)=>text(x,l,x0+(w-textW(l,s))/2,80*s+j*10*s,s,P.txt))});
+ rect(x,0,114*s,W,14*s,P.lo);const t=s>1?TAG_FULL:TAG_SHORT,g=s>1?s/2:s;text(x,t,(W-textW(t,g))/2,H-10*s,g,P.mut);
+ return c},
+C(W,H,s){const [c,x]=mk(W,H);rect(x,0,0,W,H,P.bg);frame(x,W,H,'#8c9a80',s);rect(x,s,s,W-2*s,16*s,P.acc);
+ text(x,'FRAG16.COM',20*s,3*s,2*s,'#1e2119');mark(x,10*s,9*s,5,s,'#1e2119');text(x,'SERVERS',W-textW('SERVERS',s)-6*s,6*s,s,'#1e2119');
+ MODES.forEach(([n,ic,col],i)=>{const y=(21+i*17)*s;rect(x,5*s,y,W-10*s,15*s,i%2?P.panel:'#46503f');
+  icon(x,ic,10*s,y+4*s,s,col);text(x,n,24*s,y+4*s,s,P.txt);
+  const pl=['14/32','27/32','31/32','9/24','18/32'][i];text(x,pl,150*s,y+4*s,s,P.mut);
+  rect(x,196*s,y+2*s,50*s,11*s,P.good);text(x,'PLAY >',203*s,y+4*s,s,'#10190a')});
+ const t=s>1?TAG_FULL:TAG_SHORT,g=s>1?s/2:s;text(x,t,(W-textW(t,g))/2,H-9*s,g,P.mut);
+ return c}};
+const cache={};
+function ad(v,size){const k=v+size;if(!cache[k]){const s=size/256;cache[k]=draw[v](256*s,128*s,s).toDataURL()}return cache[k]}
+function custom(size){const k='cu'+size;if(!cache[k]){const s=size/256,[c,x]=mk(256*s,128*s);const gr=x.createLinearGradient(0,0,0,128*s);gr.addColorStop(0,'#1d3b6e');gr.addColorStop(1,'#d9824a');x.fillStyle=gr;x.fillRect(0,0,256*s,128*s);x.fillStyle='#ffd36b';x.beginPath();x.arc(190*s,80*s,26*s,0,7);x.fill();rect(x,0,100*s,256*s,28*s,'#1b1f16');text(x,'MY SERVER',16*s,24*s,4*s,'#fff');text(x,'JOIN US',16*s,66*s,2*s,'#ffe9b0');cache[k]=c.toDataURL()}return cache[k]}
+const dis=()=>S.lock==='on'?' disabled':'';
+const lockNote=()=>S.lock==='on'?'<p class="lock">&#128274; Stop the server to change the picture.</p>':'';
+const ERR='<p class="err" role="alert"><b>!</b><span><b>banner.tiff</b> cannot be read. Use a PNG, JPG, WebP or GIF under 8 MB.</span></p>';
+const META='<span class="meta">my-banner.png · 256×128 · 41 colours · transparent: no · 12 KB</span>';
+const pic=()=>S.state==='loaded'?custom(+S.size):ad(S.ad,+S.size);
+const sizeTxt=()=>S.size==='512'?'512×256':'256×128';
+const badge=()=>S.state==='loaded'?'<span class="badge alt">Custom picture</span>':'<span class="badge">frag16.com placeholder</span>';
+const HEAD=t=>`<div class="tb">Advertisement · settings</div>`;
+function U1(){const l=S.state==='loaded';return `<div class="bd u1"><div class="row"><span class="lbl">Picture</span>${badge()}</div>
+<div class="zone ${S.state==='error'?'err':''}"><img class="pv pvw" src="${pic()}" alt="Preview of the advertisement picture">
+<p>${l?'Drop a new picture to replace it':'Drop a picture here, or'}</p>
+<div class="row"><button type="button" class="btn pri"${dis()}>Choose file…</button>${l?`<button type="button" class="btn"${dis()}>Use placeholder</button>`:''}</div>
+${l?META:'<span class="hint">PNG, JPG, WebP or GIF · shown at '+sizeTxt()+' (2:1 looks best)</span>'}</div>
+${S.state==='error'?ERR:''}${lockNote()}</div>`}
+function U2(){const l=S.state==='loaded';return `<div class="bd u2"><div class="row"><span class="lbl">Picture</span>${badge()}</div>
+<div class="grid"><div class="pvbox"><img class="pv" src="${pic()}" alt="Preview of the advertisement picture"></div>
+<div class="acts"><button type="button" class="btn pri"${dis()}>${l?'Replace picture…':'Upload picture…'}</button><button type="button" class="btn"${dis()}${l?'':' aria-disabled="true"'}>Use placeholder</button>
+${l?META:'<span class="hint">Showing the frag16.com placeholder.</span>'}
+<ul><li>Drop a file anywhere on the preview</li><li>Shown as ${sizeTxt()}, 256 colours</li><li>Transparent areas stay see-through</li></ul></div></div>
+${S.state==='error'?ERR:''}${lockNote()}</div>`}
+function U3(){const l=S.state==='loaded';return `<div class="bd u3"><div class="line"><img src="${pic()}" alt="Advertisement picture thumbnail"><div><div class="name">${l?'my-banner.png':'frag16.com placeholder'}</div><span class="meta">${l?'256×128 · 41 colours · 12 KB':sizeTxt()+' · built in'}</span></div>
+<div class="row"><button type="button" class="btn"${dis()}>${l?'Replace':'Choose…'}</button>${l?`<button type="button" class="btn" aria-label="Use placeholder"${dis()}>✕</button>`:''}</div></div>
+${S.state==='error'?ERR:''}
+<details><summary>Preview on a wall</summary><div style="padding-top:8px"><img class="pv" src="${pic()}" alt="Large preview"></div></details>${lockNote()}</div>`}
+const LAY=[['U1','Drop zone','Big dashed target with the preview inside it. Most obvious and the easiest to use by dragging; takes the most height.',U1,'Clear affordance, works well on phone','Tall; the preview and the target are one thing'],
+['U2','Preview and actions','The preview sits left on a checkerboard (so transparency shows) with buttons beside it; stacks on a phone. Balanced and shows the sprite details.',U2,'Transparency is visible; room for hints','Needs more width than a plain row'],
+['U3','Compact row','A single setting row with a thumbnail, file name and a Replace button, like the other settings. The big preview is a fold-out.',U3,'Matches the other setting rows; smallest','Small preview; drag-and-drop is less obvious']];
+function renderUploads(){$('#uploads').innerHTML=LAY.map(([id,name,desc,fn,pro,con])=>`<div class="opt" style="padding-top:18px;margin-top:18px"><div class="head"><div><h2 style="margin-bottom:0"><span class="letter">${id.slice(1)}</span>${name}</h2><p class="pitch">${desc}</p></div><div class="verdict"><div><b>Good:</b> ${pro}</div><div class="no"><b>Weaker:</b> ${con}</div></div></div>
+<div class="pair"><div><p class="cap">Desktop · 560 px</p><div class="win" data-theme="${S.theme}">${HEAD()}${fn()}</div></div><div><p class="cap">Phone · 340 px</p><div class="win phone" data-theme="${S.theme}">${HEAD()}${fn()}</div></div></div></div>`).join('')}
+const ADS=[['A','Arcade marquee','Logo and URL on the left, five mode badges on the right, a lit marquee border. Loudest and most game-like.','Strong brand, modes legible even small','Busy; the badge text is the smallest of the three'],
+['B','Billboard strip','FRAG16.COM across a gold band, then five tiles with big icons. Reads at a distance because the icons carry the message.','Best from far away','Mode names are tiny; two-line names'],
+['C','Server list','A miniature Retro Panel server browser with a row per mode and a PLAY button. Explains what the site is at a glance.','Familiar, tells the story','Most text; the weakest from far away']];
+function renderAds(){$('#ads').innerHTML=ADS.map(([id,name,desc,pro,con])=>{const u=ad(id,+S.size),w=+S.size;return `<div class="opt" style="padding-top:18px;margin-top:18px"><div class="head"><div><h2 style="margin-bottom:0"><span class="letter">${id}</span>${name}</h2><p class="pitch">${desc}</p></div><div class="verdict"><div><b>Good:</b> ${pro}</div><div class="no"><b>Weaker:</b> ${con}</div></div></div>
+<div class="real"><span>Real sprite, ${sizeTxt()}:</span><img src="${u}" width="${w}" height="${w/2}" alt="Advertisement ${id} at sprite resolution"></div>
+<div class="wall"><div class="ph"><figure><img class="near" src="${u}" width="720" alt="Advertisement ${id} close up"><figcaption>Close (about 3 m), scaled up</figcaption></figure>
+<figure><img src="${u}" width="256" alt="Advertisement ${id} at normal distance"><figcaption>Normal distance, 256 px wide on screen</figcaption></figure>
+<figure><img src="${u}" width="128" alt="Advertisement ${id} far away"><figcaption>Far across the map, 128 px wide</figcaption></figure></div></div></div>`}).join('')}
+function render(){renderUploads();renderAds()}
+for(const [id,k] of [['sTheme','theme'],['sState','state'],['sLock','lock'],['sSize','size'],['sAd','ad']])$('#'+id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[k]=b.dataset.v;[...$('#'+id).children].forEach(c=>c.setAttribute('aria-pressed',c===b));render()});
+render();
+</script>
+</body>
+</html>
