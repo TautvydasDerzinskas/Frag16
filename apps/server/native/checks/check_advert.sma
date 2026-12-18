@@ -2,6 +2,7 @@
 // and that it hangs one sprite entity at each spot stored for the map. tests/amxx-runtime.ts writes the two spots below
 // under [de_dust2], the map the checks run on, into the plugin's file.
 #include <amxmodx>
+#include <amxmisc>
 #include <fakemeta>
 #include "check.inc"
 #include "frag16_advert.inc"

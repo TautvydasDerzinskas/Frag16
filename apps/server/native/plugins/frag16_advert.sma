@@ -3,6 +3,7 @@
 // precaches before amxx.cfg runs, so it can't read console variables. Clients take the sprite from the server's game
 // files like any other, so web and desktop players see it too.
 #include <amxmodx>
+#include <amxmisc>
 #include <fakemeta>
 #include "frag16_advert.inc"
 
