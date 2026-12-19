@@ -54,9 +54,13 @@ test('hasGameData is false for an empty string, even when the working folder hol
   const dir = tempFolder(t)
   makeGameFolder(dir)
   const original = process.cwd()
-  t.after(() => process.chdir(original))
   process.chdir(dir)
-  assert.equal(hasGameData(''), false)
+  try {
+    assert.equal(hasGameData(''), false)
+  } finally {
+    // Windows can't delete the working folder, so leave it before the cleanup hook runs.
+    process.chdir(original)
+  }
 })
 
 test('hasGameData is false for a folder that does not exist', t => {
