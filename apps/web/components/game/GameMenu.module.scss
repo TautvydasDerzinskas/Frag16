@@ -260,3 +260,50 @@ $scanlines: repeating-linear-gradient(0deg, rgb(0 0 0 / 16%) 0 1px, transparent 
     padding-block-start: 12px;
   }
 }
+
+// The Picture panel: the glass lifts, so the picture being judged is the real one, and the panel sits low in the view.
+.clear {
+  align-items: flex-end;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: none;
+  }
+}
+
+.panel {
+  display: grid;
+  gap: 10px;
+  inline-size: min(380px, 100%);
+  margin: auto;
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  color: var(--text);
+  font: 12px/1.35 var(--ui);
+  @include theme.raised;
+
+  h2 {
+    margin: 0;
+    font: bold 14px/1.2 var(--title);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  small {
+    color: var(--text-2);
+  }
+
+  .tile {
+    min-block-size: 0;
+    padding: 8px 6px;
+    grid-auto-flow: column;
+    justify-content: center;
+  }
+}

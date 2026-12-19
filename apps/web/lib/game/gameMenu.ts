@@ -6,7 +6,7 @@ import { clockText } from "./match/clock";
 import type { MatchState } from "./match/state";
 
 /** An item of the menu, in the order it shows: Resume first and large, the rest as tiles. */
-export type MenuItem = "resume" | "fullscreen" | "exitFullscreen" | "admin" | "invite" | "leave" | "quit";
+export type MenuItem = "resume" | "fullscreen" | "exitFullscreen" | "picture" | "admin" | "invite" | "leave" | "quit";
 
 export type MenuContext = {
   /**
@@ -14,6 +14,8 @@ export type MenuContext = {
    * (Safari on iPhone), or the desktop app keeps the game full screen.
    */
   fullscreen: boolean | null;
+  /** The game is running, so brightness and gamma can change under the menu (the Picture panel). */
+  picture: boolean;
   /** The player is an admin on a server with Frag16 Server's admins: the admin command bar is theirs. */
   admin: boolean;
   /** The client has a link to the server to copy. */
@@ -26,6 +28,7 @@ export type MenuContext = {
 export function menuItems(ctx: MenuContext): MenuItem[] {
   const items: MenuItem[] = ["resume"];
   if (ctx.fullscreen !== null) items.push(ctx.fullscreen ? "exitFullscreen" : "fullscreen");
+  if (ctx.picture) items.push("picture");
   if (ctx.admin) items.push("admin");
   if (ctx.invite) items.push("invite");
   items.push("leave");
@@ -82,6 +85,30 @@ export function menuFocus(key: string, shift: boolean, at: number, count: number
       return null;
   }
 }
+
+/**
+ * Where focus goes among the Picture panel's `count` controls (two sliders, then Back) for a key, from the one at `at`.
+ * Up, Down and Tab move; Left, Right, Home, End and the Page keys are the slider's own, so they return null and reach
+ * it. Unlike the tiles, the horizontal arrows never leave a slider.
+ */
+export function pictureFocus(key: string, shift: boolean, at: number, count: number): number | null {
+  if (count === 0) return null;
+  const next = () => (at + 1) % count;
+  const back = () => (at <= 0 ? count - 1 : at - 1);
+  switch (key) {
+    case "ArrowDown":
+      return next();
+    case "ArrowUp":
+      return back();
+    case "Tab":
+      return shift ? back() : next();
+    default:
+      return null;
+  }
+}
+
+/** What Esc does: with the Picture panel open it goes back to the tiles; otherwise it opens or closes the menu. */
+export const escapeIn = (panelOpen: boolean): "back" | "toggle" => (panelOpen ? "back" : "toggle");
 
 /** The live line above the menu: the match goes on under it. */
 export type MatchLine = {

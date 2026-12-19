@@ -141,6 +141,11 @@ export function withSetting<K extends keyof Graphics>(setup: PlaySetup, key: K, 
   return { ...setup, profile: "custom", graphics, custom: { ...graphics } };
 }
 
+/** Changes the picture (brightness, gamma, frame rate) and nothing else: no preset is left, as in the setup screen. */
+export function withPicture(setup: PlaySetup, picture: Picture): PlaySetup {
+  return { ...setup, picture: { ...picture } };
+}
+
 /** Why the name can't be used, or undefined when it can. */
 export function nameProblem(name: string): string | undefined {
   const check = checkPlayerName(name);

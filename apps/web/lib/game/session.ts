@@ -23,6 +23,7 @@ import type { Display } from "./engine/display";
 import { hudScale, joinCommands } from "./engine/startup";
 import { hudSize } from "./hudSize";
 import { mapCommands } from "./mapSettings";
+import { liveCommands, type Picture } from "./setup/picture";
 import { GameNet } from "./engine/net";
 import { waitForRotation } from "./mapChange";
 import { type SlotCount, waitForSlot, type WaitStatus } from "./slotWait";
@@ -609,6 +610,27 @@ function keepHudScale(engine: Engine, hudScaleNow: () => number, signal: AbortSi
     },
     { signal },
   );
+}
+
+const pending = new WeakMap<Engine, Pick<Picture, "brightness" | "gamma">>();
+
+/**
+ * Changes brightness and gamma in the running game, for the Picture panel (design/in-game-picture.html, B). A slider
+ * can move many times a frame, so the commands go out once per frame, with the latest values.
+ */
+export function setPicture(
+  engine: Engine,
+  picture: Pick<Picture, "brightness" | "gamma">,
+  frame: (run: () => void) => void = (run) => void requestAnimationFrame(run),
+): void {
+  const waiting = pending.has(engine);
+  pending.set(engine, picture);
+  if (waiting) return;
+  frame(() => {
+    const latest = pending.get(engine);
+    pending.delete(engine);
+    if (latest) for (const command of liveCommands(latest)) engine.Cmd_ExecuteString(command);
+  });
 }
 
 export { describe };

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { CUSTOM_START, PROFILES } from "./graphics";
-import { defaultSetup, nameProblem, readSetup, setupCommands, withProfile, withSetting, writeSetup } from "./setup";
+import {
+  defaultSetup,
+  nameProblem,
+  readSetup,
+  setupCommands,
+  withPicture,
+  withProfile,
+  withSetting,
+  writeSetup,
+} from "./setup";
 
 /** A browser storage held in memory. */
 function memory(): Storage {
@@ -29,7 +38,7 @@ describe("the play setup", () => {
     expect(setup.custom).toEqual(CUSTOM_START);
     // The brightest brightness and an unlimited frame rate, without the FPS counter.
     expect(setup.fps).toBe(false);
-    expect(setup.picture).toEqual({ brightness: 2, frameRate: "unlimited" });
+    expect(setup.picture).toEqual({ brightness: 1, gamma: 3, frameRate: "unlimited" });
     expect(setup.sensitivity).toBe(3);
   });
 
@@ -57,7 +66,7 @@ describe("the play setup", () => {
       fps: true,
       roulette: false,
       sensitivity: 2.4,
-      picture: { brightness: 1.25, frameRate: "unlimited" as const },
+      picture: { brightness: 0.85, gamma: 2.4, frameRate: "unlimited" as const },
     };
     writeSetup(storage, KEY, chosen);
     expect(JSON.parse(storage.getItem(KEY)!)).not.toHaveProperty("name");
@@ -85,7 +94,7 @@ describe("the play setup", () => {
         fps: "yes",
         roulette: "sometimes",
         sensitivity: 40,
-        picture: { brightness: 0.3, frameRate: "unlimited" },
+        picture: { brightness: "dark", frameRate: "unlimited" },
         hands: { show: "no", right: true, bob: 1 },
       }),
     );
@@ -129,7 +138,7 @@ describe("the play setup", () => {
     const own = {
       ...defaultSetup("Viper"),
       sensitivity: 1.5,
-      picture: { brightness: 0.75, frameRate: "unlimited" as const },
+      picture: { brightness: 0.75, gamma: 2.2, frameRate: "unlimited" as const },
     };
     for (const profile of ["recommended", "best", "performance", "custom"] as const) {
       const picked = withProfile(own, profile);
@@ -139,6 +148,12 @@ describe("the play setup", () => {
     expect(withSetting(own, "shadows", true).picture).toEqual(own.picture);
   });
 
+  it("keeps the other picture settings of a profile saved before gamma, and snaps an old brightness", () => {
+    const storage = memory();
+    storage.setItem(KEY, JSON.stringify({ picture: { brightness: 1.25, frameRate: "screen" } }));
+    expect(readSetup(storage, KEY, "Viper").picture).toEqual({ brightness: 1, gamma: 3, frameRate: "screen" });
+  });
+
   it("says what is wrong with a name", () => {
     expect(nameProblem("Guest4821")).toBeUndefined();
     expect(nameProblem("ab")).toBeDefined();
@@ -146,11 +161,12 @@ describe("the play setup", () => {
   });
 
   it("turns the setup into console commands, with the spray only when there is one", () => {
-    const setup = { ...defaultSetup("Viper"), picture: { brightness: 0.5, frameRate: "screen" as const } };
+    const setup = { ...defaultSetup("Viper"), picture: { brightness: 0.5, gamma: 2.5, frameRate: "screen" as const } };
     const commands = setupCommands(setup, true);
     expect(commands).toContain('cl_crosshair_color "50 250 50"');
     expect(commands).toContain("cl_shadows 0");
     expect(commands).toContain("brightness 0.5");
+    expect(commands).toContain("gamma 2.5");
     expect(commands).toContain("r_drawviewmodel 1");
     expect(commands).toContain("cl_righthand 1");
     expect(commands).toContain("cl_bob 0.01");
@@ -161,5 +177,15 @@ describe("the play setup", () => {
     expect(commands).not.toContain("cl_showfps 1");
     expect(commands.at(-1)).toBe("cl_logoext png");
     expect(setupCommands(setup, false)).not.toContain("cl_logoext png");
+  });
+});
+
+describe("withPicture", () => {
+  it("changes the picture and keeps the preset and every other setting", () => {
+    const base = withProfile(defaultSetup("Viper"), "best");
+    const next = withPicture(base, { brightness: 0.6, gamma: 2.2, frameRate: "screen" });
+    expect(next.picture).toEqual({ brightness: 0.6, gamma: 2.2, frameRate: "screen" });
+    expect(next.profile).toBe("best");
+    expect({ ...next, picture: base.picture }).toEqual(base);
   });
 });

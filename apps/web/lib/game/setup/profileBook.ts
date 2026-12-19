@@ -18,7 +18,8 @@ import {
   updateProfile,
 } from "./profileStore";
 import { type Avatar, newProfile, newProfileId, type Password, type PlayerProfile } from "./profiles";
-import type { PlaySetup } from "./setup";
+import type { Picture } from "./picture";
+import { type PlaySetup, withPicture } from "./setup";
 import { DEFAULT_SPRAY } from "./spray";
 
 /** What the profile editor makes: a name, an avatar and a password, and the setup to start from (else the defaults). */
@@ -110,6 +111,12 @@ export function openProfileBook({
 export function keepFps(book: ProfileBook, id: string, on: boolean): boolean {
   const kept = book.open(id);
   return kept !== undefined && book.save(id, { setup: { ...kept.setup, fps: on } }) !== undefined;
+}
+
+/** Keeps a picture changed in the game's menu in a profile's setup, as `keepFps` does; false when the profile is gone. */
+export function keepPicture(book: ProfileBook, id: string, picture: Picture): boolean {
+  const kept = book.open(id);
+  return kept !== undefined && book.save(id, { setup: withPicture(kept.setup, picture) }) !== undefined;
 }
 
 /** A storage held in memory, for a browser that refuses its own: the profiles then last this visit. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { adminKeyName } from "../adminKey";
-import { keepFps, memoryStorage, openProfileBook } from "./profileBook";
+import { keepFps, keepPicture, memoryStorage, openProfileBook } from "./profileBook";
 import { MAX_PROFILES, newProfile } from "./profiles";
 import { addProfile, pictureKey } from "./profileStore";
 import { defaultSetup, withProfile } from "./setup";
@@ -104,6 +104,18 @@ describe("a page's profile book", () => {
     expect(keepFps(here, "dad", false)).toBe(true);
     expect(here.open("dad")?.setup.fps).toBe(false);
     expect(keepFps(here, "gone", true)).toBe(false);
+  });
+
+  it("keeps a picture changed in the game, and the rest of the setup", () => {
+    const { open } = household();
+    const book = open();
+    book.save("dad", { setup: { ...defaultSetup("Dad"), fps: true } });
+    expect(keepPicture(book, "dad", { brightness: 0.5, gamma: 2.4, frameRate: "screen" })).toBe(true);
+    expect(book.open("dad")?.setup).toMatchObject({
+      fps: true,
+      picture: { brightness: 0.5, gamma: 2.4, frameRate: "screen" },
+    });
+    expect(keepPicture(book, "gone", defaultSetup("x").picture)).toBe(false);
   });
 
   it("gives each profile its own admin secret, which goes with it", () => {

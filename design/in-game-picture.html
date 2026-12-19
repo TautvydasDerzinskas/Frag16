@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changing brightness and gamma during play</title>
+<style>
+/* VOICE a product decision: how players change brightness and gamma while playing (follows design/picture-settings.html, 2026-12-19)
+   COLOUR Retro Panel tokens, light and dark; each option is shown in both and at phone width, with the focus ring on the first slider */
+:root{color-scheme:dark light;--bg:#3e4637;--panel:#4c5844;--text:#e2e8db;--accent:#c4b550;--lo:#292e24}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Tahoma,Verdana,sans-serif;padding:clamp(16px,4vw,40px)}
+h1,h2,h4{font-family:Verdana,sans-serif;margin:0 0 6px;color:#fff}
+.lead{max-width:80ch;margin:0 0 20px}
+[data-harness-choice]{display:grid;gap:20px}
+.opt{border:1px solid var(--lo);background:var(--panel);padding:16px}
+.opt p{margin:0 0 12px;max-width:80ch}
+.figs{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+figure{margin:0}figcaption{font-size:12.5px;margin-top:4px}
+.scene{position:relative;width:360px;height:225px;overflow:hidden;border:1px solid var(--lo);font:12px Tahoma,sans-serif;--p:#4c5844;--t:#e2e8db;--g:#1d2418}
+.scene.light{--p:#e6e9dc;--t:#222a1c;--g:#9aa68c}
+.scene.phone{width:150px;height:325px}
+.game{position:absolute;inset:0;background:linear-gradient(180deg,var(--g),color-mix(in srgb,var(--g) 60%,#000))}
+.corner,.pp,.pop{background:var(--p);color:var(--t);border:1px solid var(--lo);padding:8px}
+.corner{position:absolute;top:8px;right:8px;width:min(190px,calc(100% - 16px))}
+.menu{position:absolute;inset:0;display:flex;gap:8px;padding:8px;flex-wrap:wrap;align-content:flex-start}
+.tiles{display:flex;flex-direction:column;gap:4px;width:80px}
+.tiles u{text-decoration:none;background:var(--p);color:var(--t);border:1px solid var(--lo);padding:6px}
+.tiles .on{outline:2px solid var(--accent)}
+.pp{flex:1;min-width:130px}
+.pop{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);white-space:nowrap}
+h4{font-size:12px;color:var(--t);display:flex;justify-content:space-between}
+small{opacity:.7;font-size:11px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;margin:4px 0}
+.track{height:8px;background:var(--lo)}.track i{display:block;height:100%;background:var(--accent)}
+.track.focus{outline:2px dotted var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<h1>Changing brightness and gamma during play</h1>
+<p class="lead">Settings now has a Gamma slider and brightness 0 to 1. This page is about changing them while playing, so you needn't leave the game. Each option is shown dark and light, at phone width, with the keyboard focus on the first slider. Pick one.</p>
+<div data-harness-choice="in-game-picture" data-harness-title="How do players change brightness and gamma during play?">
+<section class="opt" id="opt-a" data-harness-option="a" data-harness-label="A: Picture overlay"><h2>A: Picture overlay</h2><p>A hotkey (F10) opens a small corner panel with the two sliders. The game stays fully visible and keeps running.</p><div class="figs"><figure><div class="scene dark"><div class="game"></div><div class="corner"><h4>Picture <small>F10</small></h4><div class="row"><span>Brightness</span><div class="track focus"><i style="width:100%"></i></div><b>1.0</b></div><div class="row"><span>Gamma</span><div class="track"><i style="width:100%"></i></div><b>3.0</b></div></div></div><figcaption>Desktop, dark</figcaption></figure><figure><div class="scene light"><div class="game"></div><div class="corner"><h4>Picture <small>F10</small></h4><div class="row"><span>Brightness</span><div class="track focus"><i style="width:100%"></i></div><b>1.0</b></div><div class="row"><span>Gamma</span><div class="track"><i style="width:100%"></i></div><b>3.0</b></div></div></div><figcaption>Desktop, light</figcaption></figure><figure><div class="scene dark phone"><div class="game"></div><div class="corner"><h4>Picture <small>F10</small></h4><div class="row"><span>Brightness</span><div class="track focus"><i style="width:100%"></i></div><b>1.0</b></div><div class="row"><span>Gamma</span><div class="track"><i style="width:100%"></i></div><b>3.0</b></div></div></div><figcaption>Phone, dark</figcaption></figure></div></section>
+<section class="opt" id="opt-b" data-harness-option="b" data-harness-label="B: Picture in the Esc menu" data-harness-recommended><h2>B: Picture in the Esc menu (suggested)</h2><p>A Picture tile in the Esc menu opens a panel with the two sliders. The menu's dark backdrop lifts while it is open, so you judge the real picture. Builds on the existing menu and its keys.</p><div class="figs"><figure><div class="scene dark"><div class="game"></div><div class="menu"><div class="tiles"><u>Resume</u><u class="on">Picture</u><u>Settings</u></div><div class="pp"><h4>Picture</h4><div class="row"><span>Brightness</span><div class="track focus"><i style="width:100%"></i></div><b>1.0</b></div><div class="row"><span>Gamma</span><div class="track"><i style="width:100%"></i></div><b>3.0</b></div><small>Esc: back</small></div></div></div><figcaption>Desktop, dark</figcaption></figure><figure><div class="scene light"><div class="game"></div><div class="menu"><div class="tiles"><u>Resume</u><u class="on">Picture</u><u>Settings</u></div><div class="pp"><h4>Picture</h4><div class="row"><span>Brightness</span><div class="track focus"><i style="width:100%"></i></div><b>1.0</b></div><div class="row"><span>Gamma</span><div class="track"><i style="width:100%"></i></div><b>3.0</b></div><small>Esc: back</small></div></div></div><figcaption>Desktop, light</figcaption></figure><figure><div class="scene dark phone"><div class="game"></div><div class="menu"><div class="tiles"><u>Resume</u><u class="on">Picture</u><u>Settings</u></div><div class="pp"><h4>Picture</h4><div class="row"><span>Brightness</span><div class="track focus"><i style="width:100%"></i></div><b>1.0</b></div><div class="row"><span>Gamma</span><div class="track"><i style="width:100%"></i></div><b>3.0</b></div><small>Esc: back</small></div></div></div><figcaption>Phone, dark</figcaption></figure></div></section>
+<section class="opt" id="opt-c" data-harness-option="c" data-harness-label="C: Step keys"><h2>C: Step keys</h2><p>Two keys step gamma down and up and a short pop-up shows the value. Fastest, but brightness gets no key.</p><div class="figs"><figure><div class="scene dark"><div class="game"></div><div class="pop">Gamma <b>2.8</b> <small>[ / ]</small></div></div><figcaption>Desktop, dark</figcaption></figure><figure><div class="scene light"><div class="game"></div><div class="pop">Gamma <b>2.8</b> <small>[ / ]</small></div></div><figcaption>Desktop, light</figcaption></figure><figure><div class="scene dark phone"><div class="game"></div><div class="pop">Gamma <b>2.8</b> <small>[ / ]</small></div></div><figcaption>Phone, dark</figcaption></figure></div></section>
+</div>
+</body>
+</html>
