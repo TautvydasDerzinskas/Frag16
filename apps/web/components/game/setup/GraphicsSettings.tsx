@@ -18,7 +18,16 @@ import {
   RESOLUTIONS,
   type Resolution,
 } from "@/lib/game/setup/graphics";
-import { BRIGHTNESS, FRAME_RATES, type FrameRate, type Picture, showBrightness, snap } from "@/lib/game/setup/picture";
+import {
+  BRIGHTNESS,
+  FRAME_RATES,
+  type FrameRate,
+  GAMMA,
+  type Picture,
+  showBrightness,
+  showGamma,
+  snap,
+} from "@/lib/game/setup/picture";
 import { type PlaySetup, withProfile, withSetting } from "@/lib/game/setup/setup";
 import { Pick, radioKeys, Setting, Slider, Switch } from "./controls";
 import css from "./PlaySetup.module.scss";
@@ -171,6 +180,17 @@ export function GraphicsSettings({ setup, onChange }: Props) {
             value={setup.picture.brightness}
             onChange={(v) => setPicture("brightness", snap(BRIGHTNESS, v))}
             show={showBrightness}
+          />
+        </Setting>
+        <Setting label="Gamma" hint="Lifts the dark and middle tones">
+          <Slider
+            label="Gamma"
+            min={GAMMA.min}
+            max={GAMMA.max}
+            step={GAMMA.step}
+            value={setup.picture.gamma}
+            onChange={(v) => setPicture("gamma", snap(GAMMA, v))}
+            show={showGamma}
           />
         </Setting>
       </div>
