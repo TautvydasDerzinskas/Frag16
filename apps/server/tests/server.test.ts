@@ -30,6 +30,7 @@ import {
   warmupPlugin,
   war3Config
 } from '../src/main/amxx.ts'
+import { advertConfig, advertSpots, advertSprite, spriteName } from '../src/main/advert.ts'
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
 import { library, metamodPlatform, moduleFile } from '../src/main/libraries.ts'
@@ -40,6 +41,7 @@ import { type Run, schedule, Server } from '../src/main/server.ts'
 import { climb, climbs, killXp, quickXp, savedXp } from '../src/main/war3.ts'
 import * as zombie from '../src/main/zombie.ts'
 import { defaultRules } from '../src/shared/game.ts'
+import { PALETTE_SIZE, writeSprite } from '../src/shared/sprite.ts'
 import { STOCK_MAPS } from '../src/shared/maps.ts'
 import { choiceClimbs, choiceCvars, chosen, climbKey, pluginSettings, withOption } from '../src/shared/plugins.ts'
 
@@ -85,8 +87,18 @@ function fakeBundle(t: TestContext): string {
     fs.mkdirSync(path.join(bundle, path.dirname(file)), { recursive: true })
     fs.writeFileSync(path.join(bundle, file), 'test')
   }
+  // The advertisement's sprite is read for its size, so it is a real one: 8 x 4 pixels.
+  fs.writeFileSync(
+    path.join(bundle, advertSprite),
+    writeSprite({ width: 8, height: 4, frames: [new Uint8Array(32)], palette: new Uint8Array(PALETTE_SIZE * 3) })
+  )
+  fs.mkdirSync(path.join(bundle, path.dirname(advertSpots)), { recursive: true })
+  fs.writeFileSync(path.join(bundle, advertSpots), ADVERT_SPOTS)
   return bundle
 }
+
+const ADVERT_SPOTS =
+  '[cs_office]\n1 2 3 0 0 0 64 32\n[de_dust2]\n-1024 512 128.5 0 90 0 256 128\n100 0 0 0 180 0 128 128\n'
 
 function temp(t: TestContext): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-test-'))
@@ -337,7 +349,8 @@ const defaultOptions = {
   war3ft: { xp: 'quick', rate: 'normal', start: '0' },
   frag16_csdm: { mode: 'ffa' },
   frag16_gungame: { mode: 'ffa', kills: '2' },
-  ping_kicker: { limit: '200' }
+  ping_kicker: { limit: '200' },
+  frag16_advert: { picture: '' }
 }
 
 test('new and existing profiles enforce required plugins and only known plugin IDs are accepted', () => {
@@ -1211,4 +1224,125 @@ test('a listed server listens on every interface, and profiles from before listi
   assert.equal(validate({ ...old, lan: true, listed: true }).listed, true)
   assert.throws(() => validate({ ...old, lan: false, listed: true }), /network/)
   assert.throws(() => validate({ ...old, lan: true, listed: 'yes' }), /network/)
+})
+
+test('the advertisement is off until chosen, and then installs its sprite by hash and the spots of the maps', t => {
+  const plugin = catalog.find(p => p.id === 'frag16_advert')
+  assert.ok(plugin)
+  assert.equal(plugin.name, 'Advertisement')
+  assert.equal(plugin.required ?? false, false)
+  assert.equal(plugin.tier, undefined)
+  assert.equal(defaults().amxx.plugins.includes('frag16_advert'), false)
+
+  const bundle = fakeBundle(t)
+  const sprites = (root: string) => fs.readdirSync(path.join(root, 'cstrike/sprites'))
+  const config = (root: string) => path.join(root, 'cstrike/addons/amxmodx/configs', advertConfig)
+
+  // Off: no sprite, no file, and the plugin isn't in the list.
+  const root = temp(t)
+  fakeGame(root)
+  prepare(root, bundle, { enabled: true, plugins: [] })
+  assert.deepEqual(sprites(root), ['frag16_smoke.spr'])
+  assert.ok(!fs.existsSync(config(root)))
+  assert.doesNotMatch(
+    fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/plugins.ini'), 'utf8'),
+    /frag16_advert/
+  )
+
+  // On: the sprite under the hash of its bytes, and the spots of the server's maps only.
+  prepare(root, bundle, { enabled: true, plugins: ['frag16_advert'] }, defaultRules(), ['de_dust2', 'de_nuke'])
+  const name = spriteName(fs.readFileSync(path.join(bundle, advertSprite)))
+  assert.match(name, /^frag16_ad_[0-9a-f]{8}\.spr$/)
+  assert.deepEqual(sprites(root).sort(), [name, 'frag16_smoke.spr'])
+  assert.deepEqual(
+    fs.readFileSync(path.join(root, 'cstrike/sprites', name)),
+    fs.readFileSync(path.join(bundle, advertSprite))
+  )
+  assert.equal(
+    fs.readFileSync(config(root), 'utf8'),
+    `; Written by Frag16 Server.\nsprite sprites/${name}\nsize 8 4\n[de_dust2]\n-1024 512 128.5 0 90 0 256 128\n100 0 0 0 180 0 128 128\n`
+  )
+  assert.match(
+    fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/plugins.ini'), 'utf8'),
+    /frag16_advert\.amxx/
+  )
+  assert.ok(fs.existsSync(path.join(root, 'cstrike/addons/amxmodx/plugins/frag16_advert.amxx')))
+
+  // With no maps given every map the bundle has spots for is written.
+  prepare(root, bundle, { enabled: true, plugins: ['frag16_advert'] })
+  assert.match(fs.readFileSync(config(root), 'utf8'), /\[cs_office\]\n1 2 3 0 0 0 64 32\n\[de_dust2\]/)
+
+  // A changed picture gets a new name, and the old sprite goes, so players download only the one in use.
+  const old = 'frag16_ad_00000000.spr'
+  fs.writeFileSync(path.join(root, 'cstrike/sprites', old), 'old')
+  fs.writeFileSync(
+    path.join(bundle, advertSprite),
+    writeSprite({
+      width: 8,
+      height: 4,
+      frames: [new Uint8Array(32).fill(1)],
+      palette: new Uint8Array(PALETTE_SIZE * 3)
+    })
+  )
+  prepare(root, bundle, { enabled: true, plugins: ['frag16_advert'] })
+  const renamed = spriteName(fs.readFileSync(path.join(bundle, advertSprite)))
+  assert.notEqual(renamed, name)
+  assert.deepEqual(sprites(root).sort(), [renamed, 'frag16_smoke.spr'])
+
+  // Turned off again, they are all removed, and a server never loses a sprite that isn't an advertisement's.
+  fs.writeFileSync(path.join(root, 'cstrike/sprites/frag16_ad_logo.spr'), 'mine')
+  prepare(root, bundle, { enabled: true, plugins: [] })
+  assert.deepEqual(sprites(root).sort(), ['frag16_ad_logo.spr', 'frag16_smoke.spr'])
+  assert.ok(!fs.existsSync(config(root)))
+})
+
+test('the advertisement is unavailable without its plugin, sprite or spots', t => {
+  const bundle = fakeBundle(t)
+  assert.ok(available(bundle, ['frag16_advert']))
+  for (const file of ['frag16_advert.amxx', advertSprite, advertSpots]) {
+    const kept = fs.readFileSync(path.join(bundle, file))
+    fs.rmSync(path.join(bundle, file))
+    assert.ok(!available(bundle, ['frag16_advert']), file)
+    assert.throws(
+      () => prepare(temp(t), bundle, { enabled: true, plugins: ['frag16_advert'] }),
+      /Advertisement|AMX Mod X files are missing/
+    )
+    fs.writeFileSync(path.join(bundle, file), kept)
+  }
+})
+
+test('the advertisement editor is installed only with its flag, and brings the advertisement plugin along', t => {
+  const bundle = fakeBundle(t)
+  const addons = (root: string) => path.join(root, 'cstrike/addons/amxmodx')
+  const list = (root: string) => fs.readFileSync(path.join(addons(root), 'configs/plugins.ini'), 'utf8')
+  const settings = { enabled: true, plugins: [] }
+
+  // Without the flag it is not in the list, and not in the catalog.
+  const root = temp(t)
+  fakeGame(root)
+  prepare(root, bundle, settings, defaultRules(), [], false)
+  assert.doesNotMatch(list(root), /frag16_advert/)
+  assert.ok(!catalog.some(plugin => plugin.id.includes('editor')))
+  assert.ok(!fs.existsSync(path.join(addons(root), 'data/frag16_advert_spots.ini')))
+
+  // With it, the bundle must have the editor, and then both plugins load, the sprite is installed and the saved file is
+  // filled in from the bundle's spots.
+  assert.ok(!available(bundle, [], true))
+  assert.throws(() => prepare(temp(t), bundle, settings, defaultRules(), [], true), /AMX Mod X files are missing/)
+  fs.writeFileSync(path.join(bundle, 'frag16_advert_editor.amxx'), 'test')
+  assert.ok(available(bundle, [], true))
+  prepare(root, bundle, settings, defaultRules(), [], true)
+  assert.match(list(root), /frag16_advert\.amxx\nfrag16_advert_editor\.amxx/)
+  assert.ok(fs.existsSync(path.join(addons(root), 'plugins/frag16_advert_editor.amxx')))
+  assert.match(
+    fs.readFileSync(path.join(addons(root), 'data/frag16_advert_spots.ini'), 'utf8'),
+    /\[cs_office\]\n1 2 3 0 0 0 64 32\n\n\[de_dust2\]\n-1024 512 128.5 0 90 0 256 128\n/
+  )
+
+  // Chosen too, the advertisement plugin is listed once. Turned off again, the editor goes with the flag.
+  prepare(root, bundle, { enabled: true, plugins: ['frag16_advert'] }, defaultRules(), [], true)
+  assert.equal(list(root).match(/frag16_advert\.amxx/g)?.length, 1)
+  prepare(root, bundle, settings, defaultRules(), [], false)
+  assert.doesNotMatch(list(root), /frag16_advert/)
+  assert.ok(fs.existsSync(path.join(addons(root), 'data/frag16_advert_spots.ini')), 'saved spots are never removed')
 })

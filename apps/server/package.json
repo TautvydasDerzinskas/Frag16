@@ -19,6 +19,7 @@
     "test:amxx": "node tests/amxx-runtime.ts",
     "test:live": "node tests/live-server.ts",
     "build:smoke-sprite": "node native/build-smoke-sprite.ts",
+    "adverts:import": "node scripts/advert-spots.ts",
     "build:advert-placeholder": "node native/build-advert-placeholder.ts",
     "icons": "node scripts/icons.ts",
     "predist": "node scripts/predist.ts && npm run build",
