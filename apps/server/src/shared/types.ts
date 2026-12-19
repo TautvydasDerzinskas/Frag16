@@ -93,6 +93,9 @@ export type PluginOption = {
   id: string
   name: string
   description: string
+  /** Without a kind, a choice of a few values. A picture is one the host uploads: its value is the picture's hash, or '' for the built-in one. */
+  kind?: 'picture'
+  /** Empty for a picture. */
   choices: readonly PluginChoice[]
   /** The id of the choice a server has until its host picks one. Without it, the first choice. */
   default?: string
@@ -207,6 +210,8 @@ export type Snapshot = {
   /** The server's place on frag16.com's list while it's online and listed; absent otherwise. */
   listing?: Listing
   updates: Updates
+  /** How many maps have advertisement spots, for the advertisement plugin's summary. */
+  advertMaps?: number
 }
 
 /** How this Frag16 Server was installed, which decides how it updates. */
@@ -271,6 +276,10 @@ export type Frag16Api = {
   hide(): Promise<unknown>
   /** The play page's address, where this Frag16 Server serves one (the Docker image built with apps/play), or null. */
   playPage(): Promise<string | null>
+  /** Turns a picture, fitted to the advertisement size, into a stored sprite; the setting's value is its hash. */
+  advertPicture(image: AdvertImage): Promise<AdvertPictureInfo>
+  /** A stored picture, or the built-in one for ''. */
+  advertPreview(hash: string): Promise<AdvertPictureInfo>
   /** Asks GitHub for the newest release now, unless it was asked in the last minute. */
   checkUpdates(): Promise<Updates>
   /** The host opened What's new: the newest release counts as seen. */
@@ -300,8 +309,27 @@ export const channels = [
   'clear',
   'copy',
   'checkUpdates',
-  'seenUpdates'
+  'seenUpdates',
+  'advertPicture',
+  'advertPreview'
 ] as const
+
+/** A picture the page decoded: raw RGBA bytes as base64, 4 per pixel. */
+export type AdvertImage = { width: number; height: number; data: string; dither?: boolean }
+
+/** A stored advertisement picture, as the settings page shows it. `hash` is '' for the built-in one. */
+export type AdvertPictureInfo = {
+  hash: string
+  width: number
+  height: number
+  /** Has see-through areas. */
+  transparent: boolean
+  colors: number
+  /** The sprite file's size in bytes. */
+  bytes: number
+  /** The picture as the game draws it: RGBA, as base64. */
+  pixels: string
+}
 
 /** One server on the Docker page's list of the servers its container runs. */
 export type FleetServer = {

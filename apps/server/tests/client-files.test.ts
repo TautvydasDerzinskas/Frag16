@@ -6,7 +6,9 @@ import net, { type AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { advertSprite, installAdvert, spriteName } from '../src/main/advert.ts'
 import { clientPaths, createClientFiles, MAX_FILES, PACK_STAMP, packStamp } from '../src/main/client-files.ts'
+import { PALETTE_SIZE, writeSprite } from '../src/shared/sprite.ts'
 import { listenOnGamePort } from '../src/main/game-port.ts'
 
 /** A server's cstrike folder with `files` written into it, each holding its own name. */
@@ -54,6 +56,31 @@ test("only files a player's game may download are listed, in a stable order", t 
     'sound/zombie/Brains.WAV',
     'sprites/flare.spr',
     'zm_test.wad'
+  ])
+})
+
+test('the advertisement sprite is listed with its SHA-256 like any other game file', async t => {
+  const bundle = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-advert-bundle-'))
+  const engine = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-advert-engine-'))
+  t.after(() => {
+    fs.rmSync(bundle, { recursive: true, force: true })
+    fs.rmSync(engine, { recursive: true, force: true })
+  })
+  fs.mkdirSync(path.join(bundle, 'sprites'))
+  fs.writeFileSync(
+    path.join(bundle, advertSprite),
+    writeSprite({ width: 4, height: 2, frames: [new Uint8Array(8)], palette: new Uint8Array(PALETTE_SIZE * 3) })
+  )
+  fs.mkdirSync(path.join(engine, 'cstrike/addons/amxmodx/configs'), { recursive: true })
+  installAdvert(engine, path.join(engine, 'cstrike/addons'), bundle, true)
+  const bytes = fs.readFileSync(path.join(bundle, advertSprite))
+  const files = await createClientFiles(path.join(engine, 'cstrike'), () => null)()
+  assert.deepEqual(files.files, [
+    {
+      path: `sprites/${spriteName(bytes)}`,
+      size: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex')
+    }
   ])
 })
 

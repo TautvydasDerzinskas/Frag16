@@ -2,10 +2,12 @@
 // opens its settings in the list's place: each setting's choices as cards (design/plugin-settings-view.html).
 import { choiceClimbs, climbKey, pluginSettings, withOption } from '../../shared/plugins.ts'
 import type { Plugin, PluginOption, PluginOptions } from '../../shared/types.ts'
+import { pictureOf, pictureSummary } from '../../shared/advert-picture.ts'
 import { chart } from '../climb.ts'
 import { cards, type Picture, setChoice, setPicture } from '../controls.ts'
 import { $, $$, element, errorMessage, icon } from '../dom.ts'
 import { notify } from '../notify.ts'
+import { createPictureControl, type PictureControl } from '../picture-input.ts'
 import { type AppData, apply, current } from '../store.ts'
 import { select } from '../tabs.ts'
 import { amxxStatus, climbCaption, isActive, pluginHint, settingsHint, settingsSummary } from '../view.ts'
@@ -19,7 +21,14 @@ let open: string | null = null
  * A setting on its plugin's page: its name and when a change applies, then a card for each choice. `drawn` is the
  * climbs key its cards' charts show, or null when they have none.
  */
-type Setting = { setting: PluginOption; choices: HTMLElement; lock: HTMLElement; drawn: string | null }
+type Setting = {
+  setting: PluginOption
+  /** The setting's cards; a picture setting has its upload control instead. */
+  choices: HTMLElement | null
+  picture?: PictureControl
+  lock: HTMLElement
+  drawn: string | null
+}
 
 /** A plugin's settings view. */
 type Page = { plugin: Plugin; root: HTMLElement; state: HTMLElement; settings: Setting[] }
@@ -87,6 +96,15 @@ function settingView(plugin: Plugin, setting: PluginOption): Setting & { root: H
     lock,
     element('small', setting.description)
   )
+  if (setting.kind === 'picture') {
+    const picture = createPictureControl({
+      preview: hash => api().advertPreview(hash),
+      upload: image => api().advertPicture(image),
+      choose: hash => savePicture(plugin.id, setting.id, hash)
+    })
+    root.append(head, picture.root)
+    return { root, setting, choices: null, picture, lock, drawn: null }
+  }
   const key = climbKey(plugin, setting, {})
   const drawn = pictures(setting, key)
   const choices = cards(
@@ -107,10 +125,11 @@ function settingView(plugin: Plugin, setting: PluginOption): Setting & { root: H
 /** Redraws a setting's charts when the choices they follow have changed. */
 function redraw(plugin: Plugin, entry: Setting, options: PluginOptions): void {
   const key = climbKey(plugin, entry.setting, options)
-  if (entry.drawn === null || entry.drawn === key) return
+  const { choices } = entry
+  if (!choices || entry.drawn === null || entry.drawn === key) return
   pictures(entry.setting, key).forEach((picture, index) => {
     const value = entry.setting.choices[index]?.id
-    if (picture && value !== undefined) setPicture(entry.choices, value, picture)
+    if (picture && value !== undefined) setPicture(choices, value, picture)
   })
   entry.drawn = key
 }
@@ -178,6 +197,21 @@ async function pick(plugin: string, setting: string, value: string, control: HTM
   }
 }
 
+/** Saves the picture setting's new value, a picture's hash or '' for the placeholder. Rejects when it can't save. */
+async function savePicture(plugin: string, setting: string, value: string): Promise<void> {
+  const { settings } = current()
+  if (saving) throw Error('Wait for the current save to finish.')
+  if (settings.amxx.options[plugin]?.[setting] === value) return
+  saving = true
+  try {
+    const options = withOption(settings.amxx.options, plugin, setting, value)
+    apply(await api().save({ ...settings, amxx: { ...settings.amxx, options } }))
+  } finally {
+    saving = false
+    render(current())
+  }
+}
+
 export function init({ catalog }: AppData): void {
   $('#pluginOptions').replaceChildren(...catalog.map(row))
   $('#pluginOptions').addEventListener('change', change)
@@ -199,7 +233,7 @@ export function init({ catalog }: AppData): void {
   })
 }
 
-export function render({ settings, catalog, amxxAvailable: available, state }: AppData): void {
+export function render({ settings, catalog, amxxAvailable: available, state, advertMaps }: AppData): void {
   const { enabled, plugins, options } = settings.amxx
   const running = isActive(state.status)
   const locked = running || saving
@@ -224,7 +258,13 @@ export function render({ settings, catalog, amxxAvailable: available, state }: A
   for (const plugin of catalog) {
     const found = cogs.get(plugin.id)
     if (!found) continue
-    const summary = settingsSummary(pluginSettings(plugin, options))
+    const parts = [
+      settingsSummary(pluginSettings(plugin, options)),
+      ...(plugin.options?.some(setting => setting.kind === 'picture')
+        ? [pictureSummary(pictureOf(options), advertMaps)]
+        : [])
+    ]
+    const summary = parts.filter(Boolean).join(', ')
     found.summary.textContent = summary
     found.cog.ariaLabel = `${plugin.name} settings: ${summary}`
   }
@@ -239,11 +279,16 @@ export function render({ settings, catalog, amxxAvailable: available, state }: A
     label.textContent = available && plugins.includes(plugin.id) ? 'On' : 'Off'
     const picks = pluginSettings(plugin, options)
     for (const entry of settings) {
-      const { setting, choices, lock } = entry
+      const { setting, choices, lock, picture } = entry
+      if (picture) {
+        picture.render(pictureOf(options), fixed || saving)
+        lock.hidden = !running
+        continue
+      }
       redraw(plugin, entry, options)
       const picked = picks.find(({ setting: other }) => other === setting)?.choice
       // A save in progress keeps showing the choice it saves.
-      if (picked && !saving) setChoice(choices, picked.id, fixed)
+      if (choices && picked && !saving) setChoice(choices, picked.id, fixed)
       lock.hidden = !running
     }
   }

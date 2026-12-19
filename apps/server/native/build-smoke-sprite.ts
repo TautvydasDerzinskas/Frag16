@@ -1,15 +1,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { PALETTE_SIZE, spriteTypes, writeSprite } from '../src/shared/sprite.ts'
 
 const SIZE = 64
 const FRAME_COUNT = 4
-const PALETTE_SIZE = 256
-const HEADER_SIZE = 42
-const FRAME_HEADER_SIZE = 20
-const FRAME_SIZE = FRAME_HEADER_SIZE + SIZE * SIZE
-const PALETTE_OFFSET = HEADER_SIZE
-const FRAME_OFFSET = PALETTE_OFFSET + PALETTE_SIZE * 3
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 
 const blobs = [
@@ -44,36 +39,19 @@ function noise(x: number, y: number): number {
 }
 
 export function createSmokeSprite(): Uint8Array {
-  const bytes = new Uint8Array(FRAME_OFFSET + FRAME_COUNT * FRAME_SIZE)
-  const view = new DataView(bytes.buffer)
-  bytes.set([...`IDSP`].map(character => character.charCodeAt(0)), 0)
-  view.setInt32(4, 2, true)
-  view.setInt32(8, 0, true)
-  view.setInt32(12, 2, true)
-  view.setFloat32(16, Math.SQRT2 * SIZE / 2, true)
-  view.setInt32(20, SIZE, true)
-  view.setInt32(24, SIZE, true)
-  view.setInt32(28, FRAME_COUNT, true)
-  view.setFloat32(32, 0, true)
-  view.setInt32(36, 0, true)
-  view.setInt16(40, PALETTE_SIZE, true)
-
+  const palette = new Uint8Array(PALETTE_SIZE * 3)
   for (let index = 0; index < PALETTE_SIZE; index++) {
     const shade = 190 + Math.round((index / 255) * 56)
-    bytes.set([shade, shade, shade], PALETTE_OFFSET + index * 3)
+    palette.set([shade, shade, shade], index * 3)
   }
+  const frames: Uint8Array[] = []
 
   for (let frame = 0; frame < FRAME_COUNT; frame++) {
-    const header = FRAME_OFFSET + frame * FRAME_SIZE
-    const pixels = header + FRAME_HEADER_SIZE
+    const pixels = new Uint8Array(SIZE * SIZE)
+    frames.push(pixels)
     const angle = frame * Math.PI / 4
     const cos = Math.cos(angle)
     const sin = Math.sin(angle)
-    view.setInt32(header, 0, true)
-    view.setInt32(header + 4, -SIZE / 2, true)
-    view.setInt32(header + 8, -SIZE / 2, true)
-    view.setInt32(header + 12, SIZE, true)
-    view.setInt32(header + 16, SIZE, true)
 
     for (let y = 0; y < SIZE; y++) {
       for (let x = 0; x < SIZE; x++) {
@@ -103,11 +81,20 @@ export function createSmokeSprite(): Uint8Array {
           radius < 0.1
             ? 255
             : Math.round(255 * clamp(Math.max(billows, opaquePockets, denseCore) * raggedEdge, 0, 1))
-        bytes[pixels + y * SIZE + x] = alpha
+        pixels[y * SIZE + x] = alpha
       }
     }
   }
-  return bytes
+  return writeSprite({
+    width: SIZE,
+    height: SIZE,
+    frames,
+    palette,
+    type: spriteTypes.parallelUpright,
+    format: 'indexalpha',
+    boundingRadius: (Math.SQRT2 * SIZE) / 2,
+    origin: { x: -SIZE / 2, y: -SIZE / 2 }
+  })
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -52,6 +52,33 @@ npm run build:amxx --prefix apps/server   # rebuild AMX Mod X after changing app
 See [apps/server/README.md](../apps/server/README.md) for plugins, game modes and packaging, and for the Docker
 image (the same server with a web page, published to GHCR by CI).
 
+#### Placing advertisements
+
+The advertisement plugin hangs its picture at the spots in `apps/server/native/adverts/spots.ini`. You place them in the
+game with a development-only editor (`frag16_advert_editor.sma`), which is never in the plugin catalog: it loads only
+when the server starts with `FRAG16_ADVERT_EDITOR=1`, and then it also turns the advertisement plugin on.
+
+1. Build AMX Mod X (`npm run build:amxx --prefix apps/server`) and start the dev server with the flag:
+   `FRAG16_ADVERT_EDITOR=1 npm run dev:server` (pick the map with `MAP=de_dust2`).
+2. Join it from the web client (http://localhost:3000/dev/play) as an admin. Give yourself the admin role from the
+   server console (`oa_grant`, or an invite code); moderators can't use the editor.
+3. Say `/ad` (or type `frag16_ad` in the console) to open the menu:
+   - **Place on the wall I look at** puts a 2:1 frame (256 x 128 units) on the wall in your sights, facing out of it.
+   - **Pick the spot I look at** chooses the frame to edit; the new one is picked at once, and pulses.
+   - **Move the picked spot** nudges it 8 units left, right, up or down, as you see it from the front.
+   - **Resize the picked spot** changes it 16 units at a time, or shapes it 2:1, 4:3 or 1:1 at its width.
+   - **Delete the spot I look at**, **Undo** (the last 12 changes) and **List the spots** (in the console).
+4. Every change is saved at once to `<engine folder>/cstrike/addons/amxmodx/data/frag16_advert_spots.ini`, a section per
+   map, so spots survive map changes and restarts. A map that has no section there is filled in from `spots.ini` when the
+   server starts; a map whose spots you all deleted stays empty.
+5. Merge the saved spots into the repo and commit `spots.ini`:
+   `npm run adverts:import -w apps/server -- .cache/dev-server/engine`. It replaces the repo's spots for every map the
+   editor saved, sorts them, prints the spots per map and lists the maps that still have none.
+
+The merge is `mergeSpots` in `apps/server/src/main/advert.ts`, which takes parsed spots, so a converter for spots from
+another source can use it unchanged. Without the flag nothing is installed and nothing is deleted: the editor stays
+ready for maps added later.
+
 ### Web client
 
 ```sh

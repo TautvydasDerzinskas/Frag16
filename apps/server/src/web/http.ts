@@ -45,6 +45,8 @@ const TYPES: Record<string, string> = {
   '.png': 'image/png'
 }
 const LIMIT = 64 * 1024
+// A call may take more: the advertisement picture's pixels (up to 256 x 128 x 4 bytes, as base64) don't fit in 64 KiB.
+const LIMITS: Readonly<Record<string, number>> = { advertPicture: 1024 * 1024 }
 // The page may not be framed by another site, and responses are what they say they are.
 const HEADERS = {
   'Content-Security-Policy': "frame-ancestors 'none'",
@@ -106,12 +108,12 @@ function redirect(res: http.ServerResponse, location: string): void {
   res.end()
 }
 
-async function body(req: http.IncomingMessage): Promise<string | undefined> {
+async function body(req: http.IncomingMessage, limit = LIMIT): Promise<string | undefined> {
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of req as AsyncIterable<Buffer>) {
     size += chunk.length
-    if (size > LIMIT) return undefined
+    if (size > limit) return undefined
     chunks.push(chunk)
   }
   return Buffer.concat(chunks).toString('utf8')
@@ -168,7 +170,7 @@ async function call(
   if (!names.includes(name)) return json(res, 404, { error: 'No such call.' })
   if (!sameOrigin(req.headers)) return json(res, 403, { error: "Calls come from this server's own page." })
   if (!req.headers['content-type']?.startsWith('application/json')) return json(res, 415, { error: 'Send JSON.' })
-  const text = await body(req)
+  const text = await body(req, LIMITS[name])
   if (text === undefined) return json(res, 413, { error: 'Too large.' })
   if (access?.aborted) return json(res, 401, { error: 'Sign in again.' })
   let arg: unknown

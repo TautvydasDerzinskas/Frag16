@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { SpawnOptions } from 'node:child_process'
 import type { Settings } from '../shared/types.ts'
+import type { AdvertStore } from './advert-store.ts'
 import { prepare, writeAmxxConfig } from './amxx.ts'
 import { prepareBots, writeBotConfig } from './bots.ts'
 import { saveSettings, validate } from './config.ts'
@@ -120,7 +121,13 @@ export function engineProcess(root: string): { file: string; env: NodeJS.Process
  * Validates settings, prepares the engine folder and returns the command that starts the server. `pack` is Frag16's
  * map pack, where this build has it.
  */
-export function plan(data: unknown, root: string, bundle: string | null = null, pack: string | null = null): Launch {
+export function plan(
+  data: unknown,
+  root: string,
+  bundle: string | null = null,
+  pack: string | null = null,
+  pictures: AdvertStore | null = null
+): Launch {
   const settings = validate(data, pack)
   const { port, map, slots, lan, listed, folder } = settings
   checkMaps(settings, pack)
@@ -133,7 +140,9 @@ export function plan(data: unknown, root: string, bundle: string | null = null, 
     bundle,
     settings.amxx,
     settings.rules,
-    runnable(mapsFor(modeOf(settings), extraMaps(pack)), pack)
+    runnable(mapsFor(modeOf(settings), extraMaps(pack)), pack),
+    undefined,
+    pictures
   )
   const bots = prepareBots(root, settings, metamod.length > 0)
   // YaPB looks for a map's graph in its own folder before its database, which an offline server can't reach.
