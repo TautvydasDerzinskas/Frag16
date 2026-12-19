@@ -115,3 +115,14 @@ test('the checked-in spots file reads, and every spot in it can be placed', () =
   const maps = parseSpots(fs.readFileSync(file, 'utf8'))
   for (const [map, spots] of maps) assert.ok(spots.length, map)
 })
+
+test('an empty section is written only when asked, so a map emptied in the editor stays empty', () => {
+  const maps = new Map([
+    ['de_dust2', [spot(1)]],
+    ['de_nuke', []]
+  ])
+  assert.equal(writeSpots(maps), '[de_dust2]\n1 0 64 0 90 0 256 128\n')
+  const kept = writeSpots(maps, '', true)
+  assert.match(kept, /\[de_nuke\]\n$/)
+  assert.deepEqual(parseSpots(kept).get('de_nuke'), [])
+})

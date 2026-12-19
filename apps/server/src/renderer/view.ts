@@ -1,6 +1,6 @@
 // Pure view logic: what each control should say and allow for a given server state.
 // Kept free of the DOM so the rules are unit tested (tests/renderer.test.ts).
-import type { Listing, Progress, ServerState, ServerStatus, Settings } from '../shared/types.ts'
+import type { AdvertPictureInfo, Listing, Progress, ServerState, ServerStatus, Settings } from '../shared/types.ts'
 import { countdown } from './format.ts'
 
 /** Running in any form: starting, online, not answering or stopping. */
@@ -74,6 +74,20 @@ export const climbCaption = (climb: readonly number[]): string =>
 /** A plugin's settings in a few words, for its row and its cog: "XP: Saved". */
 export const settingsSummary = (settings: readonly { setting: { name: string }; choice: { name: string } }[]): string =>
   settings.map(({ setting, choice }) => `${setting.name}: ${choice.name}`).join(', ')
+
+/** The most a picture file may weigh: the page decodes it, so a huge one would stall the tab. */
+export const PICTURE_MAX_BYTES = 8 * 1024 * 1024
+
+/** Why a file can't be the advertisement picture, or undefined when it can. */
+export function pictureFileProblem(file: { name: string; type: string; size: number }): string | undefined {
+  if (file.type && !file.type.startsWith('image/')) return `${file.name} is not a picture. Use a PNG, JPG, WebP or GIF.`
+  if (file.size > PICTURE_MAX_BYTES) return `${file.name} is too big. Use a picture under 8 MB.`
+  return undefined
+}
+
+/** A stored picture's facts in one line: "256×128 · 41 colours · transparent: no · 12 KB". */
+export const pictureMeta = ({ width, height, colors, transparent, bytes }: AdvertPictureInfo): string =>
+  `${width}×${height} · ${colors} ${colors === 1 ? 'colour' : 'colours'} · transparent: ${transparent ? 'yes' : 'no'} · ${Math.max(1, Math.round(bytes / 1024))} KB`
 
 export function rosterEmpty(state: ServerState): string {
   if (state.players) return 'Waiting for player details…'

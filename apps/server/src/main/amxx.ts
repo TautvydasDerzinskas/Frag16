@@ -4,7 +4,9 @@ import { defaultRules } from '../shared/game.ts'
 import { choiceCvars, chosen, pluginSettings } from '../shared/plugins.ts'
 import type { AmxxSettings, Plugin, PluginOption, PluginOptions, Rules } from '../shared/types.ts'
 import { managedAddons } from './addons.ts'
-import { advertFiles, advertId, installAdvert } from './advert.ts'
+import type { AdvertStore } from './advert-store.ts'
+import { ADVERT_PICTURE_SETTING, pictureOf, pictureValue } from '../shared/advert-picture.ts'
+import { advertEditor, advertEditorPlugin, advertFiles, advertId, installAdvert } from './advert.ts'
 import { library, metamodPlatform, moduleFile } from './libraries.ts'
 import { build } from './runtime.ts'
 import { climbs, killXp, quickXp, savedXp, startLevels, xpRates } from './war3.ts'
@@ -316,7 +318,17 @@ export const catalog: Plugin[] = [
     name: 'Advertisement',
     description:
       'Hangs the frag16.com picture on walls at spots chosen for each map, for every player to see. Turn it off to remove the pictures.',
-    modules: ['fakemeta']
+    modules: ['fakemeta'],
+    options: [
+      {
+        id: ADVERT_PICTURE_SETTING,
+        kind: 'picture',
+        name: 'Picture',
+        description: 'The picture the ads show: the frag16.com placeholder, or one you upload.',
+        default: '',
+        choices: []
+      }
+    ]
   }
 ]
 
@@ -381,7 +393,10 @@ function normalizeOptions(input: unknown): PluginOptions {
     const values = given[plugin.id]
     const chosen = typeof values === 'object' && values !== null ? (values as Record<string, unknown>) : {}
     options[plugin.id] = Object.fromEntries(
-      (plugin.options ?? []).map(setting => [setting.id, choose(setting, chosen[setting.id])])
+      (plugin.options ?? []).map(setting => [
+        setting.id,
+        setting.kind === 'picture' ? pictureValue(chosen[setting.id]) : choose(setting, chosen[setting.id])
+      ])
     )
   }
   return options
@@ -473,7 +488,7 @@ export function validateAmxx(input: unknown = { enabled: false, plugins: [] }): 
 
 // War3FT's and Zombie Plague's files are checked only when a server selects them, so a bundle built
 // without them still runs every other plugin.
-export function available(bundle: string | null, plugins: readonly string[] = []): boolean {
+export function available(bundle: string | null, plugins: readonly string[] = [], editor = advertEditor()): boolean {
   const war3 = plugins.includes('war3ft')
   const checked = catalog.filter(p => !packs.has(p.id) && (p.id !== 'war3ft' || war3))
   return (
@@ -498,7 +513,8 @@ export function available(bundle: string | null, plugins: readonly string[] = []
       'statsx.txt',
       ...gamedata,
       'regamedll.txt',
-      ...(plugins.includes(advertId) ? advertFiles : []),
+      ...(plugins.includes(advertId) || editor ? advertFiles : []),
+      ...(editor ? [advertId + '.amxx', advertEditorPlugin] : []),
       ...(war3 ? ['war3FT.txt', 'wc3.css', ...war3Configs.map(file => 'war3ft/' + file)] : []),
       'source/ultimate_sounds.txt',
       ...sounds.map(file => 'source/sounds/' + file)
@@ -560,12 +576,14 @@ export function prepare(
   bundle: string | null,
   settings: unknown,
   rules: Rules = defaultRules(),
-  maps: readonly string[] = []
+  maps: readonly string[] = [],
+  editor = advertEditor(),
+  advertPictures: AdvertStore | null = null
 ): string[] {
   const amxx = validateAmxx(settings)
   const { enabled, plugins, options } = amxx
   if (!enabled) return []
-  if (!bundle || !available(bundle))
+  if (!bundle || !available(bundle, [], editor))
     throw Error('Required AMX Mod X files are missing. Reinstall Frag16 Server or run npm run build:amxx.')
   const missing = unavailable(bundle, plugins)
   if (missing) throw Error(`${missing.name} is not in this build yet. Turn it off, or run npm run build:amxx.`)
@@ -596,7 +614,15 @@ export function prepare(
   copy(smokePlugin, 'amxmodx/plugins')
   fs.mkdirSync(path.join(root, 'cstrike', 'sprites'), { recursive: true })
   fs.copyFileSync(path.join(bundle, smokeSprite), path.join(root, 'cstrike', smokeSprite))
-  installAdvert(root, addons, bundle, plugins.includes(advertId), maps)
+  installAdvert(
+    root,
+    addons,
+    bundle,
+    plugins.includes(advertId),
+    maps,
+    editor,
+    advertPictures?.read(pictureOf(options))
+  )
   copy('csstats.amxx', 'amxmodx/data')
   copy('statsx.txt', 'amxmodx/data/lang')
   // Replace the folder, so files a newer bundle no longer ships do not linger. Offsets measured for another game
@@ -649,6 +675,8 @@ export function prepare(
   write('amxmodx/configs/modules.ini', [...new Set(modules)].join('\n'))
   writeAmxxConfig(root, rules, amxx)
   const files = plugins.filter(id => !packs.has(id)).map(id => id + '.amxx')
+  // The placement editor, for development, shows the advertisement plugin's pictures, so it brings that plugin along.
+  if (editor) files.push(...[advertId + '.amxx', advertEditorPlugin].filter(file => !files.includes(file)))
   for (const file of files) copy(file, 'amxmodx/plugins')
   // Warmup releases the first live round before map rotation sees its HLTV event.
   const core = [rulesPlugin, bloodPlugin, botsPlugin]

@@ -16,6 +16,8 @@ import type {
   ServerStatus,
   Settings
 } from '../shared/types.ts'
+import { createAdvertStore } from './advert-store.ts'
+import { pictureOf } from '../shared/advert-picture.ts'
 import * as amxx from './amxx.ts'
 import { defaults, validate } from './config.ts'
 import { type Controller, createController, type Host } from './controller.ts'
@@ -171,6 +173,10 @@ export function createFleet(options: FleetOptions) {
   /** `servers` with the list's servers when one changes; `refresh` with the whole list; `progress` of a download. */
   const events = new EventEmitter()
   const controllers = new Map<number, Controller>()
+  // One folder of advertisement pictures for every server, so each keeps the picture it uses.
+  const adverts = createAdvertStore(path.join(data, 'adverts'), () =>
+    [...controllers.values()].map(controller => pictureOf(controller.settings().amxx.options))
+  )
   const list = readList(listFile)
   let ids = list.ids
   /** The servers running now, or when the container last stopped: they start again with it. */
@@ -261,6 +267,7 @@ export function createFleet(options: FleetOptions) {
       updates,
       gameData,
       packs,
+      adverts,
       portProblem: port => portProblem(port, users(id), webPort, host.services?.port),
       changed: () => {
         if (closing) return
@@ -353,6 +360,7 @@ export function createFleet(options: FleetOptions) {
     options.detach?.(id)
     await controller.close()
     remove(serverPaths(data, id))
+    adverts.clean()
   }
 
   const handlers: Record<FleetChannel, (arg: unknown) => unknown> = {

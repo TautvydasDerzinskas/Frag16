@@ -32,6 +32,7 @@ const ENGINE = path.resolve(
 const GAME = path.resolve(process.env.GAME_DATA_DIR ?? path.join(SERVER_APP, 'server-data'))
 const PORT = Number(process.env.CHECK_PORT ?? 27190)
 const TIMEOUT = 60_000
+const editorCheck = 'check_advert_editor.amxx'
 // On Windows the engine prints to a console window of its own, not to its standard streams. Its log has every line.
 const FROM_LOG = ((process.env.CHECK_CONSOLE as ConsoleKind | undefined) ?? consoleKind) === 'xrcon'
 
@@ -77,7 +78,8 @@ async function runChecks(
   plugins: string[],
   folder: string,
   setup: (addons: string) => void = () => {},
-  options: PluginOptions = {}
+  options: PluginOptions = {},
+  only?: string
 ): Promise<Run> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-checks-'))
   try {
@@ -105,7 +107,8 @@ async function runChecks(
     const addons = path.join(root, 'cstrike', 'addons', 'amxmodx')
     const checks = fs
       .readdirSync(folder)
-      .filter(file => file.endsWith('.amxx'))
+      // The editor's check needs the editor, which only its own run installs.
+      .filter(file => file.endsWith('.amxx') && (only ? file === only : file !== editorCheck))
       .sort()
     for (const file of checks) fs.copyFileSync(path.join(folder, file), path.join(addons, 'plugins', file))
     fs.appendFileSync(path.join(addons, 'configs', 'plugins.ini'), checks.join('\n') + '\n')
@@ -222,6 +225,43 @@ test('AMX Mod X runtime checks pass in a headless server', { skip, timeout: TIME
   assertChecks(run)
   assert.match(run.log, /\[Frag16\] Map change plugin ready/)
 })
+
+test(
+  'The advertisement editor places, moves, resizes, deletes and undoes spots in a headless server',
+  { skip, timeout: TIMEOUT + 15_000 },
+  async () => {
+    // The editor is a development plugin: Frag16 Server installs it only with this variable (src/main/advert.ts).
+    const before = process.env.FRAG16_ADVERT_EDITOR
+    process.env.FRAG16_ADVERT_EDITOR = '1'
+    try {
+      const run = await runChecks(
+        [],
+        CHECKS,
+        addons => {
+          // Two spots saved under [de_dust2], the map the checks run on.
+          fs.writeFileSync(
+            path.join(addons, 'data', 'frag16_advert_spots.ini'),
+            '[de_dust2]\n100 200 300 0 90 0 256 128\n-50 20 64.5 0 180 0 128 128\n'
+          )
+          const suffix = libraryNames()?.moduleSuffix ?? '_amxx.dylib'
+          const modules = fs.readdirSync(BUNDLE).filter(file => file.endsWith(suffix))
+          for (const file of modules) fs.copyFileSync(path.join(BUNDLE, file), path.join(addons, 'modules', file))
+          fs.writeFileSync(
+            path.join(addons, 'configs', 'modules.ini'),
+            modules.map(file => file.slice(0, -suffix.length)).join('\n') + '\n'
+          )
+        },
+        {},
+        editorCheck
+      )
+      if (process.env.CHECK_LOG) fs.writeFileSync(`${process.env.CHECK_LOG}.advert-editor`, run.log)
+      assertChecks(run)
+    } finally {
+      if (before === undefined) delete process.env.FRAG16_ADVERT_EDITOR
+      else process.env.FRAG16_ADVERT_EDITOR = before
+    }
+  }
+)
 
 /** A game mode's run: its plugin errors in the log, and whether it reported ready. */
 function modeProblems(log: string, name: string, ready: string): string[] {
