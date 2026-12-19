@@ -46,7 +46,7 @@ test('hasGameData is false when either game file is missing', t => {
 test('hasGameData is false when a game file is a folder', t => {
   const dir = tempFolder(t)
   makeGameFolder(dir, gameFiles.slice(1))
-  fs.mkdirSync(path.join(dir, gameFiles[0]), { recursive: true })
+  fs.mkdirSync(path.join(dir, 'valve', 'gfx.wad'), { recursive: true })
   assert.equal(hasGameData(dir), false)
 })
 
