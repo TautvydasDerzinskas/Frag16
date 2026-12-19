@@ -31,10 +31,12 @@ import {
   type JoinStatus,
   type MapChangeStep,
   ServerFull,
+  setPicture,
 } from "@/lib/game/session";
 import { joinSetupFor, sprayPng, type LogoSource } from "@/lib/game/setup/join";
-import { keepFps, type ProfileBook } from "@/lib/game/setup/profileBook";
+import { keepFps, keepPicture, type ProfileBook } from "@/lib/game/setup/profileBook";
 import { joinPassword } from "@/lib/game/setup/profiles";
+import { DEFAULT_PICTURE, type Picture } from "@/lib/game/setup/picture";
 import type { PlaySetup } from "@/lib/game/setup/setup";
 import type { SlotCount, WaitStatus } from "@/lib/game/slotWait";
 import { contentReader, installDownloads } from "@/lib/game/engine/downloads";
@@ -157,6 +159,9 @@ export function GameScreen({
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [status, setStatus] = useState(initial);
   const [paused, setPaused] = useState(false);
+  // The picture as set now, from the profile's setup at join; the menu's Picture panel changes it live.
+  const [picture, setPictureNow] = useState<Picture>(DEFAULT_PICTURE);
+  const menuBack = useRef<(() => boolean) | null>(null);
   // How full screen ended, when it ended without our button and opened the menu: what the line under it says.
   const [left, setLeft] = useState<LeftBy | null>(null);
   const isFullscreen = useIsFullscreen();
@@ -306,6 +311,7 @@ export function GameScreen({
   // The profile's admin secret and password join with it, in place of the browser's secret.
   const onPlay = (picked: PlaySetup, picture: string | null, admin: JoinAdmin, profile: string) => {
     chosen.current = profile;
+    setPictureNow(picked.picture);
     setPlayer(picked.name);
     setFps(picked.fps);
     setRoulette(picked.roulette);
@@ -401,7 +407,7 @@ export function GameScreen({
       if (!esc || phase.kind !== "playing") return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (esc === "toggle") setPaused((p) => !p);
+      if (esc === "toggle") toggleMenu();
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
@@ -446,6 +452,17 @@ export function GameScreen({
       window.removeEventListener("keypress", holdKey, { capture: true });
     };
   }, [phase.kind]);
+
+  // Esc: in the Picture panel it goes back to the menu's tiles; otherwise it opens or closes the menu.
+  const toggleMenu = () => {
+    if (menuBack.current?.()) return;
+    setPaused((p) => !p);
+  };
+  const onPicture = (next: Picture) => {
+    setPictureNow(next);
+    if (engine.current) setPicture(engine.current, next);
+    if (setup && chosen.current !== undefined) keepPicture(setup.book, chosen.current, next);
+  };
 
   const resume = useCallback(() => {
     setPaused(false);
@@ -507,7 +524,7 @@ export function GameScreen({
           map={map}
           radar={radarOf(map, pictures)}
           paused={paused}
-          onPause={() => setPaused((p) => !p)}
+          onPause={toggleMenu}
           adminAsk={adminAsk}
           onResume={backToGame}
           fps={fps}
@@ -561,6 +578,9 @@ export function GameScreen({
           fullscreenKeys={fullscreenKeys()}
           onPick={onMenu}
           store={match?.store}
+          picture={picture}
+          onPicture={onPicture}
+          back={menuBack}
         />
       )}
       {!keptFullscreen && (phase.kind === "loading" || phase.kind === "playing" || phase.kind === "changing") && (

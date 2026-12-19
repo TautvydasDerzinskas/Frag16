@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { SPEC } from "./engine/spectator";
-import { leftBy, matchLine, menuFocus, menuItems, menuNote } from "./gameMenu";
+import { escapeIn, leftBy, matchLine, menuFocus, menuItems, menuNote, pictureFocus } from "./gameMenu";
 import { initialState } from "./match/state";
 
 describe("the Esc menu's items", () => {
-  const plain = { fullscreen: false, admin: false, invite: false, quit: false };
+  const plain = { fullscreen: false, picture: false, admin: false, invite: false, quit: false };
 
   it("always has Resume first and Leave server", () => {
     expect(menuItems(plain)).toEqual(["resume", "fullscreen", "leave"]);
@@ -19,9 +19,10 @@ describe("the Esc menu's items", () => {
   });
 
   it("adds the admin bar for admins, the invite link where the client has one, and Quit in the app, in order", () => {
-    expect(menuItems({ fullscreen: false, admin: true, invite: true, quit: true })).toEqual([
+    expect(menuItems({ fullscreen: false, picture: true, admin: true, invite: true, quit: true })).toEqual([
       "resume",
       "fullscreen",
+      "picture",
       "admin",
       "invite",
       "leave",
@@ -116,5 +117,39 @@ describe("the Esc menu's live line", () => {
   it("names Zombie Plague's sides as it does", () => {
     const zombie = { ...state, zombie: {} } as typeof state;
     expect(matchLine(zombie, now).sides.map((s) => s.name)).toEqual(["Zombies", "Humans"]);
+  });
+});
+
+describe("the Picture item", () => {
+  const plain = { fullscreen: false, picture: false, admin: false, invite: false, quit: false };
+  it("comes after full screen and before the admin bar, only when the game runs", () => {
+    expect(menuItems({ ...plain, picture: true })).toEqual(["resume", "fullscreen", "picture", "leave"]);
+    expect(menuItems({ ...plain, picture: true, admin: true })).toEqual([
+      "resume",
+      "fullscreen",
+      "picture",
+      "admin",
+      "leave",
+    ]);
+  });
+});
+
+describe("keys in the Picture panel", () => {
+  it("moves between the controls with Up, Down and Tab, round the ends", () => {
+    expect(pictureFocus("ArrowDown", false, 0, 3)).toBe(1);
+    expect(pictureFocus("ArrowDown", false, 2, 3)).toBe(0);
+    expect(pictureFocus("ArrowUp", false, 0, 3)).toBe(2);
+    expect(pictureFocus("Tab", false, 2, 3)).toBe(0);
+    expect(pictureFocus("Tab", true, 0, 3)).toBe(2);
+  });
+
+  it("leaves the horizontal arrows, Home, End and Page keys to the slider", () => {
+    for (const key of ["ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"])
+      expect(pictureFocus(key, false, 0, 3)).toBeNull();
+  });
+
+  it("has Esc go back to the tiles, and close the menu from them", () => {
+    expect(escapeIn(true)).toBe("back");
+    expect(escapeIn(false)).toBe("toggle");
   });
 });

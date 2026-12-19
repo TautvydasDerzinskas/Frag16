@@ -5,9 +5,9 @@
 // full screen ends without its own button; lib/game/gameMenu works out what it offers. While open it keeps the
 // keyboard: the arrows and Tab move through it, Enter and Space press, F2 opens the admin bar, and only key ups reach
 // the game, so a key held as it opened is let go.
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type MutableRefObject, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { copyText } from "@/lib/game/clipboard";
-import { matchLine, menuFocus, type MenuItem, menuItems, type MenuNote } from "@/lib/game/gameMenu";
+import { matchLine, menuFocus, type MenuItem, menuItems, type MenuNote, pictureFocus } from "@/lib/game/gameMenu";
 import type { MatchStore } from "@/lib/game/match/store";
 import { useMatch } from "@/lib/game/match/useMatch";
 import {
@@ -16,10 +16,13 @@ import {
   FullscreenIcon,
   LeaveIcon,
   LinkIcon,
+  PictureIcon,
   PlayIcon,
   PowerIcon,
   ShieldIcon,
 } from "../Icons";
+import { BRIGHTNESS, GAMMA, type Picture, showBrightness, showGamma, snap } from "@/lib/game/setup/picture";
+import { Slider } from "./setup/controls";
 import css from "./GameMenu.module.scss";
 
 /** What a client adds to the menu. */
@@ -49,6 +52,14 @@ type Props = {
   onPick: (item: MenuPick) => void;
   /** The match, for the live line and the admin bar; none before the game's own screens attach. */
   store?: MatchStore;
+  /** The picture as set now; the Picture item is offered with `onPicture`, which changes it in the running game. */
+  picture?: Picture;
+  onPicture?: (picture: Picture) => void;
+  /**
+   * Set to a function that goes back from the Picture panel to the tiles and returns true, or returns false when the
+   * tiles are showing: the game screen asks it first on Esc.
+   */
+  back?: MutableRefObject<(() => boolean) | null>;
 };
 
 type Copy = "idle" | "copied" | "failed";
@@ -127,16 +138,58 @@ function Note({ note, appHref }: { note: MenuNote; appHref?: string }) {
   return <p className={css.note}>{text}</p>;
 }
 
-export function GameMenu({ server, map, fullscreen, note, extras, leaveTo, fullscreenKeys, onPick, store }: Props) {
+export function GameMenu({
+  server,
+  map,
+  fullscreen,
+  note,
+  extras,
+  leaveTo,
+  fullscreenKeys,
+  onPick,
+  store,
+  picture,
+  onPicture,
+  back,
+}: Props) {
   const root = useRef<HTMLElement>(null);
   const resume = useRef<HTMLButtonElement>(null);
   const admin = useAdmin(store);
   const [copy, setCopy] = useState<Copy>("idle");
-  const items = menuItems({ fullscreen, admin, invite: !!extras.invite, quit: !!extras.quit });
+  const [panel, setPanel] = useState(false);
+  const panelOpen = useRef(panel);
+  panelOpen.current = panel;
+  const items = menuItems({
+    fullscreen,
+    picture: !!picture && !!onPicture,
+    admin,
+    invite: !!extras.invite,
+    quit: !!extras.quit,
+  });
   const pick = useRef(onPick);
   pick.current = onPick;
 
   useEffect(() => resume.current?.focus({ preventScroll: true }), []);
+
+  useEffect(() => {
+    if (!back) return;
+    back.current = () => {
+      if (!panelOpen.current) return false;
+      setPanel(false);
+      return true;
+    };
+    return () => {
+      back.current = null;
+    };
+  }, [back]);
+
+  // Opening the panel puts focus on its first slider; going back, on the Picture tile.
+  useEffect(() => {
+    const at = root.current;
+    if (!at) return;
+    if (panel) at.querySelector<HTMLElement>('input[type="range"]')?.focus({ preventScroll: true });
+    else at.querySelector<HTMLElement>("[data-picture]")?.focus({ preventScroll: true });
+  }, [panel]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -149,8 +202,11 @@ export function GameMenu({ server, map, fullscreen, note, extras, leaveTo, fulls
         if (!e.repeat) pick.current("admin");
         return;
       }
-      const all = [...(root.current?.querySelectorAll<HTMLElement>("button, a[href]") ?? [])];
-      const to = menuFocus(e.key, e.shiftKey, all.indexOf(document.activeElement as HTMLElement), all.length);
+      const all = [...(root.current?.querySelectorAll<HTMLElement>("button, a[href], input") ?? [])];
+      const at = all.indexOf(document.activeElement as HTMLElement);
+      const to = panelOpen.current
+        ? pictureFocus(e.key, e.shiftKey, at, all.length)
+        : menuFocus(e.key, e.shiftKey, at, all.length);
       if (to === null) return;
       e.preventDefault();
       all[to]?.focus();
@@ -192,6 +248,7 @@ export function GameMenu({ server, map, fullscreen, note, extras, leaveTo, fulls
         title: "Play in the window",
         keys: note === "holdToLeave" ? "Hold Esc" : fullscreenKeys,
       },
+      picture: { icon: <PictureIcon />, label: "Picture", title: "Brightness and gamma" },
       admin: { icon: <ShieldIcon />, label: "Admin menu", title: "The admin command bar", keys: "F2" },
       invite: {
         icon: copy === "copied" ? <CheckIcon /> : <LinkIcon />,
@@ -203,15 +260,62 @@ export function GameMenu({ server, map, fullscreen, note, extras, leaveTo, fulls
     };
     const { icon, label, title, keys } = tiles[item];
     const press =
-      item === "invite" ? () => void invite() : item === "quit" ? () => extras.quit?.run() : () => onPick(item);
+      item === "invite"
+        ? () => void invite()
+        : item === "quit"
+          ? () => extras.quit?.run()
+          : item === "picture"
+            ? () => setPanel(true)
+            : () => onPick(item);
     return (
-      <button key={item} type="button" className={css.tile} title={title} onClick={press}>
+      <button
+        key={item}
+        type="button"
+        className={css.tile}
+        title={title}
+        onClick={press}
+        data-picture={item === "picture" ? "" : undefined}
+      >
         {icon}
         <span>{label}</span>
         {keys && <kbd>{keys}</kbd>}
       </button>
     );
   };
+
+  if (panel && picture && onPicture)
+    return (
+      <div className={`${css.cover} ${css.clear}`}>
+        <section ref={root} className={css.panel} role="dialog" aria-modal="true" aria-label="Picture">
+          <h2>Picture</h2>
+          <div className={css.row}>
+            <span>Brightness</span>
+            <Slider
+              label="Brightness"
+              {...BRIGHTNESS}
+              value={picture.brightness}
+              onChange={(v) => onPicture({ ...picture, brightness: snap(BRIGHTNESS, v) })}
+              show={showBrightness}
+            />
+          </div>
+          <div className={css.row}>
+            <span>Gamma</span>
+            <Slider
+              label="Gamma"
+              {...GAMMA}
+              value={picture.gamma}
+              onChange={(v) => onPicture({ ...picture, gamma: snap(GAMMA, v) })}
+              show={showGamma}
+            />
+          </div>
+          <small>Saved for your next game. Some of the change may only show fully on the next map.</small>
+          <button type="button" className={css.tile} onClick={() => setPanel(false)}>
+            <span>Back</span>
+            <kbd>Esc</kbd>
+          </button>
+        </section>
+      </div>
+    );
 
   return (
     <div className={css.cover}>

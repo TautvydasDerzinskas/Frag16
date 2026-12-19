@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { CUSTOM_START, PROFILES } from "./graphics";
-import { defaultSetup, nameProblem, readSetup, setupCommands, withProfile, withSetting, writeSetup } from "./setup";
+import {
+  defaultSetup,
+  nameProblem,
+  readSetup,
+  setupCommands,
+  withPicture,
+  withProfile,
+  withSetting,
+  writeSetup,
+} from "./setup";
 
 /** A browser storage held in memory. */
 function memory(): Storage {
@@ -168,5 +177,15 @@ describe("the play setup", () => {
     expect(commands).not.toContain("cl_showfps 1");
     expect(commands.at(-1)).toBe("cl_logoext png");
     expect(setupCommands(setup, false)).not.toContain("cl_logoext png");
+  });
+});
+
+describe("withPicture", () => {
+  it("changes the picture and keeps the preset and every other setting", () => {
+    const base = withProfile(defaultSetup("Viper"), "best");
+    const next = withPicture(base, { brightness: 0.6, gamma: 2.2, frameRate: "screen" });
+    expect(next.picture).toEqual({ brightness: 0.6, gamma: 2.2, frameRate: "screen" });
+    expect(next.profile).toBe("best");
+    expect({ ...next, picture: base.picture }).toEqual(base);
   });
 });

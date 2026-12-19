@@ -664,3 +664,21 @@ it("takes only game data from the direct host and boots the site's engine", asyn
   fake.answers = () => IN;
   expect(await joinServer({ ...options(), builds: { engine: modules, base: "build/", files: [] } })).toBe(engine);
 });
+
+describe("changing the picture in a running game", () => {
+  it("sends the latest brightness and gamma once per frame", async () => {
+    const { setPicture } = await import("./session");
+    const sent: string[] = [];
+    const engine = { Cmd_ExecuteString: (c: string) => sent.push(c) } as unknown as Parameters<typeof setPicture>[0];
+    const frames: (() => void)[] = [];
+    const frame = (run: () => void) => void frames.push(run);
+    setPicture(engine, { brightness: 0.5, gamma: 2 }, frame);
+    setPicture(engine, { brightness: 0.7, gamma: 2.5 }, frame);
+    expect(frames).toHaveLength(1);
+    expect(sent).toEqual([]);
+    frames[0]!();
+    expect(sent).toEqual(["brightness 0.7", "gamma 2.5"]);
+    setPicture(engine, { brightness: 1, gamma: 3 }, frame);
+    expect(frames).toHaveLength(2);
+  });
+});
