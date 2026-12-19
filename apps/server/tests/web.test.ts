@@ -481,3 +481,20 @@ test('the lock covers both pages, calls and live streams, including connections 
   assert.match(await stream.text(), /event: access/)
   assert.equal((await post(base + '/api/servers', undefined, headers)).status, 401)
 })
+
+test('a call takes 64 KiB, and the advertisement picture 1 MiB', async () => {
+  let got = 0
+  const { base, close } = await serve({
+    advertPicture: arg => (got = String((arg as { data: string }).data).length),
+    command: () => undefined
+  })
+  try {
+    const picture = await post(base + '/servers/1/api/advertPicture', { data: 'x'.repeat(256 * 1024) })
+    assert.equal(picture.status, 200)
+    assert.equal(got, 256 * 1024)
+    assert.equal((await post(base + '/servers/1/api/advertPicture', { data: 'x'.repeat(2 * 1024 * 1024) })).status, 413)
+    assert.equal((await post(base + '/servers/1/api/command', { data: 'x'.repeat(256 * 1024) })).status, 413)
+  } finally {
+    close()
+  }
+})

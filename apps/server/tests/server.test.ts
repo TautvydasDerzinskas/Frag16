@@ -349,7 +349,8 @@ const defaultOptions = {
   war3ft: { xp: 'quick', rate: 'normal', start: '0' },
   frag16_csdm: { mode: 'ffa' },
   frag16_gungame: { mode: 'ffa', kills: '2' },
-  ping_kicker: { limit: '200' }
+  ping_kicker: { limit: '200' },
+  frag16_advert: { picture: '' }
 }
 
 test('new and existing profiles enforce required plugins and only known plugin IDs are accepted', () => {
