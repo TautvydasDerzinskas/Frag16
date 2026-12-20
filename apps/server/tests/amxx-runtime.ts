@@ -318,6 +318,26 @@ test(
   }
 )
 
+// The warmup plugin, start to match, in Classic and beside War3FT; stopped from the console; and switched off in
+// amxx.cfg. Each in a server of its own with the round at its shortest, a quarter minute.
+for (const [name, plugins, folder, setup] of [
+  ['runs a Classic warmup and then the match', [], 'warmup', undefined],
+  ['ends a Classic warmup at once when it is switched off', [], 'warmup_stop', undefined],
+  [
+    'starts no warmup when it is switched off from the start',
+    [],
+    'warmup_off',
+    (addons: string) => fs.appendFileSync(path.join(addons, 'configs', 'amxx.cfg'), 'frag16_warmup 0\n')
+  ],
+  ['runs a warmup beside War3FT and then restarts the round once', ['war3ft'], 'war3ft_warmup', undefined]
+] as const) {
+  test(`The warmup plugin ${name} in a headless server`, { skip, timeout: TIMEOUT + 15_000 }, async () => {
+    const run = await runChecks([...plugins], path.join(CHECKS, folder), setup)
+    if (process.env.CHECK_LOG) fs.writeFileSync(`${process.env.CHECK_LOG}.${folder}`, run.log)
+    assertChecks(run)
+  })
+}
+
 /** One of a Pawn source's number arrays, `new name[11] = {0,150,…}`, as numbers. */
 export function pawnArray(source: string, name: string): number[] {
   const found = new RegExp(String.raw`\b${name}\[\d*\]\s*=\s*\{([^}]*)\}`).exec(source)

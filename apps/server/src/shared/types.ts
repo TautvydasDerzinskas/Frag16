@@ -19,6 +19,8 @@ export type Rules = {
   shield: boolean
   /** The round timer counts down the planted bomb, which the game hides once it is planted. Needs AMX Mod X. */
   bombTimer: boolean
+  /** The first round on a map is a warmup that ends in a fresh start. Classic and War3FT, with AMX Mod X. */
+  warmup: boolean
   /** Moves players to even out the teams, which may differ by two at most. */
   teamBalance: boolean
   /** Both teams, and the dead, hear everyone. */

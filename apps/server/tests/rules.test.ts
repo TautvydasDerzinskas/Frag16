@@ -189,6 +189,28 @@ test('the shield rule reaches a running server only through AMX Mod X', () => {
   assert.throws(() => validateRules({ shield: 'yes' }), /rules/)
 })
 
+test('warmup is on by default and its switch reaches a running server only through AMX Mod X', () => {
+  assert.equal(defaultRules().warmup, true)
+  // Profiles saved before the rule existed get the warmup too.
+  assert.equal(validateRules({ friendlyFire: true }).warmup, true)
+  assert.equal(validateRules({ warmup: false }).warmup, false)
+  assert.throws(() => validateRules({ warmup: 'off' }), /rules/)
+  assert.throws(() => validateRules({ warmup: 0 }), /rules/)
+  assert.equal(ruleApplies.warmup, 'next map')
+  const sent: string[] = []
+  const child = { stdin: { write: (text: string) => sent.push(text) } } as unknown as ChildProcessWithoutNullStreams
+  for (const enabled of [true, false]) {
+    const server = new Server(() => {
+      throw Error('not started here')
+    })
+    const settings: Settings = { ...defaults(), amxx: { enabled, plugins: [], options: {} } }
+    server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child) }
+    sent.length = 0
+    server.configure({ ...settings, rules: { ...settings.rules, warmup: false } })
+    assert.deepEqual(sent, enabled ? ['frag16_warmup 0\n'] : [])
+  }
+})
+
 test('the bomb countdown is on by default and reaches a running server only through AMX Mod X', () => {
   assert.equal(defaultRules().bombTimer, true)
   // Profiles saved before the rule existed get the countdown too.

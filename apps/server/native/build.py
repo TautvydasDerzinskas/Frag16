@@ -266,6 +266,11 @@ def main():
             'csdm': [HERE / 'plugins'],
             'gungame': [HERE / 'plugins'],
             'war3ft': [],
+            # Warmup's checks, each in a server of its own.
+            'warmup': [],
+            'warmup_stop': [],
+            'warmup_off': [],
+            'war3ft_warmup': [],
         }
         for mode, includes in modes.items():
             os.mkdir(mode)
