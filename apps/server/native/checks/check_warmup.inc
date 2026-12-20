@@ -19,7 +19,8 @@ stock warmup_init()
 {
 	check_bots_init()
 	register_event("HLTV", "warmup_round", "a", "1=0", "2=0")
-	register_event("TextMsg", "warmup_restart", "a", "2&#Game_will_restart_in")
+	// Exactly: each restart also prints #Game_will_restart_in_console, which "contains" would count again.
+	register_event("TextMsg", "warmup_restart", "a", "2=#Game_will_restart_in")
 	register_event("TextMsg", "warmup_commence", "a", "2&#Game_C")
 	// What the host set, before the warmup plugin changes it.
 	get_cvar_string("mp_round_infinite", g_Infinite, charsmax(g_Infinite))
