@@ -112,6 +112,7 @@ export type AdminAction =
   | "vote"
   | "map"
   | "restart"
+  | "newgame"
   | "bots"
   | "grant"
   | "revoke";
@@ -124,6 +125,7 @@ const NEEDS: Record<AdminAction, Role> = {
   vote: "moderator",
   map: "admin",
   restart: "admin",
+  newgame: "admin",
   bots: "admin",
   grant: "admin",
   revoke: "owner",
@@ -178,6 +180,7 @@ export const adminCommand = {
   /** The vote tops itself up with the maps played least lately. */
   vote: (maps: readonly string[]) => ["oa_vote", ...maps].join(" "),
   restart: () => "oa_restart",
+  newGame: () => "oa_newgame",
   bots: (what: "add" | "remove" | "kick") => `oa_bots ${what}`,
   /** Joins the admins with an invite code; the code is kept to its letters, digits and dashes. */
   redeem: (code: string) => `admin ${code.replace(/[^A-Za-z0-9-]/g, "")}`,

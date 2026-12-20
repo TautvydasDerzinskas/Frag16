@@ -73,6 +73,7 @@ describe("admins: the plugin's numbers and commands", () => {
       adminCommand.map("de_dust"),
       adminCommand.vote([]),
       adminCommand.restart(),
+      adminCommand.newGame(),
       adminCommand.bots("add"),
       adminCommand.redeem("7K2-QX9"),
     ];
@@ -88,7 +89,7 @@ describe("admins: the plugin's numbers and commands", () => {
         needs.set(action as AdminAction, role!.toLowerCase() as Role);
     }
     needs.delete("list" as AdminAction);
-    expect(needs.size).toBe(11);
+    expect(needs.size).toBe(12);
     for (const [action, role] of needs) {
       const least = ROLES.find((r) => may(r, action, action === "revoke" ? "moderator" : "none"));
       expect(least, action).toBe(role);

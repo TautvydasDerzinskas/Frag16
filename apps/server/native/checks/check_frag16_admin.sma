@@ -9,7 +9,7 @@
 new g_Code[65], g_Password[65], g_InviteId[16]
 
 new const COMMANDS[][] = { "oa_list", "oa_kick", "oa_ban", "oa_slap", "oa_slay", "oa_team", "oa_map", "oa_vote",
-	"oa_restart", "oa_bots", "oa_grant", "oa_revoke", "admin" }
+	"oa_restart", "oa_newgame", "oa_bots", "oa_grant", "oa_revoke", "admin" }
 
 public plugin_init()
 {
@@ -50,12 +50,12 @@ public plugin_cfg()
 	new listed[16]
 	for (new i = 0; i < sizeof(COMMANDS); i++)
 		listed[i] = has_command(COMMANDS[i]) ? 'y' : 'n'
-	check_string("admin commands are listed", listed, "yyyyyyyyyyyyy")
+	check_string("admin commands are listed", listed, "yyyyyyyyyyyyyy")
 
 	new needs[16]
-	for (new action = OA_SLAP; action <= OA_LIST; action++)
+	for (new action = OA_SLAP; action <= OA_NEWGAME; action++)
 		needs[action] = '0' + oa_needs(action)
-	check_string("each action needs its role", needs, "111111222231")
+	check_string("each action needs its role", needs, "1111112222312")
 
 	// A moderator kicks a player but not a moderator; an admin no admin, the owner no admin either. The owner takes an
 	// admin's role away but not an owner's, an admin no one's. No role, no kick. The console does anything. A
@@ -72,7 +72,9 @@ public plugin_cfg()
 	yes_no(may, 8, oa_may(OA_NONE, OA_KICK, OA_OWNER, true))
 	yes_no(may, 9, oa_may(OA_MODERATOR, OA_MAP))
 	yes_no(may, 10, oa_may(OA_ADMIN, OA_MAP))
-	check_string("no one acts on an admin", may, "yNNNyNNNyNy")
+	yes_no(may, 11, oa_may(OA_MODERATOR, OA_NEWGAME))
+	yes_no(may, 12, oa_may(OA_ADMIN, OA_NEWGAME))
+	check_string("no one acts on an admin", may, "yNNNyNNNyNyNy")
 
 	// The owner gives admin and moderator, not owner; an admin gives moderator only; a moderator nothing. Only the
 	// console makes owners, and no one gives "no role".

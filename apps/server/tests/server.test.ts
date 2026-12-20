@@ -326,6 +326,42 @@ test('rotation sends one schedule, cancels it on edits and uses timed warnings f
   assert.deepEqual(waiting, [`frag16_rotation de_inferno ${Math.ceil(due / 1000)} 0`])
 })
 
+test('a new game restarts the map clock and the rotation deadline', async t => {
+  const settings = defaults()
+  settings.rotate = true
+  settings.amxx.enabled = true
+  const first = settings.pool[0]
+  assert.ok(first)
+  first.minutes = 30
+  const old = Date.now() - 3_600_000
+  const sent: string[] = []
+  const run: Run = {
+    settings,
+    readyPlugins: new Set(['frag16_mapchange']),
+    child: {} as NonNullable<Run['child']>,
+    map: 'de_dust2',
+    mapSince: old,
+    rotation: 'frag16_rotation de_inferno 1 0',
+    link: { send: command => sent.push(command), close: () => {} }
+  }
+  const server = new Server(() => ({ file: '', args: [], options: { cwd: os.tmpdir(), env: process.env } }))
+  server.run = run
+  t.after(() => server.configure({ ...settings, rotate: false }))
+
+  server.heard(run, '[Frag16] Something else')
+  assert.equal(run.mapSince, old)
+  assert.equal(run.rotation, 'frag16_rotation de_inferno 1 0')
+
+  const before = Date.now()
+  server.heard(run, '[12:00:00] [Frag16] New game')
+  assert.ok(run.mapSince !== undefined && run.mapSince >= before)
+  assert.equal(run.rotation, undefined)
+
+  // The rest of the console's output still counts.
+  server.heard(run, '-------- Mapchange to de_nuke --------')
+  assert.equal(run.readyPlugins.size, 0)
+})
+
 test('server rejects arbitrary commands and duplicate starts, and cleans up on stop', async t => {
   const server = new Server(() => ({
     file: process.execPath,

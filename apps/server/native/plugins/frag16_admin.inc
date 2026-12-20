@@ -30,7 +30,7 @@ stock oa_badge_bit(id, role)
 
 // What an admin can do. Each needs a role (oa_needs).
 enum {
-	OA_SLAP, OA_SLAY, OA_TEAM, OA_KICK, OA_BAN, OA_VOTE, OA_MAP, OA_RESTART, OA_BOTS, OA_GRANT, OA_REVOKE, OA_LIST
+	OA_SLAP, OA_SLAY, OA_TEAM, OA_KICK, OA_BAN, OA_VOTE, OA_MAP, OA_RESTART, OA_BOTS, OA_GRANT, OA_REVOKE, OA_LIST, OA_NEWGAME
 }
 
 stock const OA_ROLE_NAMES[][] = { "", "moderator", "admin", "owner" }
@@ -52,7 +52,7 @@ stock oa_needs(action)
 {
 	switch (action) {
 		case OA_SLAP, OA_SLAY, OA_TEAM, OA_KICK, OA_BAN, OA_VOTE, OA_LIST: return OA_MODERATOR
-		case OA_MAP, OA_RESTART, OA_BOTS, OA_GRANT: return OA_ADMIN
+		case OA_MAP, OA_RESTART, OA_NEWGAME, OA_BOTS, OA_GRANT: return OA_ADMIN
 		case OA_REVOKE: return OA_OWNER
 	}
 	return OA_OWNER + 1

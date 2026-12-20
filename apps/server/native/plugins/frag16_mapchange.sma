@@ -42,6 +42,18 @@ public configure()
 	g_Continuous = str_to_num(continuous) != 0
 }
 
+// The admin's "restart the map": the map clock starts over, so the notice and the pending change go until the host sends
+// the new deadline (frag16_admin.sma tells it with "[Frag16] New game").
+public frag16_new_game()
+{
+	if (g_Notice == ROT_CHANGE)
+		return
+	if (g_Notice != ROT_WAIT)
+		client_print(0, print_console, "[frag16-map] clear")
+	g_Notice = ROT_WAIT
+	g_Next[0] = 0
+}
+
 // HLTV arrives at the start of freeze time, Round_Start at its end.
 public new_round()
 {
