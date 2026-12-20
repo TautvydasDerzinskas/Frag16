@@ -126,3 +126,9 @@ export function firstFocus(menu: RaceMenu): number {
 /** The strip's open race after an arrow key, wrapping at either end. */
 export const moveFocus = (menu: RaceMenu, focus: number, by: -1 | 1): number =>
   (focus + by + menu.races.length) % menu.races.length;
+
+/** The buy screen as it stands once a race menu shows: closed, so the race picker has the keyboard. */
+export const buyUnderRaceMenu = <B extends { open: boolean; first: number | null }>(
+  buy: B,
+  raceMenu: RaceMenu | undefined,
+): B | { open: false; first: null } => (raceMenu && buy.open ? { open: false, first: null } : buy);

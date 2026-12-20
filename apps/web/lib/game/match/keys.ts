@@ -15,6 +15,7 @@
 //   On War3FT servers (design/war3-shop-races.html): - and = open its shops 1 and 2, as 9 and 0 do in the buy screen;
 //   H is the race key (Shadow Hunter's Serpent Ward, Undead's levitation); middle click is the ultimate (routeMouse).
 //   In its race menu, ← → (or ↑ ↓) open another race in the film strip and Enter picks it
+//   In its race menu, B does nothing: the game's buy menu would take the race menu's place and leave no race picked
 import type { Role } from "./admin";
 import { AMMO_KEYS, AMMO_SHORTCUTS, type BuyRules, type BuyTeam, findGroup, findItem } from "./buy";
 import type { ChatAudience } from "./chatBox";
@@ -142,6 +143,8 @@ export function routeKey(code: string, down: boolean, ctx: KeyContext, shift = f
   if (code === "F2" && ctx.admin !== null) return down ? openBar : { take: true };
   const screen = ctx.csdm?.screen ?? null;
   const war3 = war3Command(code, ctx);
+  // War3FT's race menu is open: B would replace it with the buy menu (server and client), leaving the player raceless.
+  if (code === "KeyB" && ctx.menu?.kind === "text" && ctx.raceKey != null) return { take: true };
   if (!down)
     return {
       take: war3 !== null || (digitOf(code) !== null && (ctx.buy.open || ctx.menu !== null || screen !== null)),

@@ -30,7 +30,7 @@ import { holdScoreButton } from "@/lib/game/match/scoreButton";
 import { closeMenu, playing } from "@/lib/game/match/state";
 import { useCamera } from "@/lib/game/match/useCamera";
 import { useMatch } from "@/lib/game/match/useMatch";
-import { firstFocus, moveFocus, war3RaceMenu } from "@/lib/game/match/war3Races";
+import { buyUnderRaceMenu, firstFocus, moveFocus, war3RaceMenu } from "@/lib/game/match/war3Races";
 import { SHOP_COMMANDS, SHOP_KEYS, shopFor, shopPageOf, war3ShopMenu } from "@/lib/game/match/war3Shop";
 import { zombieShop } from "@/lib/game/match/zombieShop";
 import { AdminBar } from "./AdminBar";
@@ -377,6 +377,11 @@ export function GameOverlay({
   useEffect(() => {
     if (war3Menu) setBuy((b) => (b.open ? { open: true, first: SHOP_KEYS[war3Menu.page] } : b));
   }, [war3Menu]);
+
+  // The race menu, come while the buy screen is open, closes it: the picker has the keyboard.
+  useEffect(() => {
+    if (raceMenu) setBuy((b) => buyUnderRaceMenu(b, raceMenu));
+  }, [raceMenu]);
 
   // The Esc menu drops the line being typed; the menu has the keyboard.
   useEffect(() => {
