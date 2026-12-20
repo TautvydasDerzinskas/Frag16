@@ -6,12 +6,12 @@ import subprocess
 import urllib.request
 import zipfile
 
-# The AMXX.pl mirror of the 5.0.8 release. It has no publisher signature, so each archive is pinned by its hash.
+# The 5.0.8 release as the AMXX.pl mirror published it, which now asks for a login to download it. Frag16's
+# frag16-other-assets repository holds the same archives. They have no publisher signature, so each is pinned by its hash.
+RELEASE = 'https://github.com/TautvydasDerzinskas/frag16-other-assets/releases/download/zombie-plague-5.0.8/'
 ARCHIVES = {
-    'zp508.zip': ('https://amxx.pl/index.php?app=core&module=attach&section=attach&attach_id=41286',
-                  '2483b6eb9ac73c3a4e6a7cca6aa02c4530d5091d4a0ca269ffb1516b75fee842'),
-    'zp_resources.zip': ('https://amxx.pl/index.php?app=core&module=attach&section=attach&attach_id=41285',
-                         '0a57efaf9159eacca03da3cef17e0cf41dcbceeaf0200cfcf44495f284cd29cf'),
+    'zp508.zip': (RELEASE + 'zp508.zip', '2483b6eb9ac73c3a4e6a7cca6aa02c4530d5091d4a0ca269ffb1516b75fee842'),
+    'zp_resources.zip': (RELEASE + 'zp_resources.zip', '0a57efaf9159eacca03da3cef17e0cf41dcbceeaf0200cfcf44495f284cd29cf'),
 }
 # The release's text files have Windows line endings. They are stored with LF so the patch applies.
 TEXT = {'.sma', '.inc', '.ini', '.cfg', '.txt'}
