@@ -61,7 +61,11 @@ function ruleLock(rule: keyof Rules, { data }: View): string | undefined {
     gamedataMismatch: data.gamedataMismatch,
     plugins: data.settings.amxx.plugins
   }
-  return rule === 'shield' ? shieldBlocked(amxx) : rule === 'bombTimer' ? amxxBlocked(amxx) : modeLock(rule, amxx)
+  if (rule === 'shield') return shieldBlocked(amxx)
+  if (rule === 'bombTimer') return amxxBlocked(amxx)
+  // The warmup is a plugin's too, and the modes that own their rounds have none.
+  if (rule === 'warmup') return amxxBlocked(amxx) ?? modeLock(rule, amxx)
+  return modeLock(rule, amxx)
 }
 
 function ruleSwitch(change: (patch: Change) => void, rule: Switches<Rules>, label: string, hint?: string): void {
@@ -167,6 +171,7 @@ export function init(change: (patch: Change) => void): void {
   ruleSwitch(change, 'friendlyFire', 'Friendly fire')
   ruleSwitch(change, 'shield', 'Tactical shield', 'Counter-terrorists may buy it.')
   ruleSwitch(change, 'bombTimer', 'Bomb countdown', 'The round timer counts down the planted bomb.')
+  ruleSwitch(change, 'warmup', 'Warmup', 'The first round on a map counts down as a warmup, then the match restarts.')
   ruleSwitch(change, 'teamBalance', 'Team balance', 'Teams differ by two players at most.')
   ruleSwitch(change, 'allTalk', 'All talk', 'Both teams and the dead hear everyone.')
   ruleSwitch(change, 'flashlight', 'Flashlight')

@@ -414,9 +414,10 @@ export const required = catalog.filter(plugin => plugin.required).map(plugin => 
 export const rulesPlugin = 'frag16_rules.amxx'
 /** Frag16 Server's plugin that warns about the final round and waits for it to end before the map changes. */
 export const mapChangePlugin = 'frag16_mapchange.amxx'
-// Classic only. Other modes own their round rules, respawns or progression.
+// The first round on a map, for Classic and War3FT. Other modes own their round rules, respawns or progression.
 export const warmupPlugin = 'frag16_warmup.amxx'
 const classic = (plugins: readonly string[]) => !plugins.some(id => modes.includes(id))
+const warmup = (plugins: readonly string[]) => classic(plugins) || plugins.includes('war3ft')
 // Frag16 Server's own plugin that sends blood only to the players who want it (native/plugins/frag16_blood.sma), so a
 // player who turns blood off draws none. Every AMX Mod X server runs it too, outside the catalog, with Fakemeta.
 export const bloodPlugin = 'frag16_blood.amxx'
@@ -498,7 +499,7 @@ export function available(bundle: string | null, plugins: readonly string[] = []
       library('amxmodx'),
       rulesPlugin,
       mapChangePlugin,
-      ...(classic(plugins) ? [warmupPlugin] : []),
+      ...(warmup(plugins) ? [warmupPlugin] : []),
       bloodPlugin,
       botsPlugin,
       smokePlugin,
@@ -554,12 +555,20 @@ export function gamedataMismatch(root: string, bundle: string | null): boolean {
 }
 
 /** The variables Frag16 Server's rules plugin reads, one "name value" line each, for amxx.cfg or the live console. */
-export function pluginCvars(rules: Pick<Rules, 'shield' | 'bombTimer'>): string[] {
-  return ['frag16_shield ' + (rules.shield ? '1' : '0'), 'frag16_bombtimer ' + (rules.bombTimer ? '1' : '0')]
+export function pluginCvars(rules: Pick<Rules, 'shield' | 'bombTimer' | 'warmup'>): string[] {
+  return [
+    'frag16_shield ' + (rules.shield ? '1' : '0'),
+    'frag16_bombtimer ' + (rules.bombTimer ? '1' : '0'),
+    'frag16_warmup ' + (rules.warmup ? '1' : '0')
+  ]
 }
 
 /** amxx.cfg, which AMX Mod X runs on every map once its plugins have registered their variables. */
-export function writeAmxxConfig(root: string, rules: Pick<Rules, 'shield' | 'bombTimer'>, amxx: AmxxSettings): void {
+export function writeAmxxConfig(
+  root: string,
+  rules: Pick<Rules, 'shield' | 'bombTimer' | 'warmup'>,
+  amxx: AmxxSettings
+): void {
   // Identify players by name on servers without Steam IDs.
   fs.writeFileSync(
     path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'),
@@ -607,7 +616,7 @@ export function prepare(
   copy(library('amxmodx'), 'amxmodx/dlls')
   for (const name of coreModules) copy(moduleFile(name), 'amxmodx/modules')
   copy(rulesPlugin, 'amxmodx/plugins')
-  if (classic(plugins)) copy(warmupPlugin, 'amxmodx/plugins')
+  if (warmup(plugins)) copy(warmupPlugin, 'amxmodx/plugins')
   copy(mapChangePlugin, 'amxmodx/plugins')
   copy(bloodPlugin, 'amxmodx/plugins')
   copy(botsPlugin, 'amxmodx/plugins')
@@ -680,7 +689,7 @@ export function prepare(
   for (const file of files) copy(file, 'amxmodx/plugins')
   // Warmup releases the first live round before map rotation sees its HLTV event.
   const core = [rulesPlugin, bloodPlugin, botsPlugin]
-  if (classic(plugins)) core.push(warmupPlugin)
+  if (warmup(plugins)) core.push(warmupPlugin)
   write('amxmodx/configs/plugins.ini', [...core, mapChangePlugin, smokePlugin, ...files].join('\n'))
   write(
     'amxmodx/data/' + mapList,

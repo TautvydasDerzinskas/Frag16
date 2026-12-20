@@ -623,6 +623,7 @@ test("every AMX Mod X server runs Frag16 Server's rules plugin, which reads the 
   prepare(root, bundle, none)
   assert.ok(config().includes('frag16_shield 0'), 'the shield is off by default')
   assert.ok(config().includes('frag16_bombtimer 1'), 'the bomb countdown is on by default')
+  assert.ok(config().includes('frag16_warmup 1'), 'the warmup is on by default')
   assert.ok(config().includes('csstats_rank 0'))
   assert.ok(fs.existsSync(path.join(amx, 'plugins', rulesPlugin)))
   assert.ok(fs.existsSync(path.join(amx, 'modules', moduleFile('cstrike'))))
@@ -631,6 +632,8 @@ test("every AMX Mod X server runs Frag16 Server's rules plugin, which reads the 
   // A save while the server runs rewrites it, so the next map keeps the new rule.
   refreshConfig(root, { ...defaults(), amxx: none, rules: { ...defaultRules(), shield: false } })
   assert.ok(config().includes('frag16_shield 0'))
+  refreshConfig(root, { ...defaults(), amxx: none, rules: { ...defaultRules(), warmup: false } })
+  assert.ok(config().includes('frag16_warmup 0'))
   fs.unlinkSync(path.join(bundle, rulesPlugin))
   assert.throws(() => prepare(root, bundle, none), /missing/)
 })
@@ -679,6 +682,26 @@ test('gamedata is installed only for the game library it was measured for', t =>
   assert.throws(() => prepare(root, bundle, settings), /missing/)
 })
 
+// War3FT's own run is in its test below.
+test('the warmup plugin runs in Classic, not in the modes that own their rounds', t => {
+  const bundle = fakeBundle(t)
+  for (const name of ['fun', 'fakemeta', 'hamsandwich']) fs.writeFileSync(path.join(bundle, moduleFile(name)), 'test')
+  for (const [plugins, runs] of [
+    [[], true],
+    [['zombie_plague'], false],
+    [['frag16_csdm'], false],
+    [['frag16_gungame'], false]
+  ] as const) {
+    const root = temp(t)
+    fakeGame(root)
+    prepare(root, bundle, validateAmxx({ enabled: true, plugins: [...plugins] }))
+    const amx = path.join(root, 'cstrike/addons/amxmodx')
+    const list = fs.readFileSync(path.join(amx, 'configs/plugins.ini'), 'utf8').split('\n')
+    assert.equal(list.includes(warmupPlugin), runs, plugins.join() || 'classic')
+    assert.equal(fs.existsSync(path.join(amx, 'plugins', warmupPlugin)), runs, plugins.join() || 'classic')
+  }
+})
+
 test('War3FT is an optional game mode that installs its modules and excludes Zombie Plague', t => {
   const bundle = fakeBundle(t)
   fs.unlinkSync(path.join(bundle, 'war3ft.amxx'))
@@ -717,8 +740,13 @@ test('War3FT is an optional game mode that installs its modules and excludes Zom
   assert.equal(read('configs/modules.ini'), 'csx\ncstrike\nfakemeta\nhamsandwich\nengine\nfun')
   assert.equal(
     read('configs/plugins.ini'),
-    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_mapchange.amxx\nfrag16_smoke.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwar3ft.amxx'
+    'frag16_rules.amxx\nfrag16_blood.amxx\nfrag16_bots.amxx\nfrag16_warmup.amxx\nfrag16_mapchange.amxx\nfrag16_smoke.amxx\nultimate_sounds.amxx\nstatsx.amxx\nvotekick.amxx\nnadedrop.amxx\nfrag16_admin.amxx\nwar3ft.amxx'
   )
+  // War3FT resets its levels when the warmup restarts the round, so the plugin runs and is required beside it.
+  assert.ok(fs.existsSync(path.join(amx, 'plugins', warmupPlugin)))
+  fs.renameSync(path.join(bundle, warmupPlugin), path.join(bundle, 'warmup.off'))
+  assert.equal(available(bundle, ['war3ft']), false)
+  fs.renameSync(path.join(bundle, 'warmup.off'), path.join(bundle, warmupPlugin))
   for (const file of [
     'modules/' + moduleFile('engine'),
     'modules/' + moduleFile('fun'),
@@ -957,7 +985,7 @@ test("CSDM's and GunGame's settings go to amxx.cfg, for the mode that's on", t =
   const root = temp(t)
   fakeGame(root)
   const config = () =>
-    fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'), 'utf8').split('\n').slice(3, -1)
+    fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'), 'utf8').split('\n').slice(4, -1)
   prepare(root, bundle, validateAmxx({ enabled: true, plugins: ['frag16_csdm'] }))
   assert.deepEqual(config(), ['mp_freeforall 1'])
   prepare(
