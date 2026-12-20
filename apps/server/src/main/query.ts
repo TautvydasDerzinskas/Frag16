@@ -82,7 +82,12 @@ function exchange<T>(
       const info = parse(packet)
       if (info) finish(info)
     })
-    socket.connect(port, '127.0.0.1', () => socket.send(Buffer.concat([prefix, initial])))
+    try {
+      socket.connect(port, '127.0.0.1', () => socket.send(Buffer.concat([prefix, initial])))
+    } catch {
+      // An unusable port (such as 0) has nothing to answer.
+      finish()
+    }
   })
 }
 

@@ -6,6 +6,7 @@ const switches = [
   'friendlyFire',
   'shield',
   'bombTimer',
+  'warmup',
   'teamBalance',
   'allTalk',
   'flashlight',
@@ -56,7 +57,7 @@ const flag = (on: boolean): string => (on ? '1' : '0')
 
 /**
  * The game's console variables that set these rules, one "name value" line each, for server.cfg or the live console.
- * The shield and the bomb countdown are Frag16 Server's AMX Mod X plugin's (amxx.pluginCvars).
+ * The shield, the bomb countdown and the warmup are Frag16 Server's AMX Mod X plugin's (amxx.pluginCvars).
  */
 export function ruleCvars(rules: Rules): string[] {
   // The game library's camera modes: 0 anyone, 1 own team only, 2 own team in first person only (no free look).

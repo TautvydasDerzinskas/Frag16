@@ -3,12 +3,14 @@
 import type { Bots, Rules } from './types.ts'
 
 /** When a change saved while the server runs takes effect. */
-export type Applies = 'now' | 'next round' | 'new players' | 'new bots'
+export type Applies = 'now' | 'next round' | 'next map' | 'new players' | 'new bots'
 
 export const ruleApplies: Record<keyof Rules, Applies> = {
   friendlyFire: 'now',
   shield: 'now',
   bombTimer: 'now',
+  // The plugin decides as a map starts, though turning it off ends a warmup that is running.
+  warmup: 'next map',
   teamBalance: 'next round',
   allTalk: 'now',
   flashlight: 'now',
@@ -48,6 +50,7 @@ export function defaultRules(): Rules {
     friendlyFire: false,
     shield: false,
     bombTimer: true,
+    warmup: true,
     teamBalance: true,
     allTalk: false,
     flashlight: false,
@@ -105,7 +108,9 @@ export function botCount(bots: Bots, players: number, slots: number): number {
 
 /** Rules a game mode sets itself on every map, so a host's value would not hold, with the mode's name. */
 const modeRules: Record<string, { name: string; rules: readonly (keyof Rules)[] }> = {
-  zombie_plague: { name: 'Zombie Plague', rules: ['flashlight', 'buyTime'] }
+  zombie_plague: { name: 'Zombie Plague', rules: ['flashlight', 'buyTime', 'warmup'] },
+  frag16_csdm: { name: 'CSDM', rules: ['warmup'] },
+  frag16_gungame: { name: 'GunGame', rules: ['warmup'] }
 }
 
 /** The name of the chosen game mode that sets this rule itself, if any. */
