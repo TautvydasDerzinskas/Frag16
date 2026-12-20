@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { downloadGame } from "../../../server/src/main/steam.ts";
 import {
   createGameFiles,
@@ -196,8 +196,8 @@ describe("the game files", () => {
     });
     const first = files.install();
     expect(files.install()).toBe(first);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(files.status().installing?.step).toBe("game");
+    // SteamCMD is fetched and unpacked first; wait for the game step rather than a fixed time.
+    await vi.waitFor(() => expect(files.status().installing?.step).toBe("game"));
     await files.stop();
     expect((await first).note).toEqual({ level: "info", message: expect.stringMatching(/carries on/) });
     expect(files.status().installing).toBeNull();
