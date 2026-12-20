@@ -5,7 +5,7 @@ import { type KeyContext, routeKey, routeMouse } from "./keys";
 import { parseTextMenu } from "./menu";
 import type { Menu } from "./state";
 import { faceCrop, PORTRAIT_FILES, PORTRAITS, portraitSrc, slicePosition } from "./war3Art";
-import { firstFocus, isHero, moveFocus, RACE_ACTIONS, RACE_SKILLS, war3RaceMenu } from "./war3Races";
+import { firstFocus, isHero, moveFocus, RACE_ACTIONS, RACE_SKILLS, war3RaceMenu, buyUnderRaceMenu } from "./war3Races";
 
 // War3FT's race menu as menus.inl MENU_ChangeRace writes it, with XP saved: the header and its experience column,
 // the four races, "Select Hero" and the five heroes, then Auto-select on 0. The player is an Orc changing to Shadow
@@ -225,5 +225,49 @@ describe("War3FT's keys", () => {
     expect(routeKey("Digit2", true, races)).toEqual({ take: true, commands: ["menuselect 2"], closeMenu: true });
     // Another text menu: arrows and Enter go to the game.
     expect(routeKey("ArrowLeft", true, ctx({ menu: textMenu(SAVED) }))).toEqual({ take: false });
+  });
+});
+
+describe("B in War3FT's race menu", () => {
+  const ctx = (over: Partial<KeyContext> = {}): KeyContext => ({
+    menu: null,
+    buy: { open: false, first: null },
+    team: "CT",
+    rules: { shield: false },
+    buyZone: true,
+    preview: 0,
+    grenade: null,
+    voteKick: false,
+    admin: null,
+    csdm: null,
+    war3: { race: 0, level: 0 },
+    ...over,
+  });
+  const textMenu = (text: string): Menu => ({
+    kind: "text",
+    menu: parseTextMenu(text),
+    text,
+    keys: 0x3ff,
+    closesAt: null,
+  });
+
+  it("does nothing, pressed or released, while the race menu is open", () => {
+    const open = ctx({ menu: textMenu(SAVED), raceKey: 6 });
+    expect(routeKey("KeyB", true, open)).toEqual({ take: true });
+    expect(routeKey("KeyB", false, open)).toEqual({ take: true });
+  });
+
+  it("works as before with another text menu or none", () => {
+    expect(routeKey("KeyB", true, ctx({ menu: textMenu(SAVED) }))).toEqual({ take: false });
+    expect(routeKey("KeyB", true, ctx())).toEqual({ take: true, buy: { open: true, first: null } });
+  });
+
+  it("closes an open buy screen when a race menu comes", () => {
+    const menu = war3RaceMenu(SAVED)!;
+    expect(buyUnderRaceMenu({ open: true, first: 9 }, menu)).toEqual({ open: false, first: null });
+    const closed = { open: false, first: null };
+    expect(buyUnderRaceMenu(closed, menu)).toBe(closed);
+    const open = { open: true, first: 2 };
+    expect(buyUnderRaceMenu(open, undefined)).toBe(open);
   });
 });
