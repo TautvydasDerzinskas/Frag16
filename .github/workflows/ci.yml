@@ -336,6 +336,24 @@ jobs:
       - name: Image checks
         run: node apps/server/tests/docker-smoke.ts frag16-server:ci "$GITHUB_WORKSPACE/.cache/game-data"
 
+  # The one check main's ruleset requires: it passes only when every check above passed, so a red live server or
+  # AMX Mod X check blocks a merge too. Matrix jobs have one name per system, and a skipped job counts as passed for
+  # a required check, so the ruleset names this job rather than them.
+  passed:
+    name: CI passed
+    needs: [checks, game-data, amxx, server, live, docker]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then exit 1; fi
+          done
+
   # Frag16 Server's next version from the commits since the last release that change what it ships
   # (scripts/server-release.ts): a v tag and a draft GitHub release with the notes. The desktop and publish jobs add
   # the apps and the image, and finish publishes the release. No new version, no release, and the image stays as it
