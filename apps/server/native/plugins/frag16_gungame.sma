@@ -18,6 +18,7 @@
 
 #define MAXPLAYERS 32
 #define TASK_GRENADE 4100
+#define TASK_RESTART 4200
 // How long the winner shows before the next race.
 #define WIN_SECONDS 8.0
 
@@ -184,10 +185,11 @@ win(id)
 	new name[32]
 	get_user_name(id, name, charsmax(name))
 	client_print(0, print_chat, "[GunGame] %s wins the race! A new one starts in %d seconds.", name, floatround(WIN_SECONDS))
-	set_task(WIN_SECONDS, "restart")
+	set_task(WIN_SECONDS, "restart", TASK_RESTART)
 }
 
-public restart()
+// A new race: every level, kill count and the winner start over. Players keep their place on the server.
+new_race()
 {
 	for (new id = 1; id <= MaxClients; id++) {
 		g_Level[id] = is_user_connected(id) ? 1 : 0
@@ -195,6 +197,18 @@ public restart()
 		g_Reached[id] = get_gametime()
 	}
 	g_Winner = 0
+}
+
+// The admin's "restart the map" (frag16_admin.sma runs sv_restart itself): the race starts over with the scores.
+public frag16_new_game()
+{
+	remove_task(TASK_RESTART)
+	new_race()
+}
+
+public restart()
+{
+	new_race()
 	// Everyone respawns, and their spawn gives them the first level's weapon. The race starts at once, even if the
 	// Settings tab has since sent a freeze time.
 	set_cvar_string("mp_freezetime", "0")

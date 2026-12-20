@@ -139,6 +139,7 @@ describe("admin bar: what it shows", () => {
     expect([...new Set(items.map((i) => i.group))]).toEqual(["commands", "players", "maps"]);
     expect(items.filter((i) => i.group === "commands").map((i) => i.label)).toEqual([
       "Restart the round",
+      "Restart the map",
       "Start a map vote",
       "Add a bot",
       "Remove a bot",
@@ -363,6 +364,17 @@ describe("admin bar: keys", () => {
     expect(items[press(bar, view, "Tab", "Tab").bar.selected]?.group).toBe("maps");
     expect(press(bar, view, "Tab", "Tab", "Tab").bar.selected).toBe(0);
     expect(items[press(bar, view, key("Tab", { shift: true })).bar.selected]?.group).toBe("maps");
+  });
+
+  it("restarts the map at once, finding it by its words, and only for admins", () => {
+    const view = viewFor("admin");
+    expect(itemsOf(open(view, "new game"), view).map((i) => i.label)).toEqual(["Restart the map"]);
+    expect(press(open(view, "new game"), view, "Enter")).toMatchObject({
+      commands: ["oa_newgame"],
+      bar: { open: false },
+    });
+    const moderator = viewFor("moderator");
+    expect(labels(open(moderator, "new game"), moderator)).not.toContain("Restart the map");
   });
 
   it("stays open to add another bot", () => {

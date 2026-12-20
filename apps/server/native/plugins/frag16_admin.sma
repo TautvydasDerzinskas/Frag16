@@ -42,7 +42,7 @@ new g_Secret[ENTRIES][HASH_LEN], g_Until[ENTRIES], g_EName[ENTRIES][NAME_LEN], g
 // Each player: their role now, a role for this visit only, the hash of their browser's secret, and the role last sent.
 new g_Role[MAX_PLAYERS + 1], g_SessionRole[MAX_PLAYERS + 1], g_Key[MAX_PLAYERS + 1][HASH_LEN], g_SentRole[MAX_PLAYERS + 1]
 new Float:g_LastTry[MAX_PLAYERS + 1]
-new g_MsgStatusValue
+new g_MsgStatusValue, g_NewGameForward
 new g_SentBadges[MAX_PLAYERS + 1][2]
 
 new g_Maps[MAPS][32], g_MapCount
@@ -54,6 +54,8 @@ public plugin_init()
 {
 	register_plugin("Frag16 Server admin", "1.0", "Frag16 Server")
 	g_MsgStatusValue = get_user_msgid("StatusValue")
+	// Plugins holding match state (GunGame levels, the map notice) implement a public frag16_new_game().
+	g_NewGameForward = CreateMultiForward("frag16_new_game", ET_IGNORE)
 	// Listed for everyone (ADMIN_ALL with a description), checked here against the player's role.
 	register_concmd("oa_list", "cmd_list", ADMIN_ALL, "- sends an admin's command bar its lists", 0)
 	register_concmd("oa_kick", "cmd_kick", ADMIN_ALL, "<userid> - kicks a player", 0)
@@ -64,6 +66,7 @@ public plugin_init()
 	register_concmd("oa_map", "cmd_map", ADMIN_ALL, "<map> - changes the map", 0)
 	register_concmd("oa_vote", "cmd_vote", ADMIN_ALL, "[maps] - starts a vote for the next map", 0)
 	register_concmd("oa_restart", "cmd_restart", ADMIN_ALL, "- restarts the round", 0)
+	register_concmd("oa_newgame", "cmd_newgame", ADMIN_ALL, "- starts a new game on this map: scores, levels and the map timer", 0)
 	register_concmd("oa_bots", "cmd_bots", ADMIN_ALL, "<add|remove|kick> - adds or removes bots", 0)
 	register_concmd("oa_grant", "cmd_grant", ADMIN_ALL, "<userid> <moderator|admin> - gives a player a role", 0)
 	register_concmd("oa_revoke", "cmd_revoke", ADMIN_ALL, "<userid> - takes a player's role away", 0)
@@ -530,7 +533,8 @@ public on_vote_pick(id, menu, item)
 	return PLUGIN_HANDLED
 }
 
-public end_vote()
+// Closes the vote menus and forgets the vote.
+close_vote()
 {
 	for (new p = 1; p <= MaxClients; p++) {
 		new menu, newmenu, page
@@ -539,6 +543,20 @@ public end_vote()
 	}
 	menu_destroy(g_VoteMenu)
 	g_VoteMenu = -1
+}
+
+// Ends a running vote without a result.
+cancel_vote()
+{
+	if (g_VoteMenu == -1)
+		return
+	remove_task(TASK_VOTE)
+	close_vote()
+}
+
+public end_vote()
+{
+	close_vote()
 	new winner = oa_vote_winner(g_Votes, g_VoteCount)
 	if (winner < 0) {
 		announce("No one voted, so the map stays.")
@@ -567,6 +585,24 @@ public cmd_restart(id)
 	new actor[NAME_LEN]
 	actor_name(id, actor)
 	announce("%s restarted the round.", actor)
+	server_cmd("sv_restart 1")
+	return PLUGIN_HANDLED
+}
+
+public cmd_newgame(id)
+{
+	if (!allowed(id, OA_NEWGAME))
+		return PLUGIN_HANDLED
+	// A pending vote or vote-picked change would otherwise move the map out from under the fresh game.
+	cancel_vote()
+	remove_task(TASK_CHANGE)
+	new actor[NAME_LEN]
+	actor_name(id, actor)
+	announce("%s started a new game.", actor)
+	new ignored
+	ExecuteForward(g_NewGameForward, ignored)
+	// Frag16 Server's host matches this line to restart the map timer (server.ts, NEW_GAME_LINE).
+	server_print("[Frag16] New game")
 	server_cmd("sv_restart 1")
 	return PLUGIN_HANDLED
 }

@@ -25,6 +25,9 @@ import { modeOf } from '../shared/modes.ts'
 import { changes, ruleCvars } from './rules.ts'
 import { checkPort, query, queryPlayers } from './query.ts'
 
+/** What frag16_admin.sma prints when an admin starts a new game on the map. */
+const NEW_GAME_LINE = '[Frag16] New game'
+
 export type Run = {
   settings: Settings
   readyPlugins: Set<string>
@@ -128,15 +131,7 @@ export class Server extends EventEmitter {
       }) as ChildProcessWithoutNullStreams
       run.child = child
       child.stdin.on('error', () => {}) // The child can exit while quit is in flight.
-      const output = (text: string) => {
-        text = stripVTControlCharacters(text).replace(/^\[\d\d:\d\d:\d\d\] /, '')
-        if (text.startsWith('[Frag16] AMX Mod X core loaded')) run.amxxLoaded = true
-        if (text.includes('-------- Mapchange to ')) run.readyPlugins.clear()
-        const plugin = pluginReady.get(text)
-        if (plugin === 'frag16_mapchange') run.rotation = undefined
-        if (plugin) run.readyPlugins.add(plugin)
-        if (text.trim()) this.log(text, 'output')
-      }
+      const output = (text: string) => this.heard(run, text)
       if (xrcon) {
         // The log has every line; anything on the pipes would repeat it. They are still drained, so they never fill.
         child.stdout.resume()
@@ -175,6 +170,23 @@ export class Server extends EventEmitter {
         this.fail(error instanceof Error ? error.message : String(error))
       }
     }
+  }
+
+  /** One line of the game server's console output. */
+  heard(run: Run, text: string): void {
+    text = stripVTControlCharacters(text).replace(/^\[\d\d:\d\d:\d\d\] /, '')
+    if (text.startsWith('[Frag16] AMX Mod X core loaded')) run.amxxLoaded = true
+    if (text.includes('-------- Mapchange to ')) run.readyPlugins.clear()
+    // frag16_admin.sma prints this when an admin starts a new game: the map's clock starts over, and the next poll sends
+    // the plugin the new deadline.
+    if (text === NEW_GAME_LINE) {
+      run.mapSince = Date.now()
+      run.rotation = undefined
+    }
+    const plugin = pluginReady.get(text)
+    if (plugin === 'frag16_mapchange') run.rotation = undefined
+    if (plugin) run.readyPlugins.add(plugin)
+    if (text.trim()) this.log(text, 'output')
   }
 
   fail(message: string): void {

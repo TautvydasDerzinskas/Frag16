@@ -195,6 +195,14 @@ function commandsOf(view: BarView, picked: readonly string[]): Command[] {
       does: run(adminCommand.restart()),
     });
   }
+  if (may(view.role, "newgame")) {
+    add(["restart map", "map restart", "new game", "fresh", "reset"], {
+      id: "newgame",
+      label: "Restart the map",
+      detail: "Scores, levels and the map timer start over",
+      does: run(adminCommand.newGame()),
+    });
+  }
   if (may(view.role, "vote")) {
     const rest = VOTE_MAPS - picked.length;
     const detail =
@@ -271,7 +279,7 @@ function searchItems(bar: Bar, view: BarView): BarItem[] {
 
 const ROLE_TEXT: Record<"moderator" | "admin", string> = {
   moderator: "Slaps, slays, moves, kicks and bans for up to a day; starts map votes",
-  admin: "All that, bans for longer, changes the map, restarts rounds, runs the bots and makes moderators",
+  admin: "All that, bans for longer, changes the map, restarts rounds and the map, runs the bots and makes moderators",
 };
 /** The roles the bar offers to give, in order. */
 const GIVEN = ["moderator", "admin"] as const;
