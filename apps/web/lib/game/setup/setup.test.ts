@@ -51,6 +51,23 @@ describe("the play setup", () => {
     expect(setup.custom).toEqual({ ...PROFILES.recommended, weather: true });
   });
 
+  it("gives anti-aliasing to a setup kept on Recommended or Best, and leaves Custom's choice alone", () => {
+    for (const profile of ["recommended", "best"] as const) {
+      const storage = memory();
+      writeSetup(storage, KEY, withProfile(defaultSetup("Viper"), profile));
+      const raw = JSON.parse(storage.getItem(KEY) ?? "{}");
+      // A setup kept before the presets had it stores only the preset's name.
+      delete raw.graphics;
+      storage.setItem(KEY, JSON.stringify(raw));
+      expect(readSetup(storage, KEY, "Viper").graphics.antialias).toBe(true);
+    }
+    const storage = memory();
+    writeSetup(storage, KEY, withProfile(withSetting(defaultSetup("Viper"), "antialias", false), "custom"));
+    const kept = readSetup(storage, KEY, "Viper");
+    expect(kept.profile).toBe("custom");
+    expect(kept.graphics.antialias).toBe(false);
+  });
+
   it("preserves a previously saved Hidden flag choice", () => {
     const storage = memory();
     writeSetup(storage, KEY, { ...defaultSetup("Viper"), flag: "hidden" });

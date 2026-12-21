@@ -46,7 +46,7 @@ describe("joining with the setup", () => {
       sprayPng: async () => png,
     });
     expect(join.name).toBe("Viper");
-    expect(join.display?.antialias).toBe(false);
+    expect(join.display?.antialias).toBe(true);
     // Recommended draws 1080 lines on a 900-pixel window, however many the screen has.
     expect(join.display?.pixelRatio?.()).toBe(1.2);
     canvas.clientHeight = 2160;
@@ -57,7 +57,10 @@ describe("joining with the setup", () => {
   });
 
   it("joins without a spray when it can't be made", async () => {
-    const setup = { ...defaultSetup("Viper"), graphics: { ...PROFILES.best, antialias: true } };
+    const setup = {
+      ...defaultSetup("Viper"),
+      graphics: { ...PROFILES.performance, resolution: "native" as const, antialias: true },
+    };
     for (const sprayPng of [
       async () => undefined,
       async () => Promise.reject(new Error("no canvas")),

@@ -85,9 +85,9 @@ in the player profile, read back with Zod part by part.
   **Remember on this device** saves the password in plain text for every server joined with this profile.
   Clearing the field or unchecking the box removes the saved password on Play or Switch profile.
   Anyone using this browser can play as any profile.
-- **Presets:** Recommended, where a new profile starts (Performance's effects off at 1080p, 16× texture filtering, every
+- **Presets:** Recommended, where a new profile starts (Performance's effects off at 1080p, anti-aliased, 16× texture filtering, every
   player in their own model), Performance (720p, no anti-aliasing or texture filtering, every effect that grows with a
-  fight off) and Best graphics (native resolution, every effect on, no anti-aliasing: see Frame rate). Changing any
+  fight off) and Best graphics (native resolution, every effect on, anti-aliasing on: see Frame rate). Changing any
   setting makes the settings Custom, which is kept for the next time Custom is picked. A new profile also starts at
   the brightest brightness with an unlimited frame rate, which the presets leave alone.
 - **Resolution:** set by answering the engine's `emscripten_get_device_pixel_ratio` import (`engine/display.ts`),
@@ -641,8 +641,7 @@ What a frame costs, checked against the engine's source (FWGS `f1fde32`, `ref/gl
   its attributes, about 16 calls each. Chrome's trace shows the page waiting most of a frame for its GPU process,
   which runs the calls, but their number isn't what holds it up: merging the primitives into a seventh of the draws
   (a test, not shipped) left the GPU process as busy and made the page slower. At native resolution on a Retina
-  screen, multisampling took a fight from 116 to 80 frames a second (its slowest 1% from 20 to 29 ms), so Best leaves
-  it off; the effects switches cost 3% or less. `gl_vbo 1` cut the calls to about a seventh but was slower: see the
+  screen, multisampling took a fight from 116 to 80 frames a second (its slowest 1% from 20 to 29 ms), so Best, the quality preset, turns it on anyway, while Recommended's 1080p draws about 2.2× fewer pixels; the effects switches cost 3% or less. `gl_vbo 1` cut the calls to about a seventh but was slower: see the
   next point.
 - **Vertex buffers on selected maps** (`mapSettings.ts`, measured 2026-12-14 on
   an M1 MacBook Air, Chrome, at 1280 × 800). de_dust2_extra is built inside one big sky box, so its visibility data

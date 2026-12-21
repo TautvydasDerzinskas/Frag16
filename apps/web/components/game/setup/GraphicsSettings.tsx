@@ -33,9 +33,9 @@ import { Pick, radioKeys, Setting, Slider, Switch } from "./controls";
 import css from "./PlaySetup.module.scss";
 
 const PROFILE_TEXT: Record<Profile, { name: string; text: string }> = {
-  recommended: { name: "Recommended", text: "Smooth fights in sharp 1080p, effects off" },
+  recommended: { name: "Recommended", text: "Smooth fights in sharp, anti-aliased 1080p, effects off" },
   performance: { name: "Performance", text: "Smoothest in big fights: 720p, effects off" },
-  best: { name: "Best graphics", text: "Native resolution, every effect on" },
+  best: { name: "Best graphics", text: "Native resolution, anti-aliased, every effect on" },
   custom: { name: "Custom", text: "Your own mix of the settings below" },
 };
 

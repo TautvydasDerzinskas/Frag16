@@ -41,12 +41,12 @@ export type Resolution = Graphics["resolution"];
 
 export const PROFILES = {
   /**
-   * What a new profile starts on: Performance's effects off, for smooth crowded fights, at 1080p with the sharpest
-   * texture filtering, and every player in their own model. Picked by Frag16's owner from play on the official servers.
+   * What a new profile starts on: Performance's effects off, for smooth crowded fights, at 1080p with multisampled
+   * anti-aliasing, the sharpest texture filtering, and every player in their own model. Picked by Frag16's owner from play on the official servers.
    */
   recommended: {
     resolution: "1080",
-    antialias: false,
+    antialias: true,
     anisotropy: 16,
     dynamicLights: false,
     shadows: false,
@@ -75,10 +75,10 @@ export const PROFILES = {
   },
   best: {
     resolution: "native",
-    // Multisampling every pixel of a high-density screen costs more than all the effects together: on a 1440 by 900
+    // Best is the quality preset, so it multisamples anyway. It is costly at native resolution: on a 1440 by 900
     // window on a Retina screen (2880 by 1800 pixels), a crowded fight ran at 80 frames a second with it and 116
-    // without, and its slowest frames missed the screen's refresh. Pixels that small barely show jagged edges.
-    antialias: false,
+    // without. Players who want frames pick Recommended (1080p) or Performance.
+    antialias: true,
     anisotropy: 16,
     dynamicLights: true,
     shadows: true,
