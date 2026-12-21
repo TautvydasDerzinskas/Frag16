@@ -48,10 +48,10 @@ public plugin_cfg()
 	who[6] = oa_loopback("192.168.1.127") ? 'y' : 'n'
 	who[7] = oa_loopback("10.127.0.1") ? 'y' : 'n'
 	check_string("who is on the server's own computer", who, "ynynyynn")
-	new ip[32], port, split[64], none[32], noPort
+	new ip[32], port, split[64], bare[32], noPort
 	oa_split_address("192.168.1.20:27005", ip, charsmax(ip), port)
-	oa_split_address("10.0.0.1", none, charsmax(none), noPort)
-	formatex(split, charsmax(split), "%s %d, %s %d", ip, port, none, noPort)
+	oa_split_address("10.0.0.1", bare, charsmax(bare), noPort)
+	formatex(split, charsmax(split), "%s %d, %s %d", ip, port, bare, noPort)
 	check_string("an address is split from its port", split, "192.168.1.20 27005, 10.0.0.1 0")
 	check_int("scoreboard shields", oa_badge_bit(1, OA_ADMIN) | oa_badge_bit(32, OA_OWNER)
 		| oa_badge_bit(3, OA_MODERATOR) | oa_badge_bit(30, OA_NONE), 32769)

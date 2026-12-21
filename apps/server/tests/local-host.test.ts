@@ -130,7 +130,7 @@ function engine(extra: Partial<Host> = {}) {
   return { root, host: { root, file: path.join(dir, 'server.json'), bundle: null, hasTray: false, ...extra } as Host }
 }
 
-test('the local admin switch is saved while stopped, and sent to the plugin as oa_local while it runs', () => {
+test('the local admin switch is saved while stopped, and sent to the plugin as oa_local while it runs', async () => {
   const { root, host } = engine()
   const controller = createController(host)
   assert.equal(controller.settings().localAdmin, true)
@@ -150,12 +150,18 @@ test('the local admin switch is saved while stopped, and sent to the plugin as o
     amxxLoaded: true,
     link: { send: (line: string) => sent.push(line), close: () => {} }
   } as never
-  controller.server.update('Online')
-  controller.handlers.localAdmin(true)
-  assert.ok(sent.includes('oa_local 1'))
-  assert.match(fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/data', HOSTS_FILE), 'utf8'), /^127\.0\.0\.1$/m)
-  controller.handlers.localAdmin(false)
-  assert.equal(sent.at(-1), 'oa_local 0')
+  try {
+    controller.server.update('Online')
+    controller.handlers.localAdmin(true)
+    assert.ok(sent.includes('oa_local 1'))
+    assert.match(fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/data', HOSTS_FILE), 'utf8'), /^127\.0\.0\.1$/m)
+    controller.handlers.localAdmin(false)
+    assert.equal(sent.at(-1), 'oa_local 0')
+  } finally {
+    // Online, the server opened its game port: close it, or the test run never ends.
+    controller.server.run = null
+    await controller.close()
+  }
 })
 
 test("a Docker host can't turn local admin on, however it is asked", () => {
