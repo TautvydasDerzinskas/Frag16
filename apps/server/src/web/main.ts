@@ -56,7 +56,8 @@ const fleet = createFleet({
     hasTray: false,
     // In a container the game data is in the volume, and the servers listen on every interface: Docker's port mapping
     // decides who reaches them. They are listed on the master servers unless the host says not to.
-    fixed: { folder: game, lan: true, listed: process.env.FRAG16_LISTED !== '0' },
+    // Docker can't tell who is local: every player, and the host too, arrives from the gateway's address.
+    fixed: { folder: game, lan: true, listed: process.env.FRAG16_LISTED !== '0', localAdmin: false },
     services,
     directDir: path.join(__dirname, 'direct'),
     registry: registryUrl(process.env.FRAG16_REGISTRY),

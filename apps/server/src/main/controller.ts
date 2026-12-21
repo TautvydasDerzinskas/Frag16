@@ -24,6 +24,7 @@ import { defaults, lanAddress, saveSettings, validate } from './config.ts'
 import { NO_STEAM, type SharedGameData } from './game-data.ts'
 import { hasGameData } from './game-folder.ts'
 import { checkData, checkMaps, plan, saveAndRefresh } from './launch.ts'
+import { writeHosts } from './local-host.ts'
 import { renameLegacyFiles } from './legacy.ts'
 import { createClientFiles } from './client-files.ts'
 import { createDownloads, downloadUrl } from './downloads.ts'
@@ -59,7 +60,7 @@ export type Host = {
   /** SteamCMD (its path, after any interpreter), where this host can download the game data with it. */
   steam?: readonly string[]
   /** Settings this host decides, which saved settings never change. */
-  fixed?: Partial<Pick<Settings, 'folder' | 'lan' | 'listed'>>
+  fixed?: Partial<Pick<Settings, 'folder' | 'lan' | 'listed' | 'localAdmin'>>
   /** Called whenever what the host shows about the server outside the window may have changed. */
   changed?: () => void
   /** frag16.com's server list, which a listed server registers with; undefined keeps it off that list. */
@@ -374,7 +375,8 @@ export function createController(host: Host) {
     },
     save: input => {
       if (server.state.status !== 'Online') requireIdle()
-      const next = { ...validate(input, pack()), ...host.fixed }
+      // The Admins section's switch saves this one (localAdmin), so a form with an older value must not undo it.
+      const next = { ...validate(input, pack()), localAdmin: settings.localAdmin, ...host.fixed }
       const clash = next.port === settings.port ? undefined : host.portProblem?.(next.port)
       if (next.port === shared?.port) throw Error('This port is reserved for web play and downloads.')
       if (clash) throw Error(clash)
@@ -464,6 +466,25 @@ export function createController(host: Host) {
         admins.writeEntries(root, admins.applyOffline(admins.readEntries(root), action, code))
       }
       return { ...admins.view(admins.readEntries(root)), ...(code ? { code } : {}) }
+    },
+    localAdmin: input => {
+      if (typeof input !== 'boolean') throw Error('Expected on or off.')
+      if (host.fixed?.localAdmin !== undefined)
+        throw Error("This server can't tell which players are on its own computer.")
+      const next = { ...settings, localAdmin: input }
+      if (server.run && input) writeHosts(root)
+      settings = saveAndRefresh(file, root, next, !!server.run, pack())
+      if (server.run) {
+        server.configure(settings)
+        // The plugin sets its variable and gives the players on the server their roles again.
+        if (server.state.status === 'Online' && server.run.amxxLoaded) server.adminCommand(`oa_local ${input ? 1 : 0}`)
+      }
+      server.log(
+        input ? 'Players on this computer are admins.' : 'Players on this computer are no longer admins.',
+        'success'
+      )
+      changed()
+      return snapshot()
     },
     command: text => server.command(text),
     advertPicture: input => storePicture(input),

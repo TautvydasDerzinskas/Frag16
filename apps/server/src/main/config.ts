@@ -25,7 +25,8 @@ export function defaults(mode: GameMode = 'classic'): Settings {
     rotate: false,
     amxx,
     rules: defaultRules(),
-    bots: defaultBots()
+    bots: defaultBots(),
+    localAdmin: true
   }
 }
 
@@ -65,6 +66,9 @@ export function validate(input: unknown, pack: string | null = null): Settings {
     (rotate && pool.length < 2)
   )
     throw Error('Add at least two maps for automatic rotation.')
+  // Profiles saved before this setting existed turn it on.
+  const localAdmin = data.localAdmin ?? true
+  if (typeof localAdmin !== 'boolean') throw Error('Invalid admin setting.')
   const seen = new Set()
   const rotation = (pool as Partial<PoolEntry>[]).map(entry => {
     if (typeof entry?.map !== 'string' || !allowed.includes(entry.map) || seen.has(entry.map))
@@ -93,7 +97,8 @@ export function validate(input: unknown, pack: string | null = null): Settings {
       pool: rotation,
       amxx: validateAmxx(data.amxx),
       rules: validateRules(data.rules),
-      bots: validateBots(data.bots, slots)
+      bots: validateBots(data.bots, slots),
+      localAdmin
     },
     extra
   )
