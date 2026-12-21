@@ -57,7 +57,7 @@ describe("graphics settings", () => {
       'setinfo _blood ""',
     ]);
     expect(graphicsCommands(PROFILES.best)).toEqual([
-      "gl_msaa 0",
+      "gl_msaa 1",
       "gl_anisotropy 16",
       "r_dynamic 1",
       "cl_shadows 1",
@@ -72,9 +72,9 @@ describe("graphics settings", () => {
     ]);
   });
 
-  it("recommends Performance's effects off at 1080p, with sharp textures and every player in their own model", () => {
+  it("recommends Performance's effects off at 1080p, anti-aliased, with sharp textures and every player in their own model", () => {
     expect(graphicsCommands(PROFILES.recommended)).toEqual([
-      "gl_msaa 0",
+      "gl_msaa 1",
       "gl_anisotropy 16",
       "r_dynamic 0",
       "cl_shadows 0",
@@ -90,6 +90,7 @@ describe("graphics settings", () => {
     expect(PROFILES.recommended).toEqual({
       ...PROFILES.performance,
       resolution: "1080",
+      antialias: true,
       anisotropy: 16,
       minModels: false,
     });
@@ -97,8 +98,8 @@ describe("graphics settings", () => {
     expect(PROFILE_NAMES[0]).toBe("recommended");
   });
 
-  it("draws Best at every pixel without multisampling, which cost a third of a fight's frames on a sharp screen", () => {
-    expect(PROFILES.best).toMatchObject({ resolution: "native", antialias: false });
+  it("draws Best at every pixel with multisampling, the quality preset", () => {
+    expect(PROFILES.best).toMatchObject({ resolution: "native", antialias: true });
   });
 
   it("can keep no bullet holes or blood at all", () => {
