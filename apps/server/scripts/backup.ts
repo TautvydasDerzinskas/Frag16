@@ -17,6 +17,8 @@ import { isEntry } from './entry.ts'
 import { pinned } from './pinned.ts'
 
 const BUCKET = 'frag16-downloads'
+/** Zombie Plague's archives, which native/zombie.py downloads. */
+const ZOMBIE_PLAGUE = 'zombie-plague-5.0.8'
 /** Wrangler is a dependency of the registry's workspace. */
 const WRANGLER_HOME = path.join(import.meta.dirname, '../../registry')
 
@@ -131,16 +133,22 @@ export async function backUpPinned(release: Release): Promise<void> {
   }
 }
 
-async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean' } } })
+/** Every release this checkout downloads from. */
+export function pinnedReleases(): Release[] {
   const pins = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../native/sources.json'), 'utf8')) as {
     release: string
   }
-  for (const release of [
+  return [
     engineRelease(ENGINE_PIN.release),
     packRelease(MAP_PACK.version),
-    sourcesRelease(pins.release)
-  ]) {
+    sourcesRelease(pins.release),
+    sourcesRelease(ZOMBIE_PLAGUE)
+  ]
+}
+
+async function main(): Promise<void> {
+  const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean' } } })
+  for (const release of pinnedReleases()) {
     const names = await backUp(release, values['dry-run'])
     const what = values['dry-run'] ? 'lacks' : 'received'
     console.log(names.length ? `${release.folder} ${what} ${names.join(', ')}.` : `${release.folder} is complete.`)

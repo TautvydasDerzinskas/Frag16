@@ -306,15 +306,15 @@ Keep the older `plugin-sources-` releases: older commits build from them.
 
 ## The backup of our downloads
 
-The engine builds, the map pack and the plugins' source code are on GitHub releases, with a second copy at
-`downloads.frag16.com`, the Cloudflare R2 bucket `frag16-downloads`. When GitHub gives an error, can't be reached or
-has another file than the pinned one, the app's engine install and update, the map pack's build step and
+The engine builds, the map pack, the plugins' source code and Zombie Plague's archives are on GitHub releases, with a
+second copy at `downloads.frag16.com`, the Cloudflare R2 bucket `frag16-downloads`. When GitHub gives an error, can't be
+reached or has another file than the pinned one, the app's engine install and update, the map pack's build step and
 `native/build.py` take the file from there. The pinned size and SHA-256 apply to both. **Re-fetch maps** in Settings
 uses GitHub only, since only GitHub says which map pack is the latest.
 
-Files are at `<folder>/<file>`: the folder is the release's tag (`engine-<date>`, `plugin-sources-<date>`), or
-`map-pack-<version>`. The bucket is locked with no end date, so files can't be changed or deleted, and released versions
-can count on them.
+Files are at `<folder>/<file>`: the folder is the release's tag (`engine-<date>`, `plugin-sources-<date>`,
+`zombie-plague-<version>`), or `map-pack-<version>`. The bucket is locked with no end date, so files can't be changed or
+deleted, and released versions can count on them.
 
 `npm run backup --prefix apps/server` copies what the current pins need and the bucket lacks, and `-- --dry-run` only
 lists it. The pin scripts copy their own release. Run it by hand after pinning a new map pack in `pack-archive.ts`, or

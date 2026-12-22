@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { backUp, engineRelease, packRelease, parseAssets, type Steps } from '../scripts/backup.ts'
+import { backUp, engineRelease, packRelease, parseAssets, pinnedReleases, type Steps } from '../scripts/backup.ts'
 import { fetchPack } from '../scripts/fetch-maps.ts'
 import { downloadFirst } from '../src/main/backup.ts'
 import { MAP_PACK } from '../src/main/pack-archive.ts'
@@ -122,6 +122,13 @@ test('a damaged download is not uploaded, and a file of another size is reported
   assert.deepEqual(damaged.uploads, [])
   const other = copies({ one: 'first' }, { 'map-pack-1.0.0/one': 'longer than first' })
   await assert.rejects(backUp(packRelease('1.0.0'), false, other.steps), /17 bytes, not the 5/)
+})
+
+test('the backup holds the Zombie Plague release the build downloads', () => {
+  const code = fs.readFileSync(path.join(import.meta.dirname, '../native/zombie.py'), 'utf8')
+  const tag = /^RELEASE = downloads\.RELEASES \+ '(.+)\/'$/m.exec(code)?.[1]
+  assert.ok(tag, 'zombie.py names its release')
+  assert.ok(pinnedReleases().some(({ folder }) => folder === tag))
 })
 
 test('a release file without a SHA-256 is refused', () => {
