@@ -27,6 +27,7 @@
     "build:amxx": "node scripts/build-amxx.ts",
     "pin:engine": "node scripts/pin-engine.ts",
     "pin:sources": "node scripts/pin-sources.ts",
+    "backup": "node scripts/backup.ts",
     "maps": "node scripts/fetch-maps.ts"
   },
   "devDependencies": {

@@ -1,21 +1,23 @@
 // Moves Frag16 to newer engine builds, by hand. FWGS keeps only its latest build, so Frag16 keeps the ones it was tested
 // with on a release of its own, and src/main/engine-pin.ts names their sizes and SHA-256. This gathers FWGS's current
-// builds and their source code (the GPL asks for both), puts them on a new pre-release and writes the pin:
-//   npm run pin:engine -- 2027-01-20                           needs gh, signed in, and git
+// builds and their source code (the GPL asks for both), puts them on a new pre-release, writes the pin
+// and copies the release to the backup:
+//   npm run pin:engine -- 2027-01-20                           needs gh and Wrangler, signed in, and git
 //   npm run pin:engine -- 2027-01-20 --client-run <run id>     the CS module from that run of FWGS/cs16-client's CI,
 //                                                              for when its release lacks a system's file
 //   npm run pin:engine -- 2027-01-20 --dry-run                 gathers the files, and publishes and writes nothing
 // Commit the new pin on a branch: CI then tests the builds on Linux and Windows. A pin that fails is never merged, and
 // installs stay on the one before.
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import type { EnginePin, PinnedFile } from '../src/main/engine-pin.ts'
+import type { EnginePin } from '../src/main/engine-pin.ts'
 import { builds } from '../src/main/runtime.ts'
+import { backUpPinned, engineRelease } from './backup.ts'
 import { isEntry } from './entry.ts'
+import { pinned } from './pinned.ts'
 
 const PIN_FILE = path.join(import.meta.dirname, '../src/main/engine-pin.ts')
 const REPOSITORY = 'TautvydasDerzinskas/Frag16'
@@ -46,11 +48,6 @@ ${files.join(',\n')}
   }
 }
 `
-}
-
-export function pinned(file: string): PinnedFile {
-  const data = fs.readFileSync(file)
-  return { size: data.length, sha256: createHash('sha256').update(data).digest('hex') }
 }
 
 /** The commit a rolling release was built from, in full. */
@@ -143,6 +140,7 @@ async function main(): Promise<void> {
     const options = ['--prerelease', '--latest=false', '--title', `Engine builds, ${date}`, '--notes-file', body]
     run('gh', ['release', 'create', pin.release, '-R', REPOSITORY, ...options, ...files])
     fs.writeFileSync(PIN_FILE, text)
+    await backUpPinned(engineRelease(pin.release))
     console.log(`Pinned ${pin.release} in src/main/engine-pin.ts. Commit it on a branch, and CI tests it.`)
   } finally {
     fs.rmSync(work, { recursive: true, force: true })

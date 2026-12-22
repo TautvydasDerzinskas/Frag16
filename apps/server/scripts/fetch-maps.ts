@@ -5,6 +5,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { ALL_PACK_MAPS } from '../../../packages/protocol/src/maps.ts'
+import { backupUrl, downloadFirst, packFolder } from '../src/main/backup.ts'
 import { PACK_STAMP } from '../src/main/client-files.ts'
 import { PACK_FILES, PACK_FOLDER } from '../src/main/map-pack.ts'
 import { checkArchive, MAP_PACK, type PackRelease, unpack } from '../src/main/pack-archive.ts'
@@ -32,8 +33,8 @@ export function hasPack(folder: string, release: PackRelease = MAP_PACK, maps?: 
 }
 
 /**
- * Puts the release's pack in `folder`, from `archive` (the archive's bytes) or else from its URL. It unpacks beside
- * the folder and takes its place only when whole, so a failed fetch leaves the folder as it was.
+ * Puts the release's pack in `folder`, from `archive` (the archive's bytes) or else from its URL or the backup. It
+ * unpacks beside the folder and takes its place only when whole, so a failed fetch leaves the folder as it was.
  */
 export async function fetchPack(
   folder: string,
@@ -42,13 +43,10 @@ export async function fetchPack(
   maps?: readonly string[]
 ): Promise<void> {
   if (hasPack(folder, release, maps)) return
-  let data = archive
-  if (!data) {
-    const response = await fetch(release.url)
-    if (!response.ok) throw Error(`Fetching the map pack failed: HTTP ${response.status} from ${release.url}`)
-    data = new Uint8Array(await response.arrayBuffer())
-  }
-  checkArchive(data, release)
+  const name = path.posix.basename(release.url)
+  const urls = [release.url, backupUrl(packFolder(release.version), name)]
+  const data = archive ?? (await downloadFirst(name, urls, bytes => checkArchive(bytes, release)))
+  if (archive) checkArchive(archive, release)
   const target = path.resolve(folder)
   fs.mkdirSync(path.dirname(target), { recursive: true })
   const work = fs.mkdtempSync(target + '.part-')

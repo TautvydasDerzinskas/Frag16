@@ -8,7 +8,7 @@ import path from 'node:path'
 import test, { type TestContext } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import { pythonCommand } from '../scripts/build-amxx.ts'
-import { pinned } from '../scripts/pin-engine.ts'
+import { pinned } from '../scripts/pinned.ts'
 import { archive, archiveName, PINS_FILE, type Source, type SourcePins } from '../scripts/pin-sources.ts'
 
 const NATIVE = path.dirname(PINS_FILE)
@@ -43,7 +43,11 @@ test('the build fetches code only from our copies', () => {
     const code = fs.readFileSync(path.join(NATIVE, name), 'utf8')
     assert.doesNotMatch(code, /'fetch'|'clone'/, `${name} gets nothing with Git`)
     for (const [url] of code.matchAll(/https?:\/\/[^'"\s]+/g))
-      assert.ok(url.startsWith('https://github.com/TautvydasDerzinskas/'), `${name} fetches ${url}`)
+      assert.match(
+        url,
+        /^https:\/\/(github\.com\/TautvydasDerzinskas|downloads\.frag16\.com)\//,
+        `${name} fetches ${url}`
+      )
   }
 })
 
@@ -106,4 +110,27 @@ test('a download that is not the pinned file is refused and not kept', t => {
   // Kept: the next build needs no download.
   fs.rmSync(file)
   assert.equal(fetch(sha256).status, 0)
+})
+
+test('the build takes a source from the backup when GitHub fails or has another file', t => {
+  const work = temporary(t)
+  for (const folder of ['github/v1', 'backup/v1', 'cache']) fs.mkdirSync(path.join(work, folder), { recursive: true })
+  const copy = path.join(work, 'backup/v1/copy')
+  fs.writeFileSync(copy, 'the source')
+  const { sha256 } = pinned(copy)
+  const code = `import downloads, sys
+downloads.RELEASES, downloads.BACKUP = sys.argv[1:3]
+print(downloads.fetch(sys.argv[3], 'copy', downloads.RELEASES + 'v1/copy', sys.argv[4]))`
+  const cache = path.join(work, 'cache')
+  const fetch = (digest: string) =>
+    python(code, ...['github', 'backup'].map(name => pathToFileURL(path.join(work, name)).href + '/'), cache, digest)
+
+  assert.equal(fetch(sha256).status, 0, 'GitHub has no such file')
+  fs.rmSync(path.join(cache, 'copy'))
+  fs.writeFileSync(path.join(work, 'github/v1/copy'), 'something else')
+  assert.equal(fetch(sha256).status, 0, 'GitHub has another file')
+  assert.equal(fs.readFileSync(path.join(cache, 'copy'), 'utf8'), 'the source')
+  fs.rmSync(path.join(cache, 'copy'))
+  assert.notEqual(fetch('0'.repeat(64)).status, 0)
+  assert.deepEqual(fs.readdirSync(cache), [])
 })

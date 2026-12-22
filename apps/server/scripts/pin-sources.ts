@@ -1,17 +1,19 @@
 // Keeps our own copies of the code native/build.py builds AMX Mod X and its plugins from, so a repository its owner
 // deletes, renames or rewrites can't stop our builds. native/sources.json names each one's repository and revision. To
 // move one, change its revision there, then:
-//   npm run pin:sources -- 2027-01-20             needs gh, signed in, and git
+//   npm run pin:sources -- 2027-01-20             needs gh and Wrangler, signed in, and git
 //   npm run pin:sources -- 2027-01-20 --dry-run   makes the archives, and publishes and writes nothing
 // This archives every source at its revision, puts the archives on a new release of frag16-other-assets and writes their
-// SHA-256 to native/sources.json. Never delete the older releases: older commits of Frag16 build from them.
+// SHA-256 to native/sources.json, then copies the release to the backup. Never delete the older releases:
+// older commits of Frag16 build from them.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
+import { backUpPinned, sourcesRelease } from './backup.ts'
 import { isEntry } from './entry.ts'
-import { pinned } from './pin-engine.ts'
+import { pinned } from './pinned.ts'
 
 export interface Source {
   /** Where native/build.py works on it. */
@@ -68,7 +70,7 @@ ${sources
 Each keeps its authors' copyright and licence notices.
 `
 
-function main(): void {
+async function main(): Promise<void> {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { 'dry-run': { type: 'boolean' } } })
   const [date] = positionals
   if (!date || !/^\d{4}-\d\d-\d\d$/.test(date)) throw Error('Usage: npm run pin:sources -- <yyyy-mm-dd> [--dry-run]')
@@ -98,10 +100,11 @@ function main(): void {
     const options = ['--latest=false', '--title', `Plugin sources, ${date}`, '--notes-file', body]
     run('gh', ['release', 'create', release, '-R', REPOSITORY, ...options, ...files])
     fs.writeFileSync(PINS_FILE, JSON.stringify(pins, null, 2) + '\n')
+    await backUpPinned(sourcesRelease(release))
     console.log(`Pinned ${release} in native/sources.json. Commit it on a branch, and CI builds from it.`)
   } finally {
     fs.rmSync(work, { recursive: true, force: true })
   }
 }
 
-if (isEntry(import.meta.url)) main()
+if (isEntry(import.meta.url)) await main()
