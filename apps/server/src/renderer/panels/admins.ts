@@ -6,7 +6,7 @@ import { adminCount, roleNames, timeLeft, viaText } from '../admins-view.ts'
 import { $, copyText, element, errorMessage, on } from '../dom.ts'
 import { plural } from '../format.ts'
 import { notify } from '../notify.ts'
-import { type AppData, apply } from '../store.ts'
+import { type AppData, apply, current } from '../store.ts'
 import { currentSection, onSection } from './sections.ts'
 import { currentPanel, onSelect } from '../tabs.ts'
 
@@ -126,9 +126,11 @@ async function setLocalAdmin(on: boolean): Promise<void> {
     apply(await api().localAdmin(on))
   } catch (error) {
     notify(errorMessage(error))
-    setSwitch(localSwitch, !on, false)
   } finally {
     savingLocal = false
+    // The switch was disabled while it saved, which dropped its focus.
+    render(current())
+    if (document.activeElement === document.body) localSwitch.focus()
   }
 }
 

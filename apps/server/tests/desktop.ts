@@ -227,7 +227,17 @@ async function test(): Promise<void> {
     if (!(await page.evaluate(() => window.frag16.snapshot())).amxxAvailable) {
       assert.equal(await page.isDisabled('#invite'), true)
       assert.equal(await page.isVisible('#adminsBlocked'), true)
+      assert.equal(await page.isDisabled('#localAdminSwitch button'), true)
     } else {
+      // A new server has it on. While the server is stopped nothing else redraws the switch, so saving must leave it
+      // usable, with its focus.
+      for (const on of ['false', 'true']) {
+        await page.locator('#localAdminSwitch button').press('Space')
+        await page.waitForSelector(`#localAdminSwitch button[aria-checked="${on}"]:enabled`, { timeout: 5000 })
+        assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'switch')
+        const { settings } = await page.evaluate(() => window.frag16.snapshot())
+        assert.equal(String(settings.localAdmin), on)
+      }
       await page.click('#invite')
       await page.waitForFunction(() =>
         /Invite code|Install the engine/.test(document.querySelector('#toast')?.textContent ?? '')
