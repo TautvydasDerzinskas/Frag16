@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frag16 · Admin menu hint</title>
+<link rel="icon" href="../apps/site/public/favicon.svg">
+<style>
+/* A product decision: how a dead or spectating admin is told which key opens the admin menu.
+   The scenes copy the HUD's own lengths, colours and fonts (Overlay.module.scss, _kit.scss): --px is one designed
+   pixel, so a scene is the real screen scaled to fit, and the "real size" rows are as drawn at 720p.
+   Both backgrounds are hud-vitals/tunnel.jpg, the bright one lifted with a filter. */
+:root{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--lo:#292e24;--hi:#8c9a80;--text:#e2e8db;--soft:#cbd3c1;--accent:#c4b550;--accent-text:#d2c35c;
+  --good:#a9c76c;--bad:#d4623f;--warn:#dca44c;--team-t:#e0a35f;--team-ct:#8fb6e0;--gold:#e9d58a;--ui:Tahoma,Verdana,"DejaVu Sans",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--ui)}
+main{max-width:1500px;margin:auto;padding:clamp(16px,3vw,40px)}
+h1,h2,h3{font-family:Verdana,sans-serif;color:#fff;line-height:1.25;margin:0}
+h1{font-size:clamp(22px,3vw,30px)}h2{font-size:20px;margin-top:40px}h3{font-size:17px}
+h3 em{display:inline-block;margin-left:6px;padding:2px 7px;background:var(--accent);color:#1e2119;font:bold 12px var(--ui);vertical-align:2px}
+p{margin:6px 0;max-width:75ch}
+ul{list-style:none;margin:6px 0 14px;padding:0;color:var(--soft)}
+li::before{display:inline-block;width:1.2em;font-weight:bold}
+.good::before{content:"+";color:var(--good)}.bad::before{content:"−";color:var(--warn)}
+.controls{display:flex;flex-wrap:wrap;gap:12px 28px;margin:14px 0 18px}
+fieldset{display:flex;flex-wrap:wrap;gap:4px 14px;border:0;margin:0;padding:0}
+legend{float:left;margin-right:14px;color:var(--soft)}
+label{cursor:pointer}input{accent-color:var(--accent);margin:0 5px 0 0}
+input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.choice{display:grid;gap:22px}
+.opt{border:1px solid var(--lo);border-top-color:var(--hi);background:var(--panel);padding:clamp(12px,1.6vw,20px)}
+.figs{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:18px;align-items:start}
+.side{display:grid;gap:14px}
+figure{margin:0}figcaption{margin-top:5px;font-size:13px;color:var(--soft)}
+#keys{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:1000px){.figs,#keys{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- The scene ---- */
+.scene{position:relative;container-type:inline-size;overflow:hidden;background:#14130f}
+.desktop{aspect-ratio:1280/720}.phone{aspect-ratio:844/390}
+.scene::before,.states::before{content:"";position:absolute;inset:0;background:url(hud-vitals/tunnel.jpg) 50% 40%/cover}
+.bright::before{filter:brightness(3.4) saturate(.9)}
+html:has(#swap:checked) .scene.bright::before{filter:none}
+html:has(#swap:checked) .scene.dark::before{filter:brightness(3.4) saturate(.9)}
+.screen{position:absolute;inset:0;font:calc(12*var(--px))/1.35 var(--ui);color:#fff;text-shadow:0 var(--px) 0 #000}
+.desktop .screen{--px:calc(100cqw/1280)}.phone .screen{--px:calc(100cqw/844)}
+.screen svg,.states svg{flex:none}
+.t{color:var(--team-t)}.ct{color:var(--team-ct)}
+.screen kbd,.states kbd{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 .35em;border-radius:calc(4*var(--px));background:rgb(255 255 255/14%);font:bold .85em/1 var(--ui);color:#fff}
+.strip{position:absolute;top:0;left:50%;transform:translateX(-50%);display:flex;gap:calc(12*var(--px));align-items:center;padding:calc(4*var(--px)) calc(16*var(--px));background:rgb(20 22 18/84%);border-top:calc(2*var(--px)) solid var(--accent);font:bold calc(16*var(--px)) Verdana,sans-serif;text-shadow:none}
+.clock{font-size:calc(13*var(--px))}
+.feed{position:absolute;top:calc(12*var(--px));right:calc(14*var(--px));display:flex;gap:calc(8*var(--px));align-items:center;height:calc(26*var(--px));padding:0 calc(10*var(--px));border-radius:calc(6*var(--px));background:rgb(14 16 12/82%);box-shadow:inset 0 0 0 var(--px) rgb(212 98 63/75%);font:bold calc(12.5*var(--px)) Verdana,sans-serif;text-shadow:none}
+.feed em{font-style:normal;font-size:calc(11*var(--px));color:var(--soft)}
+.left{position:absolute;left:calc(22*var(--px));bottom:calc(16*var(--px));display:grid;gap:calc(8*var(--px));justify-items:start}
+.chat{margin:0;padding:calc(2*var(--px)) calc(12*var(--px)) calc(2*var(--px)) calc(7*var(--px));border-left:calc(2*var(--px)) solid rgb(255 255 255/25%);background:linear-gradient(90deg,rgb(20 22 18/78%) 60%,transparent);font-size:calc(13*var(--px))}
+.chat b{margin-right:calc(6*var(--px))}
+.war3{display:flex;gap:calc(12*var(--px));align-items:center}
+.ring{position:relative;width:calc(62*var(--px));height:calc(62*var(--px));border-radius:50%;background:conic-gradient(#9fd36b 0 82%,rgb(255 255 255/16%) 0)}
+.face{position:absolute;inset:calc(5*var(--px));border-radius:50%;overflow:hidden;background:#1d2418}
+.face img{position:absolute;left:50%;top:50%;width:285.7%;max-width:none;translate:-50% -24%}
+.ring>b{position:absolute;right:calc(-4*var(--px));bottom:calc(-2*var(--px));display:grid;place-items:center;min-width:calc(22*var(--px));height:calc(22*var(--px));border-radius:calc(11*var(--px));background:#141710;box-shadow:inset 0 0 0 calc(1.5*var(--px)) #9fd36b;font:bold calc(12*var(--px)) Verdana,sans-serif}
+.race{display:grid;gap:calc(4*var(--px))}.race b{font:bold calc(14*var(--px)) Verdana,sans-serif}.race small{font-size:calc(10.5*var(--px));opacity:.75}
+.watching{position:absolute;bottom:calc(22*var(--px));left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;width:max-content;gap:calc(10*var(--px));padding:calc(6*var(--px)) calc(14*var(--px));background:linear-gradient(rgb(20 22 18/86%),rgb(20 22 18/74%));border-top:calc(2*var(--px)) solid var(--accent);font:bold calc(14*var(--px)) Verdana,sans-serif;white-space:nowrap;text-shadow:none}
+.who,.tips{display:flex;align-items:center;gap:calc(10*var(--px))}
+.who small{font:bold calc(10*var(--px)) Verdana,sans-serif;color:rgb(255 255 255/55%);letter-spacing:.08em;text-transform:uppercase}
+.hp{color:var(--good)}
+.tips{font:calc(11*var(--px)) var(--ui);color:rgb(255 255 255/70%)}.tips kbd{margin-right:calc(4*var(--px))}
+.above{position:absolute;width:max-content;bottom:calc(100% + 8*var(--px));left:50%;transform:translateX(-50%);display:flex;align-items:stretch;gap:calc(8*var(--px))}
+.kick{display:inline-flex;align-items:center;gap:calc(6*var(--px));padding:calc(4*var(--px)) calc(6*var(--px)) calc(4*var(--px)) calc(9*var(--px));border-radius:calc(4*var(--px));background:color-mix(in srgb,var(--bad) 45%,rgb(20 22 18/86%));font:bold calc(11*var(--px)) var(--ui)}
+.kick svg{width:calc(16*var(--px));height:calc(16*var(--px));color:#eec0b2}
+
+/* ---- The hint ---- */
+.hint{display:inline-flex;align-items:center;white-space:nowrap;color:#f2f4ee;text-shadow:none;font:calc(12*var(--px))/1.35 var(--ui)}
+.hint svg{color:var(--gold)}
+.keys{display:inline-flex;align-items:center;gap:calc(4*var(--px))}
+.keys i{font-style:normal;font-weight:normal;opacity:.75}
+.item{gap:calc(5*var(--px));padding:calc(1*var(--px)) calc(6*var(--px)) calc(1*var(--px)) calc(4*var(--px));border-radius:calc(4*var(--px));background:rgb(233 213 138/16%);font-size:calc(11*var(--px))}
+.item svg{width:calc(15*var(--px));height:calc(15*var(--px))}
+.states .item{background:linear-gradient(rgb(233 213 138/16%) 0 0),rgb(20 22 18/82%)}
+.pill{gap:calc(6*var(--px));padding:calc(4*var(--px)) calc(10*var(--px)) calc(4*var(--px)) calc(7*var(--px));border-radius:calc(4*var(--px));background:rgb(14 16 12/82%);box-shadow:inset 0 0 0 var(--px) rgb(233 213 138/38%);font-weight:bold}
+.pill svg{width:calc(16*var(--px));height:calc(16*var(--px))}
+.card{gap:calc(10*var(--px));padding:calc(8*var(--px)) calc(13*var(--px)) calc(8*var(--px)) calc(10*var(--px));border-radius:calc(6*var(--px));background:rgb(14 16 12/82%);box-shadow:inset 0 0 0 var(--px) rgb(233 213 138/38%)}
+.card svg{width:calc(26*var(--px));height:calc(26*var(--px))}
+.words{display:grid;gap:calc(3*var(--px))}
+.words b{display:flex;align-items:center;gap:calc(7*var(--px));font-size:calc(13*var(--px))}
+.words small{font-size:calc(11*var(--px));color:rgb(255 255 255/74%)}
+.is-hover{background:color-mix(in srgb,var(--gold) 24%,rgb(14 16 12/88%))!important}
+.is-focus{outline:calc(2*var(--px)) solid var(--accent);outline-offset:calc(2*var(--px))}
+.spot{position:absolute;right:calc(22*var(--px));bottom:calc(22*var(--px))}
+/* Where the bar comes close to the corners: the corner hints rise above it, and the bar's own goes to a second line. */
+.phone .spot{bottom:calc(68*var(--px))}
+.phone .watching:has(.item){width:calc(384*var(--px));row-gap:calc(4*var(--px))}
+
+/* ---- Real-size rows, and the keyboard ---- */
+.states{--px:1px;position:relative;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;padding:14px;overflow:hidden}
+.states>span{position:relative;display:grid;gap:6px;justify-items:start}
+.states>span>small{padding:0 5px;background:rgb(14 16 12/82%);color:#fff;font-size:12px}
+.board{display:grid;grid-template-columns:repeat(5,40px);gap:5px;margin:0 0 16px;padding:10px;width:max-content;max-width:100%;background:var(--lo)}
+.board kbd{display:grid;place-items:center;height:32px;background:#46503f;color:var(--soft);font:13px var(--ui)}
+.board .on{background:var(--accent);color:#1e2119;font-weight:bold}
+
+/* The key control redraws the placements; every key choice works with every placement. */
+html:has(#show-tilde:checked) .keys :is(.f2,.tilde + i),html:has(#show-f2:checked) .keys :is(.tilde,.tilde + i){display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Showing admins how to open the admin menu</h1>
+<p>Moderators, admins and owners see this hint the whole time they are dead or spectating. It goes away while they are alive and while the menu is open. It doesn’t move or fade, and clicking it opens the menu when the mouse is free.</p>
+<p>Pick one option in each group. Any key goes with any place.</p>
+
+<h2>1. Where does the hint go, and how does it look?</h2>
+<div class="controls">
+  <fieldset><legend>Key shown:</legend>
+    <label><input type="radio" name="key" id="show-both" checked>~ or F2</label>
+    <label><input type="radio" name="key" id="show-tilde">~</label>
+    <label><input type="radio" name="key" id="show-f2">F2</label>
+  </fieldset>
+  <label><input type="checkbox" id="swap">Swap the bright and dark scenes</label>
+</div>
+<div class="choice" id="place" data-harness-choice="place" data-harness-title="Where does the admin hint go, and how does it look?">
+    <section class="opt" id="place-a" data-harness-option="a" data-harness-label="A: In the spectator bar">
+      <h3>A: In the spectator bar</h3>
+      <p>The last item in the bar at the bottom, after the camera keys. It replaces today’s small “F2 admin”.</p>
+      <ul><li class="good">Smallest change, and nothing new on the screen.</li><li class="bad">The bar gets wider, so on a small screen the hint drops to a second line.</li></ul>
+      <div class="figs">
+      <figure><div class="scene desktop bright"><div class="screen">
+        <div class="strip"><span class="t">7</span><span class="clock">1:12</span><span class="ct">5</span></div>
+        <div class="feed"><span class="t">Viper</span><em>AK-47</em><span class="ct">You</span></div>
+        <div class="left"><p class="chat"><b class="ct">Rook</b>one left, long A</p>
+          <div class="war3"><span class="ring"><span class="face"><img src="../apps/site/public/maps/war3-race.undead.webp" alt=""></span><b>6</b></span><span class="race"><b>Undead Scourge</b><small>1,240 / 1,500 XP</small></span></div></div>
+        <div class="watching"><span class="who"><small>Watching</small><span class="t">Viper</span><span class="hp">82 HP</span></span><span class="tips"><span><kbd>Click</kbd>next</span><span><kbd>Space</kbd>camera</span></span><span class="hint item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><div class="above"><span class="kick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="3.6" fill="currentColor"/><path d="M2 20.5c0-4 3.1-6.8 7-6.8s7 2.8 7 6.8z" fill="currentColor"/><path d="m17 8.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Vote kick<kbd>K</kbd></span></div></div>
+        
+      </div></div><figcaption>Desktop, 1280 × 720</figcaption></figure>
+      <div class="side">
+      <figure><div class="scene phone dark"><div class="screen">
+        <div class="strip"><span class="t">7</span><span class="clock">1:12</span><span class="ct">5</span></div>
+        <div class="feed"><span class="t">Viper</span><em>AK-47</em><span class="ct">You</span></div>
+        <div class="left"><p class="chat"><b class="ct">Rook</b>one left, long A</p>
+          <div class="war3"><span class="ring"><span class="face"><img src="../apps/site/public/maps/war3-race.undead.webp" alt=""></span><b>6</b></span><span class="race"><b>Undead Scourge</b><small>1,240 / 1,500 XP</small></span></div></div>
+        <div class="watching"><span class="who"><small>Watching</small><span class="t">Viper</span><span class="hp">82 HP</span></span><span class="tips"><span><kbd>Click</kbd>next</span><span><kbd>Space</kbd>camera</span></span><span class="hint item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><div class="above"><span class="kick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="3.6" fill="currentColor"/><path d="M2 20.5c0-4 3.1-6.8 7-6.8s7 2.8 7 6.8z" fill="currentColor"/><path d="m17 8.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Vote kick<kbd>K</kbd></span></div></div>
+        
+      </div></div><figcaption>Phone, 844 × 390</figcaption></figure>
+      <figure><div class="states bright"><span><span class="hint item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Normal</small></span><span><span class="hint item is-hover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Hover</small></span><span><span class="hint item is-focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Keyboard focus</small></span></div><div class="states dark"><span><span class="hint item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Normal</small></span><span><span class="hint item is-hover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Hover</small></span><span><span class="hint item is-focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Keyboard focus</small></span></div><figcaption>Real size at 720p, on bright and dark</figcaption></figure>
+      </div></div>
+    </section>
+    <section class="opt" id="place-b" data-harness-option="b" data-harness-label="B: Above the spectator bar">
+      <h3>B: Above the spectator bar</h3>
+      <p>A pill beside Vote kick, in the row just above the bar.</p>
+      <ul><li class="good">Easy to spot, close to where you already look.</li><li class="bad">That row gets crowded, and Vote kick moves off centre.</li></ul>
+      <div class="figs">
+      <figure><div class="scene desktop bright"><div class="screen">
+        <div class="strip"><span class="t">7</span><span class="clock">1:12</span><span class="ct">5</span></div>
+        <div class="feed"><span class="t">Viper</span><em>AK-47</em><span class="ct">You</span></div>
+        <div class="left"><p class="chat"><b class="ct">Rook</b>one left, long A</p>
+          <div class="war3"><span class="ring"><span class="face"><img src="../apps/site/public/maps/war3-race.undead.webp" alt=""></span><b>6</b></span><span class="race"><b>Undead Scourge</b><small>1,240 / 1,500 XP</small></span></div></div>
+        <div class="watching"><span class="who"><small>Watching</small><span class="t">Viper</span><span class="hp">82 HP</span></span><span class="tips"><span><kbd>Click</kbd>next</span><span><kbd>Space</kbd>camera</span></span><div class="above"><span class="kick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="3.6" fill="currentColor"/><path d="M2 20.5c0-4 3.1-6.8 7-6.8s7 2.8 7 6.8z" fill="currentColor"/><path d="m17 8.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Vote kick<kbd>K</kbd></span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span></div></div>
+        
+      </div></div><figcaption>Desktop, 1280 × 720</figcaption></figure>
+      <div class="side">
+      <figure><div class="scene phone dark"><div class="screen">
+        <div class="strip"><span class="t">7</span><span class="clock">1:12</span><span class="ct">5</span></div>
+        <div class="feed"><span class="t">Viper</span><em>AK-47</em><span class="ct">You</span></div>
+        <div class="left"><p class="chat"><b class="ct">Rook</b>one left, long A</p>
+          <div class="war3"><span class="ring"><span class="face"><img src="../apps/site/public/maps/war3-race.undead.webp" alt=""></span><b>6</b></span><span class="race"><b>Undead Scourge</b><small>1,240 / 1,500 XP</small></span></div></div>
+        <div class="watching"><span class="who"><small>Watching</small><span class="t">Viper</span><span class="hp">82 HP</span></span><span class="tips"><span><kbd>Click</kbd>next</span><span><kbd>Space</kbd>camera</span></span><div class="above"><span class="kick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="3.6" fill="currentColor"/><path d="M2 20.5c0-4 3.1-6.8 7-6.8s7 2.8 7 6.8z" fill="currentColor"/><path d="m17 8.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Vote kick<kbd>K</kbd></span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span></div></div>
+        
+      </div></div><figcaption>Phone, 844 × 390</figcaption></figure>
+      <figure><div class="states bright"><span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Normal</small></span><span><span class="hint pill is-hover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Hover</small></span><span><span class="hint pill is-focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Keyboard focus</small></span></div><div class="states dark"><span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Normal</small></span><span><span class="hint pill is-hover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Hover</small></span><span><span class="hint pill is-focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Keyboard focus</small></span></div><figcaption>Real size at 720p, on bright and dark</figcaption></figure>
+      </div></div>
+    </section>
+    <section class="opt" id="place-c" data-harness-option="c" data-harness-label="C: Bottom-right card" data-harness-recommended>
+      <h3>C: Bottom-right card <em>Suggested</em></h3>
+      <p>A two-line card in the corner that money and ammo leave when you die.</p>
+      <ul><li class="good">Says what the menu is for, which helps admins who have never opened it.</li><li class="bad">Takes the most space.</li></ul>
+      <div class="figs">
+      <figure><div class="scene desktop bright"><div class="screen">
+        <div class="strip"><span class="t">7</span><span class="clock">1:12</span><span class="ct">5</span></div>
+        <div class="feed"><span class="t">Viper</span><em>AK-47</em><span class="ct">You</span></div>
+        <div class="left"><p class="chat"><b class="ct">Rook</b>one left, long A</p>
+          <div class="war3"><span class="ring"><span class="face"><img src="../apps/site/public/maps/war3-race.undead.webp" alt=""></span><b>6</b></span><span class="race"><b>Undead Scourge</b><small>1,240 / 1,500 XP</small></span></div></div>
+        <div class="watching"><span class="who"><small>Watching</small><span class="t">Viper</span><span class="hp">82 HP</span></span><span class="tips"><span><kbd>Click</kbd>next</span><span><kbd>Space</kbd>camera</span></span><div class="above"><span class="kick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="3.6" fill="currentColor"/><path d="M2 20.5c0-4 3.1-6.8 7-6.8s7 2.8 7 6.8z" fill="currentColor"/><path d="m17 8.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Vote kick<kbd>K</kbd></span></div></div>
+        <div class="spot"><span class="hint card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span></div>
+      </div></div><figcaption>Desktop, 1280 × 720</figcaption></figure>
+      <div class="side">
+      <figure><div class="scene phone dark"><div class="screen">
+        <div class="strip"><span class="t">7</span><span class="clock">1:12</span><span class="ct">5</span></div>
+        <div class="feed"><span class="t">Viper</span><em>AK-47</em><span class="ct">You</span></div>
+        <div class="left"><p class="chat"><b class="ct">Rook</b>one left, long A</p>
+          <div class="war3"><span class="ring"><span class="face"><img src="../apps/site/public/maps/war3-race.undead.webp" alt=""></span><b>6</b></span><span class="race"><b>Undead Scourge</b><small>1,240 / 1,500 XP</small></span></div></div>
+        <div class="watching"><span class="who"><small>Watching</small><span class="t">Viper</span><span class="hp">82 HP</span></span><span class="tips"><span><kbd>Click</kbd>next</span><span><kbd>Space</kbd>camera</span></span><div class="above"><span class="kick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="3.6" fill="currentColor"/><path d="M2 20.5c0-4 3.1-6.8 7-6.8s7 2.8 7 6.8z" fill="currentColor"/><path d="m17 8.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Vote kick<kbd>K</kbd></span></div></div>
+        <div class="spot"><span class="hint card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span></div>
+      </div></div><figcaption>Phone, 844 × 390</figcaption></figure>
+      <figure><div class="states bright"><span><span class="hint card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Normal</small></span><span><span class="hint card is-hover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Hover</small></span><span><span class="hint card is-focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Keyboard focus</small></span></div><div class="states dark"><span><span class="hint card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Normal</small></span><span><span class="hint card is-hover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Hover</small></span><span><span class="hint card is-focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Keyboard focus</small></span></div><figcaption>Real size at 720p, on bright and dark</figcaption></figure>
+      </div></div>
+    </section>
+    <section class="opt" id="place-d" data-harness-option="d" data-harness-label="D: Bottom-right pill">
+      <h3>D: Bottom-right pill</h3>
+      <p>The same corner on one line, without the explanation.</p>
+      <ul><li class="good">Quieter than the card.</li><li class="bad">Doesn’t say what the menu can do.</li></ul>
+      <div class="figs">
+      <figure><div class="scene desktop bright"><div class="screen">
+        <div class="strip"><span class="t">7</span><span class="clock">1:12</span><span class="ct">5</span></div>
+        <div class="feed"><span class="t">Viper</span><em>AK-47</em><span class="ct">You</span></div>
+        <div class="left"><p class="chat"><b class="ct">Rook</b>one left, long A</p>
+          <div class="war3"><span class="ring"><span class="face"><img src="../apps/site/public/maps/war3-race.undead.webp" alt=""></span><b>6</b></span><span class="race"><b>Undead Scourge</b><small>1,240 / 1,500 XP</small></span></div></div>
+        <div class="watching"><span class="who"><small>Watching</small><span class="t">Viper</span><span class="hp">82 HP</span></span><span class="tips"><span><kbd>Click</kbd>next</span><span><kbd>Space</kbd>camera</span></span><div class="above"><span class="kick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="3.6" fill="currentColor"/><path d="M2 20.5c0-4 3.1-6.8 7-6.8s7 2.8 7 6.8z" fill="currentColor"/><path d="m17 8.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Vote kick<kbd>K</kbd></span></div></div>
+        <div class="spot"><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span></div>
+      </div></div><figcaption>Desktop, 1280 × 720</figcaption></figure>
+      <div class="side">
+      <figure><div class="scene phone dark"><div class="screen">
+        <div class="strip"><span class="t">7</span><span class="clock">1:12</span><span class="ct">5</span></div>
+        <div class="feed"><span class="t">Viper</span><em>AK-47</em><span class="ct">You</span></div>
+        <div class="left"><p class="chat"><b class="ct">Rook</b>one left, long A</p>
+          <div class="war3"><span class="ring"><span class="face"><img src="../apps/site/public/maps/war3-race.undead.webp" alt=""></span><b>6</b></span><span class="race"><b>Undead Scourge</b><small>1,240 / 1,500 XP</small></span></div></div>
+        <div class="watching"><span class="who"><small>Watching</small><span class="t">Viper</span><span class="hp">82 HP</span></span><span class="tips"><span><kbd>Click</kbd>next</span><span><kbd>Space</kbd>camera</span></span><div class="above"><span class="kick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="3.6" fill="currentColor"/><path d="M2 20.5c0-4 3.1-6.8 7-6.8s7 2.8 7 6.8z" fill="currentColor"/><path d="m17 8.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Vote kick<kbd>K</kbd></span></div></div>
+        <div class="spot"><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span></div>
+      </div></div><figcaption>Phone, 844 × 390</figcaption></figure>
+      <figure><div class="states bright"><span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Normal</small></span><span><span class="hint pill is-hover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Hover</small></span><span><span class="hint pill is-focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Keyboard focus</small></span></div><div class="states dark"><span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Normal</small></span><span><span class="hint pill is-hover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Hover</small></span><span><span class="hint pill is-focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd class="tilde">~</kbd><i>or</i><kbd class="f2">F2</kbd></span>Admin menu</span><small>Keyboard focus</small></span></div><figcaption>Real size at 720p, on bright and dark</figcaption></figure>
+      </div></div>
+    </section>
+</div>
+
+<h2>2. Which key does it name?</h2>
+<p>Both keys already open the menu. This only decides what the hint says.</p>
+<div class="choice" id="keys" data-harness-choice="key" data-harness-title="Which key does the admin hint name?">
+    <section class="opt" id="key-tilde" data-harness-option="tilde" data-harness-label="~ only">
+      <h3>~ only</h3>
+      <p>The key CS players know from the console.</p>
+      <ul><li class="good">Short and familiar.</li><li class="bad">Some keyboards print another character there, such as ^ on German ones.</li></ul>
+      <div class="board" aria-hidden="true"><kbd>Esc</kbd><kbd>F1</kbd><kbd>F2</kbd><kbd>F3</kbd><kbd>F4</kbd><kbd class="on">~</kbd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></div>
+      <figure><div class="states bright"><span><span class="hint card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd>~</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Card (C)</small></span><span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>~</kbd></span>Admin menu</span><small>Pill (B, D)</small></span><span><span class="hint item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>~</kbd></span>Admin menu</span><small>Bar item (A)</small></span></div><div class="states dark"><span><span class="hint card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd>~</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Card (C)</small></span><span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>~</kbd></span>Admin menu</span><small>Pill (B, D)</small></span><span><span class="hint item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>~</kbd></span>Admin menu</span><small>Bar item (A)</small></span></div><figcaption>Real size at 720p, in each look</figcaption></figure>
+    </section>
+    <section class="opt" id="key-f2" data-harness-option="f2" data-harness-label="F2 only">
+      <h3>F2 only</h3>
+      <p>The key today’s small hint names.</p>
+      <ul><li class="good">Printed the same on every keyboard.</li><li class="bad">Less familiar, and some laptops need Fn as well.</li></ul>
+      <div class="board" aria-hidden="true"><kbd>Esc</kbd><kbd>F1</kbd><kbd class="on">F2</kbd><kbd>F3</kbd><kbd>F4</kbd><kbd>~</kbd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></div>
+      <figure><div class="states bright"><span><span class="hint card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd>F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Card (C)</small></span><span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>F2</kbd></span>Admin menu</span><small>Pill (B, D)</small></span><span><span class="hint item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>F2</kbd></span>Admin menu</span><small>Bar item (A)</small></span></div><div class="states dark"><span><span class="hint card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd>F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Card (C)</small></span><span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>F2</kbd></span>Admin menu</span><small>Pill (B, D)</small></span><span><span class="hint item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>F2</kbd></span>Admin menu</span><small>Bar item (A)</small></span></div><figcaption>Real size at 720p, in each look</figcaption></figure>
+    </section>
+    <section class="opt" id="key-both" data-harness-option="both" data-harness-label="~ or F2" data-harness-recommended>
+      <h3>~ or F2 <em>Suggested</em></h3>
+      <p>Names both keys.</p>
+      <ul><li class="good">If one isn’t on your keyboard, the other is.</li><li class="bad">Slightly longer.</li></ul>
+      <div class="board" aria-hidden="true"><kbd>Esc</kbd><kbd>F1</kbd><kbd class="on">F2</kbd><kbd>F3</kbd><kbd>F4</kbd><kbd class="on">~</kbd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></div>
+      <figure><div class="states bright"><span><span class="hint card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd>~</kbd><i>or</i><kbd>F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Card (C)</small></span><span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>~</kbd><i>or</i><kbd>F2</kbd></span>Admin menu</span><small>Pill (B, D)</small></span><span><span class="hint item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>~</kbd><i>or</i><kbd>F2</kbd></span>Admin menu</span><small>Bar item (A)</small></span></div><div class="states dark"><span><span class="hint card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd>~</kbd><i>or</i><kbd>F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Card (C)</small></span><span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>~</kbd><i>or</i><kbd>F2</kbd></span>Admin menu</span><small>Pill (B, D)</small></span><span><span class="hint item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>~</kbd><i>or</i><kbd>F2</kbd></span>Admin menu</span><small>Bar item (A)</small></span></div><figcaption>Real size at 720p, in each look</figcaption></figure>
+    </section>
+</div>
+</main>
+</body>
+</html>
