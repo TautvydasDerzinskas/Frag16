@@ -1,6 +1,7 @@
 // The dock on the right: status lamp, name, address, Start/Stop, capacity and network. Also the header's controls
 // that go with them: Hide, the address in a browser, and Play where Frag16 Server serves the play page.
 import { $, on } from '../dom.ts'
+import { toggleClick } from '../forms.ts'
 import { notify } from '../notify.ts'
 import { capacityLabel } from '../settings-view.ts'
 import { type AppData, current, needsSetup } from '../store.ts'
@@ -9,6 +10,8 @@ import { capacity, listingView, networkLabel, pageAddress, playButton, toggle } 
 
 const api = () => window.frag16
 let playPage: string | null = null
+/** A Start or Stop call is on its way. */
+let calling = false
 
 export function init(data: AppData): void {
   const hide = $<HTMLButtonElement>('#hide')
@@ -31,17 +34,16 @@ export function init(data: AppData): void {
       play.hidden = !page
     })
   on('#play', 'click', () => void (playPage && window.open(playPage, '_blank', 'noopener')), notify)
-  on(
-    '#toggle',
-    'click',
-    async () => {
-      const { action } = toggle(current().state.status, needsSetup(current()))
-      if (action === 'stop') await api().stop()
-      else if (action === 'setup') select('settings', true)
-      else await api().start()
-    },
-    notify
-  )
+  const click = toggleClick({
+    open: panel => select(panel, true),
+    start: () => api().start(),
+    stop: () => api().stop(),
+    lock: locked => {
+      calling = locked
+      render(current())
+    }
+  })
+  on('#toggle', 'click', () => click(toggle(current().state.status, needsSetup(current()))), notify)
 }
 
 export function render(data: AppData): void {
@@ -59,7 +61,7 @@ export function render(data: AppData): void {
   Object.assign(play, playButton(state.status))
   const view = toggle(state.status, needsSetup(data))
   const button = $<HTMLButtonElement>('#toggle')
-  button.disabled = state.status === 'Stopping'
+  button.disabled = view.disabled || calling
   button.dataset.action = view.action
   $('#toggle use').setAttribute('href', '#' + view.icon)
   $('#toggle span').textContent = view.label

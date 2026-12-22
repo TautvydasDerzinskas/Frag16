@@ -5,10 +5,10 @@ import { type GameMode, isGameMode } from '../../shared/modes.ts'
 import type { FleetServer, ServerDraft } from '../../shared/types.ts'
 import { $, $$, element, errorMessage } from '../dom.ts'
 import { notify } from '../notify.ts'
-import { isActive } from '../view.ts'
+import { isActive, isBusy } from '../view.ts'
 import { fleetApi } from './api.ts'
 import { current, type ListData, server as serverNow, setFleet } from './store.ts'
-import { addBlock, modeName, newDraft, portCheck, sources } from './view.ts'
+import { addBlock, editLock, modeName, newDraft, portCheck, sources } from './view.ts'
 
 /** What the window is doing: adding a server (perhaps a copy of one), or editing one. */
 type Task = { kind: 'add'; from?: FleetServer } | { kind: 'edit'; id: number }
@@ -87,11 +87,12 @@ function check(data: ListData): void {
   field('serverSlots').toggleAttribute('readonly', locked)
   const lock = field('serverLocked')
   lock.hidden = !locked
-  lock.textContent = server ? `${server.name} is running: stop it to change its mode, port or players.` : ''
+  lock.textContent = (server && editLock(server)) ?? ''
 
   const blocked = task?.kind === 'add' ? addBlock(data.fleet) : undefined
   if (blocked) showError(blocked)
-  field<HTMLButtonElement>('serverSubmit').disabled = saving || result.tone === 'bad' || !!blocked
+  const busy = !!server && isBusy(server.status)
+  field<HTMLButtonElement>('serverSubmit').disabled = saving || busy || result.tone === 'bad' || !!blocked
 }
 
 function show(next: Task, values: ServerDraft): void {

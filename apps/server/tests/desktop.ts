@@ -218,6 +218,21 @@ async function test(): Promise<void> {
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.webContents.send('state', { status: 'Offline' })
     })
+    // While the server starts or stops, the main button and what the server would refuse wait.
+    for (const status of ['Starting', 'Stopping']) {
+      await app.evaluate(({ BrowserWindow }, status) => {
+        BrowserWindow.getAllWindows()[0]?.webContents.send('state', { status })
+      }, status)
+      await page.waitForSelector(`#status[data-status="${status}"]`)
+      assert.equal(await page.innerText('#toggle'), status + '…')
+      for (const id of ['#toggle', '#save', '#command button', '#invite'])
+        assert.equal(await page.isDisabled(id), true, `${id} while ${status}`)
+    }
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.webContents.send('state', { status: 'Offline' })
+    })
+    await page.waitForSelector('#toggle:enabled')
+    assert.equal(await page.isEnabled('#save'), true)
     // Settings › Admins applies at once, so the form's Save goes away there; without AMX Mod X it says why it can't work.
     await page.click('[data-panel="settings"]')
     await page.click('#section-admins')
@@ -479,6 +494,23 @@ async function test(): Promise<void> {
         await page.waitForSelector('#status[data-status="Offline"]')
         console.log('Required and optional plugin restart checks passed')
       }
+      // A click on Start or Stop opens the console with focus on its tab, and the button waits for the server.
+      const consoleFocused = () =>
+        page.evaluate(() => {
+          const tab = document.querySelector('[data-panel="terminal"]')
+          return tab?.getAttribute('aria-selected') === 'true' && document.activeElement === tab
+        })
+      await page.click('[data-panel="server"]')
+      await page.click('#toggle')
+      assert.equal(await consoleFocused(), true)
+      await page.waitForSelector('#status[data-status="Starting"]')
+      assert.equal(await page.isDisabled('#toggle'), true)
+      await page.waitForSelector('#status[data-status="Online"]', { timeout: 30000 })
+      await page.click('[data-panel="server"]')
+      await page.click('#toggle')
+      assert.equal(await consoleFocused(), true)
+      await page.waitForSelector('#status[data-status="Offline"]')
+      console.log('Start and Stop open the console')
     }
     assert.deepEqual(errors, [])
     console.log('Desktop checks passed')

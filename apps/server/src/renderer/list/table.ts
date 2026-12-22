@@ -7,7 +7,7 @@ import { $, $$, element, errorMessage, icon } from '../dom.ts'
 import { notify } from '../notify.ts'
 import { fleetApi, playLink, serverPage } from './api.ts'
 import { type ListData, server as serverNow } from './store.ts'
-import { addBlock, deleteBlock, detail, playersText, playTitle, serverToggle } from './view.ts'
+import { addBlock, deleteBlock, detail, editBlock, playersText, playTitle, serverToggle } from './view.ts'
 
 /** What the menu's items open: the add and edit window, and the delete check (dialog.ts). */
 export type MenuActions = {
@@ -21,6 +21,8 @@ let actions: MenuActions | undefined
 let open: number | undefined
 /** Start and Stop calls on their way, by server id: the button waits for its answer. */
 const pending = new Set<number>()
+/** The Start or Stop button last pressed, by key: disabled while it waits, it gets its focus back after. */
+let pressed: string | undefined
 
 const menu = () => $('#serverMenu')
 const trigger = (id: number) => document.querySelector<HTMLButtonElement>(`#serverRows button.more[data-id="${id}"]`)
@@ -73,7 +75,7 @@ function draw(data: ListData, focus: boolean): void {
   const full = addBlock(data.fleet)
   menu().replaceChildren(
     heading,
-    item('Edit name, mode, port…', 'i-pen', () => edit(server)),
+    item('Edit name, mode, port…', 'i-pen', () => edit(server), editBlock(server)),
     item('Duplicate', 'i-dup', () => duplicate(server), full && 'list full'),
     element('hr'),
     item('Delete…', 'i-trash', () => remove(server), deleteBlock(server, data.fleet.servers), true)
@@ -91,8 +93,24 @@ function toggleMenu(data: ListData, id: number): void {
   draw(data, true)
 }
 
-async function startStop(server: FleetServer, action: 'start' | 'stop'): Promise<void> {
+const byKey = (key: string) => document.querySelector<HTMLElement>(`#serverRows [data-key="${key}"]`)
+
+/** Puts focus back on the pressed button once it's enabled, unless the host has moved on to something else. */
+function refocus(): void {
+  if (!pressed) return
+  const active = document.activeElement
+  const button = byKey(pressed)
+  const waiting = !!button?.matches(':disabled')
+  const moved = !!active && active !== document.body && active !== button
+  if (!moved && !waiting) button?.focus()
+  if (moved || !waiting) pressed = undefined
+}
+
+async function startStop(server: FleetServer, action: 'start' | 'stop', button: HTMLButtonElement): Promise<void> {
+  if (pending.has(server.id)) return
   pending.add(server.id)
+  pressed = button.dataset.key
+  button.disabled = true
   try {
     await (action === 'start' ? fleetApi.start(server.id) : fleetApi.stop(server.id))
   } catch (error) {
@@ -100,8 +118,9 @@ async function startStop(server: FleetServer, action: 'start' | 'stop'): Promise
   } finally {
     pending.delete(server.id)
     // The answer may come before the news, or the news before it: the row catches up with whichever is last.
-    const button = document.querySelector<HTMLButtonElement>(`#serverRows [data-key="toggle-${server.id}"]`)
-    if (button) button.disabled = serverToggle(serverNow(server.id) ?? server).disabled
+    const latest = byKey(`toggle-${server.id}`) as HTMLButtonElement | null
+    if (latest) latest.disabled = serverToggle(serverNow(server.id) ?? server).disabled
+    refocus()
   }
 }
 
@@ -156,7 +175,7 @@ function row(server: FleetServer, data: ListData): HTMLTableRowElement {
   toggle.append(icon(view.action === 'stop' ? 'i-stop' : 'i-play'), view.label)
   toggle.disabled = view.disabled || pending.has(server.id)
   toggle.title = view.title
-  toggle.addEventListener('click', () => void startStop(server, view.action))
+  toggle.addEventListener('click', () => void startStop(server, view.action, toggle))
 
   const buttons = element('div', undefined, 'ac')
   buttons.append(toggle)
@@ -233,6 +252,11 @@ export function render(data: ListData): void {
   // The focused button keeps its focus across the rebuild.
   const focused = (document.activeElement as HTMLElement | null)?.dataset?.key
   $('#serverRows').replaceChildren(...servers.map(server => row(server, data)))
-  if (focused) document.querySelector<HTMLElement>(`#serverRows [data-key="${focused}"]`)?.focus()
+  if (focused) {
+    const button = byKey(focused)
+    if (button?.matches(':disabled')) pressed = focused
+    else button?.focus()
+  }
+  refocus()
   if (open !== undefined) draw(data, menu().contains(document.activeElement))
 }

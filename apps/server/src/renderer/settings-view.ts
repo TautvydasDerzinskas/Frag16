@@ -1,9 +1,9 @@
 // Pure view logic for the Settings tab's Game rules and Bots sections, kept free of the DOM so it is unit tested
 // (tests/renderer.test.ts).
 import { type Applies, botCount, setByMode } from '../shared/game.ts'
-import type { Bots, Rules, ServerState } from '../shared/types.ts'
+import type { Bots, Rules, ServerState, ServerStatus } from '../shared/types.ts'
 import { plural } from './format.ts'
-import { isActive } from './view.ts'
+import { busyReason, isActive } from './view.ts'
 
 /** The phone layout's media query: `$narrow` in styles/app.scss, where the Settings sections turn into a row. */
 export const phoneQuery = '(max-width: 599px)'
@@ -22,9 +22,14 @@ export function sectionStep(key: string, index: number, count: number): number |
 /** The tag beside a setting: when a saved change reaches the server. */
 export const whenLabel = (applies: Applies, running: boolean): string => (running ? applies : 'at start')
 
-/** The note beside the Save button. */
-export const savingNote = (running: boolean): string =>
-  running ? 'Saving applies each change as tagged. Nothing restarts.' : 'Saved settings apply when the server starts.'
+/** The note beside the Save button: what saving does, or why it has to wait. */
+export function savingNote(status: ServerStatus): string {
+  const wait = busyReason(status)
+  if (wait) return `${wait} Unsaved changes stay here.`
+  return isActive(status)
+    ? 'Saving applies each change as tagged. Nothing restarts.'
+    : 'Saved settings apply when the server starts.'
+}
 
 /** People on the server: its players, less its bots. */
 export const people = (state: ServerState): number =>
