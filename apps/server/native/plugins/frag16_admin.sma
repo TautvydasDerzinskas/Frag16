@@ -12,15 +12,17 @@
 //   data/frag16_maplist.ini  the server's maps, written by Frag16 Server at launch
 //   data/frag16_maps.ini     when each map last ran, for the command bar's "played yesterday"
 //
-// Each player's role goes to their HUD as StatusValue slot 44; an admin's command bar asks for its lists with oa_list,
-// and gets them as console lines starting "[oa] ", which the web HUD reads and keeps out of the console. Players with a
-// role are never kicked for idling, so they can spectate as long as they like.
+// Each player's role goes to their HUD as StatusValue slot 44, again each time the game resets that HUD (reset_hud). An
+// admin's command bar asks for its lists with oa_list, and gets them as console lines starting "[oa] ", which the web HUD
+// reads and keeps out of the console. Players with a role are never kicked for idling, so they can spectate as long as
+// they like.
 #include <amxmodx>
 #include <amxmisc>
 #include <cstrike>
 #include <fakemeta>
 #include <message_stocks>
 #include "frag16_admin.inc"
+#include "frag16_hud.inc"
 #include "votekick.inc"
 
 #define ENTRIES 128
@@ -84,6 +86,7 @@ public plugin_init()
 	register_srvcmd("oa_remove", "srv_remove")
 	register_srvcmd("oa_password", "srv_password")
 	register_srvcmd("oa_local", "srv_local")
+	register_event("ResetHUD", "reset_hud", "b")
 	g_LocalCvar = register_cvar("frag16_local_admin", "0")
 	load_entries()
 	load_maps()
@@ -117,8 +120,7 @@ public client_authorized(id)
 
 public client_putinserver(id)
 {
-	g_SentRole[id] = -1
-	g_SentBadges[id][0] = g_SentBadges[id][1] = -1
+	forget_sent(id)
 	reserve_name(id, "")
 	apply_role(id, role_of(id, ""))
 	players_changed()
@@ -989,7 +991,21 @@ duration_text(minutes, text[], len)
 	else formatex(text, len, "%d minute%s", minutes, minutes == 1 ? "" : "s")
 }
 
-// Each second, each human's role when it changed, for their HUD.
+// The engine drops messages to a player who is still loading, without telling us, so what send_roles sent by then may be
+// lost. The game sends ResetHUD once it runs the player's first move, which needs a loaded client, and at each spawn:
+// what they were sent before counts as not sent, and send_roles sends it again.
+public reset_hud(id)
+{
+	forget_sent(id)
+}
+
+forget_sent(id)
+{
+	g_SentRole[id] = -1
+	g_SentBadges[id][0] = g_SentBadges[id][1] = -1
+}
+
+// Each second, each human's role when it changed or their HUD was reset, for their HUD.
 public send_roles()
 {
 	send_badges(0)
@@ -997,10 +1013,7 @@ public send_roles()
 		if (!is_user_connected(p) || is_user_bot(p) || g_SentRole[p] == g_Role[p])
 			continue
 		g_SentRole[p] = g_Role[p]
-		message_begin(MSG_ONE, g_MsgStatusValue, _, p)
-		write_byte(OA_SLOT)
-		write_short(g_Role[p])
-		message_end()
+		frag16_send_slot(p, g_MsgStatusValue, OA_SLOT, g_Role[p])
 	}
 }
 
@@ -1019,10 +1032,7 @@ send_badges(leaving)
 			if (g_SentBadges[p][half] == masks[half])
 				continue
 			g_SentBadges[p][half] = masks[half]
-			message_begin(MSG_ONE, g_MsgStatusValue, _, p)
-			write_byte(OA_BADGES + half)
-			write_short(masks[half])
-			message_end()
+			frag16_send_slot(p, g_MsgStatusValue, OA_BADGES + half, masks[half])
 		}
 	}
 }
