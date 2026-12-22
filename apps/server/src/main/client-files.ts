@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { CLIENT_DIRS, clientPath } from './downloads.ts'
+import { fromPack } from './map-pack.ts'
 
 export const FILES_PATH = '/frag16/files'
 /** In a fetched map pack's folder, the SHA-256 of the archive it came from (scripts/fetch-maps.ts writes it). */
@@ -30,9 +31,16 @@ export type ServerFiles = {
   files: ClientFile[]
 }
 
-/** The game paths under `root` a player's game may download, relative to it, in a stable order. */
-export function clientPaths(root: string): string[] {
+/**
+ * The game paths under `root` a player's game may download, relative to it, in a stable order. The map pack's files
+ * there are left out: players' games know the pack by its own hash.
+ */
+export function clientPaths(root: string, pack?: string | null): string[] {
   const found: string[] = []
+  const isPacks = (name: string) => {
+    const stat = pack && fs.statSync(path.join(root, name), { throwIfNoEntry: false })
+    return !!stat && fromPack(pack, name, stat)
+  }
   const walk = (dir: string, parts: string[]) => {
     if (parts.length >= MAX_DEPTH || found.length >= MAX_FILES) return
     let entries: fs.Dirent[]
@@ -47,7 +55,12 @@ export function clientPaths(root: string): string[] {
       // game downloads to are opened: addons, dlls and the rest are the server's.
       if (entry.isDirectory()) {
         if (parts.length || CLIENT_DIRS.has(entry.name.toLowerCase())) walk(path.join(dir, entry.name), next)
-      } else if (entry.isFile() && clientPath('/' + next.map(encodeURIComponent).join('/')) && found.length < MAX_FILES)
+      } else if (
+        entry.isFile() &&
+        clientPath('/' + next.map(encodeURIComponent).join('/')) &&
+        found.length < MAX_FILES &&
+        !isPacks(next.join('/'))
+      )
         found.push(next.join('/'))
     }
   }
@@ -95,7 +108,7 @@ export function createClientFiles(root: string, pack: () => string | null | unde
 
   async function list(): Promise<ServerFiles> {
     const files: ClientFile[] = []
-    for (const name of clientPaths(root)) {
+    for (const name of clientPaths(root, pack())) {
       const file = path.join(root, ...name.split('/'))
       const stat = fs.statSync(file, { throwIfNoEntry: false })
       if (!stat?.isFile()) continue

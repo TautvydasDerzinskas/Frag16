@@ -9,7 +9,7 @@ import { prepareBots, writeBotConfig } from './bots.ts'
 import { saveSettings, validate } from './config.ts'
 import { type ConsoleKind, consoleKind } from './console.ts'
 import { gameFiles, isFile } from './game-folder.ts'
-import { extraMaps, installGraphs, linkPack, packMap, runnable } from './map-pack.ts'
+import { extraMaps, installGraphs, packMap, placePack, removePack, runnable } from './map-pack.ts'
 import { ruleCvars } from './rules.ts'
 import { build, botsInstalled, installed } from './runtime.ts'
 import { inPack, mapsFor } from '../shared/maps.ts'
@@ -133,7 +133,7 @@ export function plan(
   const { port, map, slots, lan, listed, folder } = settings
   checkMaps(settings, pack)
   if (!build || !installed(root)) throw Error('Install Xash3D in Settings first.')
-  linkPack(root, pack)
+  removePack(root)
   writeConfig(root, settings)
   // The admin plugin offers the maps this mode does; it leaves out any the server lacks.
   const metamod = prepare(
@@ -152,6 +152,7 @@ export function plan(
   const bots = prepareBots(root, settings, metamod.length > 0)
   // YaPB looks for a map's graph in its own folder before its database, which an offline server can't reach.
   if (botsInstalled(root)) installGraphs(root, pack)
+  placePack(root, pack)
   const args = [
     ...metamod,
     ...bots,
