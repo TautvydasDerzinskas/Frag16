@@ -79,6 +79,25 @@ export function writeHosts(root: string, own: ReadonlySet<string> = ownAddresses
 }
 
 /**
+ * Keeps the plugin's list of this computer's addresses current: `write` writes it, and `refresh` only when the addresses
+ * changed since it last did. A failed refresh throws once, then waits for the next change.
+ */
+export function hostsKeeper(root: string, addresses: () => ReadonlySet<string> = ownAddresses) {
+  let written: string | undefined
+  const write = () => {
+    const own = addresses()
+    written = formatHosts(own)
+    writeHosts(root, own)
+  }
+  return {
+    write,
+    refresh: () => {
+      if (formatHosts(addresses()) !== written) write()
+    }
+  }
+}
+
+/**
  * The bridge's ports file in `dir`, rewritten on every change. `link` records one session's local port and returns the
  * call that forgets it; it throws when the file can't be written, so that session is refused rather than forwarded
  * unlisted. With no data folder (no plugin to tell) it records nothing.

@@ -24,7 +24,7 @@ import { defaults, lanAddress, saveSettings, validate } from './config.ts'
 import { NO_STEAM, type SharedGameData } from './game-data.ts'
 import { hasGameData } from './game-folder.ts'
 import { checkData, checkMaps, plan, saveAndRefresh } from './launch.ts'
-import { writeHosts } from './local-host.ts'
+import { hostsKeeper } from './local-host.ts'
 import { renameLegacyFiles } from './legacy.ts'
 import { createClientFiles } from './client-files.ts'
 import { createDownloads, downloadUrl } from './downloads.ts'
@@ -217,6 +217,7 @@ export function createController(host: Host) {
         if (!closing) server.emit('refresh', snapshot())
       }
     })
+  const hosts = hostsKeeper(root)
   server.on('state', (state: ServerState) => {
     if (state.status === 'Starting') {
       mounted = packs.mount()
@@ -230,6 +231,14 @@ export function createController(host: Host) {
     }
     if (state.status === 'Online') {
       if (serving !== running().port) void serve(running())
+      // The network can change while the server runs, and this computer's old address go to someone else's.
+      if (settings.localAdmin && server.run?.amxxLoaded) {
+        try {
+          hosts.refresh()
+        } catch (error) {
+          server.log("Could not update this computer's addresses for the admin plugin. " + message(error), 'error')
+        }
+      }
     } else if (state.status === 'Offline' || state.status === 'Stopping' || state.status === 'Failed') {
       void registry.offline()
       void stopServing()
@@ -472,12 +481,12 @@ export function createController(host: Host) {
       if (host.fixed?.localAdmin !== undefined)
         throw Error("This server can't tell which players are on its own computer.")
       const next = { ...settings, localAdmin: input }
-      if (server.run && input) writeHosts(root)
+      if (server.run && input) hosts.write()
       settings = saveAndRefresh(file, root, next, !!server.run, pack())
       if (server.run) {
         server.configure(settings)
         // The plugin sets its variable and gives the players on the server their roles again.
-        if (server.state.status === 'Online' && server.run.amxxLoaded) server.adminCommand(`oa_local ${input ? 1 : 0}`)
+        server.setLocalAdmin(input)
       }
       server.log(
         input ? 'Players on this computer are admins.' : 'Players on this computer are no longer admins.',

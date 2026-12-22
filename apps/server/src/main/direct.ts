@@ -151,7 +151,7 @@ export async function play(
     // otherwise take them for the host's own computer. If it can't be told, the session is refused.
     if (game.link) {
       const { peerAddress } = session as WebTransportSession & { peerAddress?: string }
-      unlink = game.link(udp.address().port, !!game.own && isOwnAddress(peerAddress, game.own))
+      unlink = game.link(udp.address().port, !!game.own && isOwnAddress(peerAddress, game.own()))
     }
     void session.closed.then(release, release)
     for (;;) {
@@ -176,8 +176,8 @@ export type Game = {
   content?: Content
   local?: ReturnType<typeof localAccess>
   sessions: Set<WebTransportSession>
-  /** This computer's addresses, to tell the host's own browser from other web players. */
-  own?: ReadonlySet<string>
+  /** This computer's addresses now, to tell the host's own browser from other web players. */
+  own?: () => ReadonlySet<string>
   /**
    * Records a web player's local UDP port (and whether their browser is on this computer) for the game's admin plugin,
    * before any packet is forwarded, and returns the call that forgets it. Throws when it can't, which refuses the

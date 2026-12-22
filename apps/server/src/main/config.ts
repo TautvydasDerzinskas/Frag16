@@ -66,8 +66,9 @@ export function validate(input: unknown, pack: string | null = null): Settings {
     (rotate && pool.length < 2)
   )
     throw Error('Add at least two maps for automatic rotation.')
-  // Profiles saved before this setting existed turn it on.
-  const localAdmin = data.localAdmin ?? true
+  // New servers start with it on (defaults). Profiles saved before this setting existed keep it off: an update must not
+  // make admins of players who reach the server through a tunnel on this computer.
+  const localAdmin = data.localAdmin ?? false
   if (typeof localAdmin !== 'boolean') throw Error('Invalid admin setting.')
   const seen = new Set()
   const rotation = (pool as Partial<PoolEntry>[]).map(entry => {

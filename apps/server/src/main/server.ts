@@ -43,6 +43,8 @@ export type Run = {
   stopping?: boolean
   failure?: string
   amxxLoaded?: boolean
+  /** The local-admin switch, changed while the admin plugin couldn't be told; sent once it can. */
+  localAdmin?: boolean
   /** YaPB loaded with the server, so bot settings reach it live. */
   bots?: boolean
   map?: string
@@ -253,6 +255,19 @@ export class Server extends EventEmitter {
     run.link.send(line)
   }
 
+  /** Tells the admin plugin whether players on this computer are admins: now, or once the server answers again. */
+  setLocalAdmin(on: boolean): void {
+    if (!this.run?.settings.amxx?.enabled) return
+    this.run.localAdmin = on
+    this.sendLocalAdmin(this.run)
+  }
+
+  private sendLocalAdmin(run: Run): void {
+    if (run.localAdmin === undefined || this.state.status !== 'Online' || !run.link || !run.amxxLoaded) return
+    run.link.send(`oa_local ${run.localAdmin ? 1 : 0}`)
+    run.localAdmin = undefined
+  }
+
   command(value: unknown): void {
     if (typeof value !== 'string') throw Error('Expected a command.')
     const text = value.trim()
@@ -307,6 +322,7 @@ export class Server extends EventEmitter {
         ...rotation,
         ...(admin ? { adminsChanged: changedAt(admin) } : {})
       })
+      this.sendLocalAdmin(run)
       const { next, until } = rotation
       if (!next || !until || !run.link) return
       const mode = modeOf(run.settings)

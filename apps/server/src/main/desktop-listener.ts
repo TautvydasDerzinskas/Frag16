@@ -24,7 +24,7 @@ process.once('message', async (start: StartPlay) => {
           {
             content,
             sessions: new Set(),
-            own: ownAddresses(),
+            own: () => ownAddresses(),
             link: bridgeFile(path.join(folders.server, 'addons', 'amxmodx', 'data'))
           }
         ]

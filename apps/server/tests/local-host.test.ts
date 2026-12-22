@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import test from 'node:test'
+import test, { type TestContext } from 'node:test'
 import { writeAmxxConfig } from '../src/main/amxx.ts'
 import { defaults, validate } from '../src/main/config.ts'
 import { createController, type Host } from '../src/main/controller.ts'
@@ -15,6 +15,7 @@ import {
   bridgeFile,
   formatBridge,
   formatHosts,
+  hostsKeeper,
   HOSTS_FILE,
   isOwnAddress,
   ownAddresses,
@@ -102,10 +103,28 @@ test("writeHosts lists this computer's addresses in the plugin's data folder", (
   assert.match(fs.readFileSync(file, 'utf8'), /^192\.168\.1\.20$/m)
 })
 
-test('settings from before local admins turn it on, and a wrong type is refused', () => {
+test('the address list is written again only when the addresses change', () => {
+  const root = folder()
+  fs.mkdirSync(path.join(root, 'cstrike'))
+  const file = path.join(root, 'cstrike/addons/amxmodx/data', HOSTS_FILE)
+  let own = new Set(['127.0.0.1', '192.168.1.20'])
+  const hosts = hostsKeeper(root, () => own)
+  hosts.refresh()
+  assert.match(fs.readFileSync(file, 'utf8'), /^192\.168\.1\.20$/m)
+  fs.rmSync(file)
+  hosts.refresh()
+  assert.equal(fs.existsSync(file), false)
+  own = new Set(['127.0.0.1', '192.168.1.31'])
+  hosts.refresh()
+  assert.equal(fs.readFileSync(file, 'utf8'), formatHosts(own))
+})
+
+test('new servers have local admins on, settings from before them keep it off, and a wrong type is refused', () => {
   const old: Record<string, unknown> = { ...defaults() }
   delete old.localAdmin
-  assert.equal(validate(old).localAdmin, true)
+  assert.equal(defaults().localAdmin, true)
+  assert.equal(validate(old).localAdmin, false)
+  assert.equal(validate({ ...old, localAdmin: true }).localAdmin, true)
   assert.equal(validate({ ...old, localAdmin: false }).localAdmin, false)
   assert.throws(() => validate({ ...old, localAdmin: 'yes' }), /Invalid admin setting/)
 })
@@ -128,6 +147,20 @@ function engine(extra: Partial<Host> = {}) {
   const root = path.join(dir, 'engine')
   fs.mkdirSync(path.join(root, 'cstrike'), { recursive: true })
   return { root, host: { root, file: path.join(dir, 'server.json'), bundle: null, hasTray: false, ...extra } as Host }
+}
+
+/** A game server that answers status queries. */
+async function answering() {
+  const socket = dgram.createSocket('udp4')
+  socket.bind(0, '127.0.0.1')
+  await once(socket, 'listening')
+  const info = Buffer.concat([
+    Buffer.from('ffffffff4931', 'hex'),
+    Buffer.from('Server\0de_dust2\0cstrike\0Counter-Strike\0'),
+    Buffer.from([0, 0, 0, 16])
+  ])
+  socket.on('message', (_, peer) => socket.send(info, peer.port, peer.address))
+  return { port: socket.address().port, close: () => socket.close() }
 }
 
 test('the local admin switch is saved while stopped, and sent to the plugin as oa_local while it runs', async () => {
@@ -157,6 +190,23 @@ test('the local admin switch is saved while stopped, and sent to the plugin as o
     assert.match(fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/data', HOSTS_FILE), 'utf8'), /^127\.0\.0\.1$/m)
     controller.handlers.localAdmin(false)
     assert.equal(sent.at(-1), 'oa_local 0')
+    // Not answering, the game can't be told: it is once it answers again, and only once.
+    sent.length = 0
+    controller.server.update('No response')
+    controller.handlers.localAdmin(true)
+    controller.handlers.localAdmin(false)
+    assert.equal(sent.length, 0)
+    const game = await answering()
+    try {
+      await controller.server.poll(controller.server.run!, game.port)
+      await controller.server.poll(controller.server.run!, game.port)
+    } finally {
+      game.close()
+    }
+    assert.deepEqual(
+      sent.filter(line => line.startsWith('oa_local')),
+      ['oa_local 0']
+    )
   } finally {
     // Online, the server opened its game port: close it, or the test run never ends.
     controller.server.run = null
@@ -197,8 +247,10 @@ function fakeSession(peerAddress: string | undefined, packets: Uint8Array[]) {
 // One packet, in the bridge's framing: id, fragment, count, then the game's bytes.
 const packet = Uint8Array.of(0, 1, 0, 1, 7)
 
-async function bridged(peer: string | undefined, game: Partial<Game>) {
+async function bridged(t: TestContext, peer: string | undefined, game: Partial<Game>) {
   const server = dgram.createSocket('udp4')
+  // Closed even when the test fails: an open socket would keep the test run from ending.
+  t.after(() => server.close())
   server.bind(0, '127.0.0.1')
   await once(server, 'listening')
   const seen: { port: number }[] = []
@@ -206,47 +258,44 @@ async function bridged(peer: string | undefined, game: Partial<Game>) {
   const session = fakeSession(peer, [packet])
   const whole = { sessions: new Set(), ...game } as Game
   const done = play(session as never, (server.address() as { port: number }).port, undefined, transferQueue(1), whole)
-  return { done, seen, close: () => server.close() }
+  return { done, seen, server }
 }
 
-test("the bridge lists a web player's port before it forwards their first packet, and forgets it when they leave", async () => {
+test("the bridge lists a web player's port before it forwards their first packet, and forgets it when they leave", async t => {
   const events: string[] = []
   const ports: number[] = []
-  const run = await bridged('127.0.0.1:50000', {
-    own: ownAddresses(table),
+  const run = await bridged(t, '127.0.0.1:50000', {
+    own: () => ownAddresses(table),
     link: (port, host) => {
       events.push(`link ${host}`)
       ports.push(port)
       return () => events.push('release')
     }
   })
-  await run.done
-  await new Promise(resolve => setTimeout(resolve, 50))
+  await Promise.all([once(run.server, 'message'), run.done])
   assert.equal(run.seen.length, 1)
   assert.equal(run.seen[0]?.port, ports[0])
   assert.deepEqual(events, ['link true', 'release'])
-  run.close()
 })
 
-test('only a browser on this computer is a host; others and unknown peers are not', async () => {
+test('only a browser on this computer is a host; others and unknown peers are not', async t => {
   const flags: boolean[] = []
   for (const peer of ['203.0.113.9:4433', '192.168.1.20:4433', undefined]) {
-    const run = await bridged(peer, {
-      own: ownAddresses(table),
+    const run = await bridged(t, peer, {
+      own: () => ownAddresses(table),
       link: (_, host) => {
         flags.push(host)
         return () => {}
       }
     })
     await run.done
-    run.close()
   }
   assert.deepEqual(flags, [false, true, false])
 })
 
-test('a session whose port cannot be listed is refused before anything is forwarded', async () => {
-  const run = await bridged('127.0.0.1:50000', {
-    own: ownAddresses(table),
+test('a session whose port cannot be listed is refused before anything is forwarded', async t => {
+  const run = await bridged(t, '127.0.0.1:50000', {
+    own: () => ownAddresses(table),
     link: () => {
       throw Error('disk full')
     }
@@ -254,5 +303,4 @@ test('a session whose port cannot be listed is refused before anything is forwar
   await assert.rejects(run.done, /disk full/)
   await new Promise(resolve => setTimeout(resolve, 50))
   assert.equal(run.seen.length, 0)
-  run.close()
 })
