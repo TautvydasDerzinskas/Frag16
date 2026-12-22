@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -137,6 +137,16 @@ describe("content host", () => {
     expect(stock.filter((path) => path.includes("zm") || path.includes("gg"))).toEqual([]);
     expect(host.gameFile("cstrike/maps/zm_test.bsp")).toBe(at("pack/maps/zm_test.bsp"));
     expect(host.gameFile("cstrike/sound/zm/wind.wav")).toBe(at("pack/sound/zm/wind.wav"));
+  });
+
+  it("doesn't take the pack's files in the server's folder for the server's own", () => {
+    put("pack/sound/gg/music.wav", "music");
+    put("server/cstrike/sound/gg/own.wav", "own");
+    linkSync(at("pack/sound/gg/music.wav"), at("server/cstrike/sound/gg/music.wav"));
+    const host = createContentHost({ ...sources(), pack: at("pack") });
+    const custom = host.manifest("de_test")!.custom.map((f) => f.path);
+    expect(custom).toContain("cstrike/sound/gg/own.wav");
+    expect(custom).not.toContain("cstrike/sound/gg/music.wav");
   });
 
   it("takes a map pack's file over the game's of the same name, as the server's engine does", () => {

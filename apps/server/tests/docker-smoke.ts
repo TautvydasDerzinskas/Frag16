@@ -286,7 +286,7 @@ async function main(): Promise<void> {
     )
     console.log(`Online: ${info.name} on ${info.map}, AMX Mod X loaded.`)
     await checkPlay(info.map)
-    // A map of the pack, which the engine reads through its cstrike_downloads, and the play page sends with its files.
+    // A map of the pack, which each launch puts in the server's own cstrike folder, and the play page sends with its files.
     await call('changeMap', 'de_mirage')
     await until('the server on de_mirage', 60, async () => (await query(PORT))?.map === 'de_mirage')
     await checkPlay('de_mirage')
