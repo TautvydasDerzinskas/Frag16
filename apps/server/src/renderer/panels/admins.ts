@@ -9,6 +9,7 @@ import { notify } from '../notify.ts'
 import { type AppData, apply, current } from '../store.ts'
 import { currentSection, onSection } from './sections.ts'
 import { currentPanel, onSelect } from '../tabs.ts'
+import { busyReason } from '../view.ts'
 
 const api = () => window.frag16
 const roles: readonly Role[] = ['moderator', 'admin', 'owner']
@@ -18,8 +19,16 @@ let stamp: number | undefined
 let loading = false
 let localSwitch: HTMLButtonElement | undefined
 let savingLocal = false
+/** Why changes wait, while the server is between states: it refuses them then. */
+let blocked: string | undefined
 
 const visible = () => currentPanel() === 'settings' && currentSection() === 'admins'
+
+/** Disables a button that changes the admins or bans while `blocked`, with the reason as its tooltip. */
+function block(button: HTMLButtonElement, unavailable = false): void {
+  button.disabled = unavailable || !!blocked
+  button.title = blocked ?? ''
+}
 
 function roleOptions(select: HTMLSelectElement, chosen: Role): void {
   select.replaceChildren(...roles.map(role => new Option(roleNames[role], role, false, role === chosen)))
@@ -39,6 +48,7 @@ function entry(
   const remove = element('button', button, 'btn sm')
   remove.type = 'button'
   remove.setAttribute('aria-label', label)
+  block(remove)
   remove.addEventListener('click', () => void run(action, done))
   item.append(name, element('span', detail, 'detail'), remove)
   return item
@@ -215,7 +225,12 @@ export function render({ amxxAvailable, state, settings, updates }: AppData): vo
   $('#localAdminGroup').hidden = updates.install === 'docker'
   if (localSwitch && !savingLocal) setSwitch(localSwitch, settings.localAdmin, !amxxAvailable)
   $('#adminsBlocked').hidden = amxxAvailable
-  for (const id of ['#invite', '#showPassword']) $<HTMLButtonElement>(id).disabled = !amxxAvailable
+  $<HTMLButtonElement>('#showPassword').disabled = !amxxAvailable
+  const reason = busyReason(state.status)
+  const changed = reason !== blocked
+  blocked = reason
+  for (const button of ['#invite', 'button[form="adminForm"]']) block($<HTMLButtonElement>(button), !amxxAvailable)
+  if (changed) draw()
   // While the server runs, the plugin may change the file itself: from the game, or after an action here.
   if (state.adminsChanged !== stamp) {
     stamp = state.adminsChanged

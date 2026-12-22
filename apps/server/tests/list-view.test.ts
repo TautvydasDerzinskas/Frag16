@@ -5,6 +5,8 @@ import {
   countLine,
   deleteBlock,
   detail,
+  editBlock,
+  editLock,
   freeName,
   gameDataView,
   modeName,
@@ -67,7 +69,7 @@ test('the counts add up the servers and the players on those online', () => {
   assert.equal(playersLine([server(1, { status: 'Online', players: 1 })]), '1 player')
 })
 
-test('Start waits for the game data, Stop for a server already stopping', () => {
+test('Start waits for the game data, and both for a server on its way up or down', () => {
   assert.deepEqual(serverToggle(server(1)), {
     action: 'start',
     label: 'Start',
@@ -75,9 +77,24 @@ test('Start waits for the game data, Stop for a server already stopping', () => 
     title: 'Start Server 1'
   })
   assert.equal(serverToggle(server(1, { ready: false })).disabled, true)
-  assert.equal(serverToggle(server(1, { status: 'Starting' })).action, 'stop')
-  assert.equal(serverToggle(server(1, { status: 'Stopping' })).disabled, true)
+  for (const [status, title] of [
+    ['Starting', 'Wait for the server to start.'],
+    ['Stopping', 'Wait for the server to stop.']
+  ] as const)
+    assert.deepEqual(serverToggle(server(1, { status })), { action: 'stop', label: 'Stop', disabled: true, title })
+  assert.equal(serverToggle(server(1, { status: 'No response' })).disabled, false, 'a hung server can be stopped')
+  assert.equal(serverToggle(server(2, { status: 'Online' })).disabled, false)
   assert.equal(serverToggle(server(1, { status: 'Failed' })).action, 'start')
+})
+
+test('a server is edited only between starts and stops, and says why it waits', () => {
+  for (const status of ['Offline', 'Online', 'Failed'] as const) assert.equal(editBlock({ status }), undefined)
+  assert.equal(editBlock({ status: 'Starting' }), 'starting')
+  assert.equal(editBlock({ status: 'Stopping' }), 'stopping')
+  assert.equal(editBlock({ status: 'No response' }), 'no response')
+  assert.equal(editLock(server(1)), undefined)
+  assert.match(editLock(server(1, { status: 'Online' })) ?? '', /^Server 1 is running: stop it/)
+  assert.equal(editLock(server(1, { status: 'Starting' })), 'Wait for the server to start.')
 })
 
 test('a server is deleted only when stopped, and never the last one', () => {

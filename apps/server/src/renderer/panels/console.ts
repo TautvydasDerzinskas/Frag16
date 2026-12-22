@@ -4,7 +4,9 @@ import { $, element, on } from '../dom.ts'
 import { logLabels, timeOfDay } from '../format.ts'
 import { sendLine } from '../forms.ts'
 import { notify } from '../notify.ts'
+import type { AppData } from '../store.ts'
 import { onSelect } from '../tabs.ts'
+import { busyReason, isChanging } from '../view.ts'
 
 const api = () => window.frag16
 const limits = { logs: 500, recent: 40 }
@@ -78,4 +80,11 @@ export function init(entries: LogEntry[]): void {
     if (panel !== 'terminal') return
     $('#logs').scrollTop = $('#logs').scrollHeight
   })
+}
+
+/** Send, and Enter with it, waits while the server starts or stops. The field stays usable, to type ahead. */
+export function render({ state }: AppData): void {
+  const send = $<HTMLButtonElement>('#command button')
+  send.disabled = isChanging(state.status)
+  send.title = (send.disabled && busyReason(state.status)) || 'Send command'
 }

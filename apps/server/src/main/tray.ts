@@ -45,7 +45,8 @@ export function refresh({ state, settings, installed, installing }: TrayView, ac
   ]
   if (running) {
     items.push({ label: 'Copy server address', id: 'copy', click: actions.copy })
-    if (state.status !== 'Stopping') items.push({ label: 'Stop server', id: 'stop', click: actions.stop })
+    if (state.status !== 'Starting' && state.status !== 'Stopping')
+      items.push({ label: 'Stop server', id: 'stop', click: actions.stop })
   } else if (ready && !installing) {
     items.push({ label: 'Start server', id: 'start', click: actions.start })
   }

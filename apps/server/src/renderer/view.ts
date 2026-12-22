@@ -9,13 +9,37 @@ export const isActive = (status: ServerStatus): boolean => status !== 'Offline' 
 /** Between states: controls that need a settled server stay disabled. */
 export const isBusy = (status: ServerStatus): boolean => isActive(status) && status !== 'Online'
 
-export type Toggle = { action: 'start' | 'stop' | 'setup'; label: string; icon: 'i-play' | 'i-stop' | 'i-gear' }
+/**
+ * On its way up or down, after a start or stop: neither can be asked for again until it's done. Unlike isBusy, this
+ * leaves out a server that doesn't answer, which the host must still be able to stop.
+ */
+export const isChanging = (status: ServerStatus): boolean => status === 'Starting' || status === 'Stopping'
 
-/** The main button: stop a running server, start a ready one, or send the host to Settings first. */
+/** Why a control that needs a settled server is disabled now, or undefined when the server is settled. */
+export function busyReason(status: ServerStatus): string | undefined {
+  if (status === 'Starting') return 'Wait for the server to start.'
+  if (status === 'Stopping') return 'Wait for the server to stop.'
+  if (status === 'No response') return "The server isn't answering. Wait for it, or stop it."
+  return undefined
+}
+
+export type Toggle = {
+  action: 'start' | 'stop' | 'setup'
+  label: string
+  icon: 'i-play' | 'i-stop' | 'i-gear'
+  disabled: boolean
+}
+
+/**
+ * The main button: stop a running server, start a ready one, or send the host to Settings first. While the server
+ * starts or stops, it says so and can't be used.
+ */
 export function toggle(status: ServerStatus, needsSetup: boolean): Toggle {
-  if (isActive(status)) return { action: 'stop', label: 'Stop server', icon: 'i-stop' }
-  if (needsSetup) return { action: 'setup', label: 'Set up server', icon: 'i-gear' }
-  return { action: 'start', label: 'Start server', icon: 'i-play' }
+  if (status === 'Starting') return { action: 'start', label: 'Starting…', icon: 'i-play', disabled: true }
+  if (status === 'Stopping') return { action: 'stop', label: 'Stopping…', icon: 'i-stop', disabled: true }
+  if (isActive(status)) return { action: 'stop', label: 'Stop server', icon: 'i-stop', disabled: false }
+  if (needsSetup) return { action: 'setup', label: 'Set up server', icon: 'i-gear', disabled: false }
+  return { action: 'start', label: 'Start server', icon: 'i-play', disabled: false }
 }
 
 export type PlayButton = { disabled: boolean; title: string }
@@ -49,6 +73,7 @@ export function amxxStatus({ available, enabled, state }: AmxxView): string {
 
 export function pluginHint({ available, state }: Pick<AmxxView, 'available' | 'state'>): string {
   if (!available) return "Plugins need AMX Mod X, which this copy of Frag16 Server doesn't include."
+  if (state.status === 'Stopping') return 'Plugins can change once the server has stopped.'
   if (state.unconfirmed?.length) return 'Plugin startup unconfirmed. Check the console for errors.'
   if (isActive(state.status)) return 'Stop the server to change plugins.'
   return 'Changes save straight away and apply on the next start. One game mode at a time.'
@@ -59,6 +84,7 @@ export type PluginSettingsView = Pick<AmxxView, 'available' | 'state'> & { name:
 /** The hint under a plugin's settings: why they can't change, or what a change does. */
 export function settingsHint({ available, state, name, on }: PluginSettingsView): string {
   if (!available) return pluginHint({ available, state })
+  if (state.status === 'Stopping') return `${name}'s settings can change once the server has stopped.`
   if (isActive(state.status)) return `Stop the server to change ${name}'s settings.`
   if (!on) return `${name} is off. Its settings are kept for when it's on.`
   return 'Changes save straight away and apply on the next start.'

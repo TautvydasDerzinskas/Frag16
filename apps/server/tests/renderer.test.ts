@@ -3,7 +3,7 @@ import test from 'node:test'
 import { labelled, path, scale, size, startLevel, x, y } from '../src/renderer/climb.ts'
 import { keyStep, setStepper, type Stepper } from '../src/renderer/controls.ts'
 import { countdown, duration, logLabels } from '../src/renderer/format.ts'
-import { pickOrRevert, saveForm, sendLine, settle, withEdits } from '../src/renderer/forms.ts'
+import { pickOrRevert, saveForm, sendLine, settle, toggleClick, withEdits } from '../src/renderer/forms.ts'
 import { fillMaps } from '../src/renderer/map-select.ts'
 import {
   type AmxxState,
@@ -28,6 +28,7 @@ import {
   accessNote,
   accessOf,
   amxxStatus,
+  busyReason,
   capacity,
   climbCaption,
   downloadLabel,
@@ -35,6 +36,7 @@ import {
   hint,
   isActive,
   isBusy,
+  isChanging,
   networkLabel,
   networkOf,
   nextMap,
@@ -74,13 +76,91 @@ test('Play opens the game only while the server is online', () => {
 
 test('the main button stops a running server, starts a ready one and sends a new host to Settings', () => {
   assert.equal(toggle('Online', false).action, 'stop')
-  assert.equal(toggle('Starting', true).action, 'stop')
-  assert.deepEqual(toggle('Offline', true), { action: 'setup', label: 'Set up server', icon: 'i-gear' })
-  assert.deepEqual(toggle('Failed', false), { action: 'start', label: 'Start server', icon: 'i-play' })
+  assert.deepEqual(toggle('Offline', true), {
+    action: 'setup',
+    label: 'Set up server',
+    icon: 'i-gear',
+    disabled: false
+  })
+  assert.deepEqual(toggle('Failed', false), {
+    action: 'start',
+    label: 'Start server',
+    icon: 'i-play',
+    disabled: false
+  })
   assert.equal(isActive('No response'), true)
   assert.equal(isBusy('Online'), false)
   assert.equal(isBusy('Stopping'), true)
   assert.equal(isBusy('Offline'), false)
+})
+
+test('the main button waits while the server starts or stops, and still stops one that does not answer', () => {
+  const locked = { Offline: false, Starting: true, Online: false, 'No response': false, Stopping: true, Failed: false }
+  for (const [status, disabled] of Object.entries(locked) as [ServerState['status'], boolean][]) {
+    assert.equal(isChanging(status), disabled, status)
+    assert.equal(toggle(status, false).disabled, disabled, status)
+    assert.equal(!!busyReason(status), isBusy(status), `${status} gives a reason exactly when it is busy`)
+  }
+  assert.equal(toggle('Starting', false).label, 'Starting…')
+  assert.equal(toggle('Stopping', false).label, 'Stopping…')
+  assert.equal(toggle('No response', false).action, 'stop')
+})
+
+/** The Start/Stop button's click, with what it did in order. `calls` holds each call open until it's answered. */
+function clicks() {
+  const steps: string[] = []
+  const calls: ReturnType<typeof pending<void>>[] = []
+  const call = (name: string) => () => {
+    steps.push(name)
+    const answer = pending<void>()
+    calls.push(answer)
+    return answer.promise
+  }
+  const click = toggleClick({
+    open: panel => steps.push('open ' + panel),
+    start: call('start'),
+    stop: call('stop'),
+    lock: locked => steps.push(locked ? 'lock' : 'unlock')
+  })
+  return { click, steps, calls }
+}
+
+test('Start and Stop open the console before the call, and lock the button until it is answered', async () => {
+  for (const [status, action] of [
+    ['Offline', 'start'],
+    ['Online', 'stop'],
+    ['No response', 'stop']
+  ] as const) {
+    const { click, steps, calls } = clicks()
+    const first = click(toggle(status, false))
+    assert.deepEqual(steps, ['open terminal', 'lock', action])
+    await click(toggle(status, false))
+    assert.equal(steps.length, 3, 'a second click does nothing')
+    calls[0]?.resolve()
+    await first
+    assert.equal(steps.at(-1), 'unlock')
+  }
+})
+
+test('setting up opens Settings, and a click while the server starts or stops does nothing', async () => {
+  const { click, steps } = clicks()
+  await click(toggle('Starting', false))
+  await click(toggle('Stopping', false))
+  assert.deepEqual(steps, [])
+  await click(toggle('Offline', true))
+  assert.deepEqual(steps, ['open settings'])
+})
+
+test('a start that fails says why and unlocks the button for another try', async () => {
+  const { click, steps, calls } = clicks()
+  const first = click(toggle('Offline', false))
+  calls[0]?.reject(Error('Port 27015 is in use.'))
+  await assert.rejects(first, /in use/)
+  assert.equal(steps.at(-1), 'unlock')
+  const second = click(toggle('Failed', false))
+  assert.equal(steps.at(-1), 'start')
+  calls[1]?.resolve()
+  await second
 })
 
 test('uptime and the next map follow the server clock', () => {
@@ -100,6 +180,7 @@ test('plugin status and hints', () => {
   assert.match(pluginHint({ available: true, state: { ...online, unconfirmed: ['welcome'] } }), /unconfirmed/)
   assert.match(pluginHint({ available: true, state: online }), /Stop the server/)
   assert.match(pluginHint({ available: true, state: { status: 'Offline' } }), /One game mode at a time/)
+  assert.doesNotMatch(pluginHint({ available: true, state: { status: 'Stopping' } }), /Stop the server/)
 })
 
 test("a plugin's settings say why they can't change, or when a change applies", () => {
@@ -108,6 +189,10 @@ test("a plugin's settings say why they can't change, or when a change applies", 
   assert.equal(settingsHint({ ...view, on: false }), "War3FT is off. Its settings are kept for when it's on.")
   assert.equal(settingsHint({ ...view, state: online }), "Stop the server to change War3FT's settings.")
   assert.equal(settingsHint({ ...view, state: { status: 'Starting' } }), "Stop the server to change War3FT's settings.")
+  assert.equal(
+    settingsHint({ ...view, state: { status: 'Stopping' } }),
+    "War3FT's settings can change once the server has stopped."
+  )
   assert.match(settingsHint({ ...view, available: false }), /need AMX Mod X/)
   const xp = { setting: { name: 'XP' }, choice: { name: 'Saved' } }
   assert.equal(settingsSummary([xp]), 'XP: Saved')
@@ -343,8 +428,11 @@ test('a setting is tagged with when a saved change applies: at start while stopp
   assert.equal(whenLabel('next round', false), 'at start')
   assert.equal(whenLabel('next round', true), 'next round')
   assert.equal(whenLabel('now', true), 'now')
-  assert.match(savingNote(true), /Nothing restarts/)
-  assert.match(savingNote(false), /when the server starts/)
+  assert.match(savingNote('Online'), /Nothing restarts/)
+  assert.match(savingNote('Offline'), /when the server starts/)
+  assert.match(savingNote('Failed'), /when the server starts/)
+  for (const status of ['Starting', 'Stopping', 'No response'] as const)
+    assert.match(savingNote(status), /^(Wait|The server isn't answering).* Unsaved changes stay here\.$/, status)
 })
 
 test('people are the players less the bots, and none while the server is stopped', () => {

@@ -20,7 +20,7 @@ Click the crosshair and server icon in the menu bar to check the current map and
 
 1. Open **Set up server** and choose **Install engine**. Frag16 Server downloads the [Xash3D FWGS](https://github.com/FWGS/xash3d-fwgs) and [CS16Client](https://github.com/FWGS/cs16-client) builds it was tested with from an `engine-` release of this repository. It checks each archive against the size and SHA-256 in `src/main/engine-pin.ts` and extracts the runtime into the app's per-user storage. The engine is reused on subsequent starts.
 2. Choose **Browse** and select a trusted game-data folder containing both `valve/` and `cstrike/`. Checks include `valve/gfx.wad`, `cstrike/liblist.gam` and the selected map files in `cstrike/maps/` (a map of the map pack comes with the app instead). The engine mounts this folder through its read-only search path. It can execute game configuration from there, so use a trusted installation.
-3. Save settings, then click **Start server**. Click **Stop server** to stop hosting.
+3. Save settings, then click **Start server**. Click **Stop server** to stop hosting. Either click opens the **Console**, so you can watch it. Until the server has started or stopped, the button and the actions the server would refuse, such as saving settings, are disabled.
 
 Frag16 Server is tested on Apple Silicon macOS, and in CI on x64 Linux and Windows: its unit and desktop tests, then a real server with bots and AMX Mod X's in-server checks. The macOS build is ad-hoc signed for local use and has not been notarized. The package also defines Intel macOS runtime paths, which are untested. The installer uses the OS tar utility, including support for 7z on Windows.
 

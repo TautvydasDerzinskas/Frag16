@@ -8,7 +8,7 @@ import { notify } from '../notify.ts'
 import { engineView, savingNote } from '../settings-view.ts'
 import { type AppData, apply, current, currentProgress } from '../store.ts'
 import { onSelect } from '../tabs.ts'
-import { accessNote, accessOf, downloadLabel, isActive, networkOf } from '../view.ts'
+import { accessNote, accessOf, downloadLabel, isActive, isBusy, networkOf } from '../view.ts'
 import * as game from './game.ts'
 import { initSections } from './sections.ts'
 import { fillMaps } from '../map-select.ts'
@@ -270,6 +270,7 @@ export function render(data: AppData): void {
   $('#engineState').textContent = engine.text
   $<HTMLButtonElement>('#browse').disabled = active || installing
   for (const button of $$<HTMLButtonElement>('#settings .actions button')) button.disabled = !!downloading
+  if (isBusy(data.state.status)) $<HTMLButtonElement>('#save').disabled = true
   const install = $<HTMLButtonElement>('#install')
   install.hidden = !engine.button
   install.textContent = engine.button?.label ?? ''
@@ -280,6 +281,6 @@ export function render(data: AppData): void {
   steam.hidden = !data.gameData.steam || data.gameData.found
   steam.disabled = !!downloading || !!progress || active
   $('#downloadGame span').textContent = progress ? downloadLabel(progress) : 'Download from Steam'
-  $('#savingNote').textContent = savingNote(active)
+  $('#savingNote').textContent = savingNote(data.state.status)
   drawGame(data)
 }

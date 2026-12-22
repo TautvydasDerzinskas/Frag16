@@ -189,10 +189,16 @@ $bar: 56px;
     flex: 1;
   }
 
-  // The dock's card (status, name, Start/Stop) leads the Server tab; the header carries the address.
-  .app:has(#server:not([hidden])) .dock {
+  // The dock's card (status, name, Start/Stop) leads the Server tab, and the Console tab, where a start or stop
+  // is watched; the header carries the address.
+  .app:has(#server:not([hidden]), #terminal:not([hidden])) .dock {
     display: flex;
     order: -1;
+  }
+
+  // The Console tab fits the screen, so the log scrolls in its own box and follows its newest line under the card.
+  .app:has(#terminal:not([hidden])) {
+    height: 100dvh;
   }
 
   .dock {

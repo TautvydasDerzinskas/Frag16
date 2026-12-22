@@ -4,7 +4,7 @@ import { type GameMode, MODE_NAMES } from '../../shared/modes.ts'
 import { FIRST_PORT, nextPort, portProblem, type PortUser, PUBLISHED_PORTS, publishLines } from '../../shared/ports.ts'
 import type { Fleet, FleetServer, GameData, Progress, ServerDraft } from '../../shared/types.ts'
 import { plural } from '../format.ts'
-import { downloadLabel, downloadShare, isActive } from '../view.ts'
+import { downloadLabel, downloadShare, busyReason, isActive, isBusy, isChanging } from '../view.ts'
 
 /** A new server's players unless the host chooses: the desktop app's default. */
 export const DEFAULT_SLOTS = 22
@@ -35,14 +35,14 @@ export const playersLine = (servers: readonly FleetServer[]): string =>
 
 export type ServerToggle = { action: 'start' | 'stop'; label: string; disabled: boolean; title: string }
 
-/** A row's Start or Stop button. A server without its engine or the game data can't start yet. */
+/** A row's Start or Stop button. It waits while the server starts or stops, and for its engine and the game data. */
 export function serverToggle(server: FleetServer): ServerToggle {
   if (isActive(server.status))
     return {
       action: 'stop',
       label: 'Stop',
-      disabled: server.status === 'Stopping',
-      title: `Stop ${server.name}`
+      disabled: isChanging(server.status),
+      title: (isChanging(server.status) && busyReason(server.status)) || `Stop ${server.name}`
     }
   return server.ready
     ? { action: 'start', label: 'Start', disabled: false, title: `Start ${server.name}` }
@@ -58,6 +58,16 @@ export function deleteBlock(server: FleetServer, servers: readonly FleetServer[]
   if (servers.length <= 1) return 'the only one'
   if (isActive(server.status)) return 'stop it first'
   return undefined
+}
+
+/** Why a server can't be edited now, as the menu says it, or undefined when it can: between states nothing saves. */
+export const editBlock = ({ status }: Pick<FleetServer, 'status'>): string | undefined =>
+  isBusy(status) ? status.toLowerCase() : undefined
+
+/** The edit window's note while the server is running: what can't change, or why nothing can be saved. */
+export function editLock({ name, status }: Pick<FleetServer, 'name' | 'status'>): string | undefined {
+  if (!isActive(status)) return undefined
+  return busyReason(status) ?? `${name} is running: stop it to change its mode, port or players.`
 }
 
 /** Every other server's name and port: what a port mustn't clash with. */

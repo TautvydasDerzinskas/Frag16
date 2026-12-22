@@ -10,7 +10,7 @@ import { notify } from '../notify.ts'
 import { createPictureControl, type PictureControl } from '../picture-input.ts'
 import { type AppData, apply, current } from '../store.ts'
 import { select } from '../tabs.ts'
-import { amxxStatus, climbCaption, isActive, pluginHint, settingsHint, settingsSummary } from '../view.ts'
+import { amxxStatus, climbCaption, isActive, isBusy, pluginHint, settingsHint, settingsSummary } from '../view.ts'
 
 const api = () => window.frag16
 let saving = false
@@ -295,6 +295,7 @@ export function render({ settings, catalog, amxxAvailable: available, state, adv
 
   $('#pluginCount').textContent = available ? `${plugins.length} of ${inputs.length} on` : ''
   $('#inspectPlugins').hidden = !state.amxxLoaded || !!shown
+  $<HTMLButtonElement>('#inspectPlugins').disabled = isBusy(state.status)
   $('#pluginHint').textContent = shown
     ? settingsHint({ available, state, name: shown.plugin.name, on: available && plugins.includes(shown.plugin.id) })
     : pluginHint({ available, state })

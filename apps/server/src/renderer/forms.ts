@@ -1,5 +1,7 @@
 // Form steps that wait on the main process. Each keeps what the host typed or picked while the wait ran: the
-// fields stay usable, and a late answer mustn't overwrite newer input.
+// fields stay usable, and a late answer mustn't overwrite newer input. Also the Start/Stop button's click, which waits
+// the same way.
+import type { Toggle } from './view.ts'
 
 /**
  * Sends a text field's line. The field is cleared before the wait, so a line typed while this one goes out stays;
@@ -72,4 +74,33 @@ export async function saveForm<T>(
   if (edits() !== before) return false
   fill(saved)
   return true
+}
+
+export type ToggleSteps = {
+  open(panel: 'terminal' | 'settings'): void
+  start(): Promise<unknown>
+  stop(): Promise<unknown>
+  /** Locks the button from the click until the call returns, which covers the time before the first status update. */
+  lock(locked: boolean): void
+}
+
+/**
+ * The Start/Stop button's click. The console opens before the call, so the host sees it from its first line, and focus
+ * has left the button by the time it's disabled. A click while a call is on its way does nothing.
+ */
+export function toggleClick({ open, start, stop, lock }: ToggleSteps): (view: Toggle) => Promise<void> {
+  let waiting = false
+  return async ({ action, disabled }) => {
+    if (waiting || disabled) return
+    if (action === 'setup') return open('settings')
+    open('terminal')
+    waiting = true
+    lock(true)
+    try {
+      await (action === 'stop' ? stop() : start())
+    } finally {
+      waiting = false
+      lock(false)
+    }
+  }
 }

@@ -53,7 +53,7 @@ async function start(): Promise<void> {
     set: store.setUpdates
   })
   terminal.init(snapshot.logs)
-  for (const panel of [dock, server, players, rotation, plugins, settings, admins, statusbar, updates, setup])
+  for (const panel of [dock, server, players, rotation, plugins, settings, admins, terminal, statusbar, updates, setup])
     store.subscribe(panel.render)
   store.subscribe(({ state }) => {
     if (state.error) notify(state.error)
