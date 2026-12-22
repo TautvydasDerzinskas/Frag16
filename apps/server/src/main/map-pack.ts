@@ -3,10 +3,10 @@
 // ship it as a folder (scripts/fetch-maps.ts), laid out as:
 //   cstrike/   the maps and their files, as in the game folder
 //   graphs/    the bots' graph of each map
-// An engine folder reads cstrike/ as its cstrike_downloads: Xash3D FWGS searches that folder after the engine folder's
-// own cstrike and before Valve's read-only game data, so the pack's files never take the place of the server's own
-// (configs, plugins' files), and no engine folder needs a copy. The link is made at each launch, so the server finds
-// the pack wherever this app's files are now, however the game data got here.
+// Each launch puts cstrike/'s files in the engine folder's own cstrike, which the engine reads before Valve's read-only
+// game data. They are links where the system allows it, so no engine folder needs a copy. The pack's files never take the
+// place of the server's own (configs, plugins' files), and Valve's game data is never written to. The next launch takes
+// them out and puts them in again, so the server finds the pack wherever this app's files are now.
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -18,8 +18,8 @@ export const PACK_FOLDER = 'map-pack'
 export const PACK_FILES = 'cstrike'
 /** The pack's folder of YaPB graphs. */
 export const PACK_GRAPHS = 'graphs'
-/** Where an engine folder reads the pack's game files from: a search path FWGS mounts for the cstrike game. */
-export const PACK_MOUNT = 'cstrike_downloads'
+/** In an engine folder's cstrike, the list of the pack's files put there. */
+export const PLACED_LIST = '.frag16-pack-files.json'
 /** Beside the graphs it copied, what the pack's graphs were, so it can tell a graph changed since from its own. */
 export const GRAPH_STAMP = '.frag16-pack.json'
 
@@ -60,33 +60,93 @@ export function packMap(pack: string | null, map: string): string | undefined {
 export const runnable = (maps: readonly string[], pack: string | null): string[] =>
   maps.filter(map => !inPack(map) || packMap(pack, map) !== undefined)
 
-/** The link points at `target`, which exists. */
-function linksTo(link: string, target: string): boolean {
+type Placed = { path: string; source: string; size: number; mtimeMs: number }
+
+/** Two files with this size and time are the same file, or one a copy of the other (copies keep the time). */
+const sameFile = (a: { size: number; mtimeMs: number }, b: { size: number; mtimeMs: number }): boolean =>
+  a.size === b.size && Math.abs(a.mtimeMs - b.mtimeMs) < 2000
+
+/** `file`, at `name` in the server's cstrike folder, is the pack's rather than the server's own. */
+export function fromPack(pack: string | null | undefined, name: string, file: { size: number; mtimeMs: number }) {
+  const source = pack && fs.statSync(path.join(pack, PACK_FILES, name), { throwIfNoEntry: false })
+  return !!source && sameFile(source, file)
+}
+
+function readPlaced(list: string): Placed[] {
   try {
-    return fs.realpathSync(link) === fs.realpathSync(target)
+    const placed: unknown = JSON.parse(fs.readFileSync(list, 'utf8'))
+    if (!Array.isArray(placed)) return []
+    return (placed as Partial<Placed>[]).filter(
+      (item): item is Placed =>
+        typeof item?.path === 'string' &&
+        path.posix.normalize(item.path) === item.path &&
+        !/^(\.\.|\/)|[\\:]/.test(item.path) &&
+        typeof item.source === 'string' &&
+        typeof item.size === 'number' &&
+        typeof item.mtimeMs === 'number'
+    )
   } catch {
-    return false
+    // Nothing placed yet, or a damaged list: files already there then stay, as the server's own.
+    return []
   }
 }
 
 /**
- * Points the engine folder's cstrike_downloads at the pack's game files, or, without a pack, removes a link left from
- * one. A link elsewhere (this app's files at an older place) is replaced, and so is an empty folder. On Windows it is a
- * junction, which needs no administrator.
+ * Takes the pack's files out of the engine folder's cstrike again. A file that is no longer the one put there stays.
+ * It runs before plugins' files are written: writing over a link would change the pack itself.
  */
-export function linkPack(root: string, pack: string | null): void {
-  const link = path.join(root, PACK_MOUNT)
-  let stat = fs.lstatSync(link, { throwIfNoEntry: false })
-  if (stat?.isDirectory() && fs.readdirSync(link).length === 0) {
-    fs.rmdirSync(link)
-    stat = undefined
+export function removePack(root: string): void {
+  // Until version 1.14 the engine read the pack through this link; FWGS's servers stopped reading that folder.
+  const old = path.join(root, 'cstrike_downloads')
+  if (fs.lstatSync(old, { throwIfNoEntry: false })?.isSymbolicLink()) fs.unlinkSync(old)
+  const list = path.join(root, 'cstrike', PLACED_LIST)
+  for (const item of readPlaced(list)) {
+    const file = path.join(root, 'cstrike', item.path)
+    const stat = fs.lstatSync(file, { throwIfNoEntry: false })
+    const ours = stat?.isSymbolicLink() ? fs.readlinkSync(file) === item.source : stat?.isFile() && sameFile(stat, item)
+    if (ours) fs.unlinkSync(file)
   }
-  if (stat && !stat.isSymbolicLink())
-    throw Error(`${link} is in the way of Frag16's map pack. Move it out of the engine folder.`)
-  const target = pack && path.join(pack, PACK_FILES)
-  if (stat && target && linksTo(link, target)) return
-  if (stat) fs.unlinkSync(link)
-  if (target) fs.symlinkSync(target, link, 'junction')
+  fs.rmSync(list, { force: true })
+}
+
+/** Puts `source` at `target`: as a link where the system allows one, which takes no space, or else as a copy. */
+export function placeFile(source: string, target: string, link = fs.symlinkSync, hardLink = fs.linkSync): void {
+  // Windows allows symbolic links only to administrators and developers, and hard links only within a drive.
+  for (const make of [link, hardLink]) {
+    try {
+      make(source, target)
+      return
+    } catch {
+      // The next way.
+    }
+  }
+  fs.cpSync(source, target, { preserveTimestamps: true })
+}
+
+/**
+ * Puts the pack's game files in the engine folder's cstrike, where every engine version looks. The server's own files
+ * there win over the pack's, so it runs after they are written, and removePack before.
+ */
+export function placePack(root: string, pack: string | null): void {
+  if (!pack) return
+  const from = path.join(pack, PACK_FILES)
+  const game = path.join(root, 'cstrike')
+  const files: Placed[] = fs
+    .readdirSync(from, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => {
+      const source = path.join(entry.parentPath, entry.name)
+      const { size, mtimeMs } = fs.statSync(source)
+      return { path: path.relative(from, source).split(path.sep).join('/'), source, size, mtimeMs }
+    })
+    .filter(({ path: name }) => !fs.lstatSync(path.join(game, name), { throwIfNoEntry: false }))
+  // Listed first, so a launch that stops halfway still knows which files to take out.
+  fs.writeFileSync(path.join(game, PLACED_LIST), JSON.stringify(files))
+  for (const { path: name, source } of files) {
+    const target = path.join(game, name)
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    placeFile(source, target)
+  }
 }
 
 /**

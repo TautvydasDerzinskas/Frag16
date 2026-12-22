@@ -156,10 +156,22 @@ export function createGameContent(
     return isFile(file) ? file : undefined;
   }
 
+  // A server's folder holds the pack's files too, where it couldn't link them. They are the pack's, sent with their maps.
+  function isPacks(path: string): boolean {
+    const own = statSync(join(server, path));
+    // The game client names a server's own folder as a pack too: its files are the server's.
+    return packs.some((folder) => {
+      if (folder === server) return false;
+      const file = statSync(join(folder, path), { throwIfNoEntry: false });
+      return !!file && file.size === own.size && Math.abs(file.mtimeMs - own.mtimeMs) < 2000;
+    });
+  }
+
   function customFiles(): ContentFile[] {
     const files: { path: string; size: number }[] = [];
     for (const dir of CLIENT_DIRS) walk(server, join(server, dir), files);
     return files
+      .filter((f) => !isPacks(f.path))
       .map((f) => ({ path: `cstrike/${f.path}`, size: f.size }))
       .filter((f) => CLIENT_TYPES.test(f.path) && GamePath.safeParse(f.path).success)
       .map((f) => ({ ...f, sha256: sha256File(join(server, f.path.slice("cstrike/".length))) }));

@@ -6,7 +6,18 @@ import test, { type TestContext } from 'node:test'
 import { supported, validateAmxx } from '../src/main/amxx.ts'
 import { defaults, validate } from '../src/main/config.ts'
 import { checkData, checkMaps } from '../src/main/launch.ts'
-import { GRAPH_STAMP, installGraphs, linkPack, PACK_MOUNT, packAt, packMap, runnable } from '../src/main/map-pack.ts'
+import { clientPaths } from '../src/main/client-files.ts'
+import {
+  GRAPH_STAMP,
+  installGraphs,
+  packAt,
+  packMap,
+  placeFile,
+  placePack,
+  PLACED_LIST,
+  removePack,
+  runnable
+} from '../src/main/map-pack.ts'
 import { fitMaps, mapGroups, mapsFor, STOCK_MAPS, startingMaps } from '../src/shared/maps.ts'
 import { GAME_MODES, withMode } from '../src/shared/modes.ts'
 import type { Settings } from '../src/shared/types.ts'
@@ -176,40 +187,76 @@ test('a pack map needs the pack, not a copy in the game folder', t => {
   assert.throws(() => checkMaps(settings, null), /de_mirage/)
 })
 
-test('the engine folder reads the pack through cstrike_downloads', t => {
+test("the pack's files go in the server's own cstrike folder, and never over a file there", t => {
   const root = temp(t)
-  const link = path.join(root, PACK_MOUNT)
+  const game = path.join(root, 'cstrike')
+  const pack = fakePack(t, ['de_mirage', 'de_alps'])
+  write(path.join(pack, 'cstrike/sound/ambience/wind.wav'), 'pack')
+  write(path.join(game, 'sound/ambience/wind.wav'), 'mine')
+  // The link servers read the pack through before goes.
+  fs.symlinkSync(path.join(pack, 'cstrike'), path.join(root, 'cstrike_downloads'), 'junction')
+  removePack(root)
+  assert.equal(fs.lstatSync(path.join(root, 'cstrike_downloads'), { throwIfNoEntry: false }), undefined)
+  placePack(root, pack)
+  assert.ok(fs.statSync(path.join(game, 'maps/de_mirage.bsp')).isFile())
+  assert.equal(fs.readFileSync(path.join(game, 'sound/ambience/wind.wav'), 'utf8'), 'mine')
+
+  // Another pack takes the first one's place, even when the first is gone.
+  fs.rmSync(pack, { recursive: true })
+  removePack(root)
+  placePack(root, fakePack(t, ['de_alps']))
+  assert.deepEqual(fs.readdirSync(path.join(game, 'maps')), ['de_alps.bsp'])
+
+  // Without a pack its files go; the server's stay.
+  removePack(root)
+  placePack(root, null)
+  assert.deepEqual(fs.readdirSync(path.join(game, 'maps')), [])
+  assert.equal(fs.readFileSync(path.join(game, 'sound/ambience/wind.wav'), 'utf8'), 'mine')
+  assert.equal(fs.existsSync(path.join(game, PLACED_LIST)), false)
+})
+
+test("a host's own cstrike_downloads folder, and a file put in place of the pack's, stay", t => {
+  const root = temp(t)
+  const map = path.join(root, 'cstrike/maps/de_mirage.bsp')
+  write(path.join(root, 'cstrike_downloads/maps/mine.bsp'))
+  write(path.join(root, 'cstrike/server.cfg'))
+  placePack(root, fakePack(t, ['de_mirage']))
+  fs.unlinkSync(map)
+  write(map, 'another version')
+  removePack(root)
+  assert.equal(fs.readFileSync(map, 'utf8'), 'another version')
+  assert.ok(fs.existsSync(path.join(root, 'cstrike_downloads/maps/mine.bsp')))
+})
+
+test('a damaged list of placed files removes nothing outside the folder', t => {
+  const root = temp(t)
+  const outside = path.join(root, 'keep.txt')
+  write(outside, 'keep')
+  const { size, mtimeMs } = fs.statSync(outside)
+  const list = path.join(root, 'cstrike', PLACED_LIST)
+  write(list, JSON.stringify([{ path: '../keep.txt', source: outside, size, mtimeMs }, null]))
+  removePack(root)
+  assert.ok(fs.existsSync(outside))
+  write(list, 'not json')
+  removePack(root)
+})
+
+test("where links aren't allowed the pack's files are copied, and are still told from the server's own", t => {
+  const root = temp(t)
   const pack = fakePack(t, ['de_mirage'])
-  linkPack(root, pack)
-  assert.ok(fs.lstatSync(link).isSymbolicLink())
-  assert.ok(fs.existsSync(path.join(link, 'maps/de_mirage.bsp')))
-
-  // Kept while it points at the pack; moved when the pack moves.
-  const before = fs.lstatSync(link).ino
-  linkPack(root, pack)
-  assert.equal(fs.lstatSync(link).ino, before)
-  const moved = fakePack(t, ['de_alps'])
-  linkPack(root, moved)
-  assert.ok(fs.existsSync(path.join(link, 'maps/de_alps.bsp')))
-  assert.ok(!fs.existsSync(path.join(link, 'maps/de_mirage.bsp')))
-
-  // A build without the pack removes the link; a link to a pack that's gone is replaced.
-  linkPack(root, null)
-  assert.equal(fs.lstatSync(link, { throwIfNoEntry: false }), undefined)
-  linkPack(root, null)
-  fs.symlinkSync(path.join(root, 'gone'), link, 'junction')
-  linkPack(root, pack)
-  assert.ok(fs.existsSync(path.join(link, 'maps/de_mirage.bsp')))
-
-  // An empty folder gives way; one with files is the host's, and stays.
-  fs.unlinkSync(link)
-  fs.mkdirSync(link)
-  linkPack(root, pack)
-  assert.ok(fs.lstatSync(link).isSymbolicLink())
-  fs.unlinkSync(link)
-  write(path.join(link, 'maps/mine.bsp'))
-  assert.throws(() => linkPack(root, pack), /in the way of Frag16's map pack/)
-  assert.ok(fs.existsSync(path.join(link, 'maps/mine.bsp')))
+  const source = path.join(pack, 'cstrike/maps/de_mirage.bsp')
+  fs.utimesSync(source, 1e9, 1e9)
+  const target = path.join(root, 'cstrike/maps/de_mirage.bsp')
+  write(path.join(root, 'cstrike/maps/own.bsp'))
+  const refuse = () => {
+    throw Error('EPERM')
+  }
+  for (const hardLink of [fs.linkSync, refuse]) {
+    placeFile(source, target, refuse, hardLink)
+    assert.ok(fs.lstatSync(target).isFile())
+    assert.deepEqual(clientPaths(path.join(root, 'cstrike'), pack), ['maps/own.bsp'])
+    fs.unlinkSync(target)
+  }
 })
 
 test('the pack’s bot graphs go where YaPB looks first, and never over the host’s', t => {
