@@ -256,6 +256,9 @@ def main():
             'warmup_stop': [],
             'warmup_off': [],
             'war3ft_warmup': [],
+            # The map change's freeze, in a game with rounds and in one without.
+            'mapchange': [],
+            'mapchange_csdm': [],
         }
         for mode, includes in modes.items():
             os.mkdir(mode)

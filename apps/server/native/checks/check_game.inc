@@ -12,6 +12,9 @@
 
 new g_CheckBots[4]
 new g_CheckBotCount
+// What each of them presses every frame, none unless a check sets it.
+new Float:g_CheckForward
+new g_CheckButtons
 
 // From plugin_init: the fake clients' frames.
 stock check_bots_init()
@@ -76,10 +79,14 @@ stock bool:check_kill(victim, killer)
 // which bot plugins set again.
 public check_bots_frame()
 {
+	// As much time as passed, so they move at full speed on a slow machine too.
+	new Float:frame
+	global_get(glb_frametime, frame)
+	new msec = clamp(floatround(frame * 1000.0), 1, 100)
 	for (new i = 0; i < g_CheckBotCount; i++) {
 		new bot = g_CheckBots[i]
 		if (!is_user_connected(bot)) continue
 		set_pev(bot, pev_flags, pev(bot, pev_flags) | FL_FAKECLIENT)
-		engfunc(EngFunc_RunPlayerMove, bot, Float:{0.0, 0.0, 0.0}, 0.0, 0.0, 0.0, 0, 0, 10)
+		engfunc(EngFunc_RunPlayerMove, bot, Float:{0.0, 0.0, 0.0}, g_CheckForward, 0.0, 0.0, g_CheckButtons, 0, msec)
 	}
 }

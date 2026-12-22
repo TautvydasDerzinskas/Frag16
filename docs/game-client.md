@@ -350,7 +350,13 @@ including late arrivals. The HUD shows the next map under the clock for five sec
 A round that could reach the time limit gets a preview at freeze time. Only the round still running at the deadline
 gets the last-round announcement. CSDM and GunGame get a timed warning because their rounds never end.
 
-At round end the plugin sends the target map and gives the clients one second to disconnect before `changelevel`.
+The last round ends as any other. The next one starts frozen, for longer than the 5 seconds until the map changes: the
+plugin raises `mp_freezetime` for that round alone. In CSDM and GunGame it freezes the players itself for the last 5
+seconds on the clock. The freeze repeats the `soon` notice, so the HUD shows the next map again. An edited map pool or
+an admin's new game still withdraws the change then. If no round follows the last one, the map changes without a freeze.
+
+One second before the end of the freeze the plugin sends the target map, for the clients to disconnect before
+`changelevel`. From then on the change can't be withdrawn.
 The session keeps the transport and engine open. It waits at least seven seconds, installs the target manifest's
 files and checks the live server map where a probe is available. The file check compares each path and hash even
 on a return visit because maps can share a WAD name while using different sets of textures. Leave cancels the wait.
