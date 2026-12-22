@@ -146,12 +146,16 @@ export function capacity(players: number, slots: number): number {
 }
 
 /** The status bar's hint: what the host should do next, or what the server is doing. */
-export function hint(state: ServerState, setup: { installed: boolean; folder: string }): string {
+export function hint(
+  state: ServerState,
+  setup: { installed: boolean; engineOutdated: boolean; folder: string }
+): string {
   if (state.status === 'Failed') return state.error ?? 'The server stopped unexpectedly. Check the console.'
   if (isActive(state.status))
     return state.status === 'Online' ? `Online on ${state.map ?? 'its map'}` : `${state.status}…`
   if (!setup.installed) return 'Install the engine in Settings to get started.'
   if (!setup.folder) return 'Choose the game data folder in Settings.'
+  if (setup.engineOutdated) return 'Ready to start. An engine update is in Settings.'
   return 'Ready to start.'
 }
 

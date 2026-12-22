@@ -284,4 +284,5 @@ Do that from time to time, about once a month, as upstream fixes security proble
    yourself. If anything breaks, fix it there or drop the branch: installs stay on the old pin.
 
 Keep the older `engine-` releases: versions of Frag16 Server already installed download from them. A new pin reaches
-new installs, and Docker servers when their image is updated. A desktop server keeps the engine it has.
+new installs, Docker servers when their image is updated, and desktop servers when their host updates the app and then
+presses **Update engine** in Settings. The engine folder's `.frag16-engine-release` says which release it came from.

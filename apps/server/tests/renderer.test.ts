@@ -10,6 +10,7 @@ import {
   amxxBlocked,
   botSentence,
   botsBlocked,
+  engineView,
   botsStatus,
   capacityLabel,
   fillLimit,
@@ -193,14 +194,15 @@ test('roster, capacity and the status bar hint', () => {
   assert.equal(capacity(4, 16), 25)
   assert.equal(capacity(20, 16), 100)
   assert.equal(capacity(1, 0), 0)
-  const ready = { installed: true, folder: '/games/hl' }
+  const ready = { installed: true, engineOutdated: false, folder: '/games/hl' }
   assert.equal(
-    hint({ status: 'Offline' }, { installed: false, folder: '' }),
+    hint({ status: 'Offline' }, { ...ready, installed: false, folder: '' }),
     'Install the engine in Settings to get started.'
   )
-  assert.equal(hint({ status: 'Offline' }, { installed: true, folder: '' }), 'Choose the game data folder in Settings.')
+  assert.equal(hint({ status: 'Offline' }, { ...ready, folder: '' }), 'Choose the game data folder in Settings.')
   assert.equal(hint({ status: 'Offline' }, ready), 'Ready to start.')
-  assert.equal(hint(online, ready), 'Online on de_dust2')
+  assert.match(hint({ status: 'Offline' }, { ...ready, engineOutdated: true }), /engine update is in Settings/)
+  assert.equal(hint(online, { ...ready, engineOutdated: true }), 'Online on de_dust2')
   assert.equal(hint({ status: 'Failed', error: 'Port in use' }, ready), 'Port in use')
 })
 
@@ -678,4 +680,18 @@ test('a map selector refills when the maps on offer change, and keeps its choice
   assert.equal(groupOf('cs_deathmatch'), 'GunGame maps', 'a map that suits GunGame shows under it there')
   fillMaps(choice, mapsFor('classic'), 'classic')
   assert.equal(groupOf('cs_deathmatch'), 'Frag16 map pack', 'and with the pack elsewhere')
+})
+
+test('the engine row installs, updates when the build is outdated, and waits for the server to stop', () => {
+  const idle = { active: false, downloading: false, other: false }
+  const none = { installed: false, engineOutdated: false }
+  const old = { installed: true, engineOutdated: true }
+  assert.deepEqual(engineView(none, idle).button, { label: 'Install engine', disabled: false })
+  assert.equal(engineView({ installed: true, engineOutdated: false }, idle).button, undefined)
+  assert.deepEqual(engineView(old, idle).button, { label: 'Update engine', disabled: false })
+  assert.match(engineView(old, { ...idle, active: true }).text, /Stop the server/)
+  assert.equal(engineView(old, { ...idle, active: true }).button?.disabled, true)
+  assert.equal(engineView(old, { ...idle, other: true }).button?.disabled, true)
+  assert.deepEqual(engineView(old, { ...idle, downloading: true }).button, { label: 'Updating…', disabled: true })
+  assert.deepEqual(engineView(none, { ...idle, downloading: true }).button, { label: 'Installing…', disabled: true })
 })

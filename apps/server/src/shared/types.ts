@@ -203,6 +203,8 @@ export type Snapshot = {
   /** The installed game library doesn't fit the AMX Mod X build's gamedata, so its plugins can't read player data. */
   gamedataMismatch: boolean
   installed: boolean
+  /** The installed engine is another build than the one this version of Frag16 Server was tested with. */
+  engineOutdated: boolean
   /** YaPB is in the engine folder. Engines installed before Frag16 Server shipped bots lack it until installBots runs. */
   botsInstalled: boolean
   address: string
@@ -266,6 +268,8 @@ export type Frag16Api = {
   browse(): Promise<string | undefined>
   save(settings: Settings): Promise<Snapshot>
   install(): Promise<Snapshot>
+  /** Replaces the engine with the build this version was tested with. The server must be stopped. */
+  updateEngine(): Promise<Snapshot>
   installBots(): Promise<Snapshot>
   downloadGame(): Promise<Snapshot>
   refreshMaps(): Promise<Snapshot>
@@ -303,6 +307,7 @@ export const channels = [
   'browse',
   'save',
   'install',
+  'updateEngine',
   'installBots',
   'downloadGame',
   'refreshMaps',

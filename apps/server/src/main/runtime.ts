@@ -5,6 +5,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import type { LogLevel } from '../shared/types.ts'
 import { ENGINE_PIN, ENGINE_RELEASES, type EnginePin } from './engine-pin.ts'
+import { replaceFiles } from './replace-files.ts'
 
 const execFile = promisify(execFileCallback)
 type Build = readonly [engine: string, client: string, binary: string, gameLibrary: string]
@@ -18,6 +19,9 @@ export const builds: Readonly<Record<string, Build>> = {
   'win32-x64': ['xash3d-fwgs-win32-amd64.7z', 'CS16Client-Windows-x64.zip', 'xash3d.exe', 'mp_amd64.dll']
 }
 export const build: Build | undefined = builds[process.platform + '-' + process.arch]
+
+/** The file in an engine folder that names the engine release it came from. */
+export const RELEASE_FILE = '.frag16-engine-release'
 
 export function installed(root: string): boolean {
   return (
@@ -96,26 +100,33 @@ export async function extractBots(file: string, target: string, log: Log, signal
   }
 }
 
+/** Downloads the pinned engine, CS server module and YaPB into the folder `target`, using `temp` for the downloads. */
+async function unpack(temp: string, target: string, log: Log, engine: EnginePin, signal?: AbortSignal): Promise<void> {
+  if (!build) throw Error('This OS or CPU is not supported yet.')
+  await fs.promises.mkdir(target)
+  await fetchAndExtract(
+    'Xash3D FWGS',
+    build[0],
+    temp,
+    target,
+    process.platform === 'linux' ? ['--strip-components=1'] : [],
+    log,
+    engine,
+    signal
+  )
+  await fetchAndExtract('the CS server module', build[1], temp, target, clientFiles(build[3]), log, engine, signal)
+  await extractBots(path.join(temp, build[1]), target, log, signal)
+  if (!installed(target)) throw Error('Missing engine files after extraction.')
+}
+
 /** Installs the engine, CS server module and YaPB into `root`: the builds engine-pin.ts pins. */
 export async function install(root: string, log: Log, signal?: AbortSignal, engine = ENGINE_PIN): Promise<void> {
   if (!build) throw Error('This OS or CPU is not supported yet.')
   const temp = await fs.promises.mkdtemp(root + '-install-')
   const target = path.join(temp, 'files')
   try {
-    await fs.promises.mkdir(target)
-    await fetchAndExtract(
-      'Xash3D FWGS',
-      build[0],
-      temp,
-      target,
-      process.platform === 'linux' ? ['--strip-components=1'] : [],
-      log,
-      engine,
-      signal
-    )
-    await fetchAndExtract('the CS server module', build[1], temp, target, clientFiles(build[3]), log, engine, signal)
-    await extractBots(path.join(temp, build[1]), target, log, signal)
-    if (!installed(target)) throw Error('Missing engine files after extraction.')
+    await unpack(temp, target, log, engine, signal)
+    await fs.promises.writeFile(path.join(target, RELEASE_FILE), engine.release + '\n')
     await fs.promises.rename(target, root)
     log(
       botsInstalled(root)
@@ -123,6 +134,40 @@ export async function install(root: string, log: Log, signal?: AbortSignal, engi
         : 'Xash3D and CS server module installed.',
       'success'
     )
+  } finally {
+    await fs.promises.rm(temp, { recursive: true, force: true })
+  }
+}
+
+/**
+ * Whether the engine in `root` is another build than the pinned one. Engines installed before Frag16 Server pinned
+ * its builds don't say which they are, so they count as outdated.
+ */
+export function outdated(root: string, engine = ENGINE_PIN): boolean {
+  if (!installed(root)) return false
+  try {
+    return fs.readFileSync(path.join(root, RELEASE_FILE), 'utf8').trim() !== engine.release
+  } catch {
+    return true
+  }
+}
+
+/**
+ * Replaces the engine, CS server module and YaPB in `root` with the pinned builds, while no server runs from it. What
+ * Frag16 Server and its plugins keep there (settings, admins, rankings) stays, and so does the old engine when the
+ * download or the swap fails.
+ */
+export async function updateEngine(root: string, log: Log, signal?: AbortSignal, engine = ENGINE_PIN): Promise<void> {
+  if (!installed(root)) throw Error('Install the engine first.')
+  const temp = await fs.promises.mkdtemp(root + '-update-')
+  const target = path.join(temp, 'files')
+  try {
+    await unpack(temp, target, log, engine, signal)
+    signal?.throwIfAborted()
+    await replaceFiles(target, root, path.join(temp, 'old'))
+    // Last, so an update cut short is offered again.
+    await fs.promises.writeFile(path.join(root, RELEASE_FILE), engine.release + '\n')
+    log('Engine updated.', 'success')
   } finally {
     await fs.promises.rm(temp, { recursive: true, force: true })
   }

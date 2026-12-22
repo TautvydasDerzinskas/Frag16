@@ -7,6 +7,8 @@ import path from 'node:path'
 import test from 'node:test'
 import { defaults } from '../src/main/config.ts'
 import { createController, type Host } from '../src/main/controller.ts'
+import { ENGINE_PIN } from '../src/main/engine-pin.ts'
+import { build, RELEASE_FILE } from '../src/main/runtime.ts'
 import { createUpdates } from '../src/main/updates.ts'
 
 function host(extra: Partial<Host> = {}): Host {
@@ -296,4 +298,26 @@ test('the game port opens on the port the engine runs on, not one saved since', 
   } finally {
     await close()
   }
+})
+
+test('a host hears of an outdated engine, and an up-to-date one is not downloaded again', { skip: !build }, async t => {
+  assert.ok(build)
+  const settings = host()
+  for (const file of [build[2], 'cstrike/dlls/' + build[3]]) {
+    fs.mkdirSync(path.join(settings.root, path.dirname(file)), { recursive: true })
+    fs.writeFileSync(path.join(settings.root, file), 'old')
+  }
+  const fetched = t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 503 }))
+  const controller = createController(settings)
+  assert.equal(controller.snapshot().engineOutdated, true)
+  assert.match(String(controller.handlers.copy('logs')), /An engine update is ready/)
+  await assert.rejects(Promise.resolve(controller.handlers.updateEngine(undefined)), /HTTP 503/)
+  assert.equal(controller.snapshot().installed, true)
+  assert.equal(controller.snapshot().engineOutdated, true)
+
+  fs.writeFileSync(path.join(settings.root, RELEASE_FILE), ENGINE_PIN.release)
+  fetched.mock.resetCalls()
+  await controller.handlers.updateEngine(undefined)
+  assert.equal(controller.snapshot().engineOutdated, false)
+  assert.equal(fetched.mock.callCount(), 0)
 })
