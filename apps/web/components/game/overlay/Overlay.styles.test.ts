@@ -157,6 +157,25 @@ describe("in-game overlay styles", () => {
     expect(rule(".voteKickReady:focus-visible")).toMatch(/outline:\s*2px solid/);
   });
 
+  it("keeps the admin menu hint still in the bottom-right corner, taking clicks, and above the bar on small screens", () => {
+    const hint = atSizeOne(compiled("AdminHint.module.scss"));
+    const of = (selector: string) =>
+      [...hint.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, s]) => s?.trim() === selector).map(([, , body]) => body!);
+    const [card, ...raised] = of(".hint");
+    expect(card).toMatch(/inset-inline-end:\s*22px/);
+    expect(card).toMatch(/inset-block-end:\s*22px/);
+    expect(card).toMatch(/pointer-events:\s*auto/);
+    expect(of(".hint:focus-visible")[0]).toMatch(/outline:\s*2px solid/);
+    // The page's svg rule would draw the shield 1em across.
+    expect(of(".hint svg")[0]).toMatch(/inline-size:\s*26px/);
+    expect(hint).not.toMatch(/backdrop-filter|animation|transition/);
+    // Clear of the spectator bar, then of the bar's second line and Vote kick.
+    const ends = raised.map((body) => Number(body.match(/inset-block-end:\s*(\d+)px/)?.[1]));
+    expect(ends).toHaveLength(2);
+    expect(ends[0]).toBeGreaterThan(22);
+    expect(ends[1]).toBeGreaterThan(ends[0]!);
+  });
+
   it("sizes War3FT's XP ring to the whole emblem", () => {
     // It once drew 12px across in the emblem's corner: insets don't size an absolutely placed SVG.
     expect(rule(".ringTrack")).toMatch(/inline-size:\s*100%/);
@@ -380,6 +399,7 @@ describe("in-game overlay styles", () => {
     for (const file of [
       "Overlay.module.scss",
       "AdminBar.module.scss",
+      "AdminHint.module.scss",
       "ModeHud.module.scss",
       "Loadout.module.scss",
       "Inventory.module.scss",

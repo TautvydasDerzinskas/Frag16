@@ -278,6 +278,7 @@ export function HudPreview({
                   portraits={DEV_MAPS}
                   command={() => {}}
                   onAdmin={() => setBar((b) => openBar(b, store.get().admin?.role ?? "none"))}
+                  adminOpen={bar.open}
                   view={view}
                   radar={radarOf(previewMap(moment), DEV_MAPS)}
                   tv={{ server: PREVIEW_SERVER, map: previewMap(moment), roulette: true }}

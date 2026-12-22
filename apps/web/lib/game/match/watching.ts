@@ -21,6 +21,14 @@ type ZombieNews = { zombie?: { watched: ZombieWatched } | null };
 /** Modes whose camera follows a player; the free camera and the free map overview don't. */
 const FOLLOWS: ReadonlySet<number> = new Set([SPEC.chaseLocked, SPEC.chaseFree, SPEC.inEye, SPEC.mapChase]);
 
+/** Whether we watch through the game's spectator camera, dead or spectating, rather than play or pick a team. */
+export function onSpectatorCamera(state: Pick<MatchState, "spectator" | "players">, me: number | null): boolean {
+  if (state.spectator.mode === SPEC.none) return false;
+  // Someone picking a team watches the map behind the team screen.
+  const team = me === null ? undefined : state.players[me]?.team;
+  return team !== undefined && team !== "UNASSIGNED";
+}
+
 /** The label for the camera now, or null when there is none to show (playing, or picking a team). */
 export function watching(
   state: Pick<MatchState, "spectator" | "players"> & ZombieNews & { hud: Pick<Hud, "bomb"> },
@@ -28,10 +36,8 @@ export function watching(
   nameOf: (index: number) => string | undefined,
 ): Watching | null {
   const { mode, target, health } = state.spectator;
-  if (mode === SPEC.none) return null;
-  // Someone picking a team watches the map behind the team screen.
-  const team = me === null ? undefined : state.players[me]?.team;
-  if (team === undefined || team === "UNASSIGNED") return null;
+  if (me === null || !onSpectatorCamera(state, me)) return null;
+  const team = state.players[me]?.team;
   if (!FOLLOWS.has(mode) || target === 0) return { kind: "free" };
   const player = state.players[target];
   // ScoreAttrib identifies the carrier even in chase mode. The first-person icon alone has no player

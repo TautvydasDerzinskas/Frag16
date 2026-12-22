@@ -1,0 +1,84 @@
+// The admin menu hint (design/admin-hint.html, option C): a card in the bottom-right corner, still once shown.
+@use "kit" as *;
+
+@layer game-overlay {
+  .hint {
+    position: absolute;
+    inset-inline-end: hud(22);
+    inset-block-end: hud(22);
+    display: inline-flex;
+    align-items: center;
+    gap: hud(10);
+    padding: hud(8) hud(13) hud(8) hud(10);
+    border: 0;
+    border-radius: hud(6);
+    background: $hud-bg;
+    box-shadow: inset 0 0 0 hud(1) color-mix(in srgb, $gold 38%, transparent);
+    font: #{hud(12)}/1.35 var(--ui);
+    color: #f2f4ee;
+    text-align: start;
+    text-shadow: none;
+    white-space: nowrap;
+    cursor: pointer;
+    pointer-events: auto;
+
+    svg {
+      inline-size: hud(26);
+      block-size: hud(26);
+      flex: none;
+      color: $gold;
+    }
+
+    &:hover {
+      background: color-mix(in srgb, $gold 24%, rgb(14 16 12 / 88%));
+    }
+
+    &:focus-visible {
+      outline: hud(2) solid var(--accent);
+      outline-offset: hud(2);
+    }
+  }
+
+  .words {
+    display: grid;
+    gap: hud(3);
+
+    b {
+      display: flex;
+      align-items: center;
+      gap: hud(7);
+      font-size: hud(13);
+    }
+
+    small {
+      font-size: hud(11);
+      color: rgb(255 255 255 / 74%);
+    }
+  }
+
+  .keys {
+    display: inline-flex;
+    align-items: center;
+    gap: hud(4);
+
+    i {
+      font-style: normal;
+      font-weight: normal;
+      opacity: 0.75;
+    }
+  }
+
+  // Under the HUD's designed width the spectator bar comes close to the corner: the card rises above it.
+  @container (width < 1260px) {
+    .hint {
+      inset-block-end: hud(68);
+    }
+  }
+
+  // Narrower still, the bar takes two lines and Vote kick reaches the card: it rises above both.
+  @container (width < 640px) {
+    .hint {
+      inset-block-end: hud(132);
+    }
+  }
+}

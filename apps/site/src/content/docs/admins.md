@@ -23,7 +23,8 @@ once, while the server runs or not.
 
 ## In the game
 
-Admins open their menu with <kbd>F2</kbd> to kick, ban, slap, change the map and start votes.
+Admins open their menu with <kbd>~</kbd> or <kbd>F2</kbd> to kick, ban, slap, change the map and start votes. While they
+are dead or spectating, the browser and desktop clients show a hint with both keys in the bottom-right corner.
 
 ## Without Steam
 

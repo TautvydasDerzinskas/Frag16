@@ -514,7 +514,9 @@ any server, because they read what the server already sends every client:
 - **Admin command bar** (`match/admin.ts`, `match/adminBar.ts`, `overlay/AdminBar.tsx`; `design/admin-menu.html`,
   option C): on servers with Frag16 Server's admin plugin, F2 opens one search box at the top of the screen, and so does the
   console key (`, ~) for admins (for anyone else it does nothing); the Esc menu's
-  Admin menu tile and an F2 key in the spectator bar open it too. With nothing typed it lists what the admin may
+  Admin menu tile opens it too. While a moderator, admin or owner is dead or spectating, a card bottom right names
+  both keys (`match/adminHint.ts`, `overlay/AdminHint.tsx`; `design/admin-hint.html`, option C); it stays until they
+  play again, hides while the bar is open, and opens it when clicked with the mouse free. With nothing typed it lists what the admin may
   do: commands (restart the round, a map vote, bots), players, then maps, each map with when it last ran. Typing
   finds any of them; Enter or → opens a player or a map, whose actions sit on letter keys (S slap, Y slay, T/C/P
   move, K kick, B ban, A make a moderator), with a ban's length or a role on digits one level further. V puts maps
