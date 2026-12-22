@@ -87,6 +87,9 @@ The app doesn't update itself. Quit it, which stops the server, and install the 
 Applications (right-click › **Open** the first time again), on Windows run the installer, on Linux put the new
 AppImage in place of the old one and make it executable. The server's settings, engine and admins stay.
 
+Some releases come with a newer Xash3D engine, with its security fixes. The app then says an engine update is ready: stop
+the server and choose **Settings › General › Update engine**. Settings, admins, plugins and rankings stay.
+
 ## More
 
 - [Features](FEATURES.md): everything Frag16 Server does.

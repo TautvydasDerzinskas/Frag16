@@ -34,7 +34,7 @@ import { createGamePort } from './game-port.ts'
 import { createPackStore, type PackStore } from './pack-store.ts'
 import { extraMaps, PACK_FILES, runnable } from './map-pack.ts'
 import { createRegistry, statusOf } from './registry.ts'
-import { botsInstalled, install, installBots, installed } from './runtime.ts'
+import { botsInstalled, install, installBots, installed, outdated, updateEngine } from './runtime.ts'
 import { Server } from './server.ts'
 import { downloadGame } from './steam.ts'
 import { createUpdates, type UpdateCheck } from './updates.ts'
@@ -266,6 +266,7 @@ export function createController(host: Host) {
     amxxAvailable: amxx.available(bundle),
     gamedataMismatch: amxx.gamedataMismatch(root, bundle),
     installed: installed(root),
+    engineOutdated: outdated(root),
     botsInstalled: botsInstalled(root),
     address: address(),
     state: server.state,
@@ -318,6 +319,7 @@ export function createController(host: Host) {
     settings = { ...settings, ...host.fixed }
     server.log('Frag16 Server initialized.')
     server.log(installed(root) ? 'Xash3D engine installed.' : 'Install the Xash3D engine in Settings.')
+    if (outdated(root)) server.log('An engine update is ready in Settings, under General.')
     try {
       checkData(settings.folder, settings.map, pack())
       server.log('Counter-Strike 1.6 game files found.', 'success')
@@ -425,6 +427,7 @@ export function createController(host: Host) {
       return snapshot()
     },
     install: () => (installed(root) ? snapshot() : download(install)),
+    updateEngine: () => (outdated(root) ? download(updateEngine) : snapshot()),
     installBots: () => (botsInstalled(root) ? snapshot() : download(installBots)),
     refreshMaps: async () => {
       await packs.refresh()

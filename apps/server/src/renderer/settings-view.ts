@@ -83,6 +83,32 @@ export function slotCells(bots: Bots, state: ServerState, slots: number): Slot[]
   )
 }
 
+export type EngineView = { text: string; button?: { label: string; disabled: boolean } }
+
+/** The engine's row under General: what is installed, and the button that installs or updates it when there's a need. */
+export function engineView(
+  { installed, engineOutdated }: { installed: boolean; engineOutdated: boolean },
+  { active, downloading, other }: { active: boolean; downloading: boolean; other: boolean }
+): EngineView {
+  if (downloading)
+    return {
+      text: 'Downloading and verifying files…',
+      button: { label: installed ? 'Updating…' : 'Installing…', disabled: true }
+    }
+  if (!installed)
+    return {
+      text: 'Downloads the engine and CS module from GitHub.',
+      button: { label: 'Install engine', disabled: other }
+    }
+  if (!engineOutdated) return { text: 'Engine and CS server module installed.' }
+  return {
+    text: active
+      ? 'An update is ready. Stop the server to install it.'
+      : 'An update is ready. Your settings, admins and plugins stay.',
+    button: { label: 'Update engine', disabled: active || other }
+  }
+}
+
 /** Why the Bots section can't be used yet, if it can't. */
 export function botsBlocked({
   installed,

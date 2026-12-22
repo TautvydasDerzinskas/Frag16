@@ -19,7 +19,10 @@ import {
   extractBots,
   install,
   installBots,
-  installed
+  installed,
+  outdated,
+  RELEASE_FILE,
+  updateEngine
 } from '../src/main/runtime.ts'
 
 function temp(t: TestContext): string {
@@ -117,6 +120,8 @@ test(
     await install(root, message => lines.push(message), undefined, pin)
     assert.ok(installed(root))
     assert.ok(botsInstalled(root))
+    assert.equal(fs.readFileSync(path.join(root, RELEASE_FILE), 'utf8'), 'engine-test\n')
+    assert.equal(outdated(root, pin), false)
     // Only the files Frag16 Server needs come out of the CS module download.
     assert.ok(!fs.existsSync(path.join(root, 'cstrike/dlls/other.txt')))
     assert.match(lines.at(-1) ?? '', /YaPB/)
@@ -179,6 +184,53 @@ test("only the pinned builds are installed, from Frag16's own release", { skip: 
   await install(root, () => {}, undefined, pin)
   const release = 'https://github.com/TautvydasDerzinskas/Frag16/releases/download/engine-test/'
   assert.deepEqual(requests, [release + engine, release + client])
+})
+
+test('an outdated engine is replaced, and what the server keeps beside it stays', { skip: !build }, async t => {
+  assert.ok(build && botPath)
+  const [engine, client, binary, game] = build
+  const folder = temp(t)
+  const root = path.join(folder, 'engine')
+  const { pin } = serve(t, {
+    [engine]: pack(folder, engine, [binary, 'new-library'], engineTop),
+    [client]: pack(folder, client, [...clientFiles(game), 'cstrike/' + botPath])
+  })
+  assert.equal(outdated(root, pin), false)
+  await assert.rejects(
+    updateEngine(root, () => {}, undefined, pin),
+    /Install the engine first/
+  )
+  const kept = 'cstrike/addons/amxmodx/data/admins.txt'
+  const library = 'cstrike/dlls/' + game
+  for (const file of [binary, library, kept]) {
+    fs.mkdirSync(path.join(root, path.dirname(file)), { recursive: true })
+    fs.writeFileSync(path.join(root, file), 'old')
+  }
+  const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8')
+  // An engine from before the pin doesn't name its release.
+  assert.equal(outdated(root, pin), true)
+
+  // A download that isn't the pinned one changes nothing.
+  const wrong = { ...pin, files: { ...pin.files, [client]: { ...pin.files[client]!, sha256: '0'.repeat(64) } } }
+  await assert.rejects(
+    updateEngine(root, () => {}, undefined, wrong),
+    /verification failed/
+  )
+  assert.equal(read(binary), 'old')
+  assert.equal(outdated(root, pin), true)
+
+  await updateEngine(root, () => {}, undefined, pin)
+  assert.equal(read(binary), binary)
+  assert.equal(read(library), library)
+  assert.equal(read('new-library'), 'new-library')
+  assert.equal(read(kept), 'old')
+  assert.ok(botsInstalled(root))
+  assert.equal(outdated(root, pin), false)
+  assert.equal(outdated(root, { ...pin, release: 'engine-later' }), true)
+  assert.deepEqual(
+    fs.readdirSync(folder).filter(name => name.startsWith('engine-')),
+    []
+  )
 })
 
 test('the pin names a build for every system Frag16 Server runs on', () => {

@@ -5,7 +5,7 @@ import type { Bots, Rules, Settings } from '../../shared/types.ts'
 import { saveForm, settle, withEdits } from '../forms.ts'
 import { renderPack } from '../map-pack-view.ts'
 import { notify } from '../notify.ts'
-import { savingNote } from '../settings-view.ts'
+import { engineView, savingNote } from '../settings-view.ts'
 import { type AppData, apply, current, currentProgress } from '../store.ts'
 import { onSelect } from '../tabs.ts'
 import { accessNote, accessOf, downloadLabel, isActive, networkOf } from '../view.ts'
@@ -183,7 +183,7 @@ export function init(): void {
   on(
     '#install',
     'click',
-    guard(() => download('engine', () => api().install())),
+    guard(() => download('engine', () => (current().installed ? api().updateEngine() : api().install()))),
     notify
   )
   on(
@@ -266,16 +266,15 @@ export function render(data: AppData): void {
   fill(true)
   for (const id of startup) $<HTMLInputElement | HTMLSelectElement>('#' + id).disabled = active || installing
   $('#live').hidden = !active
-  $('#install').hidden = data.installed && !installing
-  $('#install').textContent = installing ? 'Installing…' : 'Install engine'
-  $('#engineState').textContent = data.installed
-    ? 'Engine and CS server module installed.'
-    : installing
-      ? 'Downloading and verifying files…'
-      : 'Downloads the engine and CS module from GitHub.'
+  const engine = engineView(data, { active, downloading: installing, other: !!downloading })
+  $('#engineState').textContent = engine.text
   $<HTMLButtonElement>('#browse').disabled = active || installing
   for (const button of $$<HTMLButtonElement>('#settings .actions button')) button.disabled = !!downloading
-  $<HTMLButtonElement>('#install').disabled = !!downloading
+  const install = $<HTMLButtonElement>('#install')
+  install.hidden = !engine.button
+  install.textContent = engine.button?.label ?? ''
+  install.disabled = engine.button?.disabled ?? true
+  install.classList.toggle('primary', data.engineOutdated && !installing)
   const progress = currentProgress()
   const steam = $<HTMLButtonElement>('#downloadGame')
   steam.hidden = !data.gameData.steam || data.gameData.found
