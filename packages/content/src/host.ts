@@ -159,7 +159,9 @@ export function createGameContent(
   // A server's folder holds the pack's files too, where it couldn't link them. They are the pack's, sent with their maps.
   function isPacks(path: string): boolean {
     const own = statSync(join(server, path));
+    // The game client names a server's own folder as a pack too: its files are the server's.
     return packs.some((folder) => {
+      if (folder === server) return false;
       const file = statSync(join(folder, path), { throwIfNoEntry: false });
       return !!file && file.size === own.size && Math.abs(file.mtimeMs - own.mtimeMs) < 2000;
     });
