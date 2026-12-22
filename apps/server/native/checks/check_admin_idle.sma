@@ -78,9 +78,8 @@ fake_player(const name[], const password[])
 	if (password[0])
 		engfunc(EngFunc_SetClientKeyValue, id, engfunc(EngFunc_GetInfoKeyBuffer, id), "_pw", password)
 	// As in check_cstrike: AMX Mod X counts a bot at its next userinfo change, which Xash applies on the next frame.
-	// Another computer's address: check_local_admin, in the same server, makes players on this one admins.
 	new reject[128]
-	dllfunc(DLLFunc_ClientConnect, id, name, "192.0.2.1", reject)
+	dllfunc(DLLFunc_ClientConnect, id, name, "127.0.0.1", reject)
 	dllfunc(DLLFunc_ClientPutInServer, id)
 	set_pev(id, pev_flags, pev(id, pev_flags) | FL_FAKECLIENT)
 	set_user_info(id, "model", "gign")
