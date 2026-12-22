@@ -515,6 +515,7 @@ export function GameOverlay({
         portraits={portraits}
         command={(text) => run([text])}
         onAdmin={openAdmin}
+        adminOpen={bar.open}
         view={link.view}
         radar={radar}
         tv={tv}

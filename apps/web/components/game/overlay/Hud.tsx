@@ -4,6 +4,7 @@
 // panel (its race's face, and its ultimate and race key beside ours: War3Hud), the server's status line (target ID, a plugin's text) and the chat above those, scores and the round clock in a strip
 // at the top, with a planted bomb's fuse burning along the top edge, money and ammunition bottom right.
 // Each part re-renders only when its own numbers change.
+// An admin who is dead or spectating sees how to open the admin menu bottom right (AdminHint).
 // The clock ticks once a second on its own. The kill feed is ours on every server (KillFeed), and so are the game's
 // centre notices, beside what each is about (Notices), and the game's planting and defusing bar, as the bomb's keypad
 // under the crosshair (Keypad). On Zombie Plague servers the strip, health and money give way to ZombieHud's parts; on
@@ -24,9 +25,10 @@ import { MAP_TILE_MS } from "@/lib/game/match/rotation";
 import { useMatch } from "@/lib/game/match/useMatch";
 import { VOTE_KICK_COMMAND, voteKickButton } from "@/lib/game/match/voteKick";
 import { watching } from "@/lib/game/match/watching";
-import { BombIcon, CartIcon, DefuserIcon, KickIcon, ShieldIcon } from "./icons";
+import { BombIcon, CartIcon, DefuserIcon, KickIcon } from "./icons";
 import { ItemIcon } from "./war3Icons";
 import { ActionSlots, alertContent, RaceFace, XpCut } from "./War3Hud";
+import { AdminHint } from "./AdminHint";
 import { AnnounceFlash, Announcer } from "./Announcer";
 import { Chat, type ChatBoxProps } from "./Chat";
 import { Clock } from "./Clock";
@@ -320,28 +322,15 @@ function VoteKick({ store, command }: { store: MatchStore; command: (text: strin
   );
 }
 
-/** An admin's way into the command bar while dead or watching, with the key that opens it anywhere. */
-function AdminKey({ store, onAdmin }: { store: MatchStore; onAdmin: (() => void) | undefined }) {
-  const admin = useMatch(store, (s) => s.admin !== null && s.admin.role !== "none");
-  if (!admin || !onAdmin) return null;
-  return (
-    <button type="button" className={css.adminKey} onClick={onAdmin} aria-keyshortcuts="F2" title="Admin menu (F2)">
-      <ShieldIcon />
-      <kbd>F2</kbd>admin
-    </button>
-  );
-}
-
 type WatchProps = {
   store: MatchStore;
   me: number | null;
   players: PlayerSource | undefined;
   command: (text: string) => void;
-  onAdmin: (() => void) | undefined;
 };
 
 /** The watched player's name, health and C4, where the game's spectator bars were. */
-function WatchLabel({ store, me, players, command, onAdmin }: WatchProps) {
+function WatchLabel({ store, me, players, command }: WatchProps) {
   const spectator = useMatch(store, (s) => s.spectator);
   const roster = useMatch(store, (s) => s.players);
   const bomb = useMatch(store, (s) => s.hud.bomb);
@@ -381,7 +370,6 @@ function WatchLabel({ store, me, players, command, onAdmin }: WatchProps) {
         <span>
           <kbd>Space</kbd>camera
         </span>
-        <AdminKey store={store} onAdmin={onAdmin} />
       </span>
       <VoteKick store={store} command={command} />
     </div>
@@ -452,8 +440,10 @@ type HudProps = {
   portraits?: string;
   /** Runs a console command, for the HUD's own buttons. */
   command: (text: string) => void;
-  /** Opens the admin command bar, for an admin's key in the spectator bar. */
+  /** Opens the admin command bar, for the hint an admin sees while dead or spectating; without it, no hint. */
   onAdmin?: () => void;
+  /** The admin command bar is open, which hides that hint. */
+  adminOpen?: boolean;
   /** The camera our radar turns with; without it the game's own radar shows. */
   view?: ViewSource;
   /** The map seen from above, under the radar's marks. */
@@ -480,6 +470,7 @@ export function Hud({
   portraits,
   command,
   onAdmin,
+  adminOpen = false,
   view,
   radar,
   tv,
@@ -551,7 +542,8 @@ export function Hud({
       {alive && <Inventory store={store} />}
       <Keypad store={store} me={me} alive={alive} />
       <Notice store={store} />
-      {!alive && <WatchLabel store={store} me={me} players={players} command={command} onAdmin={onAdmin} />}
+      {!alive && <WatchLabel store={store} me={me} players={players} command={command} />}
+      {onAdmin && <AdminHint store={store} me={me} barOpen={adminOpen} onOpen={onAdmin} />}
     </div>
   );
 }

@@ -170,7 +170,9 @@ export const MOMENTS = {
   adminFind: "Admin: finding a map",
   adminPlayer: "Admin: a player's actions",
   adminBan: "Admin: how long a ban",
-  adminDead: "Admin: dead, F2 in the spectator bar",
+  adminDead: "Admin: dead, the admin menu hint",
+  adminSpectate: "Admin: spectating, free camera",
+  adminWar3: "Admin: dead on War3FT, vote kick ready",
   adminCode: "Admin: an invite code",
   gunGameScoreboard: "GunGame · Grid scoreboard",
   gunGame: "GunGame: level card, Moss leads",
@@ -289,12 +291,14 @@ export const previewLoadout = (moment: Moment): LoadoutScreen | null =>
   moment === "csdmLoadout" ? { group: 4, draft: PREVIEW_GUNS } : null;
 
 /** The vote kick's state and value in each dead moment, as the plugin numbers them (votekick.inc). */
-const VOTE_KICK_STATES = { dead: [1, 0], deadWait: [3, 192], deadWar3: [2, 2] } as const;
+const VOTE_KICK_STATES = { dead: [1, 0], deadWait: [3, 192], deadWar3: [2, 2], adminWar3: [1, 0] } as const;
 const voteKick = ([state, value]: readonly [number, number]): Message[] => [
   slot(VOTE_KICK_SLOTS.value, value),
   slot(VOTE_KICK_SLOTS.state, state),
 ];
 
+/** The admin moments with the command bar closed, for the hint that shows how to open it. */
+const HINT_MOMENTS: ReadonlySet<Moment> = new Set(["adminDead", "adminSpectate", "adminWar3"]);
 /** The admin moments: our role, and what the plugin's lists say (Viper is a bot, Ghost a moderator). */
 const ADMIN_MOMENTS: Partial<Record<Moment, Role>> = {
   adminBar: "admin",
@@ -302,6 +306,8 @@ const ADMIN_MOMENTS: Partial<Record<Moment, Role>> = {
   adminPlayer: "admin",
   adminBan: "owner",
   adminDead: "admin",
+  adminSpectate: "moderator",
+  adminWar3: "owner",
   adminCode: "none",
 };
 const PREVIEW_MAPS = [
@@ -347,7 +353,7 @@ const PREVIEW_LISTS: AdminLists = {
 /** The command bar each admin moment shows; null where it's closed. */
 export function previewBar(moment: Moment): Bar | null {
   const role = ADMIN_MOMENTS[moment];
-  if (role === undefined || moment === "adminDead") return null;
+  if (role === undefined || HINT_MOMENTS.has(moment)) return null;
   const bar = { ...openBar(CLOSED_BAR, role), picked: moment === "adminBar" ? ["de_nuke"] : [] };
   switch (moment) {
     case "adminFind":
@@ -524,6 +530,16 @@ function script(moment: Moment): [Message[], Message[]] {
     case "adminBan":
     case "adminCode":
       return [[...base, human, ...ADMIN_SCORES, slot(ADMIN_SLOT, ROLE_NUMBER[ADMIN_MOMENTS[moment]!])], []];
+    case "adminSpectate":
+      return [
+        [
+          ...base,
+          { name: "TeamInfo", data: { player: PREVIEW_ME, team: "SPECTATOR" } },
+          ...ADMIN_SCORES,
+          slot(ADMIN_SLOT, ROLE_NUMBER.moderator),
+        ],
+        [],
+      ];
     case "adminDead":
       return [
         [...base, human, ...ADMIN_SCORES, slot(ADMIN_SLOT, 2)],
@@ -622,10 +638,11 @@ function script(moment: Moment): [Message[], Message[]] {
     case "dead":
     case "deadWait":
     case "deadWar3":
+    case "adminWar3":
       // Ghost got us; the camera moved to Moss, who has taken a hit since. The vote kick is ready, waits a few
       // minutes after our last one, or needs kills.
       return [
-        [...base, human],
+        [...base, human, ...(moment === "adminWar3" ? [slot(ADMIN_SLOT, ROLE_NUMBER.owner)] : [])],
         [
           { name: "DeathMsg", data: { killer: 3, victim: PREVIEW_ME, headshot: true, weapon: "ak47" } },
           down(PREVIEW_ME),
@@ -939,13 +956,18 @@ export function previewState(moment: Moment, now: number): MatchState {
     moment === "deadWait" ||
     moment === "deadWar3" ||
     moment === "adminDead" ||
+    moment === "adminWar3" ||
     moment === "keypadWatch" ||
     moment === "zombieWatch";
-  const camera = dead ? watch(state, { mode: SPEC.inEye, target: 7 }) : state;
+  const camera = dead
+    ? watch(state, { mode: SPEC.inEye, target: 7 })
+    : moment === "adminSpectate"
+      ? watch(state, { mode: SPEC.roaming, target: 0 })
+      : state;
   const note = parseWar3Spec(
     "Night Elf Level: 6   XP: 1840/2400\nItem: Claw and Ring x2\nCurrent Health: 64\nArmor: 100",
   );
-  const noted = moment === "deadWar3" && note ? watchedWar3(camera, 7, note) : camera;
+  const noted = (moment === "deadWar3" || moment === "adminWar3") && note ? watchedWar3(camera, 7, note) : camera;
   const listed =
     ADMIN_MOMENTS[moment] && ADMIN_MOMENTS[moment] !== "none"
       ? withAdminLists(noted, { ...PREVIEW_LISTS, role: ADMIN_MOMENTS[moment]! })

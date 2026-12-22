@@ -18,6 +18,7 @@ main{max-width:1500px;margin:auto;padding:clamp(16px,3vw,40px)}
 h1,h2,h3{font-family:Verdana,sans-serif;color:#fff;line-height:1.25;margin:0}
 h1{font-size:clamp(22px,3vw,30px)}h2{font-size:20px;margin-top:40px}h3{font-size:17px}
 h3 em{display:inline-block;margin-left:6px;padding:2px 7px;background:var(--accent);color:#1e2119;font:bold 12px var(--ui);vertical-align:2px}
+h3 .chosen{background:var(--good)}
 p{margin:6px 0;max-width:75ch}
 ul{list-style:none;margin:6px 0 14px;padding:0;color:var(--soft)}
 li::before{display:inline-block;width:1.2em;font-weight:bold}
@@ -107,7 +108,7 @@ html:has(#show-tilde:checked) .keys :is(.f2,.tilde + i),html:has(#show-f2:checke
 <main>
 <h1>Showing admins how to open the admin menu</h1>
 <p>Moderators, admins and owners see this hint the whole time they are dead or spectating. It goes away while they are alive and while the menu is open. It doesn’t move or fade, and clicking it opens the menu when the mouse is free.</p>
-<p>Pick one option in each group. Any key goes with any place.</p>
+<p><b>Chosen: C, the bottom-right card, naming ~ or F2</b> (2026-12-22), built in <code>components/game/overlay/AdminHint.tsx</code>.</p>
 
 <h2>1. Where does the hint go, and how does it look?</h2>
 <div class="controls">
@@ -170,7 +171,7 @@ html:has(#show-tilde:checked) .keys :is(.f2,.tilde + i),html:has(#show-f2:checke
       </div></div>
     </section>
     <section class="opt" id="place-c" data-harness-option="c" data-harness-label="C: Bottom-right card" data-harness-recommended>
-      <h3>C: Bottom-right card <em>Suggested</em></h3>
+      <h3>C: Bottom-right card <em>Suggested</em> <em class="chosen">Chosen</em></h3>
       <p>A two-line card in the corner that money and ammo leave when you die.</p>
       <ul><li class="good">Says what the menu is for, which helps admins who have never opened it.</li><li class="bad">Takes the most space.</li></ul>
       <div class="figs">
@@ -239,7 +240,7 @@ html:has(#show-tilde:checked) .keys :is(.f2,.tilde + i),html:has(#show-f2:checke
       <figure><div class="states bright"><span><span class="hint card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd>F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Card (C)</small></span><span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>F2</kbd></span>Admin menu</span><small>Pill (B, D)</small></span><span><span class="hint item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>F2</kbd></span>Admin menu</span><small>Bar item (A)</small></span></div><div class="states dark"><span><span class="hint card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words"><b><span class="keys"><kbd>F2</kbd></span>Admin menu</b><small>Players, maps and votes</small></span></span><small>Card (C)</small></span><span><span class="hint pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>F2</kbd></span>Admin menu</span><small>Pill (B, D)</small></span><span><span class="hint item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 5.6v6c0 4.9-3.4 8.9-8 9.9-4.6-1-8-5-8-9.9v-6z" fill="currentColor"/><path d="m8.4 12 2.5 2.5 4.8-5" fill="none" stroke="#14160f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keys"><kbd>F2</kbd></span>Admin menu</span><small>Bar item (A)</small></span></div><figcaption>Real size at 720p, in each look</figcaption></figure>
     </section>
     <section class="opt" id="key-both" data-harness-option="both" data-harness-label="~ or F2" data-harness-recommended>
-      <h3>~ or F2 <em>Suggested</em></h3>
+      <h3>~ or F2 <em>Suggested</em> <em class="chosen">Chosen</em></h3>
       <p>Names both keys.</p>
       <ul><li class="good">If one isn’t on your keyboard, the other is.</li><li class="bad">Slightly longer.</li></ul>
       <div class="board" aria-hidden="true"><kbd>Esc</kbd><kbd>F1</kbd><kbd class="on">F2</kbd><kbd>F3</kbd><kbd>F4</kbd><kbd class="on">~</kbd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></div>

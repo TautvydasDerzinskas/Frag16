@@ -775,37 +775,6 @@ $feed-inset: 14;
     }
   }
 
-  // An admin's way into the command bar (F2), in the spectator bar's keys, with Frag16 Server's shield.
-  .adminKey {
-    display: inline-flex;
-    align-items: center;
-    gap: 0;
-    padding: 0 hud(6) 0 hud(4);
-    border: 0;
-    border-radius: hud(4);
-    background: color-mix(in srgb, $gold 16%, transparent);
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-    pointer-events: auto;
-
-    svg {
-      inline-size: hud(15);
-      block-size: hud(15);
-      margin-inline-end: hud(4);
-      color: $gold;
-    }
-
-    &:hover {
-      background: color-mix(in srgb, $gold 28%, transparent);
-    }
-
-    &:focus-visible {
-      outline: hud(2) solid var(--accent);
-      outline-offset: hud(1);
-    }
-  }
-
   // Above the bottom-right ammunition stripe.
   .wallet {
     position: absolute;

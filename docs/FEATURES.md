@@ -122,7 +122,8 @@ Each switch saves at once and applies at the next start. The plugin list is in
   the map, restart the round, add bots and make moderators; **owners** also make admins.
 - **Become the owner** from **Settings › Admins**: create an invite code, then type `/admin` and the code in the game's
   chat.
-- In the game, <kbd>F2</kbd> opens the admin menu. Every action is announced in chat, and no one can act on another
+- In the game, <kbd>~</kbd> or <kbd>F2</kbd> opens the admin menu, and a hint shows admins the keys while they are dead
+  or spectating. Every action is announced in chat, and no one can act on another
   admin.
 - No Steam accounts: browser players are known by a secret of their own for each server, kept only as a hash; desktop
   players sign in by name and password.
