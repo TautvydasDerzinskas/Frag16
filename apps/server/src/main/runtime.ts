@@ -4,13 +4,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import type { LogLevel } from '../shared/types.ts'
+import { ENGINE_PIN, ENGINE_RELEASES, type EnginePin } from './engine-pin.ts'
 
 const execFile = promisify(execFileCallback)
 type Build = readonly [engine: string, client: string, binary: string, gameLibrary: string]
 
 // Only the engine and game logic are installed here. Maps and other game data
 // stay in a separate, read-only search path supplied by the host.
-const builds: Record<string, Build> = {
+export const builds: Readonly<Record<string, Build>> = {
   'darwin-arm64': ['xash3d-fwgs-apple-arm64.tar.xz', 'CS16Client-macOS-arm64.zip', 'xash3d', 'cs_arm64.dylib'],
   'darwin-x64': ['xash3d-fwgs-apple-amd64.tar.xz', 'CS16Client-macOS-x86_64.zip', 'xash3d', 'cs_amd64.dylib'],
   'linux-x64': ['xashds-linux-amd64.tar.gz', 'CS16Client-Linux-x86_64.tar.gz', 'xash', 'cs_amd64.so'],
@@ -39,41 +40,17 @@ export function clientFiles(gameLibrary: string): string[] {
   return ['cstrike/dlls/' + gameLibrary, 'cstrike/cl_dlls/' + gameLibrary.replace(/^(cs|mp)/, 'client')]
 }
 
-/**
- * The SHA-256 digest GitHub lists for `file` in an FWGS repository's continuous release. GitHub answers only 60
- * anonymous listings an hour from one address, which CI's shared runners reach, so CI passes its token; the app never
- * does. The token goes to GitHub's API alone, never with the download itself.
- */
-async function releaseDigest(repo: string, file: string, signal?: AbortSignal, token?: string): Promise<string> {
-  const metadata = await fetch('https://api.github.com/repos/FWGS/' + repo + '/releases/tags/continuous', {
-    signal,
-    ...(token ? { headers: { authorization: 'Bearer ' + token } } : {})
-  })
-  if (!metadata.ok) throw Error(`Cannot read FWGS releases (HTTP ${metadata.status}).`)
-  const release = (await metadata.json()) as { assets: { name: string; digest?: string; size: number }[] }
-  const asset = release.assets.find(item => item.name === file)
-  if (!asset?.digest || asset.size > 120e6) throw Error(`No verified release found for ${file}.`)
-  return asset.digest
-}
-
-async function download(repo: string, file: string, signal?: AbortSignal, token?: string): Promise<Buffer> {
-  const digest = await releaseDigest(repo, file, signal, token)
-  const response = await fetch('https://github.com/FWGS/' + repo + '/releases/download/continuous/' + file, { signal })
+/** Downloads a pinned file from Frag16's engine release. A file other than the one pinned is refused. */
+async function download(file: string, engine: EnginePin, signal?: AbortSignal): Promise<Buffer> {
+  const pin = engine.files[file]
+  if (!pin) throw Error(`${file} is not in the pinned engine release.`)
+  const response = await fetch(`${ENGINE_RELEASES}/${engine.release}/${file}`, { signal })
   if (!response.ok) throw Error(`Cannot download ${file} (HTTP ${response.status}).`)
   const data = Buffer.from(await response.arrayBuffer())
-  if ('sha256:' + createHash('sha256').update(data).digest('hex') !== digest) {
+  if (data.length !== pin.size || createHash('sha256').update(data).digest('hex') !== pin.sha256) {
     throw Error(`Download verification failed for ${file}. Try again.`)
   }
   return data
-}
-
-/** The digests of the engine and CS module downloads `install` would verify now: what it would install. */
-export async function releaseDigests(token?: string, signal?: AbortSignal): Promise<[engine: string, client: string]> {
-  if (!build) throw Error('This OS or CPU is not supported yet.')
-  return Promise.all([
-    releaseDigest('xash3d-fwgs', build[0], signal, token),
-    releaseDigest('cs16-client', build[1], signal, token)
-  ])
 }
 
 type Log = (message: string, level?: LogLevel) => void
@@ -84,20 +61,23 @@ export const tar =
     ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
     : '/usr/bin/tar'
 
-/** Downloads one FWGS release file into `temp` and extracts `members` of it (all of it when empty) into `target`. */
+/**
+ * Downloads one file of the engine release, `label` in the log, into `temp` and extracts `members` of it (all of it when
+ * empty) into `target`.
+ */
 async function fetchAndExtract(
-  repo: string,
+  label: string,
   name: string,
   temp: string,
   target: string,
   members: string[],
   log: Log,
-  signal?: AbortSignal,
-  token?: string
+  engine: EnginePin,
+  signal?: AbortSignal
 ): Promise<void> {
-  log('Downloading and verifying FWGS/' + repo + '…')
+  log(`Downloading and verifying ${label}…`)
   const file = path.join(temp, name)
-  await fs.promises.writeFile(file, await download(repo, name, signal, token))
+  await fs.promises.writeFile(file, await download(name, engine, signal))
   await execFile(tar, ['-xf', file, '-C', target, ...members], { signal, windowsHide: true })
 }
 
@@ -116,24 +96,24 @@ export async function extractBots(file: string, target: string, log: Log, signal
   }
 }
 
-/** Installs the engine, CS server module and YaPB into `root`. Only CI passes a `token`, for GitHub's API. */
-export async function install(root: string, log: Log, signal?: AbortSignal, token?: string): Promise<void> {
+/** Installs the engine, CS server module and YaPB into `root`: the builds engine-pin.ts pins. */
+export async function install(root: string, log: Log, signal?: AbortSignal, engine = ENGINE_PIN): Promise<void> {
   if (!build) throw Error('This OS or CPU is not supported yet.')
   const temp = await fs.promises.mkdtemp(root + '-install-')
   const target = path.join(temp, 'files')
   try {
     await fs.promises.mkdir(target)
     await fetchAndExtract(
-      'xash3d-fwgs',
+      'Xash3D FWGS',
       build[0],
       temp,
       target,
       process.platform === 'linux' ? ['--strip-components=1'] : [],
       log,
-      signal,
-      token
+      engine,
+      signal
     )
-    await fetchAndExtract('cs16-client', build[1], temp, target, clientFiles(build[3]), log, signal, token)
+    await fetchAndExtract('the CS server module', build[1], temp, target, clientFiles(build[3]), log, engine, signal)
     await extractBots(path.join(temp, build[1]), target, log, signal)
     if (!installed(target)) throw Error('Missing engine files after extraction.')
     await fs.promises.rename(target, root)
@@ -149,14 +129,14 @@ export async function install(root: string, log: Log, signal?: AbortSignal, toke
 }
 
 /** Adds YaPB to an engine installed before Frag16 Server shipped bots, from the same CS module download. */
-export async function installBots(root: string, log: Log, signal?: AbortSignal): Promise<void> {
+export async function installBots(root: string, log: Log, signal?: AbortSignal, engine = ENGINE_PIN): Promise<void> {
   if (!build || !botPath) throw Error('This OS or CPU is not supported yet.')
   if (!installed(root)) throw Error('Install the engine first.')
   const temp = await fs.promises.mkdtemp(root + '-bots-')
   try {
-    log('Downloading and verifying FWGS/cs16-client…')
+    log('Downloading and verifying the CS server module…')
     const file = path.join(temp, build[1])
-    await fs.promises.writeFile(file, await download('cs16-client', build[1], signal))
+    await fs.promises.writeFile(file, await download(build[1], engine, signal))
     await execFile(tar, ['-xf', file, '-C', temp, 'cstrike/' + botPath], { signal, windowsHide: true })
     await fs.promises.rename(path.join(temp, 'cstrike', botPath), path.join(root, 'cstrike', botPath))
     log('YaPB bots installed.', 'success')

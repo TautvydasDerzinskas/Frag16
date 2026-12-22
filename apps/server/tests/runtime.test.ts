@@ -5,20 +5,21 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { checkCachedEngine, releaseKey } from '../scripts/engine-release.ts'
-import { engineDigest } from '../scripts/install-engine.ts'
+import { checkEngine, engineDigest } from '../scripts/install-engine.ts'
+import { withPin } from '../scripts/pin-engine.ts'
+import { ENGINE_PIN, type EnginePin } from '../src/main/engine-pin.ts'
 import { STAMP } from '../src/web/seed.ts'
 import {
   botLibrary,
   botPath,
   botsInstalled,
   build,
+  builds,
   clientFiles,
   extractBots,
   install,
   installBots,
-  installed,
-  releaseDigests
+  installed
 } from '../src/main/runtime.ts'
 
 function temp(t: TestContext): string {
@@ -49,28 +50,26 @@ function pack(folder: string, name: string, files: string[], top = ''): Buffer {
   return fs.readFileSync(archive)
 }
 
-const digest = (data: Buffer) => 'sha256:' + createHash('sha256').update(data).digest('hex')
-
-type Request = { url: string; authorization: string | null }
-
-/**
- * Serves these release files the way GitHub does: a release listing with SHA-256 digests, then each file. Returns the
- * requests made.
- */
-function serve(t: TestContext, files: Record<string, Buffer>): Request[] {
-  const requests: Request[] = []
-  t.mock.method(globalThis, 'fetch', async (input: string | URL, init?: RequestInit) => {
+/** Serves these files as an engine release. Returns its pin and the addresses asked for. */
+function serve(t: TestContext, files: Record<string, Buffer>): { pin: EnginePin; requests: string[] } {
+  const requests: string[] = []
+  t.mock.method(globalThis, 'fetch', async (input: string | URL) => {
     const url = String(input)
-    requests.push({ url, authorization: new Headers(init?.headers).get('authorization') })
-    if (url.includes('/releases/tags/')) {
-      return Response.json({
-        assets: Object.entries(files).map(([name, data]) => ({ name, size: data.length, digest: digest(data) }))
-      })
-    }
+    requests.push(url)
     const data = files[url.slice(url.lastIndexOf('/') + 1)]
     return data ? new Response(new Uint8Array(data)) : new Response('', { status: 404 })
   })
-  return requests
+  const pinned = Object.entries(files).map(([name, data]) => [
+    name,
+    { size: data.length, sha256: createHash('sha256').update(data).digest('hex') }
+  ])
+  const pin = {
+    release: 'engine-test',
+    engine: '',
+    client: '',
+    files: Object.fromEntries(pinned) as EnginePin['files']
+  }
+  return { pin, requests }
 }
 
 test('YaPB is the file FWGS ships beside each game library', () => {
@@ -112,10 +111,10 @@ test(
       [engine]: pack(folder, engine, [binary], engineTop),
       [client]: pack(folder, client, [...clientFiles(game), 'cstrike/' + botPath, 'cstrike/dlls/other.txt'])
     }
-    serve(t, withBots)
+    const { pin } = serve(t, withBots)
     const root = path.join(folder, 'engine')
     const lines: string[] = []
-    await install(root, message => lines.push(message))
+    await install(root, message => lines.push(message), undefined, pin)
     assert.ok(installed(root))
     assert.ok(botsInstalled(root))
     // Only the files Frag16 Server needs come out of the CS module download.
@@ -125,11 +124,12 @@ test(
     t.mock.restoreAll()
     const bare = path.join(folder, 'bare')
     fs.mkdirSync(path.join(folder, 'old'))
-    serve(t, { ...withBots, [client]: pack(path.join(folder, 'old'), client, clientFiles(game)) })
+    const old = serve(t, { ...withBots, [client]: pack(path.join(folder, 'old'), client, clientFiles(game)) })
     const errors: string[] = []
-    await install(bare, (message, level) => {
+    const log = (message: string, level?: string) => {
       if (level === 'error') errors.push(message)
-    })
+    }
+    await install(bare, log, undefined, old.pin)
     assert.ok(installed(bare))
     assert.ok(!botsInstalled(bare))
     assert.deepEqual(errors, ['This CS module download has no YaPB, so bots are unavailable.'])
@@ -149,19 +149,17 @@ test('an engine installed before bots gets YaPB from the CS module download alon
     fs.mkdirSync(path.join(root, path.dirname(file)), { recursive: true })
     fs.writeFileSync(path.join(root, file), 'installed')
   }
-  const requests = serve(t, { [client]: pack(folder, client, [...clientFiles(game), 'cstrike/' + botPath]) })
-  await installBots(root, () => {})
+  const { pin, requests } = serve(t, { [client]: pack(folder, client, [...clientFiles(game), 'cstrike/' + botPath]) })
+  await installBots(root, () => {}, undefined, pin)
   assert.ok(botsInstalled(root))
   // The engine and game library stay as they were.
   assert.equal(fs.readFileSync(path.join(root, 'cstrike/dlls', game), 'utf8'), 'installed')
   assert.ok(!fs.existsSync(path.join(root, 'cstrike/cl_dlls')))
-  assert.ok(requests.every(request => request.url.includes('/cs16-client/')))
+  assert.equal(requests.length, 1)
   assert.deepEqual(fs.readdirSync(folder).sort(), ['engine', client, client + '-files'].sort())
 })
 
-// GitHub answers only 60 anonymous release listings an hour from one address, and CI's shared runners reach that: a 403
-// stopped the Docker image build. CI passes its token, which must go to GitHub's API and with nothing else.
-test("CI's token goes with FWGS's release listings, never with the downloads", { skip: !build }, async t => {
+test("only the pinned builds are installed, from Frag16's own release", { skip: !build }, async t => {
   assert.ok(build && botPath)
   const [engine, client, binary, game] = build
   const folder = temp(t)
@@ -169,54 +167,59 @@ test("CI's token goes with FWGS's release listings, never with the downloads", {
     [engine]: pack(folder, engine, [binary], engineTop),
     [client]: pack(folder, client, [...clientFiles(game), 'cstrike/' + botPath])
   }
-  const requests = serve(t, files)
-  await install(path.join(folder, 'engine'), () => {}, undefined, 'ci-token')
-  const listings = requests.filter(request => request.url.startsWith('https://api.github.com/'))
-  assert.equal(listings.length, 2)
-  assert.ok(listings.every(request => request.authorization === 'Bearer ci-token'))
-  assert.ok(requests.filter(request => !listings.includes(request)).every(request => request.authorization === null))
-
-  // The cache key CI makes from what an install would verify, with the token too.
+  const { pin, requests } = serve(t, files)
+  const root = path.join(folder, 'engine')
+  const other = { ...pin, files: { ...pin.files, [engine]: { ...pin.files[engine]!, sha256: '0'.repeat(64) } } }
+  await assert.rejects(
+    install(root, () => {}, undefined, other),
+    /verification failed/
+  )
+  assert.equal(fs.existsSync(root), false)
   requests.length = 0
-  assert.deepEqual(await releaseDigests('ci-token'), [digest(files[engine]!), digest(files[client]!)])
-  assert.ok(requests.length === 2 && requests.every(request => request.authorization === 'Bearer ci-token'))
-
-  const key = createHash('sha256')
-    .update([digest(files[engine]!), digest(files[client]!)].join('\n'))
-    .digest('hex')
-    .slice(0, 16)
-  assert.equal(await releaseKey('ci-token'), key)
-
-  // The app passes no token, and sends none.
-  requests.length = 0
-  await install(path.join(folder, 'anonymous'), () => {})
-  assert.ok(requests.length > 0 && requests.every(request => request.authorization === null))
+  await install(root, () => {}, undefined, pin)
+  const release = 'https://github.com/TautvydasDerzinskas/Frag16/releases/download/engine-test/'
+  assert.deepEqual(requests, [release + engine, release + client])
 })
 
-test('CI can use a cached build while FWGS is publishing the platform archives', { skip: !build }, async t => {
-  const calls = serve(t, { 'unrelated.flatpak': Buffer.from('other platform') })
-  assert.equal(await releaseKey(), 'unavailable')
-  assert.ok(calls.every(request => request.url.includes('/releases/tags/')))
+test('the pin names a build for every system Frag16 Server runs on', () => {
+  assert.match(ENGINE_PIN.release, /^engine-\d{4}-\d\d-\d\d$/)
+  for (const commit of [ENGINE_PIN.engine, ENGINE_PIN.client]) assert.match(commit, /^[0-9a-f]{40}$/)
+  const names = Object.values(builds).flatMap(([engine, client]) => [engine, client])
+  assert.deepEqual(Object.keys(ENGINE_PIN.files).sort(), names.sort())
+  for (const { size, sha256 } of Object.values(ENGINE_PIN.files)) {
+    assert.ok(size > 1e6)
+    assert.match(sha256, /^[0-9a-f]{64}$/)
+  }
 })
 
-test('CI propagates release API errors', { skip: !build }, async t => {
-  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 403 }))
-  await assert.rejects(releaseKey(), /HTTP 403/)
+test('a new pin replaces the old one in its file and leaves the rest', () => {
+  const pin: EnginePin = {
+    release: 'engine-2027-01-20',
+    engine: 'a'.repeat(40),
+    client: 'b'.repeat(40),
+    files: { 'one.zip': { size: 5, sha256: 'c'.repeat(64) } }
+  }
+  const text = withPin("// Why.\nexport const ENGINE_PIN: EnginePin = { release: 'old' }\n", pin)
+  assert.ok(text.startsWith('// Why.\nexport const ENGINE_PIN: EnginePin = {\n'))
+  assert.ok(!text.includes("'old'"))
+  assert.match(text, /release: 'engine-2027-01-20'/)
+  assert.match(text, /'one\.zip': \{\n {6}size: 5,\n {6}sha256: 'c{64}'/)
+  assert.throws(() => withPin('nothing here', pin), /no ENGINE_PIN/)
 })
 
 test('CI requires a complete cached engine with its original stamp', { skip: !build }, t => {
   assert.ok(build && botPath)
   const root = temp(t)
-  assert.throws(() => checkCachedEngine(root), /No complete cached engine/)
+  assert.throws(() => checkEngine(root), /not complete/)
   const [, , binary, library] = build
   fs.mkdirSync(path.join(root, 'cstrike', 'dlls'), { recursive: true })
   fs.writeFileSync(path.join(root, binary), 'engine')
   fs.writeFileSync(path.join(root, 'cstrike', 'dlls', library), 'game')
   fs.writeFileSync(path.join(root, STAMP), engineDigest(root))
-  assert.throws(() => checkCachedEngine(root), /No complete cached engine/)
+  assert.throws(() => checkEngine(root), /not complete/)
   fs.writeFileSync(path.join(root, 'cstrike', botPath), 'bots')
   fs.writeFileSync(path.join(root, STAMP), engineDigest(root) + '\n')
-  checkCachedEngine(root)
+  checkEngine(root)
   fs.writeFileSync(path.join(root, binary), 'changed')
-  assert.throws(() => checkCachedEngine(root), /installation stamp/)
+  assert.throws(() => checkEngine(root), /installation stamp/)
 })

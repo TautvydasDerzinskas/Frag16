@@ -1,8 +1,7 @@
-# The engine, CS server module and YaPB for the runner's system, as scripts/install-engine.ts installs them (stamped),
-# kept in the repository's cache until FWGS publishes a new build. GitHub limits anonymous requests from the shared
-# runners' addresses, so the release listings go with the job's token.
+# The pinned engine, CS server module and YaPB for the runner's system, as scripts/install-engine.ts installs them
+# (stamped), kept in the repository's cache until the pin or the installer changes.
 name: Engine
-description: Installs Xash3D FWGS, the CS server module and YaPB into a folder, from the cache when FWGS has nothing newer
+description: Installs the pinned Xash3D FWGS, CS server module and YaPB into a folder, from the cache when it has them
 inputs:
   path:
     description: The folder to install into; jobs that share the cache must use the same one
@@ -10,38 +9,17 @@ inputs:
 runs:
   using: composite
   steps:
-    - id: release
-      shell: bash
-      run: |
-        release=$(node apps/server/scripts/engine-release.ts)
-        echo "key=$PREFIX$release" >> "$GITHUB_OUTPUT"
-        if [[ "$release" == "unavailable" ]]; then
-          echo "::warning::FWGS has no verified archive for this platform. Restoring the last compatible engine."
-          echo "fallback=$PREFIX" >> "$GITHUB_OUTPUT"
-        fi
-      env:
-        GITHUB_TOKEN: ${{ github.token }}
-        PREFIX: engine-${{ runner.os }}-${{ hashFiles('apps/server/src/main/runtime.ts', 'apps/server/scripts/install-engine.ts', 'apps/server/src/web/seed.ts') }}-
     - id: cache
       uses: actions/cache/restore@v6
       with:
         path: ${{ inputs.path }}
-        key: ${{ steps.release.outputs.key }}
-        restore-keys: ${{ steps.release.outputs.fallback }}
-        fail-on-cache-miss: ${{ steps.release.outputs.fallback != '' }}
-    # A prefix match has cache-hit=false. Never try to install or save under the fallback key.
-    - if: steps.cache.outputs.cache-hit == 'true' || steps.release.outputs.fallback != ''
-      shell: bash
-      run: node apps/server/scripts/engine-release.ts --check "$ENGINE"
+        key: engine-${{ runner.os }}-${{ hashFiles('apps/server/src/main/engine-pin.ts', 'apps/server/src/main/runtime.ts', 'apps/server/scripts/install-engine.ts', 'apps/server/src/web/seed.ts') }}
+    - shell: bash
+      run: node apps/server/scripts/install-engine.ts $CHECK "$ENGINE"
       env:
+        CHECK: ${{ steps.cache.outputs.cache-hit == 'true' && '--check' || '' }}
         ENGINE: ${{ inputs.path }}
-    - if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.fallback == ''
-      shell: bash
-      run: node apps/server/scripts/install-engine.ts "$ENGINE"
-      env:
-        ENGINE: ${{ inputs.path }}
-        GITHUB_TOKEN: ${{ github.token }}
-    - if: steps.cache.outputs.cache-hit != 'true' && steps.release.outputs.fallback == ''
+    - if: steps.cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ inputs.path }}

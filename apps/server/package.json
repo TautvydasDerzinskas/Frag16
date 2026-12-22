@@ -25,6 +25,7 @@
     "predist": "node scripts/predist.ts && npm run build",
     "dist": "electron-builder",
     "build:amxx": "node scripts/build-amxx.ts",
+    "pin:engine": "node scripts/pin-engine.ts",
     "maps": "node scripts/fetch-maps.ts"
   },
   "devDependencies": {

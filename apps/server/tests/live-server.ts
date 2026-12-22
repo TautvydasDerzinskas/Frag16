@@ -1,4 +1,4 @@
-// Installs the real engine, CS server module and YaPB from FWGS's releases into a temporary folder, then runs a real
+// Installs the real engine, CS server module and YaPB from the pinned engine release into a temporary folder, then runs a real
 // server the way Frag16 Server does: bots fill it, settings saved while it runs reach it, and it stops cleanly. CI runs
 // this on Linux and Windows; it runs on macOS too. It needs two things:
 //   GAME_DATA_DIR or server-data    the folder holding valve/ and cstrike/ (Valve's game data, never committed)
