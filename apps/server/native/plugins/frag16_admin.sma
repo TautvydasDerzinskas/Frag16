@@ -46,6 +46,8 @@ new g_Role[MAX_PLAYERS + 1], g_SessionRole[MAX_PLAYERS + 1], g_Key[MAX_PLAYERS +
 new Float:g_LastTry[MAX_PLAYERS + 1]
 // Whether each player is on the server's own computer, and the variable (frag16_local_admin) that lets that count.
 new bool:g_Local[MAX_PLAYERS + 1], g_LocalCvar
+// Whether someone took that away from them, or gave them a lower role, for this visit.
+new bool:g_LocalWaived[MAX_PLAYERS + 1]
 new g_MsgStatusValue, g_NewGameForward
 new g_SentBadges[MAX_PLAYERS + 1][2]
 
@@ -98,6 +100,7 @@ public client_authorized(id)
 {
 	identify(id)
 	g_Local[id] = !is_user_bot(id) && is_local(id)
+	g_LocalWaived[id] = false
 	new ban = ban_of(id)
 	if (ban >= 0) {
 		new left[48]
@@ -144,6 +147,7 @@ public client_disconnected(id)
 		send_badges(id)
 	g_SessionRole[id] = OA_NONE
 	g_Local[id] = false
+	g_LocalWaived[id] = false
 	g_Key[id][0] = 0
 	g_SentRole[id] = -1
 	players_changed()
@@ -178,9 +182,7 @@ role_of(id, const name[])
 			role = max(role, g_ERole[i])
 	}
 	// A player on the server's own computer is an admin, never lower than a role they already have. This is never saved.
-	if (g_Local[id] && get_pcvar_num(g_LocalCvar))
-		role = max(role, OA_ADMIN)
-	return role
+	return oa_local_role(role, g_Local[id], get_pcvar_num(g_LocalCvar) != 0, g_LocalWaived[id])
 }
 
 // A name kept for an admin who signs in with a password: anyone else using it is renamed. True when renamed.
@@ -692,6 +694,7 @@ public cmd_grant(id)
 		g_SessionRole[target] = role
 		tell(id, "%s's game has no admin key, so this lasts until they leave. An invite code from Frag16 Server keeps it.", name)
 	}
+	waive_local(id, target, role)
 	apply_role(target, max(role_of(target, ""), role))
 	announce("%s made %s %s %s.", actor, name, role == OA_MODERATOR ? "a" : "an", OA_ROLE_NAMES[role])
 	tell(target, "You're now %s %s on this server. Press F2 for the admin menu.", role == OA_MODERATOR ? "a" : "an", OA_ROLE_NAMES[role])
@@ -709,9 +712,20 @@ public cmd_revoke(id)
 	forget_admin(target)
 	save_entries()
 	g_SessionRole[target] = OA_NONE
+	waive_local(id, target, OA_NONE)
 	apply_role(target, role_of(target, ""))
 	announce("%s took away %s's admin role.", actor, name)
 	return PLUGIN_HANDLED
+}
+
+// Someone gave a player on the server's own computer the role `role`, or none: one below admin holds for this visit.
+waive_local(id, target, role)
+{
+	if (!g_Local[target] || !get_pcvar_num(g_LocalCvar))
+		return
+	g_LocalWaived[target] = role < OA_ADMIN
+	if (g_LocalWaived[target])
+		tell(id, "They play on the server's computer, so rejoining or a new map makes them an admin again. Settings > Admins > This computer stops that.")
 }
 
 // Removes the saved admin entries that recognise the player: by their key, or by their name with a password.
@@ -915,7 +929,15 @@ public srv_local()
 		server_print("[Frag16] Usage: oa_local <0|1>")
 		return PLUGIN_HANDLED
 	}
-	set_pcvar_num(g_LocalCvar, str_to_num(text) ? 1 : 0)
+	new bool:enabled = str_to_num(text) != 0
+	set_pcvar_num(g_LocalCvar, enabled ? 1 : 0)
+	// Players who joined before Frag16 Server wrote this computer's addresses, or wrote them anew, are looked up again.
+	for (new p = 1; enabled && p <= MaxClients; p++) {
+		if (!is_user_connected(p) || is_user_bot(p))
+			continue
+		g_Local[p] = is_local(p)
+		g_LocalWaived[p] = false
+	}
 	refresh_all()
 	players_changed()
 	return PLUGIN_HANDLED

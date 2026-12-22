@@ -144,6 +144,13 @@ stock bool:oa_local(bool:ownIp, bool:bridged, bool:bridgeHost)
 	return bridged ? bridgeHost : ownIp
 }
 
+// A player's role with the local-admin rule: at least admin when they're on the server's own computer and the rule is on,
+// unless their role was taken away or lowered for this visit (`waived`).
+stock oa_local_role(role, bool:local, bool:enabled, bool:waived)
+{
+	return local && enabled && !waived ? max(role, OA_ADMIN) : role
+}
+
 // Whether an address is a loopback one: 127.x.x.x.
 stock bool:oa_loopback(const ip[])
 {

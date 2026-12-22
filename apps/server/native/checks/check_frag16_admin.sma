@@ -33,6 +33,7 @@ public plugin_init()
 	check_expect("list lines fit the console")
 	check_expect("who is on the server's own computer")
 	check_expect("an address is split from its port")
+	check_expect("roles on the server's own computer")
 }
 
 public plugin_cfg()
@@ -48,6 +49,13 @@ public plugin_cfg()
 	who[6] = oa_loopback("192.168.1.127") ? 'y' : 'n'
 	who[7] = oa_loopback("10.127.0.1") ? 'y' : 'n'
 	check_string("who is on the server's own computer", who, "ynynyynn")
+	new roles[6]
+	roles[0] = '0' + oa_local_role(OA_NONE, true, true, false)
+	roles[1] = '0' + oa_local_role(OA_OWNER, true, true, false)
+	roles[2] = '0' + oa_local_role(OA_NONE, true, false, false)
+	roles[3] = '0' + oa_local_role(OA_NONE, false, true, false)
+	roles[4] = '0' + oa_local_role(OA_MODERATOR, true, true, true)
+	check_string("roles on the server's own computer", roles, "23001")
 	new ip[32], port, split[64], bare[32], noPort
 	oa_split_address("192.168.1.20:27005", ip, charsmax(ip), port)
 	oa_split_address("10.0.0.1", bare, charsmax(bare), noPort)
