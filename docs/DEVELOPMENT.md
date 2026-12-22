@@ -267,3 +267,21 @@ The day is the reader's own, so it is worked out in the browser. To dress the ma
 small classic script right after it: Frag16 Server's `src/renderer/festive.ts` is built to `festive.js`, and the
 site's `src/scripts/festive.ts` is bundled into an inline script when it builds (`src/build/inline-scripts.ts`).
 Before a lunar table runs out, add the next years from the same sources.
+
+## Updating the Xash3D engine
+
+Frag16 Server installs the engine and Counter-Strike server module it was tested with, never whatever FWGS published last.
+FWGS keeps only its latest build, so ours are on an `engine-<date>` pre-release of this repository, with their source
+code, and `apps/server/src/main/engine-pin.ts` names their sizes and SHA-256. Nothing changes until someone moves the pin.
+Do that from time to time, about once a month, as upstream fixes security problems too:
+
+1. Read [what changed upstream](https://github.com/FWGS/xash3d-fwgs/commits/master) since the commit in `engine-pin.ts`.
+2. On a new branch, run `npm run pin:engine --prefix apps/server -- <yyyy-mm-dd>` with today's date. It needs `git` and a
+   signed-in `gh`. It publishes the new builds and rewrites the pin. Add `--dry-run` to try it without either.
+3. If it says FWGS lacks a system's file, find an earlier run of
+   [cs16-client's CI](https://github.com/FWGS/cs16-client/actions) that has all of them, and add `--client-run <run id>`.
+4. Open a pull request with the new pin. CI runs real servers with the new builds on Linux and Windows; try macOS
+   yourself. If anything breaks, fix it there or drop the branch: installs stay on the old pin.
+
+Keep the older `engine-` releases: versions of Frag16 Server already installed download from them. A new pin reaches
+new installs, and Docker servers when their image is updated. A desktop server keeps the engine it has.

@@ -8,7 +8,9 @@
 name: CI
 
 on:
+  # Branches only: the tag of an engine release (scripts/pin-engine.ts) needs no run.
   push:
+    branches: ["**"]
   workflow_dispatch:
     inputs:
       desktop:
@@ -266,7 +268,7 @@ jobs:
         with:
           name: amxx-${{ env.AMXX_TARGET }}
           path: apps/server/build/amxx-${{ env.AMXX_TARGET }}
-      # The engine, CS server module and YaPB from FWGS's releases.
+      # The pinned engine, CS server module and YaPB (src/main/engine-pin.ts).
       - uses: ./.github/actions/engine
         with:
           path: ${{ runner.temp }}/engine

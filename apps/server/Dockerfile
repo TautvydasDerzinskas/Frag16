@@ -24,7 +24,7 @@ RUN python3 native/build.py
 FROM scratch AS amxx
 COPY --from=amxx-build /frag16/build/amxx-linux-x64 /
 
-# The engine, CS server module and YaPB from FWGS's releases, stamped for the volume.
+# The engine, CS server module and YaPB src/main/engine-pin.ts pins, stamped for the volume.
 FROM node:24-bookworm-slim AS engine-download
 WORKDIR /repo/apps/server
 COPY apps/server/package.json ./
