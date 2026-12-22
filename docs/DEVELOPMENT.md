@@ -276,8 +276,9 @@ code, and `apps/server/src/main/engine-pin.ts` names their sizes and SHA-256. No
 Do that from time to time, about once a month, as upstream fixes security problems too:
 
 1. Read [what changed upstream](https://github.com/FWGS/xash3d-fwgs/commits/master) since the commit in `engine-pin.ts`.
-2. On a new branch, run `npm run pin:engine --prefix apps/server -- <yyyy-mm-dd>` with today's date. It needs `git` and a
-   signed-in `gh`. It publishes the new builds and rewrites the pin. Add `--dry-run` to try it without either.
+2. On a new branch, run `npm run pin:engine --prefix apps/server -- <yyyy-mm-dd>` with today's date. It needs `git`, and
+   `gh` and Wrangler signed in. It publishes the new builds, rewrites the pin and copies the builds to
+   [the backup](#the-backup-of-our-downloads). Add `--dry-run` to try it without any of these.
 3. If it says FWGS lacks a system's file, find an earlier run of
    [cs16-client's CI](https://github.com/FWGS/cs16-client/actions) that has all of them, and add `--client-run <run id>`.
 4. Open a pull request with the new pin. CI runs real servers with the new builds on Linux and Windows; try macOS
@@ -295,10 +296,27 @@ breaks when an author deletes, renames or rewrites a repository. The copies are 
 `apps/server/native/sources.json` names each one's repository, revision and SHA-256. To move to newer code:
 
 1. On a new branch, change the `revision` in `sources.json`.
-2. Run `npm run pin:sources --prefix apps/server -- <yyyy-mm-dd>` with today's date. It needs `git` and a signed-in `gh`.
-   It publishes copies of every source and writes their SHA-256 to `sources.json`. Add `--dry-run` to try it without
-   either.
+2. Run `npm run pin:sources --prefix apps/server -- <yyyy-mm-dd>` with today's date. It needs `git`, and
+   `gh` and Wrangler signed in. It publishes copies of every source, writes their SHA-256 to `sources.json` and copies
+   them to [the backup](#the-backup-of-our-downloads). Add `--dry-run` to try it without any of these.
 3. Run `npm run build:amxx --prefix apps/server`, fix the patches in `native/` that no longer apply, and open a pull
    request.
 
 Keep the older `plugin-sources-` releases: older commits build from them.
+
+## The backup of our downloads
+
+The engine builds, the map pack, the plugins' source code and Zombie Plague's archives are on GitHub releases, with a
+second copy at `downloads.frag16.com`, the Cloudflare R2 bucket `frag16-downloads`. When GitHub gives an error, can't be
+reached or has another file than the pinned one, the app's engine install and update, the map pack's build step and
+`native/build.py` take the file from there. The pinned size and SHA-256 apply to both. **Re-fetch maps** in Settings
+uses GitHub only, since only GitHub says which map pack is the latest.
+
+Files are at `<folder>/<file>`: the folder is the release's tag (`engine-<date>`, `plugin-sources-<date>`,
+`zombie-plague-<version>`), or `map-pack-<version>`. The bucket is locked with no end date, so files can't be changed or
+deleted, and released versions can count on them.
+
+`npm run backup --prefix apps/server` copies what the current pins need and the bucket lacks, and `-- --dry-run` only
+lists it. The pin scripts copy their own release. Run it by hand after pinning a new map pack in `pack-archive.ts`, or
+when an upload failed. It needs `gh` signed in, and `npx wrangler login` (in `apps/registry`) to the account that holds
+frag16.com. CI never uploads, so it has no key for the bucket.

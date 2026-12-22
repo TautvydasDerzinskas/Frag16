@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import type { LogLevel } from '../shared/types.ts'
+import { backupUrl, downloadFirst } from './backup.ts'
 import { ENGINE_PIN, ENGINE_RELEASES, type EnginePin } from './engine-pin.ts'
 import { replaceFiles } from './replace-files.ts'
 
@@ -44,17 +45,19 @@ export function clientFiles(gameLibrary: string): string[] {
   return ['cstrike/dlls/' + gameLibrary, 'cstrike/cl_dlls/' + gameLibrary.replace(/^(cs|mp)/, 'client')]
 }
 
-/** Downloads a pinned file from Frag16's engine release. A file other than the one pinned is refused. */
+/**
+ * Downloads a pinned file from Frag16's engine release, or else from its backup. A file other than the one pinned is
+ * refused.
+ */
 async function download(file: string, engine: EnginePin, signal?: AbortSignal): Promise<Buffer> {
   const pin = engine.files[file]
   if (!pin) throw Error(`${file} is not in the pinned engine release.`)
-  const response = await fetch(`${ENGINE_RELEASES}/${engine.release}/${file}`, { signal })
-  if (!response.ok) throw Error(`Cannot download ${file} (HTTP ${response.status}).`)
-  const data = Buffer.from(await response.arrayBuffer())
-  if (data.length !== pin.size || createHash('sha256').update(data).digest('hex') !== pin.sha256) {
-    throw Error(`Download verification failed for ${file}. Try again.`)
+  const urls = [`${ENGINE_RELEASES}/${engine.release}/${file}`, backupUrl(engine.release, file)]
+  const check = (data: Buffer) => {
+    if (data.length !== pin.size || createHash('sha256').update(data).digest('hex') !== pin.sha256)
+      throw Error('download verification failed')
   }
-  return data
+  return downloadFirst(file, urls, check, signal)
 }
 
 type Log = (message: string, level?: LogLevel) => void
