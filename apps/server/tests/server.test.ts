@@ -985,7 +985,7 @@ test("CSDM's and GunGame's settings go to amxx.cfg, for the mode that's on", t =
   const root = temp(t)
   fakeGame(root)
   const config = () =>
-    fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'), 'utf8').split('\n').slice(4, -1)
+    fs.readFileSync(path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'), 'utf8').split('\n').slice(5, -1)
   prepare(root, bundle, validateAmxx({ enabled: true, plugins: ['frag16_csdm'] }))
   assert.deepEqual(config(), ['mp_freeforall 1'])
   prepare(

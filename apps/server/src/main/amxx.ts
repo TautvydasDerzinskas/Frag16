@@ -567,12 +567,19 @@ export function pluginCvars(rules: Pick<Rules, 'shield' | 'bombTimer' | 'warmup'
 export function writeAmxxConfig(
   root: string,
   rules: Pick<Rules, 'shield' | 'bombTimer' | 'warmup'>,
-  amxx: AmxxSettings
+  amxx: AmxxSettings,
+  localAdmin = false
 ): void {
   // Identify players by name on servers without Steam IDs.
   fs.writeFileSync(
     path.join(root, 'cstrike/addons/amxmodx/configs/amxx.cfg'),
-    ['csstats_rank 0', ...pluginCvars(rules), ...optionCvars(amxx), ''].join('\n')
+    [
+      'csstats_rank 0',
+      ...pluginCvars(rules),
+      'frag16_local_admin ' + (localAdmin ? '1' : '0'),
+      ...optionCvars(amxx),
+      ''
+    ].join('\n')
   )
 }
 
@@ -587,7 +594,8 @@ export function prepare(
   rules: Rules = defaultRules(),
   maps: readonly string[] = [],
   editor = advertEditor(),
-  advertPictures: AdvertStore | null = null
+  advertPictures: AdvertStore | null = null,
+  localAdmin = false
 ): string[] {
   const amxx = validateAmxx(settings)
   const { enabled, plugins, options } = amxx
@@ -682,7 +690,7 @@ export function prepare(
     zombie.install(root, bundle, leftOut)
   }
   write('amxmodx/configs/modules.ini', [...new Set(modules)].join('\n'))
-  writeAmxxConfig(root, rules, amxx)
+  writeAmxxConfig(root, rules, amxx, localAdmin)
   const files = plugins.filter(id => !packs.has(id)).map(id => id + '.amxx')
   // The placement editor, for development, shows the advertisement plugin's pictures, so it brings that plugin along.
   if (editor) files.push(...[advertId + '.amxx', advertEditorPlugin].filter(file => !files.includes(file)))

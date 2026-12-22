@@ -31,10 +31,36 @@ public plugin_init()
 	check_expect("the map now is marked as played")
 	check_expect("hashes read as Frag16 Server writes them")
 	check_expect("list lines fit the console")
+	check_expect("who is on the server's own computer")
+	check_expect("an address is split from its port")
+	check_expect("roles on the server's own computer")
 }
 
 public plugin_cfg()
 {
+	// Own and not bridged is local; own and bridged is local only for the host's own browser; a foreign address never.
+	new who[9]
+	who[0] = oa_local(true, false, false) ? 'y' : 'n'
+	who[1] = oa_local(true, true, false) ? 'y' : 'n'
+	who[2] = oa_local(true, true, true) ? 'y' : 'n'
+	who[3] = oa_local(false, false, false) ? 'y' : 'n'
+	who[4] = oa_loopback("127.0.0.1") ? 'y' : 'n'
+	who[5] = oa_loopback("127.9.8.7") ? 'y' : 'n'
+	who[6] = oa_loopback("192.168.1.127") ? 'y' : 'n'
+	who[7] = oa_loopback("10.127.0.1") ? 'y' : 'n'
+	check_string("who is on the server's own computer", who, "ynynyynn")
+	new roles[6]
+	roles[0] = '0' + oa_local_role(OA_NONE, true, true, false)
+	roles[1] = '0' + oa_local_role(OA_OWNER, true, true, false)
+	roles[2] = '0' + oa_local_role(OA_NONE, true, false, false)
+	roles[3] = '0' + oa_local_role(OA_NONE, false, true, false)
+	roles[4] = '0' + oa_local_role(OA_MODERATOR, true, true, true)
+	check_string("roles on the server's own computer", roles, "23001")
+	new ip[32], port, split[64], bare[32], noPort
+	oa_split_address("192.168.1.20:27005", ip, charsmax(ip), port)
+	oa_split_address("10.0.0.1", bare, charsmax(bare), noPort)
+	formatex(split, charsmax(split), "%s %d, %s %d", ip, port, bare, noPort)
+	check_string("an address is split from its port", split, "192.168.1.20 27005, 10.0.0.1 0")
 	check_int("scoreboard shields", oa_badge_bit(1, OA_ADMIN) | oa_badge_bit(32, OA_OWNER)
 		| oa_badge_bit(3, OA_MODERATOR) | oa_badge_bit(30, OA_NONE), 32769)
 	hash_string("7K2QX9", Hash_Sha256, g_Code, charsmax(g_Code))

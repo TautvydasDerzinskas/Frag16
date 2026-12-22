@@ -1151,7 +1151,17 @@ $choice-colours: (var(--accent), var(--war3), var(--good));
   }
 }
 
-#inviteHint {
+.local-admin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 0;
+  color: var(--text-2);
+}
+
+#inviteHint,
+#localAdminHint {
   margin: 4px 8px 8px;
   font-size: 10.5px;
 }

@@ -7,6 +7,8 @@
 //   data/frag16_admins.ini   admins, invite codes and bans. Frag16 Server writes it while the server is stopped, this
 //                             plugin while it runs (Frag16 Server then sends the oa_ commands below to its console).
 //   data/frag16_players.ini  who is on, with their user ID and role, for Frag16 Server's Players tab
+//   data/frag16_hosts.ini    the server computer's own addresses, and data/frag16_bridge.ini the web bridge's local ports
+//                             (desktop app only): players on that computer are admins while frag16_local_admin is 1.
 //   data/frag16_maplist.ini  the server's maps, written by Frag16 Server at launch
 //   data/frag16_maps.ini     when each map last ran, for the command bar's "played yesterday"
 //
@@ -42,6 +44,10 @@ new g_Secret[ENTRIES][HASH_LEN], g_Until[ENTRIES], g_EName[ENTRIES][NAME_LEN], g
 // Each player: their role now, a role for this visit only, the hash of their browser's secret, and the role last sent.
 new g_Role[MAX_PLAYERS + 1], g_SessionRole[MAX_PLAYERS + 1], g_Key[MAX_PLAYERS + 1][HASH_LEN], g_SentRole[MAX_PLAYERS + 1]
 new Float:g_LastTry[MAX_PLAYERS + 1]
+// Whether each player is on the server's own computer, and the variable (frag16_local_admin) that lets that count.
+new bool:g_Local[MAX_PLAYERS + 1], g_LocalCvar
+// Whether someone took that away from them, or gave them a lower role, for this visit.
+new bool:g_LocalWaived[MAX_PLAYERS + 1]
 new g_MsgStatusValue, g_NewGameForward
 new g_SentBadges[MAX_PLAYERS + 1][2]
 
@@ -77,6 +83,8 @@ public plugin_init()
 	register_srvcmd("oa_invite", "srv_invite")
 	register_srvcmd("oa_remove", "srv_remove")
 	register_srvcmd("oa_password", "srv_password")
+	register_srvcmd("oa_local", "srv_local")
+	g_LocalCvar = register_cvar("frag16_local_admin", "0")
 	load_entries()
 	load_maps()
 	write_players()
@@ -91,6 +99,8 @@ public plugin_init()
 public client_authorized(id)
 {
 	identify(id)
+	g_Local[id] = !is_user_bot(id) && is_local(id)
+	g_LocalWaived[id] = false
 	new ban = ban_of(id)
 	if (ban >= 0) {
 		new left[48]
@@ -136,6 +146,8 @@ public client_disconnected(id)
 	if (hadBadge)
 		send_badges(id)
 	g_SessionRole[id] = OA_NONE
+	g_Local[id] = false
+	g_LocalWaived[id] = false
 	g_Key[id][0] = 0
 	g_SentRole[id] = -1
 	players_changed()
@@ -169,7 +181,8 @@ role_of(id, const name[])
 		    (g_Match[i] == M_PASSWORD && password[0] && equal(g_Value[i], current) && equal(g_Secret[i], hashed)))
 			role = max(role, g_ERole[i])
 	}
-	return role
+	// A player on the server's own computer is an admin, never lower than a role they already have. This is never saved.
+	return oa_local_role(role, g_Local[id], get_pcvar_num(g_LocalCvar) != 0, g_LocalWaived[id])
 }
 
 // A name kept for an admin who signs in with a password: anyone else using it is renamed. True when renamed.
@@ -681,6 +694,7 @@ public cmd_grant(id)
 		g_SessionRole[target] = role
 		tell(id, "%s's game has no admin key, so this lasts until they leave. An invite code from Frag16 Server keeps it.", name)
 	}
+	waive_local(id, target, role)
 	apply_role(target, max(role_of(target, ""), role))
 	announce("%s made %s %s %s.", actor, name, role == OA_MODERATOR ? "a" : "an", OA_ROLE_NAMES[role])
 	tell(target, "You're now %s %s on this server. Press F2 for the admin menu.", role == OA_MODERATOR ? "a" : "an", OA_ROLE_NAMES[role])
@@ -698,9 +712,20 @@ public cmd_revoke(id)
 	forget_admin(target)
 	save_entries()
 	g_SessionRole[target] = OA_NONE
+	waive_local(id, target, OA_NONE)
 	apply_role(target, role_of(target, ""))
 	announce("%s took away %s's admin role.", actor, name)
 	return PLUGIN_HANDLED
+}
+
+// Someone gave a player on the server's own computer the role `role`, or none: one below admin holds for this visit.
+waive_local(id, target, role)
+{
+	if (!g_Local[target] || !get_pcvar_num(g_LocalCvar))
+		return
+	g_LocalWaived[target] = role < OA_ADMIN
+	if (g_LocalWaived[target])
+		tell(id, "They play on the server's computer, so rejoining or a new map makes them an admin again. Settings > Admins > This computer stops that.")
 }
 
 // Removes the saved admin entries that recognise the player: by their key, or by their name with a password.
@@ -852,6 +877,69 @@ public srv_password()
 	add_entry(E_ADMIN, role, M_PASSWORD, lower, hashed, 0, name, "Frag16 Server")
 	save_entries()
 	refresh_all()
+	return PLUGIN_HANDLED
+}
+
+// Whether the player connected from the server's own computer (data/frag16_hosts.ini, written by the desktop app only;
+// without it no one is local). A web player comes through the play page's bridge from 127.0.0.1, so one whose port the
+// bridge lists (data/frag16_bridge.ini) is local only when the bridge says their browser is.
+bool:is_local(id)
+{
+	new address[32], ip[32], port, path[128], line[64]
+	get_user_ip(id, address, charsmax(address), 0)
+	oa_split_address(address, ip, charsmax(ip), port)
+	new bool:ownIp = oa_loopback(ip)
+	get_datadir(path, charsmax(path))
+	add(path, charsmax(path), "/frag16_hosts.ini")
+	new file = fopen(path, "rt")
+	if (!file)
+		return false
+	while (!ownIp && fgets(file, line, charsmax(line))) {
+		trim(line)
+		ownIp = line[0] && line[0] != ';' && equal(line, ip)
+	}
+	fclose(file)
+	if (!ownIp)
+		return false
+	new bool:bridged = false, bool:bridgeHost = false, listed[16], host[8]
+	get_datadir(path, charsmax(path))
+	add(path, charsmax(path), "/frag16_bridge.ini")
+	file = fopen(path, "rt")
+	if (file) {
+		while (fgets(file, line, charsmax(line))) {
+			trim(line)
+			if (!line[0] || line[0] == ';' || parse(line, listed, charsmax(listed), host, charsmax(host)) != 2)
+				continue
+			if (str_to_num(listed) == port) {
+				bridged = true
+				bridgeHost = str_to_num(host) == 1
+			}
+		}
+		fclose(file)
+	}
+	return oa_local(ownIp, bridged, bridgeHost)
+}
+
+// oa_local <0|1>: Frag16 Server turned "players on this computer are admins" off or on while the server runs.
+public srv_local()
+{
+	new text[8]
+	read_argv(1, text, charsmax(text))
+	if (!text[0]) {
+		server_print("[Frag16] Usage: oa_local <0|1>")
+		return PLUGIN_HANDLED
+	}
+	new bool:enabled = str_to_num(text) != 0
+	set_pcvar_num(g_LocalCvar, enabled ? 1 : 0)
+	// Players who joined before Frag16 Server wrote this computer's addresses, or wrote them anew, are looked up again.
+	for (new p = 1; enabled && p <= MaxClients; p++) {
+		if (!is_user_connected(p) || is_user_bot(p))
+			continue
+		g_Local[p] = is_local(p)
+		g_LocalWaived[p] = false
+	}
+	refresh_all()
+	players_changed()
 	return PLUGIN_HANDLED
 }
 

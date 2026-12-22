@@ -134,3 +134,33 @@ stock bool:oa_pack(line[], const entry[])
 	add(line, OA_LIST_LINE, entry)
 	return true
 }
+
+// Whether a player is on the server's own computer (desktop app only). `ownIp`: their address is one of this
+// computer's, or any 127.x.x.x. `bridged`: that address is the play page's bridge, and their local UDP port is one the
+// bridge lists, which then says (`bridgeHost`) whether the web player's browser is on this computer. A bridged player
+// is local only as the bridge says, as the bridge's own address is 127.0.0.1 for every web player.
+stock bool:oa_local(bool:ownIp, bool:bridged, bool:bridgeHost)
+{
+	return bridged ? bridgeHost : ownIp
+}
+
+// A player's role with the local-admin rule: at least admin when they're on the server's own computer and the rule is on,
+// unless their role was taken away or lowered for this visit (`waived`).
+stock oa_local_role(role, bool:local, bool:enabled, bool:waived)
+{
+	return local && enabled && !waived ? max(role, OA_ADMIN) : role
+}
+
+// Whether an address is a loopback one: 127.x.x.x.
+stock bool:oa_loopback(const ip[])
+{
+	return ip[0] == '1' && ip[1] == '2' && ip[2] == '7' && ip[3] == '.'
+}
+
+// Splits "1.2.3.4:27005" into its address and port; a text with no port gives port 0.
+stock oa_split_address(const text[], ip[], len, &port)
+{
+	new colon = contain(text, ":")
+	copyc(ip, len, text, ':')
+	port = colon < 0 ? 0 : str_to_num(text[colon + 1])
+}

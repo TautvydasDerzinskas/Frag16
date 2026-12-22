@@ -70,6 +70,8 @@ export type Settings = {
   amxx: AmxxSettings
   rules: Rules
   bots: Bots
+  /** Players joining from this computer are admins (desktop app only; Docker can't tell who is local). */
+  localAdmin: boolean
 }
 
 export type Plugin = {
@@ -273,6 +275,8 @@ export type Frag16Api = {
   changeMap(map: string): Promise<void>
   admins(): Promise<AdminView>
   adminAction(action: AdminAction): Promise<AdminResult>
+  /** Saves whether players on this computer are admins, and applies it to a running server at once. */
+  localAdmin(on: boolean): Promise<Snapshot>
   clear(): Promise<void>
   copy(kind: 'address' | 'logs'): Promise<void>
   hide(): Promise<unknown>
@@ -308,6 +312,7 @@ export const channels = [
   'changeMap',
   'admins',
   'adminAction',
+  'localAdmin',
   'clear',
   'copy',
   'checkUpdates',

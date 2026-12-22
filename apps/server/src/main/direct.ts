@@ -5,6 +5,7 @@ import type { WebTransportSession } from '@fails-components/webtransport'
 import type { localAccess } from './local-play.ts'
 import type { Content } from './web-content.ts'
 import type { Identity } from './certificate.ts'
+import { isOwnAddress } from './local-host.ts'
 import { createLinkLimits, tokenBucket } from '../../../play/src/server/limits.ts'
 import { assembler, fragments } from '../../../../packages/protocol/src/webPackets.ts'
 import {
@@ -111,7 +112,13 @@ async function downloads(session: WebTransportSession, reply: Content, transfer:
   }
 }
 
-async function play(session: WebTransportSession, port: number, reply: Content | undefined, transfer: Transfer) {
+export async function play(
+  session: WebTransportSession,
+  port: number,
+  reply: Content | undefined,
+  transfer: Transfer,
+  game: Game
+) {
   // A local page already serves its content. Only public site sessions need file streams.
   const download = reply && (await downloads(session, reply, transfer))
   const udp = createSocket('udp4')
@@ -123,10 +130,12 @@ async function play(session: WebTransportSession, port: number, reply: Content |
   const limit = tokenBucket(250, 500)
   const close = () => session.close()
   let released = false
+  let unlink: (() => void) | undefined
   function release() {
     if (!released) {
       released = true
       udp.close()
+      unlink?.()
     }
   }
   udp.on('error', close)
@@ -138,6 +147,12 @@ async function play(session: WebTransportSession, port: number, reply: Content |
       udp.once('error', reject)
       udp.connect(port, '127.0.0.1', resolve)
     })
+    // The game must know this port is a web player's before it sees a packet from it: from 127.0.0.1, it would
+    // otherwise take them for the host's own computer. If it can't be told, the session is refused.
+    if (game.link) {
+      const { peerAddress } = session as WebTransportSession & { peerAddress?: string }
+      unlink = game.link(udp.address().port, !!game.own && isOwnAddress(peerAddress, game.own()))
+    }
     void session.closed.then(release, release)
     for (;;) {
       const next = await reader.read()
@@ -161,6 +176,14 @@ export type Game = {
   content?: Content
   local?: ReturnType<typeof localAccess>
   sessions: Set<WebTransportSession>
+  /** This computer's addresses now, to tell the host's own browser from other web players. */
+  own?: () => ReadonlySet<string>
+  /**
+   * Records a web player's local UDP port (and whether their browser is on this computer) for the game's admin plugin,
+   * before any packet is forwarded, and returns the call that forgets it. Throws when it can't, which refuses the
+   * session.
+   */
+  link?: (localPort: number, host: boolean) => () => void
 }
 
 export function playRoute(header: Record<string, string>, origin: string, games: Map<number, Game>) {
@@ -235,7 +258,7 @@ export async function listenForPlay(
       const { game, port } = target
       game.sessions.add(session)
       changed?.(limits.size)
-      void Promise.race([session.closed, play(session, port, target.content, transfer)])
+      void Promise.race([session.closed, play(session, port, target.content, transfer, game)])
         .catch(() => {})
         .finally(() => {
           game.sessions.delete(session)

@@ -238,6 +238,14 @@
                   <p class="say wide">For players on the desktop game. They type <code>setinfo _pw "<span id="passwordSay">password</span>"</code> in the game's console before they join. The name is then kept for them: anyone else who uses it is renamed.</p>
                 </div>
               </section>
+              <section class="group raised" id="localAdminGroup" aria-labelledby="local-title">
+                <div class="hdr"><span id="local-title">This computer</span></div>
+                <div class="local-admin">
+                  <span id="localAdminLabel">Players on this computer are admins</span>
+                  <span id="localAdminSwitch"></span>
+                </div>
+                <p class="muted hint" id="localAdminHint">Turn this off if players reach your server through a tunnel or proxy on this computer, such as playit.gg: they would all be admins.</p>
+              </section>
               <section class="group raised" aria-labelledby="bans-title">
                 <div class="hdr"><span id="bans-title">Bans</span><span class="lbl" id="banCount"></span></div>
                 <ul class="entries" id="banList" aria-labelledby="bans-title"></ul>

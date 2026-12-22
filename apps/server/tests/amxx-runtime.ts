@@ -33,6 +33,10 @@ const GAME = path.resolve(process.env.GAME_DATA_DIR ?? path.join(SERVER_APP, 'se
 const PORT = Number(process.env.CHECK_PORT ?? 27190)
 const TIMEOUT = 60_000
 const editorCheck = 'check_advert_editor.amxx'
+// Turns on admin for players on the server's own computer. AMX Mod X gives every fake client that address, so in the
+// shared run the idle check's ordinary player would be an admin too.
+const localAdminCheck = 'check_local_admin.amxx'
+const ownRun = [editorCheck, localAdminCheck]
 // On Windows the engine prints to a console window of its own, not to its standard streams. Its log has every line.
 const FROM_LOG = ((process.env.CHECK_CONSOLE as ConsoleKind | undefined) ?? consoleKind) === 'xrcon'
 
@@ -107,8 +111,8 @@ async function runChecks(
     const addons = path.join(root, 'cstrike', 'addons', 'amxmodx')
     const checks = fs
       .readdirSync(folder)
-      // The editor's check needs the editor, which only its own run installs.
-      .filter(file => file.endsWith('.amxx') && (only ? file === only : file !== editorCheck))
+      // Some checks need a server of their own.
+      .filter(file => file.endsWith('.amxx') && (only ? file === only : !ownRun.includes(file)))
       .sort()
     for (const file of checks) fs.copyFileSync(path.join(folder, file), path.join(addons, 'plugins', file))
     fs.appendFileSync(path.join(addons, 'configs', 'plugins.ini'), checks.join('\n') + '\n')
@@ -260,6 +264,16 @@ test(
       if (before === undefined) delete process.env.FRAG16_ADVERT_EDITOR
       else process.env.FRAG16_ADVERT_EDITOR = before
     }
+  }
+)
+
+test(
+  "Players on the server's own computer are admins in a headless server",
+  { skip, timeout: TIMEOUT + 15_000 },
+  async () => {
+    const run = await runChecks([], CHECKS, () => {}, {}, localAdminCheck)
+    if (process.env.CHECK_LOG) fs.writeFileSync(`${process.env.CHECK_LOG}.local-admin`, run.log)
+    assertChecks(run)
   }
 )
 

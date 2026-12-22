@@ -1,11 +1,12 @@
 // Settings › Admins (design/admin-menu.html, option E): the saved admins, invite codes waiting to be used, and bans.
 // Its changes apply at once, apart from the settings form: while the server runs they go through the admin plugin.
 import type { AdminAction, AdminResult, AdminView, Role } from '../../shared/types.ts'
+import { setSwitch, toggleSwitch } from '../controls.ts'
 import { adminCount, roleNames, timeLeft, viaText } from '../admins-view.ts'
 import { $, copyText, element, errorMessage, on } from '../dom.ts'
 import { plural } from '../format.ts'
 import { notify } from '../notify.ts'
-import type { AppData } from '../store.ts'
+import { type AppData, apply, current } from '../store.ts'
 import { currentSection, onSection } from './sections.ts'
 import { currentPanel, onSelect } from '../tabs.ts'
 
@@ -15,6 +16,8 @@ let list: AdminView = { admins: [], invites: [], bans: [] }
 /** When the plugin last changed its file, as the server last said: a new value means the list is out of date. */
 let stamp: number | undefined
 let loading = false
+let localSwitch: HTMLButtonElement | undefined
+let savingLocal = false
 
 const visible = () => currentPanel() === 'settings' && currentSection() === 'admins'
 
@@ -114,7 +117,27 @@ async function run(action: AdminAction, done: string): Promise<AdminResult | und
   }
 }
 
+/** Turns "players on this computer are admins" on or off; it applies at once, also to a running server. */
+async function setLocalAdmin(on: boolean): Promise<void> {
+  if (savingLocal || !localSwitch) return
+  savingLocal = true
+  setSwitch(localSwitch, on, true)
+  try {
+    apply(await api().localAdmin(on))
+  } catch (error) {
+    notify(errorMessage(error))
+  } finally {
+    savingLocal = false
+    // The switch was disabled while it saved, which dropped its focus.
+    render(current())
+    if (document.activeElement === document.body) localSwitch.focus()
+  }
+}
+
 export function init(): void {
+  localSwitch = toggleSwitch('Players on this computer are admins', on => void setLocalAdmin(on))
+  localSwitch.setAttribute('aria-describedby', 'localAdminHint')
+  $('#localAdminSwitch').replaceChildren(localSwitch)
   roleOptions($<HTMLSelectElement>('#inviteRole'), 'admin')
   roleOptions($<HTMLSelectElement>('#passwordRole'), 'moderator')
   on(
@@ -187,7 +210,10 @@ export function init(): void {
   }, 30_000)
 }
 
-export function render({ amxxAvailable, state }: AppData): void {
+export function render({ amxxAvailable, state, settings, updates }: AppData): void {
+  // Docker can't tell who is on the server's own computer, so it has no such rule.
+  $('#localAdminGroup').hidden = updates.install === 'docker'
+  if (localSwitch && !savingLocal) setSwitch(localSwitch, settings.localAdmin, !amxxAvailable)
   $('#adminsBlocked').hidden = amxxAvailable
   for (const id of ['#invite', '#showPassword']) $<HTMLButtonElement>(id).disabled = !amxxAvailable
   // While the server runs, the plugin may change the file itself: from the game, or after an action here.

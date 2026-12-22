@@ -4,6 +4,7 @@ import type { SpawnOptions } from 'node:child_process'
 import type { Settings } from '../shared/types.ts'
 import type { AdvertStore } from './advert-store.ts'
 import { prepare, writeAmxxConfig } from './amxx.ts'
+import { BRIDGE_FILE, dataFolder, writeHosts } from './local-host.ts'
 import { prepareBots, writeBotConfig } from './bots.ts'
 import { saveSettings, validate } from './config.ts'
 import { type ConsoleKind, consoleKind } from './console.ts'
@@ -79,7 +80,7 @@ export function writeConfig(root: string, { name, rules, listed }: Pick<Settings
 /** Rewrites the files a running server reads again on each new map, after a save. */
 export function refreshConfig(root: string, settings: Settings): void {
   writeConfig(root, settings)
-  if (settings.amxx.enabled) writeAmxxConfig(root, settings.rules, settings.amxx)
+  if (settings.amxx.enabled) writeAmxxConfig(root, settings.rules, settings.amxx, settings.localAdmin)
   if (botsInstalled(root)) writeBotConfig(root, settings.bots)
 }
 
@@ -142,8 +143,12 @@ export function plan(
     settings.rules,
     runnable(mapsFor(modeOf(settings), extraMaps(pack)), pack),
     undefined,
-    pictures
+    pictures,
+    settings.localAdmin
   )
+  // Ports a crashed run left listed mean nothing to this one; the bridge lists its own as sessions open.
+  fs.rmSync(path.join(dataFolder(root), BRIDGE_FILE), { force: true })
+  if (metamod.length > 0 && settings.localAdmin) writeHosts(root)
   const bots = prepareBots(root, settings, metamod.length > 0)
   // YaPB looks for a map's graph in its own folder before its database, which an offline server can't reach.
   if (botsInstalled(root)) installGraphs(root, pack)
