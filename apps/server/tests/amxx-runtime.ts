@@ -352,6 +352,28 @@ for (const [name, plugins, folder, setup] of [
   })
 }
 
+// The freeze before an automatic map change, in a server of its own each: with rounds (warmup off, so the first round
+// is live) and in CSDM, which has none.
+for (const [name, plugins, folder, setup] of [
+  [
+    'the next round',
+    [],
+    'mapchange',
+    (addons: string) => fs.appendFileSync(path.join(addons, 'configs', 'amxx.cfg'), 'frag16_warmup 0\n')
+  ],
+  ['the last seconds of CSDM', ['frag16_csdm'], 'mapchange_csdm', undefined]
+] as const) {
+  test(
+    `The map change plugin freezes ${name} and then changes the map in a headless server`,
+    { skip, timeout: TIMEOUT + 15_000 },
+    async () => {
+      const run = await runChecks([...plugins], path.join(CHECKS, folder), setup)
+      if (process.env.CHECK_LOG) fs.writeFileSync(`${process.env.CHECK_LOG}.${folder}`, run.log)
+      assertChecks(run)
+    }
+  )
+}
+
 /** One of a Pawn source's number arrays, `new name[11] = {0,150,…}`, as numbers. */
 export function pawnArray(source: string, name: string): number[] {
   const found = new RegExp(String.raw`\b${name}\[\d*\]\s*=\s*\{([^}]*)\}`).exec(source)
