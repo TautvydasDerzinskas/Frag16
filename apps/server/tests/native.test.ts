@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { pythonCommand } from '../scripts/build-amxx.ts'
@@ -112,48 +110,19 @@ const CSTRIKE_GAMEDATA = `"Games"
 // Without the buy aliases the cstrike module can't tell what a typed buy command buys, so CS_OnBuyAttempt and
 // CS_OnBuy never fire for one, and Frag16 Server's shield rule could not block it.
 /** Runs a Python script with native/ on its import path. Its arguments start at sys.argv[2]. */
-function python(script: string, args: string[] = [], input = '', env?: NodeJS.ProcessEnv): string {
+function python(script: string, args: string[] = [], input = ''): string {
   const native = fileURLToPath(new URL('../native', import.meta.url))
   const code = `import sys; sys.path.insert(0, sys.argv[1]); ${script}`
   // Python's stdout writes \r\n line ends on Windows; the file gamedata.py writes is the same text.
   return execFileSync(pythonCommand(), ['-I', '-c', code, native, ...args], {
     input,
-    encoding: 'utf8',
-    env
+    encoding: 'utf8'
   }).replaceAll('\r\n', '\n')
 }
 
 /** Runs a Python expression with native/gamedata.py imported as gamedata and the input text as `text`. */
 const gamedata = (expression: string, input: string): string =>
   python(`import gamedata; text = sys.stdin.read(); print(${expression}, end="")`, [], input)
-
-// A Windows runner checks out files with core.autocrlf=true, and git archive converts the files it writes the same
-// way. The patches change upstream's files as they were committed, so they would not apply to CRLF copies.
-test('the build exports sources with the line ends they were committed with', t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-archive-'))
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
-  // The Windows runner's setting, in place of this machine's git configuration.
-  const config = path.join(dir, 'gitconfig')
-  fs.writeFileSync(config, '[core]\n\tautocrlf = true\n')
-  const env = { ...process.env, GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: '1' }
-  const repo = path.join(dir, 'repo')
-  const identity = ['-c', 'user.name=Frag16 Server', '-c', 'user.email=frag16@example.invalid']
-  const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...identity, ...args], { env, stdio: 'pipe' })
-  fs.mkdirSync(repo)
-  git('init', '-q')
-  fs.writeFileSync(path.join(repo, 'source.c'), 'int a;\nint b;\n')
-  git('add', 'source.c')
-  git('commit', '-q', '-m', 'source')
-  const output = path.join(dir, 'source.tar')
-  const hex = python(
-    'import build, tarfile; build.archive(sys.argv[2], "HEAD", [], sys.argv[3]); ' +
-      'print(tarfile.open(sys.argv[3]).extractfile("source.c").read().hex(), end="")',
-    [repo, output],
-    '',
-    env
-  )
-  assert.equal(Buffer.from(hex, 'hex').toString(), 'int a;\nint b;\n')
-})
 
 test("the cstrike module's gamedata keeps upstream's buy aliases and leaves out its x86 signatures", () => {
   const kept = gamedata('gamedata.items_only(text)', CSTRIKE_GAMEDATA)

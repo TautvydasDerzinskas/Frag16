@@ -2,6 +2,7 @@
 x64."""
 import concurrent.futures
 import contextlib
+import json
 import os
 from pathlib import Path
 import platform
@@ -13,6 +14,7 @@ import tempfile
 from typing import List, NamedTuple
 import zlib
 
+import downloads
 import gamedata
 import zombie
 
@@ -55,46 +57,29 @@ TARGET = TARGETS.get((platform.system(), platform.machine()))
 HERE = Path(__file__).resolve().parent
 CACHE = HERE.parent / '.runtime/amxx-cache'
 OUTPUT = HERE.parent / 'build' / ('amxx-' + (TARGET.name if TARGET else 'unsupported'))
-# AMTL is the public/amtl gitlink at the pinned AMX Mod X revision.
-REPOS = {
-    'war3ft': ('wc3mods/war3ft', '31aaf3e434aba9c2a869ef89da5c2885f47efbcb'),
-    'amxx': ('alliedmodders/amxmodx', 'b15db3841d5d2b68250a04f9e2d95eaa357765a7'),
-    'amxx/public/amtl': ('alliedmodders/amtl', 'bee3fc51a95a6aab4143779316353ed64531fbf3'),
-    'metamod-p': ('FWGS/metamod-p', 'd5679e0eab6396f0a2ad6ddd3faab8f3b7136dbf'),
-    'hlsdk': ('alliedmodders/hlsdk', 'a0edb7792a96998d349325bebab8ea41ec5cb239'),
-    # The revision the CS16Client cs_arm64.dylib was built from. Only its headers are used, to measure gamedata.
-    'regamedll': ('Vladislav4KZ/ReGameDLL_CS', '29594522d2426af66cf18f9e5a0f4b3aee21bd95'),
-}
-# Folders to export from a repository, where not all of it is needed.
-PATHS = {
-    'regamedll': ['regamedll/' + d for d in
-                  ['common', 'dlls', 'engine', 'game_shared', 'pm_shared', 'public', 'regamedll']],
-}
+# The other people's code this builds, from our copies of it. scripts/pin-sources.ts makes them and writes this file.
+# AMTL is the public/amtl gitlink at the pinned AMX Mod X revision. ReGameDLL's is the revision the CS16Client
+# cs_arm64.dylib was built from; only its headers are used, to measure gamedata.
+PINS = json.loads((HERE / 'sources.json').read_text(encoding='utf-8'))
+SOURCES = {source['folder']: source for source in PINS['sources']}
 
 
 def run(*args, **kwargs):
     subprocess.run(args, check=True, **kwargs)
 
 
-def archive(repo, tree, paths, output):
-    """Writes a tree of the repository to the tar file output, with the line ends its files were committed with. Git
-    would convert them as it checks out files: to CRLF on a Windows runner, where the patches would not apply."""
-    run('git', '-C', repo, '-c', 'core.autocrlf=false', 'archive', '-o', output, tree, *paths)
+def archive_name(source):
+    """The name scripts/pin-sources.ts gives a source's archive."""
+    return f"{source['project'].split('/')[-1]}-{source['revision'][:8]}.tar.gz"
 
 
 def export_sources():
-    for folder, (project, revision) in REPOS.items():
-        repo = CACHE / project.split('/')[-1]
-        git = ['git', '-C', repo]
-        if not (repo / '.git').exists():
-            run('git', 'init', '-q', repo)
-        if subprocess.call([*git, 'cat-file', '-e', revision], stderr=subprocess.DEVNULL):
-            run(*git, 'fetch', '--depth=1', 'https://github.com/' + project, revision)
-        Path(folder).mkdir(parents=True, exist_ok=True)
-        # Export only the War3FT source tree. No custom game media or binaries.
-        tree = revision + ':war3ft' if folder == 'war3ft' else revision
-        archive(repo, tree, PATHS.get(folder, []), Path.cwd() / 'src.tar')
-        run('tar', '-xf', 'src.tar', '-C', folder)
+    for folder, source in SOURCES.items():
+        name = archive_name(source)
+        archive = downloads.fetch(CACHE, name, f"{downloads.RELEASES}{PINS['release']}/{name}", source['sha256'])
+        # Each archive holds its files by their place here. A relative path: GNU tar on Windows reads the drive letter
+        # in an absolute one as a host name.
+        run('tar', '-xzf', os.path.relpath(archive))
         patch = HERE / (folder + '.patch')
         if patch.exists():
             run('git', 'init', '-q', folder)
@@ -241,7 +226,7 @@ def main():
         gamedata.write('amxx/gamedata/common.games', 'regamedll/regamedll', OUTPUT / 'gamedata', TARGET.platform,
                        TARGET.flags)
         # Frag16 Server installs the gamedata only for a game library built from this revision.
-        (OUTPUT / 'regamedll.txt').write_text(REPOS['regamedll'][1] + '\n')
+        (OUTPUT / 'regamedll.txt').write_text(SOURCES['regamedll']['revision'] + '\n')
         zombie.build(CACHE, HERE / 'zp508.patch', HERE / 'zombie_plague', compile_plugin, OUTPUT / 'zombie_plague')
         for pattern in ['*' + TARGET.library, '*.amxx']:
             for file in Path.cwd().glob(pattern):

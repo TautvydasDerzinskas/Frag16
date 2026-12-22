@@ -286,3 +286,19 @@ Do that from time to time, about once a month, as upstream fixes security proble
 Keep the older `engine-` releases: versions of Frag16 Server already installed download from them. A new pin reaches
 new installs, Docker servers when their image is updated, and desktop servers when their host updates the app and then
 presses **Update engine** in Settings. The engine folder's `.frag16-engine-release` says which release it came from.
+
+## Updating the plugins' source code
+
+`apps/server/native/build.py` builds AMX Mod X, Metamod-P and War3FT from our own copies of their source code, so nothing
+breaks when an author deletes, renames or rewrites a repository. The copies are `plugin-sources-<date>` releases of
+[frag16-other-assets](https://github.com/TautvydasDerzinskas/frag16-other-assets/releases), and
+`apps/server/native/sources.json` names each one's repository, revision and SHA-256. To move to newer code:
+
+1. On a new branch, change the `revision` in `sources.json`.
+2. Run `npm run pin:sources --prefix apps/server -- <yyyy-mm-dd>` with today's date. It needs `git` and a signed-in `gh`.
+   It publishes copies of every source and writes their SHA-256 to `sources.json`. Add `--dry-run` to try it without
+   either.
+3. Run `npm run build:amxx --prefix apps/server`, fix the patches in `native/` that no longer apply, and open a pull
+   request.
+
+Keep the older `plugin-sources-` releases: older commits build from them.

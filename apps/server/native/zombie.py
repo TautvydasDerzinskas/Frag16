@@ -1,14 +1,14 @@
 """Fetch Zombie Plague 5.0.8, patch it for the Apple Silicon runtime and lay out its files for the bundle."""
-import hashlib
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
-import urllib.request
 import zipfile
+
+import downloads
 
 # The 5.0.8 release as the AMXX.pl mirror published it, which now asks for a login to download it. Frag16's
 # frag16-other-assets repository holds the same archives. They have no publisher signature, so each is pinned by its hash.
-RELEASE = 'https://github.com/TautvydasDerzinskas/frag16-other-assets/releases/download/zombie-plague-5.0.8/'
+RELEASE = downloads.RELEASES + 'zombie-plague-5.0.8/'
 ARCHIVES = {
     'zp508.zip': (RELEASE + 'zp508.zip', '2483b6eb9ac73c3a4e6a7cca6aa02c4530d5091d4a0ca269ffb1516b75fee842'),
     'zp_resources.zip': (RELEASE + 'zp_resources.zip', '0a57efaf9159eacca03da3cef17e0cf41dcbceeaf0200cfcf44495f284cd29cf'),
@@ -24,23 +24,8 @@ CONFIGS = ['zombieplague.cfg', 'zombieplague.ini', 'zp_extraitems.ini', 'zp_huma
 PLUGIN_LIST = ('plugins-zp50_ammopacks.ini', 'plugins-zombie_plague.ini')
 
 
-def sha256(data):
-    return hashlib.sha256(data).hexdigest()
-
-
 def fetch(cache, name):
-    """The archive from the cache, downloaded when missing. Raises when its hash is not the pinned one."""
-    url, digest = ARCHIVES[name]
-    target = Path(cache) / name
-    if target.exists() and sha256(target.read_bytes()) == digest:
-        return target
-    request = urllib.request.Request(url, headers={'User-Agent': 'frag16-build'})
-    with urllib.request.urlopen(request, timeout=120) as response:
-        data = response.read()
-    if sha256(data) != digest:
-        raise SystemExit(f'{name} does not match its pinned SHA-256. The mirror may have changed it.')
-    target.write_bytes(data)
-    return target
+    return downloads.fetch(cache, name, *ARCHIVES[name])
 
 
 def extract(archive, folder, place):

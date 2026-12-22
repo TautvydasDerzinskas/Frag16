@@ -1,0 +1,66 @@
+{
+  "release": "plugin-sources-2026-12-22",
+  "sources": [
+    {
+      "folder": "war3ft",
+      "project": "wc3mods/war3ft",
+      "revision": "31aaf3e434aba9c2a869ef89da5c2885f47efbcb",
+      "paths": [
+        "war3ft",
+        ":!war3ft/web"
+      ],
+      "prefix": "",
+      "sha256": "e65544394d69c5e135397e46fef1594072e1b88296de28596460cc924458484c"
+    },
+    {
+      "folder": "amxx",
+      "project": "alliedmodders/amxmodx",
+      "revision": "b15db3841d5d2b68250a04f9e2d95eaa357765a7",
+      "sha256": "34c6b5dcbaaabda7baba2c4c67ece574abf7616b8741d2d4bc3195f490a91c3c"
+    },
+    {
+      "folder": "amxx/public/amtl",
+      "project": "alliedmodders/amtl",
+      "revision": "bee3fc51a95a6aab4143779316353ed64531fbf3",
+      "sha256": "86b4bd49241af4fe66f1c4aaa315549cda84cbcc1a5b3addb1871578a78a6eba"
+    },
+    {
+      "folder": "metamod-p",
+      "project": "FWGS/metamod-p",
+      "revision": "d5679e0eab6396f0a2ad6ddd3faab8f3b7136dbf",
+      "sha256": "18eac1f97aa10afe3f8e43c16ca4217a77093e62b1aa9dc38943a83c6420ba8e"
+    },
+    {
+      "folder": "hlsdk",
+      "project": "alliedmodders/hlsdk",
+      "revision": "a0edb7792a96998d349325bebab8ea41ec5cb239",
+      "paths": [
+        "LICENSE",
+        "common",
+        "dlls",
+        "engine",
+        "game_shared",
+        "pm_shared",
+        "public"
+      ],
+      "sha256": "c85ceabb15cdca49f5da5bbbf9a9f1a95ac9914ab76698e0c634d992fbcd90e3"
+    },
+    {
+      "folder": "regamedll",
+      "project": "Vladislav4KZ/ReGameDLL_CS",
+      "revision": "29594522d2426af66cf18f9e5a0f4b3aee21bd95",
+      "paths": [
+        "LICENSE",
+        "LICENSE-TRANSITION.md",
+        "regamedll/common",
+        "regamedll/dlls",
+        "regamedll/engine",
+        "regamedll/game_shared",
+        "regamedll/pm_shared",
+        "regamedll/public",
+        "regamedll/regamedll"
+      ],
+      "sha256": "ba86aa1dde1ec05934f24f224d7ec323ca85f47498fda4a8737ff28341410254"
+    }
+  ]
+}

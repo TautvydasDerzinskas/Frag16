@@ -224,13 +224,13 @@ jobs:
       - uses: actions/checkout@v7
       - if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq clang zlib1g-dev
-      # The pinned source revisions and Zombie Plague's release archives, fetched once. A change to the pins starts from
-      # the last cache: the build fetches only the revisions it lacks and checks each archive against its hash.
+      # Our copies of the plugins' sources and Zombie Plague's release archives, fetched once. A change to the pins starts
+      # from the last cache: the build fetches only the archives it lacks and checks each against its hash.
       - uses: actions/cache@v6
         with:
           path: apps/server/.runtime/amxx-cache
-          key: amxx-sources-${{ hashFiles('apps/server/native/build.py', 'apps/server/native/zombie.py') }}
-          restore-keys: amxx-sources-
+          key: amxx-archives-${{ hashFiles('apps/server/native/sources.json', 'apps/server/native/zombie.py') }}
+          restore-keys: amxx-archives-
       # Windows installs Python 3 as python, without a python3 command.
       - run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} native/build.py
       - name: Libraries need only these C library versions
@@ -432,7 +432,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: apps/server/.runtime/amxx-cache
-          key: amxx-sources-${{ hashFiles('apps/server/native/build.py', 'apps/server/native/zombie.py') }}
+          key: amxx-archives-${{ hashFiles('apps/server/native/sources.json', 'apps/server/native/zombie.py') }}
       - run: npm ci
       - if: env.VERSION != ''
         run: npm pkg set "version=$VERSION"
