@@ -98,8 +98,9 @@ async function runChecks(
         name: 'Frag16 Server checks',
         map: 'de_dust2',
         // A slot for every fake client the checks add at once, with room to spare: CStrike's, CSX's two, the menus',
-        // the shield's, War3FT's, the idle admin and player, and the three namesakes (check_player_names).
-        slots: 13,
+        // the shield's, War3FT's, the idle admin and player, the three namesakes (check_player_names) and the
+        // admin whose HUD is reset (check_admin_role_sent).
+        slots: 14,
         port: PORT,
         folder: GAME,
         amxx: { enabled: true, plugins, options }
