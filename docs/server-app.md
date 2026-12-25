@@ -34,29 +34,29 @@ the first time:
 
 ## The first run
 
-1. **Set up server › Install engine** downloads [Xash3D FWGS](https://github.com/FWGS/xash3d-fwgs) and
+1. The set-up window opens by itself. **Install** downloads [Xash3D FWGS](https://github.com/FWGS/xash3d-fwgs) and
    [CS16Client](https://github.com/FWGS/cs16-client) from GitHub, checks each download's SHA-256, and keeps them for
    every start after.
 2. **Browse** to your Counter-Strike 1.6 game files: the folder holding `valve/` and `cstrike/`, from a copy you own.
    The server only reads it. No game files? The [Docker image](../README.md#host-with-docker) downloads them from
    Steam for you, with no account.
-3. **Save settings**, then **Start server**. The first server runs `de_dust2` with 22 slots on UDP port 27015, and
+3. **Open Frag16 Server**, then **Start**. The first server runs `de_dust2` with 22 slots on UDP port 27015, and
    shows **Online** once it answers. Click its address to copy it.
 
 ## Host
 
-The tabs are the control page's: **Server** (the map, players, uptime, the next map and the console's latest lines),
-**Console**, **Players**, **Maps** (the rotation), **Plugins** (a switch for each plugin and game mode) and
-**Settings** (General, Game rules, Bots and Admins). The [features](FEATURES.md) cover what each one does.
+The window shows the server over its game mode's picture: the map, players, uptime and the next map. The dock opens its
+sections: **Players**, **Console**, **Maps** (the rotation), **Rules**, **Bots**, **Plugins** (a switch for each plugin
+and game mode), **Admins** and **General**. **Change mode** switches to another game mode. The [features](FEATURES.md) cover what each one does.
 
 - The map changes live for everyone; the startup map, players, network and port change while the server is stopped.
 - Game rules and bots apply without a restart. Plugins and game modes apply at the next start.
-- To make yourself the owner, open **Settings › Admins**, choose **Owner** and **Create invite code**, then type
+- To make yourself the owner, open **Admins**, choose **Owner** and **Create invite code**, then type
   `/admin` and the code in the game's chat within 10 minutes. Admins open their menu with <kbd>F2</kbd>.
 
 ## Who can join
 
-**Settings › Network** decides it:
+**General › Who can join** decides it:
 
 - **This computer only**: players on this computer.
 - **Local network (LAN)**: players on your network, at this computer's local address. Use it on a network you trust.
@@ -80,7 +80,7 @@ closes the app. On a Linux desktop without status icons, open the app again to b
 ## Updates
 
 The app checks GitHub for a new release when it starts and every 6 hours. The bell in the header lights up for a new
-release, and it and the version at the end of the status bar open **Updates**: whether a newer release is out, its
+release, and opens **Updates**: whether a newer release is out, its
 installer for this system, and what each release brought.
 
 The app doesn't update itself. Quit it, which stops the server, and install the new one over it: on macOS drag it into
@@ -88,7 +88,7 @@ Applications (right-click › **Open** the first time again), on Windows run the
 AppImage in place of the old one and make it executable. The server's settings, engine and admins stay.
 
 Some releases come with a newer Xash3D engine, with its security fixes. The app then says an engine update is ready: stop
-the server and choose **Settings › General › Update engine**. Settings, admins, plugins and rankings stay.
+the server and choose **App settings › Game files › Update engine**. Settings, admins, plugins and rankings stay.
 
 ## More
 

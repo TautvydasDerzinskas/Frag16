@@ -9,7 +9,7 @@ Nothing to sign up for.
 
 ## How it works
 
-1. **Turn on listing.** In the desktop app choose **Settings › Network › Internet, listed publicly**. The Docker image
+1. **Turn on listing.** In the desktop app choose **General › Who can join › Internet, listed publicly**. The Docker image
    lists by default; `FRAG16_LISTED=0` turns it off.
 2. **The server registers when it comes online.** It sends the game port, shared services port and browser
    certificate fingerprints. The registry takes the host's IPv4 address from the connection.

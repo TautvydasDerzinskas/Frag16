@@ -14,7 +14,7 @@ No one can act on another admin in the game, and every action is announced in ch
 
 ## Become the owner
 
-1. On the control page, open **Settings › Admins**, choose **Owner** and **Create invite code**.
+1. On the control page, open **Admins** (in Docker, under **Manage**), choose **Owner** and **Create invite code**.
 2. Within 10 minutes, type `/admin` and the code in the game's chat. No one else sees it.
 
 The same page lists the admins, cancels invite codes, adds desktop players by name and password, and lifts bans. On
