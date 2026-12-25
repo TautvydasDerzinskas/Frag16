@@ -1,4 +1,4 @@
-// Settings › Admins (design/admin-menu.html, option E): the saved admins, invite codes waiting to be used, and bans.
+// The Admins section (design/admin-menu.html, option E): the saved admins, invite codes waiting to be used, and bans.
 // Its changes apply at once, apart from the settings form: while the server runs they go through the admin plugin.
 import type { AdminAction, AdminResult, AdminView, Role } from '../../shared/types.ts'
 import { setSwitch, toggleSwitch } from '../controls.ts'
@@ -7,8 +7,7 @@ import { $, copyText, element, errorMessage, on } from '../dom.ts'
 import { plural } from '../format.ts'
 import { notify } from '../notify.ts'
 import { type AppData, apply, current } from '../store.ts'
-import { currentSection, onSection } from './sections.ts'
-import { currentPanel, onSelect } from '../tabs.ts'
+import { currentSection, onSelect } from '../nav.ts'
 import { busyReason } from '../view.ts'
 
 const api = () => window.frag16
@@ -22,7 +21,7 @@ let savingLocal = false
 /** Why changes wait, while the server is between states: it refuses them then. */
 let blocked: string | undefined
 
-const visible = () => currentPanel() === 'settings' && currentSection() === 'admins'
+const visible = () => currentSection() === 'admins'
 
 /** Disables a button that changes the admins or bans while `blocked`, with the reason as its tooltip. */
 function block(button: HTMLButtonElement, unavailable = false): void {
@@ -82,7 +81,7 @@ function draw(): void {
         'Invite code cancelled.'
       )
     ),
-    ...(admins.length || invites.length ? [] : [none('No admins yet. Make an invite code for a player you trust.')])
+    ...(admins.length || invites.length ? [] : [none('No admins. Make an invite code for a player you trust.')])
   )
   $('#banCount').textContent = bans.length ? plural(bans.length, 'ban', 'bans') : ''
   $('#banList').replaceChildren(
@@ -96,7 +95,7 @@ function draw(): void {
         `${ban.name} can join again.`
       )
     ),
-    ...(bans.length ? [] : [none('No one is banned. Admins ban from the game, you from the Players tab.')])
+    ...(bans.length ? [] : [none('No one is banned. Admins ban from the game, you from Players.')])
   )
 }
 
@@ -208,16 +207,23 @@ export function init(): void {
     },
     notify
   )
-  onSection(section => {
+  onSelect(section => {
     if (section === 'admins') void load()
-  })
-  onSelect(panel => {
-    if (panel === 'settings' && currentSection() === 'admins') void load()
   })
   // The time left on invites and bans counts down while it shows.
   setInterval(() => {
     if (visible() && !document.hidden) draw()
   }, 30_000)
+}
+
+/** Forgets this server's list and the code just made: the page shows another server now. */
+export function reset(): void {
+  list = { admins: [], invites: [], bans: [] }
+  stamp = undefined
+  loading = false
+  $('#codeBox').hidden = true
+  draw()
+  if (visible()) void load()
 }
 
 export function render({ amxxAvailable, state, settings, updates }: AppData): void {

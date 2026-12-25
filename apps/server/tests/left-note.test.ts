@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { LEFT_KEY, takeLeftNote } from '../src/renderer/left-note.ts'
-import { playLink } from '../src/renderer/list/api.ts'
 
 /** A tab's session storage holding `saved`. */
 function storage(saved: Record<string, string>) {
@@ -48,10 +47,4 @@ test('says nothing for no note, a broken one, or no storage', () => {
     removeItem: () => {}
   }
   assert.equal(takeLeftNote(refusing), null)
-})
-
-test("the list opens a server's play page saying so, for the page to come back to it", () => {
-  const link = new URL(playLink(3), 'https://host/frag16/')
-  assert.equal(link.pathname, '/frag16/servers/3/play/')
-  assert.equal(link.searchParams.get('from'), 'list')
 })

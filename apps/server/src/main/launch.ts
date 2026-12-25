@@ -29,7 +29,7 @@ export type Launch = {
 
 /** Checks the game data is in `folder`, and `map` there or, for a map of Frag16's map pack, in `pack`. */
 export function checkData(folder: string, map: string, pack: string | null = null): void {
-  if (!folder) throw Error('Choose a game folder in Settings.')
+  if (!folder) throw Error('Choose the folder with the game files first, under Game files.')
   const own = inPack(map) ? [] : ['cstrike/maps/' + map + '.bsp']
   for (const required of [...gameFiles, ...own]) {
     if (!isFile(path.join(folder, required))) {
@@ -132,7 +132,7 @@ export function plan(
   const settings = validate(data, pack)
   const { port, map, slots, lan, listed, folder } = settings
   checkMaps(settings, pack)
-  if (!build || !installed(root)) throw Error('Install Xash3D in Settings first.')
+  if (!build || !installed(root)) throw Error('Install the engine first, under Game files.')
   removePack(root)
   writeConfig(root, settings)
   // The admin plugin offers the maps this mode does; it leaves out any the server lacks.

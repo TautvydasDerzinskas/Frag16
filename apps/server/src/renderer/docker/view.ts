@@ -1,107 +1,67 @@
-// The Docker page's list of servers (design/multi-server.html, option A): what each part says and allows. Kept free of
+// The Docker page's servers and what they share: what each part says and allows. Kept free of
 // the DOM so the rules are unit tested (tests/list-view.test.ts).
+import { gameOfMode } from '../../shared/games.ts'
 import { type GameMode, MODE_NAMES } from '../../shared/modes.ts'
 import { FIRST_PORT, nextPort, portProblem, type PortUser, PUBLISHED_PORTS, publishLines } from '../../shared/ports.ts'
 import type { Fleet, FleetServer, GameData, Progress, ServerDraft } from '../../shared/types.ts'
-import { plural } from '../format.ts'
-import { downloadLabel, downloadShare, busyReason, isActive, isBusy, isChanging } from '../view.ts'
-
-/** A new server's players unless the host chooses: the desktop app's default. */
-export const DEFAULT_SLOTS = 22
+import { downloadLabel, downloadShare, isActive } from '../view.ts'
 
 export const isOnline = (server: Pick<FleetServer, 'status'>): boolean => server.status === 'Online'
 
-/** The Players column: "14" of " / 22" while online, a dash otherwise. */
-export const playersText = (server: FleetServer): { count: string; of: string } => ({
-  count: isOnline(server) ? String(server.players) : '–',
-  of: ` / ${server.slots}`
-})
+/** A server in the dock, in words: "Dust2 all day, online, 14 of 22 players". */
+export const dockLabel = (server: FleetServer): string =>
+  isOnline(server)
+    ? `${server.name}, online, ${server.players} of ${server.slots} players`
+    : `${server.name}, ${server.status.toLowerCase()}`
 
-/** What follows the mode under a server's name: why it failed, or that frag16.com lists it. */
-export const detail = (server: FleetServer): string | undefined =>
-  server.status === 'Failed' ? server.error : server.listed ? 'listed' : undefined
+/** The server `step` places on from this one, round the end, or undefined when there is no other. */
+export function neighbour(servers: readonly FleetServer[], id: number, step: number): number | undefined {
+  const index = servers.findIndex(server => server.id === id)
+  if (index < 0 || servers.length < 2) return undefined
+  return servers[(index + step + servers.length) % servers.length]?.id
+}
+
+/** The server the page opens on: the one its address names (servers/<id>/), if it's there, or the first. */
+export const chosen = (servers: readonly FleetServer[], pathname: string): number | undefined => {
+  const id = Number(/\/servers\/(\d+)\/$/.exec(pathname)?.[1])
+  return (servers.find(server => server.id === id) ?? servers[0])?.id
+}
 
 /** "3 of 8 servers · 2 online". */
 export const countLine = ({ servers, max }: Pick<Fleet, 'servers' | 'max'>): string =>
   `${servers.length} of ${max} servers · ${servers.filter(isOnline).length} online`
 
-/** "23 players" on the servers that are online. */
-export const playersLine = (servers: readonly FleetServer[]): string =>
-  plural(
-    servers.filter(isOnline).reduce((sum, server) => sum + server.players, 0),
-    'player',
-    'players'
-  )
-
-export type ServerToggle = { action: 'start' | 'stop'; label: string; disabled: boolean; title: string }
-
-/** A row's Start or Stop button. It waits while the server starts or stops, and for its engine and the game data. */
-export function serverToggle(server: FleetServer): ServerToggle {
-  if (isActive(server.status))
-    return {
-      action: 'stop',
-      label: 'Stop',
-      disabled: isChanging(server.status),
-      title: (isChanging(server.status) && busyReason(server.status)) || `Stop ${server.name}`
-    }
-  return server.ready
-    ? { action: 'start', label: 'Start', disabled: false, title: `Start ${server.name}` }
-    : { action: 'start', label: 'Start', disabled: true, title: 'It starts once the game data is here' }
-}
-
-/** A row's Play button: the game on that server, which has to be online to join. */
-export const playTitle = (server: FleetServer): string =>
-  isOnline(server) ? `Play on ${server.name} in a new tab` : `Start ${server.name} to play on it`
-
-/** Why a server can't be deleted now, as the menu says it, or undefined when it can. */
+/** Why a server can't be deleted now, or undefined when it can. */
 export function deleteBlock(server: FleetServer, servers: readonly FleetServer[]): string | undefined {
-  if (servers.length <= 1) return 'the only one'
-  if (isActive(server.status)) return 'stop it first'
+  if (servers.length <= 1) return 'The container keeps at least one server.'
+  if (isActive(server.status)) return 'Stop it first.'
   return undefined
 }
 
-/** Why a server can't be edited now, as the menu says it, or undefined when it can: between states nothing saves. */
-export const editBlock = ({ status }: Pick<FleetServer, 'status'>): string | undefined =>
-  isBusy(status) ? status.toLowerCase() : undefined
+/** Every server's name and port: what a new one's mustn't clash with. */
+export const otherPorts = (servers: readonly FleetServer[]): PortUser[] =>
+  servers.map(({ name, port }) => ({ name, port }))
 
-/** The edit window's note while the server is running: what can't change, or why nothing can be saved. */
-export function editLock({ name, status }: Pick<FleetServer, 'name' | 'status'>): string | undefined {
-  if (!isActive(status)) return undefined
-  return busyReason(status) ?? `${name} is running: stop it to change its mode, port or players.`
-}
-
-/** Every other server's name and port: what a port mustn't clash with. */
-export const otherPorts = (servers: readonly FleetServer[], except?: number): PortUser[] =>
-  servers.filter(server => server.id !== except).map(({ name, port }) => ({ name, port }))
-
-/** The first free port for a server, beside every other one. */
-export const freePort = (
-  fleet: Pick<Fleet, 'servers' | 'webPort' | 'servicePort'>,
-  except?: number
-): number | undefined =>
+/** The first free port for a new server. */
+export const freePort = (fleet: Pick<Fleet, 'servers' | 'webPort' | 'servicePort'>): number | undefined =>
   nextPort(
-    otherPorts(fleet.servers, except).map(user => user.port),
+    otherPorts(fleet.servers).map(user => user.port),
     fleet.webPort,
     undefined,
     fleet.servicePort
   )
 
 export type PortCheck = {
-  tone: 'ok' | 'warn' | 'bad' | 'lock'
+  tone: 'ok' | 'warn' | 'bad'
   text: string
   /** A free port to offer in its place. */
   fix?: number
 }
 
-/** What the port field says as the host types: free, outside what the examples publish, taken, or locked. */
-export function portCheck(
-  port: number,
-  fleet: Pick<Fleet, 'servers' | 'webPort' | 'servicePort'>,
-  editing?: Pick<FleetServer, 'id' | 'name' | 'status'>
-): PortCheck {
-  if (editing && isActive(editing.status)) return { tone: 'lock', text: `Stop ${editing.name} to change its port.` }
-  const problem = portProblem(port, otherPorts(fleet.servers, editing?.id), fleet.webPort, fleet.servicePort)
-  if (problem) return { tone: 'bad', text: problem, fix: freePort(fleet, editing?.id) }
+/** What the port field says as the host types: free, outside what the examples publish, or taken. */
+export function portCheck(port: number, fleet: Pick<Fleet, 'servers' | 'webPort' | 'servicePort'>): PortCheck {
+  const problem = portProblem(port, otherPorts(fleet.servers), fleet.webPort, fleet.servicePort)
+  if (problem) return { tone: 'bad', text: problem, fix: freePort(fleet) }
   const { first, last } = PUBLISHED_PORTS
   if (port < first || port > last)
     return { tone: 'warn', text: `Free, but outside ${first}–${last}: publish it too, then recreate the container.` }
@@ -128,7 +88,7 @@ export function newDraft(fleet: Pick<Fleet, 'servers' | 'webPort' | 'servicePort
     name: from ? freeName(from.name, fleet.servers) : modeName(mode, fleet.servers),
     mode,
     port: freePort(fleet) ?? FIRST_PORT,
-    slots: from?.slots ?? DEFAULT_SLOTS
+    slots: from?.slots ?? gameOfMode(mode).slots
   }
 }
 
@@ -187,9 +147,9 @@ export type GameDataView = {
   share?: number
 }
 
-/** The dock's game data: here for every server, downloading, or missing. */
+/** The game data's row: here for every server, downloading, or missing. */
 export function gameDataView(gameData: GameData, folder: string, progress: Progress | null): GameDataView {
-  if (gameData.found) return { tone: 'ok', text: 'Half-Life and Counter-Strike, for every server.', download: false }
+  if (gameData.found) return { tone: 'ok', text: 'Installed. Every Counter-Strike server uses them.', download: false }
   if (progress || gameData.downloading)
     return {
       tone: 'busy',
@@ -200,7 +160,7 @@ export function gameDataView(gameData: GameData, folder: string, progress: Progr
   return gameData.steam
     ? {
         tone: 'missing',
-        text: 'Not here yet: about 600 MB from Valve, once for every server.',
+        text: 'About 600 MB from Valve, downloaded once for every server.',
         download: true
       }
     : {

@@ -1,4 +1,4 @@
-// The list page's copy of the container's servers and what they share, with change notifications.
+// The Docker page's copy of the container's servers and what they share, with change notifications.
 import type { Fleet, FleetServer, Progress, Updates } from '../../shared/types.ts'
 
 export type ListData = {
@@ -7,8 +7,8 @@ export type ListData = {
   progress: Progress | null
   /** The page asked for the game data and hasn't had its answer yet. */
   downloading: boolean
-  /** This image has the play page. */
-  play: boolean
+  /** The server on the stage. */
+  selected: number
 }
 type Listener = (data: ListData) => void
 
@@ -26,8 +26,8 @@ function set(next: Partial<ListData>): void {
 }
 
 /** Takes the first answer, and tells every part. */
-export function start(fleet: Fleet): void {
-  data = { fleet, progress: null, downloading: false, play: false }
+export function start(fleet: Fleet, selected: number): void {
+  data = { fleet, progress: null, downloading: false, selected }
   set({})
 }
 
@@ -38,7 +38,7 @@ export const setServers = (servers: FleetServer[]): void => set({ fleet: { ...cu
 export const setUpdates = (updates: Updates): void => set({ fleet: { ...current().fleet, updates } })
 export const setProgress = (progress: Progress | null): void => set({ progress })
 export const setDownloading = (downloading: boolean): void => set({ downloading })
-export const setPlay = (play: boolean): void => set({ play })
+export const setSelected = (selected: number): void => set({ selected })
 
 export function subscribe(listener: Listener): void {
   listeners.add(listener)

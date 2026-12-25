@@ -1,11 +1,11 @@
-// The list's dock and status bar: what the container's servers share. How many there are, the game data every one of
-// them reads (and its download), and the ports Docker has to publish for them.
+// The container's settings window: how the page looks, the game files and map pack every server shares, the ports Docker
+// has to publish, the admin lock and updates.
 import { $, copyText, errorMessage, on } from '../dom.ts'
 import { renderPack } from '../map-pack-view.ts'
 import { notify } from '../notify.ts'
 import { fleetApi } from './api.ts'
 import { type ListData, setDownloading, setFleet } from './store.ts'
-import { addBlock, countLine, gameDataView, playersLine, publishNote, publishText } from './view.ts'
+import { countLine, gameDataView, publishNote, publishText } from './view.ts'
 
 async function download(): Promise<void> {
   setDownloading(true)
@@ -18,8 +18,7 @@ async function download(): Promise<void> {
   }
 }
 
-export function init(add: () => void): void {
-  for (const id of ['#addServer', '#addRow', '#addTop']) $(id).addEventListener('click', add)
+export function init(): void {
   on(
     '#refreshMaps',
     'click',
@@ -30,29 +29,19 @@ export function init(add: () => void): void {
     notify
   )
   $('#downloadGame').addEventListener('click', () => void download())
-  $('#copyPorts').addEventListener('click', () =>
-    copyText($('#publish').textContent ?? '').then(
-      () => notify('Ports copied'),
-      error => notify(errorMessage(error))
-    )
+  on(
+    '#copyPorts',
+    'click',
+    async () => {
+      await copyText($('#publish').textContent ?? '')
+      notify('Ports copied')
+    },
+    notify
   )
 }
 
 export function render({ fleet, progress, downloading }: ListData): void {
-  const count = countLine(fleet)
-  $('#containerLine').textContent = count
-  $('#countInfo').textContent = count
-  $('#serversLine').textContent = count
-  $('#serverCount').textContent = String(fleet.servers.length)
-  $('#playersInfo').textContent = playersLine(fleet.servers)
-
-  const blocked = addBlock(fleet)
-  for (const id of ['#addServer', '#addRow', '#addTop']) {
-    const button = $<HTMLButtonElement>(id)
-    button.disabled = !!blocked
-    button.title = blocked ?? 'Add a server'
-  }
-  $('#nextPort').textContent = blocked ?? `${fleet.nextPort} is the next free port`
+  $('#containerLine').textContent = countLine(fleet)
 
   renderPack(fleet.mapPack)
   const game = gameDataView(fleet.gameData, fleet.folder, progress)
@@ -63,9 +52,6 @@ export function render({ fleet, progress, downloading }: ListData): void {
   const bar = $('#gameDataBar')
   bar.hidden = game.share === undefined
   $('i', bar).style.width = `${game.share ?? 0}%`
-  $('#gameInfo').textContent = fleet.gameData.found
-    ? `Game data in ${fleet.folder}, shared by every server`
-    : 'No game data yet'
 
   $('#publish').textContent = publishText(fleet)
   const note = publishNote(fleet)

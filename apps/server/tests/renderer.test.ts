@@ -11,7 +11,6 @@ import {
   botSentence,
   botsBlocked,
   engineView,
-  botsStatus,
   capacityLabel,
   fillLimit,
   modeLock,
@@ -20,6 +19,7 @@ import {
   sectionStep,
   shieldBlocked,
   slotCells,
+  slotStrip,
   whenLabel
 } from '../src/renderer/settings-view.ts'
 import { defaultBots } from '../src/shared/game.ts'
@@ -29,7 +29,6 @@ import {
   accessOf,
   amxxStatus,
   busyReason,
-  capacity,
   climbCaption,
   downloadLabel,
   downloadShare,
@@ -46,7 +45,7 @@ import {
   pluginHint,
   settingsHint,
   settingsSummary,
-  portLabel,
+  switchView,
   rosterEmpty,
   toggle,
   uptime
@@ -74,17 +73,17 @@ test('Play opens the game only while the server is online', () => {
     assert.deepEqual(playButton(status), { disabled: true, title: 'Start the server to play on it' })
 })
 
-test('the main button stops a running server, starts a ready one and sends a new host to Settings', () => {
+test('the main button stops a running server, starts a ready one and opens the set-up window for a new host', () => {
   assert.equal(toggle('Online', false).action, 'stop')
   assert.deepEqual(toggle('Offline', true), {
     action: 'setup',
-    label: 'Set up server',
-    icon: 'i-gear',
+    label: 'Set up',
+    icon: 'i-sliders',
     disabled: false
   })
   assert.deepEqual(toggle('Failed', false), {
     action: 'start',
-    label: 'Start server',
+    label: 'Start',
     icon: 'i-play',
     disabled: false
   })
@@ -117,7 +116,8 @@ function clicks() {
     return answer.promise
   }
   const click = toggleClick({
-    open: panel => steps.push('open ' + panel),
+    setup: () => steps.push('setup'),
+    watch: () => steps.push('console'),
     start: call('start'),
     stop: call('stop'),
     lock: locked => steps.push(locked ? 'lock' : 'unlock')
@@ -133,7 +133,7 @@ test('Start and Stop open the console before the call, and lock the button until
   ] as const) {
     const { click, steps, calls } = clicks()
     const first = click(toggle(status, false))
-    assert.deepEqual(steps, ['open terminal', 'lock', action])
+    assert.deepEqual(steps, ['console', 'lock', action])
     await click(toggle(status, false))
     assert.equal(steps.length, 3, 'a second click does nothing')
     calls[0]?.resolve()
@@ -142,13 +142,13 @@ test('Start and Stop open the console before the call, and lock the button until
   }
 })
 
-test('setting up opens Settings, and a click while the server starts or stops does nothing', async () => {
+test('setting up opens its window, and a click while the server starts or stops does nothing', async () => {
   const { click, steps } = clicks()
   await click(toggle('Starting', false))
   await click(toggle('Stopping', false))
   assert.deepEqual(steps, [])
   await click(toggle('Offline', true))
-  assert.deepEqual(steps, ['open settings'])
+  assert.deepEqual(steps, ['setup'])
 })
 
 test('a start that fails says why and unlocks the button for another try', async () => {
@@ -272,22 +272,22 @@ test('a climb comes to a level after a rounded number of kills', () => {
   assert.equal(climbCaption([4, 9, 15]), 'Level 3 after about 15 kills')
 })
 
-test('roster, capacity and the status bar hint', () => {
+test('the roster and the line under the name say what is missing, and nothing when nothing is', () => {
   assert.equal(rosterEmpty({ status: 'Offline' }), 'Players will appear here when the server is online.')
-  assert.equal(rosterEmpty({ ...online, players: 0 }), 'No players connected yet.')
+  assert.equal(
+    rosterEmpty({ ...online, players: 0 }),
+    'No one is playing. The address under the name is how they join.'
+  )
   assert.equal(rosterEmpty(online), 'Waiting for player details…')
-  assert.equal(capacity(4, 16), 25)
-  assert.equal(capacity(20, 16), 100)
-  assert.equal(capacity(1, 0), 0)
   const ready = { installed: true, engineOutdated: false, folder: '/games/hl' }
   assert.equal(
     hint({ status: 'Offline' }, { ...ready, installed: false, folder: '' }),
-    'Install the engine in Settings to get started.'
+    'Set up the engine to get started.'
   )
-  assert.equal(hint({ status: 'Offline' }, { ...ready, folder: '' }), 'Choose the game data folder in Settings.')
-  assert.equal(hint({ status: 'Offline' }, ready), 'Ready to start.')
-  assert.match(hint({ status: 'Offline' }, { ...ready, engineOutdated: true }), /engine update is in Settings/)
-  assert.equal(hint(online, { ...ready, engineOutdated: true }), 'Online on de_dust2')
+  assert.match(hint({ status: 'Offline' }, { ...ready, folder: '' }) ?? '', /^Choose the folder/)
+  assert.equal(hint({ status: 'Offline' }, ready), undefined)
+  assert.match(hint({ status: 'Offline' }, { ...ready, engineOutdated: true }) ?? '', /Game files/)
+  assert.equal(hint(online, { ...ready, engineOutdated: true }), undefined)
   assert.equal(hint({ status: 'Failed', error: 'Port in use' }, ready), 'Port in use')
 })
 
@@ -554,16 +554,30 @@ test('Fill to goes no higher than bots can fill', () => {
   assert.equal(fillLimit(2), 1)
 })
 
-test('the status bar and dock count bots apart from people', () => {
-  assert.equal(botsStatus(fillTo6, true, 16), 'YaPB · fill to 6')
-  assert.equal(botsStatus({ ...fillTo6, enabled: false }, true, 16), 'Bots off')
-  assert.equal(botsStatus(fillTo6, false, 16), 'Bots unavailable')
-  // A fill saved before Max players went down shows what the server fills to, as the Bots section does.
-  assert.equal(botsStatus(fillTo6, true, 4), 'YaPB · fill to 3')
-  assert.equal(capacityLabel({ status: 'Online', players: 6, bots: 3 }, 16), '3 + 3 bots / 16')
-  assert.equal(capacityLabel({ status: 'Online', players: 2, bots: 1 }, 16), '1 + 1 bot / 16')
-  assert.equal(capacityLabel({ status: 'Online', players: 2 }, 16), '2 / 16')
-  assert.equal(capacityLabel({ status: 'Offline' }, 12), '0 / 12')
+test('the player count and the strip of slots count bots apart from people', () => {
+  assert.equal(capacityLabel({ status: 'Online', players: 6, bots: 3 }, 16), '3 + 3 bots of 16')
+  assert.equal(capacityLabel({ status: 'Online', players: 2, bots: 1 }, 16), '1 + 1 bot of 16')
+  assert.equal(capacityLabel({ status: 'Online', players: 2 }, 16), '2 of 16')
+  assert.equal(capacityLabel({ status: 'Offline' }, 12), '0 of 12')
+  assert.deepEqual(slotStrip({ status: 'Online', players: 3, bots: 1 }, 5), ['person', 'person', 'bot', 'free', 'free'])
+  assert.deepEqual(
+    slotStrip({ status: 'Offline', players: 3, bots: 1 }, 2),
+    ['free', 'free'],
+    'a stopped server is empty'
+  )
+})
+
+test('changing the mode stops a running server first, and waits while it starts or stops', () => {
+  assert.deepEqual(switchView('Offline', false, false), {
+    label: 'Switch',
+    note: 'The server starts in this mode next time.',
+    disabled: false
+  })
+  assert.equal(switchView('Online', false, false).label, 'Stop and switch')
+  assert.equal(switchView('Online', false, false).disabled, false)
+  assert.equal(switchView('Online', true, false).disabled, true, 'it runs this mode already')
+  assert.equal(switchView('Stopping', false, false).disabled, true)
+  assert.equal(switchView('Online', false, true).label, 'Switching…')
 })
 
 // The buttons are disabled at either end, but the arrow keys called the step all the same, so "Fill to" could go to 0
@@ -582,7 +596,7 @@ test("a stepper's arrow keys stop where its buttons do", () => {
   assert.equal(keyStep('Enter', on, on), undefined)
 })
 
-test('a browser page names Docker as what publishes the server, and shows only its port', () => {
+test('a browser page names Docker as what publishes the server', () => {
   const local = { lan: false, listed: false }
   const lan = { lan: true, listed: false }
   const listed = { lan: true, listed: true }
@@ -590,10 +604,6 @@ test('a browser page names Docker as what publishes the server, and shows only i
   assert.equal(networkLabel(local), 'This computer only')
   assert.equal(networkLabel(lan, true), 'Published by Docker, unlisted')
   assert.equal(networkLabel(listed, true), 'Internet, listed publicly')
-  assert.equal(portLabel(27015, lan), 'UDP 27015 · LAN')
-  assert.equal(portLabel(27015, local), 'UDP 27015 · Local')
-  assert.equal(portLabel(27016, lan, true), 'UDP 27016')
-  assert.equal(portLabel(27016, listed, true), 'UDP 27016 · Listed')
 })
 
 test('the arrows move through the Settings sections in a column or a row, and wrap at the ends', () => {
@@ -621,32 +631,36 @@ test('a download shows its megabytes, or a share while it checks files', () => {
   assert.equal(downloadShare({ stage: 'downloading', done: 1, total: 0 }), 0)
 })
 
-test('the first-run plate shows in a browser until the game data is in place, and offers Steam where it can', () => {
+test('the first-run window shows until the engine and the game data are here, and offers Steam where it can', () => {
   const missing = { found: false, steam: true, downloading: false }
-  assert.equal(showSetup(true, missing), true)
-  assert.equal(showSetup(false, missing), false, 'never in the desktop app')
-  assert.equal(showSetup(true, { ...missing, found: true }), false)
+  const found = { ...missing, found: true }
+  assert.equal(showSetup({ installed: true, gameData: missing }), true)
+  assert.equal(showSetup({ installed: false, gameData: found }), true)
+  assert.equal(showSetup({ installed: true, gameData: found }), false)
 
-  const idle = setupView(true, missing, '/data/game', null)
-  assert.equal(idle.download, true)
-  assert.equal(idle.canOpen, false)
-  assert.equal(idle.note, 'Or mount a folder that holds valve and cstrike at /data/game and reload.')
-  assert.equal(setupView(true, missing, '/data/game', null, true).note, 'Starting Steam…')
-  assert.equal(
-    setupView(true, { ...missing, downloading: true }, '/data/game', null).download,
-    false,
-    'after a reload mid-download'
-  )
-  const running = setupView(true, missing, '/data/game', { stage: 'downloading', done: 300e6, total: 600e6 })
+  const data = { installed: true, gameData: missing, folder: '/data/game' }
+  const web = { web: true, progress: null }
+  const idle = setupView(data, web)
+  assert.deepEqual([idle.download, idle.browse, idle.canOpen, idle.engineDone], [true, false, false, true])
+  assert.match(idle.note, /Or mount a folder that holds valve and cstrike at \/data\/game and reload\.$/)
+  assert.equal(setupView(data, { ...web, busy: 'game' }).note, 'Starting Steam…')
+  const reloaded = setupView({ ...data, gameData: { ...missing, downloading: true } }, web)
+  assert.equal(reloaded.download, false, 'after a reload mid-download')
+  const running = setupView(data, { ...web, progress: { stage: 'downloading', done: 300e6, total: 600e6 } })
   assert.equal(running.download, false)
   assert.match(running.note, /^Downloading… 300 of 600 MB · or mount/)
-  const done = setupView(true, { ...missing, found: true }, '/data/game', null)
+  const done = setupView({ ...data, gameData: found }, web)
   assert.deepEqual([done.gameDone, done.canOpen, done.download, done.note], [true, true, false, 'Found in /data/game.'])
-  assert.match(
-    setupView(true, { ...missing, steam: false }, '/data/game', null).note,
-    /^This image can't download it: mount/
-  )
-  assert.equal(setupView(false, missing, '/data/game', null).engineDone, false)
+  const noSteam = setupView({ ...data, gameData: { ...missing, steam: false } }, web)
+  assert.match(noSteam.note, /^This image can't download it: mount/)
+})
+
+test('the desktop app installs the engine itself and lets the host browse for the game', () => {
+  const data = { installed: false, gameData: { found: false, steam: false, downloading: false }, folder: '' }
+  const view = setupView(data, { web: false, progress: null })
+  assert.deepEqual([view.install, view.browse, view.download, view.canOpen], [true, true, false, false])
+  assert.match(setupView(data, { web: false, progress: null, busy: 'engine' }).engineNote, /^Downloading/)
+  assert.equal(setupView(data, { web: true, progress: null }).install, false, 'the image brings its own engine')
 })
 
 test('the server needs setting up until the engine, a folder and the game data in it are all there', () => {

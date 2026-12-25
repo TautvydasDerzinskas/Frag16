@@ -1,0 +1,38 @@
+// Shared patterns, with no output of their own.
+
+/// Phones and narrow browser windows. The desktop window is never this narrow (main.ts).
+@mixin phone {
+  @media (max-width: 700px) {
+    @content;
+  }
+}
+
+@mixin ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/// A box showing a mode: its picture, set by wall.ts, or its scene. In longhands: the page's own scene may have more
+/// layers than one, and a shorthand would size only the last.
+@mixin mode-picture($size) {
+  background-color: var(--solid);
+  background-image: var(--scene);
+  background-position: center;
+  background-size: $size;
+}
+
+@mixin glass {
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--line);
+  box-shadow: var(--lift);
+}

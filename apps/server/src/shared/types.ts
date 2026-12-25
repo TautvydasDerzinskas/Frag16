@@ -152,11 +152,11 @@ export type AdminEntry = { id: number; role: Role; name: string; via: 'key' | 'p
 export type InviteEntry = { id: number; role: Role; until: number }
 /** A ban; `until` is 0 for one that lasts until it is lifted. */
 export type BanEntry = { id: number; name: string; until: number; by: string }
-/** Settings › Admins: the admin plugin's file, without the hashes. Times are in milliseconds. */
+/** The Admins section: the admin plugin's file, without the hashes. Times are in milliseconds. */
 export type AdminView = { admins: AdminEntry[]; invites: InviteEntry[]; bans: BanEntry[] }
 
 export type Team = 'T' | 'CT' | 'SPEC'
-/** What the host can do from the Players tab and Settings › Admins. Player actions need the server online. */
+/** What the host can do from the Players section and the Admins section. Player actions need the server online. */
 export type AdminAction =
   | { kind: 'grant'; userid: number; role: Role }
   | { kind: 'revoke'; userid: number }
@@ -185,7 +185,7 @@ export type ServerState = Partial<ServerInfo> & {
   since?: number
   next?: string
   until?: number
-  /** When the admin plugin last changed its file, while it runs, so Settings › Admins can read it again. */
+  /** When the admin plugin last changed its file, while it runs, so the Admins section can read it again. */
   adminsChanged?: number
 }
 

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" class="web" data-root="ROOT/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Frag16 Self-hosted Server</title>
+  <link rel="stylesheet" href="app.css">
+  <!-- Before the first paint: the theme the host chose (src/renderer/look.ts). -->
+  <script src="look.js"></script>
+  <script defer src="docker.js"></script>
+</head>
+<!-- The Docker page (design/server-glass.html, Stage; src/renderer/docker/): every server in the dock, one of them on
+     the stage. Served at / and at each server's own address. The blocks marked shared:name come from index.html as the
+     page is built (scripts/build.ts, dockerPage). -->
+<body class="docker">
+  <!-- shared:symbols -->
+  <!-- shared:wall -->
+
+  <div class="page">
+    <header class="titlebar">
+      <!-- shared:brand -->
+      <button class="round" id="bell" type="button" aria-haspopup="dialog" aria-label="Updates and what's new"><svg><use href="#i-bell"/></svg></button>
+      <button class="round" id="openApp" type="button" aria-haspopup="dialog" aria-label="Container settings" title="Container settings"><svg><use href="#i-sliders"/></svg></button>
+    </header>
+    <!-- Before the first paint: on a festive day the mark above dresses up for it (src/renderer/festive.ts). -->
+    <script src="festive.js"></script>
+
+    <main class="stage">
+      <!-- shared:hero -->
+      <section class="live glass" aria-label="Live">
+        <div class="seg" id="liveTabs" data-nav role="tablist" aria-label="Live"></div>
+        <div class="slot" id="slot">
+          <!-- shared:sections -->
+        </div>
+      </section>
+    </main>
+
+    <nav class="dock glass" aria-label="Servers"><div class="fleet" id="fleet"></div><div class="plus"><button id="addServer" type="button" aria-haspopup="dialog"><span class="pic"><svg><use href="#i-plus"/></svg></span><span class="label">Add</span></button></div></nav>
+  </div>
+
+  <!-- Every section of the server on the stage. #sections moves in here while it's open (docker/manage.ts). -->
+  <dialog class="win side-window" id="manageWindow" aria-labelledby="manageName">
+    <aside class="side">
+      <div class="who"><span class="pic" id="managePic"></span><div><b id="manageName"></b><small><span class="lamp" id="manageStatus"></span></small></div></div>
+      <div class="pages" id="manageNav" data-nav role="tablist" aria-label="Sections" aria-orientation="vertical"></div>
+    </aside>
+    <div class="pane">
+      <header class="head"><h2 id="sectionTitle"></h2><button class="round" type="button" data-close aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></header>
+      <div class="slot" id="manageSlot"></div>
+    </div>
+  </dialog>
+
+  <dialog class="win side-window" id="appWindow" aria-label="Container settings">
+    <aside class="side">
+      <div class="who"><img src="mark.svg" width="38" height="38" alt=""><div><b>This container</b><small id="containerLine"></small><small id="versionLine"></small></div></div>
+      <div class="pages" role="tablist" aria-label="Container settings" aria-orientation="vertical">
+        <button type="button" role="tab" data-page="appearance"><svg><use href="#i-sun"/></svg>Appearance</button>
+        <button type="button" role="tab" data-page="files"><svg><use href="#i-disc"/></svg>Game files</button>
+        <button type="button" role="tab" data-page="network"><svg><use href="#i-net"/></svg>Network</button>
+        <button type="button" role="tab" data-page="admin" id="adminPage" hidden><svg><use href="#i-lock"/></svg>Admin lock</button>
+        <button type="button" role="tab" data-page="updates"><svg><use href="#i-bell"/></svg>Updates</button>
+      </div>
+    </aside>
+    <div class="pane">
+      <header class="head"><h2></h2><button class="round" type="button" data-close aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></header>
+      <!-- shared:appearance -->
+      <section class="scroll" data-page="files" role="tabpanel" aria-label="Game files">
+        <p class="muted">Every server in this container shares these files.</p>
+        <div class="group rows">
+          <div class="setting" id="gameData"><span class="name">Counter-Strike 1.6<small id="gameDataText" role="status"></small><span class="bar" id="gameDataBar" hidden><i></i></span></span><button class="btn primary" id="downloadGame" type="button" hidden>Download from Steam</button></div>
+          <div class="setting"><span class="name">Frag16 map pack<small id="mapPackState" role="status"></small></span><button class="btn" id="refreshMaps" type="button" aria-describedby="mapPackState" title="Download the full pack again for all servers. Running servers switch on restart.">Re-fetch maps</button></div>
+        </div>
+      </section>
+      <section class="scroll" data-page="network" role="tabpanel" aria-label="Network">
+        <p class="muted" id="publishNote"></p>
+        <pre class="group" id="publish" aria-label="The ports: lines of a compose file"></pre>
+        <p><button class="btn" id="copyPorts" type="button"><svg><use href="#i-copy"/></svg>Copy</button></p>
+      </section>
+      <section class="scroll" data-page="admin" role="tabpanel" aria-label="Admin lock">
+        <div class="group rows">
+          <div class="setting"><span class="name">Admin lock<small id="lockHint"></small></span><span class="pill" id="lockState"></span><button type="button" class="btn" id="manageLock" aria-haspopup="dialog"></button></div>
+        </div>
+      </section>
+      <!-- shared:updates -->
+    </div>
+  </dialog>
+
+  <!-- A new server, or a copy of one (docker/add-server.ts). -->
+  <dialog class="win form-window" id="serverDialog" aria-labelledby="serverDialogTitle">
+    <form method="dialog" id="serverForm">
+      <header class="head"><h2 id="serverDialogTitle">Add a server</h2><button class="round" type="button" data-close aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></header>
+      <div class="scroll">
+        <div class="modes" id="addTiles"></div>
+        <div class="fields">
+          <label class="grow">Name<input class="field" id="newName" required maxlength="48" autocomplete="off" spellcheck="false"></label>
+          <label>Port<input class="field" id="newPort" type="number" min="1024" max="65535" required aria-describedby="portCheck"></label>
+          <label>Players<input class="field" id="newSlots" type="number" min="2" max="32" required></label>
+          <label class="wide">Start from<select class="field" id="newFrom"></select></label>
+        </div>
+        <p class="note err" id="serverError" role="alert" hidden></p>
+      </div>
+      <footer class="foot"><span class="port-check" id="portCheck" role="status"></span><button class="btn sm" id="usePort" type="button" hidden></button><span class="sp"></span><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" id="serverSubmit">Add server</button></footer>
+    </form>
+  </dialog>
+
+  <dialog class="win confirm-window" id="deleteDialog" aria-labelledby="deleteTitle">
+    <form method="dialog">
+      <h2 id="deleteTitle">Delete server</h2>
+      <p id="deleteText"></p>
+      <p class="muted">Its settings, maps, plugins and admins go with it. The game files stay, for the other servers.</p>
+      <div class="actions"><span class="sp"></span><button class="btn" value="cancel" autofocus>Keep it</button><button class="btn danger" value="delete">Delete</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="win confirm-window admin-window" id="lockWindow" aria-labelledby="lockTitle">
+    <form id="lockForm">
+      <h2 id="lockTitle"></h2>
+      <p id="lockDetail"></p>
+      <div id="lockOptions">
+        <button type="button" class="btn primary" id="changePassword">Change password</button>
+        <button type="button" class="btn danger" id="removeLock">Turn off lock…</button>
+        <div class="group admin-note"><b>This browser</b><span>Signing out keeps the lock on.</span>
+          <button type="button" class="btn" id="lockLogout">Sign out</button>
+        </div>
+      </div>
+      <div class="group admin-note" id="lockSetup">
+        <label for="setupCode">One-time setup code</label>
+        <span>Run this on the Docker host. Replace the container name if you changed it.</span>
+        <code>docker exec frag16-server cat <span>/data/admin-setup-code</span></code>
+        <input class="field" id="setupCode" autocomplete="off" spellcheck="false" autocapitalize="off" required maxlength="64">
+      </div>
+      <div id="currentField"></div>
+      <div id="newFields"></div>
+      <p class="note err" id="lockError" role="alert" hidden></p>
+      <div class="actions"><span class="sp"></span><button type="button" class="btn" id="lockCancel">Cancel</button><button type="submit" class="btn primary" id="lockSave"></button></div>
+    </form>
+  </dialog>
+
+  <!-- shared:dialogs -->
+</body>
+</html>

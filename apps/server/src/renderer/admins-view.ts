@@ -1,4 +1,4 @@
-// What the Players tab's row menu and Settings › Admins show, as pure functions of the data.
+// What the Players section's row menu and the Admins section show, as pure functions of the data.
 import type { AdminAction, Player, Role } from '../shared/types.ts'
 import { plural } from './format.ts'
 
@@ -63,7 +63,7 @@ export function playerMenu(player: Player & { userid: number }, level: MenuLevel
       return {
         title: player.name,
         back: false,
-        // A bot kicked comes straight back: bots fill the server to Settings › Bots' number, which is where they go.
+        // A bot kicked comes straight back: bots fill the server to the Bots section's number, which is where they go.
         items: player.bot
           ? [{ label: 'Move to…', open: 'team' }]
           : [
@@ -107,7 +107,7 @@ export function timeLeft(until: number, now = Date.now()): string {
   return `${plural(Math.round(hours / 24), 'day', 'days')} left`
 }
 
-/** Settings › Admins's header count: "3 admins, 1 invite". */
+/** The Admins section's header count: "3 admins, 1 invite". */
 export function adminCount(admins: number, invites: number): string {
   return [plural(admins, 'admin', 'admins'), ...(invites ? [plural(invites, 'invite', 'invites')] : [])].join(', ')
 }

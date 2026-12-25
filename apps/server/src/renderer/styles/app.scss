@@ -1,36 +1,19 @@
-// Frag16 Server's stylesheet: the shared Retro Panel theme in cascade layers, then Frag16 Server's own
-// unlayered rules on top. Built to dist/ui/app.css by scripts/build.ts.
+// Frag16 Server's stylesheet: frosted glass over the game mode's picture (design/server-glass.html), for the desktop
+// window, the Docker page and its sign-in. The style follows Holm (github.com/man15h/holm, MIT); the code is ours.
+// Built to app.css by scripts/build.ts. Colours live in _tokens.scss alone.
 @use 'sass:meta';
-// The window is never phone-sized (minimum 760px wide); the theme's touch layout reaches only the page in a phone's browser.
-@use '@frag16/theme/scss/tokens' with (
-  $narrow: 599px
-);
-@use '@frag16/theme/scss' as theme;
-@use 'frame';
-@use 'dock';
-@use 'panels';
+@use 'tokens';
+@use 'base';
+@use 'controls';
+@use 'page';
+@use 'windows';
+@use 'sections';
+@use 'plugins';
 @use 'picture';
-@use 'toast';
 @use 'updates';
-@use 'list';
-@use 'web';
 @use 'admin';
 
-@layer tokens, base, components, shell;
-
-@layer tokens {
-  @include theme.custom-properties;
-}
-
-@layer base {
-  @include meta.load-css('@frag16/theme/scss/base');
-}
-
-@layer components {
-  @include meta.load-css('@frag16/theme/scss/components');
+// The mark on festive days is the same everywhere Frag16 shows it.
+@layer festive {
   @include meta.load-css('@frag16/theme/scss/festive');
-}
-
-@layer shell {
-  @include meta.load-css('@frag16/theme/scss/shell');
 }

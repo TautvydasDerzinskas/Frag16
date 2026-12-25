@@ -1,4 +1,4 @@
-// The Settings tab's controls: switches, steppers and choice groups, and the row a setting sits in. Each is built
+// The settings' controls: switches, steppers and choice groups, and the row a setting sits in. Each is built
 // once and then set from the draft settings on every render.
 import { element } from './dom.ts'
 

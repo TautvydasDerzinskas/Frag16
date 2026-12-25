@@ -67,7 +67,7 @@ test('the admins file is read as the plugin reads it: quoted fields, comments sk
   assert.match(formatEntries(entries), /^; /)
 })
 
-test('Settings › Admins lists admins by role, invites and bans, without the hashes', () => {
+test('the Admins section lists admins by role, invites and bans, without the hashes', () => {
   const list = view(parseEntries(file, now))
   assert.deepEqual(list.admins, [
     { id: 1, role: 'owner', name: 'Host', via: 'key', by: 'Frag16 Server' },
@@ -168,7 +168,7 @@ test('while the server is stopped, Frag16 Server edits the file as the plugin wo
   assert.throws(() => applyOffline(entries, { kind: 'kick', userid: 3 }), /Start the server/)
 })
 
-test('the Players tab gets each player user ID, role and bot flag from the plugin, by name', () => {
+test('the Players section gets each player user ID, role and bot flag from the plugin, by name', () => {
   const players = parsePlayers('"12" "2" "0" "Viper"\n"13" "0" "1" "Sable"\n"14" "0" "0" "It\'s me"\nbroken\n')
   assert.deepEqual([...players.keys()], ['Viper', 'Sable', "It's me"])
   const roster = withRoles(
@@ -276,7 +276,7 @@ test('a wait for the plugin gives up after its limit', async () => {
   assert.equal(await changeOf(() => value, 2, 120), false)
 })
 
-test("while the server runs, the Players tab's roster carries each player's role, and the admins file's last change", async t => {
+test("while the server runs, the Players section's roster carries each player's role, and the admins file's last change", async t => {
   // A stand-in game server answering the info and player queries.
   const socket = dgram.createSocket('udp4')
   t.after(() => socket.close())

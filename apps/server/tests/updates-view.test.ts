@@ -52,7 +52,7 @@ test('how long ago, in words', () => {
   assert.equal(dateLabel(Date.UTC(2026, 11, 13, 23, 30)), '13 Dec 2026')
 })
 
-test("the status bar's cell in each state", () => {
+test('the version line in each state', () => {
   assert.deepEqual(cellView(updates({ status: 'checking' })), { text: 'Checking for updates…', tone: 'busy' })
   assert.deepEqual(cellView(updates()), { text: 'Frag16 0.3.1 · Up to date', tone: 'good' })
   assert.deepEqual(cellView(updates({ status: 'available', latest: '0.5.0' })), {

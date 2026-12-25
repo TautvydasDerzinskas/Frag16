@@ -1,4 +1,4 @@
-// What the version check and What's new say (design/server-updates.html, option C): the status bar's version cell,
+// What the version check and What's new say (design/server-updates.html, option C): the version line,
 // the Updates drawer's card and how to update on this install, and each release's line. Pure, so it's tested
 // without a window; panels/updates.ts puts it on the page.
 import {
@@ -34,7 +34,7 @@ export function ago(then: number, now: number): string {
 export const dateLabel = (ms: number): string =>
   new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
-/** The status bar's cell, which opens the drawer. */
+/** The version line in the app's or container's settings window. */
 export function cellView({ status, running, latest }: Updates): { text: string; tone: Tone } {
   const own = `Frag16 ${releaseVersion(running) ?? running}`
   switch (status) {

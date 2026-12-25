@@ -1,7 +1,6 @@
-// The version check and What's new (design/server-updates.html, option C): the bell in the header, the version cell
-// at the end of the status bar, and the Updates drawer both open, over the dock, or as a bottom sheet on a phone.
+// The version check and What's new: the Updates page of the app's or container's settings, which the bell opens.
 // The main process asks GitHub (main/updates.ts); this only shows its answer, and tells it when the notes were read.
-// A server's page and the Docker page's list of servers both have it, each with its own source of the answer.
+// The desktop app and the Docker page both have it, each with its own source of the answer.
 import { RELEASES_PAGE, type ShownRelease } from '../../../../../packages/protocol/src/releases.ts'
 import type { Updates } from '../../shared/types.ts'
 import { $, copyText, element, errorMessage, icon } from '../dom.ts'
@@ -17,8 +16,9 @@ import {
   releaseTag,
   sortedNotes
 } from '../updates-view.ts'
+import type { PagedWindow } from '../windows.ts'
 
-/** Where the drawer gets the version check's answer, and how it asks for a new one. */
+/** Where the page gets the version check's answer, and how it asks for a new one. */
 export type UpdatesSource = {
   /** The answer the page has now. */
   updates(): Updates
@@ -32,23 +32,17 @@ export type UpdatesSource = {
 
 let source: UpdatesSource | undefined
 const answers = (): UpdatesSource => {
-  if (!source) throw Error('The updates drawer has no source yet.')
+  if (!source) throw Error('The updates page has no source yet.')
   return source
 }
-/** The phone layout, where the drawer is a sheet over everything else. */
-const narrow = matchMedia('(max-width: 599px)')
-
-let opener: HTMLElement | null = null
-/** The releases that were unseen when the drawer opened: they keep their mark until it closes. */
+/** The releases that were unseen when the page opened: they keep their mark until the window closes. */
 const fresh = new Set<string>()
 let marking = false
-/** The page behind the sheet is inert: only this module's doing is undone here. */
-let covering = false
-/** What the drawer last showed, so a snapshot with the same answer doesn't rebuild it. */
+/** What the page last showed, so a snapshot with the same answer doesn't rebuild it. */
 let shown = ''
 
-const drawer = () => $('#updates')
-const isOpen = () => !drawer().hidden
+let settings: PagedWindow | undefined
+const isOpen = () => settings?.page() === 'updates'
 
 /** Runs a button's action, with any failure in the toast. */
 const act = (action: () => Promise<unknown> | unknown) => () =>
@@ -149,7 +143,7 @@ function release(item: ShownRelease, running: string, open: boolean): HTMLDetail
   return details
 }
 
-/** Fills the drawer, keeping the releases the host opened or closed, and the focus on a rebuilt button. */
+/** Fills the page, keeping the releases the host opened or closed, and the focus on a rebuilt button. */
 function fill(updates: Updates): void {
   const key = JSON.stringify([updates, [...fresh]])
   if (key === shown) return
@@ -158,7 +152,7 @@ function fill(updates: Updates): void {
   const focused = box.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : undefined
   box.dataset.tone = cardView(updates, Date.now()).tone
   box.replaceChildren(...card(updates))
-  if (focused) (box.querySelector<HTMLElement>(`[data-key="${focused}"]`) ?? drawer()).focus()
+  if (focused) (box.querySelector<HTMLElement>(`[data-key="${focused}"]`) ?? $('#updates')).focus()
 
   const list = $('#releaseList')
   const before = new Map(
@@ -175,11 +169,11 @@ function fill(updates: Updates): void {
     )
   )
   if (!updates.releases.length)
-    list.append(element('p', "No release notes yet: they come with GitHub's first answer.", 'muted empty'))
+    list.append(element('p', "Release notes come with GitHub's first answer.", 'muted empty'))
 }
 
 /**
- * Keeps the unseen releases marked until the drawer closes (at once, before anything is awaited), and tells the main
+ * Keeps the unseen releases marked until the window closes (at once, before anything is awaited), and tells the main
  * process they were read, one call at a time.
  */
 async function markSeen(updates: Updates): Promise<void> {
@@ -193,59 +187,20 @@ async function markSeen(updates: Updates): Promise<void> {
   }
 }
 
-/** On a phone the sheet covers the page, so the page behind it can't be reached until it closes. */
-function cover(): void {
-  const modal = isOpen() && narrow.matches
-  drawer().setAttribute('aria-modal', String(modal))
-  if (modal === covering) return
-  covering = modal
-  $<HTMLElement>('.app').inert = modal
-}
-
-function expanded(value: boolean): void {
-  for (const id of ['#bell', '#versionCell']) $(id).setAttribute('aria-expanded', String(value))
-}
-
-function show(from: HTMLElement): void {
-  opener = from
-  fresh.clear()
-  drawer().hidden = false
-  $('#updatesVeil').hidden = false
-  expanded(true)
-  cover()
-  const updates = answers().updates()
-  void markSeen(updates).catch(error => notify(errorMessage(error)))
-  shown = ''
-  fill(updates)
-  drawer().focus()
-}
-
-function hide(): void {
-  if (!isOpen()) return
-  drawer().hidden = true
-  $('#updatesVeil').hidden = true
-  expanded(false)
-  cover()
-  fresh.clear()
-  opener?.focus()
-  opener = null
-}
-
-export function init(updates: UpdatesSource): void {
+export function init(updates: UpdatesSource, window: PagedWindow): void {
   source = updates
-  const toggle = (event: Event) => (isOpen() ? hide() : show(event.currentTarget as HTMLElement))
-  $('#bell').addEventListener('click', toggle)
-  $('#versionCell').addEventListener('click', toggle)
-  $('#updatesClose').addEventListener('click', hide)
-  $('#updatesVeil').addEventListener('click', hide)
-  drawer().addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
-      hide()
-    }
+  settings = window
+  $('#bell').addEventListener('click', () => window.open('updates'))
+  window.onPage(page => {
+    if (page !== 'updates') return
+    fresh.clear()
+    const answer = answers().updates()
+    void markSeen(answer).catch(error => notify(errorMessage(error)))
+    shown = ''
+    fill(answer)
   })
+  window.onClose(() => fresh.clear())
   $<HTMLAnchorElement>('#allReleases').href = RELEASES_PAGE
-  narrow.addEventListener('change', cover)
 }
 
 export function render({ updates }: { updates: Updates }): void {
@@ -254,12 +209,7 @@ export function render({ updates }: { updates: Updates }): void {
   bell.classList.toggle('update', updates.status === 'available')
   bell.setAttribute('aria-label', bellLabel(updates.unread))
   bell.title = bellLabel(updates.unread)
-
-  const cell = $('#versionCell')
-  const { text, tone } = cellView(updates)
-  cell.dataset.tone = tone
-  $('span', cell).textContent = text
-  cell.title = updates.status === 'available' ? "How to update, and what's new" : "Updates and what's new"
+  $('#versionLine').textContent = cellView(updates).text
 
   if (!isOpen()) return
   // A check that finds a release while the notes are open: it's read as well.

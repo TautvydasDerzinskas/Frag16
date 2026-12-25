@@ -44,16 +44,21 @@ let shown = ''
 
 /** Shows the saved rotation, unless the rows show it already. */
 function showPool({ settings, maps }: AppData): void {
-  const key = JSON.stringify([settings.pool, maps])
+  const key = JSON.stringify([settings.pool, settings.rotate, maps])
   if (key === shown) return
   shown = key
   $('#pool').replaceChildren()
   settings.pool.forEach(addRow)
+  $<HTMLInputElement>('#rotate').checked = settings.rotate
+}
+
+/** Shows the saved rotation again, whatever was edited: the page shows another server now. */
+export function reset(): void {
+  shown = ''
 }
 
 export function init(data: AppData): void {
   showPool(data)
-  $<HTMLInputElement>('#rotate').checked = data.settings.rotate
   on(
     '#add',
     'click',

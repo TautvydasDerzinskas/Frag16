@@ -96,7 +96,7 @@ export function checkPort(port: number, lan: boolean): Promise<void> {
     const socket = dgram.createSocket('udp4')
     socket.once('error', () => {
       socket.close()
-      reject(Error(`UDP port ${port} is unavailable. Choose another port in Settings.`))
+      reject(Error(`UDP port ${port} is unavailable. Choose another port under General.`))
     })
     socket.bind(port, lan ? '0.0.0.0' : '127.0.0.1', () => socket.close(() => resolve()))
   })

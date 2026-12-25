@@ -1,4 +1,4 @@
-// The container panel and password window (design/docker-admin-settings.html, option 2).
+// The Admin lock page of the container's settings, and its password window.
 import { MIN_PASSWORD } from '../../shared/admin.ts'
 import { admin, logout } from '../admin-api.ts'
 import { $, errorMessage, element } from '../dom.ts'
@@ -22,12 +22,13 @@ export function initLock() {
   let enabled = false
   function state(active: boolean) {
     enabled = active
-    $('#adminLock').hidden = false
+    $('#adminPage').hidden = false
+    $('#lockState').className = enabled ? 'pill good' : 'pill'
     $('#lockState').textContent = enabled ? 'On' : 'Off'
     $('#lockHint').textContent = enabled
       ? 'Password and symbol check required.'
       : 'Anyone with the link can manage all servers.'
-    $('#manageLock').textContent = enabled ? 'Manage lock' : 'Set password'
+    $('#manageLock').textContent = enabled ? 'Manage' : 'Set password'
   }
   document.addEventListener('admin-lock', event => state((event as CustomEvent<boolean>).detail))
   function clear() {
@@ -70,7 +71,6 @@ export function initLock() {
   }
 
   $('#manageLock').onclick = () => show(enabled ? 'manage' : 'setup')
-  $('#lockClose').onclick = () => dialog.close()
   $('#lockCancel').onclick = () => (mode === 'change' || mode === 'remove' ? show('manage') : dialog.close())
   $('#changePassword').onclick = () => show('change')
   $('#removeLock').onclick = () => show('remove')

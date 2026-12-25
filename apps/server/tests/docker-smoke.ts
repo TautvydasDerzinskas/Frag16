@@ -209,7 +209,11 @@ async function main(): Promise<void> {
   console.log('SteamCMD runs.')
 
   await container('frag16-server-smoke-empty', volume(false), [], async () => {
-    assert.match(await (await fetch(`http://127.0.0.1:${WEB}/`)).text(), /list\.js/, 'the list is the first page')
+    assert.match(
+      await (await fetch(`http://127.0.0.1:${WEB}/`)).text(),
+      /docker\.js/,
+      'the control page is the first page'
+    )
     const fleet = await call<Fleet>('servers', undefined, '/')
     assert.deepEqual(
       fleet.servers.map(server => server.id),

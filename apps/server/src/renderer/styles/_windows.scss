@@ -1,0 +1,545 @@
+// The glass windows: dialogs over the page. On a phone they are sheets from the bottom.
+@use 'mixins' as *;
+
+.win {
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  background: var(--window);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--deep);
+  color: var(--text);
+  // A window reaches over the header, whose drag region would take the clicks on its Close button.
+  -webkit-app-region: no-drag;
+
+  &:focus-visible {
+    outline: 0;
+  }
+
+  &[open] {
+    animation: window-in 0.28s var(--ease);
+  }
+
+  // The dim and the blur are the backdrop's, so the window's own glass still sees the page.
+  &::backdrop {
+    background: var(--veil);
+    backdrop-filter: blur(6px);
+    animation: veil-in 0.2s;
+  }
+}
+
+@keyframes window-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.win .scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 24px 24px;
+  overflow: auto;
+
+  > * + * {
+    margin-block-start: 14px;
+  }
+
+  &:focus-visible {
+    outline: 0;
+  }
+
+  @include phone {
+    padding: 14px 16px 24px;
+  }
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-block-start: 1px solid var(--line);
+
+  > :first-child {
+    flex: 1 1 200px;
+    font-size: 13px;
+  }
+
+  @include phone {
+    padding-inline: 16px;
+
+    > :first-child {
+      flex-basis: 100%;
+    }
+
+    > .sp {
+      display: none;
+    }
+
+    > .btn:not(.sm) {
+      flex: 1;
+    }
+  }
+}
+
+// Pages listed on the left: Manage, and the app's or container's settings.
+.side-window[open] {
+  display: grid;
+  grid-template-columns: 214px minmax(0, 1fr);
+  width: min(980px, calc(100% - 48px));
+  height: min(680px, calc(100% - 48px));
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 12px 14px;
+  overflow: auto;
+  border-inline-end: 1px solid var(--line);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px 16px;
+
+  .pic {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    @include mode-picture(auto 150%);
+    border-radius: 12px;
+  }
+
+  b {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+.pages {
+  display: grid;
+  gap: 2px;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 11px;
+    color: var(--text-2);
+    font-weight: 500;
+    transition: background-color 0.15s;
+
+    &:hover {
+      background: var(--row-hover);
+    }
+
+    &[aria-selected='true'] {
+      background: var(--on);
+      color: var(--text);
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  .pic {
+    display: contents;
+  }
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+
+  > .head {
+    min-height: 60px;
+    padding: 12px 12px 6px 24px;
+  }
+}
+
+.form-window[open] {
+  width: min(760px, calc(100% - 48px));
+  max-height: calc(100% - 48px);
+
+  > form {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 50px);
+  }
+
+  .head {
+    padding: 14px 12px 4px 24px;
+  }
+}
+
+.confirm-window[open] {
+  width: min(440px, calc(100% - 32px));
+  padding: 24px;
+
+  form {
+    display: grid;
+    gap: 12px;
+  }
+}
+
+// The modes, as their pictures.
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 10px;
+}
+
+.mode-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 140px;
+  padding: 11px;
+  overflow: hidden;
+  @include mode-picture(cover);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--tile-text);
+  cursor: pointer;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--shade-tile);
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  .words {
+    position: relative;
+    display: grid;
+    gap: 2px;
+    line-height: 1.25;
+    pointer-events: none;
+  }
+
+  b {
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--tile-text-2);
+    font-size: 12px;
+  }
+
+  .tick {
+    position: absolute;
+    inset: 9px 9px auto auto;
+    display: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    background: var(--accent);
+    border-radius: 50%;
+    color: var(--on-accent);
+
+    svg {
+      width: 13px;
+      height: 13px;
+      stroke-width: 3;
+    }
+  }
+
+  &:has(:checked) {
+    box-shadow: 0 0 0 2px var(--text);
+
+    .tick {
+      display: grid;
+    }
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--text);
+    outline-offset: 4px;
+  }
+
+  &:has(:disabled) {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  @include phone {
+    min-height: 104px;
+  }
+}
+
+legend {
+  margin-block-end: 8px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 120px;
+  gap: 14px;
+
+  label {
+    display: grid;
+    gap: 6px;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .field {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 400;
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  @include phone {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    .grow {
+      grid-column: 1 / -1;
+    }
+
+    .field {
+      font-size: 16px;
+    }
+  }
+}
+
+.port-check {
+  color: var(--good);
+
+  &[data-tone='warn'] {
+    color: var(--warn);
+  }
+
+  &[data-tone='bad'] {
+    color: var(--bad-text);
+  }
+}
+
+#publish {
+  padding: 14px;
+  overflow-x: auto;
+  font: 13px/1.7 var(--mono);
+}
+
+#publishNote[data-tone='warn'] {
+  color: var(--warn);
+}
+
+// The first run.
+.setup[open] {
+  display: grid;
+  gap: 12px;
+  width: min(540px, calc(100% - 32px));
+  padding: 28px;
+
+  h2 {
+    font-size: 22px;
+  }
+
+  .muted {
+    margin-block-start: -8px;
+  }
+
+  .setting {
+    padding-block: 12px;
+  }
+
+  .bar {
+    margin-block-start: 6px;
+  }
+
+  .setting:not(.ready) .done,
+  .setting.ready .btn {
+    display: none;
+  }
+
+  .actions {
+    margin-block-start: 6px;
+  }
+}
+
+// A player's menu: a small window under their ⋯ button, a level at a time.
+.menu {
+  position: fixed;
+  inset: auto;
+  min-width: 190px;
+  margin: 0;
+  padding: 6px;
+  background: var(--solid);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--deep);
+  color: var(--text);
+
+  .menu-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px 8px;
+    color: var(--muted);
+    font-size: 12px;
+
+    span {
+      @include ellipsis;
+    }
+  }
+
+  .back {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 16px;
+    text-align: center;
+
+    &:hover {
+      background: var(--on);
+    }
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 9px;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      background: var(--on);
+      outline: none;
+    }
+
+    &.danger {
+      color: var(--bad-text);
+    }
+
+    &:disabled {
+      color: var(--dim);
+    }
+
+    @include phone {
+      min-height: 44px;
+    }
+  }
+
+  .next,
+  .now {
+    all: unset;
+    color: var(--muted);
+  }
+}
+
+@include phone {
+  .side-window[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .side-window[open],
+  .form-window[open] {
+    width: 100%;
+    height: calc(100% - 28px);
+    max-height: none;
+    margin: auto 0 0;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .form-window > form {
+    height: 100%;
+    max-height: none;
+  }
+
+  .side {
+    flex: none;
+    padding: 16px 0 10px;
+    overflow: visible;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--line);
+  }
+
+  .who {
+    padding: 0 64px 12px 18px;
+  }
+
+  .pages {
+    display: flex;
+    padding: 0 14px;
+    overflow-x: auto;
+    @include no-scrollbar;
+
+    button {
+      flex: none;
+      min-height: 42px;
+      gap: 8px;
+    }
+  }
+
+  .pane {
+    flex: 1;
+
+    // The window's title is the picked page's tab here; only Close stays, over the header.
+    > .head {
+      min-height: 0;
+      padding: 0;
+
+      h2 {
+        display: none;
+      }
+
+      .round {
+        position: absolute;
+        inset: 14px 10px auto auto;
+      }
+    }
+  }
+}

@@ -77,7 +77,10 @@ export async function saveForm<T>(
 }
 
 export type ToggleSteps = {
-  open(panel: 'terminal' | 'settings'): void
+  /** Opens the set-up window, for a server that lacks something it needs. */
+  setup(): void
+  /** Shows the console. */
+  watch(): void
   start(): Promise<unknown>
   stop(): Promise<unknown>
   /** Locks the button from the click until the call returns, which covers the time before the first status update. */
@@ -88,12 +91,12 @@ export type ToggleSteps = {
  * The Start/Stop button's click. The console opens before the call, so the host sees it from its first line, and focus
  * has left the button by the time it's disabled. A click while a call is on its way does nothing.
  */
-export function toggleClick({ open, start, stop, lock }: ToggleSteps): (view: Toggle) => Promise<void> {
+export function toggleClick({ setup, watch, start, stop, lock }: ToggleSteps): (view: Toggle) => Promise<void> {
   let waiting = false
   return async ({ action, disabled }) => {
     if (waiting || disabled) return
-    if (action === 'setup') return open('settings')
-    open('terminal')
+    if (action === 'setup') return setup()
+    watch()
     waiting = true
     lock(true)
     try {

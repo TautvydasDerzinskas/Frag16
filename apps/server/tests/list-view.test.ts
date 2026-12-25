@@ -2,26 +2,23 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   addBlock,
+  chosen,
   countLine,
   deleteBlock,
-  detail,
-  editBlock,
-  editLock,
+  dockLabel,
   freeName,
   gameDataView,
   modeName,
+  neighbour,
   newDraft,
-  playersLine,
-  playersText,
   portCheck,
   publishNote,
   publishText,
-  serverToggle,
   sources
-} from '../src/renderer/list/view.ts'
+} from '../src/renderer/docker/view.ts'
 import type { Fleet, FleetServer } from '../src/shared/types.ts'
 
-// The Docker page's list of servers (src/renderer/list/): what it says and allows, without a page.
+// The Docker page's servers (src/renderer/docker/): what it says and allows, without a page.
 const server = (id: number, extra: Partial<FleetServer> = {}): FleetServer => ({
   id,
   name: `Server ${id}`,
@@ -50,59 +47,40 @@ const fleet = (servers: FleetServer[], extra: Partial<Fleet> = {}): Fleet => ({
   ...extra
 })
 
-test('a row says who is on, why a server failed, and that frag16.com lists it', () => {
-  const online = server(1, { status: 'Online', players: 14, listed: true })
-  assert.deepEqual(playersText(online), { count: '14', of: ' / 22' })
-  assert.deepEqual(playersText(server(2)), { count: '–', of: ' / 22' })
-  assert.equal(detail(online), 'listed')
-  assert.equal(detail(server(3, { status: 'Failed', error: 'Port 27017 is in use.' })), 'Port 27017 is in use.')
-  assert.equal(detail(server(4)), undefined)
+test('a server in the dock says its state in words, for a screen reader and as its tip', () => {
+  assert.equal(dockLabel(server(1, { status: 'Online', players: 14 })), 'Server 1, online, 14 of 22 players')
+  assert.equal(dockLabel(server(2)), 'Server 2, offline')
+  assert.equal(dockLabel(server(3, { status: 'Failed' })), 'Server 3, failed')
 })
 
-test('the counts add up the servers and the players on those online', () => {
-  const servers = [
-    server(1, { status: 'Online', players: 14 }),
-    server(2, { status: 'Online', players: 9 }),
-    server(3, { status: 'Stopping', players: 4 })
-  ]
+test('the arrows go from one server to the next, round the ends', () => {
+  const servers = [server(1), server(4), server(2)]
+  assert.equal(neighbour(servers, 1, 1), 4)
+  assert.equal(neighbour(servers, 2, 1), 1)
+  assert.equal(neighbour(servers, 1, -1), 2)
+  assert.equal(neighbour([server(1)], 1, 1), undefined, 'nowhere to go')
+  assert.equal(neighbour(servers, 9, 1), undefined)
+})
+
+test('the page opens on the server its address names, or on the first', () => {
+  const servers = [server(1), server(3)]
+  assert.equal(chosen(servers, '/servers/3/'), 3)
+  assert.equal(chosen(servers, '/control/servers/3/'), 3, 'behind a proxy')
+  assert.equal(chosen(servers, '/'), 1)
+  assert.equal(chosen(servers, '/servers/7/'), 1, 'a deleted server')
+  assert.equal(chosen([], '/'), undefined)
+})
+
+test('the count adds up the servers and those online', () => {
+  const servers = [server(1, { status: 'Online' }), server(2, { status: 'Online' }), server(3, { status: 'Stopping' })]
   assert.equal(countLine(fleet(servers)), '3 of 8 servers · 2 online')
-  assert.equal(playersLine(servers), '23 players')
-  assert.equal(playersLine([server(1, { status: 'Online', players: 1 })]), '1 player')
-})
-
-test('Start waits for the game data, and both for a server on its way up or down', () => {
-  assert.deepEqual(serverToggle(server(1)), {
-    action: 'start',
-    label: 'Start',
-    disabled: false,
-    title: 'Start Server 1'
-  })
-  assert.equal(serverToggle(server(1, { ready: false })).disabled, true)
-  for (const [status, title] of [
-    ['Starting', 'Wait for the server to start.'],
-    ['Stopping', 'Wait for the server to stop.']
-  ] as const)
-    assert.deepEqual(serverToggle(server(1, { status })), { action: 'stop', label: 'Stop', disabled: true, title })
-  assert.equal(serverToggle(server(1, { status: 'No response' })).disabled, false, 'a hung server can be stopped')
-  assert.equal(serverToggle(server(2, { status: 'Online' })).disabled, false)
-  assert.equal(serverToggle(server(1, { status: 'Failed' })).action, 'start')
-})
-
-test('a server is edited only between starts and stops, and says why it waits', () => {
-  for (const status of ['Offline', 'Online', 'Failed'] as const) assert.equal(editBlock({ status }), undefined)
-  assert.equal(editBlock({ status: 'Starting' }), 'starting')
-  assert.equal(editBlock({ status: 'Stopping' }), 'stopping')
-  assert.equal(editBlock({ status: 'No response' }), 'no response')
-  assert.equal(editLock(server(1)), undefined)
-  assert.match(editLock(server(1, { status: 'Online' })) ?? '', /^Server 1 is running: stop it/)
-  assert.equal(editLock(server(1, { status: 'Starting' })), 'Wait for the server to start.')
 })
 
 test('a server is deleted only when stopped, and never the last one', () => {
   const two = [server(1), server(2, { status: 'Online' })]
   assert.equal(deleteBlock(two[0]!, two), undefined)
-  assert.equal(deleteBlock(two[1]!, two), 'stop it first')
-  assert.equal(deleteBlock(two[0]!, [two[0]!]), 'the only one')
+  assert.equal(deleteBlock(two[1]!, two), 'Stop it first.')
+  assert.equal(deleteBlock(two[0]!, [two[0]!]), 'The container keeps at least one server.')
 })
 
 test('the port check names the server in the way and offers a free port', () => {
@@ -113,18 +91,6 @@ test('the port check names the server in the way and offers a free port', () => 
   assert.equal(portCheck(Number.NaN, list).tone, 'bad', 'an empty field')
   assert.deepEqual(portCheck(27017, list), { tone: 'ok', text: 'Free in this container, on UDP.' })
   assert.equal(portCheck(27040, list).tone, 'warn', 'free, but not among the ports the examples publish')
-})
-
-test('an edited server keeps its own port, and a running one keeps it locked', () => {
-  const list = fleet([server(1, { name: 'Classic' }), server(2, { name: 'War3FT' })])
-  assert.equal(portCheck(27016, list, list.servers[1]).tone, 'ok', 'its own port is no clash')
-  assert.equal(portCheck(27015, list, list.servers[1]).text, 'Classic uses 27015.')
-  // The offer leaves out the edited server's own port only while it's someone else's: here 27016 is free for it.
-  assert.equal(portCheck(27015, list, list.servers[1]).fix, 27016)
-  assert.deepEqual(portCheck(27015, list, { ...list.servers[1]!, status: 'Online' }), {
-    tone: 'lock',
-    text: 'Stop War3FT to change its port.'
-  })
 })
 
 test('a new server gets a name of its own, the next free port and the default players', () => {
@@ -180,7 +146,7 @@ test('the game data is here, downloading, or how to get it', () => {
   const missing = { ...found, found: false }
   assert.deepEqual(gameDataView(missing, '/data/game', null), {
     tone: 'missing',
-    text: 'Not here yet: about 600 MB from Valve, once for every server.',
+    text: 'About 600 MB from Valve, downloaded once for every server.',
     download: true
   })
   const progress = { stage: 'downloading', done: 300 * 1024 * 1024, total: 600 * 1024 * 1024 }

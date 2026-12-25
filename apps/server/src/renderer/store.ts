@@ -78,6 +78,9 @@ export function setProgress(value: Progress | null): void {
   emit()
 }
 
+/** Has every part draw itself again, after something outside the snapshot changed. */
+export const redraw = (): void => emit()
+
 export function subscribe(listener: Listener): void {
   listeners.add(listener)
 }

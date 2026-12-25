@@ -5,327 +5,312 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Frag16 Self-hosted Server</title>
   <link rel="stylesheet" href="app.css">
+  <!-- Before the first paint: the theme the host chose (src/renderer/look.ts). -->
+  <script src="look.js"></script>
   <script defer src="app.js"></script>
 </head>
-<body>
+<!-- The desktop app: one server, with its sections in the dock (design/server-glass.html, Dock). The Docker page
+     (docker.html) takes the blocks between shared:name comments as it is built (scripts/build.ts, dockerPage). -->
+<body class="desktop">
   <!-- shared:symbols -->
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
-    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></symbol>
-    <symbol id="i-gear" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.46 3.95L10.62 1.09L13.38 1.09L13.54 3.95A8.2 8.2 0 0 1 16.61 5.22L18.74 3.31L20.69 5.26L18.78 7.39A8.2 8.2 0 0 1 20.05 10.46L22.91 10.62L22.91 13.38L20.05 13.54A8.2 8.2 0 0 1 18.78 16.61L20.69 18.74L18.74 20.69L16.61 18.78A8.2 8.2 0 0 1 13.54 20.05L13.38 22.91L10.62 22.91L10.46 20.05A8.2 8.2 0 0 1 7.39 18.78L5.26 20.69L3.31 18.74L5.22 16.61A8.2 8.2 0 0 1 3.95 13.54L1.09 13.38L1.09 10.62L3.95 10.46A8.2 8.2 0 0 1 5.22 7.39L3.31 5.26L5.26 3.31L7.39 5.22A8.2 8.2 0 0 1 10.46 3.95ZM8.6 12a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13"/><path d="M15 5V3H3v12h2"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4l14 8-14 8z"/></symbol>
-    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" fill="currentColor"/></symbol>
-    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9v12h14V9"/></symbol>
-    <symbol id="i-map" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
-    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 3a4 4 0 0 1 0 8m5 10v-2a5 5 0 0 0-3-4.6"/></symbol>
-    <symbol id="i-prompt" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9 0h8"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></symbol>
+    <symbol id="i-prompt" viewBox="0 0 24 24"><path d="m5 7 5 5-5 5m8 0h6"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4m2.5 3.3A6.5 6.5 0 0 1 21.5 20"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5zM9 3.5V18m6-12v14.5"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 1c5-3 8 3 14 0v9c-6 3-9-3-14 0"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13v1.5m6-1.5v1.5"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 2.8v5.2c0 4.6-3 8-7.5 10-4.5-2-7.5-5.4-7.5-10V5.8z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.2 2.2m8.4 8.4 2.2 2.2M18.4 5.6l-2.2 2.2m-8.4 8.4-2.2 2.2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="m4 17 5-4 3.5 2.5L16 12l4.5 4"/></symbol>
+    <symbol id="i-disc" viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="11" rx="4"/><path d="M8 11v3m-1.5-1.5h3M15 11.5h.01M17 13.5h.01"/></symbol>
+    <symbol id="i-net" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.5 5 11.5 0 17-5-5.5-5-11.5 0-17"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="i-tray" viewBox="0 0 24 24"><path d="M4 4.5h16M12 20V9.5m-4 4 4-4 4 4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V10a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 7h9m6 0h3M3 17h3m6 0h9"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M5 6l1 15h12l1-15M9 6V3h6v3m-5 4v7m4-7v7"/></symbol>
-    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
-    <symbol id="i-tray" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 14v6h16v-6"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2 20V4h7l3 3h10v13zM2 10h20"/></symbol>
-    <symbol id="i-rules" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
-    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12"/><path d="M12 8V4M9 13v2m6-2v2M2 13v3m20-3v3"/></symbol>
-    <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
-    <symbol id="i-net" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6"/><rect x="2" y="16" width="7" height="6"/><rect x="15" y="16" width="7" height="6"/><path d="M12 8v4M5.5 16v-4h13v4"/></symbol>
-    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M5 17h14l-2-3V10a5 5 0 0 0-10 0v4z"/><path d="M10 20.5h4"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 21h16"/></symbol>
-    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V6m-6 6 6-6 6 6M4 3h16"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></symbol>
     <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></symbol>
-    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
-    <symbol id="i-dots" viewBox="0 0 24 24"><path d="M5 12h.5m6.25 0h.5m6.25 0h.5" stroke-width="3.5"/></symbol>
-    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V6m-6 6 6-6 6 6M4 3h16"/></symbol>
     <symbol id="i-dup" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13"/><path d="M15 5V3H3v12h2M14.5 11.5v6M11.5 14.5h6"/></symbol>
-    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
-    <!-- The game modes, as frag16.com draws them (apps/site/src/components/ModeIcons.astro). -->
-    <symbol id="mode-classic" viewBox="0 0 16 16"><path fill="var(--team-t)" d="M8 1.5H2.5v6.2c0 3.1 2.2 5.4 5.5 6.8z"/><path fill="var(--team-ct)" d="M8 1.5h5.5v6.2c0 3.1-2.2 5.4-5.5 6.8z"/><path fill="var(--on-accent)" opacity=".45" d="M7.6 1.5h.8v13h-.8z"/></symbol>
-    <symbol id="mode-zombie" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="var(--zombie)" d="M3 4h2v5H3zM6 2h2v7H6zM9 3h2v6H9zM12 6h2v2h-1v2h-1zM3 8h9v3H3zM5 11h6v2H5z"/><path fill="var(--on-accent)" opacity=".3" d="M3 8h1v3H3zM6 8h1v1H6zM9 8h1v1H9z"/><path fill="var(--team-t)" opacity=".55" d="M1 13h14v2H1z"/></symbol>
-    <symbol id="mode-war3" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="var(--war3)" d="M7 1h2v1h1v8H6V2h1zM3 10h10v2H3zM7 12h2v2H7zM6 14h4v1H6z"/><path fill="var(--bright)" opacity=".6" d="M8 2h1v8H8z"/><path fill="var(--on-accent)" opacity=".3" d="M3 11h10v1H3z"/><path fill="var(--accent-text)" d="M13 1h1v1h-1zM12 2h3v1h-3zM13 3h1v1h-1z"/></symbol>
-    <symbol id="mode-csdm" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="var(--bad)" d="M5 1h6v1H5zM3 2h2v1H3zM11 2h2v1h-2zM2 3h1v2H2zM13 3h1v2h-1zM1 5h1v6H1zM14 5h1v6h-1zM2 11h1v2H2zM13 11h1v2h-1zM3 13h2v1H3zM11 13h2v1h-2zM5 14h6v1H5z"/><path fill="var(--text-2)" d="M7 3h2v3H7zM7 10h2v3H7zM3 7h3v2H3zM10 7h3v2h-3z"/><path fill="var(--bright)" d="M7 7h2v2H7z"/></symbol>
-    <symbol id="mode-gungame" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="var(--good)" d="M1 12h4v3H1zM5 9h4v6H5zM9 6h3v9H9z"/><path fill="var(--on-accent)" opacity=".3" d="M1 14h11v1H1z"/><path fill="var(--accent-text)" d="M12 3h3v12h-3z"/><path fill="var(--bright)" opacity=".6" d="M12 3h3v1h-3z"/></symbol>
   </svg>
   <!-- /shared:symbols -->
+  <!-- shared:wall -->
+  <div class="wall" id="wall" aria-hidden="true"><img alt=""><img alt=""></div>
+  <!-- /shared:wall -->
 
-  <div class="app">
+  <div class="page">
     <header class="titlebar">
-      <!-- In a container that runs several servers, the way back to their list (src/renderer/list.html). -->
-      <a class="btn all-servers" id="allServers" href="../../" hidden><svg><use href="#i-back"/></svg><span>All servers</span></a>
-      <span class="logo"><span class="festive-host" id="brandMark"><img src="mark.svg" width="24" height="24" alt=""></span><span class="brand"><span>FRAG<b>16</b></span><small>Self-hosted Server</small></span></span>
-      <span class="muted">Counter-Strike 1.6</span>
-      <span class="sp"></span>
-      <button class="btn address" id="headerAddress" type="button" title="Copy server address" hidden><span class="mono"></span><svg><use href="#i-copy"/></svg></button>
-      <button class="btn" id="play" type="button" hidden><svg><use href="#i-aim"/></svg><span>Play</span></button>
-      <button class="btn" id="hide" type="button" hidden><svg><use href="#i-tray"/></svg><span>Hide</span></button>
-      <button class="btn bell" id="bell" type="button" aria-controls="updates" aria-expanded="false" aria-label="Updates and what's new"><svg><use href="#i-bell"/></svg></button>
+      <!-- shared:brand -->
+      <span class="logo"><span class="festive-host" id="brandMark"><img src="mark.svg" width="26" height="26" alt=""></span><span class="brand">Frag16 <span>Server</span></span></span>
+      <!-- /shared:brand -->
+      <button class="round" id="bell" type="button" aria-haspopup="dialog" aria-label="Updates and what's new"><svg><use href="#i-bell"/></svg></button>
+      <button class="round" id="openApp" type="button" aria-haspopup="dialog" aria-label="App settings" title="App settings"><svg><use href="#i-sliders"/></svg></button>
+      <button class="round" id="hide" type="button" hidden><svg><use href="#i-tray"/></svg></button>
     </header>
     <!-- Before the first paint: on a festive day the mark above dresses up for it (src/renderer/festive.ts). -->
     <script src="festive.js"></script>
 
-    <nav class="tabs" role="tablist" aria-label="Frag16 Server">
-      <button class="tab" role="tab" id="tab-server" data-panel="server" aria-controls="server" aria-keyshortcuts="Meta+1 Control+1"><svg><use href="#i-home"/></svg>Server</button>
-      <button class="tab" role="tab" id="tab-terminal" data-panel="terminal" aria-controls="terminal" aria-keyshortcuts="Meta+2 Control+2"><svg><use href="#i-prompt"/></svg>Console</button>
-      <button class="tab" role="tab" id="tab-roster" data-panel="roster" aria-controls="roster" aria-keyshortcuts="Meta+3 Control+3"><svg><use href="#i-people"/></svg>Players</button>
-      <button class="tab" role="tab" id="tab-rotation" data-panel="rotation" aria-controls="rotation" aria-keyshortcuts="Meta+4 Control+4"><svg><use href="#i-map"/></svg>Maps</button>
-      <button class="tab" role="tab" id="tab-plugins" data-panel="plugins" aria-controls="plugins" aria-keyshortcuts="Meta+5 Control+5"><svg><use href="#i-plug"/></svg>Plugins</button>
-      <button class="tab" role="tab" id="tab-settings" data-panel="settings" aria-controls="settings" aria-keyshortcuts="Meta+6 Control+6"><svg><use href="#i-gear"/></svg>Settings</button>
-    </nav>
+    <main class="stage">
+      <!-- shared:hero -->
+      <section class="now" aria-labelledby="name">
+        <p class="line"><span class="lamp" id="status" role="status" data-status="Offline">Offline</span><span id="modeLine"></span></p>
+        <h1 id="name"></h1>
+        <p class="hint" id="hint" role="status" hidden></p>
+        <dl class="facts">
+          <div><dt><label for="map">Map</label></dt><dd><select id="map" aria-label="Change map"></select></dd></div>
+          <div><dt>Players</dt><dd id="players"></dd></div>
+          <div><dt>Next map</dt><dd id="next"></dd></div>
+          <div><dt>Running for</dt><dd id="uptime"></dd></div>
+        </dl>
+        <div class="acts">
+          <button class="btn lg primary" id="play" type="button" hidden><svg><use href="#i-aim"/></svg><span>Play</span></button>
+          <button class="btn lg" id="toggle" type="button"><svg><use href="#i-play"/></svg><span>Start</span></button>
+          <button class="btn lg" id="heroMode" type="button" aria-haspopup="dialog" hidden><svg><use href="#i-disc"/></svg><span>Change mode</span></button>
+          <button class="btn lg" id="manage" type="button" aria-haspopup="dialog" hidden><svg><use href="#i-sliders"/></svg><span>Manage</span></button>
+        </div>
+        <p class="reach">
+          <button class="address" id="address" type="button" title="Copy server address"><span class="mono"></span><svg><use href="#i-copy"/></svg></button>
+          <span id="networkType"></span>
+          <span id="listing" role="status" hidden></span>
+        </p>
+      </section>
+      <!-- /shared:hero -->
 
-    <div class="frame raised">
-      <main class="main">
-        <section class="panel" id="server" role="tabpanel" aria-labelledby="tab-server">
-          <div class="stats">
-            <label class="stat"><em>Map</em><select class="field mono" id="map" aria-label="Change map"></select></label>
-            <div class="stat"><em>Players</em><strong><span id="players">0</span> <span class="muted">/ <span id="slots">0</span></span></strong></div>
-            <div class="stat"><em>Uptime</em><strong id="uptime">00:00:00</strong></div>
-            <div class="stat"><em>Next map</em><strong id="next"></strong></div>
-          </div>
-          <div class="sunken log-box">
-            <div class="hdr"><span>Console <span class="lbl">latest lines</span></span><button class="btn sm" type="button" data-open="terminal">Open console</button></div>
-            <div class="log" id="recent" aria-label="Latest console lines"></div>
-          </div>
-        </section>
-
-        <section class="panel" id="terminal" role="tabpanel" aria-labelledby="tab-terminal" hidden>
-          <div class="sunken log-box">
-            <div class="hdr">
-              <span>Console</span>
-              <span class="tools">
+      <section class="live glass" aria-labelledby="sectionTitle">
+        <header class="head"><h2 id="sectionTitle"></h2></header>
+        <div class="slot" id="slot">
+          <!-- shared:sections -->
+          <!-- A server's sections. One shows at a time: beside the server's name, or in the Docker page's Manage window. -->
+          <div class="sections" id="sections">
+            <section class="panel" id="terminal" role="tabpanel" aria-label="Console" hidden>
+              <div class="box console">
+                <div class="log" id="logs" role="log" tabindex="0" aria-label="Server console"></div>
+                <form class="command" id="command">
+                  <input class="field mono" aria-label="Server command" autocomplete="off" spellcheck="false" maxlength="128" placeholder="Type a command, or help">
+                  <button class="btn" title="Send command">Send</button>
+                </form>
+              </div>
+              <div class="actions">
+                <span class="sp"></span>
                 <button class="btn sm" id="copyLogs" type="button" title="Copy logs"><svg><use href="#i-copy"/></svg>Copy</button>
                 <button class="btn sm" id="clear" type="button" title="Clear logs"><svg><use href="#i-trash"/></svg>Clear</button>
-              </span>
-            </div>
-            <div class="log" id="logs" role="log" tabindex="0" aria-label="Server console"></div>
-            <form class="command" id="command">
-              <span class="prompt" aria-hidden="true">›</span>
-              <input class="field" aria-label="Server command" autocomplete="off" spellcheck="false" maxlength="128" placeholder="Type a command, or help">
-              <button class="btn" title="Send command"><svg><use href="#i-arrow"/></svg>Send</button>
+              </div>
+            </section>
+
+            <section class="panel" id="roster" role="tabpanel" aria-label="Players" hidden>
+              <div class="slots" id="crowd" aria-hidden="true"></div>
+              <div class="table-box">
+                <p class="empty" id="empty"></p>
+                <table class="grid" hidden>
+                  <thead><tr><th>Player</th><th class="role">Role</th><th class="num">Score</th><th class="num">Connected</th><th class="more"><span class="sr-only">Actions</span></th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <div class="menu" id="playerMenu" popover="manual" role="menu" aria-labelledby="playerMenuTitle"></div>
+            </section>
+
+            <form class="panel" id="rotation" role="tabpanel" aria-label="Maps" hidden>
+              <div class="table-box">
+                <div class="hdr"><span>Rotation</span><span class="lbl">Order and minutes per map</span></div>
+                <ol id="pool"></ol>
+              </div>
+              <div class="actions">
+                <label class="chk"><input id="rotate" type="checkbox">Auto-rotate</label>
+                <span class="sp"></span>
+                <button class="btn" id="add" type="button">+ Add map</button>
+                <button class="btn primary" id="savePool">Save rotation</button>
+              </div>
             </form>
-          </div>
-        </section>
 
-        <section class="panel" id="roster" role="tabpanel" aria-labelledby="tab-roster" hidden>
-          <div class="sunken table-box">
-            <p class="empty" id="empty"></p>
-            <table class="grid" hidden>
-              <thead><tr><th>Player</th><th class="role">Role</th><th class="num">Score</th><th class="num">Connected</th><th class="more"><span class="sr-only">Actions</span></th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-          <div class="menu raised" id="playerMenu" popover="manual" role="menu" aria-labelledby="playerMenuTitle"></div>
-        </section>
+            <section class="panel" id="plugins" role="tabpanel" aria-label="Plugins" hidden>
+              <div class="plugin-list" id="pluginList">
+                <div class="hdr"><span>AMX Mod X <small id="amxxStatus" role="status"></small></span><span class="lbl" id="pluginCount"></span></div>
+                <div id="pluginOptions"></div>
+              </div>
+              <div class="plugin-config" id="pluginConfig" hidden>
+                <div class="config-bar"><button class="btn" id="pluginBack" type="button"><svg><use href="#i-back"/></svg>Plugins</button></div>
+              </div>
+              <div class="actions">
+                <span class="muted" id="pluginHint"></span>
+                <span class="sp"></span>
+                <button class="btn" id="inspectPlugins" type="button" hidden><svg><use href="#i-prompt"/></svg>List in console</button>
+              </div>
+            </section>
 
-        <form class="panel" id="rotation" role="tabpanel" aria-labelledby="tab-rotation" hidden>
-          <div class="sunken table-box">
-            <div class="hdr"><span>Map rotation</span><span class="lbl">Order and minutes per map</span></div>
-            <ol id="pool"></ol>
-          </div>
-          <div class="actions">
-            <label class="chk"><input id="rotate" type="checkbox">Auto-rotate</label>
-            <span class="sp"></span>
-            <button class="btn" id="add" type="button">+ Add map</button>
-            <button class="btn primary" id="savePool">Save rotation</button>
-          </div>
-        </form>
-
-        <section class="panel" id="plugins" role="tabpanel" aria-labelledby="tab-plugins" hidden>
-          <div class="sunken plugin-list" id="pluginList">
-            <div class="hdr"><span>AMX Mod X <small id="amxxStatus" role="status"></small></span><span class="lbl" id="pluginCount"></span></div>
-            <div id="pluginOptions"></div>
-          </div>
-          <div class="plugin-config" id="pluginConfig" hidden>
-            <div class="config-bar"><button class="btn" id="pluginBack" type="button"><svg><use href="#i-back"/></svg>Plugins</button></div>
-          </div>
-          <div class="actions">
-            <span class="muted" id="pluginHint"></span>
-            <span class="sp"></span>
-            <button class="btn" id="inspectPlugins" type="button" hidden><svg><use href="#i-prompt"/></svg>List in console</button>
-          </div>
-        </section>
-
-        <form class="panel" id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-          <div class="settings-layout">
-            <div class="sections" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
-              <button class="section" type="button" role="tab" id="section-general" data-section="general" aria-controls="general"><svg><use href="#i-gear"/></svg>General</button>
-              <button class="section" type="button" role="tab" id="section-rules" data-section="rules" aria-controls="rules"><svg><use href="#i-rules"/></svg>Game rules</button>
-              <button class="section" type="button" role="tab" id="section-bots" data-section="bots" aria-controls="bots"><svg><use href="#i-bot"/></svg>Bots</button>
-              <button class="section" type="button" role="tab" id="section-admins" data-section="admins" aria-controls="admins"><svg><use href="#i-shield"/></svg>Admins</button>
-            </div>
-
-            <div class="sunken settings-box" id="general" role="tabpanel" aria-labelledby="section-general">
-              <div class="hdr"><span>General</span></div>
-              <div class="fields">
-                <label class="wide">Server name<input class="field" id="serverName" required maxlength="48"></label>
-                <p class="note wide" id="live" hidden>The server is running. You can rename it here or switch maps on the Server tab. Stop it to change startup settings.</p>
-                <label>Starting map<select class="field mono" id="mapChoice"></select></label>
-                <label>Max players<input class="field" id="maxPlayers" type="number" min="2" max="32" required></label>
-                <label>Network<select class="field" id="access"><option value="local">This computer only</option><option value="lan">Local network (LAN)</option><option value="internet">Internet, listed publicly</option></select></label>
-                <label>UDP port<input class="field" id="port" type="number" min="1024" max="65535" required></label>
-                <p class="note wide warn" id="warning" hidden></p>
-                <div class="wide engine">
-                  <span><b>Xash3D FWGS</b><span class="muted" id="engineState" role="status"></span></span>
-                  <button class="btn" id="install" type="button" aria-describedby="engineState">Install engine</button>
+            <form class="panel" id="settings" hidden>
+              <div class="game-page" id="general" role="tabpanel" aria-label="General">
+                <p class="note" id="live" hidden>The server is running. You can rename it now. Stop it to change the rest.</p>
+                <div class="group rows">
+                  <label class="setting"><span class="name">Name</span><input class="field" id="serverName" required maxlength="48" autocomplete="off" spellcheck="false"></label>
+                  <div class="setting"><span class="name" id="generalMode">Mode</span><button class="btn" id="changeMode" type="button" aria-haspopup="dialog">Change</button></div>
+                  <label class="setting"><span class="name">Starting map</span><select class="field mono" id="mapChoice"></select></label>
+                  <label class="setting"><span class="name">Most players</span><input class="field short" id="maxPlayers" type="number" min="2" max="32" required></label>
+                  <label class="setting" id="accessRow"><span class="name">Who can join<small id="warning" hidden></small></span><select class="field" id="access"><option value="local">This computer only</option><option value="lan">Local network (LAN)</option><option value="internet">Internet, listed publicly</option></select></label>
+                  <label class="setting"><span class="name">UDP port</span><input class="field short" id="port" type="number" min="1024" max="65535" required></label>
                 </div>
-                <div class="wide engine">
-                  <span><b>Frag16 map pack</b><span class="muted" id="mapPackState" role="status"></span></span>
-                  <button class="btn" id="refreshMaps" type="button" aria-describedby="mapPackState" title="Download the full pack again. Running servers switch on restart.">Re-fetch maps</button>
-                </div>
-                <div class="wide">
-                  <span>Game data</span>
-                  <div class="location">
-                    <input class="field mono" id="folder" readonly aria-label="Game folder" placeholder="No folder selected">
-                    <button class="btn" id="browse" type="button"><svg><use href="#i-folder"/></svg>Browse</button>
-                    <button class="btn" id="downloadGame" type="button" hidden><svg><use href="#i-tray"/></svg><span>Download from Steam</span></button>
-                  </div>
-                  <p class="muted hint" id="folderHint">Choose the folder that holds both <code>cstrike</code> and <code>valve</code>.</p>
+                <div class="group rows" id="serverActions" hidden>
+                  <div class="setting"><span class="name">Duplicate<small>A new server with these settings, on the next free port.</small></span><button class="btn" id="duplicate" type="button">Duplicate</button></div>
+                  <div class="setting"><span class="name">Delete<small id="deleteNote">Its settings, maps and admins go with it.</small></span><button class="btn danger" id="deleteServer" type="button">Delete</button></div>
                 </div>
               </div>
-            </div>
 
-            <div class="game-page" id="rules" role="tabpanel" aria-labelledby="section-rules" hidden>
-              <section class="group raised" aria-labelledby="rules-title">
-                <div class="hdr"><span id="rules-title">Rules</span></div>
-                <div class="rows" id="ruleRows"></div>
-              </section>
-              <section class="group raised" aria-labelledby="rounds-title">
-                <div class="hdr"><span id="rounds-title">Rounds</span></div>
-                <div class="rows" id="roundRows"></div>
-              </section>
-            </div>
+              <div class="game-page" id="rules" role="tabpanel" aria-label="Rules" hidden>
+                <section class="group" aria-labelledby="rules-title">
+                  <div class="hdr"><span id="rules-title">Rules</span></div>
+                  <div class="rows" id="ruleRows"></div>
+                </section>
+                <section class="group" aria-labelledby="rounds-title">
+                  <div class="hdr"><span id="rounds-title">Rounds</span></div>
+                  <div class="rows" id="roundRows"></div>
+                </section>
+              </div>
 
-            <div class="game-page" id="bots" role="tabpanel" aria-labelledby="section-bots" hidden>
-              <section class="group raised" id="botGroup" aria-labelledby="bots-title">
-                <div class="hdr"><span id="bots-title"><svg><use href="#i-bot"/></svg>Bots</span><span class="lbl">YaPB</span></div>
-                <div class="blocked" id="botsBlocked" hidden>
-                  <p id="botsBlockedText"></p>
-                  <button class="btn" id="installBots" type="button" hidden>Download YaPB</button>
-                </div>
-                <div class="rows" id="botRows"></div>
-                <div class="crowd">
-                  <div class="slots" id="botSlots" aria-hidden="true"></div>
-                  <div class="key" aria-hidden="true"><span><i class="person"></i>People</span><span><i class="bot"></i>Bots</span><span><i></i>Free</span></div>
-                  <p class="say" id="botSentence" role="status"></p>
-                </div>
-              </section>
-            </div>
+              <div class="game-page" id="bots" role="tabpanel" aria-label="Bots" hidden>
+                <section class="group" id="botGroup" aria-labelledby="bots-title">
+                  <div class="hdr"><span id="bots-title"><svg><use href="#i-bot"/></svg>Bots</span><span class="lbl">YaPB</span></div>
+                  <div class="blocked" id="botsBlocked" hidden>
+                    <p id="botsBlockedText"></p>
+                    <button class="btn" id="installBots" type="button" hidden>Download YaPB</button>
+                  </div>
+                  <div class="rows" id="botRows"></div>
+                  <div class="crowd">
+                    <div class="slots" id="botSlots" aria-hidden="true"></div>
+                    <div class="key" aria-hidden="true"><span><i class="person"></i>People</span><span><i class="bot"></i>Bots</span><span><i></i>Free</span></div>
+                    <p class="say" id="botSentence" role="status"></p>
+                  </div>
+                </section>
+              </div>
 
-            <div class="game-page" id="admins" role="tabpanel" aria-labelledby="section-admins" hidden>
-              <div class="blocked" id="adminsBlocked" hidden><p>Admins need AMX Mod X, which this build of Frag16 Server doesn't have.</p></div>
-              <section class="group raised" aria-labelledby="admins-title">
-                <div class="hdr"><span id="admins-title"><svg><use href="#i-shield"/></svg>Admins</span><span class="lbl" id="adminCount"></span></div>
-                <ul class="entries" id="adminList" aria-labelledby="admins-title"></ul>
-                <div class="admin-add">
-                  <label class="inline">Role<select class="field" id="inviteRole" form="adminForm" aria-describedby="inviteHint"></select></label>
-                  <button class="btn primary" id="invite" type="button">Create invite code</button>
-                  <button class="btn" id="showPassword" type="button" aria-expanded="false" aria-controls="passwordForm">Add name and password</button>
-                </div>
-                <p class="muted hint" id="inviteHint">An invite code lets one player join the admins with that role. It works once, within 10 minutes.</p>
-                <div class="say code-box" id="codeBox" role="status" hidden>
-                  <span class="code mono" id="inviteCode"></span>
-                  <button class="btn sm" id="copyCode" type="button"><svg><use href="#i-copy"/></svg>Copy</button>
-                  <span class="how">The player types <b id="inviteSay"></b> in the game's chat within 10 minutes. No one else sees it. Frag16 Server shows the code only now.</span>
-                </div>
-                <div class="password-form" id="passwordForm" hidden>
-                  <label>Player name<input class="field" id="adminName" form="adminForm" maxlength="31" required autocomplete="off" spellcheck="false"></label>
-                  <label>Password<input class="field mono" id="adminPassword" form="adminForm" minlength="4" maxlength="32" required autocomplete="off" spellcheck="false"></label>
-                  <label>Role<select class="field" id="passwordRole" form="adminForm"></select></label>
-                  <button class="btn primary" form="adminForm">Add</button>
-                  <p class="say wide">For players on the desktop game. They type <code>setinfo _pw "<span id="passwordSay">password</span>"</code> in the game's console before they join. The name is then kept for them: anyone else who uses it is renamed.</p>
-                </div>
-              </section>
-              <section class="group raised" id="localAdminGroup" aria-labelledby="local-title">
-                <div class="hdr"><span id="local-title">This computer</span></div>
-                <div class="local-admin">
-                  <span id="localAdminLabel">Players on this computer are admins</span>
-                  <span id="localAdminSwitch"></span>
-                </div>
-                <p class="muted hint" id="localAdminHint">Turn this off if players reach your server through a tunnel or proxy on this computer, such as playit.gg: they would all be admins.</p>
-              </section>
-              <section class="group raised" aria-labelledby="bans-title">
-                <div class="hdr"><span id="bans-title">Bans</span><span class="lbl" id="banCount"></span></div>
-                <ul class="entries" id="banList" aria-labelledby="bans-title"></ul>
-              </section>
-            </div>
+              <div class="game-page" id="admins" role="tabpanel" aria-label="Admins" hidden>
+                <div class="blocked" id="adminsBlocked" hidden><p>Admins need AMX Mod X, which this build of Frag16 Server doesn't have.</p></div>
+                <section class="group" aria-labelledby="admins-title">
+                  <div class="hdr"><span id="admins-title"><svg><use href="#i-shield"/></svg>Admins</span><span class="lbl" id="adminCount"></span></div>
+                  <ul class="entries" id="adminList" aria-labelledby="admins-title"></ul>
+                  <div class="admin-add">
+                    <label class="inline">Role<select class="field" id="inviteRole" form="adminForm" aria-describedby="inviteHint"></select></label>
+                    <button class="btn primary" id="invite" type="button">Create invite code</button>
+                    <button class="btn" id="showPassword" type="button" aria-expanded="false" aria-controls="passwordForm">Add name and password</button>
+                  </div>
+                  <p class="muted hint" id="inviteHint">An invite code lets one player join the admins with that role. It works once, within 10 minutes.</p>
+                  <div class="say code-box" id="codeBox" role="status" hidden>
+                    <span class="code mono" id="inviteCode"></span>
+                    <button class="btn sm" id="copyCode" type="button"><svg><use href="#i-copy"/></svg>Copy</button>
+                    <span class="how">The player types <b id="inviteSay"></b> in the game's chat within 10 minutes. No one else sees it. Frag16 Server shows the code only now.</span>
+                  </div>
+                  <div class="password-form" id="passwordForm" hidden>
+                    <label>Player name<input class="field" id="adminName" form="adminForm" maxlength="31" required autocomplete="off" spellcheck="false"></label>
+                    <label>Password<input class="field mono" id="adminPassword" form="adminForm" minlength="4" maxlength="32" required autocomplete="off" spellcheck="false"></label>
+                    <label>Role<select class="field" id="passwordRole" form="adminForm"></select></label>
+                    <button class="btn primary" form="adminForm">Add</button>
+                    <p class="say wide">For players on the desktop game. They type <code>setinfo _pw "<span id="passwordSay">password</span>"</code> in the game's console before they join. The name is then kept for them: anyone else who uses it is renamed.</p>
+                  </div>
+                </section>
+                <section class="group" id="localAdminGroup" aria-labelledby="local-title">
+                  <div class="hdr"><span id="local-title">This computer</span></div>
+                  <div class="local-admin">
+                    <span id="localAdminLabel">Players on this computer are admins</span>
+                    <span id="localAdminSwitch"></span>
+                  </div>
+                  <p class="muted hint" id="localAdminHint">Turn this off if players reach your server through a tunnel or proxy on this computer, such as playit.gg: they would all be admins.</p>
+                </section>
+                <section class="group" aria-labelledby="bans-title">
+                  <div class="hdr"><span id="bans-title">Bans</span><span class="lbl" id="banCount"></span></div>
+                  <ul class="entries" id="banList" aria-labelledby="bans-title"></ul>
+                </section>
+              </div>
+
+              <p class="note err" id="error" role="alert" hidden></p>
+              <div class="actions">
+                <span class="muted" id="savingNote"></span>
+                <span class="sp"></span>
+                <button class="btn" id="revert" type="button">Revert</button>
+                <button class="btn primary" id="save">Save</button>
+              </div>
+            </form>
+            <!-- The Admins section's fields belong to this form, so Enter in them adds an admin rather than saving settings. -->
+            <form id="adminForm" hidden></form>
           </div>
-          <p class="note err" id="error" role="alert" hidden></p>
-          <div class="actions">
-            <span class="muted" id="savingNote"></span>
-            <span class="sp"></span>
-            <button class="btn" id="revert" type="button">Revert</button>
-            <button class="btn primary" id="save">Save settings</button>
-          </div>
-        </form>
-        <!-- Settings › Admins's fields belong to this form, so Enter in them adds an admin rather than saving settings. -->
-        <form id="adminForm" hidden></form>
-      </main>
+          <!-- /shared:sections -->
+        </div>
+      </section>
+    </main>
 
-      <aside class="dock" aria-label="Server controls">
-        <section class="card sunken">
-          <span class="lamp" id="status" role="status" data-status="Offline">Offline</span>
-          <h1 id="name"></h1>
-          <button class="btn address" id="address" type="button" title="Copy server address"><span class="mono"></span><svg><use href="#i-copy"/></svg></button>
-          <button class="btn lg primary" id="toggle" type="button"><svg><use href="#i-play"/></svg><span>Start server</span></button>
-        </section>
-        <div class="hdr"><span>Players</span><span class="lbl" id="capacityText"></span></div>
-        <div class="pad"><span class="bar" id="capacity"><i></i></span></div>
-        <div class="hdr"><span>Network</span></div>
-        <div class="pad network"><svg><use href="#i-net"/></svg><span id="networkType"></span></div>
-        <p class="pad listing" id="listing" role="status" hidden></p>
-      </aside>
-    </div>
-
-    <footer class="statusbar">
-      <span class="sunken" id="portInfo"></span>
-      <span class="sunken" id="amxxInfo"></span>
-      <span class="sunken" id="botsInfo"></span>
-      <span class="sunken grow" id="hint"></span>
-      <button class="sunken version" id="versionCell" type="button" aria-controls="updates" aria-expanded="false"><i class="lp" aria-hidden="true"></i><svg><use href="#i-up"/></svg><span></span></button>
-    </footer>
+    <nav class="dock glass" id="dock" data-nav role="tablist" aria-label="Sections"></nav>
   </div>
 
-  <div class="setup" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupTitle" hidden>
-    <section class="plate raised">
-      <div class="mark"><img src="mark.svg" width="28" height="28" alt=""><h2 id="setupTitle">Before the first start</h2></div>
-      <ol class="steps">
-        <li class="step" id="setupEngine"><span class="n" aria-hidden="true">1</span><div><b>Engine and plugins</b><span class="muted hint" id="setupEngineNote"></span></div></li>
-        <li class="step" id="setupGame"><span class="n" aria-hidden="true">2</span><div>
-          <b>Game data</b>
-          <span class="muted hint">Half-Life's and Counter-Strike's own files, about 600 MB from Valve. They go to the data volume, never into the image.</span>
-          <span class="bar" id="setupBar" hidden><i></i></span>
-          <span class="muted hint" id="setupNote" role="status"></span>
-          <button class="btn primary" id="setupDownload" type="button"><svg><use href="#i-tray"/></svg>Download from Steam</button>
-        </div></li>
-      </ol>
-      <div class="actions">
-        <button class="btn" id="setupSkip" type="button">Skip for now</button>
-        <button class="btn lg primary" id="setupOpen" type="button" disabled>Open Frag16 Server</button>
+  <dialog class="win side-window" id="appWindow" aria-label="App settings">
+    <aside class="side">
+      <div class="who"><img src="mark.svg" width="38" height="38" alt=""><div><b>Frag16 Server</b><small id="versionLine"></small></div></div>
+      <div class="pages" role="tablist" aria-label="App settings" aria-orientation="vertical">
+        <button type="button" role="tab" data-page="appearance"><svg><use href="#i-sun"/></svg>Appearance</button>
+        <button type="button" role="tab" data-page="files"><svg><use href="#i-disc"/></svg>Game files</button>
+        <button type="button" role="tab" data-page="updates"><svg><use href="#i-bell"/></svg>Updates</button>
       </div>
-    </section>
-  </div>
-
-  <!-- shared:updates -->
-  <!-- The version check and What's new: a drawer over the dock, a bottom sheet on a phone (panels/updates.ts). -->
-  <div class="updates-veil" id="updatesVeil" hidden></div>
-  <section class="updates" id="updates" role="dialog" aria-labelledby="updatesTitle" tabindex="-1" hidden>
-    <span class="grab" aria-hidden="true"></span>
-    <div class="hdr">
-      <span id="updatesTitle"><svg><use href="#i-bell"/></svg>Updates</span>
-      <button class="btn sm close" id="updatesClose" type="button" aria-label="Close updates" title="Close"><svg><use href="#i-x"/></svg></button>
+    </aside>
+    <div class="pane">
+      <header class="head"><h2></h2><button class="round" type="button" data-close aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></header>
+      <!-- shared:appearance -->
+      <section class="scroll" data-page="appearance" role="tabpanel" aria-label="Appearance">
+        <div class="group rows">
+          <div class="setting"><span class="name">Theme<small>Dynamic shows the game mode's picture behind the page.</small></span><span id="themeChoice"></span></div>
+          <div class="setting"><span class="name">Transparency<small>How see-through the panels and windows are.</small></span><span id="glassChoice"></span></div>
+        </div>
+      </section>
+      <!-- /shared:appearance -->
+      <section class="scroll" data-page="files" role="tabpanel" aria-label="Game files">
+        <div class="group rows">
+          <div class="setting"><span class="name">Xash3D FWGS<small id="engineState" role="status"></small></span><button class="btn" id="install" type="button" aria-describedby="engineState">Install engine</button></div>
+          <div class="setting"><span class="name">Counter-Strike 1.6<small id="folder"></small></span><span class="pair"><button class="btn" id="downloadGame" type="button" hidden>Download from Steam</button><button class="btn" id="browse" type="button">Browse</button></span></div>
+          <div class="setting"><span class="name">Frag16 map pack<small id="mapPackState" role="status"></small></span><button class="btn" id="refreshMaps" type="button" aria-describedby="mapPackState" title="Download the full pack again. A running server switches on restart.">Re-fetch maps</button></div>
+        </div>
+      </section>
+      <!-- shared:updates -->
+      <!-- The version check and What's new (panels/updates.ts). -->
+      <section class="scroll updates" data-page="updates" id="updates" role="tabpanel" aria-label="Updates" tabindex="-1">
+        <div class="vc" id="updateCard" role="status"></div>
+        <div class="sep"><span>What's new</span><small id="newCount"></small></div>
+        <div class="releases" id="releaseList"></div>
+        <a class="lnk" id="allReleases" target="_blank" rel="noreferrer">All releases on GitHub<svg><use href="#i-ext"/></svg></a>
+      </section>
+      <!-- /shared:updates -->
     </div>
-    <div class="body">
-      <div class="vc" id="updateCard" role="status"></div>
-      <div class="sep"><span>What's new</span><small id="newCount"></small></div>
-      <div class="releases" id="releaseList"></div>
-      <a class="lnk" id="allReleases" target="_blank" rel="noreferrer">All releases on GitHub<svg><use href="#i-ext"/></svg></a>
-    </div>
-  </section>
-  <!-- /shared:updates -->
+  </dialog>
 
-  <div class="toast raised" id="toast" role="status" hidden></div>
+  <!-- shared:dialogs -->
+  <!-- Another game mode for the server the page shows (change-mode.ts). -->
+  <dialog class="win form-window" id="modeDialog" aria-labelledby="modeDialogTitle">
+    <form method="dialog" id="modeForm">
+      <header class="head"><h2 id="modeDialogTitle">Change mode</h2><button class="round" type="button" data-close aria-label="Close" title="Close"><svg><use href="#i-x"/></svg></button></header>
+      <div class="scroll"><div class="modes" id="modeTiles"></div><p class="note err" id="modeError" role="alert" hidden></p></div>
+      <footer class="foot"><span class="muted" id="modeNote"></span><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" id="modeSubmit">Switch</button></footer>
+    </form>
+  </dialog>
+
+  <!-- The first run: what the server needs before it can start (panels/setup.ts). -->
+  <dialog class="win setup" id="setup" aria-labelledby="setupTitle">
+    <img src="mark.svg" width="44" height="44" alt="">
+    <h2 id="setupTitle">Before the first start</h2>
+    <p class="muted">Two things to set up, once.</p>
+    <ol class="group rows">
+      <li class="setting" id="setupEngine"><span class="name">Engine and plugins<small id="setupEngineNote"></small></span><span class="pill done"><svg><use href="#i-check"/></svg>Ready</span><button class="btn primary" id="setupInstall" type="button">Install</button></li>
+      <li class="setting" id="setupGame"><span class="name">Counter-Strike 1.6 files<small id="setupNote" role="status"></small><span class="bar" id="setupBar" hidden><i></i></span></span><span class="pill done"><svg><use href="#i-check"/></svg>Ready</span><span class="pair"><button class="btn primary" id="setupDownload" type="button">Download from Steam</button><button class="btn" id="setupBrowse" type="button">Browse</button></span></li>
+    </ol>
+    <div class="actions"><button class="btn" id="setupSkip" type="button">Skip for now</button><span class="sp"></span><button class="btn primary" id="setupOpen" type="button" disabled>Open Frag16 Server</button></div>
+  </dialog>
+
+  <div class="toast" id="toast" popover="manual" role="status"></div>
+  <!-- /shared:dialogs -->
 </body>
 </html>

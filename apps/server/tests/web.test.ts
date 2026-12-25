@@ -6,7 +6,8 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { createAdminLock, type AdminLock } from '../src/web/admin-lock.ts'
-import { listPage, webPage } from '../scripts/build.ts'
+import { build } from 'esbuild'
+import { dockerPage } from '../scripts/build.ts'
 import { writeWebApp } from '../scripts/web-app.ts'
 import {
   createWebServer,
@@ -16,7 +17,6 @@ import {
   type ServerBackend,
   staticFile
 } from '../src/web/http.ts'
-import { GAME_MODES } from '../src/shared/modes.ts'
 import { LEGACY_STAMP, seedEngine, STAMP } from '../src/web/seed.ts'
 
 const temp = (name: string) => fs.mkdtempSync(path.join(os.tmpdir(), `frag16-${name}-`))
@@ -89,7 +89,7 @@ test('the web server serves the page with headers that keep other sites from fra
   }
 })
 
-test('both Docker pages install the same control panel under the proxy path', async t => {
+test('the Docker page installs the same control panel under the proxy path', async t => {
   const { base, ui, close } = await serve()
   t.after(() => {
     close()
@@ -100,8 +100,8 @@ test('both Docker pages install the same control panel under the proxy path', as
   const index = read('index.html')
   assert.doesNotMatch(index, /rel="manifest"/, 'the Electron window stays unchanged')
   for (const [page, route] of [
-    [listPage(read('list.html'), index), ''],
-    [webPage(index), 'servers/1/']
+    [dockerPage(read('docker.html'), index, './'), ''],
+    [dockerPage(read('docker.html'), index, '../../'), 'servers/1/']
   ] as const) {
     for (const root of [base + '/', base + '/control/']) {
       const link = (rel: string) => {
@@ -336,57 +336,59 @@ test('many pages listening to one server share its listeners, and leave none beh
   }
 })
 
-test('the web page may connect to the server it came from, and has a tab icon', () => {
-  const html =
-    "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; connect-src 'none'; object-src 'none'\">" +
-    '<title>Frag16 Server</title>'
-  assert.match(webPage(html), /connect-src 'self'; object-src 'none'/)
-  assert.match(webPage(html), /<link rel="icon" href="mark.svg" type="image\/svg\+xml">\n  <title>/)
-  assert.throws(() => webPage('<title>no policy</title>'), /connect-src 'none'/)
-})
-
-// Without it a phone's browser lays the page out 980px wide and shrinks it, so the phone layout never showed.
-test('the web page lays out for the width of the phone it is opened on', () => {
-  const html = '<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'"><title>Frag16 Server</title>'
-  assert.match(
-    webPage(html),
-    /^<meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta http-equiv/
-  )
-})
-
-test("the list page takes the server page's shared blocks, and fails loudly without one", () => {
+test("the Docker page takes the desktop page's shared blocks, and fails loudly without one", () => {
   const index = '<!-- shared:symbols --><svg id="s"></svg><!-- /shared:symbols --><p>only here</p>'
   assert.equal(
-    listPage('<body><!-- shared:symbols --><main></main></body>', index),
-    '<body><svg id="s"></svg><main></main></body>'
+    dockerPage('<body data-root="ROOT/"><!-- shared:symbols --><main></main></body>', index, '../../'),
+    '<body data-root="../../"><svg id="s"></svg><main></main></body>'
   )
-  assert.throws(() => listPage('<!-- shared:updates -->', index), /no shared updates block/)
+  assert.throws(() => dockerPage('<!-- shared:updates -->', index, './'), /no shared updates block/)
 })
 
-// The list's code and the drawer and toast it shares find their elements by id, and $ throws on a missing one.
-test('every element the list page looks up, and every icon it uses, is on the built page', () => {
-  const read = (file: string) => fs.readFileSync(path.join(import.meta.dirname, '..', file), 'utf8')
-  const page = listPage(read('src/renderer/list.html'), read('src/renderer/index.html'))
-  assert.doesNotMatch(page, /<!-- shared:/)
-  const ids = new Set([...page.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id))
-  const code = ['list/main.ts', 'list/table.ts', 'list/dialog.ts', 'list/dock.ts', 'panels/updates.ts', 'notify.ts']
-    .map(file => read(`src/renderer/${file}`))
-    .join('\n')
-  const wanted = [
-    ...[...code.matchAll(/\$(?:<[^>]+>)?\('#([A-Za-z]+)'/g)].map(([, id]) => id),
-    ...[...code.matchAll(/field(?:<[^>]+>)?\('([A-Za-z]+)'\)/g)].map(([, id]) => id),
-    ...[...code.matchAll(/for \(const id of \[([^\]]+)\]\)/g)].flatMap(([, list]) =>
-      [...list!.matchAll(/'#([A-Za-z]+)'/g)].map(([, id]) => id)
-    ),
-    ...[...code.matchAll(/icon\('([a-z0-9-]+)'\)/g)].map(([, id]) => id),
-    ...[...page.matchAll(/href="#([a-z0-9-]+)"/g)].map(([, id]) => id),
-    // Every mode has its icon and a tile to pick it.
-    ...GAME_MODES.map(mode => `mode-${mode}`)
-  ]
-  assert.ok(wanted.length > 40, 'the lookups were found')
-  for (const id of new Set(wanted)) assert.ok(ids.has(id!), `#${id} is on the list page`)
-  for (const mode of GAME_MODES) assert.match(page, new RegExp(`<input type="radio" name="mode" value="${mode}">`))
-})
+// $ throws on a missing element, so a page without one its code looks up stops there. The code is what the page's
+// script is bundled from, whichever files those are.
+for (const target of ['docker', 'desktop'] as const)
+  test(`every element the ${target} page looks up, and every icon it uses, is on the page`, async () => {
+    const root = path.join(import.meta.dirname, '..')
+    const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8')
+    const index = read('src/renderer/index.html')
+    const page = target === 'docker' ? dockerPage(read('src/renderer/docker.html'), index, './') : index
+    if (target === 'docker') {
+      assert.doesNotMatch(page, /<!-- shared:|ROOT\//)
+      assert.match(page, /connect-src 'self'/, 'it may call the server it came from')
+      // Without it a phone's browser lays the page out 980px wide and shrinks it, so the phone layout never showed.
+      assert.match(page, /name="viewport" content="width=device-width/)
+      assert.match(page, /<link rel="icon"/)
+    }
+    const ids = [...page.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id!)
+    assert.deepEqual(
+      ids.filter((id, at) => ids.indexOf(id) !== at),
+      [],
+      'no id twice'
+    )
+    const { metafile } = await build({
+      absWorkingDir: root,
+      entryPoints: [target === 'docker' ? 'src/renderer/docker/main.ts' : 'src/renderer/main.ts'],
+      bundle: true,
+      write: false,
+      metafile: true,
+      logLevel: 'silent'
+    })
+    const code = Object.keys(metafile.inputs)
+      .filter(file => file.startsWith('src/renderer/'))
+      .map(read)
+      .join('\n')
+    const wanted = [
+      ...[...code.matchAll(/(?:\$(?:<[^>]+>)?|\bon|pagedWindow)\(\s*'#([A-Za-z]+)['\s]/g)].map(([, id]) => id!),
+      ...[...code.matchAll(/'(i-[a-z]+)'/g)].map(([, id]) => id!),
+      ...[...page.matchAll(/href="#([a-z0-9-]+)"/g)].map(([, id]) => id!)
+    ]
+    assert.ok(wanted.length > 100, 'the lookups were found')
+    assert.deepEqual(
+      [...new Set(wanted)].filter(id => !ids.includes(id)),
+      []
+    )
+  })
 
 test("the image's engine is copied into the volume once, and again when the image's engine changes", () => {
   const seed = temp('seed')
@@ -430,6 +432,8 @@ test('the lock covers both pages, calls and live streams, including connections 
   let calls = 0
   const hit = () => ++calls
   const { base, ui, close } = await serve({ snapshot: hit }, { servers: hit }, createAdminLock(dir))
+  fs.mkdirSync(path.join(ui, 'art'))
+  for (const file of ['look.js', 'art/home.webp']) fs.writeFileSync(path.join(ui, file), 'x')
   t.after(() => {
     close()
     for (const folder of [dir, ui]) fs.rmSync(folder, { recursive: true, force: true })
@@ -474,6 +478,8 @@ test('the lock covers both pages, calls and live streams, including connections 
   }
   assert.equal(calls, 2)
   assert.equal((await fetch(base + '/app.js')).status, 404)
+  // What the sign-in page itself shows and runs.
+  for (const file of ['/look.js', '/art/home.webp']) assert.equal((await fetch(base + file)).status, 200, file)
   assert.equal((await fetch(base + '/app.js', { headers })).status, 200)
   const stream = await fetch(base + '/servers/1/api/events', { headers })
   const logout = await auth({ action: 'logout' }, headers)

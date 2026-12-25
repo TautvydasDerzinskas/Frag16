@@ -318,8 +318,8 @@ export function createController(host: Host) {
     }
     settings = { ...settings, ...host.fixed }
     server.log('Frag16 Server initialized.')
-    server.log(installed(root) ? 'Xash3D engine installed.' : 'Install the Xash3D engine in Settings.')
-    if (outdated(root)) server.log('An engine update is ready in Settings, under General.')
+    server.log(installed(root) ? 'Xash3D engine installed.' : 'Install the Xash3D engine under Game files.')
+    if (outdated(root)) server.log('An engine update is ready under Game files.')
     try {
       checkData(settings.folder, settings.map, pack())
       server.log('Counter-Strike 1.6 game files found.', 'success')
