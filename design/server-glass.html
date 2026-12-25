@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass server control page</title>
+<meta name="claude:search" content="Working mockups of the Frag16 self-hosted server in frosted glass over full-screen game art. The chosen layouts for the desktop app and for the Docker page on desktop and phone, plus an idea for a mini window and the layouts that were set aside. Each can be clicked through, with Counter-Strike 1.6 and Quake 3.">
+<!-- The mockups themselves are design/server-glass/app.html: #stage (chosen for Docker), #desk-dock (chosen for the
+     desktop app), #desk-mini (an idea), #home and #desk-side (set aside). -->
+<style>
+:root{color-scheme:dark;--bg:#0c0d10;--ink:#fafafa;--soft:#c9c9d1;--line:rgb(255 255 255 / 14%);--fill:rgb(255 255 255 / 8%)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+section,header{padding:clamp(24px,3.4vw,52px) max(4vw,16px)}
+.w{max-width:1320px;margin:0 auto}
+h1,h2,h3,p,ul,dl,dd,figure{margin:0;padding:0}
+h1{font-size:clamp(32px,4.4vw,52px);line-height:1.05;letter-spacing:-.025em;font-weight:600}
+h2{font-size:clamp(24px,2.8vw,34px);line-height:1.1;letter-spacing:-.02em;font-weight:600}
+h3{font-size:17px;font-weight:600}
+p{color:var(--soft);max-width:68ch}h1+p,h2+p{margin-top:10px}
+header{padding-bottom:0}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 14px}
+button{font:500 14px/1 inherit;font-family:inherit;color:var(--ink);background:var(--fill);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:rgb(255 255 255 / 16%)}button[aria-pressed=true]{background:var(--ink);color:#141416;border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}.full{margin-left:auto}
+.screen{position:relative;overflow:hidden;background:#000;border-radius:clamp(10px,1.4vw,20px);box-shadow:0 0 0 1px var(--line),0 40px 90px -30px #000}
+.desk{aspect-ratio:1440/900}.phone{width:min(390px,100%);aspect-ratio:390/844;border-radius:38px}
+iframe{border:0;display:block;position:absolute;inset:0 auto auto 0}
+.desk iframe{width:1440px;height:900px}.phone iframe{width:390px;height:844px}
+iframe:fullscreen{width:100%;height:100%;zoom:1!important}
+.phones{display:flex;flex-wrap:wrap;gap:32px 64px;justify-content:center;margin-top:28px}
+.phones h3{margin-bottom:12px;text-align:center}
+.arts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:24px}
+.arts img{width:100%;height:clamp(110px,15vw,210px);object-fit:cover;border-radius:14px;display:block}
+figcaption{margin-top:8px;font-weight:600;font-size:15px}figcaption span{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px}
+.two>div{border:1px solid var(--line);background:var(--fill);border-radius:20px;padding:22px 24px}
+.two ul{margin-top:10px;padding-left:18px;color:var(--soft)}.two li+li{margin-top:6px}
+.small{font-size:14px;margin-top:22px}
+.app{width:min(1060px,100%);aspect-ratio:1060/800;margin:0 auto;border-radius:12px}.app iframe{width:1060px;height:800px}
+.bar{max-width:1060px;margin-inline:auto}.tiny{width:min(400px,100%);aspect-ratio:400/560;border-radius:12px;flex:none}.tiny iframe{width:400px;height:560px}
+.pair{display:flex;flex-wrap:wrap;gap:28px 56px;align-items:center;justify-content:center}.pair>div:last-child{flex:1 1 320px;max-width:520px}
+.tag{display:inline-block;font-size:14px;font-weight:500;letter-spacing:0;padding:4px 11px;border-radius:99px;background:var(--ink);color:#141416;vertical-align:middle;margin-left:8px}
+summary{cursor:pointer;font-size:20px;font-weight:600;min-height:44px;display:list-item}
+@media(max-width:800px){.arts{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}.full{margin-left:0}}
+</style>
+</head>
+<body>
+<header><div class="w"><h1>One glass style for both servers</h1><p>Both layouts are settled: the desktop app uses the Dock, and the Docker page uses Stage. Click around, they work.</p></div></header>
+<section><div class="w"><h2>Desktop app: Dock <span class="tag">Chosen</span></h2><p>The same stage as Docker, with the dock holding the server’s sections. Pick one and the panel on the right changes, while the art, the name and the main buttons stay put.</p>
+<div class="pills bar" data-for="d1" data-set="desk"></div><div class="screen app"><iframe id="d1" src="server-glass/app.html#desk-dock" title="Desktop option 1, working mockup"></iframe></div></div></section>
+<section><div class="w"><h2>Docker: Stage <span class="tag">Chosen</span></h2><p>Servers sit in the dock, grouped by game. The left and right arrow keys switch between them.</p>
+<div class="pills" data-for="b"></div><div class="screen desk"><iframe id="b" src="server-glass/app.html#stage" title="Docker page, working mockup" loading="lazy"></iframe></div>
+<div class="phones"><div><h3>On a phone</h3><div class="screen phone" style="width:390px;max-width:100%"><iframe src="server-glass/app.html#stage" title="Docker page on a phone" loading="lazy"></iframe></div></div></div></div></section>
+<section><div class="w pair"><div class="screen tiny" style="width:400px;max-width:100%"><iframe src="server-glass/app.html#desk-mini" title="Mini window, working mockup"></iframe></div><div><h2>An idea for later: a mini window</h2><p>For when the server just runs beside your game. It is the desktop app’s own window made small: the picture, who is playing, Play and Stop. It would be a new feature. The full window shrinks to it, and hiding to the menu bar still works as it does today.</p></div></div></section>
+<section><div class="w"><h2>Every game mode brings its own picture</h2><p>Four are final. Classic and Quake 3 are placeholders, to be painted from the briefs in server-glass/art/README.md.</p>
+<div class="arts" id="arts"></div></div></section>
+<section><div class="w"><details><summary>Set aside: Sidebar</summary><p>The other desktop layout, with the sections always listed on the left.</p><div class="screen app" style="margin-top:16px"><iframe src="server-glass/app.html#desk-side" title="The Sidebar layout, not chosen" loading="lazy"></iframe></div></details>
+<details><summary>Set aside: Home</summary><p>The other Docker layout, with a card for each server.</p><div class="screen desk" style="margin-top:16px"><iframe src="server-glass/app.html#home" title="The Home layout, not chosen" loading="lazy"></iframe></div></details>
+<p class="small">Servers, players and settings are samples, and Quake 3 is shown as if it were already added. The windows show macOS buttons. The mountain photo is by Samuel Ferrara on Unsplash. Style after Holm by man15h, MIT licence.</p></div></section>
+<script>
+{
+const desk=[['main','Main'],['sec-console','Console'],['sec-rules','Rules'],['sec-plugins','Plugins'],['change','Change game'],['stopped','Stopped'],['setup','First start'],['container','App settings']];
+const views=[['main','Main page'],['server','A server'],['quake','Quake 3 rules'],['add','Add a server'],['container','Container settings'],['lock','Unlock']];
+for(const p of document.querySelectorAll('.pills')){const f=document.getElementById(p.dataset.for);
+  p.innerHTML=(p.dataset.set?desk:views).map(([v,t],i)=>`<button data-v="${v}" aria-pressed="${!i}">${t}</button>`).join('')+'<button class="full">Full screen</button>';
+  p.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.className)return void f.requestFullscreen?.().catch(()=>b.remove());
+    for(const x of p.querySelectorAll('[data-v]'))x.ariaPressed=String(x===b);f.contentWindow.postMessage({go:b.dataset.v},'*')})}
+document.getElementById('arts').innerHTML=[['war3','War3FT','Frag16 art'],['zombie','Zombie Plague','Frag16 art'],['gungame','GunGame','Frag16 art'],['csdm','CSDM','Frag16 art'],['classic','Classic','Placeholder'],['quake3','Quake 3','Placeholder']].map(([a,n,s])=>`<figure><img src="server-glass/art/${a}.webp" alt=""><figcaption>${n}<span>${s}</span></figcaption></figure>`).join('');
+const fit=new ResizeObserver(es=>{for(const e of es){const f=e.target.firstElementChild;f.style.zoom=e.contentRect.width/({desk:1440,app:1060,tiny:400}[e.target.classList[1]]||390)}});
+for(const s of document.querySelectorAll('.screen'))fit.observe(s);
+}
+</script>
+</body>
+</html>
