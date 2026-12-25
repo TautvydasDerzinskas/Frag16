@@ -22,8 +22,8 @@ import * as admins from './admins.ts'
 import * as amxx from './amxx.ts'
 import { defaults, lanAddress, saveSettings, validate } from './config.ts'
 import { NO_STEAM, type SharedGameData } from './game-data.ts'
-import { hasGameData } from './game-folder.ts'
-import { checkData, checkMaps, plan, saveAndRefresh } from './launch.ts'
+import { driverOf } from './games.ts'
+import { checkData, checkMaps, saveAndRefresh } from './launch.ts'
 import { hostsKeeper } from './local-host.ts'
 import { renameLegacyFiles } from './legacy.ts'
 import { createClientFiles } from './client-files.ts'
@@ -121,7 +121,7 @@ export function createController(host: Host) {
   const pictures =
     host.adverts ??
     createAdvertStore(path.join(path.dirname(file), 'adverts'), () => [pictureOf(settings.amxx.options)])
-  const server = new Server(next => plan(next, root, bundle, pack(), pictures), pack)
+  const server = new Server(next => driverOf(next.game).plan(next, root, bundle, pack(), pictures), pack)
   let installation: Promise<void> | null = null
   let abort: AbortController | undefined
   let selectedFolder: string | undefined
@@ -273,7 +273,7 @@ export function createController(host: Host) {
     logs: server.logs,
     hasTray: host.hasTray,
     gameData: {
-      found: hasGameData(settings.folder),
+      found: driverOf(settings.game).hasData(settings.folder),
       steam: host.gameData?.steam ?? !!host.steam,
       downloading: host.gameData?.downloading() ?? gameDownload
     },
@@ -436,7 +436,7 @@ export function createController(host: Host) {
     downloadGame: async () => {
       const shared = host.gameData
       if (shared) {
-        if (hasGameData(settings.folder)) return snapshot()
+        if (driverOf(settings.game).hasData(settings.folder)) return snapshot()
         if (server.run || installation || closing) throw Error('Wait for the current operation to finish.')
         try {
           await shared.download(server.log.bind(server))
@@ -449,7 +449,7 @@ export function createController(host: Host) {
       }
       const steam = host.steam
       if (!steam) throw Error(NO_STEAM)
-      if (hasGameData(settings.folder)) return snapshot()
+      if (driverOf(settings.game).hasData(settings.folder)) return snapshot()
       requireIdle()
       gameDownload = true
       try {

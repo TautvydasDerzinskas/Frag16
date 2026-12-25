@@ -1,4 +1,5 @@
 // Types shared by the main process, the preload bridge and the renderer.
+import type { GameId } from './games.ts'
 import type { GameMode } from './modes.ts'
 import type { ShownRelease } from '../../../../packages/protocol/src/releases.ts'
 
@@ -56,6 +57,8 @@ export type Bots = {
 }
 
 export type Settings = {
+  /** Which game the server runs. */
+  game: GameId
   name: string
   map: string
   slots: number
@@ -347,6 +350,7 @@ export type AdvertPictureInfo = {
 export type FleetServer = {
   id: number
   name: string
+  game: GameId
   mode: GameMode
   map: string
   port: number

@@ -25,6 +25,7 @@ import type { Fleet, FleetServer } from '../src/shared/types.ts'
 const server = (id: number, extra: Partial<FleetServer> = {}): FleetServer => ({
   id,
   name: `Server ${id}`,
+  game: 'cs16',
   mode: 'classic',
   map: 'de_dust2',
   port: 27014 + id,
