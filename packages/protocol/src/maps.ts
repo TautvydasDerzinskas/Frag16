@@ -1,5 +1,5 @@
 // The maps Frag16 knows, and their pictures: the stock maps and Frag16's map pack, with the game modes that offer each
-// one, and each map's picture file at each size. Frag16 Server's map lists (apps/server/src/shared/maps.ts) are made
+// one, and each map's picture file at each size. Frag16 Server's map lists (apps/server/src/games/cs16/maps.ts) are made
 // from these lists, and frag16.com's server list (apps/site) and the game's loading screen (apps/web, on the play page
 // Frag16 Server serves) read the picture manifest; each app serves the pictures from a folder of its own and passes
 // that folder as `base`. The pictures are our own renders of the maps (tools/map-pictures), in apps/site/public/maps.

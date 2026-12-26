@@ -23,7 +23,7 @@ import {
   view,
   withRoles,
   writeEntries
-} from '../src/main/admins.ts'
+} from '../src/games/cs16/admins.ts'
 import { defaults } from '../src/main/config.ts'
 import { changeOf } from '../src/games/cs16/control.ts'
 import { createController } from '../src/main/controller.ts'

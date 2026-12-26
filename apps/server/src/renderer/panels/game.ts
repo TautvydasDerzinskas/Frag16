@@ -9,7 +9,7 @@ import {
   step,
   steps,
   type Steps
-} from '../../shared/game.ts'
+} from '../../games/cs16/options.ts'
 import type { Bots, Rules } from '../../games/cs16/settings.ts'
 import {
   choice,

@@ -5,7 +5,7 @@
 // takes parsed spots, so spots from any other source can go through it too.
 import fs from 'node:fs'
 import path from 'node:path'
-import { ALL_MAPS } from '../src/shared/maps.ts'
+import { ALL_MAPS } from '../src/games/cs16/maps.ts'
 import { parseSpots, writeSpots, type SpotsByMap } from '../src/shared/advert-spots.ts'
 import { advertSavedSpots, mergeSpots } from '../src/main/advert.ts'
 import { isEntry } from './entry.ts'

@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { ALL_MAPS, inPack } from '../shared/maps.ts'
+import { ALL_MAPS, inPack } from './maps.ts'
 
 /** The pack's folder: under build/ in a checkout (scripts/fetch-maps.ts), the app's resources, and the image's /opt. */
 export const PACK_FOLDER = 'map-pack'

@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import { prepareBots } from "../../../apps/server/src/games/cs16/bots.ts";
 import { writeConfig } from "../../../apps/server/src/games/cs16/launch.ts";
-import { defaultBots, defaultRules } from "../../../apps/server/src/shared/game.ts";
+import { defaultBots, defaultRules } from "../../../apps/server/src/games/cs16/options.ts";
 import { plainLaunch } from "../src/plain";
 
 const launch = plainLaunch(

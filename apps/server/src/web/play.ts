@@ -29,7 +29,7 @@ export type PlayContext = {
   game: string
   /** The game server's own cstrike folder, with its plugins and their files. */
   server: string
-  /** Frag16's map pack's game files (main/map-pack.ts), laid out as cstrike/, where the image has the pack. */
+  /** Frag16's map pack's game files (games/cs16/map-pack.ts), laid out as cstrike/, where the image has the pack. */
   pack?: string
   /** The server players can join now, or null while it isn't running. */
   running(): PlayServer | null

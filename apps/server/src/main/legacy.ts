@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { MARKER } from './addons.ts'
-import { adminsFile, dataDir, playersFile } from './admins.ts'
+import { MARKER } from '../games/cs16/addons.ts'
+import { adminsFile, dataDir, playersFile } from '../games/cs16/admins.ts'
 
 // Frag16 Server was called Outpost, and some files it keeps between runs had that name. They move to their new names
 // once, so a server set up before the rename keeps its engine, game data, admins, invite codes and bans.

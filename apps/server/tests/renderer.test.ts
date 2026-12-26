@@ -22,8 +22,8 @@ import {
   slotStrip,
   whenLabel
 } from '../src/renderer/settings-view.ts'
-import { defaultBots } from '../src/shared/game.ts'
-import { mapsFor, STOCK_MAPS } from '../src/shared/maps.ts'
+import { defaultBots } from '../src/games/cs16/options.ts'
+import { mapsFor, STOCK_MAPS } from '../src/games/cs16/maps.ts'
 import {
   accessNote,
   accessOf,

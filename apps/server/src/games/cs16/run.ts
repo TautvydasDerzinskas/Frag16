@@ -3,11 +3,11 @@
 // map change plugin carries out, and what it adds to the server's state. The driver passes these to main/server.ts,
 // which runs the process and asks.
 import type { Player, ServerState } from '../../shared/types.ts'
-import { changedAt, readPlayers, withRoles } from '../../main/admins.ts'
-import { pluginCvars } from '../../main/amxx.ts'
-import { extraMaps } from '../../main/map-pack.ts'
+import { changedAt, readPlayers, withRoles } from './admins.ts'
+import { pluginCvars } from './amxx.ts'
+import { extraMaps } from './map-pack.ts'
 import type { Server } from '../../main/server.ts'
-import { mapsFor } from '../../shared/maps.ts'
+import { mapsFor } from './maps.ts'
 import type { GameRun, Launch, RunTools } from '../driver.ts'
 import { botCvars } from './bots.ts'
 import { checkData } from './launch.ts'

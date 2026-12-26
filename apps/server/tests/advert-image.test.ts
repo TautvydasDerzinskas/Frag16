@@ -8,7 +8,7 @@ import {
   placeholderModes
 } from '../native/build-advert-placeholder.ts'
 import { glyphs, icons } from '../native/pixel-font.ts'
-import { catalog } from '../src/main/amxx.ts'
+import { catalog } from '../src/games/cs16/amxx.ts'
 import { AdvertImageError, checkImage, fitImage, fitSize, imageToSprite } from '../src/shared/advert-image.ts'
 import { quantize, type Rgba } from '../src/shared/quantize.ts'
 import { readSprite, spriteTypes, writeSprite } from '../src/shared/sprite.ts'

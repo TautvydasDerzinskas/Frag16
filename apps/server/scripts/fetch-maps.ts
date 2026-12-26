@@ -7,7 +7,7 @@ import path from 'node:path'
 import { ALL_PACK_MAPS } from '../../../packages/protocol/src/maps.ts'
 import { backupUrl, downloadFirst, packFolder } from '../src/main/backup.ts'
 import { PACK_STAMP } from '../src/main/client-files.ts'
-import { PACK_FILES, PACK_FOLDER } from '../src/main/map-pack.ts'
+import { PACK_FILES, PACK_FOLDER } from '../src/games/cs16/map-pack.ts'
 import { checkArchive, MAP_PACK, type PackRelease, unpack } from '../src/main/pack-archive.ts'
 import { isEntry } from './entry.ts'
 

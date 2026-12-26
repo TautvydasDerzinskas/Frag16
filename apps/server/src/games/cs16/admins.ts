@@ -4,7 +4,7 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import type { AdminAction, AdminView, Player, Role, Team } from '../shared/types.ts'
+import type { AdminAction, AdminView, Player, Role, Team } from '../../shared/types.ts'
 import { managedAddons } from './addons.ts'
 
 export const roles: readonly Role[] = ['moderator', 'admin', 'owner']

@@ -11,7 +11,7 @@ import { refreshConfig } from '../src/games/cs16/launch.ts'
 import { botPath } from '../src/main/runtime.ts'
 import { Server } from '../src/main/server.ts'
 import { notes } from '../src/games/cs16/run.ts'
-import { botCount, defaultBots } from '../src/shared/game.ts'
+import { botCount, defaultBots } from '../src/games/cs16/options.ts'
 import type { Bots } from '../src/games/cs16/settings.ts'
 import type { Settings } from '../src/shared/types.ts'
 

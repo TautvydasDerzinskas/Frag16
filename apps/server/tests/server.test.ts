@@ -29,23 +29,23 @@ import {
   validateAmxx,
   warmupPlugin,
   war3Config
-} from '../src/main/amxx.ts'
+} from '../src/games/cs16/amxx.ts'
 import { advertConfig, advertSpots, advertSprite, spriteName } from '../src/main/advert.ts'
 import { defaults, saveAndRefresh, saveSettings, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
-import { library, metamodPlatform, moduleFile } from '../src/main/libraries.ts'
+import { library, metamodPlatform, moduleFile } from '../src/games/cs16/libraries.ts'
 import { plan, refreshConfig } from '../src/games/cs16/launch.ts'
 import { checkPort } from '../src/main/console.ts'
 import { parseInfo, parsePlayers, queryPlayers } from '../src/games/cs16/query.ts'
 import { botPath, build } from '../src/main/runtime.ts'
 import { type Run, schedule, Server } from '../src/main/server.ts'
 import { type Cs16Notes, notes } from '../src/games/cs16/run.ts'
-import { climb, climbs, killXp, quickXp, savedXp } from '../src/main/war3.ts'
-import * as zombie from '../src/main/zombie.ts'
-import { defaultRules } from '../src/shared/game.ts'
+import { climb, climbs, killXp, quickXp, savedXp } from '../src/games/cs16/war3.ts'
+import * as zombie from '../src/games/cs16/zombie.ts'
+import { defaultRules } from '../src/games/cs16/options.ts'
 import { PALETTE_SIZE, writeSprite } from '../src/shared/sprite.ts'
-import { STOCK_MAPS } from '../src/shared/maps.ts'
-import { choiceClimbs, choiceCvars, chosen, climbKey, pluginSettings, withOption } from '../src/shared/plugins.ts'
+import { STOCK_MAPS } from '../src/games/cs16/maps.ts'
+import { choiceClimbs, choiceCvars, chosen, climbKey, pluginSettings, withOption } from '../src/games/cs16/plugins.ts'
 
 const REVISION = '29594522d2426af66cf18f9e5a0f4b3aee21bd95'
 

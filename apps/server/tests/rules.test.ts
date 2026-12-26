@@ -10,7 +10,15 @@ import { JOINS_PER_ADDRESS, writeConfig } from '../src/games/cs16/launch.ts'
 import { changes, ruleCvars, validateRules } from '../src/games/cs16/rules.ts'
 import { Server } from '../src/main/server.ts'
 import { notes } from '../src/games/cs16/run.ts'
-import { defaultRules, formatMinutes, formatMoney, ruleApplies, setByMode, step, steps } from '../src/shared/game.ts'
+import {
+  defaultRules,
+  formatMinutes,
+  formatMoney,
+  ruleApplies,
+  setByMode,
+  step,
+  steps
+} from '../src/games/cs16/options.ts'
 import type { Settings } from '../src/shared/types.ts'
 
 test('a profile saved before game rules existed gets the defaults, and one missing a newer rule gets its default', () => {

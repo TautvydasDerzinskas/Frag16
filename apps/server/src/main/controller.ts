@@ -35,7 +35,7 @@ export type Host = {
   file: string
   /** What this build ships beside the engine (Counter-Strike's AMX Mod X bundle), where this system has it. */
   bundle: string | null
-  /** Frag16's map pack (main/map-pack.ts), where this build has it. */
+  /** Frag16's map pack (games/cs16/map-pack.ts), where this build has it. */
   pack?: string | null
   /** Provided by the desktop and Docker entry points. Tests can omit it to stay offline. */
   packFetch?: typeof fetch

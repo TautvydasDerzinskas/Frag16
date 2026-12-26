@@ -332,7 +332,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:14px;background:var(--pa
   <p class="lead" style="margin-top:8px">The same for every option; only the window's part differs. The first two are built and pass their tests; the window waits for your choice.</p>
   <div class="gw">
     <div class="find"><h3><code>native/</code></h3><p><code>build.py</code> builds AMX Mod X's SQLite module beside the others. <code>war3ft.patch</code> brings War3FT's SQLite saving back and keys players with Frag16's own key, from <code>plugins/player_id.inc</code>. <code>checks/war3ft</code> starts War3FT with saved XP in a server of its own and reads its database back: its tables, a web player under their browser's key, another under their name.</p></div>
-    <div class="find"><h3><code>src/shared/types.ts</code>, <code>src/main/amxx.ts</code></h3><p>A plugin's settings in the catalog, the choices in <code>amxx.options</code>, checked by <code>validateAmxx</code>. War3FT's config gets <code>wc3_save_xp</code> from the choice, and Saved loads the SQLite module.</p></div>
+    <div class="find"><h3><code>src/shared/types.ts</code>, <code>src/games/cs16/amxx.ts</code></h3><p>A plugin's settings in the catalog, the choices in <code>amxx.options</code>, checked by <code>validateAmxx</code>. War3FT's config gets <code>wc3_save_xp</code> from the choice, and Saved loads the SQLite module.</p></div>
     <div class="find"><h3><code>src/renderer/</code></h3><p>The chosen option's view, kept pure and tested in <code>view.ts</code> as the rest are: which settings show, what the chosen pace means, and why a setting is locked.</p></div>
   </div>
 </div></section>

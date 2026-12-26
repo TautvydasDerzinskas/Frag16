@@ -1,5 +1,5 @@
 // Game rules on the server: checking them from disk or IPC, and the console variables that set them.
-import { defaultRules, steps } from '../../shared/game.ts'
+import { defaultRules, steps } from './options.ts'
 import type { Rules } from './settings.ts'
 
 const switches = [

@@ -9,13 +9,13 @@ import { PACK_STAMP, packStamp } from '../src/main/client-files.ts'
 import { defaults, saveSettings, validate } from '../src/main/config.ts'
 import { createController } from '../src/main/controller.ts'
 import { createFleet } from '../src/main/fleet.ts'
-import { extraMaps } from '../src/main/map-pack.ts'
+import { extraMaps } from '../src/games/cs16/map-pack.ts'
 import { MAP_PACK } from '../src/main/pack-archive.ts'
 import { packRelease } from '../src/main/pack-download.ts'
 import { createPackStore } from '../src/main/pack-store.ts'
 import { tar } from '../src/main/runtime.ts'
 import { packLabel } from '../src/renderer/map-pack-view.ts'
-import { mapGroups, mapsFor } from '../src/shared/maps.ts'
+import { mapGroups, mapsFor } from '../src/games/cs16/maps.ts'
 
 function write(file: string, value: string) {
   fs.mkdirSync(path.dirname(file), { recursive: true })

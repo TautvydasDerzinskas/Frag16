@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { catalog } from '../src/main/amxx.ts'
+import { catalog } from '../src/games/cs16/amxx.ts'
 import { quantize } from '../src/shared/quantize.ts'
 import { spriteTypes, writeSprite } from '../src/shared/sprite.ts'
 import {

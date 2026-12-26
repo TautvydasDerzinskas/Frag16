@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { supported } from '../src/main/amxx.ts'
+import { supported } from '../src/games/cs16/amxx.ts'
 import { defaults } from '../src/main/config.ts'
 import {
   createFleet,

@@ -1,8 +1,8 @@
 // A Counter-Strike 1.6 server's settings: a new server's, and the check of those from disk or a page.
-import { validateAmxx } from '../../main/amxx.ts'
-import { extraMaps } from '../../main/map-pack.ts'
-import { defaultBots, defaultRules } from '../../shared/game.ts'
-import { ALL_MAPS, fitMaps, startingMaps } from '../../shared/maps.ts'
+import { validateAmxx } from './amxx.ts'
+import { extraMaps } from './map-pack.ts'
+import { defaultBots, defaultRules } from './options.ts'
+import { ALL_MAPS, fitMaps, startingMaps } from './maps.ts'
 import type { GameMode } from '../../shared/modes.ts'
 import { commonSettings } from '../settings.ts'
 import { validateBots } from './bots.ts'

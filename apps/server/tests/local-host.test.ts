@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { writeAmxxConfig } from '../src/main/amxx.ts'
+import { writeAmxxConfig } from '../src/games/cs16/amxx.ts'
 import { notes } from '../src/games/cs16/run.ts'
 import { defaults, validate } from '../src/main/config.ts'
 import { createController, type Host } from '../src/main/controller.ts'
@@ -21,7 +21,7 @@ import {
   isOwnAddress,
   ownAddresses,
   writeHosts
-} from '../src/main/local-host.ts'
+} from '../src/games/cs16/local-host.ts'
 
 const folder = () => fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-local-'))
 type Table = Parameters<typeof ownAddresses>[0]
