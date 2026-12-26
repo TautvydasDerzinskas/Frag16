@@ -10,7 +10,7 @@ import {
   steps,
   type Steps
 } from '../../shared/game.ts'
-import type { Bots, Rules } from '../../shared/types.ts'
+import type { Bots, Rules } from '../../games/cs16/settings.ts'
 import {
   choice,
   type Row,

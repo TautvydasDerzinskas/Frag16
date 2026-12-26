@@ -6,7 +6,8 @@ import type http from 'node:http'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import type { LocalPlay } from '../../../../packages/protocol/src/webPlay.ts'
-import { modeOf, type GameMode } from '../shared/modes.ts'
+import { modeOf } from '../shared/games.ts'
+import type { GameMode } from '../shared/modes.ts'
 import type { Snapshot } from '../shared/types.ts'
 
 /** The server the play page joins, as it shows it. */

@@ -4,7 +4,9 @@
 import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import path from 'node:path'
-import { isGameMode, withMode } from '../shared/modes.ts'
+import { withMode as modePlugins } from '../games/cs16/modes.ts'
+import { modeOf, withMode } from '../shared/games.ts'
+import { isGameMode } from '../shared/modes.ts'
 import { nextPort, portProblem, type PortUser } from '../shared/ports.ts'
 import type {
   Fleet,
@@ -25,7 +27,6 @@ import { createPackStore } from './pack-store.ts'
 import { createGameData } from './game-data.ts'
 import { driverOf } from './games.ts'
 import { hasGameData } from '../games/cs16/game-folder.ts'
-import { modeOf } from '../shared/modes.ts'
 import type { downloadGame } from '../games/cs16/steam.ts'
 import { createUpdates } from './updates.ts'
 
@@ -106,25 +107,15 @@ export function parseDraft(input: unknown): ServerDraft {
  * chosen mode doesn't offer give way to its own (validate).
  */
 export function newSettings(base: Settings, draft: ServerDraft, pack: string | null = null): Settings {
-  return validate(
-    {
-      ...base,
-      name: draft.name,
-      port: draft.port,
-      slots: draft.slots,
-      amxx: { ...base.amxx, plugins: withMode(base.amxx.plugins, draft.mode) }
-    },
-    pack
-  )
+  return validate({ ...withMode(base, draft.mode), name: draft.name, port: draft.port, slots: draft.slots }, pack)
 }
 
 /** A server's settings with the host's new name, mode, port and players. Everything else stays. */
 export const editedSettings = (settings: Settings, draft: ServerDraft): Settings => ({
-  ...settings,
+  ...withMode(settings, draft.mode),
   name: draft.name,
   port: draft.port,
-  slots: draft.slots,
-  amxx: { ...settings.amxx, plugins: withMode(settings.amxx.plugins, draft.mode) }
+  slots: draft.slots
 })
 
 /** A server as the list shows it. */
@@ -318,7 +309,7 @@ export function createFleet(options: FleetOptions) {
       ...newSettings(source?.settings() ?? defaults(draft.mode), draft, packs.current()),
       ...host.fixed
     }
-    const plugin = withMode([], draft.mode)
+    const plugin = modePlugins([], draft.mode)
     if (settings.amxx.enabled && plugin.length && !amxx.available(host.bundle, plugin))
       throw Error(`${amxx.catalog.find(entry => entry.id === plugin[0])?.name} is not in this build.`)
     const id = freeId(ids)

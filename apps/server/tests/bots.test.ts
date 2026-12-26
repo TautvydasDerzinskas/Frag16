@@ -11,7 +11,8 @@ import { refreshConfig } from '../src/games/cs16/launch.ts'
 import { botPath } from '../src/main/runtime.ts'
 import { Server } from '../src/main/server.ts'
 import { botCount, defaultBots } from '../src/shared/game.ts'
-import type { Bots, Settings } from '../src/shared/types.ts'
+import type { Bots } from '../src/games/cs16/settings.ts'
+import type { Settings } from '../src/shared/types.ts'
 
 function engine(t: TestContext, withBots = true): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-bots-'))

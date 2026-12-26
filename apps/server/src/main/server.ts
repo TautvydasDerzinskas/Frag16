@@ -23,7 +23,7 @@ import { checkData } from '../games/cs16/launch.ts'
 import { validDownloadUrl } from './downloads.ts'
 import { extraMaps } from './map-pack.ts'
 import { mapsFor } from '../shared/maps.ts'
-import { modeOf } from '../shared/modes.ts'
+import { modeOf } from '../shared/games.ts'
 import { changes, ruleCvars } from '../games/cs16/rules.ts'
 import { driverOf } from './games.ts'
 

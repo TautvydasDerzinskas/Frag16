@@ -31,10 +31,10 @@ import {
   war3Config
 } from '../src/main/amxx.ts'
 import { advertConfig, advertSpots, advertSprite, spriteName } from '../src/main/advert.ts'
-import { defaults, saveSettings, validate } from '../src/main/config.ts'
+import { defaults, saveAndRefresh, saveSettings, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
 import { library, metamodPlatform, moduleFile } from '../src/main/libraries.ts'
-import { plan, refreshConfig, saveAndRefresh } from '../src/games/cs16/launch.ts'
+import { plan, refreshConfig } from '../src/games/cs16/launch.ts'
 import { checkPort } from '../src/main/console.ts'
 import { parseInfo, parsePlayers, queryPlayers } from '../src/games/cs16/query.ts'
 import { botPath, build } from '../src/main/runtime.ts'

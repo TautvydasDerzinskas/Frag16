@@ -3,7 +3,8 @@
 // game-port.ts answers while the server runs. packages/protocol/src/registry.ts defines the public contract.
 import http from 'node:http'
 import https from 'node:https'
-import { type GameMode, modeOf } from '../shared/modes.ts'
+import { modeOf } from '../shared/games.ts'
+import type { GameMode } from '../shared/modes.ts'
 import type { Listing, LogLevel, ServerState, Settings } from '../shared/types.ts'
 
 export const DEFAULT_REGISTRY = 'https://frag16.com/api/servers'

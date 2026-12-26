@@ -19,7 +19,8 @@ import {
   runnable
 } from '../src/main/map-pack.ts'
 import { fitMaps, mapGroups, mapsFor, STOCK_MAPS, startingMaps } from '../src/shared/maps.ts'
-import { GAME_MODES, withMode } from '../src/shared/modes.ts'
+import { withMode } from '../src/games/cs16/modes.ts'
+import { GAME_MODES } from '../src/shared/modes.ts'
 import type { Settings } from '../src/shared/types.ts'
 
 function temp(t: TestContext): string {

@@ -21,7 +21,7 @@ import { type ConsoleKind, consoleKind, logFile, tailLines } from '../src/main/c
 import { plan } from '../src/games/cs16/launch.ts'
 import { libraryNames } from '../src/main/libraries.ts'
 import { quickXp, savedXp } from '../src/main/war3.ts'
-import type { PluginOptions } from '../src/shared/types.ts'
+import type { PluginOptions } from '../src/games/cs16/settings.ts'
 
 const SERVER_APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BUNDLE = path.join(SERVER_APP, 'build', bundleName)

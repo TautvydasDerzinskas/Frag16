@@ -1,7 +1,6 @@
 // The server on the stage: its status, name, map, players and clocks, and its main buttons. The same in the desktop app
 // and on the Docker page.
-import { modeInfo, GAMES } from '../../shared/games.ts'
-import { modeOf } from '../../shared/modes.ts'
+import { modeInfo, modeOf, GAMES } from '../../shared/games.ts'
 import { $, on } from '../dom.ts'
 import { duration } from '../format.ts'
 import { pickOrRevert, toggleClick } from '../forms.ts'

@@ -3,7 +3,7 @@
 import type { PoolEntry } from '../../shared/types.ts'
 import { $, $$, element, on } from '../dom.ts'
 import { fillMaps } from '../map-select.ts'
-import { modeOf } from '../../shared/modes.ts'
+import { modeOf } from '../../shared/games.ts'
 import { notify } from '../notify.ts'
 import { type AppData, apply, current } from '../store.ts'
 import { isBusy } from '../view.ts'

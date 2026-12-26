@@ -1,7 +1,6 @@
 // The Change mode window, for the server the page shows: another mode takes the place of the one it runs. A running
 // server stops first, and starts again in the new mode.
-import { modeInfo } from '../shared/games.ts'
-import { modeOf, withMode } from '../shared/modes.ts'
+import { modeInfo, modeOf, withMode } from '../shared/games.ts'
 import { $, errorMessage } from './dom.ts'
 import { modeTiles, type ModeTiles } from './mode-tiles.ts'
 import { notify } from './notify.ts'
@@ -36,7 +35,7 @@ async function change(): Promise<void> {
   try {
     if (running) await api().stop()
     const { settings } = current()
-    apply(await api().save({ ...settings, amxx: { ...settings.amxx, plugins: withMode(settings.amxx.plugins, mode) } }))
+    apply(await api().save(withMode(settings, mode)))
     dialog().close()
     notify(`${settings.name} runs ${modeInfo(mode).name} now.`)
     if (running) await api().start()

@@ -1,19 +1,19 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import type { Settings } from '../../shared/types.ts'
+import type { Cs16Settings as Settings } from './settings.ts'
 import type { Launch } from '../driver.ts'
 import type { AdvertStore } from '../../main/advert-store.ts'
 import { prepare, writeAmxxConfig } from '../../main/amxx.ts'
 import { BRIDGE_FILE, dataFolder, writeHosts } from '../../main/local-host.ts'
 import { prepareBots, writeBotConfig } from './bots.ts'
-import { saveSettings, validate } from '../../main/config.ts'
+import { validate } from './config.ts'
 import { consoleKind } from '../../main/console.ts'
 import { gameFiles, isFile } from './game-folder.ts'
 import { extraMaps, installGraphs, packMap, placePack, removePack, runnable } from '../../main/map-pack.ts'
 import { ruleCvars } from './rules.ts'
 import { build, botsInstalled, installed } from '../../main/runtime.ts'
 import { inPack, mapsFor } from '../../shared/maps.ts'
-import { modeOf } from '../../shared/modes.ts'
+import { modeOf } from './modes.ts'
 
 /** Checks the game data is in `folder`, and `map` there or, for a map of Frag16's map pack, in `pack`. */
 export function checkData(folder: string, map: string, pack: string | null = null): void {
@@ -72,22 +72,6 @@ export function refreshConfig(root: string, settings: Settings): void {
   if (botsInstalled(root)) writeBotConfig(root, settings.bots)
 }
 
-/**
- * Saves settings to `file`, then, while a server runs from `root`, the files it reads on the next map. Those change only
- * once the save succeeds, so a save that fails leaves the server on the settings it had.
- */
-export function saveAndRefresh(
-  file: string,
-  root: string,
-  next: Settings,
-  running: boolean,
-  pack: string | null = null
-): Settings {
-  const saved = saveSettings(file, next, pack)
-  if (running) refreshConfig(root, saved)
-  return saved
-}
-
 export function checkMaps({ folder, map, rotate, pool }: Settings, pack: string | null = null): void {
   checkData(folder, map, pack)
   if (rotate) for (const entry of pool) checkData(folder, entry.map, pack)
@@ -117,7 +101,7 @@ export function plan(
   pack: string | null = null,
   pictures: AdvertStore | null = null
 ): Launch {
-  const settings = validate(data, pack)
+  const settings = validate((data ?? {}) as Record<string, unknown>, pack)
   const { port, map, slots, lan, listed, folder } = settings
   checkMaps(settings, pack)
   if (!build || !installed(root)) throw Error('Install the engine first, under Game files.')

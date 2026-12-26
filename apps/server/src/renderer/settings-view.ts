@@ -1,7 +1,8 @@
 // Pure view logic for the Rules and Bots sections, kept free of the DOM so it is unit tested
 // (tests/renderer.test.ts).
 import { type Applies, botCount, setByMode } from '../shared/game.ts'
-import type { Bots, Rules, ServerState, ServerStatus } from '../shared/types.ts'
+import type { Bots, Rules } from '../games/cs16/settings.ts'
+import type { ServerState, ServerStatus } from '../shared/types.ts'
 import { plural } from './format.ts'
 import { busyReason, isActive } from './view.ts'
 

@@ -1,5 +1,6 @@
 // Plugin settings, as the main process applies them and the Plugins tab shows them. Pure, so both sides share them.
-import type { Plugin, PluginChoice, PluginOption, PluginOptions } from './types.ts'
+import type { PluginOptions } from '../games/cs16/settings.ts'
+import type { Plugin, PluginChoice, PluginOption } from './types.ts'
 
 /** The setting's choice for this value: the one it names, else the setting's default, else its first. */
 export const chosen = (setting: PluginOption, value: unknown): PluginChoice | undefined =>

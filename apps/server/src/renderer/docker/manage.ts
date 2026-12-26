@@ -1,7 +1,6 @@
 // The Docker page's Manage window: every section of the server on the stage. The stage shows three of them live beside
 // the server's name. There is one copy of the sections (#sections), and it moves to where it's being used.
-import { modeOf } from '../../shared/modes.ts'
-import type { Section } from '../../shared/games.ts'
+import { modeOf, type Section } from '../../shared/games.ts'
 import { $ } from '../dom.ts'
 import { currentSection, onSelect, select } from '../nav.ts'
 import type { AppData } from '../store.ts'

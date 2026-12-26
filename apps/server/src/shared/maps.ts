@@ -3,8 +3,10 @@
 // (packages/protocol/src/maps.ts), which also has each map's picture. Shared by the main process, which checks
 // settings and launches the server, and the renderer, which lists the maps.
 import { ALL_PACK_MAPS, MODE_MAPS, mapsForMode } from '../../../../packages/protocol/src/maps.ts'
-import { type GameMode, MODE_NAMES, modeOf } from './modes.ts'
-import type { PoolEntry, Settings } from './types.ts'
+import { modeOf } from '../games/cs16/modes.ts'
+import type { Cs16Settings as Settings } from '../games/cs16/settings.ts'
+import { type GameMode, MODE_NAMES } from './modes.ts'
+import type { PoolEntry } from './types.ts'
 
 /** The stock maps, the most played first: how the map lists show them. */
 export const STOCK_MAPS: readonly string[] = [

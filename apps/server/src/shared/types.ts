@@ -1,80 +1,30 @@
 // Types shared by the main process, the preload bridge and the renderer.
-import type { GameId } from './games.ts'
+import type { GameId, Settings } from './games.ts'
 import type { GameMode } from './modes.ts'
 import type { ShownRelease } from '../../../../packages/protocol/src/releases.ts'
 
-/**
- * Each plugin's settings, by plugin and then setting, as the IDs of the chosen values: `{ war3ft: { xp: 'saved' } }`.
- * Every setting in the catalog has a value, the default unless the host chose another, whether or not the plugin runs.
- */
-export type PluginOptions = Record<string, Record<string, string>>
-
-export type AmxxSettings = { enabled: boolean; plugins: string[]; options: PluginOptions }
+export type { Settings }
 
 export type PoolEntry = { map: string; minutes: number }
 
-/** Game rules a host can change, saved with the server and applied as console variables. */
-export type Rules = {
-  friendlyFire: boolean
-  /** Counter-terrorists may buy the tactical shield. Needs AMX Mod X: the game has no setting for it. */
-  shield: boolean
-  /** The round timer counts down the planted bomb, which the game hides once it is planted. Needs AMX Mod X. */
-  bombTimer: boolean
-  /** The first round on a map is a warmup that ends in a fresh start. Classic and War3FT, with AMX Mod X. */
-  warmup: boolean
-  /** Moves players to even out the teams, which may differ by two at most. */
-  teamBalance: boolean
-  /** Both teams, and the dead, hear everyone. */
-  allTalk: boolean
-  flashlight: boolean
-  footsteps: boolean
-  /** Kicks players who kill teammates or hostages, and makes them sit out the next round. */
-  kickTeamKillers: boolean
-  /** Whom dead players may watch: their own team through its players' eyes, their own team in any view, or anyone. */
-  deadView: 'eyes' | 'team' | 'any'
-  /** Minutes, in quarter minutes. */
-  roundTime: number
-  /** Seconds. */
-  freezeTime: number
-  /** Minutes, in quarter minutes. */
-  buyTime: number
-  startMoney: number
-}
-
-/** Which team YaPB's bots join. */
-export type BotTeam = 'any' | 'T' | 'CT'
-
-/** YaPB bots, saved with the server. */
-export type Bots = {
-  enabled: boolean
-  /** Bots join until the server has this many players, and one leaves each time a person joins. */
-  fill: number
-  /** 0 to 4, Newbie to Godlike. */
-  skill: number
-  /** Bots play on an empty server too. Off, they come when a person joins and leave with the last one. */
-  playWhenEmpty: boolean
-  team: BotTeam
-}
-
-export type Settings = {
-  /** Which game the server runs. */
-  game: GameId
+/**
+ * What every game's server has. Each game adds its own settings to these (games/<id>/settings.ts) and names itself in
+ * `game`; shared/games.ts collects them as `Settings`.
+ */
+export type CommonSettings = {
+  /** Which game the server runs: a game's id. */
+  game: string
   name: string
   map: string
   slots: number
   port: number
   /** Listens on every network interface, not only this computer. */
   lan: boolean
-  /** Listed on Xash3D's master servers and open to players on the internet. Needs `lan`. */
+  /** Open to players on the internet, and on the lists the game's servers go on. Needs `lan`. */
   listed: boolean
   folder: string
   rotate: boolean
   pool: PoolEntry[]
-  amxx: AmxxSettings
-  rules: Rules
-  bots: Bots
-  /** Players joining from this computer are admins (desktop app only; Docker can't tell who is local). */
-  localAdmin: boolean
 }
 
 export type Plugin = {
