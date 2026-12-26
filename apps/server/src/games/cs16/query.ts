@@ -1,5 +1,5 @@
 import dgram from 'node:dgram'
-import type { Player, ServerInfo } from '../shared/types.ts'
+import type { Player, ServerInfo } from '../../shared/types.ts'
 
 const request = Buffer.from('\xff\xff\xff\xffTSource Engine Query\0', 'latin1')
 
@@ -88,16 +88,5 @@ function exchange<T>(
       // An unusable port (such as 0) has nothing to answer.
       finish()
     }
-  })
-}
-
-export function checkPort(port: number, lan: boolean): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const socket = dgram.createSocket('udp4')
-    socket.once('error', () => {
-      socket.close()
-      reject(Error(`UDP port ${port} is unavailable. Choose another port under General.`))
-    })
-    socket.bind(port, lan ? '0.0.0.0' : '127.0.0.1', () => socket.close(() => resolve()))
   })
 }

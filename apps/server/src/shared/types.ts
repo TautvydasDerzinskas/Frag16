@@ -1,80 +1,30 @@
 // Types shared by the main process, the preload bridge and the renderer.
-import type { GameId } from './games.ts'
+import type { GameId, GameSnapshot, Settings } from './games.ts'
 import type { GameMode } from './modes.ts'
 import type { ShownRelease } from '../../../../packages/protocol/src/releases.ts'
 
-/**
- * Each plugin's settings, by plugin and then setting, as the IDs of the chosen values: `{ war3ft: { xp: 'saved' } }`.
- * Every setting in the catalog has a value, the default unless the host chose another, whether or not the plugin runs.
- */
-export type PluginOptions = Record<string, Record<string, string>>
-
-export type AmxxSettings = { enabled: boolean; plugins: string[]; options: PluginOptions }
+export type { Settings }
 
 export type PoolEntry = { map: string; minutes: number }
 
-/** Game rules a host can change, saved with the server and applied as console variables. */
-export type Rules = {
-  friendlyFire: boolean
-  /** Counter-terrorists may buy the tactical shield. Needs AMX Mod X: the game has no setting for it. */
-  shield: boolean
-  /** The round timer counts down the planted bomb, which the game hides once it is planted. Needs AMX Mod X. */
-  bombTimer: boolean
-  /** The first round on a map is a warmup that ends in a fresh start. Classic and War3FT, with AMX Mod X. */
-  warmup: boolean
-  /** Moves players to even out the teams, which may differ by two at most. */
-  teamBalance: boolean
-  /** Both teams, and the dead, hear everyone. */
-  allTalk: boolean
-  flashlight: boolean
-  footsteps: boolean
-  /** Kicks players who kill teammates or hostages, and makes them sit out the next round. */
-  kickTeamKillers: boolean
-  /** Whom dead players may watch: their own team through its players' eyes, their own team in any view, or anyone. */
-  deadView: 'eyes' | 'team' | 'any'
-  /** Minutes, in quarter minutes. */
-  roundTime: number
-  /** Seconds. */
-  freezeTime: number
-  /** Minutes, in quarter minutes. */
-  buyTime: number
-  startMoney: number
-}
-
-/** Which team YaPB's bots join. */
-export type BotTeam = 'any' | 'T' | 'CT'
-
-/** YaPB bots, saved with the server. */
-export type Bots = {
-  enabled: boolean
-  /** Bots join until the server has this many players, and one leaves each time a person joins. */
-  fill: number
-  /** 0 to 4, Newbie to Godlike. */
-  skill: number
-  /** Bots play on an empty server too. Off, they come when a person joins and leave with the last one. */
-  playWhenEmpty: boolean
-  team: BotTeam
-}
-
-export type Settings = {
-  /** Which game the server runs. */
-  game: GameId
+/**
+ * What every game's server has. Each game adds its own settings to these (games/<id>/settings.ts) and names itself in
+ * `game`; shared/games.ts collects them as `Settings`.
+ */
+export type CommonSettings = {
+  /** Which game the server runs: a game's id. */
+  game: string
   name: string
   map: string
   slots: number
   port: number
   /** Listens on every network interface, not only this computer. */
   lan: boolean
-  /** Listed on Xash3D's master servers and open to players on the internet. Needs `lan`. */
+  /** Open to players on the internet, and on the lists the game's servers go on. Needs `lan`. */
   listed: boolean
   folder: string
   rotate: boolean
   pool: PoolEntry[]
-  amxx: AmxxSettings
-  rules: Rules
-  bots: Bots
-  /** Players joining from this computer are admins (desktop app only; Docker can't tell who is local). */
-  localAdmin: boolean
 }
 
 export type Plugin = {
@@ -197,19 +147,13 @@ export type MapPackStatus = {
   pending: boolean
 }
 
-export type Snapshot = {
+/** What every game's server tells its page. Its game adds the settings and its own (`GameSnapshot`). */
+export type CommonSnapshot = {
   servicePort?: number
-  settings: Settings
   maps: string[]
-  catalog: Plugin[]
-  amxxAvailable: boolean
-  /** The installed game library doesn't fit the AMX Mod X build's gamedata, so its plugins can't read player data. */
-  gamedataMismatch: boolean
   installed: boolean
   /** The installed engine is another build than the one this version of Frag16 Server was tested with. */
   engineOutdated: boolean
-  /** YaPB is in the engine folder. Engines installed before Frag16 Server shipped bots lack it until installBots runs. */
-  botsInstalled: boolean
   address: string
   state: ServerState
   logs: LogEntry[]
@@ -219,9 +163,9 @@ export type Snapshot = {
   /** The server's place on frag16.com's list while it's online and listed; absent otherwise. */
   listing?: Listing
   updates: Updates
-  /** How many maps have advertisement spots, for the advertisement plugin's summary. */
-  advertMaps?: number
 }
+
+export type Snapshot = CommonSnapshot & GameSnapshot
 
 /** How this Frag16 Server was installed, which decides how it updates. */
 export type Install = 'desktop' | 'docker'
@@ -258,6 +202,9 @@ export type Listing = { status: 'checking' | 'listed' | 'problem'; text: string 
 /** Valve's game data: whether the game folder holds it, whether this host can download it from Steam, and whether
  * it is downloading now. */
 export type GameData = { found: boolean; steam: boolean; downloading: boolean }
+
+/** A game's own files in a container: their state, and the folder every server of the game reads them from. */
+export type SharedFiles = GameData & { folder: string }
 
 /** A download's progress: its stage (downloading, verifying…) and bytes. */
 export type Progress = { stage: string; done: number; total: number }
@@ -377,10 +324,9 @@ export type Fleet = {
   servicePort?: number
   /** The port a new server gets unless the host types another, or null when none is free. */
   nextPort: number | null
-  gameData: GameData
+  /** Each game's own files, which every server of the game shares. */
+  gameData: Readonly<Record<GameId, SharedFiles>>
   mapPack: MapPackStatus
-  /** Where the game data is, for every server. */
-  folder: string
   updates: Updates
 }
 

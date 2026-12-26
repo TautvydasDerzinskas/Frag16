@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { supported } from '../src/main/amxx.ts'
+import { supported } from '../src/games/cs16/amxx.ts'
 import { defaults } from '../src/main/config.ts'
 import {
   createFleet,
@@ -19,7 +19,8 @@ import {
   serverPaths
 } from '../src/main/fleet.ts'
 import { createGameData } from '../src/main/game-data.ts'
-import type { downloadGame } from '../src/main/steam.ts'
+import { driverOf } from '../src/main/games.ts'
+import type { downloadGame } from '../src/games/cs16/steam.ts'
 import type { Fleet, FleetServer, Progress, ServerStatus } from '../src/shared/types.ts'
 
 const temp = (name: string) => fs.mkdtempSync(path.join(os.tmpdir(), `frag16-${name}-`))
@@ -38,9 +39,9 @@ function fleet(extra: Partial<FleetOptions> = {}) {
   const game = path.join(data, 'game')
   const instance = createFleet({
     data,
-    game,
+    folder: () => game,
     webPort: 8080,
-    host: { bundle: null, hasTray: false, fixed: { folder: game, lan: true, listed: false }, install: 'docker' },
+    host: { bundle: null, hasTray: false, fixed: { lan: true, listed: false }, install: 'docker' },
     ...extra
   })
   return { data, game, fleet: instance }
@@ -133,7 +134,7 @@ test('an added server gets its own folder and settings, and is on the list after
   await instance.close()
   const reopened = createFleet({
     data,
-    game: path.join(data, 'game'),
+    folder: () => path.join(data, 'game'),
     webPort: 8080,
     host: { bundle: null, hasTray: false },
     seed: root => seeded.push(root)
@@ -156,7 +157,7 @@ test('an added server gets its own folder and settings, and is on the list after
   }
   const again = createFleet({
     data,
-    game: path.join(data, 'game'),
+    folder: () => path.join(data, 'game'),
     webPort: 8080,
     host: { bundle: null, hasTray: false }
   })
@@ -195,9 +196,9 @@ test('the servers running when the container stops start again with it, and only
 
   const reopened = createFleet({
     data,
-    game,
+    folder: () => game,
     webPort: 8080,
-    host: { bundle: null, hasTray: false, fixed: { folder: game, lan: true, listed: false }, install: 'docker' }
+    host: { bundle: null, hasTray: false, fixed: { lan: true, listed: false }, install: 'docker' }
   })
   const states: ServerStatus[] = []
   reopened.get(1)!.server.on('state', ({ status }: { status: ServerStatus }) => states.push(status))
@@ -249,7 +250,7 @@ test("a new server can start from another server's rules, bots and maps", async 
   fs.writeFileSync(path.join(data, 'server.json'), JSON.stringify(saved))
   const instance = createFleet({
     data,
-    game: path.join(data, 'game'),
+    folder: () => path.join(data, 'game'),
     webPort: 8080,
     host: { bundle: null, hasTray: false }
   })
@@ -353,9 +354,9 @@ test('the game data downloads once for every server, and no server starts while 
     await add(instance, draft)
     const seen: (Progress | null)[] = []
     instance.get(2)!.server.on('progress', (value: Progress | null) => seen.push(value))
-    const fromList = Promise.resolve(instance.handlers.downloadGame(undefined))
+    const fromList = Promise.resolve(instance.handlers.downloadGame('cs16'))
     const fromServer = Promise.resolve(instance.get(2)!.handlers.downloadGame(undefined))
-    assert.equal(instance.view().gameData.downloading, true)
+    assert.equal(instance.view().gameData.cs16.downloading, true)
     assert.equal(instance.get(2)!.snapshot().gameData.downloading, true)
     await assert.rejects(
       Promise.resolve().then(() => instance.get(1)!.handlers.start(undefined)),
@@ -365,7 +366,7 @@ test('the game data downloads once for every server, and no server starts while 
     await Promise.all([fromList, fromServer])
     assert.equal(runs, 1)
     assert.deepEqual(seen, [{ stage: 'downloading', done: 1, total: 2 }, null])
-    assert.equal(instance.view().gameData.found, true)
+    assert.equal(instance.view().gameData.cs16.found, true)
     assert.equal(instance.get(2)!.snapshot().gameData.found, true)
     assert.match(
       instance
@@ -379,15 +380,53 @@ test('the game data downloads once for every server, and no server starts while 
   }
 })
 
+test("each game's files have their folder in the container, which a server's settings never change", async () => {
+  const data = temp('volume')
+  const folder = (game: string) => path.join(data, 'files', game)
+  // A settings file from elsewhere, and a new server copied from it, both read the container's folder.
+  fs.writeFileSync(path.join(data, 'server.json'), JSON.stringify({ ...defaults(), folder: '/somewhere/else' }))
+  const instance = createFleet({ data, folder, webPort: 8080, host: { bundle: null, hasTray: false } })
+  try {
+    assert.equal(instance.get(1)!.settings().folder, folder('cs16'))
+    await add(instance, { ...draft, from: 1 })
+    assert.equal(instance.get(2)!.settings().folder, folder('cs16'))
+    assert.equal(JSON.parse(fs.readFileSync(path.join(data, 'servers/2/server.json'), 'utf8')).folder, folder('cs16'))
+    assert.deepEqual(instance.view().gameData, {
+      cs16: { found: false, steam: false, downloading: false, folder: folder('cs16') }
+    })
+    gameFiles(folder('cs16'))
+    assert.equal(instance.view().gameData.cs16.found, true)
+    assert.equal(instance.get(2)!.snapshot().gameData.found, true)
+  } finally {
+    await instance.close()
+  }
+})
+
+test('a download of game files names its game', async () => {
+  const { fleet: instance } = fleet({ steam: ['steamcmd'], download: async () => {} })
+  try {
+    for (const game of [undefined, 'quake', 1]) {
+      await assert.rejects(
+        Promise.resolve().then(() => instance.handlers.downloadGame(game)),
+        /Choose a game/
+      )
+    }
+  } finally {
+    await instance.close()
+  }
+})
+
 test("the shared game data can't download without SteamCMD, and stops its download on close", async () => {
   const folder = temp('game')
-  const none = createGameData({ folder, progress: () => {}, changed: () => {} })
+  const driver = driverOf('cs16')
+  const none = createGameData({ driver, folder, progress: () => {}, changed: () => {} })
   await assert.rejects(
     none.download(() => {}),
     /cannot download game data/
   )
   let aborted = false
   const running = createGameData({
+    driver,
     folder,
     steam: ['steamcmd'],
     progress: () => {},
@@ -407,5 +446,31 @@ test("the shared game data can't download without SteamCMD, and stops its downlo
   await assert.rejects(
     running.download(() => {}),
     /stopping/
+  )
+})
+
+test("the shared game data asks its game's driver whether the files are there and how they download", async () => {
+  const folder = temp('game')
+  let has = false
+  let runs = 0
+  const driver = {
+    hasData: () => has,
+    canDownload: (steam?: readonly string[]) => !steam,
+    noDownload: 'This game downloads without Steam only.',
+    download: async () => {
+      runs++
+    }
+  }
+  const data = createGameData({ driver, folder, progress: () => {}, changed: () => {} })
+  assert.equal(data.steam, true, 'this game needs no SteamCMD')
+  await data.download(() => {})
+  assert.equal(runs, 1)
+  has = true
+  await data.download(() => {})
+  assert.equal(runs, 1, 'files that are there are not downloaded again')
+  const withSteam = createGameData({ driver, folder, steam: ['steamcmd'], progress: () => {}, changed: () => {} })
+  await assert.rejects(
+    withSteam.download(() => {}),
+    /without Steam only/
   )
 })

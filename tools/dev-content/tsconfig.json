@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    // The manifest reads Frag16 Server's plugin catalog (apps/server/src/main/amxx.ts) directly.
+    // The manifest reads Frag16 Server's plugin catalog (apps/server/src/games/cs16/amxx.ts) directly.
     "allowImportingTsExtensions": true
   },
   "include": ["src"]

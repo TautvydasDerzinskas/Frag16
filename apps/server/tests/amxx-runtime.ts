@@ -15,13 +15,13 @@ import path from 'node:path'
 import test from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
-import { bundleName } from '../src/main/amxx.ts'
+import { bundleName } from '../src/games/cs16/amxx.ts'
 import { defaults } from '../src/main/config.ts'
 import { type ConsoleKind, consoleKind, logFile, tailLines } from '../src/main/console.ts'
-import { plan } from '../src/main/launch.ts'
-import { libraryNames } from '../src/main/libraries.ts'
-import { quickXp, savedXp } from '../src/main/war3.ts'
-import type { PluginOptions } from '../src/shared/types.ts'
+import { plan } from '../src/games/cs16/launch.ts'
+import { libraryNames } from '../src/games/cs16/libraries.ts'
+import { quickXp, savedXp } from '../src/games/cs16/war3.ts'
+import type { PluginOptions } from '../src/games/cs16/settings.ts'
 
 const SERVER_APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BUNDLE = path.join(SERVER_APP, 'build', bundleName)
@@ -382,7 +382,7 @@ export function pawnArray(source: string, name: string): number[] {
   return (found[1] ?? '').split(',').map(Number)
 }
 
-// The Plugins tab draws War3FT's climbs from a copy of its XP tables (src/main/war3.ts). They must be the ones in the
+// The Plugins tab draws War3FT's climbs from a copy of its XP tables (src/games/cs16/war3.ts). They must be the ones in the
 // source the bundle was built from. Needs only the bundle, not a server.
 const sources = path.join(BUNDLE, 'source', 'native-sources.tar.gz')
 test(

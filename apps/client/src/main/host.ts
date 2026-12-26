@@ -3,7 +3,7 @@
 // Electron stays out of it: main.ts gives it Electron's fetch and folders, and wires its answers to IPC.
 import { join } from "node:path";
 import { buildFiles } from "@frag16/content/node";
-import { PACK_FILES } from "../../../server/src/main/map-pack.ts";
+import { PACK_FILES } from "../../../server/src/games/cs16/map-pack.ts";
 import type { Prepared, ServerListView } from "../shared/api";
 import { type Probe, type ProbedPlayer, probe as probeServer, probePlayers } from "./a2s";
 import { type ClientContent, createClientContent, type ServerContent } from "./content";

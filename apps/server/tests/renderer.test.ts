@@ -22,8 +22,8 @@ import {
   slotStrip,
   whenLabel
 } from '../src/renderer/settings-view.ts'
-import { defaultBots } from '../src/shared/game.ts'
-import { mapsFor, STOCK_MAPS } from '../src/shared/maps.ts'
+import { defaultBots } from '../src/games/cs16/options.ts'
+import { mapsFor, STOCK_MAPS } from '../src/games/cs16/maps.ts'
 import {
   accessNote,
   accessOf,
@@ -52,7 +52,8 @@ import {
 } from '../src/renderer/view.ts'
 import { setupView, showSetup } from '../src/renderer/setup-view.ts'
 import { needsSetup } from '../src/renderer/store.ts'
-import type { Bots, ServerState } from '../src/shared/types.ts'
+import type { Bots } from '../src/games/cs16/settings.ts'
+import type { ServerState } from '../src/shared/types.ts'
 
 const online: ServerState = { status: 'Online', map: 'de_dust2', players: 3, slots: 16, since: 1_000 }
 

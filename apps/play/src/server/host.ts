@@ -11,7 +11,7 @@ import {
   pluginPrecache,
   sendContent,
 } from "@frag16/content/node";
-import { catalog } from "../../../server/src/main/amxx.ts";
+import { catalog } from "../../../server/src/games/cs16/amxx.ts";
 import type { PlayContext, PlayHost } from "../../../server/src/web/play.ts";
 
 /** The play folder's layout, as scripts/build.ts writes it. */

@@ -6,7 +6,8 @@ import type http from 'node:http'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import type { LocalPlay } from '../../../../packages/protocol/src/webPlay.ts'
-import { modeOf, type GameMode } from '../shared/modes.ts'
+import { modeOf } from '../shared/games.ts'
+import type { GameMode } from '../shared/modes.ts'
 import type { Snapshot } from '../shared/types.ts'
 
 /** The server the play page joins, as it shows it. */
@@ -28,7 +29,7 @@ export type PlayContext = {
   game: string
   /** The game server's own cstrike folder, with its plugins and their files. */
   server: string
-  /** Frag16's map pack's game files (main/map-pack.ts), laid out as cstrike/, where the image has the pack. */
+  /** Frag16's map pack's game files (games/cs16/map-pack.ts), laid out as cstrike/, where the image has the pack. */
   pack?: string
   /** The server players can join now, or null while it isn't running. */
   running(): PlayServer | null

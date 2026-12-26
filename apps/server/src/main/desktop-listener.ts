@@ -1,7 +1,7 @@
 import type { StartPlay } from './desktop-play.ts'
 import { listenForPlay } from './direct.ts'
 import { directContent } from './web-content.ts'
-import { bridgeFile, ownAddresses } from './local-host.ts'
+import { bridgeFile, ownAddresses } from '../games/cs16/local-host.ts'
 import path from 'node:path'
 
 // If the UI exits unexpectedly, the listener must never outlive it.

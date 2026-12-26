@@ -3,9 +3,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { supported, validateAmxx } from '../src/main/amxx.ts'
+import { supported, validateAmxx } from '../src/games/cs16/amxx.ts'
 import { defaults, validate } from '../src/main/config.ts'
-import { checkData, checkMaps } from '../src/main/launch.ts'
+import { checkData, checkMaps } from '../src/games/cs16/launch.ts'
 import { clientPaths } from '../src/main/client-files.ts'
 import {
   GRAPH_STAMP,
@@ -17,9 +17,10 @@ import {
   PLACED_LIST,
   removePack,
   runnable
-} from '../src/main/map-pack.ts'
-import { fitMaps, mapGroups, mapsFor, STOCK_MAPS, startingMaps } from '../src/shared/maps.ts'
-import { GAME_MODES, withMode } from '../src/shared/modes.ts'
+} from '../src/games/cs16/map-pack.ts'
+import { fitMaps, mapGroups, mapsFor, STOCK_MAPS, startingMaps } from '../src/games/cs16/maps.ts'
+import { withMode } from '../src/games/cs16/modes.ts'
+import { GAME_MODES } from '../src/shared/modes.ts'
 import type { Settings } from '../src/shared/types.ts'
 
 function temp(t: TestContext): string {

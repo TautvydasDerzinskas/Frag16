@@ -90,7 +90,7 @@ npm run dev:web               # http://localhost:3000  the web client's developm
 
 Then open http://localhost:3000/dev/play to join that server in the browser; http://localhost:3000 lists the other
 development pages.
-`AMXX_PLUGINS=war3ft npm run dev:server` adds plugins (catalog IDs from `apps/server/src/main/amxx.ts`),
+`AMXX_PLUGINS=war3ft npm run dev:server` adds plugins (catalog IDs from `apps/server/src/games/cs16/amxx.ts`),
 `BOTS=6` adds YaPB bots that fill the server to six players once you join, and `MAP` and `SERVER_PORT` change the
 map and port. AMX Mod X is built only for Apple Silicon; on other machines the dev server starts without plugins.
 The dev server uses the server app's own launch code: it copies the engine from an installed server app or

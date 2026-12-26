@@ -1,10 +1,12 @@
 // The servers one Docker container runs (design/multi-server.html, option A): a controller each, with its own engine
-// folder and settings file, sharing the game data, its download and the version check. Server 1 keeps the paths a
-// single server always had, so a volume from before has it where it was; each added server has a folder in servers/.
+// folder and settings file, sharing the version check and, with the other servers of its game, the game's own files
+// and their download. Server 1 keeps the paths a single server always had, so a volume from before has it where it
+// was; each added server has a folder in servers/.
 import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import path from 'node:path'
-import { isGameMode, withMode } from '../shared/modes.ts'
+import { GAME_IDS, type GameId, isGameId, modeOf, withMode } from '../shared/games.ts'
+import { isGameMode } from '../shared/modes.ts'
 import { nextPort, portProblem, type PortUser } from '../shared/ports.ts'
 import type {
   Fleet,
@@ -14,19 +16,16 @@ import type {
   ServerDraft,
   ServerEdit,
   ServerStatus,
-  Settings
+  Settings,
+  SharedFiles
 } from '../shared/types.ts'
 import { createAdvertStore } from './advert-store.ts'
-import { pictureOf } from '../shared/advert-picture.ts'
-import * as amxx from './amxx.ts'
 import { defaults, validate } from './config.ts'
 import { type Controller, createController, type Host } from './controller.ts'
 import { createPackStore } from './pack-store.ts'
-import { createGameData } from './game-data.ts'
+import { createGameData, type SharedGameData } from './game-data.ts'
 import { driverOf } from './games.ts'
-import { hasGameData } from './game-folder.ts'
-import { modeOf } from '../shared/modes.ts'
-import type { downloadGame } from './steam.ts'
+import type { GameDriver } from '../games/driver.ts'
 import { createUpdates } from './updates.ts'
 
 /** The most servers one container runs: as many as frag16.com lists from one address. */
@@ -106,25 +105,15 @@ export function parseDraft(input: unknown): ServerDraft {
  * chosen mode doesn't offer give way to its own (validate).
  */
 export function newSettings(base: Settings, draft: ServerDraft, pack: string | null = null): Settings {
-  return validate(
-    {
-      ...base,
-      name: draft.name,
-      port: draft.port,
-      slots: draft.slots,
-      amxx: { ...base.amxx, plugins: withMode(base.amxx.plugins, draft.mode) }
-    },
-    pack
-  )
+  return validate({ ...withMode(base, draft.mode), name: draft.name, port: draft.port, slots: draft.slots }, pack)
 }
 
 /** A server's settings with the host's new name, mode, port and players. Everything else stays. */
 export const editedSettings = (settings: Settings, draft: ServerDraft): Settings => ({
-  ...settings,
+  ...withMode(settings, draft.mode),
   name: draft.name,
   port: draft.port,
-  slots: draft.slots,
-  amxx: { ...settings.amxx, plugins: withMode(settings.amxx.plugins, draft.mode) }
+  slots: draft.slots
 })
 
 /** A server as the list shows it. */
@@ -152,32 +141,35 @@ export function summary(id: number, controller: Controller): FleetServer {
 export type FleetOptions = {
   /** The data volume. */
   data: string
-  /** The game data folder every server reads. */
-  game: string
+  /** The folder each game's servers read its own files from: one a game, so they download once for all of them. */
+  folder: (game: GameId) => string
   /** The page's port, which no server may take. */
   webPort: number
   /** SteamCMD, where this host can download the game data with it. */
   steam?: readonly string[]
   /** What each server's controller gets from the host, beyond its own folders and what the fleet shares. */
-  host: Omit<Host, 'root' | 'file' | 'steam' | 'changed' | 'updates' | 'gameData' | 'packs' | 'portProblem'>
+  host: Omit<Host, 'root' | 'file' | 'steam' | 'changed' | 'updates' | 'gameData' | 'folder' | 'packs' | 'portProblem'>
   /** Puts the image's engine in a server's engine folder, as it opens or is added. */
   seed?: (root: string) => void
   /** Called with each server's controller as it opens, and with its id as it is deleted. */
   attach?: (id: number, controller: Controller) => void
   detach?: (id: number) => void
-  /** The Steam download, for tests. */
-  download?: typeof downloadGame
+  /** The download of a game's files, for tests. */
+  download?: GameDriver['download']
 }
 
 export function createFleet(options: FleetOptions) {
-  const { data, game, webPort, host } = options
+  const { data, folder, webPort, host } = options
   const listFile = path.join(data, LIST_FILE)
   /** `servers` with the list's servers when one changes; `refresh` with the whole list; `progress` of a download. */
   const events = new EventEmitter()
   const controllers = new Map<number, Controller>()
   // One folder of advertisement pictures for every server, so each keeps the picture it uses.
   const adverts = createAdvertStore(path.join(data, 'adverts'), () =>
-    [...controllers.values()].map(controller => pictureOf(controller.settings().amxx.options))
+    [...controllers.values()].flatMap(controller => {
+      const settings = controller.settings()
+      return driverOf(settings.game).pictures?.(settings) ?? []
+    })
   )
   const list = readList(listFile)
   let ids = list.ids
@@ -210,8 +202,7 @@ export function createFleet(options: FleetOptions) {
         host.services?.port
       ) ?? null,
     mapPack: packs.view(),
-    gameData: { found: hasGameData(game), steam: gameData.steam, downloading: gameData.downloading() },
-    folder: game,
+    gameData: Object.fromEntries(GAME_IDS.map(game => [game, files(game)])) as Record<GameId, SharedFiles>,
     updates: updates.view()
   })
 
@@ -232,16 +223,40 @@ export function createFleet(options: FleetOptions) {
     changed: refresh
   })
   const packs = createPackStore(data, host.pack ?? null, host.packFetch, refresh)
-  const gameData = createGameData({
-    folder: game,
-    steam: options.steam,
-    run: options.download,
-    progress: value => {
-      for (const controller of controllers.values()) controller.server.emit('progress', value)
-      events.emit('progress', value)
-    },
-    changed: refresh
-  })
+  /** The servers of a game: they hear of its files' download, which the others have no part in. */
+  const serversOf = (game: GameId): Controller[] =>
+    [...controllers.values()].filter(controller => controller.settings().game === game)
+  /** Each game's own files: one folder and one download for every server of the game. */
+  const gameData = new Map<GameId, SharedGameData>(
+    GAME_IDS.map(game => [
+      game,
+      createGameData({
+        driver: driverOf(game),
+        folder: folder(game),
+        steam: options.steam,
+        run: options.download,
+        progress: value => {
+          for (const controller of serversOf(game)) controller.server.emit('progress', value)
+          events.emit('progress', value)
+        },
+        changed: refresh
+      })
+    ])
+  )
+  const dataOf = (game: GameId): SharedGameData => {
+    const shared = gameData.get(game)
+    if (!shared) throw Error('Choose a game this version of Frag16 Server runs.')
+    return shared
+  }
+  const files = (game: GameId): SharedFiles => {
+    const shared = dataOf(game)
+    return {
+      found: driverOf(game).hasData(folder(game)),
+      steam: shared.steam,
+      downloading: shared.downloading(),
+      folder: folder(game)
+    }
+  }
 
   /**
    * Keeps servers.json's running servers as they are, so a container that stops, even without warning, starts those
@@ -267,7 +282,8 @@ export function createFleet(options: FleetOptions) {
       file,
       steam: options.steam,
       updates,
-      gameData,
+      gameData: dataOf,
+      folder,
       packs,
       adverts,
       portProblem: port => portProblem(port, users(id), webPort, host.services?.port),
@@ -314,13 +330,10 @@ export function createFleet(options: FleetOptions) {
     const problem = portProblem(draft.port, users(), webPort, host.services?.port)
     if (problem) throw Error(problem)
     // A server made from the defaults starts on its mode's maps: a Zombie Plague server on zm_ maps.
-    const settings = {
-      ...newSettings(source?.settings() ?? defaults(draft.mode), draft, packs.current()),
-      ...host.fixed
-    }
-    const plugin = withMode([], draft.mode)
-    if (settings.amxx.enabled && plugin.length && !amxx.available(host.bundle, plugin))
-      throw Error(`${amxx.catalog.find(entry => entry.id === plugin[0])?.name} is not in this build.`)
+    const made = newSettings(source?.settings() ?? defaults(draft.mode), draft, packs.current())
+    const settings = { ...made, ...host.fixed, folder: folder(made.game) }
+    const unfit = driverOf(settings.game).problem?.(settings, host.bundle)
+    if (unfit) throw Error(unfit)
     const id = freeId(ids)
     const paths = serverPaths(data, id)
     try {
@@ -372,12 +385,13 @@ export function createFleet(options: FleetOptions) {
     removeServer: input => change(() => erase(input)),
     startServer: input => target(input).handlers.start(undefined),
     stopServer: input => target(input).handlers.stop(undefined),
-    // The first server's console shows the download, as the container's log does.
-    downloadGame: async () => {
-      const first = controllers.get(ids[0] ?? 1)
+    // The console of the game's first server shows the download, as the container's log does.
+    downloadGame: async input => {
+      if (!isGameId(input)) throw Error('Choose a game this version of Frag16 Server runs.')
+      const first = serversOf(input)[0]
       const log = first ? first.server.log.bind(first.server) : () => {}
       try {
-        await gameData.download(log)
+        await dataOf(input).download(log)
       } catch (error) {
         log(message(error), 'error')
         throw error
@@ -426,7 +440,7 @@ export function createFleet(options: FleetOptions) {
       closing = true
       updates.stop()
       await Promise.allSettled([
-        gameData.close(),
+        ...[...gameData.values()].map(shared => shared.close()),
         packs.close(),
         ...[...controllers.values()].map(controller => controller.close())
       ])

@@ -23,10 +23,12 @@ import {
   view,
   withRoles,
   writeEntries
-} from '../src/main/admins.ts'
+} from '../src/games/cs16/admins.ts'
 import { defaults } from '../src/main/config.ts'
-import { changeOf, createController } from '../src/main/controller.ts'
+import { changeOf } from '../src/games/cs16/control.ts'
+import { createController } from '../src/main/controller.ts'
 import { type Run, Server } from '../src/main/server.ts'
+import { notes } from '../src/games/cs16/run.ts'
 
 const now = Date.UTC(2026, 11, 13, 12)
 const seconds = now / 1000
@@ -228,8 +230,7 @@ test('the controller edits the file while stopped, and sends the plugin its comm
   const entries: Entry[] = readEntries(root)
   controller.server.run = {
     settings: { ...controller.settings(), amxx: { enabled: true, plugins: [] } },
-    readyPlugins: new Set(),
-    amxxLoaded: true,
+    notes: notes({ amxxLoaded: true }),
     link: {
       send: (line: string) => {
         sent.push(line)
@@ -315,7 +316,7 @@ test("while the server runs, the Players section's roster carries each player's 
     throw Error('not started')
   })
   const settings = { ...defaults(), amxx: { enabled: true, plugins: [], options: {} } }
-  const run: Run = { settings, readyPlugins: new Set(), root, amxxLoaded: true, map: 'de_dust2' }
+  const run: Run = { settings, notes: notes({ amxxLoaded: true }), root, map: 'de_dust2' }
   server.run = run
   await server.poll(run, socket.address().port)
   assert.deepEqual(server.state.roster, [

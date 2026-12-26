@@ -1,9 +1,9 @@
 // The Docker page's servers and what they share: what each part says and allows. Kept free of
 // the DOM so the rules are unit tested (tests/list-view.test.ts).
-import { gameOfMode } from '../../shared/games.ts'
+import { type Game, gameOfMode } from '../../shared/games.ts'
 import { type GameMode, MODE_NAMES } from '../../shared/modes.ts'
 import { FIRST_PORT, nextPort, portProblem, type PortUser, PUBLISHED_PORTS, publishLines } from '../../shared/ports.ts'
-import type { Fleet, FleetServer, GameData, Progress, ServerDraft } from '../../shared/types.ts'
+import type { Fleet, FleetServer, Progress, ServerDraft, SharedFiles } from '../../shared/types.ts'
 import { downloadLabel, downloadShare, isActive } from '../view.ts'
 
 export const isOnline = (server: Pick<FleetServer, 'status'>): boolean => server.status === 'Online'
@@ -141,31 +141,30 @@ export function publishNote({ servers, max }: Pick<Fleet, 'servers' | 'max'>): {
 export type GameDataView = {
   tone: 'ok' | 'busy' | 'missing'
   text: string
-  /** The Download from Steam button. */
+  /** The button that downloads them. */
   download: boolean
   /** The download's share done, 0 to 100, while one runs. */
   share?: number
 }
 
-/** The game data's row: here for every server, downloading, or missing. */
-export function gameDataView(gameData: GameData, folder: string, progress: Progress | null): GameDataView {
-  if (gameData.found) return { tone: 'ok', text: 'Installed. Every Counter-Strike server uses them.', download: false }
-  if (progress || gameData.downloading)
+/**
+ * The row of a game's own files: here for every server of the game, downloading, or missing. `progress` is the
+ * container's one download, which is this game's while its files are downloading.
+ */
+export function gameDataView(
+  { name, files }: Pick<Game, 'name' | 'files'>,
+  { found, steam, downloading, folder }: SharedFiles,
+  progress: Progress | null
+): GameDataView {
+  if (found) return { tone: 'ok', text: `Installed. Every ${name} server uses them.`, download: false }
+  if (downloading)
     return {
       tone: 'busy',
-      text: progress ? downloadLabel(progress) : 'Starting Steam…',
+      text: progress ? downloadLabel(progress) : files.download.starting,
       download: false,
       share: progress ? downloadShare(progress) : 0
     }
-  return gameData.steam
-    ? {
-        tone: 'missing',
-        text: 'About 600 MB from Valve, downloaded once for every server.',
-        download: true
-      }
-    : {
-        tone: 'missing',
-        text: `Mount a folder that holds valve and cstrike at ${folder}, then reload.`,
-        download: false
-      }
+  return steam
+    ? { tone: 'missing', text: files.download.text, download: true }
+    : { tone: 'missing', text: `Mount ${files.own} at ${folder}, then reload.`, download: false }
 }

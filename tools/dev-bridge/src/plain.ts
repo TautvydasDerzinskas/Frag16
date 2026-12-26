@@ -1,6 +1,7 @@
 // The launch used where AMX Mod X isn't built: a plain dedicated server, configured as Frag16 Server's own plan
 // configures it, so settings such as the server name still apply.
-import { engineProcess, type Launch } from "../../../apps/server/src/main/launch.ts";
+import type { Launch } from "../../../apps/server/src/games/driver.ts";
+import { engineProcess } from "../../../apps/server/src/games/cs16/launch.ts";
 import type { Settings } from "../../../apps/server/src/shared/types.ts";
 
 export type PlainServer = { engine: string; gameDir: string; port: number; map: string } & Pick<

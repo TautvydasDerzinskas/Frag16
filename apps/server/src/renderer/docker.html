@@ -67,8 +67,8 @@
       <!-- shared:appearance -->
       <section class="scroll" data-page="files" role="tabpanel" aria-label="Game files">
         <p class="muted">Every server in this container shares these files.</p>
+        <div class="group rows" id="gameDataRows"></div>
         <div class="group rows">
-          <div class="setting" id="gameData"><span class="name">Counter-Strike 1.6<small id="gameDataText" role="status"></small><span class="bar" id="gameDataBar" hidden><i></i></span></span><button class="btn primary" id="downloadGame" type="button" hidden>Download from Steam</button></div>
           <div class="setting"><span class="name">Frag16 map pack<small id="mapPackState" role="status"></small></span><button class="btn" id="refreshMaps" type="button" aria-describedby="mapPackState" title="Download the full pack again for all servers. Running servers switch on restart.">Re-fetch maps</button></div>
         </div>
       </section>

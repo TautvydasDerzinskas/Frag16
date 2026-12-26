@@ -4,10 +4,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import type { LogEntry, LogLevel, ServerState, ServerStatus, Settings } from '../shared/types.ts'
-import { changedAt, readPlayers, withRoles } from './admins.ts'
-import { pluginCvars } from './amxx.ts'
-import { botCvars } from './bots.ts'
 import {
+  checkPort,
   type ConsoleLink,
   freePort,
   logFile,
@@ -17,21 +15,16 @@ import {
   xrconArgs,
   xrconLink
 } from './console.ts'
-import { checkData, type Launch } from './launch.ts'
+import type { GameDriver, GameRun, Launch, RunTools } from '../games/driver.ts'
 import { validDownloadUrl } from './downloads.ts'
-import { extraMaps } from './map-pack.ts'
-import { mapsFor } from '../shared/maps.ts'
-import { modeOf } from '../shared/modes.ts'
-import { changes, ruleCvars } from './rules.ts'
 import { driverOf } from './games.ts'
-import { checkPort } from './query.ts'
+import type { GameId } from '../shared/games.ts'
 
-/** What frag16_admin.sma prints when an admin starts a new game on the map. */
-const NEW_GAME_LINE = '[Frag16] New game'
-
-export type Run = {
-  settings: Settings
-  readyPlugins: Set<string>
+/**
+ * A running server: its process and console, and what its game keeps of it (GameRun: the settings, the map and the
+ * game's own notes).
+ */
+export type Run = GameRun<Settings> & {
   child?: ChildProcessWithoutNullStreams
   /** The server's console: commands go in through it. */
   link?: ConsoleLink
@@ -43,31 +36,10 @@ export type Run = {
   deadline?: number
   stopping?: boolean
   failure?: string
-  amxxLoaded?: boolean
-  /** The local-admin switch, changed while the admin plugin couldn't be told; sent once it can. */
-  localAdmin?: boolean
-  /** YaPB loaded with the server, so bot settings reach it live. */
-  bots?: boolean
-  map?: string
-  mapSince?: number
   since?: number
-  /** The engine folder the server runs in, where the admin plugin keeps its files. */
-  root?: string
-  /** Where players' games download files from, as last set (sv_downloadurl). */
+  /** Where players' games download files from, as last set. */
   downloadUrl?: string
-  /** The command already sent for this map, or null while the plugin is unavailable. */
-  rotation?: string | null
 }
-
-const pluginReady = new Map([
-  ['[Frag16] Map change plugin ready', 'frag16_mapchange'],
-  ['[Frag16] Ultimate Sounds 1.7 ready', 'ultimate_sounds'],
-  ['[Frag16] StatsX ready', 'statsx'],
-  ['[Frag16] War3FT ready', 'war3ft'],
-  ['[Frag16] Zombie Plague 5.0.8 ready', 'zombie_plague'],
-  ['[Frag16] CSDM ready', 'frag16_csdm'],
-  ['[Frag16] GunGame ready', 'frag16_gungame']
-])
 
 export function schedule(
   { rotate, pool }: Pick<Settings, 'rotate' | 'pool'>,
@@ -81,6 +53,10 @@ export function schedule(
   return { next: pool[(index + 1) % pool.length]?.map, until: started + minutes * 60000 }
 }
 
+/**
+ * Runs one game server: starts its process, reads its console, asks it who is playing and stops it. What the console's
+ * lines mean, which lines change a setting or the map, and how a rotation is carried out are its game's (the driver).
+ */
 export class Server extends EventEmitter {
   state: ServerState = { status: 'Offline' }
   logs: LogEntry[] = []
@@ -88,11 +64,23 @@ export class Server extends EventEmitter {
   private readonly launcher: (settings: Settings) => Launch
   /** Frag16's map pack, where this build has it. */
   private readonly pack: () => string | null
+  /** The driver of a server's game. */
+  private readonly driver: (run: Run) => GameDriver<Settings>
+  private readonly tools: RunTools = {
+    log: (message, level) => this.log(message, level),
+    changeMap: map => this.changeMap(map)
+  }
 
-  constructor(launcher: (settings: Settings) => Launch, pack: () => string | null = () => null) {
+  /** `drivers` gives each game's driver: the games Frag16 Server runs, unless a test brings its own. */
+  constructor(
+    launcher: (settings: Settings) => Launch,
+    pack: () => string | null = () => null,
+    drivers: (game: GameId) => GameDriver<Settings> = driverOf
+  ) {
     super()
     this.launcher = launcher
     this.pack = pack
+    this.driver = run => drivers(run.settings.game)
   }
 
   update(status: ServerStatus, details: Partial<ServerState> = {}): void {
@@ -109,12 +97,12 @@ export class Server extends EventEmitter {
 
   async start(settings: Settings): Promise<void> {
     if (this.run) throw Error('A server is already active.')
-    const run: Run = { settings, readyPlugins: new Set() }
+    const run: Run = { settings, notes: undefined }
     this.run = run
     this.update('Starting')
     try {
       const launch = this.launcher(settings)
-      run.bots = !!launch.bots
+      run.notes = this.driver(run).begin(launch)
       run.root = launch.options.cwd
       await checkPort(settings.port, settings.lan)
       const xrcon = launch.console === 'xrcon' ? await freePort() : 0
@@ -178,17 +166,7 @@ export class Server extends EventEmitter {
   /** One line of the game server's console output. */
   heard(run: Run, text: string): void {
     text = stripVTControlCharacters(text).replace(/^\[\d\d:\d\d:\d\d\] /, '')
-    if (text.startsWith('[Frag16] AMX Mod X core loaded')) run.amxxLoaded = true
-    if (text.includes('-------- Mapchange to ')) run.readyPlugins.clear()
-    // frag16_admin.sma prints this when an admin starts a new game: the map's clock starts over, and the next poll sends
-    // the plugin the new deadline.
-    if (text === NEW_GAME_LINE) {
-      run.mapSince = Date.now()
-      run.rotation = undefined
-    }
-    const plugin = pluginReady.get(text)
-    if (plugin === 'frag16_mapchange') run.rotation = undefined
-    if (plugin) run.readyPlugins.add(plugin)
+    this.driver(run).heard(run, text)
     if (text.trim()) this.log(text, 'output')
   }
 
@@ -197,33 +175,20 @@ export class Server extends EventEmitter {
     this.update('Failed', { error: message })
   }
 
+  /** Applies settings saved while the server runs, as far as its game can without a restart. */
   configure(settings: Settings): void {
     const run = this.run
     if (!run?.child) return
-    if (run.settings.name !== settings.name) {
-      run.link?.send(`hostname "${settings.name}"`)
-    }
-    // Each rule reaches the game when it next reads its variable: some at once, others at the next round.
-    const cvars = ({ rules, amxx, bots }: Settings) => [
-      ...ruleCvars(rules),
-      ...(amxx.enabled ? pluginCvars(rules) : []),
-      ...(run.bots ? botCvars(bots) : [])
-    ]
-    for (const line of changes(cvars(run.settings), cvars(settings))) run.link?.send(line)
-    if (
-      JSON.stringify(run.settings.pool) !== JSON.stringify(settings.pool) ||
-      run.settings.rotate !== settings.rotate
-    ) {
-      if (run.rotation) run.link?.send('frag16_rotation')
-      run.rotation = undefined
-      run.mapSince = Date.now()
-    }
+    const rotationChanged =
+      JSON.stringify(run.settings.pool) !== JSON.stringify(settings.pool) || run.settings.rotate !== settings.rotate
+    for (const line of this.driver(run).configure(run, settings, rotationChanged)) run.link?.send(line)
+    if (rotationChanged) run.mapSince = Date.now()
     run.settings = settings
   }
 
   /**
-   * Names where players' games download the files they lack (sv_downloadurl, from downloads.ts), or '' to leave it to
-   * the engine. Kept until the server stops, so it's sent again only when it changes.
+   * Names where players' games download the files they lack (from downloads.ts), or '' to leave it to the engine. Kept
+   * until the server stops, so it's sent again only when it changes.
    */
   downloadFrom(url: string): void {
     const run = this.run
@@ -234,124 +199,69 @@ export class Server extends EventEmitter {
       return
     }
     run.downloadUrl = url
-    run.link.send(`sv_downloadurl "${url}"`)
+    run.link.send(this.driver(run).downloadFrom(url))
   }
 
   changeMap(map: string): void {
     if (this.state.status !== 'Online') throw Error('The server must be online to change maps.')
     const run = this.run
-    if (!run?.child || !mapsFor(modeOf(run.settings), extraMaps(this.pack())).includes(map))
-      throw Error('Choose a map this server offers.')
-    checkData(run.settings.folder, map, this.pack())
+    if (!run?.child) throw Error('Choose a map this server offers.')
+    const line = this.driver(run).changeMap(run, map, this.pack())
     this.log('Changing map to ' + map + '…')
     run.mapSince = Date.now()
-    run.link?.send('changelevel ' + map)
+    run.link?.send(line)
   }
 
-  /** Sends one of the admin plugin's console commands. It answers in the console and in its files. */
-  adminCommand(line: string): void {
-    const run = this.run
-    if (this.state.status !== 'Online' || !run?.link) throw Error('Wait for the server to come online, or stop it.')
-    if (!run.settings.amxx?.enabled || !run.amxxLoaded) throw Error("AMX Mod X isn't running on this server.")
-    run.link.send(line)
+  /** The console of the server once it is online, for lines its game's own code sends. */
+  console(): ConsoleLink {
+    const link = this.run?.link
+    if (this.state.status !== 'Online' || !link) throw Error('Wait for the server to come online, or stop it.')
+    return link
   }
 
-  /** Tells the admin plugin whether players on this computer are admins: now, or once the server answers again. */
-  setLocalAdmin(on: boolean): void {
-    if (!this.run?.settings.amxx?.enabled) return
-    this.run.localAdmin = on
-    this.sendLocalAdmin(this.run)
-  }
-
-  private sendLocalAdmin(run: Run): void {
-    if (run.localAdmin === undefined || this.state.status !== 'Online' || !run.link || !run.amxxLoaded) return
-    run.link.send(`oa_local ${run.localAdmin ? 1 : 0}`)
-    run.localAdmin = undefined
-  }
-
+  /** A command the host typed: one of Frag16's own, or one of those its game lets through to the server. */
   command(value: unknown): void {
     if (typeof value !== 'string') throw Error('Expected a command.')
     const text = value.trim()
-    const diagnostics = this.run?.settings.amxx?.enabled
-      ? ['meta list', 'amxx version', 'amxx plugins', 'amxx modules']
-      : []
+    const run = this.run
+    const passed = run ? this.driver(run).commands(run) : []
     if (text === 'help') {
-      this.log(
-        'Commands: status, users, say <message>, changelevel <map>, clear, help' +
-          diagnostics.map(cmd => ', ' + cmd).join('')
-      )
+      this.log('Commands: ' + [...passed, 'say <message>', 'changelevel <map>', 'clear', 'help'].join(', '))
       return
     }
     if (this.state.status !== 'Online') throw Error('Start the server before sending a command.')
     if (text.startsWith('changelevel ')) return this.changeMap(text.slice(12))
-    const allowed = ['status', 'users', ...diagnostics].includes(text) || /^say [\p{L}\p{N} .,!?_-]{1,120}$/u.test(text)
+    const allowed = passed.includes(text) || /^say [\p{L}\p{N} .,!?_-]{1,120}$/u.test(text)
     if (!allowed) throw Error('Unknown command or invalid arguments. Type help for commands.')
     this.log('> ' + text, 'input')
-    this.run?.link?.send(text)
+    run?.link?.send(text)
   }
 
   async poll(run: Run, port: number): Promise<void> {
-    const driver = driverOf(run.settings.game)
+    const driver = this.driver(run)
     const info = await driver.query(port)
-    const queried = info?.players ? await driver.players(port) : []
+    const players = info?.players ? await driver.players(port) : []
     if (this.run !== run || run.stopping) return
-    // With the admin plugin, each player's user ID and role, and when it last changed its admins.
-    const admin = run.settings.amxx?.enabled && run.root ? run.root : undefined
-    const roster = admin && queried ? withRoles(queried, readPlayers(admin)) : queried
-    if (info) {
-      if (this.state.status !== 'Online') this.log('Server is responding. Ready for players.', 'success')
-      run.since ||= Date.now()
-      run.deadline = Date.now() + 10000
-      if (run.map !== info.map) {
-        if (run.settings.amxx?.enabled) {
-          if (run.amxxLoaded) run.link?.send('amxx plugins')
-          else this.log('AMX Mod X did not confirm startup. Check the console output.', 'error')
-        }
-        run.rotation = undefined
-        run.map = info.map
-        run.mapSince = Date.now()
+    if (!info) {
+      if (Date.now() > (run.deadline ?? 0) && this.state.status !== 'No response') {
+        this.log(`No reply from ${driver.engine}. Check server output and UDP port forwarding.`, 'error')
+        this.update('No response')
       }
-      const rotation = schedule(run.settings, info.map, run.mapSince ?? Date.now())
-      const unconfirmed = [...pluginReady.values()].filter(
-        id => run.settings.amxx?.plugins.includes(id) && !run.readyPlugins.has(id)
-      )
-      this.update('Online', {
-        ...info,
-        roster,
-        amxxLoaded: !!run.amxxLoaded,
-        unconfirmed,
-        since: run.since,
-        ...rotation,
-        ...(admin ? { adminsChanged: changedAt(admin) } : {})
-      })
-      this.sendLocalAdmin(run)
-      const { next, until } = rotation
-      if (!next || !until || !run.link) return
-      const mode = modeOf(run.settings)
-      const continuous = mode === 'csdm' || mode === 'gungame'
-      const command = `frag16_rotation ${next} ${Math.ceil(until / 1000)} ${continuous ? 1 : 0}`
-      if (run.rotation === command) return
-      try {
-        if (run.readyPlugins.has('frag16_mapchange')) {
-          checkData(run.settings.folder, next, this.pack())
-          run.link.send(command)
-          run.rotation = command
-        } else if (Date.now() >= until) {
-          // A missing plugin must never turn a live rotation into an unannounced changelevel.
-          if (!info.players) this.changeMap(next)
-          else if (run.rotation === undefined) {
-            this.log('Rotation paused while players are online. The map change plugin did not start.', 'error')
-            run.rotation = null
-          }
-        }
-      } catch (e) {
-        this.log(e instanceof Error ? e.message : String(e), 'error')
-        run.mapSince = Date.now()
-      }
-    } else if (Date.now() > (run.deadline ?? 0) && this.state.status !== 'No response') {
-      this.log('No reply from Xash3D. Check server output and UDP port forwarding.', 'error')
-      this.update('No response')
+      return
     }
+    if (this.state.status !== 'Online') this.log('Server is responding. Ready for players.', 'success')
+    run.since ||= Date.now()
+    run.deadline = Date.now() + 10000
+    if (run.map !== info.map) {
+      driver.mapChanged(run, this.tools)
+      run.map = info.map
+      run.mapSince = Date.now()
+    }
+    const rotation = schedule(run.settings, info.map, run.mapSince ?? Date.now())
+    this.update('Online', { ...info, roster: players, since: run.since, ...rotation, ...driver.online(run, players) })
+    driver.answered?.(run)
+    const { next, until } = rotation
+    if (next && until && run.link) driver.rotate(run, { next, until, players: info.players }, this.pack(), this.tools)
   }
 
   async stop(): Promise<void> {

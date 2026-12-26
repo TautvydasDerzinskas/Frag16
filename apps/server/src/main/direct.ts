@@ -5,7 +5,7 @@ import type { WebTransportSession } from '@fails-components/webtransport'
 import type { localAccess } from './local-play.ts'
 import type { Content } from './web-content.ts'
 import type { Identity } from './certificate.ts'
-import { isOwnAddress } from './local-host.ts'
+import { isOwnAddress } from '../games/cs16/local-host.ts'
 import { createLinkLimits, tokenBucket } from '../../../play/src/server/limits.ts'
 import { assembler, fragments } from '../../../../packages/protocol/src/webPackets.ts'
 import {

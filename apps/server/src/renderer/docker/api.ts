@@ -1,5 +1,6 @@
 // The container's own calls: its list of servers, as POST api/<name> at the container's root, and its news as
 // Server-Sent Events at api/events (src/web/http.ts). One server's calls are web-api.ts's.
+import type { GameId } from '../../shared/games.ts'
 import type { Fleet, FleetServer, NewServer, Progress, Updates } from '../../shared/types.ts'
 import { watchAccess } from '../admin-api.ts'
 import { pageRoot } from '../page-root.ts'
@@ -13,7 +14,7 @@ export const fleetApi = {
   add: (server: NewServer) => call<Fleet>('addServer', server),
   remove: (id: number) => call<Fleet>('removeServer', id),
   refreshMaps: () => call<Fleet>('refreshMaps'),
-  downloadGame: () => call<Fleet>('downloadGame'),
+  downloadGame: (game: GameId) => call<Fleet>('downloadGame', game),
   checkUpdates: () => call<Updates>('checkUpdates'),
   seenUpdates: () => call<Updates>('seenUpdates')
 }

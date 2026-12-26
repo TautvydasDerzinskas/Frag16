@@ -39,7 +39,7 @@ export type Avatar = z.infer<typeof Avatar>;
 
 /**
  * A password the game sends as `setinfo _pw "..."`, as Frag16 Server's Settings › Admins takes them
- * (apps/server/src/main/admins.ts checkPassword): 4 to 32 characters, none of them a quote, a backslash or a control
+ * (apps/server/src/games/cs16/admins.ts checkPassword): 4 to 32 characters, none of them a quote, a backslash or a control
  * character, which a console command or the userinfo string can't hold.
  */
 export function passwordProblem(password: string): string | undefined {

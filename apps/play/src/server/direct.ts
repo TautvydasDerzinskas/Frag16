@@ -9,7 +9,7 @@ import {
   pluginPrecache,
 } from "@frag16/content/node";
 import type { GameManifest } from "@frag16/protocol";
-import { catalog } from "../../../server/src/main/amxx.ts";
+import { catalog } from "../../../server/src/games/cs16/amxx.ts";
 import { clientPath } from "../../../server/src/main/downloads.ts";
 import type { PlayContext } from "../../../server/src/web/play.ts";
 

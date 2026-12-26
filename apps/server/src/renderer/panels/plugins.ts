@@ -1,7 +1,8 @@
 // The Plugins section: AMX Mod X plugins, with game modes that exclude each other. A plugin with settings has a cog, which
 // opens its settings in the list's place: each setting's choices as cards (design/plugin-settings-view.html).
-import { choiceClimbs, climbKey, pluginSettings, withOption } from '../../shared/plugins.ts'
-import type { Plugin, PluginOption, PluginOptions } from '../../shared/types.ts'
+import { choiceClimbs, climbKey, pluginSettings, withOption } from '../../games/cs16/plugins.ts'
+import type { PluginOptions } from '../../games/cs16/settings.ts'
+import type { Plugin, PluginOption } from '../../shared/types.ts'
 import { pictureOf, pictureSummary } from '../../shared/advert-picture.ts'
 import { chart } from '../climb.ts'
 import { cards, type Picture, setChoice, setPicture } from '../controls.ts'

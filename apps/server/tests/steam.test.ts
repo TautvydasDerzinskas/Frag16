@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { downloadGame, steamArgs, steamProgress } from '../src/main/steam.ts'
+import { downloadGame, steamArgs, steamProgress } from '../src/games/cs16/steam.ts'
 import type { Progress } from '../src/shared/types.ts'
 
 /**

@@ -1,6 +1,6 @@
 // The map selectors (the Server tab's, Settings' and each rotation row's). They list the maps the server's game mode
 // offers, which change with the mode, so each refills when the list does.
-import { mapGroups } from '../shared/maps.ts'
+import { mapGroups } from '../games/cs16/maps.ts'
 import type { GameMode } from '../shared/modes.ts'
 import { element } from './dom.ts'
 

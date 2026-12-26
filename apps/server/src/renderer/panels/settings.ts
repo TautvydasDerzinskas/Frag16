@@ -1,9 +1,10 @@
 // The settings form: General (name, starting map, players, network and port), Rules and Bots, saved together. Admins sits
 // in the same form but applies at once (admins.ts).
-import { modeInfo } from '../../shared/games.ts'
+import { modeInfo, modeOf } from '../../shared/games.ts'
 import { $, $$, errorMessage, on } from '../dom.ts'
 import { download, downloading } from '../downloads.ts'
-import type { Bots, Rules, Settings } from '../../shared/types.ts'
+import type { Bots, Rules } from '../../games/cs16/settings.ts'
+import type { Settings } from '../../shared/types.ts'
 import { saveForm, settle, withEdits } from '../forms.ts'
 import { notify } from '../notify.ts'
 import { savingNote } from '../settings-view.ts'
@@ -12,7 +13,6 @@ import { type AppData, apply, current } from '../store.ts'
 import { accessNote, accessOf, isActive, isBusy, networkOf } from '../view.ts'
 import * as game from './game.ts'
 import { fillMaps } from '../map-select.ts'
-import { modeOf } from '../../shared/modes.ts'
 
 const api = () => window.frag16
 const input = (id: string) => $<HTMLInputElement>('#' + id)

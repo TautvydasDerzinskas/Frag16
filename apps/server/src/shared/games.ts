@@ -1,65 +1,32 @@
-// The games Frag16 Server runs, and what sets each apart: its modes, its usual port and slots, and which sections a
-// server of it has. The pages draw whatever is here, and the main process picks a game's driver by its id
-// (main/games.ts), so a new game is an entry in both.
-import { GAME_MODES, type GameMode, MODE_NAMES } from './modes.ts'
+// The games Frag16 Server runs. Each has its own folder under src/games: what the pages show of it (game.ts), its own
+// settings (settings.ts) and what the main process does for it (driver.ts, collected in main/games.ts). A new game is a
+// folder there and a line in each collection.
+import { cs16 } from '../games/cs16/game.ts'
+import type { Cs16Settings, Cs16View } from '../games/cs16/settings.ts'
+import type { Game as AnyGame, ModeInfo } from '../games/game.ts'
+import { GAME_MODES, type GameMode } from './modes.ts'
 
+export type { ModeInfo, Picture, Section } from '../games/game.ts'
+
+export const GAMES = { cs16 } as const satisfies Record<string, AnyGame>
+export type GameId = keyof typeof GAMES
+/** A server's settings: what every server has (CommonSettings) and its game's own, told apart by `game`. */
+export type Settings = Cs16Settings
+export type Game = AnyGame<GameId, Settings>
+/** What a game's pages get beyond the common snapshot. */
+export type GameView = Cs16View
+/** A snapshot's game part: the server's settings and its game's view of it. */
+export type GameSnapshot = { settings: Cs16Settings } & Cs16View
 /** Saved with each server, so an id is never renamed. */
-export const GAME_IDS = ['cs16'] as const
-export type GameId = (typeof GAME_IDS)[number]
-
-/** The parts of a server its page can show, by the ids of their panels. */
-export type Section = 'terminal' | 'roster' | 'rotation' | 'rules' | 'bots' | 'plugins' | 'admins' | 'general'
-
-/** Full-screen pictures, by file name in src/assets/art. */
-export type Picture = 'war3' | 'zombie' | 'csdm' | 'gungame'
-
-export type ModeInfo = {
-  id: GameMode
-  name: string
-  /** What the mode is, in a few words, under its name. */
-  text: string
-  /** Its picture, or null for one that isn't painted yet: the page then shows the mode's colours alone. */
-  picture: Picture | null
-}
-
-export type Game = {
-  id: GameId
-  name: string
-  /** The port its servers usually have, where the first sits and the search for a free one starts. */
-  port: number
-  /** A new server's players unless the host chooses. */
-  slots: number
-  sections: readonly Section[]
-  modes: readonly ModeInfo[]
-}
-
-const mode = (id: GameMode, text: string, picture: Picture | null): ModeInfo => ({
-  id,
-  name: MODE_NAMES[id],
-  text,
-  picture
-})
-
-export const GAMES: Readonly<Record<GameId, Game>> = {
-  cs16: {
-    id: 'cs16',
-    name: 'Counter-Strike 1.6',
-    port: 27015,
-    slots: 22,
-    sections: ['roster', 'terminal', 'rotation', 'rules', 'bots', 'plugins', 'admins', 'general'],
-    modes: [
-      mode('classic', 'Bombs and hostages', null),
-      mode('war3', 'Races and ultimates', 'war3'),
-      mode('zombie', 'Outlast the infection', 'zombie'),
-      mode('csdm', 'Back in a second', 'csdm'),
-      mode('gungame', 'A gun every two kills', 'gungame')
-    ]
-  }
-}
+export const GAME_IDS = Object.keys(GAMES) as GameId[]
 
 export const isGameId = (value: unknown): value is GameId => GAME_IDS.includes(value as GameId)
 
-const byMode = new Map(Object.values(GAMES).flatMap(game => game.modes.map(info => [info.id, { game, info }] as const)))
+const byMode = new Map(
+  Object.values(GAMES as Record<GameId, Game>).flatMap(game =>
+    game.modes.map(info => [info.id, { game, info }] as const)
+  )
+)
 
 /** A mode's name, words and picture. Mode ids are unique across games. */
 export function modeInfo(id: GameMode): ModeInfo {
@@ -77,3 +44,16 @@ export function gameOfMode(id: GameMode): Game {
 
 /** Every mode in the order the pages offer them. */
 export const allModes = (): GameMode[] => GAME_MODES.filter(id => byMode.has(id))
+
+/** The game these settings are for. */
+export const gameOf = (settings: Pick<Settings, 'game'>): Game => GAMES[settings.game] as Game
+
+/** The mode a server with these settings runs, as its game reads it. */
+export const modeOf = (settings: Settings): GameMode => gameOf(settings).modeOf(settings)
+
+/** The settings running `mode`, which must be one of their game's: a server keeps its game. */
+export function withMode(settings: Settings, mode: GameMode): Settings {
+  const game = gameOf(settings)
+  if (gameOfMode(mode).id !== game.id) throw Error(`Choose one of ${game.name}'s modes.`)
+  return game.withMode(settings, mode)
+}

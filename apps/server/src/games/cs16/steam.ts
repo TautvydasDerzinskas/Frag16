@@ -3,8 +3,8 @@
 // never into the image.
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process'
 import fs from 'node:fs'
-import type { LogLevel, Progress } from '../shared/types.ts'
-import { readLines } from './console.ts'
+import type { LogLevel, Progress } from '../../shared/types.ts'
+import { readLines } from '../../main/console.ts'
 import { hasGameData } from './game-folder.ts'
 
 type Log = (message: string, level?: LogLevel) => void
@@ -76,6 +76,9 @@ function run(
     })
   })
 }
+
+/** What a host without SteamCMD is told when asked to download the game data. */
+export const NO_STEAM = 'This Frag16 Server cannot download game data. Choose a folder that holds valve and cstrike.'
 
 /**
  * Downloads the game data into `folder` with SteamCMD (`command`: its path, after any interpreter). App 90 often stops

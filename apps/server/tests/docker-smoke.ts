@@ -14,7 +14,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { chromium } from 'playwright-core'
 import { build } from 'esbuild'
-import { parseInfo, query } from '../src/main/query.ts'
+import { parseInfo, query } from '../src/games/cs16/query.ts'
 import { PUBLISHED_PORTS } from '../src/shared/ports.ts'
 import type { Fleet, Snapshot } from '../src/shared/types.ts'
 

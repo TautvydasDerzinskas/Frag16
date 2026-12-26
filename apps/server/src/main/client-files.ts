@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { CLIENT_DIRS, clientPath } from './downloads.ts'
-import { fromPack } from './map-pack.ts'
+import { fromPack } from '../games/cs16/map-pack.ts'
 
 export const FILES_PATH = '/frag16/files'
 /** In a fetched map pack's folder, the SHA-256 of the archive it came from (scripts/fetch-maps.ts writes it). */

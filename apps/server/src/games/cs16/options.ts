@@ -1,6 +1,6 @@
-// Game rules and bots: defaults, the values each one may take and when a change reaches a running server. Shared by
+// Counter-Strike 1.6's rules and bots: defaults, the values each one may take and when a change reaches a running server. Shared by
 // the main process, which checks and applies them, and the renderer, which draws their controls.
-import type { Bots, Rules } from './types.ts'
+import type { Bots, Rules } from './settings.ts'
 
 /** When a change saved while the server runs takes effect. */
 export type Applies = 'now' | 'next round' | 'next map' | 'new players' | 'new bots'

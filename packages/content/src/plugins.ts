@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** The part of a plugin in Frag16 Server's catalog (apps/server/src/main/amxx.ts) that says what clients download. */
+/** The part of a plugin in Frag16 Server's catalog (apps/server/src/games/cs16/amxx.ts) that says what clients download. */
 export type PrecachePlugin = { id: string; precache?: readonly string[] };
 
 /**

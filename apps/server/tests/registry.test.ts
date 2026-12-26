@@ -11,8 +11,9 @@ import {
   statusOf,
   statusResponse
 } from '../src/main/registry.ts'
-import { GAME_MODES, MODE_PLUGINS, modeOf } from '../src/shared/modes.ts'
-import { catalog } from '../src/main/amxx.ts'
+import { MODE_PLUGINS, modeOf } from '../src/games/cs16/modes.ts'
+import { GAME_MODES } from '../src/shared/modes.ts'
+import { catalog } from '../src/games/cs16/amxx.ts'
 import { defaults } from '../src/main/config.ts'
 import type { LogLevel } from '../src/shared/types.ts'
 

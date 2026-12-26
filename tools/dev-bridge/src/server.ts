@@ -12,13 +12,13 @@ import { cpSync, existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import * as amxx from "../../../apps/server/src/main/amxx.ts";
-import { prepareBots } from "../../../apps/server/src/main/bots.ts";
+import * as amxx from "../../../apps/server/src/games/cs16/amxx.ts";
+import { prepareBots } from "../../../apps/server/src/games/cs16/bots.ts";
 import * as config from "../../../apps/server/src/main/config.ts";
-import * as launcher from "../../../apps/server/src/main/launch.ts";
-import type { Launch } from "../../../apps/server/src/main/launch.ts";
+import * as launcher from "../../../apps/server/src/games/cs16/launch.ts";
+import type { Launch } from "../../../apps/server/src/games/driver.ts";
 import * as runtime from "../../../apps/server/src/main/runtime.ts";
-import { defaultBots } from "../../../apps/server/src/shared/game.ts";
+import { defaultBots } from "../../../apps/server/src/games/cs16/options.ts";
 import { amxxSettings } from "./amxx.js";
 import { plainLaunch } from "./plain.js";
 

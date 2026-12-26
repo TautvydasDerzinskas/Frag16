@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { GAMES } from '../src/shared/games.ts'
 import {
   addBlock,
   chosen,
@@ -40,9 +41,8 @@ const fleet = (servers: FleetServer[], extra: Partial<Fleet> = {}): Fleet => ({
   max: 8,
   webPort: 8080,
   nextPort: 27015 + servers.length,
-  gameData: { found: true, steam: true, downloading: false },
+  gameData: { cs16: { found: true, steam: true, downloading: false, folder: '/data/game' } },
   mapPack: { version: null, available: null, pending: false, downloading: false },
-  folder: '/data/game',
   updates: {} as Fleet['updates'],
   ...extra
 })
@@ -140,22 +140,37 @@ test('the ports to publish are a compose file’s lines, in runs, on UDP and TCP
   assert.equal(publishNote(fleet([server(1), server(8)])).tone, 'ok')
 })
 
-test('the game data is here, downloading, or how to get it', () => {
-  const found = { found: true, steam: true, downloading: false }
-  assert.equal(gameDataView(found, '/data/game', null).tone, 'ok')
+test("a game's files are here, downloading, or how to get them, in the game's own words", () => {
+  const { cs16 } = GAMES
+  const found = { found: true, steam: true, downloading: false, folder: '/data/game' }
+  assert.deepEqual(gameDataView(cs16, found, null), {
+    tone: 'ok',
+    text: 'Installed. Every Counter-Strike 1.6 server uses them.',
+    download: false
+  })
   const missing = { ...found, found: false }
-  assert.deepEqual(gameDataView(missing, '/data/game', null), {
+  assert.deepEqual(gameDataView(cs16, missing, null), {
     tone: 'missing',
     text: 'About 600 MB from Valve, downloaded once for every server.',
     download: true
   })
   const progress = { stage: 'downloading', done: 300 * 1024 * 1024, total: 600 * 1024 * 1024 }
-  const busy = gameDataView(missing, '/data/game', progress)
+  const busy = gameDataView(cs16, { ...missing, downloading: true }, progress)
   assert.equal(busy.tone, 'busy')
   assert.equal(busy.download, false)
   assert.equal(busy.share, 50)
-  assert.equal(gameDataView({ ...missing, downloading: true }, '/data/game', null).text, 'Starting Steam…')
-  const noSteam = gameDataView({ ...missing, steam: false }, '/data/game', null)
+  assert.equal(gameDataView(cs16, { ...missing, downloading: true }, null).text, 'Starting Steam…')
+  // The container has one download at a time: its progress is another game's while this one's files don't download.
+  assert.equal(gameDataView(cs16, missing, progress).tone, 'missing')
+  const noSteam = gameDataView(cs16, { ...missing, steam: false }, null)
   assert.equal(noSteam.download, false)
-  assert.match(noSteam.text, /at \/data\/game/)
+  assert.equal(noSteam.text, 'Mount a folder that holds valve and cstrike at /data/game, then reload.')
+  // Another game says its own.
+  const other = {
+    name: 'Another Game',
+    files: { own: 'its pak files', download: { label: 'Download', text: 'A free download.', starting: 'Starting…' } }
+  }
+  assert.equal(gameDataView(other, missing, null).text, 'A free download.')
+  assert.equal(gameDataView(other, { ...missing, downloading: true }, null).text, 'Starting…')
+  assert.match(gameDataView(other, found, null).text, /Every Another Game server/)
 })

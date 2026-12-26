@@ -4,14 +4,16 @@ import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
-import { botCvars, names, prepareBots, validateBots, yapbConfig } from '../src/main/bots.ts'
+import { botCvars, names, prepareBots, validateBots, yapbConfig } from '../src/games/cs16/bots.ts'
 import { defaults, validate } from '../src/main/config.ts'
 import { stdioLink } from '../src/main/console.ts'
-import { refreshConfig } from '../src/main/launch.ts'
+import { refreshConfig } from '../src/games/cs16/launch.ts'
 import { botPath } from '../src/main/runtime.ts'
 import { Server } from '../src/main/server.ts'
-import { botCount, defaultBots } from '../src/shared/game.ts'
-import type { Bots, Settings } from '../src/shared/types.ts'
+import { notes } from '../src/games/cs16/run.ts'
+import { botCount, defaultBots } from '../src/games/cs16/options.ts'
+import type { Bots } from '../src/games/cs16/settings.ts'
+import type { Settings } from '../src/shared/types.ts'
 
 function engine(t: TestContext, withBots = true): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-bots-'))
@@ -157,7 +159,7 @@ test('bot changes reach a running server only when YaPB loaded with it', () => {
       throw Error('not started here')
     })
     const settings: Settings = { ...defaults(), amxx: { enabled: false, plugins: [], options: {} } }
-    server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child), bots }
+    server.run = { settings, notes: notes({ bots }), child, link: stdioLink(child) }
     sent.length = 0
     server.configure({ ...settings, bots: { ...settings.bots, enabled: true, skill: 3 } })
     assert.deepEqual(sent, bots ? ['yb_quota 6\n', 'yb_difficulty 3\n'] : [])
