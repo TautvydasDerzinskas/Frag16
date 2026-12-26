@@ -1,31 +1,19 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import type { SpawnOptions } from 'node:child_process'
-import type { Settings } from '../shared/types.ts'
-import type { AdvertStore } from './advert-store.ts'
-import { prepare, writeAmxxConfig } from './amxx.ts'
-import { BRIDGE_FILE, dataFolder, writeHosts } from './local-host.ts'
+import type { Settings } from '../../shared/types.ts'
+import type { Launch } from '../driver.ts'
+import type { AdvertStore } from '../../main/advert-store.ts'
+import { prepare, writeAmxxConfig } from '../../main/amxx.ts'
+import { BRIDGE_FILE, dataFolder, writeHosts } from '../../main/local-host.ts'
 import { prepareBots, writeBotConfig } from './bots.ts'
-import { saveSettings, validate } from './config.ts'
-import { type ConsoleKind, consoleKind } from './console.ts'
+import { saveSettings, validate } from '../../main/config.ts'
+import { consoleKind } from '../../main/console.ts'
 import { gameFiles, isFile } from './game-folder.ts'
-import { extraMaps, installGraphs, packMap, placePack, removePack, runnable } from './map-pack.ts'
+import { extraMaps, installGraphs, packMap, placePack, removePack, runnable } from '../../main/map-pack.ts'
 import { ruleCvars } from './rules.ts'
-import { build, botsInstalled, installed } from './runtime.ts'
-import { inPack, mapsFor } from '../shared/maps.ts'
-import { modeOf } from '../shared/modes.ts'
-
-/**
- * How to start the server; `bots` says YaPB loads with it, so bot settings can change while it runs, and `console`
- * how its console is reached (standard streams unless given).
- */
-export type Launch = {
-  file: string
-  args: string[]
-  options: SpawnOptions & { cwd: string; env: NodeJS.ProcessEnv }
-  bots?: boolean
-  console?: ConsoleKind
-}
+import { build, botsInstalled, installed } from '../../main/runtime.ts'
+import { inPack, mapsFor } from '../../shared/maps.ts'
+import { modeOf } from '../../shared/modes.ts'
 
 /** Checks the game data is in `folder`, and `map` there or, for a map of Frag16's map pack, in `pack`. */
 export function checkData(folder: string, map: string, pack: string | null = null): void {

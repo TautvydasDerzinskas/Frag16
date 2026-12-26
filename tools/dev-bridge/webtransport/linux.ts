@@ -1,7 +1,7 @@
 // Start the same local-only engine as dev:server, using the Linux runtime inside the temporary container.
 import { spawn } from "node:child_process";
-import { prepareBots } from "../../../apps/server/src/main/bots.ts";
-import { writeConfig } from "../../../apps/server/src/main/launch.ts";
+import { prepareBots } from "../../../apps/server/src/games/cs16/bots.ts";
+import { writeConfig } from "../../../apps/server/src/games/cs16/launch.ts";
 import { defaultBots, defaultRules } from "../../../apps/server/src/shared/game.ts";
 import { plainLaunch } from "../src/plain";
 

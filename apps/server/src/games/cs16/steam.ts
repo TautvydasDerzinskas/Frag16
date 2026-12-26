@@ -3,8 +3,8 @@
 // never into the image.
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process'
 import fs from 'node:fs'
-import type { LogLevel, Progress } from '../shared/types.ts'
-import { readLines } from './console.ts'
+import type { LogLevel, Progress } from '../../shared/types.ts'
+import { readLines } from '../../main/console.ts'
 import { hasGameData } from './game-folder.ts'
 
 type Log = (message: string, level?: LogLevel) => void

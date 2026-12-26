@@ -1,9 +1,9 @@
 // Asking a game server about itself over UDP, as a game's server browser does (A2S_INFO and A2S_PLAYER, which Xash3D
 // answers): its name, map and players, and how long the answer took, which the list shows as its ping. The browser
 // can't send UDP, which is why frag16.com's list shows no ping; the client can. The packets are read by Frag16
-// Server's own parsers (apps/server/src/main/query.ts).
+// Server's own parsers (apps/server/src/games/cs16/query.ts).
 import dgram from "node:dgram";
-import { parseInfo, parsePlayers } from "../../../server/src/main/query.ts";
+import { parseInfo, parsePlayers } from "../../../server/src/games/cs16/query.ts";
 
 export type Probe = {
   /** Round trip of the first answer, in milliseconds. */

@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { createServices } from "../../../apps/server/src/main/services.ts";
-import { query } from "../../../apps/server/src/main/query.ts";
+import { query } from "../../../apps/server/src/games/cs16/query.ts";
 const dir = import.meta.dirname;
 const port = 27115;
 const game = process.env.GAME_DATA_DIR;

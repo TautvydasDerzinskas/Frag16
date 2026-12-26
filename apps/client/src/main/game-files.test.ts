@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { downloadGame } from "../../../server/src/main/steam.ts";
+import type { downloadGame } from "../../../server/src/games/cs16/steam.ts";
 import {
   createGameFiles,
   type GameFilesOptions,

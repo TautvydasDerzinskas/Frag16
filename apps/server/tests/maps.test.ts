@@ -5,7 +5,7 @@ import path from 'node:path'
 import test, { type TestContext } from 'node:test'
 import { supported, validateAmxx } from '../src/main/amxx.ts'
 import { defaults, validate } from '../src/main/config.ts'
-import { checkData, checkMaps } from '../src/main/launch.ts'
+import { checkData, checkMaps } from '../src/games/cs16/launch.ts'
 import { clientPaths } from '../src/main/client-files.ts'
 import {
   GRAPH_STAMP,

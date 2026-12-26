@@ -5,7 +5,7 @@ export { DEFAULT_SERVICES_PORT }
 export const PORT_MIN = 1024
 export const PORT_MAX = 65535
 /** Counter-Strike's usual port, where the first server sits and the search for a free one starts. */
-export const FIRST_PORT = GAMES.cs16.port
+export const FIRST_PORT: number = GAMES.cs16.port
 /** The game ports the Docker examples publish: one for each server the container may run (MAX_SERVERS). */
 export const PUBLISHED_PORTS = { first: 27015, last: 27022 } as const
 

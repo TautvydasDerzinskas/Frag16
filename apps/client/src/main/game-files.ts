@@ -2,7 +2,7 @@
 // chose comes first, then Half-Life from Steam: the client looks in Steam's own folders and in every library they list,
 // and reads the game where it is, never changing it. Without either, the first run downloads SteamCMD from Valve and,
 // with it, the Half-Life dedicated server (app 90 with Counter-Strike, signed in anonymously) into the client's own
-// folder: the files a Frag16 Server downloads, by the same code (apps/server steam.ts). A download stopped half way
+// folder: the files a Frag16 Server downloads, by the same code (apps/server games/cs16/steam.ts). A download stopped half way
 // carries on next time, as SteamCMD checks what it has. Then the map pack, the release this build pins
 // (apps/server scripts/fetch-maps.ts).
 import { execFile as execFileCallback, spawnSync } from "node:child_process";
@@ -10,9 +10,9 @@ import { promises as fs, readFileSync } from "node:fs";
 import { join, posix, win32 } from "node:path";
 import { promisify } from "node:util";
 import { fetchPack, hasPack, MAP_PACK, type PackRelease } from "../../../server/scripts/fetch-maps.ts";
-import { hasGameData } from "../../../server/src/main/game-folder.ts";
+import { hasGameData } from "../../../server/src/games/cs16/game-folder.ts";
 import { tar } from "../../../server/src/main/runtime.ts";
-import { downloadGame } from "../../../server/src/main/steam.ts";
+import { downloadGame } from "../../../server/src/games/cs16/steam.ts";
 import type { LogLevel, Progress } from "../../../server/src/shared/types.ts";
 import type { ClientPaths } from "./paths";
 

@@ -6,8 +6,9 @@ import { stripVTControlCharacters } from 'node:util'
 import type { LogEntry, LogLevel, ServerState, ServerStatus, Settings } from '../shared/types.ts'
 import { changedAt, readPlayers, withRoles } from './admins.ts'
 import { pluginCvars } from './amxx.ts'
-import { botCvars } from './bots.ts'
+import { botCvars } from '../games/cs16/bots.ts'
 import {
+  checkPort,
   type ConsoleLink,
   freePort,
   logFile,
@@ -17,14 +18,14 @@ import {
   xrconArgs,
   xrconLink
 } from './console.ts'
-import { checkData, type Launch } from './launch.ts'
+import type { Launch } from '../games/driver.ts'
+import { checkData } from '../games/cs16/launch.ts'
 import { validDownloadUrl } from './downloads.ts'
 import { extraMaps } from './map-pack.ts'
 import { mapsFor } from '../shared/maps.ts'
 import { modeOf } from '../shared/modes.ts'
-import { changes, ruleCvars } from './rules.ts'
+import { changes, ruleCvars } from '../games/cs16/rules.ts'
 import { driverOf } from './games.ts'
-import { checkPort } from './query.ts'
 
 /** What frag16_admin.sma prints when an admin starts a new game on the map. */
 const NEW_GAME_LINE = '[Frag16] New game'

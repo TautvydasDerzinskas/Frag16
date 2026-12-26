@@ -313,7 +313,7 @@ which brings the window back with the engine still up.
   (`lib/game/chime.ts`, `lib/game/waitView.ts`). A background tab's timers run slower, so a hidden tab may look less
   often than every 4 s.
 - **Busy:** Xash3D FWGS turns away a join from an address that already has `sv_connect_max_per_ip` joins loading (3 by
-  default). Every browser player comes through the host's bridge from 127.0.0.1, so Frag16 Server turns the limit off (`JOINS_PER_ADDRESS` in `apps/server/src/main/launch.ts`).
+  default). Every browser player comes through the host's bridge from 127.0.0.1, so Frag16 Server turns the limit off (`JOINS_PER_ADDRESS` in `apps/server/src/games/cs16/launch.ts`).
   Other Xash3D servers may still be busy.
 
 ### When a match ends

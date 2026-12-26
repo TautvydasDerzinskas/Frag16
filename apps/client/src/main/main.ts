@@ -16,7 +16,7 @@ import {
   shell,
 } from "electron";
 import { GITHUB_RELEASES } from "@frag16/protocol/githubReleases";
-import { hasGameData } from "../../../server/src/main/game-folder.ts";
+import { hasGameData } from "../../../server/src/games/cs16/game-folder.ts";
 import { type Answer, EVENTS, INVOKE, SEND } from "../shared/api";
 import { screenAwake } from "./awake";
 import { CHROMIUM_SWITCHES } from "./chromium";

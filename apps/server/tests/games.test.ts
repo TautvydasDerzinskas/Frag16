@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
 import test from 'node:test'
 import { defaults, validate } from '../src/main/config.ts'
 import { driverOf } from '../src/main/games.ts'
@@ -28,4 +30,16 @@ test('settings name their game, and those saved before there was a choice run Co
   assert.equal(defaults('zombie').game, 'cs16')
   assert.equal(validate(old).game, 'cs16')
   assert.throws(() => validate({ ...old, game: 'chess' }), /Choose a game/)
+})
+
+test('each folder under src/games is a game that is collected, with its own entry and driver', () => {
+  const root = path.join(import.meta.dirname, '../src/games')
+  const folders = fs
+    .readdirSync(root, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => entry.name)
+  assert.deepEqual(folders.toSorted(), [...GAME_IDS].toSorted())
+  for (const id of folders) {
+    for (const file of ['game.ts', 'driver.ts']) assert.ok(fs.existsSync(path.join(root, id, file)), `${id}/${file}`)
+  }
 })

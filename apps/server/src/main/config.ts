@@ -8,8 +8,8 @@ import { gameOfMode, GAMES, isGameId } from '../shared/games.ts'
 import { type GameMode, withMode } from '../shared/modes.ts'
 import { validateAmxx } from './amxx.ts'
 import { extraMaps } from './map-pack.ts'
-import { validateBots } from './bots.ts'
-import { validateRules } from './rules.ts'
+import { validateBots } from '../games/cs16/bots.ts'
+import { validateRules } from '../games/cs16/rules.ts'
 
 /** A new server's settings, running `mode` on the first of the maps it offers. */
 export function defaults(mode: GameMode = 'classic'): Settings {

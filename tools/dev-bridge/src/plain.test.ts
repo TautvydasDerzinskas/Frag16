@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { writeConfig } from "../../../apps/server/src/main/launch.ts";
+import { writeConfig } from "../../../apps/server/src/games/cs16/launch.ts";
 import { build } from "../../../apps/server/src/main/runtime.ts";
 import { defaultBots, defaultRules } from "../../../apps/server/src/shared/game.ts";
 import { plainLaunch } from "./plain.js";

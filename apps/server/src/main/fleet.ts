@@ -24,9 +24,9 @@ import { type Controller, createController, type Host } from './controller.ts'
 import { createPackStore } from './pack-store.ts'
 import { createGameData } from './game-data.ts'
 import { driverOf } from './games.ts'
-import { hasGameData } from './game-folder.ts'
+import { hasGameData } from '../games/cs16/game-folder.ts'
 import { modeOf } from '../shared/modes.ts'
-import type { downloadGame } from './steam.ts'
+import type { downloadGame } from '../games/cs16/steam.ts'
 import { createUpdates } from './updates.ts'
 
 /** The most servers one container runs: as many as frag16.com lists from one address. */

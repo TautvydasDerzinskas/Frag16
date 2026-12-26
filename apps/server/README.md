@@ -202,11 +202,12 @@ The app is TypeScript and SCSS. `npm run build` (`scripts/build.ts`) bundles it 
 
 | Folder | What |
 |---|---|
-| `src/main/` | Main process: settings, launch plan, engine install, server process, UDP queries, tray, the frag16.com listing (`registry.ts`). `controller.ts` holds what the window asks for, shared by Electron and the web server; `fleet.ts` runs a controller for each of the Docker image's servers, with the game data (`game-data.ts`) and version check they share |
+| `src/games/` | A folder for each game Frag16 Server runs: `game.ts` is what the pages show of it (modes, port, sections) and `driver.ts` what the main process asks of it (launch plan, status query, data check). `cs16/` is Counter-Strike 1.6, with its rules, bots and Steam download. `src/shared/games.ts` and `src/main/games.ts` collect them |
+| `src/main/` | Main process: settings, engine install, server process, tray, the frag16.com listing (`registry.ts`). `controller.ts` holds what the window asks for, shared by Electron and the web server; `fleet.ts` runs a controller for each of the Docker image's servers, with the game data (`game-data.ts`) and version check they share |
 | `src/preload/` | Sandboxed preload exposing the typed `window.frag16` API |
 | `src/renderer/` | The pages ([design/server-glass.html](../../design/server-glass.html)): `main.ts` starts the desktop window (`index.html`, Dock) and `docker/` the Docker page (`docker.html`, Stage), which takes the server's parts from `index.html` as it is built. `server-page.ts` is what both share, with a module per section in `panels/`; pure view logic is in `view.ts`, `settings-view.ts` and `format.ts`. `look.ts` is the theme and transparency each host picks, applied by `look.js` before the first paint. `festive.ts` is built on its own to `festive.js`, which runs right after the title bar so on a festive day its mark is dressed before the first paint |
 | `src/renderer/styles/` | The glass look in SCSS. `_tokens.scss` holds every colour: the themes, the transparency and each mode's accent |
-| `src/assets/art/` | The game modes' pictures. A mode without one in `src/shared/games.ts` shows its colours |
+| `src/assets/art/` | The game modes' pictures. A mode without one in its game's `game.ts` shows its colours |
 | `src/web/` | The Docker image's web server: the list's calls as `POST /api/<channel>`, each server's as `POST /servers/<number>/api/<channel>`, their events over server-sent events, and each server's play page (`play.ts` loads `apps/play`'s server side and says what it may use) |
 | `src/shared/` | Types shared by all of them |
 

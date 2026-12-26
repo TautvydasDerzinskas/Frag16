@@ -19,7 +19,7 @@ import {
   serverPaths
 } from '../src/main/fleet.ts'
 import { createGameData } from '../src/main/game-data.ts'
-import type { downloadGame } from '../src/main/steam.ts'
+import type { downloadGame } from '../src/games/cs16/steam.ts'
 import type { Fleet, FleetServer, Progress, ServerStatus } from '../src/shared/types.ts'
 
 const temp = (name: string) => fs.mkdtempSync(path.join(os.tmpdir(), `frag16-${name}-`))

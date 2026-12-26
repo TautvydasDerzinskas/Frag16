@@ -3,6 +3,7 @@
 // events from a console window of its own (engine/platform/win32/con_win.c). There Frag16 Server reads the engine's log
 // file, which gets every console line, and sends commands over XRCON, the engine's TCP console, on loopback.
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
+import dgram from 'node:dgram'
 import fs from 'node:fs'
 import net from 'node:net'
 import { createInterface } from 'node:readline'
@@ -209,4 +210,16 @@ export function tailLines(file: string, line: (text: string) => void, everyMs = 
       partial = ''
     }
   }
+}
+
+/** Rejects when a game server can't have this UDP port: something else holds it. */
+export function checkPort(port: number, lan: boolean): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const socket = dgram.createSocket('udp4')
+    socket.once('error', () => {
+      socket.close()
+      reject(Error(`UDP port ${port} is unavailable. Choose another port under General.`))
+    })
+    socket.bind(port, lan ? '0.0.0.0' : '127.0.0.1', () => socket.close(() => resolve()))
+  })
 }

@@ -2,11 +2,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import tls from 'node:tls'
-import { defaultBots, skills } from '../shared/game.ts'
-import type { Bots, Settings } from '../shared/types.ts'
-import { managedAddons } from './addons.ts'
-import { metamodPlatform } from './libraries.ts'
-import { botPath, botsInstalled } from './runtime.ts'
+import { defaultBots, skills } from '../../shared/game.ts'
+import type { Bots, Settings } from '../../shared/types.ts'
+import { managedAddons } from '../../main/addons.ts'
+import { metamodPlatform } from '../../main/libraries.ts'
+import { botPath, botsInstalled } from '../../main/runtime.ts'
 
 const teams = ['any', 'T', 'CT'] as const
 

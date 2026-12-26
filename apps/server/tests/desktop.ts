@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { _electron, type ElectronApplication } from 'playwright-core'
 import { identity } from '../src/main/certificate.ts'
 import { desktopPlay } from '../src/main/desktop-play.ts'
-import { query } from '../src/main/query.ts'
+import { query } from '../src/games/cs16/query.ts'
 import type * as Tray from '../src/main/tray.ts'
 
 const mac = process.platform === 'darwin'
