@@ -5,8 +5,8 @@ For Frag16 Self-hosted Server in Docker ([Host with Docker](../README.md#host-wi
 
 ## New releases
 
-Frag16 Server checks GitHub for a new release at start and every 6 hours. The bell in the header, and the version at
-the end of the status bar, open **Updates**: whether a newer release is out, how to update, and what each release
+Frag16 Server checks GitHub for a new release at start and every 6 hours. The bell in the header opens
+**Updates**: whether a newer release is out, how to update, and what each release
 brought. Offline or on a LAN it says it couldn't check, and still shows the notes it read before.
 
 ## Updating

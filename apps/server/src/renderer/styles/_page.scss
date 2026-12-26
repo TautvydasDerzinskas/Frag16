@@ -1,0 +1,509 @@
+// The page: the picture, the header, the server on the stage beside its live panel, and the dock. The desktop window's
+// dock holds the server's sections, the Docker page's the container's servers.
+@use 'mixins' as *;
+
+.wall {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--scene) var(--bg);
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.7s;
+
+    &.show {
+      opacity: 1;
+    }
+
+    // Without a src yet, a browser may draw a broken picture's frame.
+    &:not([src]) {
+      display: none;
+    }
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--shade);
+
+    @include phone {
+      background: var(--shade-phone);
+    }
+  }
+
+  // Dark and Light are plain.
+  html:not([data-theme='dynamic']) & {
+    background: var(--bg);
+
+    img,
+    &::after {
+      display: none;
+    }
+  }
+}
+
+.page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 16px 0 24px;
+  text-shadow: var(--words);
+
+  // The desktop window is dragged by its header. The drag region takes the pointer, so these would never see a click or
+  // a hover (the festive mark's card).
+  .desktop & {
+    padding: 10px 12px 0 18px;
+    -webkit-app-region: drag;
+  }
+
+  button,
+  .festive-host {
+    -webkit-app-region: no-drag;
+  }
+
+  // macOS draws the traffic lights over the header (trafficLightPosition in main.ts).
+  .mac & {
+    padding-inline-start: 88px;
+  }
+
+  @include phone {
+    padding: 10px 8px 0 16px;
+  }
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-end: auto;
+  font-size: 15px;
+  font-weight: 600;
+
+  .brand span {
+    font-weight: 400;
+    color: var(--text-2);
+  }
+}
+
+// The mark is drawn for a dark page.
+[data-theme='light'] :is(img[src='mark.svg'], .festive-mark) {
+  filter: brightness(0.42) saturate(1.3);
+}
+
+#bell {
+  &.on::after {
+    content: '';
+    position: absolute;
+    inset: 9px 10px auto auto;
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+
+  &.update {
+    color: var(--warn);
+  }
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
+  gap: 32px;
+  padding: 16px 32px 22px;
+
+  @media (min-width: 1300px) {
+    grid-template-columns: minmax(0, 1fr) 460px;
+    padding: 24px 40px 26px;
+  }
+
+  @include phone {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 20px;
+    padding: 18vh 16px 16px;
+    overflow: auto;
+    @include no-scrollbar;
+  }
+}
+
+// The server's name, its facts and its main buttons.
+.now {
+  align-self: end;
+  padding-block-end: 6px;
+  text-shadow: var(--words);
+
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    font-size: 15px;
+    font-weight: 500;
+
+    > :last-child {
+      font-weight: 400;
+      color: var(--text-2);
+    }
+  }
+
+  h1 {
+    max-width: 14ch;
+    margin: 10px 0 18px;
+    font-size: clamp(36px, 5vw, 64px);
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    user-select: text;
+
+    &.long {
+      max-width: 18ch;
+      font-size: clamp(30px, 3.8vw, 48px);
+    }
+  }
+
+  .hint {
+    max-width: 48ch;
+    margin: -6px 0 18px;
+    color: var(--text-2);
+
+    &[data-status='Failed'] {
+      color: var(--bad-text);
+    }
+  }
+
+  @include phone {
+    padding: 0;
+
+    h1 {
+      margin: 8px 0 14px;
+    }
+  }
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin-block-end: 22px;
+
+  dt {
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  dd {
+    font-size: 18px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // The map is a list to pick from, dressed as the facts beside it.
+  select {
+    max-width: 220px;
+    margin-inline-start: -6px;
+    padding: 1px 24px 1px 6px;
+    background-color: transparent;
+    background-position:
+      right 13px center,
+      right 8px center;
+    border: 0;
+    border-radius: 8px;
+    font-weight: 600;
+    // As wide as the map's name where the browser can.
+    field-sizing: content;
+
+    &:hover:not(:disabled) {
+      background-color: var(--on);
+    }
+  }
+
+  @include phone {
+    gap: 10px 26px;
+    margin-block-end: 16px;
+
+    dd {
+      font-size: 17px;
+    }
+  }
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  text-shadow: none;
+
+  .btn {
+    backdrop-filter: var(--blur);
+  }
+}
+
+.reach {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-block-start: 14px;
+  color: var(--text-2);
+  font-size: 13px;
+
+  .address {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-inline-start: -8px;
+    padding: 5px 8px;
+    border-radius: 8px;
+
+    &:hover {
+      background: var(--on);
+    }
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+
+  #listing {
+    color: var(--good);
+
+    &.problem {
+      color: var(--warn);
+    }
+  }
+}
+
+// The panel beside the name.
+.glass {
+  @include glass;
+}
+
+.live {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 20px;
+
+  .seg {
+    flex: none;
+    margin: 14px 14px 4px;
+
+    .pic {
+      display: none;
+    }
+  }
+
+  // On a large screen the picture keeps some room above it.
+  .docker & {
+    align-self: end;
+    height: min(520px, 100%);
+  }
+
+  @include phone {
+    .docker & {
+      height: max(380px, 52dvh);
+    }
+  }
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 12px 4px 20px;
+
+  h2 {
+    margin-inline-end: auto;
+    @include ellipsis;
+  }
+}
+
+// Where the sections are now: the panel, or the Manage window.
+.slot {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.dock {
+  display: flex;
+  gap: 6px;
+  justify-self: center;
+  max-width: calc(100% - 32px);
+  margin-block-end: 16px;
+  padding: 9px 10px 7px;
+  overflow-x: auto;
+  border-radius: 22px;
+  @include no-scrollbar;
+
+  button {
+    display: grid;
+    flex: none;
+    justify-items: center;
+    gap: 5px;
+    width: 78px;
+    padding: 3px 3px 1px;
+    border-radius: 12px;
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 500;
+
+    &:focus-visible {
+      outline-offset: -1px;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+    }
+  }
+
+  .label {
+    width: 100%;
+    text-align: center;
+    @include ellipsis;
+  }
+
+  .pic {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    background: var(--field) center / cover;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    transition: transform 0.25s var(--ease);
+
+    svg {
+      width: 21px;
+      height: 21px;
+    }
+  }
+
+  button:hover:not(:disabled) .pic {
+    transform: translateY(-2px);
+  }
+
+  [aria-selected='true'] {
+    color: var(--text);
+
+    .pic {
+      background: var(--fill);
+      border-color: transparent;
+      color: var(--on-fill);
+    }
+  }
+
+  // The container's servers, a group for each game.
+  .fleet,
+  .plus,
+  .group-of {
+    display: flex;
+    flex: none;
+    gap: 4px;
+  }
+
+  .group-of + .group-of,
+  .plus {
+    margin-inline-start: 2px;
+    padding-inline-start: 8px;
+    border-inline-start: 1px solid var(--line);
+  }
+
+  .fleet button {
+    width: 94px;
+
+    .pic {
+      width: 54px;
+      height: 54px;
+      @include mode-picture(auto 150%);
+      border: 0;
+      border-radius: 14px;
+    }
+
+    &:is([data-status='Offline'], [data-status='Failed']) .pic {
+      filter: grayscale(0.9) brightness(0.7);
+    }
+  }
+
+  .plus .pic {
+    width: 54px;
+    height: 54px;
+    border: 1.5px dashed var(--muted);
+    border-radius: 14px;
+  }
+
+  .dot {
+    position: absolute;
+    inset: auto -2px -2px auto;
+    width: 14px;
+    height: 14px;
+    border: 3px solid var(--solid);
+  }
+
+  [aria-pressed='true'] {
+    color: var(--text);
+
+    .pic {
+      box-shadow:
+        0 0 0 2px var(--solid),
+        0 0 0 4px var(--fill);
+    }
+  }
+
+  @include phone {
+    justify-self: stretch;
+    max-width: none;
+    margin: 0;
+    padding-block-end: calc(10px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    border-inline: 0;
+    border-block-end: 0;
+  }
+}
+
+.toast {
+  position: fixed;
+  inset: auto auto 116px 50%;
+  max-width: min(520px, calc(100vw - 32px));
+  margin: 0;
+  padding: 11px 18px;
+  translate: -50% 0;
+  background: var(--solid);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--deep);
+  color: var(--text);
+  font-weight: 500;
+
+  &:popover-open {
+    animation: rise 0.25s var(--ease);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}

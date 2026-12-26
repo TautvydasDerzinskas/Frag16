@@ -134,9 +134,9 @@ async function open() {
     height: 800,
     minWidth: 760,
     minHeight: 640,
-    backgroundColor: '#3e4637',
+    backgroundColor: '#09090b',
     autoHideMenuBar: true,
-    ...(mac && { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 13 } }),
+    ...(mac && { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 20 } }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       sandbox: true,

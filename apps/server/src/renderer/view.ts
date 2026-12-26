@@ -26,25 +26,25 @@ export function busyReason(status: ServerStatus): string | undefined {
 export type Toggle = {
   action: 'start' | 'stop' | 'setup'
   label: string
-  icon: 'i-play' | 'i-stop' | 'i-gear'
+  icon: 'i-play' | 'i-stop' | 'i-sliders'
   disabled: boolean
 }
 
 /**
- * The main button: stop a running server, start a ready one, or send the host to Settings first. While the server
+ * The main button: stop a running server, start a ready one, or open the set-up window first. While the server
  * starts or stops, it says so and can't be used.
  */
 export function toggle(status: ServerStatus, needsSetup: boolean): Toggle {
   if (status === 'Starting') return { action: 'start', label: 'Starting…', icon: 'i-play', disabled: true }
   if (status === 'Stopping') return { action: 'stop', label: 'Stopping…', icon: 'i-stop', disabled: true }
-  if (isActive(status)) return { action: 'stop', label: 'Stop server', icon: 'i-stop', disabled: false }
-  if (needsSetup) return { action: 'setup', label: 'Set up server', icon: 'i-gear', disabled: false }
-  return { action: 'start', label: 'Start server', icon: 'i-play', disabled: false }
+  if (isActive(status)) return { action: 'stop', label: 'Stop', icon: 'i-stop', disabled: false }
+  if (needsSetup) return { action: 'setup', label: 'Set up', icon: 'i-sliders', disabled: false }
+  return { action: 'start', label: 'Start', icon: 'i-play', disabled: false }
 }
 
 export type PlayButton = { disabled: boolean; title: string }
 
-/** The header's Play button: it opens the game on this server, which has to be online to join. */
+/** The Play button: it opens the game on this server, which has to be online to join. */
 export function playButton(status: ServerStatus): PlayButton {
   if (status === 'Online') return { disabled: false, title: 'Play on this server in a new tab' }
   return { disabled: true, title: 'Start the server to play on it' }
@@ -117,7 +117,9 @@ export const pictureMeta = ({ width, height, colors, transparent, bytes }: Adver
 
 export function rosterEmpty(state: ServerState): string {
   if (state.players) return 'Waiting for player details…'
-  return state.status === 'Online' ? 'No players connected yet.' : 'Players will appear here when the server is online.'
+  return state.status === 'Online'
+    ? 'No one is playing. The address under the name is how they join.'
+    : 'Players will appear here when the server is online.'
 }
 
 /** Who can reach the server. In a container that is up to Docker's port mapping, not a setting. */
@@ -132,10 +134,6 @@ export const networkLabel = ({ lan, listed }: Network, web = false): string =>
       : lan
         ? 'Local network (LAN)'
         : 'This computer only'
-
-/** The status bar's port. In a browser, Docker's port mapping decides who reaches the server. */
-export const portLabel = (port: number, { lan, listed }: Network, web = false): string =>
-  listed ? `UDP ${port} · Listed` : web ? `UDP ${port}` : `UDP ${port} · ${lan ? 'LAN' : 'Local'}`
 
 /** The Network choice in Settings for these settings, and back. */
 export type Access = 'local' | 'lan' | 'internet'
@@ -166,23 +164,39 @@ export function accessNote(access: string, port: number, services = 27023): stri
   return undefined
 }
 
-/** Share of slots in use, 0 to 100. */
-export function capacity(players: number, slots: number): number {
-  return slots > 0 ? Math.min(100, Math.max(0, (players / slots) * 100)) : 0
-}
-
-/** The status bar's hint: what the host should do next, or what the server is doing. */
+/**
+ * The line under the server's name: why it failed, or what it still needs. Nothing while it runs or is ready to: the
+ * status and the main button say that.
+ */
 export function hint(
   state: ServerState,
   setup: { installed: boolean; engineOutdated: boolean; folder: string }
-): string {
+): string | undefined {
   if (state.status === 'Failed') return state.error ?? 'The server stopped unexpectedly. Check the console.'
-  if (isActive(state.status))
-    return state.status === 'Online' ? `Online on ${state.map ?? 'its map'}` : `${state.status}…`
-  if (!setup.installed) return 'Install the engine in Settings to get started.'
-  if (!setup.folder) return 'Choose the game data folder in Settings.'
-  if (setup.engineOutdated) return 'Ready to start. An engine update is in Settings.'
-  return 'Ready to start.'
+  if (isActive(state.status)) return undefined
+  if (!setup.installed) return 'Set up the engine to get started.'
+  if (!setup.folder) return 'Choose the folder with the game files to get started.'
+  if (setup.engineOutdated) return 'An engine update is ready in the app settings, under Game files.'
+  return undefined
+}
+
+export type SwitchView = { label: string; note: string; disabled: boolean }
+
+/** The Change mode window's button and note: `same` when the picked mode is the one that runs, `busy` while it switches. */
+export function switchView(status: ServerStatus, same: boolean, busy: boolean): SwitchView {
+  if (busy) return { label: 'Switching…', note: 'Maps the new mode lacks give way to its own.', disabled: true }
+  const wait = busyReason(status)
+  const running = isActive(status)
+  return {
+    label: running ? 'Stop and switch' : 'Switch',
+    note: same
+      ? 'The server runs this mode already.'
+      : (wait ??
+        (running
+          ? 'The server stops, then starts again in the new mode.'
+          : 'The server starts in this mode next time.')),
+    disabled: same || !!wait
+  }
 }
 
 const megabytes = (bytes: number): number => Math.round(bytes / 1e6)

@@ -106,7 +106,7 @@ const sections = [
             mode's defaults or from a server you have. Each needs a port of its own; the page checks as you type and
             offers the next free one. The setup above publishes 27015 to 27022, a port for each. Docker passes on only
             the ports it published when the container started, so a server on any other port needs it published too:
-            the list's <b>Ports to publish</b> gives the lines, then <code>docker compose up -d</code> recreates the
+            <b>Network</b> in the container's settings gives the lines, then <code>docker compose up -d</code> recreates the
             container. The servers share the game data; each keeps its own settings, maps, plugins and admins.
           </p>
         </div>
@@ -117,7 +117,7 @@ const sections = [
         <div class="panel-body prose">
           <p>
             The app runs the server on the computer it's installed on, and keeps hosting from the menu bar or system
-            tray when you close its window. On the first run, <b>Set up server</b> downloads the engine; point it at your
+            tray when you close its window. On the first run, <b>Install</b> downloads the engine; point it at your
             own Counter-Strike 1.6 game files (a folder holding <code>valve/</code> and <code>cstrike/</code>).
           </p>
           <ul>
@@ -144,7 +144,7 @@ const sections = [
           </p>
           <ol>
             <li>
-              <b>Turn on public listing.</b> In the desktop app: <b>Settings › Network › Internet, listed publicly</b>.
+              <b>Turn on public listing.</b> In the desktop app: <b>General › Who can join › Internet, listed publicly</b>.
               The Docker image lists by default.
             </li>
             <li>
@@ -197,8 +197,8 @@ const sections = [
         <div class="panel-head"><h2 id="update-title">Updates and settings</h2></div>
         <div class="panel-body prose">
           <p>
-            Frag16 Server checks GitHub for a new release when it starts and every 6 hours. The bell in its header, and the
-            version at the end of its status bar, open <b>Updates</b>: whether a newer release is out, how to update this
+            Frag16 Server checks GitHub for a new release when it starts and every 6 hours. The bell in its header
+            opens <b>Updates</b>: whether a newer release is out, how to update this
             install, and what each release brought. A server that can't reach GitHub, offline or on a LAN, says it
             couldn't check and still shows the notes it read before. It never updates itself.
           </p>

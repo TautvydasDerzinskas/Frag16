@@ -1,12 +1,9 @@
-// Pure view logic for the Settings tab's Game rules and Bots sections, kept free of the DOM so it is unit tested
+// Pure view logic for the Rules and Bots sections, kept free of the DOM so it is unit tested
 // (tests/renderer.test.ts).
 import { type Applies, botCount, setByMode } from '../shared/game.ts'
 import type { Bots, Rules, ServerState, ServerStatus } from '../shared/types.ts'
 import { plural } from './format.ts'
 import { busyReason, isActive } from './view.ts'
-
-/** The phone layout's media query: `$narrow` in styles/app.scss, where the Settings sections turn into a row. */
-export const phoneQuery = '(max-width: 599px)'
 
 const sectionMoves: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }
 
@@ -88,9 +85,18 @@ export function slotCells(bots: Bots, state: ServerState, slots: number): Slot[]
   )
 }
 
+/** The strip over the players: who holds each slot now, people first. */
+export function slotStrip(state: ServerState, slots: number): Slot[] {
+  const online = Math.min(people(state), slots)
+  const bots = isActive(state.status) ? (state.bots ?? 0) : 0
+  return Array.from({ length: slots }, (_, index) =>
+    index < online ? 'person' : index < online + bots ? 'bot' : 'free'
+  )
+}
+
 export type EngineView = { text: string; button?: { label: string; disabled: boolean } }
 
-/** The engine's row under General: what is installed, and the button that installs or updates it when there's a need. */
+/** The engine's row under Game files: what is installed, and the button that installs or updates it when there's a need. */
 export function engineView(
   { installed, engineOutdated }: { installed: boolean; engineOutdated: boolean },
   { active, downloading, other }: { active: boolean; downloading: boolean; other: boolean }
@@ -122,7 +128,7 @@ export function botsBlocked({
   installed: boolean
   botsInstalled: boolean
 }): string | undefined {
-  if (!installed) return 'Install the engine under General first. Bots come with it.'
+  if (!installed) return 'Install the engine first. Bots come with it.'
   if (!botsInstalled) return 'This engine was installed before Frag16 Server had bots. Download YaPB to add them.'
   return undefined
 }
@@ -156,14 +162,8 @@ export function modeLock(rule: keyof Rules, amxx: AmxxState): string | undefined
   return mode && `${mode} sets this itself.`
 }
 
-/** The status bar's bots cell, with the fill the server reaches with this many slots, as the Bots section shows it. */
-export function botsStatus(bots: Bots, installed: boolean, slots: number): string {
-  if (!installed) return 'Bots unavailable'
-  return bots.enabled ? `YaPB · fill to ${Math.min(bots.fill, fillLimit(slots))}` : 'Bots off'
-}
-
-/** The dock's player count: people, then bots when there are any, of the slots. */
+/** The player count: people, then bots when there are any, of the slots. */
 export function capacityLabel(state: ServerState, slots: number): string {
   const bots = isActive(state.status) ? (state.bots ?? 0) : 0
-  return `${people(state)}${bots ? ` + ${plural(bots, 'bot', 'bots')}` : ''} / ${slots}`
+  return `${people(state)}${bots ? ` + ${plural(bots, 'bot', 'bots')}` : ''} of ${slots}`
 }

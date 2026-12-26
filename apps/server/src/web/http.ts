@@ -1,7 +1,7 @@
-// Frag16 Server's web server: the list of the container's servers at /, with its calls as POST /api/<channel> and its
-// news as Server-Sent Events at /api/events; each server's page under /servers/<id>/, with that server's calls, events
-// (its state, log lines, download progress and new snapshots) and, when the image has one, its play page (play.ts) at
-// the same relative paths. Old links to /play/ go to the first server's play page. Node's own http module, no framework.
+// Frag16 Server's web server: the control page at /, with the container's calls as POST /api/<channel> and its news as
+// Server-Sent Events at /api/events; the same page at each server's address, /servers/<id>/, with that server's calls,
+// events (its state, log lines, download progress and new snapshots) and, when the image has one, its play page
+// (play.ts) under it. Old links to /play/ go to the first server's play page. Node's own http module, no framework.
 import type { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import http from 'node:http'
@@ -28,7 +28,8 @@ export type FleetBackend = {
   first(): number | undefined
 }
 
-/** The list page, and a server's page, in the page folder. */
+/** The page at the container's root, and the same page at a server's address, in the page folder: they differ only in
+ * how far up their shared files are (scripts/build.ts). */
 export const LIST_PAGE = 'list.html'
 export const SERVER_PAGE = 'index.html'
 const SERVER_TOPICS = ['state', 'log', 'progress', 'refresh']
@@ -42,7 +43,8 @@ const TYPES: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.map': 'application/json; charset=utf-8',
-  '.png': 'image/png'
+  '.png': 'image/png',
+  '.webp': 'image/webp'
 }
 const LIMIT = 64 * 1024
 // A call may take more: the advertisement picture's pixels (up to 256 x 128 x 4 bytes, as base64) don't fit in 64 KiB.
@@ -295,6 +297,8 @@ export function createWebServer(
       if (
         ![
           '/login.js',
+          '/look.js',
+          '/art/home.webp',
           '/app.css',
           '/mark.svg',
           '/manifest.webmanifest',

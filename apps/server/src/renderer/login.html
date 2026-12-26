@@ -7,28 +7,28 @@
   <title>Unlock admin · Frag16 Self-hosted Server</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="app.css">
+  <script src="look.js"></script>
   <script defer src="login.js"></script>
 </head>
 <body>
-  <header class="titlebar">
-    <span class="logo"><img src="mark.svg" width="28" height="28" alt=""><span class="brand"><span>FRAG<b>16</b></span><small>Self-hosted Server</small></span></span>
-    <span class="sp"></span>
-    <span class="locked"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg> Locked</span>
-  </header>
+  <div class="wall" aria-hidden="true"><img class="show" src="art/home.webp" alt=""></div>
   <main>
-    <form class="raised" id="login">
-      <h1 class="h">Unlock admin</h1>
+    <form class="win" id="login">
+      <img src="mark.svg" width="52" height="52" alt="">
+      <h1>Unlock admin</h1>
+      <p class="muted">Frag16 Self-hosted Server</p>
       <div id="password"></div>
-      <div class="sunken challenge" role="group" aria-labelledby="prompt">
+      <div class="challenge" role="group" aria-labelledby="prompt">
         <div class="instruction">
           <span id="prompt" aria-live="polite">Loading symbols…</span>
-          <button type="button" class="btn" id="refresh" title="New challenge" aria-label="New challenge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M4 19v-6h6M4.6 8a8 8 0 0 1 15.1 2M19.4 16a8 8 0 0 1-15.1-2"/></svg></button>
+          <button type="button" class="round" id="refresh" title="New challenge" aria-label="New challenge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M4 19v-6h6M4.6 8a8 8 0 0 1 15.1 2M19.4 16a8 8 0 0 1-15.1-2"/></svg></button>
         </div>
         <div id="tiles"></div>
       </div>
       <p class="note err" id="loginError" role="alert" hidden></p>
-      <button class="btn primary" type="submit" id="unlock" disabled>Unlock admin <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+      <button class="btn lg primary" type="submit" id="unlock" disabled>Unlock admin</button>
     </form>
   </main>
+  <footer class="credit">Photo by Samuel Ferrara on Unsplash</footer>
 </body>
 </html>

@@ -12,7 +12,7 @@ const html = fs.readFileSync(path.join(app, 'src/renderer/index.html'), 'utf8')
 test("the title bar's mark sits in the host the festive script dresses, at the size the dressed one keeps", () => {
   assert.match(
     html,
-    /<span class="festive-host" id="brandMark"><img src="mark.svg" width="24" height="24" alt=""><\/span>/
+    /<span class="festive-host" id="brandMark"><img src="mark.svg" width="26" height="26" alt=""><\/span>/
   )
 })
 
@@ -57,4 +57,5 @@ test("the festive mark takes the pointer from the window's drag region, so its c
   }).css
   assert.match(css, /\.titlebar \.festive-host\{-webkit-app-region:no-drag\}/)
   assert.match(css, /\.festive-card\{/)
+  assert.match(css, /\.win\{[^}]*-webkit-app-region:no-drag/, 'and so does a window over the title bar')
 })

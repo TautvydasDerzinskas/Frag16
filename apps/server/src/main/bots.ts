@@ -62,7 +62,7 @@ export function botCvars(bots: Bots): string[] {
 /** yapb.cfg, which YaPB runs when it loads and, but for the quota, on every map. */
 export function yapbConfig(bots: Bots): string {
   return [
-    '// Written by Frag16 Server. Change bots in its Settings, under Bots.',
+    '// Written by Frag16 Server. Change bots in its Bots section.',
     'yb_quota_mode fill',
     ...botCvars(bots),
     // Counter-Strike 1.6 has none of Condition Zero's bot voice lines, so bots use the radio.
@@ -147,7 +147,7 @@ export function writeBotConfig(root: string, bots: Bots): void {
  */
 export function prepareBots(root: string, { bots }: Pick<Settings, 'bots'>, metamod: boolean): string[] {
   if (!botPath || !botsInstalled(root)) {
-    if (bots.enabled) throw Error('Bots need YaPB. Download it in Settings under Bots, or turn bots off.')
+    if (bots.enabled) throw Error('Bots need YaPB. Download it under Bots, or turn bots off.')
     return []
   }
   managedAddons(root)

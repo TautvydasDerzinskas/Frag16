@@ -1,15 +1,15 @@
-// The Console tab, and the latest lines mirrored on the Server tab.
+// The Console section: the server's latest lines, and a field to send it a command.
 import type { LogEntry } from '../../shared/types.ts'
 import { $, element, on } from '../dom.ts'
 import { logLabels, timeOfDay } from '../format.ts'
 import { sendLine } from '../forms.ts'
 import { notify } from '../notify.ts'
 import type { AppData } from '../store.ts'
-import { onSelect } from '../tabs.ts'
+import { onSelect } from '../nav.ts'
 import { busyReason, isChanging } from '../view.ts'
 
 const api = () => window.frag16
-const limits = { logs: 500, recent: 40 }
+const LIMIT = 500
 
 function row(entry: LogEntry): HTMLDivElement {
   const line = element('div', undefined, entry.level)
@@ -21,23 +21,20 @@ function row(entry: LogEntry): HTMLDivElement {
   return line
 }
 
-function add(box: HTMLElement, entry: LogEntry, limit: number): void {
+export function append(entry: LogEntry): void {
+  const box = $('#logs')
   const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 30
   box.append(row(entry))
-  while (box.childElementCount > limit) box.firstElementChild?.remove()
+  while (box.childElementCount > LIMIT) box.firstElementChild?.remove()
   if (stick) box.scrollTop = box.scrollHeight
 }
 
-export function append(entry: LogEntry): void {
-  add($('#logs'), entry, limits.logs)
-  add($('#recent'), entry, limits.recent)
-}
-
-/** Replaces both views with `entries` (start-up and refreshes). */
+/** Replaces the lines with `entries` (start-up and refreshes). */
 export function reset(entries: LogEntry[]): void {
-  for (const id of ['#logs', '#recent']) $(id).replaceChildren()
+  const box = $('#logs')
+  box.replaceChildren()
   entries.forEach(append)
-  for (const id of ['#logs', '#recent']) $(id).scrollTop = $(id).scrollHeight
+  box.scrollTop = box.scrollHeight
 }
 
 async function clear(): Promise<void> {

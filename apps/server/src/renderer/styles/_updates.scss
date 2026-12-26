@@ -1,262 +1,34 @@
-// The version check and What's new (design/server-updates.html, option C): the bell in the header, the version
-// cell at the end of the status bar, and the Updates drawer over the dock, a bottom sheet on a phone.
-@use '@frag16/theme/scss' as theme;
-
-// The title bar (40px) and tabs (30px) above the drawer, and the status bar (26px) under it.
-$top: 70px;
-$bottom: 26px;
-
-// A lamp, as the dock's status lamp draws it, in its holder's tone.
-.lp {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border: 1px solid var(--lo);
-  background: var(--good);
-  box-shadow: 0 0 6px var(--good);
-
-  [data-tone='warn'] &,
-  [data-tone='busy'] & {
-    background: var(--warn);
-    box-shadow: 0 0 6px var(--warn);
-  }
-
-  [data-tone='dim'] & {
-    background: var(--dim);
-    box-shadow: none;
-  }
-}
-
-// The bell: a small lamp while there are releases its host hasn't seen; amber while an update is out.
-.titlebar .bell {
-  position: relative;
-  width: 26px;
-  padding: 0;
-
-  svg {
-    width: 15px;
-    height: 15px;
-  }
-
-  &.update {
-    color: var(--warn);
-  }
-
-  &.on {
-    color: var(--accent-text);
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset-block-start: 2px;
-      inset-inline-end: 3px;
-      width: 7px;
-      height: 7px;
-      background: var(--accent);
-      border: 1px solid var(--lo);
-      box-shadow: 0 0 6px var(--accent);
-    }
-  }
-
-  @include theme.narrow {
-    width: 36px;
-
-    &.on::after {
-      inset-block-start: 5px;
-      inset-inline-end: 7px;
-    }
-  }
-}
-
-// The status bar's last cell: the running version and the check's answer. It opens the drawer.
-.statusbar .version {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 0 8px;
-  font-size: 11px;
-  color: var(--text-2);
-  background: none;
-  white-space: nowrap;
-  cursor: pointer;
-
-  .lp {
-    width: 7px;
-    height: 7px;
-  }
-
-  svg {
-    display: none;
-    width: 11px;
-    height: 11px;
-  }
-
-  &:hover {
-    color: var(--bright);
-  }
-
-  &[data-tone='dim'] {
-    color: var(--muted);
-  }
-
-  &[data-tone='warn'] {
-    font-weight: bold;
-    color: var(--on-accent);
-    background: var(--warn);
-    border-color: var(--lo);
-
-    .lp {
-      display: none;
-    }
-
-    svg {
-      display: block;
-      stroke-width: 2.6;
-    }
-  }
-}
+// The Updates page: the version check's answer, then What's new (panels/updates.ts).
+@use 'mixins' as *;
 
 .updates {
-  position: fixed;
-  inset-block: $top $bottom;
-  inset-inline-end: 10px;
-  z-index: 8;
-  display: flex;
-  flex-direction: column;
-  width: min(340px, calc(100vw - 20px));
-  background: var(--panel);
-  box-shadow: var(--drop);
-  @include theme.raised;
-
-  &:focus {
-    outline: none;
-  }
-
-  > .hdr {
-    height: 26px;
-  }
-
-  .close {
-    width: 22px;
-    padding: 0;
-  }
-
-  .grab {
-    display: none;
-  }
-
-  .body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: 8px;
-    flex: 1;
-    min-height: 0;
-    padding: 8px;
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-  }
-
-  a {
+  a,
+  .notes {
     user-select: text;
   }
 
-  .lnk {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    justify-self: start;
-    color: var(--accent-text);
-    text-underline-offset: 2px;
-
-    svg {
-      width: 11px;
-      height: 11px;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    animation: updates-in 0.15s ease-out;
-  }
-
-  @include theme.narrow {
-    inset: auto 0 0;
-    z-index: 8;
-    width: auto;
-    max-height: 86dvh;
-    padding-block-end: env(safe-area-inset-bottom);
-
-    > .hdr {
-      height: 40px;
-      font-size: 13px;
-    }
-
-    .close {
-      width: 36px;
-    }
-
-    .grab {
-      display: block;
-      width: 44px;
-      height: 5px;
-      margin: 6px auto 0;
-      background: var(--dim);
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      animation-name: updates-up;
-    }
-  }
-}
-
-// Behind the sheet on a phone only: on the desktop the drawer covers just the dock, and the rest stays in use.
-.updates-veil {
-  display: none;
-
-  @include theme.narrow {
-    position: fixed;
-    inset: 0;
-    z-index: 7;
-    display: block;
-    background: color-mix(in srgb, var(--bg) 70%, transparent);
-  }
-}
-
-// Inside the drawer: the card, then What's new.
-.updates {
   // The card: the check's answer, and this install's steps while an update is out.
   .vc {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    padding: 10px;
+    gap: 10px;
+    padding: 14px;
     background: var(--row);
-
-    p {
-      margin: 0;
-      color: var(--text-2);
-      line-height: 1.45;
-    }
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    color: var(--text-2);
 
     .st {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 9px;
       color: var(--good);
 
       b {
-        font: bold 13px var(--title);
+        font-weight: 600;
       }
     }
 
-    &[data-tone='warn'] {
-      background: color-mix(in srgb, var(--warn) 9%, var(--row));
-    }
-
-    &[data-tone='warn'] .st,
-    &[data-tone='busy'] .st {
+    &:is([data-tone='warn'], [data-tone='busy']) .st {
       color: var(--warn);
     }
 
@@ -268,30 +40,30 @@ $bottom: 26px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
-
-      .muted {
-        font-size: 11px;
-      }
+      gap: 10px;
+      font-size: 13px;
     }
+  }
+
+  .lp {
+    width: 8px;
+    height: 8px;
+    background: currentColor;
+    border-radius: 50%;
+  }
+
+  [data-tone='busy'] .lp {
+    animation: pulse 1s infinite;
   }
 
   .how {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
     justify-items: start;
-    gap: 7px;
-    padding: 8px;
-    background: var(--bg);
 
     .small {
-      font-size: 11px;
       color: var(--muted);
-    }
-
-    svg {
-      width: 13px;
-      height: 13px;
+      font-size: 13px;
     }
   }
 
@@ -300,87 +72,97 @@ $bottom: 26px;
     display: flex;
     align-items: center;
     justify-self: stretch;
-    gap: 6px;
-    padding: 4px 4px 4px 8px;
-    background: var(--console);
+    gap: 8px;
+    padding: 6px 6px 6px 12px;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 10px;
 
     code {
       flex: 1;
-      font: 11.5px var(--mono);
-      color: var(--console-text);
-      user-select: text;
-      @include theme.ellipsis;
+      overflow-x: auto;
+      font: 13px var(--mono);
+      white-space: nowrap;
+      @include no-scrollbar;
     }
   }
 
-  // A check under way: the theme's segmented bar, sliding.
+  // A check under way.
   .seg8 {
-    display: block;
-    height: 8px;
+    height: 5px;
     overflow: hidden;
-    background: var(--bg);
+    background: var(--off);
+    border-radius: 5px;
 
     i {
       display: block;
       width: 40%;
       height: 100%;
-      background: var(--bar);
+      background: var(--accent);
+      border-radius: 5px;
+      animation: check-slide 1.4s ease-in-out infinite;
     }
   }
 
   .sep {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 8px;
-    margin-block-start: 2px;
-    font-weight: bold;
-    color: var(--bright);
+    margin-block-start: 22px;
+    font-weight: 600;
 
     small {
-      font-weight: normal;
       color: var(--muted);
+      font-weight: 400;
     }
   }
 
   .releases {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    margin-block-start: 8px;
+    background: var(--row);
+    border: 1px solid var(--line);
+    border-radius: 14px;
 
     .empty {
-      margin: 0;
+      padding: 14px;
     }
   }
 
-  // A release: its line, which opens and closes it, then its notes. A release new to its host has the accent's edge.
+  // A release: its line, which opens and closes it, then its notes.
   .rel {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-    padding: 8px 10px;
-    background: var(--row);
-    border-inline-start: 3px solid transparent;
+    padding: 0 14px;
 
-    &.unseen {
-      border-inline-start-color: var(--accent);
+    & + .rel {
+      border-block-start: 1px solid var(--line);
+    }
+
+    &[open] {
+      padding-block-end: 14px;
+    }
+
+    > :not(summary) + * {
+      margin-block-start: 8px;
     }
 
     > summary {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 9px;
+      min-height: 48px;
+      list-style: none;
       cursor: pointer;
-      @include theme.bare-summary;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
 
       &::after {
         content: '';
-        flex: none;
-        width: 6px;
-        height: 6px;
+        width: 7px;
+        height: 7px;
         margin-inline-start: auto;
         border: solid var(--muted);
-        border-width: 0 1.5px 1.5px 0;
+        border-width: 0 1.75px 1.75px 0;
         rotate: 45deg;
         translate: 0 -2px;
       }
@@ -391,66 +173,44 @@ $bottom: 26px;
       translate: 0 2px;
     }
 
-    &:not([open]) {
-      gap: 0;
-    }
-
-    .v {
-      font: bold 13px var(--mono);
-      color: var(--bright);
-    }
-
+    .v,
     h4 {
-      margin: 0;
-      font: bold 12.5px/1.3 var(--title);
-      color: var(--bright);
-    }
-
-    p {
-      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
     }
   }
 
   // A release's mark: new, new and not installed yet, or the one this server runs.
   .t {
-    padding: 0 4px;
-    font: bold 9.5px/14px var(--ui);
+    padding: 1px 8px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    color: var(--muted);
+    font-size: 12px;
     font-style: normal;
-    letter-spacing: 0.03em;
-    white-space: nowrap;
+    font-weight: 500;
 
     &.new {
       background: var(--accent);
+      border-color: transparent;
       color: var(--on-accent);
     }
 
     &.update {
-      background: var(--warn);
-      color: var(--on-accent);
-    }
-
-    &.yours {
-      line-height: 12px;
-      color: var(--muted);
-      border: 1px solid var(--dim);
+      border-color: var(--warn);
+      color: var(--warn);
     }
   }
 
   .notes {
     display: grid;
-    gap: 4px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    gap: 7px;
 
     li {
       display: grid;
-      grid-template-columns: 54px minmax(0, 1fr);
-      align-items: start;
-      gap: 7px;
+      grid-template-columns: 62px minmax(0, 1fr);
+      gap: 10px;
       color: var(--text-2);
-      line-height: 1.35;
-      user-select: text;
     }
 
     .sc {
@@ -460,73 +220,44 @@ $bottom: 26px;
 
   // A note's kind.
   .k {
-    display: block;
-    margin-block-start: 1px;
-    font: bold 9px/14px var(--ui);
+    color: var(--muted);
+    font-size: 12px;
     font-style: normal;
-    letter-spacing: 0.06em;
-    text-align: center;
-    text-transform: uppercase;
+    font-weight: 500;
+    line-height: 20px;
 
     &.feature {
-      background: var(--accent);
-      color: var(--on-accent);
+      color: var(--accent);
     }
 
     &.fix {
-      background: var(--good-bg);
-      color: var(--good-text);
-    }
-
-    &.performance,
-    &.revert {
-      background: var(--panel-2);
-      color: var(--bright);
+      color: var(--good);
     }
 
     &.breaking {
-      background: var(--bad-bg);
       color: var(--bad-text);
+    }
+  }
+
+  .lnk {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    text-underline-offset: 3px;
+
+    svg {
+      width: 13px;
+      height: 13px;
     }
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  [data-tone='busy'] .lp {
-    animation: lamp-blink 1s steps(2, jump-none) infinite;
-  }
-
-  .updates .seg8 i {
-    animation: seg-slide 1.4s linear infinite;
-  }
-}
-
-@keyframes lamp-blink {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-@keyframes seg-slide {
+@keyframes check-slide {
   from {
     translate: -100% 0;
   }
 
   to {
     translate: 250% 0;
-  }
-}
-
-@keyframes updates-in {
-  from {
-    translate: 12px 0;
-    opacity: 0;
-  }
-}
-
-@keyframes updates-up {
-  from {
-    translate: 0 24px;
-    opacity: 0;
   }
 }

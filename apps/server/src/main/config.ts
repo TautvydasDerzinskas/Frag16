@@ -4,6 +4,7 @@ import path from 'node:path'
 import type { PoolEntry, Settings } from '../shared/types.ts'
 import { defaultBots, defaultRules } from '../shared/game.ts'
 import { ALL_MAPS, fitMaps, startingMaps } from '../shared/maps.ts'
+import { gameOfMode, GAMES, isGameId } from '../shared/games.ts'
 import { type GameMode, withMode } from '../shared/modes.ts'
 import { validateAmxx } from './amxx.ts'
 import { extraMaps } from './map-pack.ts'
@@ -14,11 +15,13 @@ import { validateRules } from './rules.ts'
 export function defaults(mode: GameMode = 'classic'): Settings {
   const plain = validateAmxx()
   const amxx = validateAmxx({ ...plain, plugins: withMode(plain.plugins, mode) })
+  const game = gameOfMode(mode)
   return {
+    game: game.id,
     name: 'My CS 1.6 Server',
     ...startingMaps(mode),
-    slots: 22,
-    port: 27015,
+    slots: game.slots,
+    port: game.port,
     lan: false,
     listed: false,
     folder: '',
@@ -39,6 +42,9 @@ export function validate(input: unknown, pack: string | null = null): Settings {
   const allowed = [...ALL_MAPS, ...extra]
   const data = (input ?? {}) as Record<string, unknown>
   const { name, map, slots, port, lan, folder, rotate, pool } = data
+  // Profiles saved before Frag16 Server had a choice of games run Counter-Strike.
+  const game = data.game ?? GAMES.cs16.id
+  if (!isGameId(game)) throw Error('Choose a game this version of Frag16 Server runs.')
   // GoldSrc interprets command separators even when spawn() bypasses the shell.
   if (
     typeof name !== 'string' ||
@@ -87,6 +93,7 @@ export function validate(input: unknown, pack: string | null = null): Settings {
   })
   return fitMaps(
     {
+      game,
       name: name.trim(),
       map,
       slots,

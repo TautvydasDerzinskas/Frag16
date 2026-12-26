@@ -32,26 +32,27 @@ Everything Frag16 does, in more detail. The [README](../README.md#features) pick
 
 One page for everything, in Docker (a web page on port 8080) and in the desktop app (its window):
 
-- **Server**: start and stop; the map, changed live for everyone; players, uptime, the next map and the console's
-  latest lines.
-- **Console**: the live console, with any server command.
+- **The server**, over its game mode's picture: start and stop; the map, changed live for everyone; players, uptime
+  and the next map; and **Change mode**, from pictures of the modes.
 - **Players**: who's on, their score and role; give a role, move to a team, kick or ban from each player's menu.
+- **Console**: the live console, with any server command.
 - **Maps**: the map rotation, in order, with minutes for each map, and an **Auto-rotate** switch.
+- **Rules** and **Bots**: each change says when it applies.
 - **Plugins**: a switch for each plugin and game mode, and a cog for the ones with settings.
-- **Settings**: name, starting map, players, network, game rules, bots and admins.
+- **Admins** and **General**: who runs the server; its name, starting map, players and network.
 - **Play**: the game in a browser tab, after choosing a name, spray, crosshair and graphics.
 
-It fits a phone as well as a desktop. The status bar under it sums the server up: its port and listing, the plugins,
-the bots and the map.
+It fits a phone as well as a desktop. Under **Appearance** you choose the mode's picture, plain dark or plain light, and
+how see-through the panels are.
 
 ## Several servers in one container
 
-- Up to **8 servers** in one container, say a Classic, a War3FT and a Zombie Plague one, on one list with each one's
-  map, players and port.
+- Up to **8 servers** in one container, say a Classic, a War3FT and a Zombie Plague one, side by side in the page's
+  dock. Click one, or use the arrow keys, to see and manage it.
 - **Add a server** picks its mode, name, port and players, and starts its rules, bots and maps from the mode's
   defaults or copies them from a server you have.
-- The page checks each port as you type and offers the next free one; **Ports to publish** gives the compose lines
-  for every server you have.
+- The page checks each port as you type and offers the next free one; **Network**, in the container's settings,
+  gives the compose lines for every server you have.
 - The servers share the game data and the version check, and keep their own settings, maps, plugins, admins and
   console.
 - Servers that were running when the container stopped start again with it.
@@ -120,7 +121,7 @@ Each switch saves at once and applies at the next start. The plugin list is in
 
 - Three roles: **moderators** slap, slay, move, kick, ban for up to a day and start map votes; **admins** also change
   the map, restart the round, add bots and make moderators; **owners** also make admins.
-- **Become the owner** from **Settings › Admins**: create an invite code, then type `/admin` and the code in the game's
+- **Become the owner** under **Admins**: create an invite code, then type `/admin` and the code in the game's
   chat.
 - In the game, <kbd>~</kbd> or <kbd>F2</kbd> opens the admin menu, and a hint shows admins the keys while they are dead
   or spectating. Every action is announced in chat, and no one can act on another

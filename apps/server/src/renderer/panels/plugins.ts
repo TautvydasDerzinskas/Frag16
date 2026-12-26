@@ -1,4 +1,4 @@
-// The Plugins tab: AMX Mod X plugins, with game modes that exclude each other. A plugin with settings has a cog, which
+// The Plugins section: AMX Mod X plugins, with game modes that exclude each other. A plugin with settings has a cog, which
 // opens its settings in the list's place: each setting's choices as cards (design/plugin-settings-view.html).
 import { choiceClimbs, climbKey, pluginSettings, withOption } from '../../shared/plugins.ts'
 import type { Plugin, PluginOption, PluginOptions } from '../../shared/types.ts'
@@ -9,7 +9,7 @@ import { $, $$, element, errorMessage, icon } from '../dom.ts'
 import { notify } from '../notify.ts'
 import { createPictureControl, type PictureControl } from '../picture-input.ts'
 import { type AppData, apply, current } from '../store.ts'
-import { select } from '../tabs.ts'
+import { select } from '../nav.ts'
 import { amxxStatus, climbCaption, isActive, isBusy, pluginHint, settingsHint, settingsSummary } from '../view.ts'
 
 const api = () => window.frag16
@@ -135,7 +135,7 @@ function redraw(plugin: Plugin, entry: Setting, options: PluginOptions): void {
 }
 
 function page(plugin: Plugin): Page {
-  const root = element('section', undefined, 'group raised')
+  const root = element('section', undefined, 'group')
   root.dataset.plugin = plugin.id
   root.setAttribute('aria-labelledby', 'settings-' + plugin.id)
   const title = element('span', plugin.name)
@@ -231,6 +231,11 @@ export function init({ catalog }: AppData): void {
       notify(errorMessage(error))
     }
   })
+}
+
+/** Back to the list, for another server on the page. */
+export function reset(): void {
+  open = null
 }
 
 export function render({ settings, catalog, amxxAvailable: available, state, advertMaps }: AppData): void {

@@ -1,9 +1,9 @@
-// One installable control panel for a Docker container. Both pages link back to its root, including under a proxy.
+// One installable control panel for a Docker container. Every address of its page links back to its root, including under a proxy.
 import fs from 'node:fs'
 import path from 'node:path'
 import { appIcon } from './icons.ts'
 
-const theme = '#3e4637'
+const theme = '#09090b'
 const manifest = 'manifest.webmanifest'
 const touchIcon = 'apple-touch-icon.png'
 

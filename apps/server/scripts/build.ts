@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { build, type BuildOptions } from 'esbuild'
 import * as sass from 'sass'
+import { LIST_PAGE, SERVER_PAGE } from '../src/web/http.ts'
 import { isEntry } from './entry.ts'
 import { installLinks, writeWebApp } from './web-app.ts'
 
@@ -26,6 +27,19 @@ const festive = (target: BuildOptions['target'], outfile: string) =>
     entryPoints: [from('src/renderer/festive.ts')],
     outfile
   })
+/** Applies the host's theme before the first paint (src/renderer/look-early.ts), small enough to run in the head. */
+const look = (target: BuildOptions['target'], outfile: string) =>
+  build({
+    ...common,
+    platform: 'browser',
+    format: 'iife',
+    target,
+    minify: true,
+    entryPoints: [from('src/renderer/look-early.ts')],
+    outfile
+  })
+/** The game modes' pictures, beside the page that shows them. */
+const copyArt = (page: string) => fs.cpSync(from('src/assets/art'), path.join(page, 'art'), { recursive: true })
 /** The browsers the Docker image's page supports. */
 const BROWSERS = ['chrome120', 'firefox120', 'safari17']
 // Electron 45 runs Node 22 and Chromium 140.
@@ -75,8 +89,10 @@ export async function buildApp(): Promise<void> {
       entryPoints: [from('src/renderer/main.ts')],
       outfile: path.join(ui, 'app.js')
     }),
-    festive('chrome140', path.join(ui, 'festive.js'))
+    festive('chrome140', path.join(ui, 'festive.js')),
+    look('chrome140', path.join(ui, 'look.js'))
   ])
+  copyArt(ui)
   // Ship the same standalone Node runtime used for this platform's build, with its licence.
   const runtime = path.join(dist, 'direct')
   const win = process.platform === 'win32'
@@ -104,38 +120,25 @@ function stylesheet(): string {
   }).css
 }
 
-/** The desktop page's markup, allowed to reach the server it came from (the browser's calls go there over HTTP), with
- * Frag16 Server's mark as the tab icon, laid out for the width of a phone it's opened on. */
-export function webPage(html: string): string {
-  const page = html.replace("connect-src 'none'", "connect-src 'self'")
-  if (page === html) throw Error("index.html's Content-Security-Policy has no connect-src 'none' to open.")
-  return page
-    .replace(
-      '<meta http-equiv',
-      '<meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta http-equiv'
-    )
-    .replace('<title>', installLinks('../../'))
-}
-
 /**
- * The list page (list.html) with what it shares with a server's page: the blocks of index.html between
- * `<!-- shared:name -->` and `<!-- /shared:name -->` (the icons and the updates drawer), each in place of the list's
- * `<!-- shared:name -->`.
+ * The Docker page (docker.html) with what it shares with the desktop's: the blocks of index.html between
+ * `<!-- shared:name -->` and `<!-- /shared:name -->` (the icons, the server on the stage, its sections, the windows),
+ * each in place of docker.html's `<!-- shared:name -->`. `root` is the way up to the container's own page.
  */
-export function listPage(list: string, index: string): string {
-  const page = list.replace('<title>', installLinks('./'))
+export function dockerPage(docker: string, index: string, root: string): string {
+  const page = docker.replace('ROOT/', root).replace('<title>', installLinks(root))
   return page.replace(/<!-- shared:([a-z]+) -->/g, (_marker, name: string) => {
     const start = `<!-- shared:${name} -->`
     const end = `<!-- /shared:${name} -->`
     const from = index.indexOf(start)
     const to = index.indexOf(end)
-    if (from < 0 || to < from) throw Error(`index.html has no shared ${name} block for list.html.`)
+    if (from < 0 || to < from) throw Error(`index.html has no shared ${name} block for docker.html.`)
     return index.slice(from + start.length, to).trim()
   })
 }
 
-/** The Docker image's web server (dist-web/web.cjs) and the pages it serves (dist-web/web/): the list of servers and
- * each server's own. */
+/** The Docker image's web server (dist-web/web.cjs) and the page it serves (dist-web/web/), once for the container's
+ * root and once for a server's address, two folders down. */
 export async function buildWeb(): Promise<void> {
   const out = from('dist-web')
   const page = path.join(out, 'web')
@@ -157,16 +160,8 @@ export async function buildWeb(): Promise<void> {
       platform: 'browser',
       format: 'iife',
       target: BROWSERS,
-      entryPoints: [from('src/renderer/web.ts')],
-      outfile: path.join(page, 'app.js')
-    }),
-    build({
-      ...common,
-      platform: 'browser',
-      format: 'iife',
-      target: BROWSERS,
-      entryPoints: [from('src/renderer/list/main.ts')],
-      outfile: path.join(page, 'list.js')
+      entryPoints: [from('src/renderer/docker/main.ts')],
+      outfile: path.join(page, 'docker.js')
     }),
     build({
       ...common,
@@ -176,15 +171,15 @@ export async function buildWeb(): Promise<void> {
       entryPoints: [from('src/renderer/login.ts')],
       outfile: path.join(page, 'login.js')
     }),
-    festive(BROWSERS, path.join(page, 'festive.js'))
+    festive(BROWSERS, path.join(page, 'festive.js')),
+    look(BROWSERS, path.join(page, 'look.js'))
   ])
   fs.writeFileSync(path.join(page, 'app.css'), stylesheet())
   const index = fs.readFileSync(from('src/renderer/index.html'), 'utf8')
-  fs.writeFileSync(path.join(page, 'index.html'), webPage(index))
-  fs.writeFileSync(
-    path.join(page, 'list.html'),
-    listPage(fs.readFileSync(from('src/renderer/list.html'), 'utf8'), index)
-  )
+  const docker = fs.readFileSync(from('src/renderer/docker.html'), 'utf8')
+  fs.writeFileSync(path.join(page, LIST_PAGE), dockerPage(docker, index, './'))
+  fs.writeFileSync(path.join(page, SERVER_PAGE), dockerPage(docker, index, '../../'))
+  copyArt(page)
   fs.copyFileSync(from('src/assets/mark.svg'), path.join(page, 'mark.svg'))
   fs.copyFileSync(from('src/renderer/login.html'), path.join(page, 'login.html'))
   writeWebApp(page)

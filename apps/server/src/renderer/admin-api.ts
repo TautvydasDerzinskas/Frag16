@@ -2,6 +2,7 @@ import * as z from 'zod/mini'
 import { challengeSchema, type AdminRequest } from '../shared/admin.ts'
 import { $, element, errorMessage, svgElement } from './dom.ts'
 import { notify } from './notify.ts'
+import { pageRoot } from './page-root.ts'
 
 const reply = z.object({
   error: z.optional(z.string()),
@@ -11,14 +12,12 @@ const reply = z.object({
 export class Cooldown extends Error {}
 let changing = false
 
-/** Both control pages and the login form post at the container root, even behind a proxy prefix. */
+/** The control page and the login form post at the container root, even behind a proxy prefix. */
 export async function admin(request: AdminRequest) {
-  const root =
-    document.documentElement.dataset.root ?? (document.documentElement.classList.contains('list') ? './' : '../../')
   const change = ['setup', 'remove', 'change', 'logout'].includes(request.action)
   if (change) changing = true
   try {
-    const response = await fetch(root + 'admin-auth', {
+    const response = await fetch(pageRoot() + 'admin-auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request)
@@ -44,21 +43,33 @@ export async function logout() {
 
 // The server closes streams on expiry and changes to credentials. EventSource reconnects with the new
 // cookie when it's this browser that just set a password. Other tabs must recheck their session too.
-export function watchAccess(events: EventSource) {
-  const button = element('button', undefined, 'btn admin-logout')
+let button: HTMLButtonElement | undefined
+
+/** The Sign out button in the header, made with the first connection. */
+function signOut(): HTMLButtonElement {
+  const button = element('button', undefined, 'round admin-logout')
   button.type = 'button'
   button.title = 'Sign out'
   button.setAttribute('aria-label', 'Sign out')
   const svg = svgElement('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' })
   svg.append(svgElement('path', { d: 'M10 4H4v16h6M9 12h13m-5-5 5 5-5 5' }))
-  button.append(svg, element('span', 'Sign out'))
+  button.append(svg)
   button.hidden = true
   button.onclick = () => void logout()
   $('#bell').before(button)
+  // A page brought back from the browser's cache may outlive its session.
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload()
+  })
+  return button
+}
+
+export function watchAccess(events: EventSource) {
+  const shown = (button ??= signOut())
   async function check() {
     try {
       const { enabled } = await admin({ action: 'status' })
-      button.hidden = !enabled
+      shown.hidden = !enabled
       document.dispatchEvent(new CustomEvent('admin-lock', { detail: enabled }))
     } catch (error) {
       notify(errorMessage(error))
@@ -70,8 +81,5 @@ export function watchAccess(events: EventSource) {
   })
   events.addEventListener('error', () => {
     if (events.readyState === EventSource.CLOSED && !changing) void check()
-  })
-  window.addEventListener('pageshow', event => {
-    if (event.persisted) location.reload()
   })
 }

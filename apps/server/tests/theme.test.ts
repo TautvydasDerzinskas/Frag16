@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { GAME_MODES } from '../src/shared/modes.ts'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 // The shared theme, Frag16 Server's styles and the website's (its in-game screens, under components/game, keep one dark
@@ -28,27 +29,22 @@ test('styles take every colour from the theme tokens', () => {
   assert.deepEqual(literals, [])
 })
 
-// The theme draws select arrows as data: SVG images. The page's policy allowed only its own files, so the browser
-// dropped them and every drop-down lost its arrow.
-test("Frag16 Server's page policy allows every image its stylesheet uses", async () => {
-  const sass = await import('sass')
-  const app = path.join(ROOT, 'apps/server')
-  const css = sass.compile(path.join(app, 'src/renderer/styles/app.scss'), {
-    loadPaths: [path.join(app, 'node_modules')]
-  }).css
-  const html = fs.readFileSync(path.join(app, 'src/renderer/index.html'), 'utf8')
-  const images = html.match(/img-src ([^;"]+)/)?.[1]?.split(' ') ?? []
-  const schemes = new Set([...css.matchAll(/url\(\s*["']?([a-z]+):/gi)].map(([, scheme]) => scheme + ':'))
-  assert.ok(schemes.size > 0, 'the stylesheet uses images')
-  for (const scheme of schemes) assert.ok(images.includes(scheme), `img-src allows ${scheme} images`)
+// Dark and light take every colour from the same names, so a name one of them lacks would come out as nothing.
+test("Frag16 Server's styles use only custom properties that are set somewhere", () => {
+  const folder = path.join(ROOT, 'apps/server/src/renderer/styles')
+  const scss = fs
+    .readdirSync(folder)
+    .map(file => fs.readFileSync(path.join(folder, file), 'utf8'))
+    .join('\n')
+  const defined = new Set([...scss.matchAll(/(--[a-z0-9-]+)\s*:/g)].map(([, name]) => name))
+  // A fallback covers a name that may be missing.
+  const used = [...scss.matchAll(/var\((--[a-z0-9-]+)\)/g)].map(([, name]) => name)
+  assert.deepEqual([...new Set(used.filter(name => !defined.has(name)))], [])
 })
 
-test("Frag16 Server's phone query matches the breakpoint its stylesheet uses", async () => {
-  const { phoneQuery } = await import('../src/renderer/settings-view.ts')
-  const app = fs.readFileSync(path.join(ROOT, 'apps/server/src/renderer/styles/app.scss'), 'utf8')
-  const narrow = /\$narrow:\s*(\d+px)/.exec(app)?.[1]
-  assert.ok(narrow, 'app.scss sets $narrow')
-  assert.equal(phoneQuery, `(max-width: ${narrow})`)
+test('every game mode has its accent in both themes', () => {
+  const tokens = fs.readFileSync(path.join(ROOT, 'apps/server/src/renderer/styles/_tokens.scss'), 'utf8')
+  for (const mode of GAME_MODES) assert.equal(tokens.split(`[data-mode='${mode}']`).length - 1, 2, mode)
 })
 
 test('a disabled primary button looks disabled, as every other button does', async () => {

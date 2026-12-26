@@ -19,7 +19,7 @@ graph database, or makes its own the first time bots play it. Nothing is uploade
 
 ## Game rules
 
-**Game rules** in Settings holds friendly fire, the tactical shield, the bomb countdown, team balance, all talk,
+**Rules** (in Docker, under **Manage**) holds friendly fire, the tactical shield, the bomb countdown, team balance, all talk,
 flashlight, footsteps, kicking team killers and what dead players may watch, plus:
 
 | Rule | Range |

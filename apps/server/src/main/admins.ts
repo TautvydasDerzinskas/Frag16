@@ -1,5 +1,5 @@
 // Frag16 Server's side of the admin plugin (native/plugins/frag16_admin.sma): its files under amxmodx/data, read for
-// the Players tab and Settings › Admins. While the server is stopped Frag16 Server edits the admins file itself; while
+// the Players section and the Admins section. While the server is stopped Frag16 Server edits the admins file itself; while
 // it runs, changes go through the plugin's console commands instead, so the two never write the file at once.
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -101,7 +101,7 @@ export function readEntries(root: string, now = Date.now()): Entry[] {
 }
 
 export function writeEntries(root: string, entries: readonly Entry[]): void {
-  if (!fs.existsSync(path.join(root, 'cstrike'))) throw Error('Install the engine in Settings first.')
+  if (!fs.existsSync(path.join(root, 'cstrike'))) throw Error('Install the engine first, under Game files.')
   managedAddons(root)
   fs.mkdirSync(dataDir(root), { recursive: true })
   fs.writeFileSync(path.join(dataDir(root), adminsFile), formatEntries(entries))
@@ -109,7 +109,7 @@ export function writeEntries(root: string, entries: readonly Entry[]): void {
 
 const order = (role: Role | '') => roles.indexOf(role as Role)
 
-/** What Settings › Admins shows: admins by role, most first, then by name; invites and bans as they were made. */
+/** What the Admins section shows: admins by role, most first, then by name; invites and bans as they were made. */
 export function view(entries: readonly Entry[]): AdminView {
   const role = (entry: Entry) => entry.role as Role
   return {

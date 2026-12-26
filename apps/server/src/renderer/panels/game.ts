@@ -1,5 +1,5 @@
-// The Settings tab's Game rules and Bots sections. Their controls are built once from the shared rule and bot
-// definitions, then set from the Settings tab's draft on every render. A change goes back to that draft.
+// The Rules and Bots sections. Their controls are built once from the shared rule and bot
+// definitions, then set from the settings form's draft on every render. A change goes back to that draft.
 import {
   botApplies,
   formatMinutes,

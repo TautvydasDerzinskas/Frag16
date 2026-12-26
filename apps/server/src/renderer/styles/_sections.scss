@@ -1,0 +1,604 @@
+// A server's sections: the same rows, boxes and lists in the narrow panel beside its name and in the wide Manage window,
+// so they answer to their own width (container `main`), not the page's.
+@use 'mixins' as *;
+
+.sections {
+  display: flex;
+  flex: 1;
+  container: main / inline-size;
+}
+
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+// What scrolls in a section. Its actions stay in view under it.
+.table-box,
+.game-page,
+.plugin-list,
+.plugin-config {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 16px 16px;
+  overflow: auto;
+
+  @container main (width > 560px) {
+    padding: 6px 24px 24px;
+  }
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  .panel > & {
+    padding: 10px 16px;
+    border-block-start: 1px solid var(--line);
+
+    > .muted {
+      flex: 1 1 160px;
+      font-size: 12px;
+    }
+
+    > .muted + .sp {
+      display: none;
+    }
+
+    @container main (width > 560px) {
+      padding: 12px 24px;
+    }
+  }
+}
+
+.game-page,
+.plugin-config {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+// A box of settings, a row each.
+.group {
+  background: var(--row);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px 7px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+
+  > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .lbl {
+    color: var(--dim);
+    font-weight: 400;
+  }
+
+  .table-box > &,
+  .plugin-list > & {
+    padding-inline: 2px;
+  }
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 14px;
+  min-height: 52px;
+  padding: 8px 14px;
+
+  & + & {
+    border-block-start: 1px solid var(--line);
+  }
+
+  .name {
+    display: flex;
+    flex: 1 1 30%;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    font-weight: 500;
+  }
+
+  small {
+    flex-basis: 100%;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .field {
+    flex: 0 1 220px;
+    width: 220px;
+
+    @container main (width <= 400px) {
+      flex-basis: 170px;
+    }
+
+    &.short {
+      flex-basis: 100px;
+    }
+  }
+
+  .bar {
+    flex-basis: 100%;
+  }
+
+  // A rule a game mode sets, or one that needs AMX Mod X: the hint says why it can't change.
+  &.locked .name > span:first-child {
+    color: var(--muted);
+  }
+}
+
+.rows .hdr + .setting {
+  border-block-start: 0;
+}
+
+// Everything but the on/off switch fades while bots are off.
+.group.off .setting:not(.master),
+.group.off .crowd {
+  opacity: 0.5;
+}
+
+.blocked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 14px 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--warn);
+
+  p {
+    flex: 1 1 200px;
+  }
+
+  .game-page > & {
+    margin: 0;
+  }
+}
+
+.say {
+  color: var(--text-2);
+
+  b {
+    color: var(--text);
+  }
+}
+
+// Players
+.slots {
+  display: flex;
+  gap: 3px;
+
+  i {
+    flex: 1;
+    height: 8px;
+    background: var(--off);
+    border-radius: 3px;
+  }
+}
+
+.slots,
+.key {
+  .person {
+    background: var(--accent);
+  }
+
+  .bot {
+    background: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 12px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  i {
+    width: 10px;
+    height: 10px;
+    background: var(--off);
+    border-radius: 3px;
+  }
+}
+
+.panel > .slots {
+  flex: none;
+  padding: 8px 16px 10px;
+
+  @container main (width > 560px) {
+    padding-inline: 24px;
+  }
+}
+
+.group > .crowd {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border-block-start: 1px solid var(--line);
+}
+
+.empty {
+  padding: 12px 2px;
+  color: var(--muted);
+}
+
+table.grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+
+  th {
+    padding: 4px 4px 8px;
+    color: var(--dim);
+    font-size: 12px;
+    font-weight: 400;
+    text-align: start;
+  }
+
+  td {
+    height: 44px;
+    padding: 0 4px;
+    border-block-start: 1px solid var(--line);
+    @include ellipsis;
+
+    &:first-child {
+      font-weight: 500;
+    }
+  }
+
+  .num {
+    width: 100px;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .role {
+    width: 112px;
+  }
+
+  .more {
+    width: 48px;
+    text-align: end;
+
+    button {
+      width: 36px;
+      padding: 0;
+    }
+  }
+
+  @container main (width <= 560px) {
+    .role {
+      width: 98px;
+    }
+
+    .num {
+      width: 54px;
+    }
+
+    .num:nth-child(4) {
+      width: 84px;
+    }
+  }
+
+  // On a phone the name needs the room more than the time does.
+  @container main (width <= 400px) {
+    :is(th, td):nth-child(4) {
+      display: none;
+    }
+  }
+}
+
+// Console
+.box.console {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.log {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 16px 12px;
+  overflow: auto;
+  color: var(--text-2);
+  font: 12px/1.7 var(--mono);
+
+  > div {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  time {
+    color: var(--dim);
+  }
+
+  // The line's kind is in its colour; the word is for screen readers.
+  em {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  span {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .success span {
+    color: var(--good);
+  }
+
+  .error span {
+    color: var(--bad-text);
+  }
+
+  .input span {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+.command {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 10px 16px;
+  border-block-start: 1px solid var(--line);
+
+  .field {
+    font-family: var(--mono);
+    font-size: 13px;
+
+    @include phone {
+      font-size: 16px;
+    }
+  }
+}
+
+#terminal > .actions {
+  padding-block: 0 12px;
+  border: 0;
+}
+
+// Maps
+#pool {
+  counter-reset: map;
+
+  li {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) 66px auto auto auto auto;
+    align-items: center;
+    gap: 6px;
+    min-height: 52px;
+    border-block-start: 1px solid var(--line);
+    counter-increment: map;
+
+    &::before {
+      content: counter(map);
+      color: var(--dim);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &:first-child {
+      border-block-start: 0;
+    }
+
+    &:first-child .btn[title='Move up'],
+    &:last-child .btn[title='Move down'] {
+      visibility: hidden;
+    }
+
+    .btn {
+      width: 32px;
+      padding: 0;
+    }
+
+    // Narrow: "min" goes, and the fields draw in, so the map's name keeps its room.
+    @container main (width <= 560px) {
+      grid-template-columns: 14px minmax(0, 1fr) 52px auto auto auto;
+      gap: 4px;
+
+      > .muted {
+        display: none;
+      }
+
+      .field {
+        padding-inline-start: 8px;
+      }
+
+      .btn {
+        width: 28px;
+      }
+    }
+  }
+}
+
+// Admins: admins, invite codes and bans, and the ways to add an admin
+.entries {
+  padding: 0 14px 6px;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 10px;
+    min-height: 52px;
+    padding: 6px 0;
+    border-block-start: 1px solid var(--line);
+
+    &:first-child {
+      border-block-start: 0;
+    }
+
+    &.none {
+      display: flex;
+      color: var(--muted);
+    }
+
+    .btn {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+    }
+  }
+
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+
+    > :last-child {
+      @include ellipsis;
+    }
+  }
+
+  .detail {
+    color: var(--muted);
+    font-size: 12px;
+    @include ellipsis;
+  }
+}
+
+.admin-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 0;
+  border-block-start: 1px solid var(--line);
+
+  .inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .field {
+    width: 130px;
+  }
+}
+
+.local-admin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 2px 14px 0;
+  font-weight: 500;
+}
+
+#inviteHint,
+#localAdminHint {
+  padding: 8px 14px 14px;
+  font-size: 12px;
+}
+
+.code-box {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 14px 14px;
+  padding: 12px;
+  background: var(--field);
+  border-radius: 12px;
+
+  .code {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    user-select: all;
+  }
+
+  .how {
+    grid-column: 1 / -1;
+    font-size: 13px;
+  }
+}
+
+.password-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  margin: 0 14px 14px;
+
+  label {
+    display: grid;
+    gap: 5px;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+
+  .btn {
+    justify-self: start;
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+    font-size: 13px;
+  }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.93em;
+    color: var(--text);
+  }
+
+  @container main (width > 640px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 130px auto;
+  }
+}
+
+#settings > .note {
+  flex: none;
+  margin: 0 16px 10px;
+}

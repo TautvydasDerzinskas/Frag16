@@ -1,4 +1,4 @@
-// The Players tab: who is on, their role, and for each a menu of what the host can do to them (design/admin-menu.html,
+// The Players section: who is on, their role, and for each a menu of what the host can do to them (design/admin-menu.html,
 // option E). The menu goes a level deeper for a role, a team or a ban length; Esc goes back up, then closes it.
 import type { AdminAction, Player } from '../../shared/types.ts'
 import { actionNote, canAct, type MenuLevel, menuBack, playerMenu, roleNames } from '../admins-view.ts'
@@ -6,7 +6,8 @@ import { $, $$, element, errorMessage } from '../dom.ts'
 import { duration } from '../format.ts'
 import { notify } from '../notify.ts'
 import type { AppData } from '../store.ts'
-import { onSelect } from '../tabs.ts'
+import { onSelect } from '../nav.ts'
+import { slotStrip } from '../settings-view.ts'
 import { rosterEmpty } from '../view.ts'
 
 const api = () => window.frag16
@@ -171,7 +172,10 @@ function row(player: Player, online: boolean): HTMLTableRowElement {
   return node
 }
 
-export function render({ state }: AppData): void {
+export function render({ state, settings }: AppData): void {
+  $('#crowd').replaceChildren(
+    ...slotStrip(state, state.slots || settings.slots).map(slot => element('i', undefined, slot))
+  )
   const roster = state.roster ?? []
   const online = state.status === 'Online'
   const empty = $('#empty')

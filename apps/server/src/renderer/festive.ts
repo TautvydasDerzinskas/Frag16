@@ -4,4 +4,4 @@
 import { dressForToday } from '@frag16/theme/src/festive/dress.ts'
 
 const host = document.getElementById('brandMark')
-if (host) dressForToday({ host, icon: document.querySelector<HTMLLinkElement>('link[rel="icon"]'), size: 24 })
+if (host) dressForToday({ host, icon: document.querySelector<HTMLLinkElement>('link[rel="icon"]'), size: 26 })

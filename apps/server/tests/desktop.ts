@@ -85,6 +85,12 @@ async function test(): Promise<void> {
     page.on('pageerror', error => errors.push(error.message))
     page.setDefaultTimeout(10000)
     await page.waitForSelector('#name:not(:empty)')
+    // A new host first gets the set-up window: the engine and the game's files, or on without them for now.
+    if (await page.isVisible('#setup')) {
+      assert.equal(await page.isDisabled('#setupOpen'), true)
+      await page.click('#setupSkip')
+      await page.waitForSelector('#setup', { state: 'hidden' })
+    }
     // Every system Frag16 Server runs on keeps it in the tray, where closing the window only hides it.
     const tray = await page.evaluate(async () => (await window.frag16.snapshot()).hasTray)
     assert.equal(tray, true)
@@ -105,21 +111,29 @@ async function test(): Promise<void> {
       })
       await checkWindow(app, true)
     }
-    // Layout A: the Server tab opens first; tabs answer arrow keys and Cmd/Ctrl+number.
-    assert.equal(await page.getAttribute('[data-panel="server"]', 'aria-selected'), 'true')
-    await page.focus('[data-panel="server"]')
+    // The dock opens on Players; its sections answer arrow keys and Cmd/Ctrl+number.
+    assert.equal(await page.getAttribute('[data-section="roster"]', 'aria-selected'), 'true')
+    await page.focus('[data-section="roster"]')
     await page.keyboard.press('ArrowRight')
     await page.waitForSelector('#terminal:not([hidden])')
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-panel')), 'terminal')
-    await page.keyboard.press((mac ? 'Meta' : 'Control') + '+6')
-    await page.waitForSelector('#settings:not([hidden])')
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-section')), 'terminal')
+    await page.keyboard.press((mac ? 'Meta' : 'Control') + '+8')
+    await page.waitForSelector('#general:not([hidden])')
     assert.equal(await page.isHidden('#terminal'), true)
+    // The app's own window: a theme applies at once and is remembered, and the game's files are a page of it.
+    await page.click('#openApp')
+    await page.click('[aria-label="Theme"] [role="radio"]:has-text("Light")')
+    assert.equal(await page.getAttribute('html', 'data-theme'), 'light')
+    await page.reload()
+    await page.waitForSelector('#name:not(:empty)')
+    assert.equal(await page.getAttribute('html', 'data-theme'), 'light')
+    if (await page.isVisible('#setup')) await page.click('#setupSkip')
+    await page.click('#openApp')
+    await page.click('[aria-label="Theme"] [role="radio"]:has-text("Dynamic")')
+    await page.click('#appWindow [data-page="files"]')
     assert.ok(await page.isVisible('#refreshMaps'))
     assert.ok(await page.isEnabled('#refreshMaps'))
     assert.ok(await page.innerText('#mapPackState'))
-    await page.fill('#serverName', 'Frag16 Server Test')
-    await page.fill('#port', '27057')
-    await page.selectOption('#mapChoice', 'de_dust2')
     if (process.env.LIVE && !process.env.ENGINE) {
       await page.click('#install')
       await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('#install')?.disabled, null, {
@@ -127,16 +141,20 @@ async function test(): Promise<void> {
       })
       assert.equal(await page.innerText('#error'), '')
     }
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('#appWindow', { state: 'hidden' })
+    await page.click('[data-section="general"]')
+    await page.fill('#serverName', 'Frag16 Server Test')
+    await page.fill('#port', '27057')
+    await page.selectOption('#mapChoice', 'de_dust2')
     await page.click('#save')
     await page.waitForFunction(() => document.querySelector('#name')?.textContent === 'Frag16 Server Test')
     assert.equal(await page.innerText('#toast'), 'Settings saved.')
     assert.equal(await page.isHidden('#error'), true)
-    // Settings sections: the arrows move through them, and Game rules save with the rest of the form.
-    await page.focus('#section-general')
-    await page.keyboard.press('ArrowDown')
+    // Rules save with the rest of the form.
+    await page.click('[data-section="rules"]')
     await page.waitForSelector('#rules:not([hidden])')
     assert.equal(await page.isHidden('#general'), true)
-    assert.equal(await page.evaluate(() => document.activeElement?.id), 'section-rules')
     const friendlyFire = '#ruleRows [role="switch"][aria-label="Friendly fire"]'
     const roundTime = '#roundRows [aria-label="Round time"]'
     await page.click(friendlyFire)
@@ -151,7 +169,7 @@ async function test(): Promise<void> {
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'More')
     await page.keyboard.press('ArrowUp')
     assert.equal(await page.innerText(freezeTime + ' output'), '1 s')
-    await page.click('#section-bots')
+    await page.click('[data-section="bots"]')
     // Without an engine (LIVE=1 installs or copies one), bots can't be set up yet.
     if (!(await page.evaluate(() => window.frag16.snapshot())).installed) {
       assert.match(await page.innerText('#botsBlockedText'), /Install the engine/)
@@ -165,17 +183,17 @@ async function test(): Promise<void> {
     }
     assert.deepEqual([rules.friendlyFire, rules.roundTime, rules.freezeTime], [true, 2.75, 1])
     // A field that fails in a hidden section brings its section back, so the browser can say what is wrong.
-    await page.click('#section-general')
+    await page.click('[data-section="general"]')
     await page.fill('#serverName', '')
-    await page.click('#section-rules')
+    await page.click('[data-section="rules"]')
     await page.click('#save')
     await page.waitForSelector('#general:not([hidden])')
     assert.equal(await page.isHidden('#rules'), true)
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'serverName')
     await page.fill('#serverName', 'Frag16 Server Test')
-    await page.click('#section-general')
-    await page.click('[data-panel="roster"]')
-    assert.match(await page.innerText('#empty'), /Players/)
+    await page.click('[data-section="general"]')
+    await page.click('[data-section="roster"]')
+    assert.match(await page.innerText('#empty'), /Players|playing/)
     // Exercise roster rendering without requiring a second game installation.
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.webContents.send('state', {
@@ -233,12 +251,11 @@ async function test(): Promise<void> {
     })
     await page.waitForSelector('#toggle:enabled')
     assert.equal(await page.isEnabled('#save'), true)
-    // Settings › Admins applies at once, so the form's Save goes away there; without AMX Mod X it says why it can't work.
-    await page.click('[data-panel="settings"]')
-    await page.click('#section-admins')
+    // Admins apply at once, so the form's Save goes away there; without AMX Mod X it says why it can't work.
+    await page.click('[data-section="admins"]')
     await page.waitForSelector('#admins:not([hidden])')
     assert.equal(await page.isHidden('#settings > .actions'), true)
-    assert.match(await page.innerText('#adminList'), /No admins yet/)
+    assert.match(await page.innerText('#adminList'), /No admins/)
     if (!(await page.evaluate(() => window.frag16.snapshot())).amxxAvailable) {
       assert.equal(await page.isDisabled('#invite'), true)
       assert.equal(await page.isVisible('#adminsBlocked'), true)
@@ -258,9 +275,9 @@ async function test(): Promise<void> {
         /Invite code|Install the engine/.test(document.querySelector('#toast')?.textContent ?? '')
       )
     }
-    await page.click('#section-general')
+    await page.click('[data-section="general"]')
     assert.equal(await page.isVisible('#settings > .actions'), true)
-    await page.click('[data-panel="rotation"]')
+    await page.click('[data-section="rotation"]')
     await page.click('#add')
     await page.click('#pool > li:last-child button[title="Remove map"]')
     assert.equal(await page.locator('#pool > li').count(), 3)
@@ -269,7 +286,7 @@ async function test(): Promise<void> {
     await page.click('#savePool')
     await page.waitForSelector('#toast')
     if (amxx) {
-      await page.click('[data-panel="plugins"]')
+      await page.click('[data-section="plugins"]')
       for (const id of ['ultimate_sounds', 'statsx', 'votekick', 'nadedrop', 'frag16_admin']) {
         const input = page.locator('input[value="' + id + '"]')
         assert.ok(await input.isChecked())
@@ -365,7 +382,7 @@ async function test(): Promise<void> {
       assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-plugin')), 'war3ft')
       assert.equal(await page.innerText(summary), 'XP: Saved, XP rate: Normal, Start level: 0')
     }
-    await page.click('[data-panel="terminal"]')
+    await page.click('[data-section="terminal"]')
     await page.reload()
     await page.waitForSelector('#name:not(:empty)')
     assert.equal(await page.innerText('#name'), 'Frag16 Server Test')
@@ -387,7 +404,7 @@ async function test(): Promise<void> {
       assert.equal((await current())?.name, 'Frag16 Server Test')
       console.log('Online', await current())
       if (amxx) {
-        await page.click('[data-panel="plugins"]')
+        await page.click('[data-section="plugins"]')
         assert.equal(await page.innerText('#amxxStatus'), 'Loaded')
         assert.equal(await page.isDisabled('input[value="zombie_plague"]'), true)
         assert.deepEqual(await page.evaluate(async () => (await window.frag16.snapshot()).state.unconfirmed), [])
@@ -413,7 +430,7 @@ async function test(): Promise<void> {
         await page.waitForFunction(() => document.querySelector('#logs')?.textContent.includes('77 plugins'))
         assert.doesNotMatch(await logText(), /bad load|stopped/)
       }
-      await page.click('[data-panel="settings"]')
+      await page.click('[data-section="general"]')
       await page.fill('#serverName', 'Frag16 Server Renamed')
       await page.click('#save')
       await page.waitForFunction(() => document.querySelector('#name')?.textContent === 'Frag16 Server Renamed')
@@ -449,7 +466,6 @@ async function test(): Promise<void> {
         await checkWindow(app, true)
         if (process.env.ROTATE) assert.equal(await page.inputValue('#map'), 'de_inferno')
       }
-      await page.click('[data-panel="server"]')
       await page.selectOption('#map', 'cs_office')
       await page.waitForFunction(() => document.querySelector('#next')?.textContent?.includes('de_dust2'))
       assert.equal((await current())?.map, 'cs_office')
@@ -463,10 +479,10 @@ async function test(): Promise<void> {
         for (const name of ['Welcome plugin', 'Ultimate Sounds 1.7', 'StatsX', 'Zombie Plague 5.0.8']) {
           assert.ok(output.split('[Frag16] ' + name + ' ready').length >= 3)
         }
-        await page.click('[data-panel="plugins"]')
+        await page.click('[data-section="plugins"]')
         await page.uncheck('input[value="welcome"]')
         await page.waitForSelector('input[value="welcome"]:enabled')
-        await page.click('[data-panel="terminal"]')
+        await page.click('[data-section="terminal"]')
         await page.click('#clear')
         await page.click('#toggle')
         await page.waitForSelector('#status[data-status="Online"]')
@@ -476,10 +492,10 @@ async function test(): Promise<void> {
         assert.doesNotMatch(await logText(), /Welcome plugin ready/)
         await page.click('#toggle')
         await page.waitForSelector('#status[data-status="Offline"]')
-        await page.click('[data-panel="plugins"]')
+        await page.click('[data-section="plugins"]')
         await page.uncheck('input[value="zombie_plague"]')
         await page.waitForSelector('input[value="welcome"]:enabled')
-        await page.click('[data-panel="terminal"]')
+        await page.click('[data-section="terminal"]')
         await page.click('#clear')
         await page.click('#toggle')
         await page.waitForSelector('#status[data-status="Online"]')
@@ -497,16 +513,16 @@ async function test(): Promise<void> {
       // A click on Start or Stop opens the console with focus on its tab, and the button waits for the server.
       const consoleFocused = () =>
         page.evaluate(() => {
-          const tab = document.querySelector('[data-panel="terminal"]')
+          const tab = document.querySelector('[data-section="terminal"]')
           return tab?.getAttribute('aria-selected') === 'true' && document.activeElement === tab
         })
-      await page.click('[data-panel="server"]')
+      await page.click('[data-section="roster"]')
       await page.click('#toggle')
       assert.equal(await consoleFocused(), true)
       await page.waitForSelector('#status[data-status="Starting"]')
       assert.equal(await page.isDisabled('#toggle'), true)
       await page.waitForSelector('#status[data-status="Online"]', { timeout: 30000 })
-      await page.click('[data-panel="server"]')
+      await page.click('[data-section="roster"]')
       await page.click('#toggle')
       assert.equal(await consoleFocused(), true)
       await page.waitForSelector('#status[data-status="Offline"]')

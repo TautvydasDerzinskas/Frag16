@@ -1,21 +1,20 @@
-// The Settings tab: General (name, starting map, slots, network, port, engine and game data folder), Game rules
-// and Bots, each a section of one form saved together.
+// The settings form: General (name, starting map, players, network and port), Rules and Bots, saved together. Admins sits
+// in the same form but applies at once (admins.ts).
+import { modeInfo } from '../../shared/games.ts'
 import { $, $$, errorMessage, on } from '../dom.ts'
+import { download, downloading } from '../downloads.ts'
 import type { Bots, Rules, Settings } from '../../shared/types.ts'
 import { saveForm, settle, withEdits } from '../forms.ts'
-import { renderPack } from '../map-pack-view.ts'
 import { notify } from '../notify.ts'
-import { engineView, savingNote } from '../settings-view.ts'
-import { type AppData, apply, current, currentProgress } from '../store.ts'
-import { onSelect } from '../tabs.ts'
-import { accessNote, accessOf, downloadLabel, isActive, isBusy, networkOf } from '../view.ts'
+import { savingNote } from '../settings-view.ts'
+import { onSelect } from '../nav.ts'
+import { type AppData, apply, current } from '../store.ts'
+import { accessNote, accessOf, isActive, isBusy, networkOf } from '../view.ts'
 import * as game from './game.ts'
-import { initSections } from './sections.ts'
 import { fillMaps } from '../map-select.ts'
 import { modeOf } from '../../shared/modes.ts'
 
 const api = () => window.frag16
-const code = (text: string) => Object.assign(document.createElement('code'), { textContent: text })
 const input = (id: string) => $<HTMLInputElement>('#' + id)
 const choice = (id: string) => $<HTMLSelectElement>('#' + id)
 const startup = ['mapChoice', 'maxPlayers', 'port', 'access'] as const
@@ -25,8 +24,7 @@ const fields: Record<string, (keyof Settings)[]> = {
   mapChoice: ['map'],
   maxPlayers: ['slots'],
   port: ['port'],
-  access: ['lan', 'listed'],
-  folder: ['folder']
+  access: ['lan', 'listed']
 }
 /** The host's edits so far, so a save that finishes late doesn't refill over newer ones. */
 let edits = 0
@@ -35,9 +33,7 @@ let edits = 0
  * are saved, so a change made in another tab stays.
  */
 const edited = new Map<keyof Settings, number>()
-/** The download running from this tab, if any. */
-let downloading: 'engine' | 'bots' | 'game' | undefined
-/** The Game rules and Bots sections' values: saved ones, or the host's unsaved changes once edited. */
+/** The Rules and Bots sections' values: saved ones, or the host's unsaved changes once edited. */
 let rules: Rules
 let bots: Bots
 
@@ -73,9 +69,6 @@ function fill(keep = false): void {
   set('lan', () => {
     choice('access').value = accessOf(settings)
   })
-  set('folder', () => {
-    input('folder').value = settings.folder
-  })
   set('rules', () => {
     rules = settings.rules
   })
@@ -102,9 +95,9 @@ function slots(): number {
   return Number.isInteger(value) && value >= 2 && value <= 32 ? value : current().settings.slots
 }
 
-const drawGame = (data: AppData) => game.render(data, { rules, bots, slots: slots() }, downloading === 'bots')
+const drawGame = (data: AppData) => game.render(data, { rules, bots, slots: slots() }, downloading() === 'bots')
 
-/** Takes a change from the Game rules or Bots section into the draft. */
+/** Takes a change from the Rules or Bots section into the draft. */
 function change(patch: game.Change): void {
   edits++
   if (patch.rules) {
@@ -116,21 +109,6 @@ function change(patch: game.Change): void {
     edited.set('bots', edits)
   }
   drawGame(current())
-}
-
-/** Runs a download from the main process, showing it on this tab while it runs. */
-async function download(
-  kind: 'engine' | 'bots' | 'game',
-  task: () => Promise<Parameters<typeof apply>[0]>
-): Promise<void> {
-  downloading = kind
-  render(current())
-  try {
-    apply(await task())
-  } finally {
-    downloading = undefined
-    render(current())
-  }
 }
 
 function guard<T>(task: () => Promise<T>): () => Promise<T | undefined> {
@@ -146,20 +124,10 @@ function guard<T>(task: () => Promise<T>): () => Promise<T | undefined> {
 }
 
 export function init(): void {
-  if (api().web) {
-    $('#folderHint').replaceChildren(
-      'The container keeps its game data here. Mount a folder that holds ',
-      code('cstrike'),
-      ' and ',
-      code('valve'),
-      ' at this path.'
-    )
-  }
-  initSections()
   game.init(change)
   fill()
   $('#settings').addEventListener('input', event => {
-    // Settings › Admins's fields belong to a form of their own.
+    // The Admins section's fields belong to a form of their own.
     if ((event.target as HTMLInputElement).form?.id !== 'settings') return
     const keys = fields[(event.target as Element).id] ?? []
     edits++
@@ -168,43 +136,9 @@ export function init(): void {
     if (keys.includes('lan') || keys.includes('port')) showNote()
   })
   on(
-    '#browse',
-    'click',
-    guard(async () => {
-      const folder = await api().browse()
-      if (folder) {
-        input('folder').value = folder
-        edits++
-        edited.set('folder', edits)
-      }
-    }),
-    notify
-  )
-  on(
-    '#install',
-    'click',
-    guard(() => download('engine', () => (current().installed ? api().updateEngine() : api().install()))),
-    notify
-  )
-  on(
     '#installBots',
     'click',
     guard(() => download('bots', () => api().installBots())),
-    notify
-  )
-  on(
-    '#refreshMaps',
-    'click',
-    async () => {
-      apply(await api().refreshMaps())
-      notify('Map pack refreshed.')
-    },
-    notify
-  )
-  on(
-    '#downloadGame',
-    'click',
-    guard(() => download('game', () => api().downloadGame())),
     notify
   )
   on(
@@ -232,7 +166,6 @@ export function init(): void {
           slots: input('maxPlayers').valueAsNumber,
           port: input('port').valueAsNumber,
           ...networkOf(choice('access').value),
-          folder: input('folder').value,
           rules,
           bots
         },
@@ -254,33 +187,24 @@ export function init(): void {
     }),
     notify
   )
-  onSelect(panel => {
-    if (panel === 'settings') fill(true)
-  })
+  onSelect(() => fill(true))
+}
+
+/** Forgets the host's unsaved edits: the page shows another server now. */
+export function reset(): void {
+  edited.clear()
+  showError()
 }
 
 export function render(data: AppData): void {
-  renderPack(data.mapPack)
   const active = isActive(data.state.status)
-  const installing = downloading === 'engine'
+  const busy = downloading()
   fill(true)
-  for (const id of startup) $<HTMLInputElement | HTMLSelectElement>('#' + id).disabled = active || installing
+  for (const id of startup) $<HTMLInputElement | HTMLSelectElement>('#' + id).disabled = active || busy === 'engine'
   $('#live').hidden = !active
-  const engine = engineView(data, { active, downloading: installing, other: !!downloading })
-  $('#engineState').textContent = engine.text
-  $<HTMLButtonElement>('#browse').disabled = active || installing
-  for (const button of $$<HTMLButtonElement>('#settings .actions button')) button.disabled = !!downloading
+  $('#generalMode').textContent = `Mode: ${modeInfo(modeOf(data.settings)).name}`
+  for (const button of $$<HTMLButtonElement>('#settings > .actions button')) button.disabled = !!busy
   if (isBusy(data.state.status)) $<HTMLButtonElement>('#save').disabled = true
-  const install = $<HTMLButtonElement>('#install')
-  install.hidden = !engine.button
-  install.textContent = engine.button?.label ?? ''
-  install.disabled = engine.button?.disabled ?? true
-  install.classList.toggle('primary', data.engineOutdated && !installing)
-  const progress = currentProgress()
-  const steam = $<HTMLButtonElement>('#downloadGame')
-  steam.hidden = !data.gameData.steam || data.gameData.found
-  steam.disabled = !!downloading || !!progress || active
-  $('#downloadGame span').textContent = progress ? downloadLabel(progress) : 'Download from Steam'
   $('#savingNote').textContent = savingNote(data.state.status)
   drawGame(data)
 }

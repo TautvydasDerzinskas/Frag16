@@ -1,0 +1,308 @@
+// The Plugins section: a switch for each plugin, and a page of cards for the settings of one that has some.
+@use 'mixins' as *;
+@use 'sass:list';
+
+.plugin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-block-start: 1px solid var(--line);
+
+  &.unconfirmed .title {
+    color: var(--warn);
+  }
+
+  .cog {
+    width: 34px;
+    padding: 0;
+  }
+}
+
+.plugin-switch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 14px;
+  align-items: center;
+  padding: 10px 2px;
+  cursor: pointer;
+
+  .plugin-row:has(.cog) & {
+    padding-inline-end: 12px;
+  }
+
+  &:has(input:disabled) {
+    cursor: default;
+  }
+
+  // The checkbox, drawn as the switches elsewhere are.
+  input {
+    position: relative;
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    width: 44px;
+    height: 26px;
+    margin: 0;
+    appearance: none;
+    background: var(--off);
+    border-radius: 99px;
+    cursor: inherit;
+    transition: background-color 0.2s;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 3px auto auto 3px;
+      width: 20px;
+      height: 20px;
+      background: var(--thumb);
+      border-radius: 50%;
+      box-shadow: var(--rest);
+      transition: transform 0.2s var(--ease);
+    }
+
+    &:checked {
+      background: var(--accent);
+
+      &::after {
+        transform: translateX(18px);
+      }
+    }
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+
+  // An always-on plugin has nothing to switch: its badge says so.
+  &:has(.required:not([hidden])) input {
+    opacity: 0;
+  }
+
+  .title {
+    display: flex;
+    grid-row: 1;
+    grid-column: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-weight: 500;
+  }
+
+  .detail {
+    grid-column: 1;
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+.badge.value {
+  max-width: 100%;
+  white-space: normal;
+}
+
+#amxxStatus {
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 400;
+
+  &.loaded {
+    color: var(--good);
+  }
+}
+
+.plugin-config .about {
+  padding: 0 14px 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.option {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-block-start: 1px solid var(--line);
+}
+
+.option-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+
+  b {
+    font-weight: 500;
+  }
+
+  small {
+    flex-basis: 100%;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .lock {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--warn);
+    font-size: 12px;
+
+    svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+}
+
+// Choices as cards, side by side while they fit. Each spans the group's rows, so the sentences, pictures and captions of
+// cards side by side line up.
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+}
+
+// Each choice's colour, in order: its card's edge when picked, and its climb.
+$choice-colours: (var(--accent), var(--war3), var(--good));
+
+.card {
+  --pc: var(--accent);
+  display: grid;
+  // Its name, its sentence, then its chart and caption if it has them, lined up with its neighbours'.
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 5px;
+  align-content: start;
+  padding: 11px 12px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text-2);
+  font-size: 12px;
+
+  &:not(:has(> .climb)) {
+    grid-row: span 2;
+  }
+
+  @for $i from 1 through list.length($choice-colours) {
+    &:nth-child(#{$i}) {
+      --pc: #{list.nth($choice-colours, $i)};
+    }
+  }
+
+  &:hover:enabled:not([aria-checked='true']) {
+    background: var(--row-hover);
+  }
+
+  &[aria-checked='true'] {
+    background: color-mix(in srgb, var(--pc) 14%, transparent);
+    border-color: var(--pc);
+    box-shadow: inset 0 0 0 1px var(--pc);
+  }
+
+  // Locked while the server runs: the picked card stays readable, the others fade further.
+  &:disabled {
+    opacity: 0.45;
+
+    &[aria-checked='true'] {
+      opacity: 0.8;
+    }
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .radio {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--dim);
+    border-radius: 50%;
+  }
+
+  &[aria-checked='true'] .radio {
+    border-color: var(--pc);
+
+    &::after {
+      content: '';
+      width: 8px;
+      height: 8px;
+      background: var(--pc);
+      border-radius: 50%;
+    }
+  }
+
+  .tag {
+    margin-inline-start: auto;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  .caption {
+    color: var(--muted);
+  }
+}
+
+// A choice's climb: levels against kills, its own climb bright over the others.
+.climb {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke: none;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+
+  text {
+    fill: var(--muted);
+    font: 8.5px var(--ui);
+  }
+
+  .tick,
+  .axis {
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+
+  .tick {
+    stroke: var(--line);
+  }
+
+  .axis {
+    stroke: var(--dim);
+  }
+
+  @for $i from 1 through list.length($choice-colours) {
+    .c#{$i} {
+      --lc: #{list.nth($choice-colours, $i)};
+    }
+  }
+
+  .line {
+    fill: none;
+    stroke: var(--lc);
+    stroke-width: 1.2;
+    opacity: 0.35;
+
+    &.own {
+      stroke-width: 2;
+    }
+  }
+
+  .end {
+    fill: var(--lc);
+    opacity: 0.35;
+  }
+
+  .own {
+    opacity: 1;
+  }
+}

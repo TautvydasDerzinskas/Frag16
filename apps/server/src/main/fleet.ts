@@ -23,6 +23,7 @@ import { defaults, validate } from './config.ts'
 import { type Controller, createController, type Host } from './controller.ts'
 import { createPackStore } from './pack-store.ts'
 import { createGameData } from './game-data.ts'
+import { driverOf } from './games.ts'
 import { hasGameData } from './game-folder.ts'
 import { modeOf } from '../shared/modes.ts'
 import type { downloadGame } from './steam.ts'
@@ -134,6 +135,7 @@ export function summary(id: number, controller: Controller): FleetServer {
   return {
     id,
     name: state.name || settings.name,
+    game: settings.game,
     mode: modeOf(settings),
     map: state.map || settings.map,
     port: settings.port,
@@ -143,7 +145,7 @@ export function summary(id: number, controller: Controller): FleetServer {
     bots: online ? (state.bots ?? 0) : 0,
     ...(state.status === 'Failed' && state.error ? { error: state.error } : {}),
     listed: online && controller.listing()?.status === 'listed',
-    ready: controller.installed() && hasGameData(settings.folder)
+    ready: controller.installed() && driverOf(settings.game).hasData(settings.folder)
   }
 }
 

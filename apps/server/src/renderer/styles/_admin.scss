@@ -1,231 +1,156 @@
-@use '@frag16/theme/scss' as theme;
-
-.admin-lock {
-  background: var(--row);
-  #lockState {
-    color: var(--accent-text);
-  }
-}
-
-.admin-window,
-.login {
-  font: 13px/1.4 var(--ui);
-  h2 {
-    margin: 0;
-    color: var(--bright);
-    font: bold 17px var(--title);
-  }
-  .btn {
-    height: 36px;
-  }
-  .field {
-    height: 36px;
-    min-width: 0;
-    width: 100%;
-    font-size: 16px;
-  }
-  p {
-    margin: 0;
-  }
-  .btn:focus-visible,
-  .field:focus-visible {
-    outline: 2px solid var(--accent-text);
-    outline-offset: 1px;
-  }
-}
+// The Docker page's admin lock: its password window, and the sign-in page (login.html).
+@use 'mixins' as *;
 
 .admin-window {
-  .win-title {
-    background: var(--panel-2);
-    color: var(--bright);
-    height: 36px;
-    padding: 0 6px 0 12px;
-    border-bottom: 1px solid var(--lo);
-    .close {
-      width: 26px;
-      height: 26px;
-    }
-  }
-  .win-body {
-    gap: 12px;
-    padding: 16px;
-  }
-  .win-foot {
-    padding: 12px 16px;
-  }
   #lockOptions,
   #newFields,
   .admin-note {
     display: grid;
-    gap: 8px;
+    gap: 10px;
   }
+
   .admin-note {
-    background: var(--row);
+    padding: 14px;
+  }
+
+  code {
     padding: 10px;
-  }
-  .admin-note code span {
-    display: inline-block;
-    max-width: 100%;
-  }
-  .admin-note code {
-    user-select: all;
+    background: var(--field);
+    border-radius: 8px;
+    font: 12px/1.5 var(--mono);
     overflow-wrap: anywhere;
-    padding: 8px;
-    background: var(--console);
-    color: var(--console-text);
-    font: 12px/1.4 var(--mono);
+    user-select: all;
+
+    span {
+      display: inline-block;
+      max-width: 100%;
+    }
   }
+
   .hint {
-    color: var(--text-2);
-    font-size: 12px;
+    color: var(--muted);
+    font-size: 13px;
   }
 }
 
 .password-field {
   display: grid;
   gap: 6px;
-  color: var(--bright);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: start;
 }
+
 .password-row {
   display: flex;
   gap: 8px;
+
+  .field {
+    min-height: 44px;
+    font-size: 16px;
+    font-weight: 400;
+  }
+
   .btn {
-    width: 38px;
+    width: 44px;
     padding: 0;
-  }
-  svg {
-    width: 18px;
-    height: 18px;
-  }
-  .btn[aria-pressed='true'] {
-    color: var(--accent-text);
-    background: var(--bg);
+
+    &[aria-pressed='true'] {
+      background: var(--on);
+    }
   }
 }
 
-html.login,
-.login body {
-  height: auto;
-  overflow: auto;
-}
 .login {
   body {
-    display: flex;
-    flex-direction: column;
-    min-height: 100dvh;
-    font-size: 13px;
+    display: grid;
+    overflow: auto;
   }
-  .titlebar {
-    height: 56px;
-    border-bottom: 1px solid var(--lo);
-  }
-  .locked,
-  .instruction {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-  }
+
   main {
-    flex: 1;
     display: grid;
     place-items: center;
-    padding: 16px;
-    background: radial-gradient(var(--row) 0.9px, transparent 1px) var(--bg);
-    background-size: 8px 8px;
+    padding: 24px 16px 48px;
   }
+
   form {
     display: grid;
-    gap: 16px;
-    width: min(342px, 100%);
-    min-width: 0;
-    background: var(--panel);
-    padding: 20px;
-    box-shadow: var(--drop);
+    gap: 14px;
+    width: min(380px, 100%);
+    padding: 32px;
+
+    > img {
+      justify-self: center;
+    }
   }
-  .challenge {
-    padding: 8px 10px 12px;
-    background: var(--bg);
-    display: grid;
+
+  h1 {
+    margin-block-end: -10px;
+    font-size: 22px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  form > .muted {
+    text-align: center;
+  }
+
+  .instruction {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
   }
-  .instruction {
-    justify-content: space-between;
-  }
-  #refresh {
-    width: 36px;
-    padding: 0;
-  }
-  .btn svg {
-    width: 17px;
-    height: 17px;
-  }
+
   #tiles {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+    gap: 8px;
+    margin-block-start: 6px;
+
     button {
       position: relative;
+      height: 58px;
       padding: 0;
-      height: 46px;
+      border-radius: 12px;
+
+      &[aria-pressed='true'] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--on-accent);
+
+        img {
+          filter: brightness(0.15);
+        }
+      }
     }
+
     small {
       position: absolute;
-      inset: 1px 3px auto auto;
-      font: bold 11px var(--mono);
+      inset: 3px 7px auto auto;
+      font-weight: 600;
     }
+
     img {
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
     }
-    [aria-pressed='true'] {
-      @include theme.sunken;
-      background: var(--accent);
-      color: var(--on-accent);
-      img {
-        filter: brightness(0.15);
-      }
+  }
+
+  .credit {
+    position: fixed;
+    inset: auto 18px 12px auto;
+    color: var(--text-2);
+    font-size: 12px;
+
+    html:not([data-theme='dynamic']) & {
+      display: none;
     }
   }
 }
 
-@include theme.narrow {
-  .admin-window,
-  .login {
-    .btn,
-    .field {
-      height: 44px;
-    }
-    .win-title {
-      height: 46px;
-    }
-    .win-title .close {
-      height: 36px;
-      width: 36px;
-    }
-  }
-  .login form {
-    padding: 14px;
-  }
-  .titlebar .admin-logout {
-    padding: 0;
-    width: 36px;
-    span {
-      display: none;
-    }
-  }
-  .titlebar:has(.admin-logout:not([hidden])) {
-    gap: 6px;
-    .brand small {
-      display: none;
-    }
-    #headerAddress {
-      min-width: 0;
-      flex-shrink: 1;
-    }
-  }
-}
-@media (max-width: 400px) {
-  .titlebar:has(.admin-logout:not([hidden])) #headerAddress {
-    display: none;
-  }
+// The sign-in's symbols are drawn light, for a dark page.
+[data-theme='light'].login #tiles img {
+  filter: brightness(0.3);
 }

@@ -23,7 +23,8 @@ import { extraMaps } from './map-pack.ts'
 import { mapsFor } from '../shared/maps.ts'
 import { modeOf } from '../shared/modes.ts'
 import { changes, ruleCvars } from './rules.ts'
-import { checkPort, query, queryPlayers } from './query.ts'
+import { driverOf } from './games.ts'
+import { checkPort } from './query.ts'
 
 /** What frag16_admin.sma prints when an admin starts a new game on the map. */
 const NEW_GAME_LINE = '[Frag16] New game'
@@ -290,8 +291,9 @@ export class Server extends EventEmitter {
   }
 
   async poll(run: Run, port: number): Promise<void> {
-    const info = await query(port)
-    const queried = info?.players ? await queryPlayers(port) : []
+    const driver = driverOf(run.settings.game)
+    const info = await driver.query(port)
+    const queried = info?.players ? await driver.players(port) : []
     if (this.run !== run || run.stopping) return
     // With the admin plugin, each player's user ID and role, and when it last changed its admins.
     const admin = run.settings.amxx?.enabled && run.root ? run.root : undefined

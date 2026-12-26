@@ -2,7 +2,7 @@
 
 One repository for Frag16 Self-hosted Server (`apps/server`: the desktop app and the Docker image that host
 Counter-Strike 1.6 servers) and the Frag16 website, which lists those servers and lets people join them from the
-browser. Theme: Retro Panel. Layout: launcher tabs (option A in `design/layouts.html`). The work the server app has
+browser. Theme: Retro Panel; Frag16 Server has its own glass look (`design/server-glass.html`). The work the server app has
 to do to fit in is tracked in `index-todo.html`. Rules for changing the code are in [AGENTS.md](../AGENTS.md).
 
 ## Layout
@@ -44,7 +44,7 @@ after pulling changes.
 ### Frag16 Self-hosted Server
 
 ```sh
-npm run server               # builds and opens the app; first run: Settings tab > Install engine, then pick apps/server/server-data
+npm run server               # builds and opens the app; first run: Install, then Browse to apps/server/server-data
 npm run test:server
 npm run build:amxx --prefix apps/server   # rebuild AMX Mod X after changing apps/server/native
 ```
@@ -133,7 +133,7 @@ none), and skips a release that has none. Renaming a release on GitHub gives it 
 frag16.com's server list is a Cloudflare Worker (`apps/registry`) with a D1 database; its routes and payloads are in
 `packages/protocol/src/registry.ts`.
 
-1. A listed server (Settings > Network > **Internet, listed publicly**, or the Docker image unless
+1. A listed server (General > Who can join > **Internet, listed publicly**, or the Docker image unless
    `FRAG16_LISTED=0`) shares a TCP listener on port 27023 that answers
    `GET /servers/<gamePort>/frag16/status?nonce=…` with its name, map, players, game mode and the nonce. Then it sends
    `POST /api/servers` with its game and services ports and WebTransport fingerprints. Workers can't send UDP, so this TCP reply stands in for the game's own query.

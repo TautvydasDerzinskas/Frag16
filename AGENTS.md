@@ -53,7 +53,8 @@ to change or reuse it as above. Running the official Frag16 Self-hosted Server r
 ## UX and UI
 
 - **UX/UI is a top priority.** Every screen should feel polished, fast and consistent with the chosen theme
-  (Retro Panel), at desktop and phone sizes, in light and dark modes, with keyboard access and visible focus.
+  (Retro Panel for the site and the game client, the glass look in `design/server-glass.html` for Frag16 Server), at
+  desktop and phone sizes, in light and dark modes, with keyboard access and visible focus.
 - **Options before big UI decisions.** Before building a new screen, a layout, navigation, or a major component or
   interaction, make a page of visual options under `design/` (mockups the user can compare) and let the user pick.
   Small follow-ups inside an agreed design don't need options.
