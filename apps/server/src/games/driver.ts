@@ -1,10 +1,10 @@
 // What the main process asks of a game: a server's settings and their check, how its server starts, how it is asked
-// who is playing, and whether a folder holds its files. Each game's own folder (games/<id>/driver.ts) holds its driver; main/games.ts collects them.
+// who is playing, what it does for the server while it runs, and whether a folder holds its files. Each game's own folder (games/<id>/driver.ts) holds its driver; main/games.ts collects them.
 import type { SpawnOptions } from 'node:child_process'
 import type { AdvertStore } from '../main/advert-store.ts'
 import type { ConsoleKind } from '../main/console.ts'
 import type { GameMode } from '../shared/modes.ts'
-import type { CommonSettings, Player, ServerInfo } from '../shared/types.ts'
+import type { CommonSettings, LogLevel, Player, ServerInfo, ServerState } from '../shared/types.ts'
 
 /**
  * How to start the server; `bots` says its bots loaded with it, so bot settings can change while it runs, and `console`
@@ -18,7 +18,33 @@ export type Launch = {
   console?: ConsoleKind
 }
 
-export type GameDriver<S extends CommonSettings = CommonSettings> = {
+/**
+ * A running server, as its game sees it: main/server.ts runs the process and keeps the rest. `notes` are the game's own
+ * memory of the run, which only its driver reads.
+ */
+export type GameRun<S extends CommonSettings = CommonSettings, N = unknown> = {
+  /** The settings it runs with: those it started with, then each saved while it runs. */
+  settings: S
+  notes: N
+  /** The engine folder it runs in. */
+  root?: string
+  /** The map it last said it is on, and since when. The rotation counts from there. */
+  map?: string
+  mapSince?: number
+  /** Its console, once it has one. */
+  link?: { send(line: string): void }
+}
+
+/** What a driver may ask of the server that runs its game. */
+export type RunTools = {
+  log(message: string, level?: LogLevel): void
+  /** Changes the map as a host's own request does. Fails while the server is not online or can't run the map. */
+  changeMap(map: string): void
+}
+
+export type GameDriver<S extends CommonSettings = CommonSettings, N = unknown> = {
+  /** The engine's name, as the log says it. */
+  engine: string
   /** A new server's settings, running `mode` (one of the game's own) on the first of the maps it offers. */
   defaults(mode: GameMode): S
   /**
@@ -40,4 +66,38 @@ export type GameDriver<S extends CommonSettings = CommonSettings> = {
   players(port: number): Promise<Player[] | undefined>
   /** The folder holds the game's own files. */
   hasData(folder: string): boolean
+
+  // While a server runs. Lines are console lines, which main/server.ts sends.
+
+  /** The game's notes on a server that starts with `launch`. */
+  begin(launch: Launch): N
+  /** One line the server's console printed, without colours or its time. */
+  heard(run: GameRun<S, N>, line: string): void
+  /**
+   * The lines that take the server from the settings it runs with to `next`, saved while it runs. `rotationChanged`
+   * says its rotation is among what changed: the map's time then starts over.
+   */
+  configure(run: GameRun<S, N>, next: S, rotationChanged: boolean): string[]
+  /** The line that names where players' games download the files they lack; '' leaves that to the engine. */
+  downloadFrom(url: string): string
+  /** Checks the server can change to `map` now, and returns the line that changes it. */
+  changeMap(run: GameRun<S, N>, map: string, pack: string | null): string
+  /** The commands a host may type into its console as they are, besides say, changelevel, clear and help. */
+  commands(run: GameRun<S, N>): string[]
+  /** The server answered from another map than at its last answer, or for the first time. */
+  mapChanged(run: GameRun<S, N>, tools: RunTools): void
+  /** What the game adds to the state of a server that answered: its players as the game knows them, and its own. */
+  online(run: GameRun<S, N>, players: Player[] | undefined): Partial<ServerState>
+  /** Called after each answer, once the server's state says it is online. */
+  answered?(run: GameRun<S, N>): void
+  /**
+   * Sees to a rotating server's next map: it is to change to `next` at `until` (milliseconds), with `players` on it
+   * now. Called after each answer, so it must not repeat what it already did.
+   */
+  rotate(
+    run: GameRun<S, N>,
+    due: { next: string; until: number; players: number },
+    pack: string | null,
+    tools: RunTools
+  ): void
 }

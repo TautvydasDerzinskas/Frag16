@@ -24,6 +24,7 @@ import { defaults, lanAddress, saveAndRefresh, saveSettings, validate } from './
 import { NO_STEAM, type SharedGameData } from './game-data.ts'
 import { driverOf } from './games.ts'
 import { checkData, checkMaps } from '../games/cs16/launch.ts'
+import { adminCommand, setLocalAdmin } from '../games/cs16/run.ts'
 import { hostsKeeper } from './local-host.ts'
 import { renameLegacyFiles } from './legacy.ts'
 import { createClientFiles } from './client-files.ts'
@@ -232,7 +233,7 @@ export function createController(host: Host) {
     if (state.status === 'Online') {
       if (serving !== running().port) void serve(running())
       // The network can change while the server runs, and this computer's old address go to someone else's.
-      if (settings.localAdmin && server.run?.amxxLoaded) {
+      if (settings.localAdmin && state.amxxLoaded) {
         try {
           hosts.refresh()
         } catch (error) {
@@ -472,7 +473,7 @@ export function createController(host: Host) {
       if (server.run) {
         // The plugin writes its file once it has taken the command; the list waits for that, a moment at most.
         const before = admins.changedAt(root)
-        server.adminCommand(admins.consoleCommand(action, code))
+        adminCommand(server, admins.consoleCommand(action, code))
         if (!['kick', 'team'].includes(action.kind)) await changeOf(() => admins.changedAt(root), before)
       } else {
         admins.writeEntries(root, admins.applyOffline(admins.readEntries(root), action, code))
@@ -489,7 +490,7 @@ export function createController(host: Host) {
       if (server.run) {
         server.configure(settings)
         // The plugin sets its variable and gives the players on the server their roles again.
-        server.setLocalAdmin(input)
+        setLocalAdmin(server, input)
       }
       server.log(
         input ? 'Players on this computer are admins.' : 'Players on this computer are no longer admins.',

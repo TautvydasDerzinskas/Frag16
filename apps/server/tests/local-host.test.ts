@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
 import { writeAmxxConfig } from '../src/main/amxx.ts'
+import { notes } from '../src/games/cs16/run.ts'
 import { defaults, validate } from '../src/main/config.ts'
 import { createController, type Host } from '../src/main/controller.ts'
 import { play, transferQueue, type Game } from '../src/main/direct.ts'
@@ -179,8 +180,7 @@ test('the local admin switch is saved while stopped, and sent to the plugin as o
   const settings = { ...controller.settings(), amxx: { enabled: true, plugins: [], options: {} } }
   controller.server.run = {
     settings,
-    readyPlugins: new Set(),
-    amxxLoaded: true,
+    notes: notes({ amxxLoaded: true }),
     link: { send: (line: string) => sent.push(line), close: () => {} }
   } as never
   try {

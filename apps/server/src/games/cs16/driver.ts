@@ -5,14 +5,26 @@ import { defaults, validate } from './config.ts'
 import { hasGameData } from './game-folder.ts'
 import { plan, refreshConfig } from './launch.ts'
 import { query, queryPlayers } from './query.ts'
+import * as run from './run.ts'
 import type { Cs16Settings } from './settings.ts'
 
-export const cs16Driver: GameDriver<Cs16Settings> = {
+export const cs16Driver: GameDriver<Cs16Settings, run.Cs16Notes> = {
+  engine: 'Xash3D',
   defaults,
   validate,
   refresh: refreshConfig,
   plan,
   query,
   players: queryPlayers,
-  hasData: hasGameData
+  hasData: hasGameData,
+  begin: run.begin,
+  heard: run.heard,
+  configure: run.configure,
+  downloadFrom: run.downloadFrom,
+  changeMap: run.changeMap,
+  commands: run.commands,
+  mapChanged: run.mapChanged,
+  online: run.online,
+  answered: run.answered,
+  rotate: run.rotate
 }

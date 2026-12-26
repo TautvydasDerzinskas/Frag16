@@ -9,6 +9,7 @@ import { stdioLink } from '../src/main/console.ts'
 import { JOINS_PER_ADDRESS, writeConfig } from '../src/games/cs16/launch.ts'
 import { changes, ruleCvars, validateRules } from '../src/games/cs16/rules.ts'
 import { Server } from '../src/main/server.ts'
+import { notes } from '../src/games/cs16/run.ts'
 import { defaultRules, formatMinutes, formatMoney, ruleApplies, setByMode, step, steps } from '../src/shared/game.ts'
 import type { Settings } from '../src/shared/types.ts'
 
@@ -163,7 +164,7 @@ test('saving rules while the server runs sends the changes to its console', () =
   const sent: string[] = []
   const child = { stdin: { write: (text: string) => sent.push(text) } } as unknown as ChildProcessWithoutNullStreams
   const settings: Settings = defaults()
-  server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child) }
+  server.run = { settings, notes: notes(), child, link: stdioLink(child) }
   server.configure({ ...settings, rules: { ...settings.rules, friendlyFire: true, freezeTime: 5 } })
   assert.deepEqual(sent, ['mp_friendlyfire 1\n', 'mp_freezetime 5\n'])
   sent.length = 0
@@ -180,7 +181,7 @@ test('the shield rule reaches a running server only through AMX Mod X', () => {
       throw Error('not started here')
     })
     const settings: Settings = { ...defaults(), amxx: { enabled, plugins: [], options: {} } }
-    server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child) }
+    server.run = { settings, notes: notes(), child, link: stdioLink(child) }
     sent.length = 0
     server.configure(shield(settings))
     assert.deepEqual(sent, enabled ? ['frag16_shield 1\n'] : [])
@@ -204,7 +205,7 @@ test('warmup is on by default and its switch reaches a running server only throu
       throw Error('not started here')
     })
     const settings: Settings = { ...defaults(), amxx: { enabled, plugins: [], options: {} } }
-    server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child) }
+    server.run = { settings, notes: notes(), child, link: stdioLink(child) }
     sent.length = 0
     server.configure({ ...settings, rules: { ...settings.rules, warmup: false } })
     assert.deepEqual(sent, enabled ? ['frag16_warmup 0\n'] : [])
@@ -224,7 +225,7 @@ test('the bomb countdown is on by default and reaches a running server only thro
       throw Error('not started here')
     })
     const settings: Settings = { ...defaults(), amxx: { enabled, plugins: [], options: {} } }
-    server.run = { settings, readyPlugins: new Set(), child, link: stdioLink(child) }
+    server.run = { settings, notes: notes(), child, link: stdioLink(child) }
     sent.length = 0
     server.configure({ ...settings, rules: { ...settings.rules, bombTimer: false } })
     assert.deepEqual(sent, enabled ? ['frag16_bombtimer 0\n'] : [])

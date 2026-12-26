@@ -39,6 +39,7 @@ import { checkPort } from '../src/main/console.ts'
 import { parseInfo, parsePlayers, queryPlayers } from '../src/games/cs16/query.ts'
 import { botPath, build } from '../src/main/runtime.ts'
 import { type Run, schedule, Server } from '../src/main/server.ts'
+import { type Cs16Notes, notes } from '../src/games/cs16/run.ts'
 import { climb, climbs, killXp, quickXp, savedXp } from '../src/main/war3.ts'
 import * as zombie from '../src/main/zombie.ts'
 import { defaultRules } from '../src/shared/game.ts'
@@ -283,9 +284,9 @@ test('rotation sends one schedule, cancels it on edits and uses timed warnings f
   }
   settings.folder = folder
 
-  const makeRun = (ready: boolean, sent: string[]): Run => ({
+  const makeRun = (ready: boolean, sent: string[]): Run & { notes: Cs16Notes } => ({
     settings,
-    readyPlugins: new Set(ready ? ['frag16_mapchange'] : []),
+    notes: notes({ readyPlugins: new Set(ready ? ['frag16_mapchange'] : []) }),
     child: {} as NonNullable<Run['child']>,
     map: 'de_dust2',
     mapSince: due - 60_000,
@@ -322,7 +323,7 @@ test('rotation sends one schedule, cancels it on edits and uses timed warnings f
   await server.poll(pending, port)
   assert.deepEqual(waiting, [])
   assert.match(server.logs.at(-1)?.message ?? '', /Rotation paused/)
-  pending.readyPlugins.add('frag16_mapchange')
+  pending.notes.readyPlugins.add('frag16_mapchange')
   await server.poll(pending, port)
   assert.deepEqual(waiting, [`frag16_rotation de_inferno ${Math.ceil(due / 1000)} 0`])
 })
@@ -336,13 +337,12 @@ test('a new game restarts the map clock and the rotation deadline', async t => {
   first.minutes = 30
   const old = Date.now() - 3_600_000
   const sent: string[] = []
-  const run: Run = {
+  const run: Run & { notes: Cs16Notes } = {
     settings,
-    readyPlugins: new Set(['frag16_mapchange']),
+    notes: notes({ readyPlugins: new Set(['frag16_mapchange']), rotation: 'frag16_rotation de_inferno 1 0' }),
     child: {} as NonNullable<Run['child']>,
     map: 'de_dust2',
     mapSince: old,
-    rotation: 'frag16_rotation de_inferno 1 0',
     link: { send: command => sent.push(command), close: () => {} }
   }
   const server = new Server(() => ({ file: '', args: [], options: { cwd: os.tmpdir(), env: process.env } }))
@@ -351,16 +351,16 @@ test('a new game restarts the map clock and the rotation deadline', async t => {
 
   server.heard(run, '[Frag16] Something else')
   assert.equal(run.mapSince, old)
-  assert.equal(run.rotation, 'frag16_rotation de_inferno 1 0')
+  assert.equal(run.notes.rotation, 'frag16_rotation de_inferno 1 0')
 
   const before = Date.now()
   server.heard(run, '[12:00:00] [Frag16] New game')
   assert.ok(run.mapSince !== undefined && run.mapSince >= before)
-  assert.equal(run.rotation, undefined)
+  assert.equal(run.notes.rotation, undefined)
 
   // The rest of the console's output still counts.
   server.heard(run, '-------- Mapchange to de_nuke --------')
-  assert.equal(run.readyPlugins.size, 0)
+  assert.equal(run.notes.readyPlugins.size, 0)
 })
 
 test('server rejects arbitrary commands and duplicate starts, and cleans up on stop', async t => {
@@ -1185,7 +1185,7 @@ test('plugin diagnostics are read-only and available only for AMX servers', () =
   })
   const sent: string[] = []
   const child = { stdin: { write: (cmd: string) => sent.push(cmd) } } as unknown as ChildProcessWithoutNullStreams
-  const run = { settings: defaults(), child, link: stdioLink(child) } as unknown as Run
+  const run = { settings: defaults(), notes: notes(), child, link: stdioLink(child) }
   server.run = run
   server.update('Online')
   run.settings.amxx.enabled = false
@@ -1204,7 +1204,7 @@ test('the download address reaches an online server once, and one that would bre
   const sent: string[] = []
   const child = { stdin: { write: (cmd: string) => sent.push(cmd) } } as unknown as ChildProcessWithoutNullStreams
   server.downloadFrom('http://203.0.113.7:27015/')
-  server.run = { settings: defaults(), child, link: stdioLink(child) } as unknown as Run
+  server.run = { settings: defaults(), notes: notes(), child, link: stdioLink(child) }
   server.downloadFrom('http://203.0.113.7:27015/')
   assert.deepEqual(sent, [], 'not before the server is online')
 
