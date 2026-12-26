@@ -4,7 +4,6 @@
 import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import path from 'node:path'
-import { withMode as modePlugins } from '../games/cs16/modes.ts'
 import { modeOf, withMode } from '../shared/games.ts'
 import { isGameMode } from '../shared/modes.ts'
 import { nextPort, portProblem, type PortUser } from '../shared/ports.ts'
@@ -19,21 +18,25 @@ import type {
   Settings
 } from '../shared/types.ts'
 import { createAdvertStore } from './advert-store.ts'
-import { pictureOf } from '../shared/advert-picture.ts'
-import * as amxx from './amxx.ts'
 import { defaults, validate } from './config.ts'
 import { type Controller, createController, type Host } from './controller.ts'
 import { createPackStore } from './pack-store.ts'
 import { createGameData } from './game-data.ts'
 import { driverOf } from './games.ts'
-import { hasGameData } from '../games/cs16/game-folder.ts'
-import type { downloadGame } from '../games/cs16/steam.ts'
+import type { GameDriver } from '../games/driver.ts'
+import type { GameId } from '../shared/games.ts'
 import { createUpdates } from './updates.ts'
 
 /** The most servers one container runs: as many as frag16.com lists from one address. */
 export const MAX_SERVERS = 8
 /** The list of servers, by id, in the order the page shows them, and which of them are running. */
 export const LIST_FILE = 'servers.json'
+
+/**
+ * The game whose own files the container's game folder holds, downloaded once for every server of it. Another game
+ * brings its own folder with its module.
+ */
+const DATA_GAME: GameId = 'cs16'
 
 export type FleetChannel = (typeof fleetChannels)[number]
 
@@ -157,7 +160,7 @@ export type FleetOptions = {
   attach?: (id: number, controller: Controller) => void
   detach?: (id: number) => void
   /** The Steam download, for tests. */
-  download?: typeof downloadGame
+  download?: GameDriver['download']
 }
 
 export function createFleet(options: FleetOptions) {
@@ -168,7 +171,10 @@ export function createFleet(options: FleetOptions) {
   const controllers = new Map<number, Controller>()
   // One folder of advertisement pictures for every server, so each keeps the picture it uses.
   const adverts = createAdvertStore(path.join(data, 'adverts'), () =>
-    [...controllers.values()].map(controller => pictureOf(controller.settings().amxx.options))
+    [...controllers.values()].flatMap(controller => {
+      const settings = controller.settings()
+      return driverOf(settings.game).pictures?.(settings) ?? []
+    })
   )
   const list = readList(listFile)
   let ids = list.ids
@@ -201,7 +207,7 @@ export function createFleet(options: FleetOptions) {
         host.services?.port
       ) ?? null,
     mapPack: packs.view(),
-    gameData: { found: hasGameData(game), steam: gameData.steam, downloading: gameData.downloading() },
+    gameData: { found: dataDriver.hasData(game), steam: gameData.steam, downloading: gameData.downloading() },
     folder: game,
     updates: updates.view()
   })
@@ -223,7 +229,9 @@ export function createFleet(options: FleetOptions) {
     changed: refresh
   })
   const packs = createPackStore(data, host.pack ?? null, host.packFetch, refresh)
+  const dataDriver = driverOf(DATA_GAME)
   const gameData = createGameData({
+    driver: dataDriver,
     folder: game,
     steam: options.steam,
     run: options.download,
@@ -309,9 +317,8 @@ export function createFleet(options: FleetOptions) {
       ...newSettings(source?.settings() ?? defaults(draft.mode), draft, packs.current()),
       ...host.fixed
     }
-    const plugin = modePlugins([], draft.mode)
-    if (settings.amxx.enabled && plugin.length && !amxx.available(host.bundle, plugin))
-      throw Error(`${amxx.catalog.find(entry => entry.id === plugin[0])?.name} is not in this build.`)
+    const unfit = driverOf(settings.game).problem?.(settings, host.bundle)
+    if (unfit) throw Error(unfit)
     const id = freeId(ids)
     const paths = serverPaths(data, id)
     try {

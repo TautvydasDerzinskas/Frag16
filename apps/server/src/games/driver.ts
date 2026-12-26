@@ -1,10 +1,22 @@
 // What the main process asks of a game: a server's settings and their check, how its server starts, how it is asked
-// who is playing, what it does for the server while it runs, and whether a folder holds its files. Each game's own folder (games/<id>/driver.ts) holds its driver; main/games.ts collects them.
+// who is playing, what it does for the server while it runs, its engine and its own files, and its part of a server's
+// controller. Each game's own folder (games/<id>/driver.ts) holds its driver; main/games.ts collects them.
 import type { SpawnOptions } from 'node:child_process'
 import type { AdvertStore } from '../main/advert-store.ts'
 import type { ConsoleKind } from '../main/console.ts'
+import type { Server } from '../main/server.ts'
+import type { GameView } from '../shared/games.ts'
 import type { GameMode } from '../shared/modes.ts'
-import type { CommonSettings, LogLevel, Player, ServerInfo, ServerState } from '../shared/types.ts'
+import type {
+  channels,
+  CommonSettings,
+  LogLevel,
+  Player,
+  Progress,
+  ServerInfo,
+  ServerState,
+  Snapshot
+} from '../shared/types.ts'
 
 /**
  * How to start the server; `bots` says its bots loaded with it, so bot settings can change while it runs, and `console`
@@ -42,9 +54,97 @@ export type RunTools = {
   changeMap(map: string): void
 }
 
+export type Log = (message: string, level?: LogLevel) => void
+export type Channel = (typeof channels)[number]
+
+/** A game's engine in a server's engine folder: there, the build Frag16 Server was tested with, and their downloads. */
+export type GameEngine = {
+  installed(root: string): boolean
+  /** The installed engine is another build than the one this version of Frag16 Server was tested with. */
+  outdated(root: string): boolean
+  install(root: string, log: Log, signal?: AbortSignal): Promise<void>
+  update(root: string, log: Log, signal?: AbortSignal): Promise<void>
+}
+
+/** What a server's controller (main/controller.ts) gives its game's part of it. */
+export type ControlHost<S extends CommonSettings = CommonSettings> = {
+  /** The engine folder, which Frag16 Server writes. */
+  root: string
+  /** What this build ships beside the engine, where this system has it. */
+  bundle: string | null
+  /** Frag16's map pack as the server uses it now, where this build has it. */
+  pack(): string | null
+  /** The folder that holds the settings file, where a game may keep files of its own. */
+  dir: string
+  server: Server
+  /** The saved settings. */
+  settings(): S
+  /** Settings the host decides, which saved ones never change. */
+  fixed?: Readonly<Record<string, unknown>>
+  /** The advertisement pictures the host's servers share, where they do. */
+  adverts?: AdvertStore
+  /** Saves settings the game's own call changed, and gives a running server the files it reads again. */
+  save(next: S): S
+  snapshot(): Snapshot
+  /** Tells the host that what it shows of the server may have changed. */
+  changed(): void
+  /** Runs a download into the engine folder while nothing else runs, and logs its failure as well as passing it on. */
+  download(task: (root: string, log: Log, signal: AbortSignal) => Promise<void>): Promise<Snapshot>
+}
+
+/** A game's part of one server's controller: what the controller asks about the game as its pages call it. */
+export type GameControl<S extends CommonSettings = CommonSettings> = {
+  /** The command that starts the server with these settings (the driver's `plan`, in this server's folders). */
+  plan(settings: S): Launch
+  /** The maps the server can run now, as its pages list them. */
+  maps(settings: S): string[]
+  /** Checks the server has what it takes to run `map`, and throws what is missing. */
+  checkMap(settings: S, map: string): void
+  /**
+   * Where the files players' games fetch from the server are: its own folder in the engine folder, and for a game that
+   * uses the map pack `pack`, that pack and its folder of game files.
+   */
+  served(pack: string | null): { own: string; pack: string | null; packFiles?: string }
+  /** What the game's pages get beyond the common snapshot. */
+  view(): GameView
+  /** Settings were read from disk and checked; true writes the checked ones back, as after an upgrade of their form. */
+  loaded?(previous: Record<string, unknown>, settings: S): boolean
+  /** A page's save, checked as settings: the ones to save, or an error for what the page may not change. */
+  incoming(next: S, input: unknown): S
+  /** The game's own settings that only a stopped server takes, in a form to compare. */
+  startup(settings: S): unknown
+  /** The game's last say on settings about to be saved: throws what keeps a server from running with them. */
+  check(next: S): void
+  /** Settings were saved. */
+  saved?(): void
+  /** The server's state changed. */
+  state?(state: ServerState): void
+  /** The calls only this game's pages make. */
+  handlers: Partial<Record<Channel, (arg: unknown) => unknown>>
+}
+
 export type GameDriver<S extends CommonSettings = CommonSettings, N = unknown> = {
   /** The engine's name, as the log says it. */
   engine: string
+  runtime: GameEngine
+  /** This host can download the game's own files: `steam` is SteamCMD, where it has it. */
+  canDownload(steam?: readonly string[]): boolean
+  /** What a host that can't download them is told. */
+  noDownload: string
+  /** Downloads the game's own files into `folder`. */
+  download(
+    steam: readonly string[] | undefined,
+    folder: string,
+    log: Log,
+    signal: AbortSignal,
+    progress: (value: Progress | null) => void
+  ): Promise<void>
+  /** Its part of a server's controller. */
+  control(host: ControlHost<S>): GameControl<S>
+  /** Why a new server with these settings can't run in this build (`bundle`: what it ships beside the engine). */
+  problem?(settings: S, bundle: string | null): string | undefined
+  /** The host's stored advertisement pictures these settings use, which the servers' shared store then keeps. */
+  pictures?(settings: S): (string | undefined)[]
   /** A new server's settings, running `mode` (one of the game's own) on the first of the maps it offers. */
   defaults(mode: GameMode): S
   /**

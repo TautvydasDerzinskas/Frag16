@@ -25,7 +25,8 @@ import {
   writeEntries
 } from '../src/main/admins.ts'
 import { defaults } from '../src/main/config.ts'
-import { changeOf, createController } from '../src/main/controller.ts'
+import { changeOf } from '../src/games/cs16/control.ts'
+import { createController } from '../src/main/controller.ts'
 import { type Run, Server } from '../src/main/server.ts'
 import { notes } from '../src/games/cs16/run.ts'
 

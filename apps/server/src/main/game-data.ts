@@ -1,13 +1,12 @@
-// Valve's game data when one container runs several servers: one folder, read only to each, downloaded from Steam once
-// for all of them. A server's page that asks while the download runs waits for that one rather than starting another.
+// A game's own files when one container runs several servers of it: one folder, read only to each, downloaded once for
+// all of them (Valve's game data, from Steam). A server's page that asks while the download runs waits for that one rather than starting another.
 import type { LogLevel, Progress } from '../shared/types.ts'
-import { hasGameData } from '../games/cs16/game-folder.ts'
-import { downloadGame } from '../games/cs16/steam.ts'
+import type { GameDriver } from '../games/driver.ts'
 
 type Log = (message: string, level?: LogLevel) => void
 
 export type SharedGameData = {
-  /** SteamCMD is there to download it. */
+  /** This host can download it. */
   readonly steam: boolean
   downloading(): boolean
   /** Downloads the game data, its lines going to `log`, or waits for the download already running. */
@@ -17,7 +16,9 @@ export type SharedGameData = {
 }
 
 export type GameDataHost = {
-  /** The folder that holds, or will hold, valve and cstrike. */
+  /** The game whose files they are. */
+  driver: Pick<GameDriver, 'hasData' | 'canDownload' | 'noDownload' | 'download'>
+  /** The folder that holds them, or will. */
   folder: string
   /** SteamCMD (its path, after any interpreter), where this host has it. */
   steam?: readonly string[]
@@ -25,24 +26,29 @@ export type GameDataHost = {
   progress: (value: Progress | null) => void
   /** A download started or ended. */
   changed: () => void
-  /** The download itself: steam.ts's, or a stand-in in tests. */
-  run?: typeof downloadGame
+  /** The download itself: the driver's, or a stand-in in tests. */
+  run?: GameDriver['download']
 }
 
-export const NO_STEAM = 'This Frag16 Server cannot download game data. Choose a folder that holds valve and cstrike.'
-
-export function createGameData({ folder, steam, progress, changed, run = downloadGame }: GameDataHost): SharedGameData {
+export function createGameData({
+  driver,
+  folder,
+  steam,
+  progress,
+  changed,
+  run = driver.download
+}: GameDataHost): SharedGameData {
   let running: Promise<void> | null = null
   let abort: AbortController | undefined
   let closed = false
   return {
-    steam: !!steam,
+    steam: driver.canDownload(steam),
     downloading: () => !!running,
     download(log) {
       if (running) return running
       if (closed) return Promise.reject(Error('Frag16 Server is stopping.'))
-      if (!steam) return Promise.reject(Error(NO_STEAM))
-      if (hasGameData(folder)) return Promise.resolve()
+      if (!driver.canDownload(steam)) return Promise.reject(Error(driver.noDownload))
+      if (driver.hasData(folder)) return Promise.resolve()
       abort = new AbortController()
       running = run(steam, folder, log, abort.signal, progress).finally(() => {
         running = null

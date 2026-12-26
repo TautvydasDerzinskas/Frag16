@@ -1,5 +1,5 @@
 // Types shared by the main process, the preload bridge and the renderer.
-import type { GameId, Settings } from './games.ts'
+import type { GameId, GameSnapshot, Settings } from './games.ts'
 import type { GameMode } from './modes.ts'
 import type { ShownRelease } from '../../../../packages/protocol/src/releases.ts'
 
@@ -147,19 +147,13 @@ export type MapPackStatus = {
   pending: boolean
 }
 
-export type Snapshot = {
+/** What every game's server tells its page. Its game adds the settings and its own (`GameSnapshot`). */
+export type CommonSnapshot = {
   servicePort?: number
-  settings: Settings
   maps: string[]
-  catalog: Plugin[]
-  amxxAvailable: boolean
-  /** The installed game library doesn't fit the AMX Mod X build's gamedata, so its plugins can't read player data. */
-  gamedataMismatch: boolean
   installed: boolean
   /** The installed engine is another build than the one this version of Frag16 Server was tested with. */
   engineOutdated: boolean
-  /** YaPB is in the engine folder. Engines installed before Frag16 Server shipped bots lack it until installBots runs. */
-  botsInstalled: boolean
   address: string
   state: ServerState
   logs: LogEntry[]
@@ -169,9 +163,9 @@ export type Snapshot = {
   /** The server's place on frag16.com's list while it's online and listed; absent otherwise. */
   listing?: Listing
   updates: Updates
-  /** How many maps have advertisement spots, for the advertisement plugin's summary. */
-  advertMaps?: number
 }
+
+export type Snapshot = CommonSnapshot & GameSnapshot
 
 /** How this Frag16 Server was installed, which decides how it updates. */
 export type Install = 'desktop' | 'docker'

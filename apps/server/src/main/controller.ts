@@ -3,29 +3,20 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {
-  type AdvertImage,
-  type AdvertPictureInfo,
-  type channels,
+  type CommonSettings,
+  channels,
   type Install,
   type Progress,
   type ServerState,
   type Settings,
   type Snapshot
 } from '../shared/types.ts'
-import { mapsFor } from '../shared/maps.ts'
-import { modeOf } from '../shared/games.ts'
-import { type AdvertStore, createAdvertStore } from './advert-store.ts'
-import { bundleSpots, advertSprite } from './advert.ts'
-import { checkImage, imageToSprite, AdvertImageError } from '../shared/advert-image.ts'
-import { describeSprite, fromBase64, pictureOf } from '../shared/advert-picture.ts'
-import * as admins from './admins.ts'
-import * as amxx from './amxx.ts'
+import { GAMES } from '../shared/games.ts'
+import type { AdvertStore } from './advert-store.ts'
+import type { Channel, GameControl, Log } from '../games/driver.ts'
 import { defaults, lanAddress, saveAndRefresh, saveSettings, validate } from './config.ts'
-import { NO_STEAM, type SharedGameData } from './game-data.ts'
+import type { SharedGameData } from './game-data.ts'
 import { driverOf } from './games.ts'
-import { checkData, checkMaps } from '../games/cs16/launch.ts'
-import { adminCommand, setLocalAdmin } from '../games/cs16/run.ts'
-import { hostsKeeper } from './local-host.ts'
 import { renameLegacyFiles } from './legacy.ts'
 import { createClientFiles } from './client-files.ts'
 import { createDownloads, downloadUrl } from './downloads.ts'
@@ -33,11 +24,8 @@ import type { createServices } from './services.ts'
 import { playServer } from '../web/play.ts'
 import { createGamePort } from './game-port.ts'
 import { createPackStore, type PackStore } from './pack-store.ts'
-import { extraMaps, PACK_FILES, runnable } from './map-pack.ts'
 import { createRegistry, statusOf } from './registry.ts'
-import { botsInstalled, install, installBots, installed, outdated, updateEngine } from './runtime.ts'
 import { Server } from './server.ts'
-import { downloadGame } from '../games/cs16/steam.ts'
 import { createUpdates, type UpdateCheck } from './updates.ts'
 
 export type Host = {
@@ -45,7 +33,7 @@ export type Host = {
   root: string
   /** The settings file. */
   file: string
-  /** The AMX Mod X bundle, where this system has one. */
+  /** What this build ships beside the engine (Counter-Strike's AMX Mod X bundle), where this system has it. */
   bundle: string | null
   /** Frag16's map pack (main/map-pack.ts), where this build has it. */
   pack?: string | null
@@ -60,8 +48,8 @@ export type Host = {
   pick?: () => Promise<string | undefined>
   /** SteamCMD (its path, after any interpreter), where this host can download the game data with it. */
   steam?: readonly string[]
-  /** Settings this host decides, which saved settings never change. */
-  fixed?: Partial<Pick<Settings, 'folder' | 'lan' | 'listed' | 'localAdmin'>>
+  /** Settings this host decides, which saved settings never change. `localAdmin` is Counter-Strike's. */
+  fixed?: Partial<Pick<CommonSettings, 'folder' | 'lan' | 'listed'>> & { localAdmin?: boolean }
   /** Called whenever what the host shows about the server outside the window may have changed. */
   changed?: () => void
   /** frag16.com's server list, which a listed server registers with; undefined keeps it off that list. */
@@ -86,27 +74,13 @@ export type Host = {
   address?: string
 }
 
-export type Channel = (typeof channels)[number]
+export type { Channel }
 export type Controller = ReturnType<typeof createController>
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-/** Waits until `read` gives something other than `before`, checking every 50 ms for up to `limit` ms. */
-export async function changeOf(read: () => number, before: number, limit = 1500): Promise<boolean> {
-  for (let waited = 0; waited < limit; waited += 50) {
-    if (read() !== before) return true
-    await new Promise(resolve => setTimeout(resolve, 50))
-  }
-  return read() !== before
-}
-
-/** Why AMX Mod X settings can't run with this bundle, if they can't: it lacks AMX Mod X or a chosen plugin. */
-export function pluginProblem(bundle: string | null, { amxx: settings }: Pick<Settings, 'amxx'>): string | undefined {
-  if (!settings.enabled) return undefined
-  if (!amxx.available(bundle)) return 'AMX Mod X is unavailable in this build.'
-  const missing = amxx.unavailable(bundle, settings.plugins)
-  return missing && `${missing.name} is not in this build yet.`
-}
+/** The common settings that only a stopped server takes. */
+const STARTUP = ['folder', 'port', 'lan', 'listed', 'slots', 'map'] as const
 
 export function createController(host: Host) {
   const { root, file, bundle } = host
@@ -119,10 +93,37 @@ export function createController(host: Host) {
   const pack = (): string | null => (mounted === undefined ? packs.current() : mounted)
   renameLegacyFiles(root)
   let settings: Settings = defaults()
-  const pictures =
-    host.adverts ??
-    createAdvertStore(path.join(path.dirname(file), 'adverts'), () => [pictureOf(settings.amxx.options)])
-  const server = new Server(next => driverOf(next.game).plan(next, root, bundle, pack(), pictures), pack)
+  const server = new Server(next => control.plan(next), pack)
+  /** The settings as the file had them and as they were checked, when it had any. */
+  let read: { previous: Record<string, unknown>; checked: Settings } | undefined
+  try {
+    if (fs.existsSync(file)) {
+      const previous: unknown = JSON.parse(fs.readFileSync(file, 'utf8'))
+      settings = validate(previous, pack())
+      read = { previous: (previous ?? {}) as Record<string, unknown>, checked: settings }
+    } else if (host.defaultFolder && fs.existsSync(host.defaultFolder)) {
+      settings.folder = host.defaultFolder
+    }
+  } catch {
+    server.log('Could not read settings. Using defaults.', 'error')
+  }
+  settings = { ...settings, ...host.fixed }
+  // A server keeps the game its settings name. Everything this controller knows of the game, it asks these two.
+  const driver = driverOf(settings.game)
+  const control: GameControl<Settings> = driver.control({
+    root,
+    bundle,
+    pack,
+    dir: path.dirname(file),
+    server,
+    settings: () => settings,
+    fixed: host.fixed,
+    adverts: host.adverts,
+    save: next => (settings = saveAndRefresh(file, root, next, !!server.run, pack())),
+    snapshot: () => snapshot(),
+    changed: () => changed(),
+    download: task => download(task)
+  })
   let installation: Promise<void> | null = null
   let abort: AbortController | undefined
   let selectedFolder: string | undefined
@@ -147,11 +148,14 @@ export function createController(host: Host) {
     const value = statusOf(server.state, running(), host.version ?? 'dev')
     return value && { ...value, ...registration() }
   }
-  const gameFolder = path.join(root, 'cstrike')
-  const downloads = (folder: string | null) =>
-    createDownloads([gameFolder, ...(folder ? [path.join(folder, PACK_FILES)] : [])])
+  const served = (folder = pack()) => control.served(folder)
+  const downloads = (folder: string | null) => {
+    const { own, packFiles } = served(folder)
+    return createDownloads([own, ...(packFiles ? [packFiles] : [])])
+  }
+  const clientFiles = () => createClientFiles(served().own, () => served().pack)
   let files = downloads(pack())
-  let ownFiles = createClientFiles(gameFolder, pack)
+  let ownFiles = clientFiles()
   const routes = {
     status,
     file: (pathname: string) => files(pathname),
@@ -170,14 +174,14 @@ export function createController(host: Host) {
   let serving: number | undefined
   async function serve({ port, lan, listed }: Settings): Promise<void> {
     serving = port
-    const folder = pack()
+    const { own, packFiles } = served()
     const context =
       host.directDir && listed && host.registry
         ? {
             dir: host.directDir,
             game: running().folder,
-            server: gameFolder,
-            pack: folder ? path.join(folder, PACK_FILES) : undefined,
+            server: own,
+            pack: packFiles,
             running: () => playServer({ state: server.state, settings: running() })
           }
         : undefined
@@ -218,12 +222,11 @@ export function createController(host: Host) {
         if (!closing) server.emit('refresh', snapshot())
       }
     })
-  const hosts = hostsKeeper(root)
   server.on('state', (state: ServerState) => {
     if (state.status === 'Starting') {
       mounted = packs.mount()
       files = downloads(mounted)
-      ownFiles = createClientFiles(gameFolder, pack)
+      ownFiles = clientFiles()
     }
     if ((state.status === 'Offline' || state.status === 'Failed') && mounted !== undefined) {
       const previous = mounted
@@ -232,56 +235,34 @@ export function createController(host: Host) {
     }
     if (state.status === 'Online') {
       if (serving !== running().port) void serve(running())
-      // The network can change while the server runs, and this computer's old address go to someone else's.
-      if (settings.localAdmin && state.amxxLoaded) {
-        try {
-          hosts.refresh()
-        } catch (error) {
-          server.log("Could not update this computer's addresses for the admin plugin. " + message(error), 'error')
-        }
-      }
     } else if (state.status === 'Offline' || state.status === 'Stopping' || state.status === 'Failed') {
       void registry.offline()
       void stopServing()
     }
+    control.state?.(state)
   })
   const address = () => ((settings.lan && lanAddress()) || '127.0.0.1') + ':' + settings.port
-  let spotMaps: number | undefined
-  /** How many maps the bundle has advertisement spots for, read once: the bundle doesn't change while running. */
-  const advertMaps = (): number | undefined => {
-    if (spotMaps === undefined && bundle) {
-      try {
-        spotMaps = [...bundleSpots(bundle)].filter(([, list]) => list.length).length
-      } catch {
-        return undefined
-      }
-    }
-    return spotMaps
-  }
-  const snapshot = (): Snapshot => ({
-    servicePort: shared?.port,
-    settings,
-    maps: runnable(mapsFor(modeOf(settings), extraMaps(pack())), pack()),
-    mapPack: packs.view(pack()),
-    catalog: amxx.catalog,
-    amxxAvailable: amxx.available(bundle),
-    gamedataMismatch: amxx.gamedataMismatch(root, bundle),
-    installed: installed(root),
-    engineOutdated: outdated(root),
-    botsInstalled: botsInstalled(root),
-    address: address(),
-    state: server.state,
-    logs: server.logs,
-    hasTray: host.hasTray,
-    gameData: {
-      found: driverOf(settings.game).hasData(settings.folder),
-      steam: host.gameData?.steam ?? !!host.steam,
-      downloading: host.gameData?.downloading() ?? gameDownload
-    },
-    listing: registry.listing(),
-    updates: updates.view(),
-    advertMaps: advertMaps()
-  })
+  const snapshot = (): Snapshot =>
+    ({
+      servicePort: shared?.port,
+      settings,
+      maps: control.maps(settings),
+      mapPack: packs.view(pack()),
+      installed: driver.runtime.installed(root),
+      engineOutdated: driver.runtime.outdated(root),
+      address: address(),
+      state: server.state,
+      logs: server.logs,
+      hasTray: host.hasTray,
+      gameData: {
+        found: driver.hasData(settings.folder),
+        steam: host.gameData?.steam ?? driver.canDownload(host.steam),
+        downloading: host.gameData?.downloading() ?? gameDownload
+      },
+      listing: registry.listing(),
+      updates: updates.view(),
+      ...control.view()
+    }) as Snapshot
   // Downloads report their progress as the server's `progress` event, which the hosts pass on with its others.
   const progress = (value: Progress | null) => {
     server.emit('progress', value)
@@ -300,40 +281,36 @@ export function createController(host: Host) {
   }
 
   function load() {
-    try {
-      if (fs.existsSync(file)) {
-        const previous = JSON.parse(fs.readFileSync(file, 'utf8'))
-        settings = validate(previous, pack())
-        if (amxx.supported && JSON.stringify(previous.amxx) !== JSON.stringify(settings.amxx)) {
-          try {
-            saveSettings(file, settings, pack())
-          } catch (error) {
-            server.log('Could not persist the plugin upgrade. ' + message(error), 'error')
-          }
-        }
-      } else if (host.defaultFolder && fs.existsSync(host.defaultFolder)) {
-        settings.folder = host.defaultFolder
+    if (read && control.loaded?.(read.previous, read.checked)) {
+      try {
+        saveSettings(file, read.checked, pack())
+      } catch (error) {
+        server.log('Could not save the settings as this version keeps them. ' + message(error), 'error')
       }
-    } catch {
-      server.log('Could not read settings. Using defaults.', 'error')
     }
-    settings = { ...settings, ...host.fixed }
+    const { engine, runtime } = driver
     server.log('Frag16 Server initialized.')
-    server.log(installed(root) ? 'Xash3D engine installed.' : 'Install the Xash3D engine under Game files.')
-    if (outdated(root)) server.log('An engine update is ready under Game files.')
+    server.log(
+      runtime.installed(root) ? `${engine} engine installed.` : `Install the ${engine} engine under Game files.`
+    )
+    if (runtime.outdated(root)) server.log('An engine update is ready under Game files.')
     try {
-      checkData(settings.folder, settings.map, pack())
-      server.log('Counter-Strike 1.6 game files found.', 'success')
-      if (installed(root)) server.log('Ready to start your server.')
+      control.checkMap(settings, settings.map)
+      server.log(`${GAMES[settings.game].name} game files found.`, 'success')
+      if (runtime.installed(root)) server.log('Ready to start your server.')
     } catch (e) {
       server.log(message(e))
     }
   }
 
+  /** Checks the server has its map's files, and those of its rotation's maps when it rotates. */
+  function checkMaps(next: Settings): void {
+    control.checkMap(next, next.map)
+    if (next.rotate) for (const entry of next.pool) control.checkMap(next, entry.map)
+  }
+
   /** Runs a download while nothing else runs, and logs a failure as well as returning it. */
-  async function download(
-    task: (root: string, log: Parameters<typeof install>[1], signal: AbortSignal) => Promise<void>
-  ): Promise<Snapshot> {
+  async function download(task: (root: string, log: Log, signal: AbortSignal) => Promise<void>): Promise<Snapshot> {
     requireIdle()
     abort = new AbortController()
     installation = task(root, server.log.bind(server), abort.signal)
@@ -350,33 +327,7 @@ export function createController(host: Host) {
     }
   }
 
-  /** Turns a picture the page fitted into a sprite, stores it and returns what it looks like. */
-  function storePicture(input: unknown): AdvertPictureInfo {
-    const data = input as Partial<AdvertImage> | null
-    if (typeof data?.data !== 'string') throw new AdvertImageError('The picture needs raw RGBA bytes.')
-    let bytes: Uint8Array
-    try {
-      bytes = fromBase64(data.data)
-    } catch {
-      throw new AdvertImageError('The picture is not valid.')
-    }
-    const image = checkImage({ width: data.width, height: data.height, data: bytes })
-    const sprite = imageToSprite(image, { dither: data.dither === true })
-    return describeSprite(sprite.bytes, pictures.save(sprite.bytes))
-  }
-
-  /** A stored picture, or the built-in one for ''. */
-  function previewPicture(hash: unknown): AdvertPictureInfo {
-    if (hash === '' || hash === undefined) {
-      if (!bundle) throw Error('The built-in picture is unavailable in this build.')
-      return describeSprite(new Uint8Array(fs.readFileSync(path.join(bundle, advertSprite))))
-    }
-    const bytes = typeof hash === 'string' ? pictures.read(hash) : undefined
-    if (!bytes) throw Error('That picture is no longer stored. Upload it again.')
-    return describeSprite(bytes, String(hash))
-  }
-
-  const handlers: Record<Channel, (arg: unknown) => unknown> = {
+  const common: Partial<Record<Channel, (arg: unknown) => unknown>> = {
     snapshot,
     browse: async () => {
       requireIdle()
@@ -387,49 +338,33 @@ export function createController(host: Host) {
     },
     save: input => {
       if (server.state.status !== 'Online') requireIdle()
-      // The Admins section's switch saves this one (localAdmin), so a form with an older value must not undo it.
-      const next = { ...validate(input, pack()), localAdmin: settings.localAdmin, ...host.fixed }
-      const clash = next.port === settings.port ? undefined : host.portProblem?.(next.port)
-      if (next.port === shared?.port) throw Error('This port is reserved for web play and downloads.')
+      const checked = validate(input, pack())
+      if (checked.game !== settings.game) throw Error('A server keeps its game. Add a server for another one.')
+      const clash = checked.port === settings.port ? undefined : host.portProblem?.(checked.port)
+      if (checked.port === shared?.port) throw Error('This port is reserved for web play and downloads.')
       if (clash) throw Error(clash)
-      const data = input as Partial<Settings>
-      if (
-        amxx.supported &&
-        (!data.amxx?.enabled ||
-          amxx.required.some(
-            id =>
-              // A mode change may remove a locked plugin or restore one absent from the previous form.
-              settings.amxx.plugins.includes(id) && next.amxx.plugins.includes(id) && !data.amxx?.plugins.includes(id)
-          ))
-      ) {
-        throw Error('AMX Mod X and all locked plugins are required on this server.')
-      }
+      const next: Settings = { ...control.incoming(checked, input), ...host.fixed }
       if (
         server.run &&
-        ((['folder', 'port', 'lan', 'listed', 'slots', 'map'] as const).some(key => settings[key] !== next[key]) ||
-          JSON.stringify(settings.amxx) !== JSON.stringify(next.amxx))
+        (STARTUP.some(key => settings[key] !== next[key]) ||
+          JSON.stringify(control.startup(settings)) !== JSON.stringify(control.startup(next)))
       ) {
         throw Error('Stop the server to change startup settings.')
       }
-      const picture = pictureOf(next.amxx.options)
-      if (picture && !pictures.has(picture)) throw Error('That picture is no longer stored. Upload it again.')
-      const plugins = pluginProblem(bundle, next)
-      if (plugins) throw Error(plugins)
+      control.check(next)
       if (next.folder !== settings.folder && next.folder !== selectedFolder)
         throw Error('Use Browse to choose game data.')
-      if (next.folder) checkMaps(next, pack())
-      if (next.bots.enabled && !botsInstalled(root)) throw Error('Download YaPB to add bots.')
+      if (next.folder) checkMaps(next)
       settings = saveAndRefresh(file, root, next, !!server.run, pack())
-      pictures.clean()
+      control.saved?.()
       if (server.run) server.configure(settings)
       else server.update('Offline')
       server.log('Server settings saved.', 'success')
       changed()
       return snapshot()
     },
-    install: () => (installed(root) ? snapshot() : download(install)),
-    updateEngine: () => (outdated(root) ? download(updateEngine) : snapshot()),
-    installBots: () => (botsInstalled(root) ? snapshot() : download(installBots)),
+    install: () => (driver.runtime.installed(root) ? snapshot() : download(driver.runtime.install)),
+    updateEngine: () => (driver.runtime.outdated(root) ? download(driver.runtime.update) : snapshot()),
     refreshMaps: async () => {
       await packs.refresh()
       return snapshot()
@@ -437,7 +372,7 @@ export function createController(host: Host) {
     downloadGame: async () => {
       const shared = host.gameData
       if (shared) {
-        if (driverOf(settings.game).hasData(settings.folder)) return snapshot()
+        if (driver.hasData(settings.folder)) return snapshot()
         if (server.run || installation || closing) throw Error('Wait for the current operation to finish.')
         try {
           await shared.download(server.log.bind(server))
@@ -445,19 +380,19 @@ export function createController(host: Host) {
           server.log(message(error), 'error')
           throw error
         }
-        if (installed(root)) server.log('Ready to start your server.')
+        if (driver.runtime.installed(root)) server.log('Ready to start your server.')
         return snapshot()
       }
       const steam = host.steam
-      if (!steam) throw Error(NO_STEAM)
-      if (driverOf(settings.game).hasData(settings.folder)) return snapshot()
+      if (!driver.canDownload(steam)) throw Error(driver.noDownload)
+      if (driver.hasData(settings.folder)) return snapshot()
       requireIdle()
       gameDownload = true
       try {
         const result = await download((_root, log, signal) =>
-          downloadGame(steam, settings.folder, log, signal, progress)
+          driver.download(steam, settings.folder, log, signal, progress)
         )
-        if (installed(root)) server.log('Ready to start your server.')
+        if (driver.runtime.installed(root)) server.log('Ready to start your server.')
         return { ...result, gameData: { ...result.gameData, downloading: false } }
       } finally {
         gameDownload = false
@@ -466,42 +401,7 @@ export function createController(host: Host) {
     start,
     stop: () => server.stop(),
     changeMap: map => server.changeMap(String(map)),
-    admins: () => admins.view(admins.readEntries(root)),
-    adminAction: async input => {
-      const action = admins.validateAction(input)
-      const code = action.kind === 'invite' ? admins.inviteCode() : undefined
-      if (server.run) {
-        // The plugin writes its file once it has taken the command; the list waits for that, a moment at most.
-        const before = admins.changedAt(root)
-        adminCommand(server, admins.consoleCommand(action, code))
-        if (!['kick', 'team'].includes(action.kind)) await changeOf(() => admins.changedAt(root), before)
-      } else {
-        admins.writeEntries(root, admins.applyOffline(admins.readEntries(root), action, code))
-      }
-      return { ...admins.view(admins.readEntries(root)), ...(code ? { code } : {}) }
-    },
-    localAdmin: input => {
-      if (typeof input !== 'boolean') throw Error('Expected on or off.')
-      if (host.fixed?.localAdmin !== undefined)
-        throw Error("This server can't tell which players are on its own computer.")
-      const next = { ...settings, localAdmin: input }
-      if (server.run && input) hosts.write()
-      settings = saveAndRefresh(file, root, next, !!server.run, pack())
-      if (server.run) {
-        server.configure(settings)
-        // The plugin sets its variable and gives the players on the server their roles again.
-        setLocalAdmin(server, input)
-      }
-      server.log(
-        input ? 'Players on this computer are admins.' : 'Players on this computer are no longer admins.',
-        'success'
-      )
-      changed()
-      return snapshot()
-    },
     command: text => server.command(text),
-    advertPicture: input => storePicture(input),
-    advertPreview: hash => previewPicture(hash),
     checkUpdates: () => updates.check(),
     seenUpdates: () => updates.seen(),
     clear: () => {
@@ -513,6 +413,18 @@ export function createController(host: Host) {
         ? address()
         : server.logs.map(entry => new Date(entry.time).toLocaleTimeString() + '  ' + entry.message).join('\n')
   }
+
+  /** Every call a page makes: the common ones, the game's own, and a refusal for those of other games. */
+  const handlers = Object.fromEntries(
+    channels.map(name => [
+      name,
+      common[name] ??
+        control.handlers[name] ??
+        (() => {
+          throw Error(`${GAMES[settings.game].name} servers have no ${name}.`)
+        })
+    ])
+  ) as Record<Channel, (arg: unknown) => unknown>
 
   load()
   if (!host.updates) updates.start()
@@ -527,7 +439,7 @@ export function createController(host: Host) {
     settings: () => settings,
     /** Its place on frag16.com's list while it's online and listed. */
     listing: () => registry.listing(),
-    installed: () => installed(root),
+    installed: () => driver.runtime.installed(root),
     installing: () => !!installation,
     /** A download or the game server is running. */
     active: () => !!(server.run || installation || (!host.packs && packs.view().downloading)),

@@ -19,6 +19,7 @@ import {
   serverPaths
 } from '../src/main/fleet.ts'
 import { createGameData } from '../src/main/game-data.ts'
+import { driverOf } from '../src/main/games.ts'
 import type { downloadGame } from '../src/games/cs16/steam.ts'
 import type { Fleet, FleetServer, Progress, ServerStatus } from '../src/shared/types.ts'
 
@@ -381,13 +382,15 @@ test('the game data downloads once for every server, and no server starts while 
 
 test("the shared game data can't download without SteamCMD, and stops its download on close", async () => {
   const folder = temp('game')
-  const none = createGameData({ folder, progress: () => {}, changed: () => {} })
+  const driver = driverOf('cs16')
+  const none = createGameData({ driver, folder, progress: () => {}, changed: () => {} })
   await assert.rejects(
     none.download(() => {}),
     /cannot download game data/
   )
   let aborted = false
   const running = createGameData({
+    driver,
     folder,
     steam: ['steamcmd'],
     progress: () => {},
@@ -407,5 +410,31 @@ test("the shared game data can't download without SteamCMD, and stops its downlo
   await assert.rejects(
     running.download(() => {}),
     /stopping/
+  )
+})
+
+test("the shared game data asks its game's driver whether the files are there and how they download", async () => {
+  const folder = temp('game')
+  let has = false
+  let runs = 0
+  const driver = {
+    hasData: () => has,
+    canDownload: (steam?: readonly string[]) => !steam,
+    noDownload: 'This game downloads without Steam only.',
+    download: async () => {
+      runs++
+    }
+  }
+  const data = createGameData({ driver, folder, progress: () => {}, changed: () => {} })
+  assert.equal(data.steam, true, 'this game needs no SteamCMD')
+  await data.download(() => {})
+  assert.equal(runs, 1)
+  has = true
+  await data.download(() => {})
+  assert.equal(runs, 1, 'files that are there are not downloaded again')
+  const withSteam = createGameData({ driver, folder, steam: ['steamcmd'], progress: () => {}, changed: () => {} })
+  await assert.rejects(
+    withSteam.download(() => {}),
+    /without Steam only/
   )
 })

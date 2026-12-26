@@ -10,6 +10,7 @@ import { createController, type Host } from '../src/main/controller.ts'
 import { ENGINE_PIN } from '../src/main/engine-pin.ts'
 import { build, RELEASE_FILE } from '../src/main/runtime.ts'
 import { createUpdates } from '../src/main/updates.ts'
+import { channels } from '../src/shared/types.ts'
 
 function host(extra: Partial<Host> = {}): Host {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'frag16-controller-'))
@@ -320,4 +321,24 @@ test('a host hears of an outdated engine, and an up-to-date one is not downloade
   await controller.handlers.updateEngine(undefined)
   assert.equal(controller.snapshot().engineOutdated, false)
   assert.equal(fetched.mock.callCount(), 0)
+})
+
+test("every call a page makes has a handler: the controller's own or its game's", async () => {
+  const controller = createController(host())
+  for (const name of channels) assert.equal(typeof controller.handlers[name], 'function', name)
+  // Counter-Strike's own: the admin plugin's list, and what its pages get beyond the common snapshot.
+  assert.deepEqual(await controller.handlers.admins(undefined), { admins: [], invites: [], bans: [] })
+  const snapshot = controller.snapshot()
+  assert.ok(Array.isArray(snapshot.catalog) && snapshot.catalog.length > 0)
+  assert.equal(snapshot.botsInstalled, false)
+  assert.ok(snapshot.maps.includes(snapshot.settings.map))
+  await controller.close()
+})
+
+test("the log names the server's engine and game as its driver does", async () => {
+  const controller = createController(host())
+  const lines = controller.server.logs.map(entry => entry.message)
+  assert.ok(lines.includes('Install the Xash3D engine under Game files.'))
+  assert.ok(lines.some(line => line.startsWith('Choose the folder with the game files first')))
+  await controller.close()
 })

@@ -1,7 +1,7 @@
 // What a Counter-Strike 1.6 server has beyond the settings every game's server has: AMX Mod X and its plugins, the
 // game's rules, YaPB's bots and whether players on the host's computer are admins. Types only, so pages may import it;
 // config.ts checks them.
-import type { CommonSettings } from '../../shared/types.ts'
+import type { CommonSettings, Plugin } from '../../shared/types.ts'
 
 /**
  * Each plugin's settings, by plugin and then setting, as the IDs of the chosen values: `{ war3ft: { xp: 'saved' } }`.
@@ -62,4 +62,16 @@ export type Cs16Settings = CommonSettings & {
   bots: Bots
   /** Players joining from this computer are admins (desktop app only; Docker can't tell who is local). */
   localAdmin: boolean
+}
+
+/** What a Counter-Strike 1.6 server's pages get beyond the common snapshot. */
+export type Cs16View = {
+  catalog: Plugin[]
+  amxxAvailable: boolean
+  /** The installed game library doesn't fit the AMX Mod X build's gamedata, so its plugins can't read player data. */
+  gamedataMismatch: boolean
+  /** YaPB is in the engine folder. Engines installed before Frag16 Server shipped bots lack it until installBots runs. */
+  botsInstalled: boolean
+  /** How many maps have advertisement spots, for the advertisement plugin's summary. */
+  advertMaps?: number
 }

@@ -2,7 +2,7 @@
 // settings (settings.ts) and what the main process does for it (driver.ts, collected in main/games.ts). A new game is a
 // folder there and a line in each collection.
 import { cs16 } from '../games/cs16/game.ts'
-import type { Cs16Settings } from '../games/cs16/settings.ts'
+import type { Cs16Settings, Cs16View } from '../games/cs16/settings.ts'
 import type { Game as AnyGame, ModeInfo } from '../games/game.ts'
 import { GAME_MODES, type GameMode } from './modes.ts'
 
@@ -13,6 +13,10 @@ export type GameId = keyof typeof GAMES
 /** A server's settings: what every server has (CommonSettings) and its game's own, told apart by `game`. */
 export type Settings = Cs16Settings
 export type Game = AnyGame<GameId, Settings>
+/** What a game's pages get beyond the common snapshot. */
+export type GameView = Cs16View
+/** A snapshot's game part: the server's settings and its game's view of it. */
+export type GameSnapshot = { settings: Cs16Settings } & Cs16View
 /** Saved with each server, so an id is never renamed. */
 export const GAME_IDS = Object.keys(GAMES) as GameId[]
 
