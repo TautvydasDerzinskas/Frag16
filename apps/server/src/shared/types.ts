@@ -203,6 +203,9 @@ export type Listing = { status: 'checking' | 'listed' | 'problem'; text: string 
  * it is downloading now. */
 export type GameData = { found: boolean; steam: boolean; downloading: boolean }
 
+/** A game's own files in a container: their state, and the folder every server of the game reads them from. */
+export type SharedFiles = GameData & { folder: string }
+
 /** A download's progress: its stage (downloading, verifying…) and bytes. */
 export type Progress = { stage: string; done: number; total: number }
 
@@ -321,10 +324,9 @@ export type Fleet = {
   servicePort?: number
   /** The port a new server gets unless the host types another, or null when none is free. */
   nextPort: number | null
-  gameData: GameData
+  /** Each game's own files, which every server of the game shares. */
+  gameData: Readonly<Record<GameId, SharedFiles>>
   mapPack: MapPackStatus
-  /** Where the game data is, for every server. */
-  folder: string
   updates: Updates
 }
 

@@ -17,6 +17,14 @@ export const cs16 = {
   port: 27015,
   slots: 22,
   sections: ['roster', 'terminal', 'rotation', 'rules', 'bots', 'plugins', 'admins', 'general'],
+  files: {
+    own: 'a folder that holds valve and cstrike',
+    download: {
+      label: 'Download from Steam',
+      text: 'About 600 MB from Valve, downloaded once for every server.',
+      starting: 'Starting Steam…'
+    }
+  },
   modes: [
     mode('classic', 'Bombs and hostages', null),
     mode('war3', 'Races and ultimates', 'war3'),

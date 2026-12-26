@@ -11,7 +11,7 @@ import {
   type Settings,
   type Snapshot
 } from '../shared/types.ts'
-import { GAMES } from '../shared/games.ts'
+import { type GameId, GAMES } from '../shared/games.ts'
 import type { AdvertStore } from './advert-store.ts'
 import type { Channel, GameControl, Log } from '../games/driver.ts'
 import { defaults, lanAddress, saveAndRefresh, saveSettings, validate } from './config.ts'
@@ -50,6 +50,8 @@ export type Host = {
   steam?: readonly string[]
   /** Settings this host decides, which saved settings never change. `localAdmin` is Counter-Strike's. */
   fixed?: Partial<Pick<CommonSettings, 'folder' | 'lan' | 'listed'>> & { localAdmin?: boolean }
+  /** The game folder this host decides for each game's servers, which comes before `fixed.folder`. */
+  folder?: (game: GameId) => string
   /** Called whenever what the host shows about the server outside the window may have changed. */
   changed?: () => void
   /** frag16.com's server list, which a listed server registers with; undefined keeps it off that list. */
@@ -64,8 +66,8 @@ export type Host = {
   releases?: string
   /** A version check the host shares between servers, which it starts and stops. Without it the server runs its own. */
   updates?: UpdateCheck
-  /** Game data the host shares between servers, with one download for all of them. */
-  gameData?: SharedGameData
+  /** A game's own files where the host shares them between its servers, with one download for all of them. */
+  gameData?: (game: GameId) => SharedGameData
   /** Why another server keeps this one from taking `port`, when one does. */
   portProblem?: (port: number) => string | undefined
   /** The advertisement pictures hosts uploaded, which servers of one host share. Without it, a folder beside the settings. */
@@ -107,9 +109,12 @@ export function createController(host: Host) {
   } catch {
     server.log('Could not read settings. Using defaults.', 'error')
   }
-  settings = { ...settings, ...host.fixed }
   // A server keeps the game its settings name. Everything this controller knows of the game, it asks these two.
   const driver = driverOf(settings.game)
+  /** What the host decides of this server's settings. */
+  const fixed = { ...host.fixed, ...(host.folder ? { folder: host.folder(settings.game) } : {}) }
+  const sharedData = host.gameData?.(settings.game)
+  settings = { ...settings, ...fixed }
   const control: GameControl<Settings> = driver.control({
     root,
     bundle,
@@ -117,7 +122,7 @@ export function createController(host: Host) {
     dir: path.dirname(file),
     server,
     settings: () => settings,
-    fixed: host.fixed,
+    fixed,
     adverts: host.adverts,
     save: next => (settings = saveAndRefresh(file, root, next, !!server.run, pack())),
     snapshot: () => snapshot(),
@@ -256,8 +261,8 @@ export function createController(host: Host) {
       hasTray: host.hasTray,
       gameData: {
         found: driver.hasData(settings.folder),
-        steam: host.gameData?.steam ?? driver.canDownload(host.steam),
-        downloading: host.gameData?.downloading() ?? gameDownload
+        steam: sharedData?.steam ?? driver.canDownload(host.steam),
+        downloading: sharedData?.downloading() ?? gameDownload
       },
       listing: registry.listing(),
       updates: updates.view(),
@@ -269,7 +274,7 @@ export function createController(host: Host) {
   }
 
   function requireIdle() {
-    if (server.run || installation || closing || host.gameData?.downloading())
+    if (server.run || installation || closing || sharedData?.downloading())
       throw Error('Wait for the current operation to finish.')
   }
 
@@ -343,7 +348,7 @@ export function createController(host: Host) {
       const clash = checked.port === settings.port ? undefined : host.portProblem?.(checked.port)
       if (checked.port === shared?.port) throw Error('This port is reserved for web play and downloads.')
       if (clash) throw Error(clash)
-      const next: Settings = { ...control.incoming(checked, input), ...host.fixed }
+      const next: Settings = { ...control.incoming(checked, input), ...fixed }
       if (
         server.run &&
         (STARTUP.some(key => settings[key] !== next[key]) ||
@@ -370,7 +375,7 @@ export function createController(host: Host) {
       return snapshot()
     },
     downloadGame: async () => {
-      const shared = host.gameData
+      const shared = sharedData
       if (shared) {
         if (driver.hasData(settings.folder)) return snapshot()
         if (server.run || installation || closing) throw Error('Wait for the current operation to finish.')

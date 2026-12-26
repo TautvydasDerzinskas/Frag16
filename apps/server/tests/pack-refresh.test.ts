@@ -120,7 +120,7 @@ test('the container and server pages share one refresh while each running server
   const { data, pack, fetcher, downloads } = fixture(t)
   const fleet = createFleet({
     data,
-    game: path.join(data, 'game'),
+    folder: () => path.join(data, 'game'),
     webPort: 8080,
     host: { pack, packFetch: fetcher, hasTray: false, bundle: null }
   })

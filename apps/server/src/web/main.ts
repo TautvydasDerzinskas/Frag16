@@ -1,12 +1,13 @@
 // The Docker image's entry: Frag16 Server's servers (main/fleet.ts) and its web server. Bundled to dist-web/web.cjs,
 // next to the pages in dist-web/web/ and, when the image has it, the play page in dist-web/play/ (apps/play).
-//   FRAG16_DATA      the data volume: settings, the engine folders and the game data (default /data)
+//   FRAG16_DATA      the data volume: settings, the engine folders and each game's own files (default /data)
 //   FRAG16_ENGINE    the engine the image was built with (default /opt/frag16-server/engine-v1)
 //   FRAG16_AMXX      the AMX Mod X bundle (default /opt/frag16-server/<bundle name>)
 //   FRAG16_MAP_PACK  Frag16's map pack (default /opt/frag16-server/map-pack)
 //   FRAG16_WEB_PORT  the web server's TCP port, which no game server may take (default 8080)
 //   FRAG16_STEAMCMD  SteamCMD, for downloading the game data (default /opt/steamcmd/steamcmd.sh, where the image has it)
-//   FRAG16_GAME_DATA set to steam to download missing game data at start, for hosts that never open the page
+//   FRAG16_GAME_DATA set to steam to download Counter-Strike's missing game data at start, for hosts that never open
+//                    the page
 //   FRAG16_LISTED    set to 0 to keep the server off Xash3D's master servers and frag16.com's list (listed by default)
 //   FRAG16_REGISTRY  frag16.com's server list, which a listed server registers with; 0 keeps it off that list only
 //   FRAG16_ADDRESS   the address players reach this host at (an IP address or a name), for their map downloads
@@ -18,6 +19,7 @@ import type { Controller } from '../main/controller.ts'
 import { createFleet, serverPaths } from '../main/fleet.ts'
 import { GITHUB_RELEASES } from '../../../../packages/protocol/src/githubReleases.ts'
 import { hasGameData } from '../games/cs16/game-folder.ts'
+import type { GameId } from '../shared/games.ts'
 import { PACK_FILES, PACK_FOLDER, packAt } from '../games/cs16/map-pack.ts'
 import { createServices, servicesPort } from '../main/services.ts'
 import { registryUrl } from '../main/registry.ts'
@@ -28,7 +30,10 @@ import { seedEngine } from './seed.ts'
 
 const data = process.env.FRAG16_DATA ?? '/data'
 const admin = createAdminLock(data)
+/** Counter-Strike's files are where a volume from before Frag16 Server ran other games has them. */
 const game = path.join(data, 'game')
+/** Each game's own files in the volume: a folder named after any other game. */
+const folder = (id: GameId): string => (id === 'cs16' ? game : path.join(data, id))
 const seed = process.env.FRAG16_ENGINE ?? '/opt/frag16-server/engine-v1'
 const port = Number(process.env.FRAG16_WEB_PORT ?? 8080)
 if (port === servicesPort()) throw Error('Use different ports for FRAG16_SERVICES_PORT and FRAG16_WEB_PORT.')
@@ -46,7 +51,7 @@ const attach = (id: number, controller: Controller) => {
 const services = createServices(servicesPort(), registryUrl(process.env.FRAG16_REGISTRY))
 const fleet = createFleet({
   data,
-  game,
+  folder,
   webPort: port,
   steam: fs.existsSync(steamcmd) ? [steamcmd] : undefined,
   host: {
@@ -54,10 +59,10 @@ const fleet = createFleet({
     pack,
     packFetch: fetch,
     hasTray: false,
-    // In a container the game data is in the volume, and the servers listen on every interface: Docker's port mapping
-    // decides who reaches them. They are listed on the master servers unless the host says not to.
+    // In a container the game data is in the volume (`folder`), and the servers listen on every interface: Docker's
+    // port mapping decides who reaches them. They are listed on the master servers unless the host says not to.
     // Docker can't tell who is local: every player, and the host too, arrives from the gateway's address.
-    fixed: { folder: game, lan: true, listed: process.env.FRAG16_LISTED !== '0', localAdmin: false },
+    fixed: { lan: true, listed: process.env.FRAG16_LISTED !== '0', localAdmin: false },
     services,
     directDir: path.join(__dirname, 'direct'),
     registry: registryUrl(process.env.FRAG16_REGISTRY),
@@ -118,7 +123,7 @@ server.listen(port, () =>
 void fleet.resume()
 if (process.env.FRAG16_GAME_DATA === 'steam' && !hasGameData(game)) {
   // A failed download is in the log already; the page offers it again.
-  void Promise.resolve(fleet.handlers.downloadGame(undefined)).catch(() => {})
+  void Promise.resolve(fleet.handlers.downloadGame('cs16')).catch(() => {})
 }
 
 let stopping = false

@@ -19,6 +19,14 @@ export type ModeInfo = {
   picture: Picture | null
 }
 
+/** A game's own files, in the words its pages use for them. */
+export type GameFiles = {
+  /** What a host who brings its own copy puts in the game folder: "a folder that holds valve and cstrike". */
+  own: string
+  /** The download a host that can fetch them is offered: its button, what it fetches, and the line while it starts. */
+  download: { label: string; text: string; starting: string }
+}
+
 export type Game<Id extends string = string, S extends CommonSettings = CommonSettings> = {
   /** Saved with each server, so an id is never renamed. */
   id: Id
@@ -28,6 +36,7 @@ export type Game<Id extends string = string, S extends CommonSettings = CommonSe
   /** A new server's players unless the host chooses. */
   slots: number
   sections: readonly Section[]
+  files: GameFiles
   modes: readonly ModeInfo[]
   /** The mode a server with these settings runs: one of `modes`. */
   modeOf(settings: S): GameMode
